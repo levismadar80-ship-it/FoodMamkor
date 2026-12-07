@@ -90,6 +90,15 @@
  *   mapParam   — false when /map deliberately emits NO param for this axis.
  *                Present on exactly one axis, and it marks a DEFECT, not a
  *                design choice (see no_added_sugar).
+ *   parent     — MEH-4379. A refinement of another axis: FilterSheet draws it
+ *                under its parent's row only while the parent is on, and
+ *                turning the parent off turns it off (applyAxisToggle). It is
+ *                never a row or a promoted chip of its own.
+ *   exclusive  — MEH-4379. A set name: at most one axis of the set is on at a
+ *                time (applyAxisToggle), because the API takes one value.
+ *   apiParam   — MEH-4379. `[name, value]` the axis sends to GET /producers
+ *                when it is not `<key>=true` (axisApiParam). The URL keeps
+ *                `?<key>=1` like every other axis, so the round-trip is unchanged.
  */
 export const FILTER_AXES = {
   // MEH-3824 (Sapir 25/11, option ב): what a business has on besides its
@@ -260,6 +269,53 @@ export const FILTER_AXES = {
     gate: "count", // MEH-4237: shown once one business has verified kashrut
     gateMin: 1,
   },
+  // MEH-4379 (MEH-4367, copy approved by Sapir 06/12): refinements of
+  // «כשרות מאומתת», drawn under it only while it is on. The backend narrows
+  // both to verified, unexpired kashrut (services/kashrut_filters.py), so a
+  // business's own dairy declaration never makes an unverified one match.
+  // No gate: they are offered exactly when their parent is.
+  kosher_mehadrin: {
+    scope: "business",
+    evidence: "admin-verified",
+    hasSubtext: false,
+    group: "quality",
+    surfaces: ["home", "producers", "map"],
+    parent: "kosher",
+    apiParam: ["kosher_level", "mehadrin"],
+  },
+  kashrut_dairy: {
+    scope: "business",
+    evidence: "self-declared",
+    hasSubtext: false,
+    group: "quality",
+    surfaces: ["home", "producers", "map"],
+    parent: "kosher",
+    exclusive: "kashrut_dairy",
+    apiParam: ["kashrut_dairy", "dairy"],
+    labelKey: "kashrut.kitchen.dairy", // one string for the badge line and the filter
+  },
+  kashrut_meat: {
+    scope: "business",
+    evidence: "self-declared",
+    hasSubtext: false,
+    group: "quality",
+    surfaces: ["home", "producers", "map"],
+    parent: "kosher",
+    exclusive: "kashrut_dairy",
+    apiParam: ["kashrut_dairy", "meat"],
+    labelKey: "kashrut.kitchen.meat", // one string for the badge line and the filter
+  },
+  kashrut_parve: {
+    scope: "business",
+    evidence: "self-declared",
+    hasSubtext: false,
+    group: "quality",
+    surfaces: ["home", "producers", "map"],
+    parent: "kosher",
+    exclusive: "kashrut_dairy",
+    apiParam: ["kashrut_dairy", "parve"],
+    labelKey: "kashrut.kitchen.parve", // one string for the badge line and the filter
+  },
   // MEH-1507: a producer-level boolean column (models.py grass_fed),
   // owner-declared. It was /map-only from MEH-1082 until MEH-2767 — a leftover
   // of the pre-taxonomy surface-local lists, never a product decision (Sapir
@@ -419,6 +475,10 @@ export const MAP_CHIP_ORDER = [
   "site_orders", // MEH-4000
   "verified",
   "kosher",
+  "kosher_mehadrin", // MEH-4379: the kosher refinements follow their parent
+  "kashrut_dairy",
+  "kashrut_meat",
+  "kashrut_parve",
   "grass_fed",
   "vegan",
   "vegetarian",
@@ -442,6 +502,10 @@ export const MAP_CHIP_ORDER = [
  */
 export const LISTING_CHIP_ORDER = [
   "kosher",
+  "kosher_mehadrin", // MEH-4379: the kosher refinements follow their parent
+  "kashrut_dairy",
+  "kashrut_meat",
+  "kashrut_parve",
   "grass_fed", // MEH-2767: beside kosher, its quality-group twin (same as /map)
   "vegan",
   "vegetarian",
@@ -543,4 +607,77 @@ export const SHARED_AXIS_KEYS = Object.keys(FILTER_AXES).filter((key) => {
  */
 export function gatedAxisKeys(kind) {
   return Object.keys(FILTER_AXES).filter((key) => FILTER_AXES[key].gate === kind);
+}
+
+/**
+ * MEH-4379 — the `[name, value]` an active axis sends to GET /producers.
+ * `<key>=true` unless the axis declares `apiParam`. Every serializer that
+ * builds API params from a chip state goes through this (buildChipParams,
+ * map-chips chipStateToParams), so a refinement cannot be sent as `?kosher_mehadrin=true`.
+ * @param {string} key
+ * @returns {[string, string | boolean]}
+ */
+export function axisApiParam(key) {
+  return FILTER_AXES[key]?.apiParam ?? [key, true];
+}
+
+/** MEH-4379 — the axes drawn under `key`'s row in FilterSheet, in declaration order. */
+function childAxisKeys(key) {
+  return Object.keys(FILTER_AXES).filter((k) => FILTER_AXES[k].parent === key);
+}
+
+/**
+ * MEH-4379 — a chip state read from a URL, made consistent: a refinement that
+ * is on turns its parent on (a shared `?kashrut_meat=1` means kosher meat, and
+ * the sheet can only show it under a lit parent), and an `exclusive` set keeps
+ * only its first axis in declaration order (the API takes one value). Every
+ * hydration site calls this, so a hand-edited link cannot leave a filter on
+ * that no control shows.
+ * @template {Record<string, any>} S
+ * @param {S} state
+ * @returns {S}
+ */
+export function normalizeAxisState(state) {
+  /** @type {Record<string, any>} */
+  const next = { ...state };
+  const taken = new Set();
+  for (const [k, axis] of Object.entries(FILTER_AXES)) {
+    if (!next[k]) continue;
+    if (axis.exclusive) {
+      if (taken.has(axis.exclusive)) {
+        next[k] = false;
+        continue;
+      }
+      taken.add(axis.exclusive);
+    }
+    if (axis.parent) next[axis.parent] = true;
+  }
+  return /** @type {S} */ (next);
+}
+
+/**
+ * MEH-4379 — the chip state after a tap on `key`. Toggles it; turning on an
+ * axis of an `exclusive` set turns its siblings off; turning a `parent` off
+ * turns its children off, so no hidden refinement keeps narrowing the list.
+ * One pure function, called by every surface's toggle handler (/producers,
+ * home, /map), so the three cannot disagree.
+ * @template {Record<string, any>} S
+ * @param {S} state
+ * @param {string} key
+ * @returns {S}
+ */
+export function applyAxisToggle(state, key) {
+  const on = !state[key];
+  /** @type {Record<string, any>} */
+  const next = { ...state, [key]: on };
+  const set = FILTER_AXES[key]?.exclusive;
+  if (on && set) {
+    for (const k of Object.keys(FILTER_AXES)) {
+      if (k !== key && FILTER_AXES[k].exclusive === set && k in next) next[k] = false;
+    }
+  }
+  if (!on) {
+    for (const k of childAxisKeys(key)) if (k in next) next[k] = false;
+  }
+  return /** @type {S} */ (next);
 }

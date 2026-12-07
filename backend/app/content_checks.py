@@ -310,6 +310,22 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /chat": (
         d("private", "messages.content", "a visitor's conversation with the site chat"),
     ),
+    # MEH-4124: the pricing calculator's text box; nothing is stored or shown
+    # to anyone else, the reply goes back to the visitor who wrote it.
+    "POST /pricing/ai-fill": (
+        d(
+            "private",
+            "text",
+            "a visitor's costs for her own calculator, not stored",
+        ),
+    ),
+    "POST /pricing/ai-fill-image": (
+        d(
+            "private",
+            "<file>",
+            "a visitor's photo read to text for her calculator, not stored",
+        ),
+    ),
     # ── events, workshops, recipes, group buys ──────────────────────────
     "POST /events": (
         d(

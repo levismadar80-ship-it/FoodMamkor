@@ -78,6 +78,7 @@ describe("/about/for-businesses/guides (FinalGuides)", () => {
     }
     const end = container.querySelector("footer");
     expect(classes(end)).toEqual(expect.arrayContaining(["rounded-lg", "bg-background-alt", "p-5"]));
+    expect(classes(container.querySelector("section"))).not.toContain("min-h-svh");
     expect(classes(container.querySelector("section"))).not.toContain("min-h-screen");
   });
 });

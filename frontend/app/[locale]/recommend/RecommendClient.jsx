@@ -163,7 +163,7 @@ export default function RecommendClient() {
 
   if (status === "success") {
     return (
-      // MEH-2827 PR 5: no min-h-screen — the share section follows the
+      // MEH-2827 PR 5: no min-h-svh — the share section follows the
       // thank-you panel, so a full-screen floor would only add an empty band.
       <section>
         <div className="max-w-2xl mx-auto px-4 py-16">
@@ -184,7 +184,7 @@ export default function RecommendClient() {
   }
 
   return (
-    <section className="min-h-screen">
+    <section className="min-h-svh">
       <div className="max-w-2xl mx-auto px-4 py-16">
         <div className="md:bg-surface md:rounded-lg md:p-8 md:border md:border-border md:shadow-sm">
           {/* MEH-2827 (FinalRecommend): the standard page title — start-aligned,

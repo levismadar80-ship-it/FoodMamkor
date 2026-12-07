@@ -9,6 +9,7 @@ import AdminProducersTable from "./AdminProducersTable";
 import QueueSlaSummary from "./QueueSlaSummary";
 import ProducerDecisionModal from "./ProducerDecisionModal";
 import SlugConfirmDialog from "./SlugConfirmDialog";
+import DeleteProducerDialog from "./DeleteProducerDialog";
 import { useAdminProducers } from "./use-admin-producers";
 import { useReviewChecklist } from "./use-review-checklist";
 import { approveConfirmMessage } from "@/lib/admin-review-checklist";
@@ -35,46 +36,6 @@ function PageHeader({ count }) {
       <h1 className="text-2xl font-bold">{t("producers.list.title")}</h1>
       <span className="text-sm text-muted">{t("producers.list.records_count", { count })}</span>
     </div>
-  );
-}
-
-// MEH-1027 Chunk B: producer-delete confirm dialog — replaces the native
-// confirm() that guarded DELETE /admin/producers/:id (use-admin-producers.js).
-// REUSES: app/[locale]/admin/content/page.js:118 — MEH-1023 Ch.B dialog
-// markup + Escape-unless-deleting contract; `deleting` here comes from the
-// hook's isBusy(`delete:${id}`) instead of a local flag.
-function DeleteConfirmDialog({ confirmDelete, deleting, onConfirm, onCancel }) {
-  const t = useTranslations("admin");
-
-  if (!confirmDelete) return null;
-  return (
-    <Dialog
-      labelledBy="producer-delete-title"
-      size="sm"
-      dismissible={!deleting}
-      onClose={onCancel}
-      className="space-y-4"
-    >
-        <p id="producer-delete-title" className="font-medium text-base">
-          {t("producers.table.confirm_delete", { name: confirmDelete.name })}
-        </p>
-        <div className="flex gap-3 justify-start">
-          <Button
-            disabled={deleting}
-            onClick={onConfirm}
-            variant="danger" size="sm"
-          >
-            {deleting ? t("producers.table.deleting") : t("common.delete")}
-          </Button>
-          <button data-autofocus
-            disabled={deleting}
-            onClick={onCancel}
-            className="px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition disabled:opacity-50"
-          >
-            {t("common.cancel")}
-          </button>
-        </div>
-    </Dialog>
   );
 }
 
@@ -203,7 +164,8 @@ function ProducersAdminPage() {
       />
 
       {/* MEH-1027 Chunk B: context-rich delete confirm (was native confirm()). */}
-      <DeleteConfirmDialog
+      <DeleteProducerDialog
+        key={h.confirmDelete?.id ?? "none"}
         confirmDelete={h.confirmDelete}
         deleting={h.confirmDelete ? h.isBusy(`delete:${h.confirmDelete.id}`) : false}
         onConfirm={h.confirmDeleteProducer}

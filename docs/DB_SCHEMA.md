@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-76 tables, 948 columns.
+76 tables, 950 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -70,7 +70,7 @@
 | `producer_reviews` | 13 | producers, users |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 135 | products, users |
+| `producers` | 137 | products, users |
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 12 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
@@ -1295,6 +1295,8 @@
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | business |
 | `last_active_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | business |
 | `updated_at` | `TIMESTAMP WITH TIME ZONE` | yes | on update: `now()` |  | business |
+| `search_embedding` | `JSON` | yes |  |  | not-personal |
+| `search_embedding_hash` | `VARCHAR(64)` | yes |  |  | not-personal |
 | `phone_verified` | `BOOLEAN` | yes | app: `False` |  | business |
 | `ambassador` | `BOOLEAN` | yes | app: `False` |  | business |
 | `kashrut_badges` | `TEXT[]` | yes | app: `[]` |  | business |

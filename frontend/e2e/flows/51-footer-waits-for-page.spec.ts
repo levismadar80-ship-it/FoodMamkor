@@ -6,7 +6,7 @@ import { test, expect } from "./_cloudinary-stub";
  * On a first load React sends a large page as a later chunk and swaps it in at
  * least 300 ms after the first paint (the `$RC` / `$RT` reveal of React's
  * streaming), so for that moment the page is the route loader with the footer
- * right under it. At scroll 0 the loader's min-h-screen (MEH-2754) keeps the
+ * right under it. At scroll 0 the loader's min-h-svh (MEH-2754) keeps the
  * footer below the fold, but a hash link (/recommend#share), a reload that
  * restores the scroll or a tall screen showed it, and the page pushed it down:
  * CLS 0.41 on /recommend, reproduced locally under CPU load (load guard, desktop).

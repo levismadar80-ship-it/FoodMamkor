@@ -11,7 +11,7 @@ every name is still importable from app.schemas.schemas.
 
 import re
 from datetime import date
-from typing import Any, Self
+from typing import Any, Literal, Self
 from uuid import UUID
 from pydantic import (
     BaseModel,
@@ -486,6 +486,8 @@ class ProducerUpdate(BaseModel):
     # the place off leaves a stale True harmless (no CHECK, migration b8ee10dc69a9).
     by_arrangement: bool | None = None
     delivery_nationwide: bool | None = None
+    # MEH-4379: «המטבח שלכם» — dairy / meat / parve; explicit null clears.
+    kashrut_dairy: Literal["dairy", "meat", "parve"] | None = None
     delivery_cities: list[str] | None = Field(None, max_length=MAX_DELIVERY_CITIES)
     # MEH-1255: nationwide exclusion list. Schema validator catches the
     # explicit nationwide=false + excluded case; the routers guard the

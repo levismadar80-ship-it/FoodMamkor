@@ -24,7 +24,7 @@ const CLAIM_CODE = new RegExp(`^[A-Za-z0-9]{${SHARED.claim_code_length}}$`);
 const CLAIM_PATH = /^\/(?:en\/)?claim(?:[?#]|$)/;
 
 /** @param {unknown} value @returns {value is string} */
-function isClaimCode(value) {
+export function isClaimCode(value) {
   return typeof value === "string" && CLAIM_CODE.test(value);
 }
 

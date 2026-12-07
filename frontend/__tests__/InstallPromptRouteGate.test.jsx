@@ -67,10 +67,18 @@ describe("MEH-2927 · the install prompt is gated off /register", () => {
     },
   );
 
+  // MEH-4124 v2: the pricing calculator is a form too — the card covered its
+  // fields on Sapir's phone (6/12).
+  it("never appears on the pricing-guide calculator", () => {
+    pathnameRef.current = "/about/for-businesses/guides/product-pricing";
+    renderAndWaitOutTheTimer();
+    expect(prompt()).toBeNull();
+  });
+
   // Controls. Without these the cases above pass against a component that
   // never shows the prompt anywhere — which is most of what could go wrong
   // when adding a gate to a thing that is already conditional.
-  it.each(["/", "/map", "/registerx/foo"])("still appears on %s", (path) => {
+  it.each(["/", "/map", "/registerx/foo", "/about/for-businesses/guides"])("still appears on %s", (path) => {
     pathnameRef.current = path;
     renderAndWaitOutTheTimer();
     expect(prompt()).not.toBeNull();

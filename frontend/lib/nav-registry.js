@@ -242,12 +242,17 @@ export const NAV_ITEMS = Object.freeze([
     id: "language",
     kind: "control",
     surfaces: {
-      header: { labelKey: null, audience: "all", variant: "default" },
+      // MEH-4315 (Sapir 04/12): on desktop the switch is a row of the avatar
+      // menu, like the phone sheet's row — it left the header pill. A
+      // signed-out desktop visitor switches from the footer link.
+      headerMenu: { labelKey: null, audience: "auth", variant: "bare" },
       accountSheet: { labelKey: null, audience: "all", variant: "bare" },
     },
     note:
       "The MEH-1698 incident: removed from the Header in b7919b39 (21/06) and " +
       "missing for five weeks, leaving /en a one-way door on desktop. " +
+      "MEH-4315 moved it from the pill into the desktop account menu; the " +
+      "signed-out desktop switch is the footer link. " +
       "LanguageToggle supplies its own aria-label, so there is no labelKey here.",
   },
   {

@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 import { ogImage } from "@/lib/seo";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
 // MEH-2324: shared by /claim and /claim/[token]. The page is a private
@@ -24,8 +24,9 @@ const PREVIEW_TIMEOUT_MS = 3000;
 
 /** Only a Cloudinary photo becomes the card: the crawler fetches whatever
  * host is named here, and the photo of a draft is ours, never a third party's.
+ * Also used by the draft-preview link card (MEH-4376).
  * @param {unknown} url */
-function cloudinaryOnly(url) {
+export function cloudinaryOnly(url) {
   if (typeof url !== "string") return null;
   try {
     return new URL(url).hostname === "res.cloudinary.com" ? ogImage(url) : null;
@@ -83,7 +84,7 @@ export async function claimMetadata(params) {
       images: [{ url: image, width: 1200, height: 630 }],
       type: "website",
       locale: locale === "en" ? "en_US" : "he_IL",
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
     },
     twitter: {
       card: "summary_large_image",

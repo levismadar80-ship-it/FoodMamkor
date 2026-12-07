@@ -18,7 +18,7 @@ vi.mock("@/i18n/navigation", () => ({
     </a>
   ),
 }));
-vi.mock("@/components/LanguageToggle", () => ({ default: () => null }));
+vi.mock("@/components/LanguageToggle", () => ({ LanguageNames: () => null, default: () => null }));
 vi.mock("@/lib/use-my-orders-nav-gate", () => ({ useMyOrdersNavGate: () => true }));
 
 import AccountSheet from "@/components/AccountSheet";

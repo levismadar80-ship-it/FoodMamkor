@@ -25,7 +25,7 @@ import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transient-retry
 import { buildUntranslatedEntityMeta, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { buildRecipeBreadcrumbJsonLd, ogImage, serializeJsonLd } from "@/lib/seo"; // MEH-1062: recipe BreadcrumbList
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { decodeSlugParam } from "@/lib/slug"; // MEH-2534
 
@@ -134,7 +134,7 @@ export async function generateMetadata(props) {
       // MEH-1060 (SEO-15): add og:url (self canonical) + siteName, mirroring the
       // producer-page precedent (lib/seo.js buildProducerMetadata).
       url: alternates.canonical,
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       // MEH-2590: site image when the recipe has none — an omitted key is not
       // inherited from the layout, so the share preview had no image.
       images: recipe.image_url ? [ogImage(recipe.image_url)] : [siteOgImageUrl(locale)],

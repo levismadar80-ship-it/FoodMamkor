@@ -560,6 +560,11 @@ class ProducerClaimPreviewOut(BaseModel):
     # outlived publish-with-consent, MEH-3945). The claim page then drops the
     # draft line «העמוד עוד לא באתר».
     is_live: bool = False
+    # MEH-4370: a /v/ preview code claims only after a WhatsApp code to the
+    # phone already on the draft (Sapir 06/12/2026). `phone_hint` is its last
+    # three digits, so she knows which phone to look at; never the number.
+    phone_code_required: bool = False
+    phone_hint: str | None = None
 
 
 class ProducerClaimPreviewRequest(BaseModel):
@@ -576,6 +581,8 @@ class ProducerClaimRequest(BaseModel):
     # MEH-3137: the grower line («גידלתי בחלקתי בלבד») apart from the licensing
     # declaration, required for ירקות/פירות (services/farmer_declaration.py).
     farmer_declaration_accepted: bool = False
+    # MEH-4370: the WhatsApp code, required when `token` is a /v/ preview code.
+    phone_code: str | None = Field(default=None, pattern=r"^\d{6}$")
 
 
 class ProducerClaimOut(BaseModel):

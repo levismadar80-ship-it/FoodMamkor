@@ -9,7 +9,7 @@
  *           PUT /producers/me { logo_url } — saved on upload, no Save click
  *           (the ImagesCard MEH-1236 "upload ≠ save" lesson).
  * Does NOT: count toward the gallery cap — the cap lives in PUT /producers/me
- *           and reads `images` only (services/gallery_cap.py).
+ *           and reads `images` only (MAX_GALLERY_IMAGES, backend/app/limits.py).
  * History:  MEH-3611 (creation)
  */
 
