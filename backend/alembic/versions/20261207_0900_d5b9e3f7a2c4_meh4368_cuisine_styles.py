@@ -1,7 +1,7 @@
 """producers.cuisine_styles: «סגנון מטבח», up to three
 
 Revision ID: d5b9e3f7a2c4
-Revises: c4e8a2f6b1d9
+Revises: c4e8a2f6b913
 Create Date: 2026-12-07 09:00:00.000000+00:00
 
 MEH-4368 (Sapir «מאשרת תעשה הכל», 06/12/2026): a prepared-food business
@@ -28,7 +28,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "d5b9e3f7a2c4"
-down_revision: Union[str, None] = "c4e8a2f6b1d9"
+down_revision: Union[str, None] = "c4e8a2f6b913"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

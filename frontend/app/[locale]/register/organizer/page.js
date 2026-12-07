@@ -4,7 +4,7 @@ import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
 import { registerProducerMessages } from "@/lib/client-messages";
 import RegisterProducerClient from "../producer/RegisterProducerClient";
 import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }) {
       title: buildEntityTitle(title, locale),
       description,
       url: alternates.canonical,
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       images: [siteOgImageUrl(locale)],
     },

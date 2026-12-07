@@ -105,7 +105,7 @@ export default function ContactClient() {
   )}`;
 
   return (
-    <section className="min-h-screen">
+    <section className="min-h-svh">
       <div className="max-w-2xl mx-auto px-4 py-16">
         {/* MEH-2565: card from md up only — on a phone the form uses the full width. */}
         <div className="md:bg-surface md:rounded-lg md:p-8 md:border md:border-border md:shadow-sm">

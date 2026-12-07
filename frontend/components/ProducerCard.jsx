@@ -49,6 +49,7 @@ import { hasCardRating } from "@/lib/rating-gate";
 import { producerPath } from "@/lib/producer-path";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import useImageLoads from "@/lib/use-image-loads";
+import { TAGLINE_MAX } from "@/lib/business-text-limits";
 
 /**
  * Card-level heart. Distinct from <FavoriteButton> (producer detail):
@@ -337,8 +338,10 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   const rawDescription =
     (producer.short_description || producer.top_product_name || "").trim();
   const descriptionText =
-    rawDescription.length > 80
-      ? rawDescription.slice(0, 80).trimEnd() + "…"
+    // MEH-4229: the same number the owner's, the admin's and registration's
+    // tagline field stop at (limits.py BUSINESS_TAGLINE_MAX).
+    rawDescription.length > TAGLINE_MAX
+      ? rawDescription.slice(0, TAGLINE_MAX).trimEnd() + "…"
       : rawDescription;
 
   // MEH-2751: the card no longer draws the availability dot (green = «זמין

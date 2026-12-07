@@ -5279,6 +5279,7 @@ export const SendOwnerInviteCodeExistingAuthOwnerInviteEmailCodeExistingPostResp
  */
 export const getOwnerInviteAuthOwnerInviteTokenGetResponsePreviewOneCategoryNamesDefault = [];
 export const getOwnerInviteAuthOwnerInviteTokenGetResponsePreviewOneIsLiveDefault = false;
+export const getOwnerInviteAuthOwnerInviteTokenGetResponsePreviewOnePhoneCodeRequiredDefault = false;
 export const getOwnerInviteAuthOwnerInviteTokenGetResponseWillPublishDefault = false;
 
 export const GetOwnerInviteAuthOwnerInviteTokenGetResponse = /*#__PURE__*/ zod.object({
@@ -5289,6 +5290,8 @@ export const GetOwnerInviteAuthOwnerInviteTokenGetResponse = /*#__PURE__*/ zod.o
   "image": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "is_live": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getOwnerInviteAuthOwnerInviteTokenGetResponsePreviewOneIsLiveDefault),
   "name": /*#__PURE__*/ zod.string(),
+  "phone_code_required": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getOwnerInviteAuthOwnerInviteTokenGetResponsePreviewOnePhoneCodeRequiredDefault),
+  "phone_hint": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 }),/*#__PURE__*/ zod.null()])),
   "producer_name": /*#__PURE__*/ zod.string(),
@@ -6874,6 +6877,36 @@ export const ListPartnerStoresPartnerStoresGetResponse = /*#__PURE__*/ zod.array
 
 
 /**
+ * @summary Fill Pricing Calculator
+ */
+export const FillPricingCalculatorPricingAiFillPostResponse = /*#__PURE__*/ zod.object({
+  "draft": /*#__PURE__*/ zod.object({
+  "answer": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "delivery": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.number(),/*#__PURE__*/ zod.null()])),
+  "fee_pct": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.number(),/*#__PURE__*/ zod.null()])),
+  "hourly_rate": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.number(),/*#__PURE__*/ zod.null()])),
+  "ingredients": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.number(),/*#__PURE__*/ zod.null()])),
+  "minutes": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "overhead_pct": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.number(),/*#__PURE__*/ zod.null()])),
+  "packaging": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.number(),/*#__PURE__*/ zod.null()])),
+  "profit_pct": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.number(),/*#__PURE__*/ zod.null()])),
+  "quantity": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "units": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "vat": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.enum(['exempt', 'licensed']),/*#__PURE__*/ zod.null()])),
+  "waste_pct": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.number(),/*#__PURE__*/ zod.null()]))
+}).check(/*#__PURE__*/ zod.describe('MEH-4124 «ספרו במילים»: the pricing calculator\'s numbers from the\nowner\'s text. A number the text does not write is None (the screen asks\nfor it); see services/pricing_reader.py.'))
+})
+
+
+/**
+ * @summary Read Pricing Photo
+ */
+export const ReadPricingPhotoPricingAiFillImagePostResponse = /*#__PURE__*/ zod.object({
+  "text": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('MEH-3751 follow-up (04/12): the text read off a post\'s photo. The\nscreen puts it in the box and reads the draft from it as from pasted\ntext; "" = the photo had no readable text.'))
+
+
+/**
  * @summary Producer Access Request
  */
 export const ProducerAccessRequestProducerAccessRequestPostResponse = /*#__PURE__*/ zod.object({
@@ -6907,10 +6940,20 @@ export const RequestNewClaimLinkProducerClaimNewLinkRequestPostResponse = /*#__P
 
 
 /**
+ * MEH-4370: send the WhatsApp code that a /v/ preview code needs before
+ * it claims (Sapir 06/12/2026). Only for a preview code on an ownerless
+ * draft; a /c/ link claims as before and gets 409 here.
+ * @summary Send Claim Phone Code
+ */
+export const SendClaimPhoneCodeProducerClaimPhoneCodePostResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
  * @summary Preview Claim
  */
 export const previewClaimProducerClaimPreviewPostResponseCategoryNamesDefault = [];
 export const previewClaimProducerClaimPreviewPostResponseIsLiveDefault = false;
+export const previewClaimProducerClaimPreviewPostResponsePhoneCodeRequiredDefault = false;
 
 export const PreviewClaimProducerClaimPreviewPostResponse = /*#__PURE__*/ zod.object({
   "category_names": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), previewClaimProducerClaimPreviewPostResponseCategoryNamesDefault),
@@ -6918,6 +6961,8 @@ export const PreviewClaimProducerClaimPreviewPostResponse = /*#__PURE__*/ zod.ob
   "image": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "is_live": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), previewClaimProducerClaimPreviewPostResponseIsLiveDefault),
   "name": /*#__PURE__*/ zod.string(),
+  "phone_code_required": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), previewClaimProducerClaimPreviewPostResponsePhoneCodeRequiredDefault),
+  "phone_hint": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
 
@@ -8577,11 +8622,12 @@ export const MyBillingSummaryProducersMeBillingSummaryGetResponse = /*#__PURE__*
 
 
 /**
- * Generate a Hebrew ≤150-char business description via Claude Haiku.
+ * Generate a Hebrew business description (≤400 chars, MEH-4229) via Claude Haiku.
  *
  * MEH-1173: accepts structured input (sells + optional area/special/
- * instagram) — the Instagram scrape is gone. Fail-open: returns
- * {"bio": ""} when AI is unavailable.
+ * instagram) — the Instagram scrape is gone. MEH-4235: adds what the site
+ * already knows about the business; `instagram` is accepted and not sent
+ * to the model. Fail-open: returns {"bio": ""} when AI is unavailable.
  * @summary Generate Bio Endpoint
  */
 export const GenerateBioEndpointProducersMeBioGeneratePostResponse = /*#__PURE__*/ zod.unknown()
@@ -10717,6 +10763,7 @@ export const ListMyOffersProducersMeRescueOffersGetResponseItem = /*#__PURE__*/ 
   "leftover": /*#__PURE__*/ zod.int(),
   "pickup_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "pickup_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "producer_location_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
   "qty_donated": /*#__PURE__*/ zod.int(),
   "qty_left": /*#__PURE__*/ zod.int(),
   "qty_total": /*#__PURE__*/ zod.int(),
@@ -10739,6 +10786,7 @@ export const SetDonatedProducersMeRescueOffersOfferIdDonatedPutResponse = /*#__P
   "leftover": /*#__PURE__*/ zod.int(),
   "pickup_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "pickup_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "producer_location_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
   "qty_donated": /*#__PURE__*/ zod.int(),
   "qty_left": /*#__PURE__*/ zod.int(),
   "qty_total": /*#__PURE__*/ zod.int(),
@@ -12643,7 +12691,7 @@ export const UploadAvatarUploadAvatarPostResponse = /*#__PURE__*/ zod.unknown()
 
 /**
  * Upload image to Cloudinary. Validates size and real content type.
- * The free-plan gallery cap is NOT here (MEH-3220, services/gallery_cap.py).
+ * The gallery cap is NOT here: it is MAX_GALLERY_IMAGES on PUT /producers/me.
  * @summary Upload Image
  */
 export const UploadImageUploadImagePostResponse = /*#__PURE__*/ zod.unknown()

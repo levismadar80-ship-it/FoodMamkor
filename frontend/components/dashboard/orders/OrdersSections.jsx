@@ -22,7 +22,7 @@
  * the products count the checklist reads and an open card survive a switch.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 
@@ -75,8 +75,11 @@ export function useOrdersSection(ready, setUp) {
   const section = picked;
 
   // A link that lands with #order-windows: the browser's own jump ran before
-  // the panel existed, so do it once the data is in.
-  useEffect(() => {
+  // the panel existed, so do it once the data is in. A layout effect, so the
+  // card is open in the same commit that shows its tab: a passive effect can
+  // run after that commit, so the tab could show with the card still shut
+  // (OrdersPageTabs.test.jsx read it there under CI load).
+  useLayoutEffect(() => {
     if (ready && sectionOfHash(window.location.hash)) showCard();
   }, [ready]);
 

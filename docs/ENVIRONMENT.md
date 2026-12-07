@@ -51,7 +51,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3598_env_map.py -->
 
-55 Settings fields · 24 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling) · 32 ops scripts · 18 GitHub Actions.
+56 Settings fields · 24 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling) · 32 ops scripts · 18 GitHub Actions.
 
 ### שרת: שדות `Settings` (`backend/app/config.py`)
 
@@ -76,6 +76,7 @@
 | `EMAIL_FROM_ADDRESS` | `str` | יש | MEH-453: extracted from email.py module constant. |
 | `ENV` | `str` | יש | Environment flag (dev\|staging\|production). |
 | `FRONTEND_URL` | `str` | יש | App |
+| `GEMINI_API_KEY` | `str` | ריק | MEH-4369: Gemini API key for the meaning-based search fallback (services/semantic_search.py, gemini-embedding-001, free tier). |
 | `GOOGLE_CLIENT_ID` | `str` | ריק | Google OAuth |
 | `GOOGLE_CLIENT_SECRET` | `str` | ריק | MEH-3690: our own Google button sends an authorization code; the server swaps it at Google's token endpoint, which needs the client secret. |
 | `GOOGLE_PLACES_API_KEY` | `str` | ריק | MEH-1490: server-side Google Maps Platform key for the quiet Google-rating trust line (Places API New, Enterprise SKU: rating/userRatingCount). |
