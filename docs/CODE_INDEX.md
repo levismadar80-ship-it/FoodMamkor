@@ -299,6 +299,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/group_buy_pickup_place.py` | The branch a group buy is picked up from (MEH-3610): check that a chosen branch is the business's own, and render it as public as the business made it. |
 | `services/group_buy_pickup_reminder.py` | The reminder before pickup (MEH-3610): once per funded group buy, the evening before its pickup window, each participant gets the time, the place and the notes. |
 | `services/group_buy_pickup_text.py` | The pickup / delivery lines a group-buy email carries («מועד איסוף: יום שישי 4.12, 09:00–13:00»), in Israel time. |
+| `services/group_buy_pricing.py` | The one owner of "what does a unit cost in this group buy" (slk item 2, price tiers). … |
 | `services/group_suggester.py` | Suggest product groups for a business's ungrouped products with Claude, from their names. … |
 | `services/hebrew_calendar.py` | The Israeli days of rest (Shabbat and the festival days) and the wall-clock windows around them, computed from the Hebrew calendar for any year, so nobody … |
 | `services/holiday_campaigns.py` | Send an approved holiday campaign (MEH-4210) by email to every newsletter subscriber whose consent is recorded, once, at its time, never on Shabbat or a … |

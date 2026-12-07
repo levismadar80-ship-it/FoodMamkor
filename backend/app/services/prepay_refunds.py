@@ -29,6 +29,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.services.group_buy_pricing import unit_price
 from app.sentry import capture_background_exception
 from app.models.models import (
     GroupBuy,
@@ -119,8 +120,10 @@ def send_mails(mails: list[Mail]) -> None:
             logger.exception("[prepay] refund email failed")
 
 
-def _gb_agorot(gb: GroupBuy, c: GroupBuyCommit) -> int:
-    return agorot_from_shekels(gb.price_per_unit_group) * int(c.quantity or 1)  # type: ignore[arg-type]
+def _gb_agorot(gb: GroupBuy, c: GroupBuyCommit, group_units: int) -> int:
+    # slk item 2: the unit price comes from group_buy_pricing (frozen price,
+    # else tiers); a group without tiers reads price_per_unit_group as before.
+    return agorot_from_shekels(unit_price(gb, group_units)) * int(c.quantity or 1)
 
 
 def _gb_could_be_paid(gb: GroupBuy) -> bool:
@@ -134,10 +137,12 @@ def _gb_could_be_paid(gb: GroupBuy) -> bool:
 
 def _gb_items(gb: GroupBuy, commits: list[GroupBuyCommit]) -> list[Item]:
     items: list[Item] = []
+    group_units = sum(max(int(x.quantity or 1), 1) for x in (gb.commits or commits))
     for c in commits:
         t = _timing(c, gb.producer)
         if t is not None:
-            items.append((c.pickup_code, _gb_agorot(gb, c), t == "deposit"))  # type: ignore[arg-type]
+            agorot = _gb_agorot(gb, c, group_units)
+            items.append((c.pickup_code, agorot, t == "deposit"))  # type: ignore[arg-type]
     return items
 
 
