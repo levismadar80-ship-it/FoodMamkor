@@ -66,6 +66,8 @@ def _summary(card: ProducerListOut) -> dict[str, Any]:
         "rating": round(card.avg_rating, 1) if card.reviews_count else None,
         "reviews_count": card.reviews_count,
         "verification": card.verification_tier,
+        # MEH-2109: the MCP Apps card's thumbnail (services/mcp_apps.py).
+        "image": (card.images[0] if card.images else None) or card.logo_url,
     }
 
 
