@@ -10,6 +10,7 @@ import { getTranslations } from "next-intl/server";
 import { buildAboutMd, buildMapMd, buildNotFoundMd, parseMdPath } from "@/lib/page-md";
 import { buildPricingMd } from "@/lib/pricing-md";
 import { rescueBagsEnabled } from "@/lib/rescue";
+import { SITE_URL } from "@/lib/env";
 
 const HEADERS = { "Content-Type": "text/markdown; charset=utf-8", Vary: "Accept" };
 
@@ -29,7 +30,9 @@ async function twin(locale, path) {
   }
   if (path === "join/pricing") {
     const t = await getTranslations({ locale, namespace: "pricing.page" });
-    return buildPricingMd(t, rescueBagsEnabled());
+    const md = buildPricingMd(t, rescueBagsEnabled());
+    // buildPricingMd links the Hebrew page; the English twin links its own.
+    return locale === "he" ? md : md.replaceAll(`${SITE_URL}/join/pricing`, `${SITE_URL}/${locale}/join/pricing`);
   }
   return null;
 }

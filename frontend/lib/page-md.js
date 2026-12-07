@@ -32,7 +32,8 @@ function pageUrl(locale, path) {
 const join = (lines) => `${lines.join("\n").trim()}\n`;
 
 /**
- * /about.md: the same text as /about, in the page's order.
+ * /about.md: the page's story and criteria, in the page's order (not its
+ * comparison table, process section or badge list).
  * @param {T} t a translator for `about.consumer`
  * @param {T} tAbout a translator for `about`
  * @param {"he" | "en"} locale
@@ -138,7 +139,9 @@ export function buildNotFoundMd(t, locale) {
  * @returns {{ locale: "he" | "en", path: string }}
  */
 export function parseMdPath(segs) {
-  const parts = segs.map((s) => decodeURIComponent(s)).filter(Boolean);
+  // Next has already decoded the catch-all params; decoding again could throw
+  // on a literal `%` and answer 500.
+  const parts = segs.filter(Boolean);
   if (parts[0] === "en" || parts[0] === "he") {
     return { locale: parts[0], path: parts.slice(1).join("/") };
   }
