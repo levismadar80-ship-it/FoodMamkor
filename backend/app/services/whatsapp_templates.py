@@ -441,3 +441,19 @@ class ProductOrderTomorrowV1(WhatsAppTemplate):
     starts: str
     ends: str
     link: str
+
+
+class ProductOrderTomorrowV2(WhatsAppTemplate):
+    """To the buyer, the day before, with the pickup place (MEH-4157).
+
+    Not sent until Meta approves it; the outbox still sends v1 until then.
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_tomorrow_v2"
+    meta_category: ClassVar[str] = "UTILITY"
+    business_name: str
+    fulfilment: str
+    starts: str
+    ends: str
+    link: str
