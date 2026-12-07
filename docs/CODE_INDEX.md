@@ -200,6 +200,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `schemas/producer_video.py` | Request and response shapes for the business video (MEH-339). |
 | `schemas/product_describe.py` | The request and answer of «הצעת תיאור» (MEH-3479). Every string is capped; nothing here is stored. |
 | `schemas/product_order_buy.py` | Request/response shapes for an on-site order: asking for a phone code, sending the order, the buyer's status view, and what a business sends when it acts on … |
+| `schemas/product_order_custom.py` | The buyer's custom request («בקשה להזמנה אישית», MEH-4390): a day, how many guests, what she wants in her words, an optional photo, and the same contact and … |
 | `schemas/product_order_notes.py` | Request/response shapes for a business's private notes (MEH-4038): the note on one order and the note on one customer. |
 | `schemas/product_order_offer.py` | Request/response shapes for what a business offers for on-site ordering: its weekly windows, a product's ordering fields, and the public order menu. |
 | `schemas/product_orders.py` | Request/response shapes for a business's on-site ordering settings. |
@@ -386,6 +387,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/product_order_buyer_scope.py` | Which product orders belong to a signed-in buyer: the ones she placed while signed in, and the ones placed as a guest to the phone her account has verified. … |
 | `services/product_order_clock.py` | The clock an order's timers run on: hours that are counted only outside Shabbat and the festivals (Sapir, 14/11: «שעון 24 השעות נעצר אז לכולם»), and the … |
 | `services/product_order_create.py` | Write one buyer's order request: check that the business takes orders, that the slot, the products and the delivery are still real, price everything from the … |
+| `services/product_order_custom.py` | Write a buyer's custom request («בקשה להזמנה אישית», MEH-4390): an order with no lines, for a whole day with the hour agreed later, at an estimate of 0 that … |
 | `services/product_order_customer_messages.py` | «מה הלקוחות מקבלים» — the exact messages a customer gets about an order from this business, rendered from the same template bodies and builders the sender … |
 | `services/product_order_customers.py` | «הלקוחות שלכם» — who ordered from a business through the site, one row per customer: the name on their latest order, the phone, how many orders and when the … |
 | `services/product_order_delivery.py` | Decide whether a business delivers an order to a city, and what the delivery costs, from the delivery facts the business already keeps. |

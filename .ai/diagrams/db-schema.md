@@ -209,6 +209,8 @@ erDiagram
         int lead_time_hours "MEH-3262: 0..168, default 24"
         string time_mode "MEH-4012: slots|day, default slots"
         int horizon_days "MEH-4012: 14..60, default 14"
+        boolean custom_requests "MEH-4390: takes custom requests, default false"
+        int custom_lead_days "MEH-4390: 1..30, default 3"
         boolean alcohol_licensed "admin only"
         string business_id_number "MEH-3216: 9 digits, required to take orders"
         timestamp created_at
@@ -258,6 +260,9 @@ erDiagram
         timestamp slot_start
         timestamp slot_end
         boolean time_coordinated "MEH-4012: a day order, hour agreed on confirm"
+        boolean is_custom "MEH-4390: a custom request, no lines, priced by a proposal"
+        int guests "MEH-4390: 1..500 on a custom request, NULL otherwise (CHECK)"
+        string inspiration_image_url "MEH-4390: nullable, the buyer's own upload"
         timestamp handover_start "MEH-4012: nullable, the agreed hour"
         timestamp handover_end "MEH-4012: nullable"
         text note

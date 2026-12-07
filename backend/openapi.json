@@ -2789,6 +2789,17 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "guests": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guests"
+          },
           "handover_end": {
             "anyOf": [
               {
@@ -2821,6 +2832,22 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "inspiration_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspiration Image Url"
+          },
+          "is_custom": {
+            "default": false,
+            "title": "Is Custom",
+            "type": "boolean"
           },
           "items": {
             "items": {
@@ -3179,6 +3206,17 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "guests": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guests"
+          },
           "handover_end": {
             "anyOf": [
               {
@@ -3207,6 +3245,22 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "inspiration_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspiration Image Url"
+          },
+          "is_custom": {
+            "default": false,
+            "title": "Is Custom",
+            "type": "boolean"
           },
           "items": {
             "items": {
@@ -4037,6 +4091,114 @@
           "time"
         ],
         "title": "CourseMeetingOut",
+        "type": "object"
+      },
+      "CustomRequestIn": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "customer_name": {
+            "maxLength": 120,
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "delivery_address": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Address"
+          },
+          "delivery_city": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery City"
+          },
+          "fulfilment": {
+            "enum": [
+              "pickup",
+              "delivery"
+            ],
+            "title": "Fulfilment",
+            "type": "string"
+          },
+          "guests": {
+            "title": "Guests",
+            "type": "integer"
+          },
+          "idempotency_key": {
+            "format": "uuid",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "phone": {
+            "maxLength": 20,
+            "minLength": 9,
+            "title": "Phone",
+            "type": "string"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 500,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "producer_id",
+          "day",
+          "guests",
+          "text",
+          "fulfilment",
+          "customer_name",
+          "phone",
+          "idempotency_key"
+        ],
+        "title": "CustomRequestIn",
         "type": "object"
       },
       "CustomerMessageOut": {
@@ -10659,6 +10821,17 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "guests": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guests"
+          },
           "handover_end": {
             "anyOf": [
               {
@@ -10687,6 +10860,22 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "inspiration_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspiration Image Url"
+          },
+          "is_custom": {
+            "default": false,
+            "title": "Is Custom",
+            "type": "boolean"
           },
           "items": {
             "items": {
@@ -12980,6 +13169,17 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "guests": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guests"
+          },
           "handover_end": {
             "anyOf": [
               {
@@ -13012,6 +13212,22 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "inspiration_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspiration Image Url"
+          },
+          "is_custom": {
+            "default": false,
+            "title": "Is Custom",
+            "type": "boolean"
           },
           "items": {
             "items": {
@@ -14614,6 +14830,17 @@
               }
             ],
             "title": "Custom Questions"
+          },
+          "custom_request_lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Request Lead Days"
           },
           "days_since_created": {
             "anyOf": [
@@ -16859,6 +17086,17 @@
               }
             ],
             "title": "Custom Questions"
+          },
+          "custom_request_lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Request Lead Days"
           },
           "days_since_created": {
             "anyOf": [
@@ -19487,6 +19725,18 @@
             "title": "Cancel Cutoff Hours",
             "type": "integer"
           },
+          "custom_lead_days": {
+            "default": 3,
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Custom Lead Days",
+            "type": "integer"
+          },
+          "custom_requests": {
+            "default": false,
+            "title": "Custom Requests",
+            "type": "boolean"
+          },
           "enabled": {
             "title": "Enabled",
             "type": "boolean"
@@ -19584,6 +19834,16 @@
           "cancel_cutoff_hours": {
             "title": "Cancel Cutoff Hours",
             "type": "integer"
+          },
+          "custom_lead_days": {
+            "default": 3,
+            "title": "Custom Lead Days",
+            "type": "integer"
+          },
+          "custom_requests": {
+            "default": false,
+            "title": "Custom Requests",
+            "type": "boolean"
           },
           "enabled": {
             "title": "Enabled",
@@ -19790,6 +20050,17 @@
               }
             ],
             "title": "Custom Questions"
+          },
+          "custom_request_lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Request Lead Days"
           },
           "days_since_created": {
             "anyOf": [
@@ -46362,6 +46633,53 @@
           }
         ],
         "summary": "Send Order",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/product-orders/custom": {
+      "post": {
+        "description": "MEH-4390: a custom request («בקשה להזמנה אישית»). The same phone proof,\ncaps and status token as an order; the business answers with a price.",
+        "operationId": "send_custom_request_product_orders_custom_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomRequestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderCreatedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Send Custom Request",
         "tags": [
           "product-orders"
         ]

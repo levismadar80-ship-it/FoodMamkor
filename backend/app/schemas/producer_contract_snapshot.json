@@ -114,6 +114,7 @@
     "coverage_cta_enabled",
     "created_at",
     "custom_questions",
+    "custom_request_lead_days",
     "days_since_created",
     "delivers",
     "delivery_areas",

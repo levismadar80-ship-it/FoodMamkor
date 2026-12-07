@@ -124,6 +124,22 @@ RECEIVED_BODY = (
     "{fulfilment} ב{day}, {hours}, לתשלום {total} ₪. "
     "התשלום נעשה ישירות מול בית העסק.\n{items}פרטי ההזמנה: {link}"
 )
+# MEH-4390: a custom request has no lines and no price yet, so the order
+# wording («X פריטים, Y ₪», «לאישור») does not fit it. Email and the site only:
+# there is no approved WhatsApp template for it (Fable, 07/12). Sapir approved
+# the wording of this work 07/12 07:59Z («מאשרת מה שתחליט»).
+CUSTOM_NEW_SUBJECT = "בקשה אישית חדשה מחכה למחיר"
+CUSTOM_NEW_BODY = (
+    "בקשה אישית חדשה ממהמקור: {customer}, ל-{guests} מוזמנים, "
+    "{fulfilment} ב{day}.\nמה ביקשו: {note}\n"
+    "כדי לענות שולחים מחיר, והלקוחה מאשרת אותו.\nלבקשה: {link}"
+)
+CUSTOM_RECEIVED_SUBJECT = "הבקשה נשלחה ל{business_name}"
+CUSTOM_RECEIVED_BODY = (
+    "הבקשה שלכם נשלחה ל{business_name}. הם יחזרו אליכם עם מחיר, "
+    "ואז תוכלו לאשר אותו או לוותר.\n"
+    "{fulfilment} ב{day}, ל-{guests} מוזמנים.\nפרטי הבקשה: {link}"
+)
 ITEMS_HEADING = "מה הזמנתם:"
 ITEM_LINE = "{qty} × {name}"
 ITEM_VARIANT = " · {variant}"
@@ -266,7 +282,9 @@ def _buyer_cancelled(to_status: str, actor_kind: str) -> bool:
 
 def _owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
     """A new order: the business hears now and is reminded later."""
-    _owe(db, order, "new_order", ("whatsapp", "email"), now)
+    # MEH-4390: a custom request goes by email only (no approved template).
+    business: tuple[str, ...] = ("email",) if order.is_custom else ("whatsapp", "email")
+    _owe(db, order, "new_order", business, now)
     if order.user_id is not None:
         # MEH-4066: the buyer hears her order went out; a guest has no
         # address on file. Dropped in _still_relevant once answered.
@@ -275,7 +293,7 @@ def _owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
         db,
         order,
         "business_reminder",
-        ("whatsapp", "email"),
+        business,
         active_deadline(now, REMIND_BUSINESS_AFTER_HOURS),
     )
 
@@ -450,6 +468,21 @@ def _business_text(
     count = sum(int(line.qty) for line in order.items)
     link = business_link()
     customer = wa_param(str(order.customer_name))
+    if kind == "new_order" and order.is_custom:
+        # MEH-4390: email only (_owe_born); the template slot is unused.
+        body = CUSTOM_NEW_BODY.format(
+            customer=customer,
+            guests=order.guests,
+            fulfilment=_FULFILMENT[str(order.fulfilment)],
+            day=_day(order.slot_start),
+            note=str(order.note or "").strip(),
+            link=link,
+        )
+        return (
+            wt.ProductOrderClosedV1(business_name="", link=link),
+            CUSTOM_NEW_SUBJECT,
+            body,
+        )
     if kind == "new_order":
         template: wt.WhatsAppTemplate = wt.ProductOrderNewV1(
             customer_name=customer,
@@ -631,6 +664,16 @@ def _received_email(
     if address is None or link is None:
         return "no_address"
     name = wa_param(str(producer.name))
+    if order.is_custom:  # MEH-4390: no lines and no price yet
+        body = CUSTOM_RECEIVED_BODY.format(
+            business_name=name,
+            fulfilment=_FULFILMENT[str(order.fulfilment)],
+            day=_day(order.slot_start),
+            guests=order.guests,
+            link=link,
+        )
+        subject = CUSTOM_RECEIVED_SUBJECT.format(business_name=name)
+        return _Message(_mail(address, subject, body, test, "order_received"))
     body = RECEIVED_BODY.format(
         business_name=name,
         fulfilment=_FULFILMENT[str(order.fulfilment)],

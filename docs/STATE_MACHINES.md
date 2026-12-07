@@ -39,6 +39,11 @@ when the line has moved.
   agreed until its day's span ends (`answer_by`), and the buyer's cancel cutoff
   and the business's `no_show` run from the agreed hour (`agreed_start`,
   `agreed_end`), not the span.
+  Custom requests (MEH-4390, `is_custom`, `POST /product-orders/custom`): a
+  day order with no lines and an estimate of 0, born `pending` with 48 hours
+  to answer. `pending → confirmed` by the business is refused (409
+  `CUSTOM_NEEDS_PRICE_DETAIL`); the only way to `confirmed` is
+  `change_proposed` carrying a total (422 without one) that the buyer accepts.
   MEH-4034: `confirmed → ready` exists for a pickup only. `apply_transition`
   refuses it for a delivery (409 `READY_NOT_FOR_DELIVERY_DETAIL`), whoever
   asks; a delivery goes from `confirmed` straight to `handed`.
