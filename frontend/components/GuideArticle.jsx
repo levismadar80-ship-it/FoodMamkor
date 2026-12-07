@@ -149,7 +149,7 @@ function renderBlock(block, i) {
         </p>
       );
     case "link":
-      return <GuideExternalLink key={key} href={block.href} text={block.text} />;
+      return <GuideExternalLink key={key} href={block.href} text={block.text} newWindow={block.newWindow} />;
     case "node":
       // MEH-4124: an interactive piece inside a guide (the pricing
       // calculator), placed by the page's block outline like any other block.
@@ -184,7 +184,7 @@ export default async function GuideArticle({
   const shown = withDashboardLinks(blocks, slug).map((b) =>
     "place" in b
       ? { ...b, label: t("dashboard_link", { place: tAll(DASHBOARD_PLACES[b.place].labelKey) }) }
-      : b,
+      : { ...b, newWindow: t("new_window") },
   );
   const related = (RELATED_GUIDES[slug] ?? [])
     .map((s) => BUSINESS_GUIDES.find((g) => g.slug === s))
@@ -239,7 +239,7 @@ export default async function GuideArticle({
             </p>
           </div>
           {/* MEH-4405: a way to ask the team for help, under every guide. */}
-          <GuideHelpLine text={t("help_text")} linkText={t("help_link")} />
+          <GuideHelpLine text={t("help_text")} linkText={t("help_link")} newWindow={t("new_window")} />
           {/* MEH-3060: BackLink — the old rtl:rotate-180 arrow pointed FORWARD in Hebrew. */}
           <BackLink href={backHref} label={t("back")} />
         </footer>

@@ -15,8 +15,8 @@ import Link from "@/components/ui/Link";
 import { env } from "@/lib/env";
 import { getWhatsAppChatHref } from "@/lib/utils";
 
-/** @param {{ text: string, linkText: string }} props  guides.article.help_text / help_link */
-export default function GuideHelpLine({ text, linkText }) {
+/** @param {{ text: string, linkText: string, newWindow: string }} props  guides.article.help_text / help_link / new_window */
+export default function GuideHelpLine({ text, linkText, newWindow }) {
   // REUSES: components/SupportContactSheet.jsx — same number, same fallback.
   const href = getWhatsAppChatHref(env.NEXT_PUBLIC_SUPPORT_PHONE || "972500000000");
   return (
@@ -24,16 +24,20 @@ export default function GuideHelpLine({ text, linkText }) {
       {text}{" "}
       <Link href={href} target="_blank" rel="noopener noreferrer" data-testid="guide-help-whatsapp">
         {linkText}
+        <span className="sr-only"> ({newWindow})</span>
       </Link>
     </p>
   );
 }
 
-/** @param {{ href: string, text: string }} props */
-export function GuideExternalLink({ href, text }) {
+/** @param {{ href: string, text: string, newWindow: string }} props */
+export function GuideExternalLink({ href, text, newWindow }) {
   return (
     <p className="mb-3 text-base sm:text-lg leading-[1.8]">
-      <Link href={href} target="_blank" rel="noopener noreferrer">{text}</Link>
+      <Link href={href} target="_blank" rel="noopener noreferrer">
+        {text}
+        <span className="sr-only"> ({newWindow})</span>
+      </Link>
     </p>
   );
 }
