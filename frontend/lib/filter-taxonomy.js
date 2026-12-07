@@ -50,6 +50,8 @@
  * without an order entry fails a test instead of silently sorting last.
  */
 
+import SHARED from "@/lib/server-constants.json";
+
 /**
  * Every axis, keyed by its canonical key.
  *
@@ -71,7 +73,7 @@
  *                false the FilterSheet falls back to a BADGE_CONFIG tooltip
  *                (kosher · verified). All Hebrew copy is Sapir-LOCKED by its
  *                originating ticket — moved VERBATIM to he.json by MEH-2748.
- *   group      — FilterSheet section: offers | happenings | diet | quality | service.
+ *   group      — FilterSheet section: offers | happenings | diet | cuisine | quality | service.
  *   surfaces   — subset of ["home", "producers", "map"]. This is the ONLY
  *                membership declaration in the repo.
  *   homeParam  — home's own URL param name when it differs from `key`. Present
@@ -99,7 +101,40 @@
  *   apiParam   — MEH-4379. `[name, value]` the axis sends to GET /producers
  *                when it is not `<key>=true` (axisApiParam). The URL keeps
  *                `?<key>=1` like every other axis, so the round-trip is unchanged.
+ *                Several axes may share a name (MEH-4368 `cuisine`): the
+ *                serializers send each value (addAxisApiParam), OR on the server.
  */
+/**
+ * MEH-4368 — «סגנון מטבח», the closed list of backend/app/cuisine_styles.py,
+ * read from server-constants.json in the same order (the dashboard picker and the sheet both read it). Labels:
+ * messages `cuisine.styles.<code>` (Sapir 06/12). A style axis is
+ * `cuisine_<code>`, sends `?cuisine=<code>` (OR between styles on the server)
+ * and shows once one business in the catalog declared it.
+ */
+export const CUISINE_STYLE_CODES = /** @type {string[]} */ (SHARED.cuisine_styles);
+
+/** At most this many styles per business (app/cuisine_styles.py MAX_CUISINE_STYLES). */
+export const MAX_CUISINE_STYLES = SHARED.max_cuisine_styles;
+/** The filter axis key of one cuisine style. */
+export const cuisineAxisKey = (/** @type {string} */ code) => `cuisine_${code}`;
+
+const CUISINE_AXES = Object.fromEntries(
+  CUISINE_STYLE_CODES.map((code) => [
+    cuisineAxisKey(code),
+    {
+      scope: "business",
+      evidence: "self-declared",
+      hasSubtext: false,
+      group: "cuisine",
+      surfaces: ["home", "producers", "map"],
+      gate: "count",
+      gateMin: 1,
+      apiParam: ["cuisine", code],
+      labelKey: `cuisine.styles.${code}`,
+    },
+  ]),
+);
+
 export const FILTER_AXES = {
   // MEH-3824 (Sapir 25/11, option ב): what a business has on besides its
   // products — the map's four offer switches. /map only: the backend filters
@@ -444,6 +479,8 @@ export const FILTER_AXES = {
     surfaces: ["home", "producers", "map"],
     gate: "count", // MEH-2767
   },
+  // MEH-4368: «סגנון מטבח», one axis per style (CUISINE_AXES above).
+  ...CUISINE_AXES,
   // MEH-1259 (organic) and MEH-2047 (דל פחמימות) were REMOVED from the public
   // taxonomy — a self-declared certificate claim and an undefined term
   // respectively. Their columns and stored values are kept; they are absent
@@ -485,6 +522,7 @@ export const MAP_CHIP_ORDER = [
   "gluten_free",
   "lactose_free",
   "no_added_sugar",
+  ...CUISINE_STYLE_CODES.map(cuisineAxisKey), // MEH-4368
   // MEH-2131: last in the /map array. FilterSheet's own GROUP_CHIP_ORDER
   // decides where it sits inside the service section (it is unenumerated
   // there, so it sorts after verified/has_delivery/pickup_points) — this
@@ -512,6 +550,7 @@ export const LISTING_CHIP_ORDER = [
   "gluten_free",
   "lactose_free",
   "no_added_sugar",
+  ...CUISINE_STYLE_CODES.map(cuisineAxisKey), // MEH-4368: after diet, like the sheet
   "has_delivery",
   "pickup_points",
   "site_orders", // MEH-4000
@@ -619,6 +658,20 @@ export function gatedAxisKeys(kind) {
  */
 export function axisApiParam(key) {
   return FILTER_AXES[key]?.apiParam ?? [key, true];
+}
+
+/**
+ * MEH-4368 — put `key`'s API param on `params`. A name already there becomes
+ * a list (`?cuisine=mizrahi&cuisine=asian`, the api paramsSerializer repeats
+ * the key), so several axes can share one repeatable param.
+ * @param {object} params  the request params, written in place.
+ * @param {string} key
+ */
+export function addAxisApiParam(params, key) {
+  const out = /** @type {Record<string, unknown>} */ (params);
+  const [name, value] = axisApiParam(key);
+  if (!(name in out)) out[name] = value;
+  else out[name] = [...[out[name]].flat(), value];
 }
 
 /** MEH-4379 — the axes drawn under `key`'s row in FilterSheet, in declaration order. */

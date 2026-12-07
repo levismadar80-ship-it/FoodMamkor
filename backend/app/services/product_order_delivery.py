@@ -76,15 +76,7 @@ def quote(facts: DeliveryFacts, city: str, subtotal_agorot: int) -> int:
     else the business's fee; then the free-delivery threshold zeroes it.
     0 is a real fee ("free"), None is "not stated" — never mixed.
     """
-    if not facts.offers_delivery:
-        raise DeliveryRefused(NO_DELIVERY_DETAIL)
-    served = (
-        facts.has_area
-        or city in facts.cities
-        or (facts.nationwide and city not in facts.excluded_cities)
-    )
-    if not served:
-        raise DeliveryRefused(CITY_NOT_SERVED_DETAIL)
+    refuse_unserved(facts, city)
     # MEH-3970: the hard «no» before the soft «add more» — a buyer who adds
     # items to pass the minimum must not then learn there is no fee at all.
     fee = facts.area_fee if facts.area_fee is not None else facts.fee
@@ -101,6 +93,21 @@ def quote(facts: DeliveryFacts, city: str, subtotal_agorot: int) -> int:
     ):
         return 0
     return fee * AGOROT_PER_SHEKEL
+
+
+def refuse_unserved(facts: DeliveryFacts, city: str) -> None:
+    """DeliveryRefused unless the business delivers to `city` (canonical).
+    The first half of `quote`; a custom request (MEH-4390), priced later by
+    the business, needs only this half."""
+    if not facts.offers_delivery:
+        raise DeliveryRefused(NO_DELIVERY_DETAIL)
+    served = (
+        facts.has_area
+        or city in facts.cities
+        or (facts.nationwide and city not in facts.excluded_cities)
+    )
+    if not served:
+        raise DeliveryRefused(CITY_NOT_SERVED_DETAIL)
 
 
 def can_price_some_city(

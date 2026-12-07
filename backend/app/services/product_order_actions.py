@@ -69,6 +69,15 @@ TOO_EARLY_NO_SHOW_DETAIL = api_error_detail(
 )
 PROPOSED_SLOT_DETAIL = "המועד המוצע לא נמצא בחלונות הזמן של בית העסק"
 SLOT_PASSED_DETAIL = "מועד ההזמנה כבר עבר, ולכן אי אפשר לאשר אותה"
+# MEH-4390: a custom request has no price the buyer saw; the business sends
+# one («שליחת מחיר», a proposal with a total) and the buyer accepts it.
+# MEH-1943 shape: the copy lives in messages/*.json under error.api.<code>.
+CUSTOM_NEEDS_PRICE_DETAIL = api_error_detail(
+    "custom_request_needs_price", "לבקשה אישית שולחים מחיר, והלקוחה מאשרת אותו"
+)
+CUSTOM_PROPOSAL_TOTAL_DETAIL = api_error_detail(
+    "custom_request_proposal_total", "בבקשה אישית צריך לכתוב מחיר"
+)
 PROPOSAL_PASSED_DETAIL = "המועד שהוצע כבר עבר. צריך לפנות ישירות לבית העסק"
 FINAL_TOTAL_FIXED_DETAIL = (
     "בהזמנה במחיר קבוע הסכום כבר ידוע. כדי לשנות אותו צריך להציע שינוי"
@@ -221,6 +230,12 @@ def buyer_accept_change(db: Session, order: ProductOrder, actor: Actor) -> Produ
         )
         order.slot_start = order.proposed_slot_start
         order.slot_end = order.proposed_slot_end
+    if order.is_custom and not order.proposed_total_agorot:
+        # MEH-4390: never confirm a custom request without a price (a second
+        # wall behind business_propose_change).
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=CUSTOM_NEEDS_PRICE_DETAIL
+        )
     _move(db, order, "confirmed", actor, None)
     order.final_total_agorot = (
         order.proposed_total_agorot
@@ -276,6 +291,12 @@ def business_confirm(  # noqa: PLR0913 — MEH-4012 adds the agreed hour
     lock_business(db, producer_id)
     order = lock_order(db, order_id)
     has_estimate = any(line.price_is_estimate for line in order.items)
+    if order.is_custom and order.status == "pending":
+        # MEH-4390: confirming would bind the buyer to a price she never saw
+        # (the estimate is 0). The price goes through a proposal she accepts.
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=CUSTOM_NEEDS_PRICE_DETAIL
+        )
     if order.status == "pending":
         _check_confirmable(order, has_estimate, final_total_agorot)
         # MEH-4012: a day order is confirmed with the hour agreed for it.
@@ -313,6 +334,13 @@ def business_propose_change(  # noqa: PLR0913 — one argument per proposal fiel
     # the day's stock, and two moves onto one day must not both pass.
     lock_business(db, producer_id)
     order = lock_order(db, order_id)
+    if order.is_custom and not total_agorot:
+        # MEH-4390: accepting a proposal without a total (or a total of 0)
+        # would confirm the request at 0 ₪ (buyer_accept_change).
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=CUSTOM_PROPOSAL_TOTAL_DETAIL,
+        )
     now = utc_now()
     if slot_start is not None:
         producer = db.query(Producer).filter(Producer.id == order.producer_id).one()

@@ -22,12 +22,10 @@
 import { useTranslations } from "next-intl";
 
 import { daysOf, DAYS_IN_WEEK, maskOf } from "@/lib/product-weekdays";
+import { CHIP, CHIP_ON as ON, CHIP_OFF as OFF } from "@/components/ui/ToggleChips";
 
-const CHIP = "inline-flex items-center justify-center min-h-touch min-w-11 rounded-full border px-3 py-2 text-sm text-text transition focus-ring";
 // In the 7-column row the column sets the width.
 const ROW_CHIP = CHIP.replace("min-w-11", "min-w-0").replace("px-3", "px-0");
-const ON = "border-primary bg-green-50";
-const OFF = "border-border bg-surface hover:border-primary";
 
 /**
  * @param {{ labelledBy: string, value: number | null | undefined, onChange: (mask: number | null) => void,

@@ -1383,6 +1383,15 @@ persistence daemon (`gh-token-monitor.plist` / `.service`).
 
 **Baseline audit (MEH-572, 14 May 2026) — RESULT: CLEAN.**
 
+**Install scripts off in CI and on Vercel (MEH-4250, December 2026).** The
+attack ran as an npm `postinstall` loader. Every workflow `npm ci` and the
+Vercel `installCommand` (`frontend/vercel.json`) run
+`npm ci --ignore-scripts && npm run postinstall`: no dependency's lifecycle
+script runs, only the repo's own. The six packages that ship one (`esbuild`,
+`@swc/core`, `unrs-resolver`, `@parcel/watcher`, `core-js`, `fsevents`) work
+without it. Patch doc: `docs/ci/npm-ignore-scripts.patch.md`. A new `npm ci`
+in a workflow must carry the flag too.
+
 | Surface | Check | Result |
 |---|---|---|
 | `frontend/package-lock.json` | 11 compromised scopes + 13 unscoped names | 0 hits |
@@ -1635,3 +1644,17 @@ Stage 2b of on-site ordering adds the first routes where a **guest** writes data
 - **What it does not change:** admin and has-business refusals come first; a refused token spends none of the code's attempts and does not consume a live code; the lock order (producer, then user) and the `token_version` bump on accept are unchanged.
 - **Client side:** the credential lives only in page state, dropped on sign-out or an account change (`useFreshGoogleCredential.js`); never stored or logged.
 - Tests: `tests/test_meh3675_owner_invite_google_fresh.py`, `frontend/__tests__/OwnerInviteExistingGoogle.test.jsx`.
+
+## 22. Backend error reports carry no request bodies (07/12/2026)
+
+`init_sentry()` (`backend/app/sentry.py`) sets `max_request_body_size="never"`
+and `include_local_variables=False` (a stack frame's local variables hold the
+parsed body as well).
+Until then the FastAPI integration copied every JSON body up to 10 KB (search
+text, form fields, MCP tool arguments) into each error event sent to Sentry.
+Debugging needs the error, the route and the stack, not what the visitor typed,
+so the body stays out (data minimisation; Sapir 07/12: do what large companies
+do). Headers and URLs still go through the scrubbers above. Test:
+`tests/test_sentry_no_request_bodies.py` runs the real `init_sentry()`, raises
+in a route that got a JSON body, and reads the event: before the change it held
+the body, after it holds none.

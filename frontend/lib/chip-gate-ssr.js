@@ -9,10 +9,10 @@
  *           `pendingCounts`), app/[locale]/producers/page.jsx,
  *           app/[locale]/map/page.js.
  * History:  MEH-4063 (written inside the /producers page); MEH-4109 (moved here
- *           when /map became its second caller).
+ *           when /map became its second caller); MEH-4400 (counts the parsed rows).
  */
 import { API_URL } from "@/lib/env";
-import { gatedAxisCounts } from "@/lib/producer-filters";
+import { catalogChipGate } from "@/lib/catalog-chip-gate";
 import { serverFetch } from "@/lib/server-fetch";
 
 /**
@@ -27,7 +27,8 @@ export async function fetchChipGate(revalidateSeconds) {
   try {
     const res = await serverFetch(`${API_URL}/producers`, { next: { revalidate: revalidateSeconds } });
     if (!res.ok) return null;
-    return gatedAxisCounts(await res.json(), Number(res.headers.get("x-total-count")));
+    // MEH-4400: counted over the rows the browser's schema keeps.
+    return catalogChipGate(await res.json(), Number(res.headers.get("x-total-count")));
   } catch {
     return null;
   }
