@@ -10,7 +10,7 @@ Related:  backend/app/routers/producer_me.py::update_my_product ·
           backend/app/allergens.py (DETAIL_COLUMNS, detail_if_declared,
           drop_contained).
 History:  MEH-3569 (moved verbatim from routers/producer_me.py, no behaviour
-          change).
+          change); MEH-4425 (records owner edits of a synced product).
 """
 
 from typing import Any, cast
@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
 from app.allergens import DETAIL_COLUMNS, detail_if_declared, drop_contained
 from app.models import Product
+from app.services.catalog_ingest import mark_owner_edits
 
 
 def own_product_or_404(db: Session, producer_id: UUID, product_id: UUID) -> Product:
@@ -66,6 +67,8 @@ def apply_product_update(product: Product, payload: dict[str, Any]) -> None:
                 "מחיר «עד» צריך להיות גדול או שווה למחיר «מ-»",
             ),
         )
+    # MEH-4425: a person's edit of a synced product wins over the source.
+    mark_owner_edits(product, payload)
     for field, value in payload.items():
         setattr(product, field, value)
     # MEH-3439: the schema only sees the body; a PUT carrying one of the two

@@ -1,0 +1,237 @@
+"""MEH-4425: the one catalog ingest pipeline follows ADR-044 §4.
+
+Each test names the policy line it holds. The snapshot is built in memory
+(no door, no fetch); the database is the real test Postgres.
+"""
+
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+
+import pytest
+
+from app.limits import MAX_PRODUCTS
+from app.models.catalog import Product
+from app.models.catalog_sync import CatalogConnection, CatalogSyncRun
+from app.services.catalog_ingest import (
+    IngestRefused,
+    SourceItem,
+    ingest_snapshot,
+    mark_owner_edits,
+)
+from app.services.owner_products import apply_product_update
+from conftest import make_producer
+
+NOW = datetime(2026, 12, 8, 1, 0, tzinfo=timezone.utc)
+
+
+def _conn(db, *, primary=True, status="active"):
+    p = make_producer(db)
+    c = CatalogConnection(
+        producer_id=p.id,
+        kind="sheet",
+        source_url="https://docs.google.com/spreadsheets/d/x",
+        source_key="x",
+        is_primary=primary,
+        status=status,
+        consent_at=NOW,
+    )
+    db.add(c)
+    db.commit()
+    return c
+
+
+def _items(n=3, price="30"):
+    return [SourceItem(external_id=f"s{i}", name=f"לחם {i}", price=price) for i in range(n)]
+
+
+def _products(db, conn):
+    return {
+        p.external_id: p
+        for p in db.query(Product).filter(Product.connection_id == conn.id).all()
+    }
+
+
+def _publish(db, conn):
+    for p in _products(db, conn).values():
+        p.is_draft = False
+    db.commit()
+
+
+def test_new_items_arrive_as_drafts_with_their_source_id(db):
+    c = _conn(db)
+    run = ingest_snapshot(db, c, _items(), NOW)
+    got = _products(db, c)
+    assert run.outcome == "ok" and run.items_created == 3 and run.items_seen == 3
+    assert set(got) == {"s0", "s1", "s2"}
+    assert all(p.is_draft for p in got.values())
+    assert got["s0"].price_min == Decimal("30")
+    assert c.last_ok_at is not None and c.failure_count == 0
+
+
+def test_running_the_same_snapshot_twice_changes_nothing(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(), NOW)
+    run = ingest_snapshot(db, c, _items(), NOW + timedelta(hours=1))
+    assert (run.items_created, run.items_updated) == (0, 0)
+    assert db.query(Product).filter(Product.connection_id == c.id).count() == 3
+
+
+def test_a_name_the_business_already_has_is_never_a_twin(db):
+    c = _conn(db)
+    db.add(Product(producer_id=c.producer_id, name="  לחם 0 ", price_min=10))
+    db.commit()
+    run = ingest_snapshot(db, c, _items(), NOW)
+    assert run.items_created == 2 and run.items_skipped == 1
+    assert db.query(Product).filter(Product.producer_id == c.producer_id).count() == 3
+
+
+def test_a_small_price_move_on_a_live_product_is_applied(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(price="30"), NOW)
+    _publish(db, c)
+    run = ingest_snapshot(db, c, _items(price="36"), NOW + timedelta(hours=1))
+    assert run.items_updated == 3
+    assert _products(db, c)["s1"].price_min == Decimal("36")
+
+
+def test_a_big_price_move_on_a_live_product_waits_for_review(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(price="30"), NOW)
+    _publish(db, c)
+    run = ingest_snapshot(db, c, _items(price="45"), NOW + timedelta(hours=1))
+    assert run.items_updated == 0 and run.items_skipped == 3
+    assert _products(db, c)["s1"].price_min == Decimal("30")
+
+
+def test_a_rename_of_a_live_product_waits_for_review(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(), NOW)
+    _publish(db, c)
+    renamed = [SourceItem(external_id="s0", name="חלה מתוקה", price="31"), *_items()[1:]]
+    run = ingest_snapshot(db, c, renamed, NOW + timedelta(hours=1))
+    p = _products(db, c)["s0"]
+    assert p.name == "לחם 0" and p.price_min == Decimal("30")
+    assert run.items_skipped == 1
+
+
+def test_a_draft_takes_the_source_text_until_it_is_approved(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(), NOW)
+    renamed = [SourceItem(external_id="s0", name="חלה מתוקה", price="90"), *_items()[1:]]
+    ingest_snapshot(db, c, renamed, NOW + timedelta(hours=1))
+    p = _products(db, c)["s0"]
+    assert (p.name, p.price_min) == ("חלה מתוקה", Decimal("90"))
+
+
+def test_what_the_owner_edited_is_never_overwritten(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(price="30"), NOW)
+    _publish(db, c)
+    p = _products(db, c)["s0"]
+    apply_product_update(p, {"price_min": Decimal("33"), "price_max": Decimal("33")})
+    db.commit()
+    assert set(p.owner_edited_fields) == {"price_min", "price_max"}
+    ingest_snapshot(db, c, _items(price="35"), NOW + timedelta(hours=1))
+    db.refresh(p)
+    assert p.price_min == Decimal("33")
+    assert _products(db, c)["s1"].price_min == Decimal("35")
+
+
+def test_an_edit_that_changes_nothing_locks_nothing(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(price="30"), NOW)
+    p = _products(db, c)["s0"]
+    mark_owner_edits(p, {"price_min": Decimal("30"), "allergens": ["gluten"]})
+    assert p.owner_edited_fields is None
+
+
+def test_a_hand_made_product_records_no_edits(db):
+    c = _conn(db)
+    p = Product(producer_id=c.producer_id, name="עוגה", price_min=10)
+    mark_owner_edits(p, {"price_min": Decimal("12")})
+    assert p.owner_edited_fields is None
+
+
+def test_an_item_gone_from_the_source_is_out_of_stock_not_deleted(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(4), NOW)
+    ingest_snapshot(db, c, _items(4)[:3], NOW + timedelta(hours=1))
+    got = _products(db, c)
+    assert len(got) == 4
+    assert got["s3"].in_stock is False and got["s0"].in_stock is True
+
+
+def test_an_empty_snapshot_aborts_and_pauses(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(), NOW)
+    run = ingest_snapshot(db, c, [], NOW + timedelta(hours=1))
+    assert run.outcome == "aborted" and c.status == "paused"
+    assert all(p.in_stock for p in _products(db, c).values())
+
+
+def test_a_snapshot_under_70_percent_aborts_and_changes_nothing(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(10), NOW)
+    run = ingest_snapshot(db, c, _items(6), NOW + timedelta(hours=1))
+    assert run.outcome == "aborted" and c.status == "paused"
+    assert all(p.in_stock for p in _products(db, c).values())
+
+
+def test_a_snapshot_at_70_percent_runs(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(10), NOW)
+    run = ingest_snapshot(db, c, _items(7), NOW + timedelta(hours=1))
+    assert run.outcome == "ok"
+
+
+def test_a_paused_connection_is_refused_and_writes_nothing(db):
+    c = _conn(db, status="paused")
+    with pytest.raises(IngestRefused):
+        ingest_snapshot(db, c, _items(), NOW)
+    assert db.query(CatalogSyncRun).count() == 0
+    assert db.query(Product).filter(Product.producer_id == c.producer_id).count() == 0
+
+
+def test_a_second_run_while_one_is_open_is_refused(db):
+    c = _conn(db)
+    db.add(CatalogSyncRun(connection_id=c.id, started_at=NOW))
+    db.commit()
+    with pytest.raises(IngestRefused):
+        ingest_snapshot(db, c, _items(), NOW)
+
+
+def test_a_secondary_source_writes_no_product(db):
+    c = _conn(db, primary=False)
+    run = ingest_snapshot(db, c, _items(), NOW)
+    assert run.outcome == "ok" and run.items_skipped == 3
+    assert db.query(Product).filter(Product.producer_id == c.producer_id).count() == 0
+
+
+def test_past_the_cap_the_first_items_win_and_the_run_says_truncated(db):
+    c = _conn(db)
+    run = ingest_snapshot(db, c, _items(MAX_PRODUCTS + 2), NOW)
+    got = _products(db, c)
+    assert run.truncated is True and run.items_created == MAX_PRODUCTS
+    assert "s0" in got and f"s{MAX_PRODUCTS + 1}" not in got
+
+
+def test_a_repeated_source_id_counts_once(db):
+    c = _conn(db)
+    items = [SourceItem("s0", "לחם", "30"), SourceItem("s0", "לחם אחר", "40")]
+    run = ingest_snapshot(db, c, items, NOW)
+    assert run.items_created == 1 and run.items_skipped == 1
+
+
+def test_an_invalid_row_is_skipped_not_fatal(db):
+    c = _conn(db)
+    items = [SourceItem("s0", "", "30"), SourceItem("s1", "לחם", "30")]
+    run = ingest_snapshot(db, c, items, NOW)
+    assert run.items_created == 1 and run.items_skipped == 1
+
+
+def test_claims_are_never_written(db):
+    c = _conn(db)
+    ingest_snapshot(db, c, _items(), NOW)
+    p = _products(db, c)["s0"]
+    assert not p.is_vegan and not p.is_gluten_free and not p.contains_alcohol
+    assert not p.allergens
