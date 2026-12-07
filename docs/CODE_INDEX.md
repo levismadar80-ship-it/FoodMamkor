@@ -945,7 +945,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `PickupSchedule.jsx` | Under a pickup point on the business page: its pickup days («איסוף ביום שלישי»), its own order cutoff («מקבלים הזמנות עד יום רביעי 15:00») and the next pickup … |
 | `PlaceWhenField.jsx` | The «can customers come to you?» part of the fulfilment question, asked the Google Business way: one box for the place, and only when it is ticked, «מתי אפשר … |
 | `PrehydrationInputReplay.jsx` | — אין כותרת — |
-| `PricingCalculator.jsx` | The calculator inside the «איך לתמחר מוצר» guide (MEH-4124): six cost fields in, a suggested price per unit out, updated as the owner types. … |
+| `PricingCalculator.jsx` | The calculator inside the «איך לתמחר מוצר» guide (MEH-4124): costs in five numbered steps, a suggested price per unit out, updated as the owner types. … |
 | `PrimaryContactButton.jsx` | — אין כותרת — |
 | `ProducerCard.jsx` | — אין כותרת — |
 | `ProducerOAuthButtons.jsx` | <reference path="../types/browser-globals.d.ts" /> |
@@ -1129,6 +1129,9 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `owner-assistant/OwnerAssistantPanel.jsx` | The conversation inside the owner's dashboard assistant: her messages, the answers (with links to the right screen or card), questions to tap for the screen … |
 | `owner-assistant/OwnerAssistantPhotoCard.jsx` | The card a product photo opens in the dashboard assistant (MEH-4013): each photo with the suggested name and description to edit and an empty price she must … |
 | `owner-assistant/OwnerAssistantText.jsx` | One owner-assistant answer, with the dashboard screens, edit cards and site pages it names turned into links. |
+| `pricing/PricingResultBar.jsx` | The live price of the pricing calculator (MEH-4124 v2), in a compact bar that sticks to the bottom of the calculator: price per unit, and in an event order … |
+| `pricing/PricingStep.jsx` | One numbered step of the pricing calculator (MEH-4124 v2): a native <details> card whose closed row shows the step's values in one line, so five steps fit on … |
+| `pricing/PricingSummary.jsx` | Where the price goes (MEH-4124 v2): one row per part of the price, the share that is really profit, and a button that copies a ready quote for a customer … |
 | `producer/AlertReachLine.jsx` | MEH-4281 — one line in the add-product form saying who hears about a new product: the customers who asked for updates from this business. … |
 | `producer/BusinessQrCard.jsx` | — אין כותרת — |
 | `producer/CommunityRow.jsx` | The fixed «קבוצת העדכונים לבתי עסק» row on the dashboard home, right above «מה חדש במהמקור»: a permanent way into the WhatsApp community for an approved … |

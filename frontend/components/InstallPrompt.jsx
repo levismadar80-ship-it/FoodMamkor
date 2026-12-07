@@ -16,6 +16,16 @@ const DISMISS_KEY = "pwa_dismiss_until";
 const DISMISS_MS = 14 * 86400000; // suppress for 14 days after dismiss
 const DELAY_MS = 30000; // show 30s after page load
 
+// MEH-4124 v2: pages where a seller types into a form for a while, so the
+// fixed 126px card would sit over the fields (Sapir's phone, 6/12: it covered
+// the pricing calculator). Same two gates as /register below.
+const FORM_ROUTES = new Set(["/about/for-businesses/guides/product-pricing"]);
+
+/** @param {string | null | undefined} pathname */
+function hidesInstallPrompt(pathname) {
+  return isRegisterRoute(pathname) || FORM_ROUTES.has(pathname || "");
+}
+
 function isStandalone() {
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
@@ -74,7 +84,7 @@ export default function InstallPrompt() {
     // re-arming the 30s timer each time and counting a fresh visit — a much
     // larger behaviour change than the one being fixed.
     const reveal = () => {
-      if (isRegisterRoute(pathnameRef.current)) return;
+      if (hidesInstallPrompt(pathnameRef.current)) return;
       setShow(true);
     };
 
@@ -133,7 +143,7 @@ export default function InstallPrompt() {
   // the visit, and `beforeinstallprompt` is still preventDefault()ed, which
   // consumes Chrome's own install affordance for that load. Suppressing
   // either would need the effect to re-run per route — see the note there.
-  if (isRegisterRoute(pathname)) return null;
+  if (hidesInstallPrompt(pathname)) return null;
   if (!show) return null;
 
   return (

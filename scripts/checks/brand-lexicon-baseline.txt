@@ -68,6 +68,11 @@
 #       left for a legal-text pass rather than a copy batch.
 #     - dev/components/page.jsx — the internal component gallery.
 #
+#   06/12/2026 (MEH-4124 v2): guides.pricing_calculator.vat «עוסק מורשה» is the
+#   tax authority's name for a VAT-registered business, set against «עוסק פטור»
+#   in the pricing calculator's VAT choice. A legal term, not a verification tier
+#   (ADR-022: legal surfaces may keep it); the two he.json «מורשה» lines are those.
+#
 #   02/12/2026 (MEH-4148): admin_digest.py «ממתינים לאישור שלך» is the section
 #   title of the admin's own morning email, addressed to Sapir by name, and
 #   approved by her word for word that day (same reason as admin.* above).
@@ -88,6 +93,8 @@ backend/app/services/producer_risk.py	marketplace	marketplace
 frontend/app/[locale]/dev/components/page.jsx	singular-address	 לך
 frontend/messages/en.json	marketplace	marketplace
 frontend/messages/he.json	feminine-address	אלייך
+frontend/messages/he.json	licensed-term	מורשה
+frontend/messages/he.json	licensed-term	מורשה
 frontend/messages/he.json	licensed-term	מורשים
 frontend/messages/he.json	marketplace	marketplace
 frontend/messages/he.json	singular-address	 אותך
