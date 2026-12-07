@@ -399,7 +399,7 @@ jobs:
             prior=$(lookup) || no_reuse "::warning::Reuse lookup failed — running every leg here."
             echo "Earlier results after waiting: $prior"
           fi
-          k=$(first_missing)
+          k=$(first_missing || true)  # MEH-4226: first_missing returns 1 when nothing is missing; set -e would end the step
           [ -n "$k" ] && no_reuse "::warning::No earlier result for $k on this commit and base — running every leg here."
           echo "reuse=true" >> "$GITHUB_OUTPUT"
           echo "prior=$prior" >> "$GITHUB_OUTPUT"
