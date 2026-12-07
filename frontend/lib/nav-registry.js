@@ -242,12 +242,17 @@ export const NAV_ITEMS = Object.freeze([
     id: "language",
     kind: "control",
     surfaces: {
-      header: { labelKey: null, audience: "all", variant: "default" },
+      // MEH-4315 (Sapir 04/12): on desktop the switch is a row of the avatar
+      // menu, like the phone sheet's row — it left the header pill. A
+      // signed-out desktop visitor switches from the footer link.
+      headerMenu: { labelKey: null, audience: "auth", variant: "bare" },
       accountSheet: { labelKey: null, audience: "all", variant: "bare" },
     },
     note:
       "The MEH-1698 incident: removed from the Header in b7919b39 (21/06) and " +
       "missing for five weeks, leaving /en a one-way door on desktop. " +
+      "MEH-4315 moved it from the pill into the desktop account menu; the " +
+      "signed-out desktop switch is the footer link. " +
       "LanguageToggle supplies its own aria-label, so there is no labelKey here.",
   },
   {
@@ -307,8 +312,11 @@ export const NAV_ITEMS = Object.freeze([
     kind: "link",
     href: "/my-orders",
     surfaces: {
-      headerMenu: { labelKey: "my_orders.title", audience: "auth" },
-      accountSheet: { labelKey: "my_orders.title", audience: "auth" },
+      // MEH-3691 (04/12): an account with a business reads «הקניות שלי», so
+      // the row is not taken for the business's incoming orders (Etsy's
+      // «Purchases» beside the shop's «Orders»). labelKeyFor picks it.
+      headerMenu: { labelKey: "my_orders.title", businessLabelKey: "my_orders.title_business", audience: "auth" },
+      accountSheet: { labelKey: "my_orders.title", businessLabelKey: "my_orders.title_business", audience: "auth" },
     },
     /** MEH-3698: only for someone with an order, a group buy or a bag (lib/use-my-orders-nav-gate.js). */
     dataGate: "orders-on",
@@ -464,4 +472,16 @@ export function itemsForSurface(surface, state = {}) {
   return NAV_ITEMS.filter((item) => item.surfaces[surface])
     .filter((item) => matches(item.surfaces[surface].audience))
     .map((item) => ({ item, surface: item.surfaces[surface] }));
+}
+
+/**
+ * MEH-3691 (04/12): the label a surface shows this person. An account that
+ * owns a business gets `businessLabelKey` where the item has one.
+ *
+ * @param {{ labelKey: string, businessLabelKey?: string }} surface
+ * @param {{ producer_id?: string|null } | null | undefined} user
+ * @returns {string}
+ */
+export function labelKeyFor(surface, user) {
+  return user?.producer_id && surface.businessLabelKey ? surface.businessLabelKey : surface.labelKey;
 }

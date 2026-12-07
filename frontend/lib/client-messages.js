@@ -30,12 +30,17 @@ export const SERVER_ONLY_NAMESPACES = [
   "organizers",
   // MEH-3981: /join/orders, a server page.
   "orders_guide",
+  // MEH-4316: /join/rescue and /join/group-buys, server pages.
+  "rescue_guide",
+  "group_buys_guide",
   // MEH-4088: page metadata, the accessibility statement and the region pages
   // are all read through getTranslations() in server files (~4 KB gzipped off
   // every page's payload, measured 02/12).
   "seo",
   "accessibility",
   "region_pages",
+  // MEH-4285: the holiday pages, a server page.
+  "holiday_pages",
   // MEH-2109: the /mcp docs page, a server page.
   "mcp_docs",
 ];
@@ -47,7 +52,7 @@ export const SERVER_ONLY_NAMESPACES = [
  * this, every page shipped the whole catalog (~77 KB gzipped on home, most of
  * it read by other pages).
  */
-export const CORE_NAMESPACES = ["a11y", "account", "auth", "chat", "contact_cta", "error", "errors", "footer", "join", "location", "modals", "my_orders", "nav", "pricing", "privacy", "producer", "producers", "share", "share_page", "sweep_tail", "terms"];
+export const CORE_NAMESPACES = ["a11y", "account", "appearance", "auth", "chat", "contact_cta", "error", "errors", "footer", "join", "location", "modals", "my_orders", "nav", "pricing", "privacy", "producer", "producers", "share", "share_page", "sweep_tail", "terms"];
 
 /**
  * MEH-4088: what each route adds over CORE_NAMESPACES, keyed by its folder
@@ -61,7 +66,7 @@ export const CORE_NAMESPACES = ["a11y", "account", "auth", "chat", "contact_cta"
  * a one-line list over 400 characters.
  */
 export const ROUTE_NAMESPACES = {
-  "(whats-on)": ["category_names", "common", "events", "experiences", "favorites", "filter_axes", "map", "map_category_chips", "search"],
+  "(whats-on)": ["category_names", "common", "events", "experiences", "favorites", "filter_axes", "kashrut", "map", "map_category_chips", "search"],
   "/": ["badges", "category_names", "common", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "process", "recommend", "rescue", "reviews", "search", "stories", "trust"],
   "[slug]": [
     "badges",
@@ -99,6 +104,8 @@ export const ROUTE_NAMESPACES = {
     "trust",
     "whatsapp",
   ],
+  // MEH-4088: the recipe page used to inherit the whole business-page set.
+  "[slug]/recipes/[recipe_id]": ["favorites", "group_buys", "handover_choice", "opening_hours", "price_unit", "product_variants", "recipes", "report"],
   "about": ["about", "about_badges", "badges", "common", "contact", "kashrut", "process", "story", "trust"],
   "about/badges": ["rescue"],
   "about/for-businesses/guides/asking-for-reviews": ["google_profile", "settings"],
@@ -110,14 +117,16 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/product-pricing": ["google_profile", "settings"],
   "about/for-businesses/guides/seasonal-calendar": ["google_profile", "settings"],
   "account-deleted": ["account_deleted"],
-  "c/[token]": ["claim"],
-  "claim": ["claim"],
+  "c/[token]": ["claim", "phone_verify"], // MEH-4370: the WhatsApp-code step
+  "claim": ["claim", "phone_verify"], // MEH-4370: the WhatsApp-code step
   // Owner MCP: the consent page for connecting Claude / ChatGPT.
   "oauth": ["oauth_authorize"],
   "contact": ["contact", "forms", "registration"],
   "delivery-waitlist/host-confirm": ["delivery_waitlist_host_confirm"],
   "delivery-waitlist/unsubscribe": ["delivery_waitlist_unsubscribe"],
   "dev/components": ["common", "group_buys", "process", "reviews", "time_of_day"],
+  // MEH-4347: the home page with the iPhone viewport readout over it.
+  "dev/viewport-home": ["badges", "category_names", "common", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "process", "recommend", "rescue", "reviews", "search", "stories", "trust"],
   "draft-preview/[token]": [
     "badges",
     "category_names",
@@ -159,11 +168,11 @@ export const ROUTE_NAMESPACES = {
   "experiences/[id]": ["badges", "category_names", "common", "directory", "events", "experiences", "favorites", "forms", "map", "map_category_chips", "registration", "report"],
   "favorites": ["badges", "category_names", "common", "events", "experiences", "favorites", "filter_axes", "group_buys", "kashrut", "map", "map_category_chips", "phone_verify", "process", "recipes", "rescue", "trust"],
   "freshness/confirm": ["page_freshness"],
-  "group-buys": ["category_names", "common", "events", "filter_axes", "group_buys", "home", "hub_alert_hint", "hub_faq", "map", "map_category_chips", "process", "rescue", "search"],
+  "group-buys": ["category_names", "common", "events", "filter_axes", "group_buys", "home", "hub_alert_hint", "hub_faq", "kashrut", "map", "map_category_chips", "process", "rescue", "search"],
   "group-buys/[id]": ["badges", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "report", "settings", "whatsapp"],
   "join/pricing": ["process", "rescue"],
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
-  "map": ["badges", "category_names", "common", "filter_axes", "filters", "group_buys", "map", "map_category_chips", "opening_hours", "process", "rescue", "search"],
+  "map": ["badges", "category_names", "common", "filter_axes", "filters", "group_buys", "kashrut", "map", "map_category_chips", "opening_hours", "process", "rescue", "search"],
   "my-orders": ["common", "home", "phone_verify", "rescue"],
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],
@@ -207,6 +216,9 @@ export const ROUTE_NAMESPACES = {
     "whatsapp",
   ],
   "producers": ["badges", "category_names", "common", "filter_axes", "filters", "group_buys", "home", "kashrut", "map", "map_category_chips", "opening_hours", "search", "trust"],
+  // MEH-4285: the holiday page's name, heading and tagline (server-read, but
+  // its loading / not-found screens sit under the same layout).
+  "producers/holiday": ["holidays"],
   "recommend": ["contact", "home", "recommend", "search"],
   "register": ["forms"],
   "register/organizer": ["badges", "category_names", "map", "map_category_chips", "search"],
@@ -288,6 +300,47 @@ export function routeScopedMessages(messages) {
 export function routeMessages(route) {
   const namespaces = ROUTE_NAMESPACES[/** @type {keyof typeof ROUTE_NAMESPACES} */ (route)];
   if (!namespaces) throw new Error(`routeMessages: no ROUTE_NAMESPACES entry for "${route}"`);
+  // MEH-4088: what the page mounts itself stays out of the layout's segment.
+  const own = new Set(PAGE_NAMESPACES[route] ?? []);
+  const layout = namespaces.filter((ns) => !own.has(ns));
+  return (/** @type {Record<string, any>} */ messages) => pickNamespaces(messages, layout);
+}
+
+/**
+ * MEH-4088: what the business page's folder layout still provides — what its
+ * loading.js and not-found read beyond CORE. RouteMessagesScope.test.jsx
+ * names any gap. «common» (~0.3 KB gzipped) is read by the page frame
+ * [slug]/loading.js (MEH-3983), which renders above the page and so never
+ * sees the page's own messages. The recipe page under it has its own layout
+ * and entry.
+ */
+const SLUG_LAYOUT_NAMESPACES = ["common"];
+
+/**
+ * MEH-4088: namespaces a route's PAGE provides itself, inside its per-request
+ * part, instead of its folder layout. A folder layout is one segment that
+ * Next prefetches for every card linking into the route — on /producers the
+ * business page's layout (~32 KB gzipped of messages, identical for every
+ * business) was fetched three times on each load, racing itself, and once
+ * more on home. In the page, the messages travel with the business page
+ * itself: once per visit, never on a card's prefetch.
+ * Every entry here is also in ROUTE_NAMESPACES[route] (the list of what the
+ * route reads); the layout provides the rest — what its loading, not-found
+ * and nested routes read. __tests__/RouteMessagesScope.test.jsx checks both
+ * halves and that the page mounts the provider after it awaits its params.
+ * @type {Record<string, string[]>}
+ */
+export const PAGE_NAMESPACES = {
+  "[slug]": ROUTE_NAMESPACES["[slug]"].filter((ns) => !SLUG_LAYOUT_NAMESPACES.includes(ns)),
+};
+
+/**
+ * MEH-4088: the pick a route's page mounts itself (PAGE_NAMESPACES).
+ * @param {string} route
+ */
+export function routePageMessages(route) {
+  const namespaces = PAGE_NAMESPACES[route];
+  if (!namespaces) throw new Error(`routePageMessages: no PAGE_NAMESPACES entry for "${route}"`);
   return (/** @type {Record<string, any>} */ messages) => pickNamespaces(messages, namespaces);
 }
 

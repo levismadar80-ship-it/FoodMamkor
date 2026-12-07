@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta, timezone
 
 
+from app.services import one_time_secret
 from app.models.models import KashrutBadgeRequest, PhoneOtpToken
 from app.services.trust_tier import compute_trust_tier, VALID_BADGE_CODES
 
@@ -76,10 +77,10 @@ def test_ambassador_does_not_mask_tier4():
 
 
 def test_valid_badge_codes_not_empty():
-    assert len(VALID_BADGE_CODES) == 8
+    assert len(VALID_BADGE_CODES) == 7
     assert "rabanut" in VALID_BADGE_CODES
     assert "badatz" in VALID_BADGE_CODES
-    assert "artisan-dairy" in VALID_BADGE_CODES
+    assert "artisan-dairy" not in VALID_BADGE_CODES  # MEH-4352
     assert "grass-fed" not in VALID_BADGE_CODES
     assert "raw-dairy" not in VALID_BADGE_CODES
 
@@ -147,7 +148,7 @@ def test_confirm_otp_success(client, db):
     db.add(PhoneOtpToken(
         producer_id=producer.id,
         phone=producer.phone,
-        code=code,
+        code_hash=one_time_secret.code_hash(str(producer.phone), code),
         expires_at=utc_now() + timedelta(minutes=10),
     ))
     db.commit()
@@ -174,7 +175,7 @@ def test_confirm_otp_expired(client, db):
     db.add(PhoneOtpToken(
         producer_id=producer.id,
         phone=producer.phone,
-        code=code,
+        code_hash=one_time_secret.code_hash(str(producer.phone), code),
         expires_at=utc_now() - timedelta(minutes=1),  # expired
     ))
     db.commit()

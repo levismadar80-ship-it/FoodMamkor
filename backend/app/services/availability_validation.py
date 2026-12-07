@@ -16,10 +16,10 @@ History:  AUD-039/040 (creation) — past vacation_until was accepted and the
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 from app.schemas.schemas import AVAILABILITY_STATES, WRITABLE_AVAILABILITY_STATES
-from app.utils.clock import israel_today
+from app.utils.clock import ISRAEL_TZ, israel_today
 
 ON_VACATION = "on_vacation"
 
@@ -111,3 +111,26 @@ def resolve_vacation_until(new_state: str, vacation_until: date | None) -> date 
             "תאריך החזרה לחופשה חייב להיות עתידי", kind="return_date"
         )
     return vacation_until
+
+
+def confirmation_still_holds(
+    confirmed_at: datetime | None, state: str | None, vacation_until: date | None
+) -> datetime | None:
+    """MEH-2697 decision 3 (3/12): the «עדיין נכון» stamp, or None when it no
+    longer vouches for what the page says.
+
+    A vacation whose return date has passed shows the business as open again.
+    A stamp given on or before that date confirmed «on vacation», not «open»,
+    so it is dropped until the owner confirms again; a later stamp confirmed
+    what she saw and stays. Every reader of the stamp (the public payload and
+    the owner's dashboard) goes through here.
+    """
+    if (
+        confirmed_at is not None
+        and state == ON_VACATION
+        and vacation_until is not None
+        and vacation_until < israel_today()
+        and confirmed_at.astimezone(ISRAEL_TZ).date() <= vacation_until
+    ):
+        return None
+    return confirmed_at

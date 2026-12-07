@@ -21,7 +21,9 @@
  *           (the self-hiding section and the 3-business rule this repeats),
  *           HomeWhatsOn.jsx (the near-viewport fetch and the sideways row).
  * History:  MEH-55 (banner) · MEH-879 (single-slot) · MEH-3986 (dismissal) ·
- *           MEH-3993 (shelf) · MEH-4051 (category, not free text).
+ *           MEH-3993 (shelf) · MEH-4051 (category, not free text) ·
+ *           MEH-4285 (link to the holiday page) · 05/12 (the rows come
+ *           with the page: `seed`, from lib/holiday-shelf-ssr.js).
  */
 "use client";
 
@@ -31,28 +33,54 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-4088
 import { getActiveHoliday } from "@/lib/holidays";
-import { loadHolidayShelfRows } from "@/lib/holiday-shelf-rows";
+import { HOLIDAY_SHELF_MAX, loadHolidayShelfRows } from "@/lib/holiday-shelf-rows";
+import { HOLIDAY_PAGE_MIN, holidayPageHref } from "@/lib/holiday-pages";
 import ProducerCard from "@/components/ProducerCard";
 import SectionHeading from "@/components/ui/SectionHeading";
 import api from "@/lib/api";
 import useNearViewport from "@/hooks/useNearViewport";
 import { SEASONAL_MIN_PRODUCERS } from "./HomeSeasonalNow";
 
-/** At most this many cards; the link carries the rest. */
-export const HOLIDAY_SHELF_MAX = 5;
+export { HOLIDAY_SHELF_MAX };
 /** Same preload distance as the «מה קורה» rows (HomeWhatsOn.jsx:70). */
 const PRELOAD_MARGIN = "600px 0px";
 
-export default function HomeHolidayShelf() {
+/** What the shelf's rows answer: the category when the holiday has one. @param {any} holiday */
+function queryOf(holiday) {
+  return holiday?.categorySlug ? `category:${holiday.categorySlug}` : holiday?.searchParams?.q;
+}
+
+/**
+ * @param {{ seed?: { key: string, upcoming?: boolean, asOf?: string, rows: any[], href: string | null, categoryCount: number } | null }} props
+ *   seed — the server's read (lib/holiday-shelf-ssr.js): with it the shelf is
+ *   drawn in the first HTML instead of being inserted above «מה קורה» after
+ *   the page painted (05/12, MEH-4110 pattern). null → the browser reads it, as before.
+ */
+export default function HomeHolidayShelf({ seed = null }) {
   const t = useTranslations("group_buys.holiday_banner");
   // MEH-2741: the holiday's own words live under `holidays.<key>`.
   const tHoliday = useTranslations("holidays");
   const intent = useIntentPrefetch();
-  const [holiday, setHoliday] = useState(null);
+  // The seeded holiday keeps the server's «upcoming» (a key alone reads as an
+  // admin override, which is never upcoming), so the eyebrow is right in the
+  // first HTML and does not change after hydration.
+  // It resolves on the seed's own moment, never the clock: a client component
+  // that reads the clock while the page is prerendered fails the build.
+  const [seeded] = useState(() => {
+    const found = seed?.asOf ? getActiveHoliday(seed.key, new Date(seed.asOf)) : null;
+    return found ? { ...found, upcoming: Boolean(seed?.upcoming) } : null;
+  });
+  const [holiday, setHoliday] = useState(seeded);
   // The rows remember which query they answer, so an admin override that
   // swaps the holiday never shows the old holiday's businesses under the new
   // heading while the new request is in flight.
-  const [result, setResult] = useState(/** @type {{ query: string | null, href: string | null, rows: any[] }} */ ({ query: null, href: null, rows: [] }));
+  const [result, setResult] = useState(() => {
+    return /** @type {{ query: string | null, href: string | null, rows: any[], categoryCount?: number }} */ (
+      seeded
+        ? { query: queryOf(seeded) ?? null, href: seed?.href ?? null, rows: seed?.rows ?? [], categoryCount: seed?.categoryCount }
+        : { query: null, href: null, rows: [] }
+    );
+  });
 
   useEffect(() => {
     // MEH-882: the date-based holiday resolves without the network; the admin
@@ -70,16 +98,18 @@ export default function HomeHolidayShelf() {
   }, []);
 
   // MEH-4051: what the rows answer — the category when the holiday has one.
-  const query = holiday?.categorySlug ? `category:${holiday.categorySlug}` : holiday?.searchParams?.q;
+  const query = queryOf(holiday);
   // Observe only while there is a holiday to fetch for.
   const [sentinelRef, near] = useNearViewport(PRELOAD_MARGIN, !!holiday);
   useEffect(() => {
     if (!near || !query) return undefined;
+    // The server already answered this query (05/12, MEH-4110 pattern): no second read.
+    if (result.query === query) return undefined;
     let alive = true;
     // MEH-4051: the holiday's category first, then businesses that name the
     // holiday's phrase word for word (lib/holiday-shelf-rows.js).
     loadHolidayShelfRows(holiday, HOLIDAY_SHELF_MAX)
-      .then(({ rows, href }) => ({ query, href, rows }))
+      .then(({ rows, href, categoryCount }) => ({ query, href, rows, categoryCount }))
       .catch(() => ({ query, href: null, rows: [] }))
       .then((next) => { if (alive) setResult(next); });
     return () => { alive = false; };
@@ -101,7 +131,13 @@ export default function HomeHolidayShelf() {
   // already has: heading → name, subline → tagline, link → cta.
   const heading = tHoliday.has(`${key}.shelf_heading`) ? tHoliday(`${key}.shelf_heading`) : name;
   const eyebrow = holiday.upcoming ? t("eyebrow", { name }) : name;
-  const href = result.href;
+  // MEH-4285: when the holiday's category alone holds enough businesses for
+  // its page to be indexed, the link goes to the holiday's own page (the one
+  // URL per holiday that Google ranks; it lists that category). When the
+  // shelf was topped up from the free text, that page would be thin or empty,
+  // so the link keeps the category list or the search.
+  const pageHref = (result.categoryCount ?? 0) >= HOLIDAY_PAGE_MIN ? holidayPageHref(key) : null;
+  const href = pageHref ?? result.href;
 
   return (
     <section

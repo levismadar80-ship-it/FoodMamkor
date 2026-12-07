@@ -102,7 +102,7 @@ const CARD_CLASS = "bg-background border border-primary/20 rounded-md px-5 py-4"
 // update» objection that keeps coming back in Topaz's calls.
 // MEH-3869 (Sapir, 25/11): «will it bring me customers?» stops a registration
 // the way cost does, so it sits right after the two money questions.
-const FAQ_KEYS = ["cost", "price", "new_site", "google", "updates", "revenue", "customers"];
+const FAQ_KEYS = ["cost", "price", "new_site", "google", "updates", "home", "branches", "revenue", "customers"];
 // MEH-3869: a question whose copy is the same word for word on the full FAQ
 // (/about/for-businesses) is read from there, so the text has one owner
 // (messages-hygiene-guard fails on a value held by two keys).
@@ -129,7 +129,7 @@ export default async function JoinPage({ params }) {
   }));
 
   return (
-    <div className="min-h-screen bg-background text-text">
+    <div className="min-h-svh bg-background text-text">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16">
         {/* ── Hero (unchanged copy; MEH-2799 adds only the marker the sticky bar observes) ── */}
         <header className="text-center mb-8 sm:mb-10" data-testid="join-hero">

@@ -23,7 +23,8 @@ vi.mock("@/lib/places", () => ({
 // MEH-2481: the component reports a provider rejection to Sentry. Mocked so
 // the assertion is on the call, not on a network.
 const captureMessage = vi.fn();
-vi.mock("@sentry/nextjs", () => ({ captureMessage: (...a) => captureMessage(...a) }));
+// MEH-4277: app code reports through the lazy wrapper, not the SDK.
+vi.mock("@/lib/sentry-capture", () => ({ captureMessage: (...a) => captureMessage(...a) }));
 
 // MEH-1766: the hint's own copy, read from he.json so a copy edit can't quietly
 // desync the assertion from what renders.

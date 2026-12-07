@@ -56,6 +56,7 @@
     "is_recommended",
     "kashrut_badges",
     "kashrut_certs",
+    "kashrut_dairy",
     "kashrut_expires_at",
     "kashrut_verified_at",
     "kind",
@@ -153,6 +154,7 @@
     "is_recommended",
     "kashrut_badges",
     "kashrut_certs",
+    "kashrut_dairy",
     "kashrut_expires_at",
     "kashrut_verified_at",
     "kind",
@@ -205,6 +207,7 @@
     "verification_doc_type",
     "verification_tier",
     "verified_at",
+    "video",
     "website",
     "whatsapp_group"
   ],
@@ -304,6 +307,12 @@
       "price_agorot",
       "qty_left",
       "value_min_agorot"
+    ],
+    "ProducerDetailOut.video": [
+      "id",
+      "plays_in_page",
+      "provider",
+      "url"
     ],
     "ProducerListOut.active_offer": [
       "expires_at",

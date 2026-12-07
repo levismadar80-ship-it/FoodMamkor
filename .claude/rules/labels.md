@@ -9,6 +9,8 @@ paths:
   - "frontend/components/FilterSheet.jsx"
   - "frontend/components/ProducerCard.jsx"
   - "frontend/__tests__/LabelScopeContract*"
+  - "frontend/components/KashrutBadgeStrip.jsx"
+  - "backend/app/services/trust_tier.py"
 ---
 
 # Label Scope Contract (MEH-1507)
@@ -126,6 +128,42 @@ is a claim that already exists on the other surface, add the pair to
 `SHARED_CLAIMS` in the test so the two cannot drift. A badge's label and tooltip
 go in `messages/{he,en}.json` under `badges.<key>` — `BadgeCopyMessages.test.jsx`
 fails on a missing one (MEH-2740).
+
+---
+
+## New badge check (Sapir 06/12/2026, MEH-4354)
+
+Every new badge, kashrut code or certificate code answers eight questions
+before it ships, in the card and the PR body. ✱ = a machine holds it.
+
+1. **Which buyer question does it answer?** None → no badge.
+2. **What does it apply to?** ✱ `scope` (business / any-product / facility).
+3. **Who established it, and how is it checked?** ✱ `evidence`. A badge that
+   reads as a certificate names its issuer in `BADGE_ISSUERS`
+   (`backend/app/services/trust_tier.py`); no issuer → it is owner-declared and
+   goes in `BADGE_CONFIG`, never in the kashrut or certificate lists.
+4. **Is it in the right list?** ✱ Kashrut = a kashrut level a kashrut body
+   gives; certificates = a document with an expiry. The server and site lists
+   must match (`tests/test_meh4354_badge_registry.py` in pytest, and
+   `BadgeCodeRegistrySync.test.js` in vitest, so a frontend-only PR runs it too).
+5. **Does it tell businesses apart?** Nearly every business would hold it →
+   no badge (MEH-1846). No business would → wait until one needs it.
+6. **Is any word or claim off-limits?** Nutrition, «אורגני», health claims are
+   checked against the standard or the law (MEH-2047, MEH-1259); the brand's
+   forbidden words apply.
+7. **Does the card label fit, and did Sapir approve the words?** ✱ Card label
+   ≤ 14 Hebrew / 13 English characters (`BadgeCardLabelFit.test.js`, added
+   by MEH-4339, PR #5904); copy word for word (workflow rule 22). A filter waits for ≥ 5
+   businesses holding the badge.
+8. **Does its icon match its category?** ✱ A badge that names a category
+   (`in_season_oil` → «שמנים») shows that category's glyph, never a new one
+   (Sapir 06/12, MEH-4356); `BadgeCategoryGlyph.test.jsx` holds it. A
+   certificate badge keeps the certificate seal.
+
+**Quarterly review** (first: March 2027, MEH-4355): how many businesses hold
+each badge. Zero holders for six months → propose removal (the MEH-4352 case:
+`artisan-dairy`, held by none). Nearly all → propose removal or a change. ≥ 5 →
+propose a filter. Sapir decides each.
 
 ---
 

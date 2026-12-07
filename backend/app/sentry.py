@@ -331,6 +331,24 @@ def _is_noisy(fingerprint: str, now: float | None = None) -> bool:
     return bucket is not None and now < bucket[2]
 
 
+# MEH-4310: request headers that carry a shared secret. sentry-sdk's
+# EventScrubber matches exact key names from a fixed list, so these would
+# otherwise ride along in `request.headers` on any exception.
+SECRET_HEADERS = frozenset({"x-leads-sync-token", "x-edge-secret"})
+
+
+def _scrub_headers(headers: Any) -> None:
+    """A token-carrying Referer is redacted; a shared-secret header is
+    dropped (MEH-4310: the SDK's default scrubber does not know it by name)."""
+    if not isinstance(headers, dict):
+        return
+    for key in list(headers):
+        if key.lower() == "referer" and isinstance(headers[key], str):
+            headers[key] = redact_url_tokens(headers[key])
+        elif key.lower() in SECRET_HEADERS:
+            headers[key] = "[Filtered]"
+
+
 def _scrub_event_urls(event: dict[str, Any]) -> None:
     """Strip one-time tokens out of the URLs the SDK itself fills in.
 
@@ -366,11 +384,7 @@ def _scrub_event_urls(event: dict[str, Any]) -> None:
         if isinstance(request, dict):
             if isinstance(request.get("query_string"), str):
                 request["query_string"] = redact_url_tokens(request["query_string"])
-            headers = request.get("headers")
-            if isinstance(headers, dict):
-                for key in list(headers):
-                    if key.lower() == "referer" and isinstance(headers[key], str):
-                        headers[key] = redact_url_tokens(headers[key])
+            _scrub_headers(request.get("headers"))
         # Our own `request_info` context (middleware.py) is already redacted
         # at write time; redact again so the event is safe on its own.
         info = (event.get("contexts") or {}).get("request_info")
@@ -568,6 +582,18 @@ def init_sentry() -> None:
             "release": release,
             "traces_sample_rate": traces_sample_rate_for(environment),
             "integrations": [FastApiIntegration()],
+            # 07/12/2026 (Sapir): never copy a request body into Sentry. The
+            # integration read every JSON body up to 10 KB (search text, form
+            # fields, MCP tool arguments) into each error event; that is data
+            # we do not need to debug and must not send to a third party
+            # (privacy-law data minimisation, docs/MCP.md «never the
+            # arguments»). Sentry's documented switch. The same integration's
+            # pre-handler body read is what hung /api/mcp that day (replay fix:
+            # services/mcp_sdk.py).
+            "max_request_body_size": "never",
+            # Same reason: a stack frame's local variables hold the parsed body
+            # (a route's `payload`), so they would carry the same text.
+            "include_local_variables": False,
             # MEH-2114 event budget — see the header block for the arithmetic.
             "before_send": before_send,
             # MEH-3273: transactions bypass before_send; scrub them here.

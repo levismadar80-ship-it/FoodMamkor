@@ -39,6 +39,8 @@ const TOOL_NAMES = [
   "search_group_buys",
   "search_rescue_bags",
   "search_recipes",
+  "get_order_menu",
+  "quote_order",
 ];
 
 const CLIENT_KEYS = ["claude", "chatgpt", "other"];

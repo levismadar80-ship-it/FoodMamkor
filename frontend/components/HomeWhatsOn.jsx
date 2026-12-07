@@ -68,6 +68,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import StruckPrice from "@/components/ui/StruckPrice";
 import { agorotToShekels } from "@/lib/money";
 import useImageLoads from "@/lib/use-image-loads";
+import Avatar from "@/components/ui/Avatar";
 import useNearViewport from "@/hooks/useNearViewport";
 import { WHATS_ON_FEEDS, WHATS_ON_MAX_CARDS } from "@/lib/whats-on-feeds";
 
@@ -212,6 +213,8 @@ const BasketSchema = z.object({
     name: z.string().min(1),
     city: Text,
     image_url: Text,
+    // MEH-4340: shown on the photo's corner (CardPicture).
+    logo_url: Text,
   }),
 });
 
@@ -327,6 +330,8 @@ const SOURCES = Object.freeze([
         timeEnd: israelTime(parseNaiveUtc(row.pickup_end)),
         day: row.date,
         image: row.producer.image_url || null,
+        // MEH-4340 (Sapir 05/12): the business's logo with its main photo.
+        logo: row.producer.logo_url || null,
         // The card's title IS the business, so the line under it is the town
         // — and a basket with no photo gets the seed alone, not the business
         // name on the plate and again as the title right under it.
@@ -439,6 +444,9 @@ function CardPicture({ entry, children, show }) {
   const image = useImageLoads(
     show && entry.image ? optimizeCloudinary(entry.image, { aspectRatio: IMAGE_RATIOS.strip, width: 640 }) : null,
   );
+  // MEH-4340: a bag's card carries the business's logo too (only rescue
+  // entries set `logo`). A logo that fails to load is simply absent.
+  const logo = useImageLoads(show && entry.logo ? optimizeCloudinary(entry.logo, { width: 96 }) : null);
   return (
     <div className="relative aspect-[16/10] overflow-hidden bg-background-alt" aria-hidden="true">
       {image ? (
@@ -463,6 +471,19 @@ function CardPicture({ entry, children, show }) {
             {entry.plate}
           </span>
         </div>
+      )}
+      {/* MEH-4340: start-bottom, clear of the date tile (start-top) and the
+          seed (end-top). Same treatment as ProducerCard's logo (MEH-3894). */}
+      {logo && (
+        <Avatar
+          src={logo}
+          size={40}
+          fit="contain"
+          tone="none"
+          decorative
+          data-testid="whats-on-logo"
+          className="absolute bottom-2 start-2 bg-surface ring-2 ring-background shadow-sm"
+        />
       )}
       {children}
     </div>
@@ -658,7 +679,13 @@ export default function HomeWhatsOn({ initialSeed = null }) {
         sources.forEach((source, index) => {
           if (buckets[index]) next[source.type] = buckets[index];
         });
-        return next;
+        // An answer that would empty the whole strip while it is drawn keeps
+        // what is shown: the section leaving the screen at once moved the
+        // page by 0.565 on a phone (train 3 04/12, flows/65 load guard). One
+        // type that empties still goes (MEH-4110), inside a section that stays.
+        const anyShown = Object.values(shown).some((rows) => rows?.length);
+        const anyNext = Object.values(next).some((rows) => rows?.length);
+        return anyShown && !anyNext ? shown : next;
       });
     });
     return () => {

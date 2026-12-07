@@ -14,7 +14,8 @@ Related:  app/schemas/menu_import.py · app/limits.py MAX_PRODUCTS ·
           app/services/approved_edit_moderation.py:check_product
 History:  MEH-3430 (creation; review 18/11: read off the event loop, a daily
           budget per business, moderation before the lock, limits that match
-          the proxy in front)
+          the proxy in front) · MEH-3751 follow-up, 04/12 (read_upload, shared
+          with the form-fill photo)
 """
 
 import asyncio
@@ -45,6 +46,7 @@ from app.schemas.menu_import import (
     MenuPublishOut,
     MenuReadOut,
 )
+from app.services.product_organize import groups_of  # MEH-4242
 from app.services import approved_edit_moderation as approved_edit
 from app.services.menu_reader import read_menu
 from app.services.product_import import _Groups, _group_name  # MEH-3478
@@ -92,6 +94,21 @@ def _media_type(data: bytes) -> str:
     return _MEDIA[kind]
 
 
+async def read_upload(
+    upload: UploadFile, room: int = MAX_FILE_BYTES
+) -> tuple[str, bytes]:
+    """One uploaded file's (media type, bytes): 413 past MAX_FILE_BYTES or
+    past `room` (what the request may still carry), 415/413 by its magic
+    bytes. Also the form-fill photo's check (routers/form_fill.py)."""
+    cap = min(MAX_FILE_BYTES, room)
+    # Read one byte past the cap so an oversized file is refused without
+    # holding all of it.
+    data = await upload.read(cap + 1)
+    if len(data) > cap:
+        raise HTTPException(status_code=413, detail=_TOO_BIG)
+    return _media_type(data), data
+
+
 @router.post("/read", response_model=MenuReadOut)
 @limiter.limit("10/hour;30/day")  # each read is one paid Opus call
 async def read_my_menu(
@@ -104,13 +121,9 @@ async def read_my_menu(
     payload: list[tuple[str, bytes]] = []
     total = 0
     for upload in files:
-        # Read one byte past the cap so an oversized file is refused without
-        # holding all of it.
-        data = await upload.read(MAX_FILE_BYTES + 1)
+        media, data = await read_upload(upload, MAX_TOTAL_BYTES - total)
         total += len(data)
-        if len(data) > MAX_FILE_BYTES or total > MAX_TOTAL_BYTES:
-            raise HTTPException(status_code=413, detail=_TOO_BIG)
-        payload.append((_media_type(data), data))
+        payload.append((media, data))
     if not limiter.limiter.hit(READS_PER_BUSINESS, _READ_SCOPE, str(user.producer_id)):
         raise HTTPException(status_code=429, detail=_DAILY)
     # The SDK is sync and a read takes seconds: off the event loop, as
@@ -149,6 +162,16 @@ def _new_items(
         seen.add(key)
         kept.append(item)
     return kept, skipped
+
+
+def _menu_texts(items: list[MenuProductIn]) -> dict[str, str]:
+    """MEH-4242: every public text field of the new rows, one line per row, for
+    the one AI call; a field no row filled is left out (nothing to check)."""
+    joined = {
+        f: "\n".join(str(getattr(p, f)) for p in items if getattr(p, f, None))
+        for f in approved_edit.PRODUCT_TEXT_FIELDS
+    }
+    return {f: text for f, text in joined.items() if text}
 
 
 def _section_groups(producer: Producer, items: list[MenuProductIn]) -> list[str | None]:
@@ -194,12 +217,17 @@ def publish_my_menu(
             background_tasks,
             producer,
             None,
-            {
-                "name": "\n".join(p.name for p in candidates),
-                "description": "\n".join(
-                    p.description for p in candidates if p.description
-                ),
-            },
+            # MEH-4242: every public text field, not only name + description.
+            _menu_texts(candidates),
+            bool(producer.is_test or getattr(user, "is_test", False)),
+        )
+        # MEH-4242: a menu heading becomes a public product-group chip.
+        approved_edit.check_list(
+            background_tasks,
+            producer,
+            [g["name"] for g in groups_of(producer)],
+            [p.section or "" for p in candidates],
+            "product_groups",
             bool(producer.is_test or getattr(user, "is_test", False)),
         )
     # Two publishes at once must not both pass the cap: lock the business row.

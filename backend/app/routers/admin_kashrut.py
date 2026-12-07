@@ -7,6 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session, joinedload
 
+from app.api_errors import api_error_detail
 from app.auth import require_admin
 from app.database import get_db
 from app.models.models import KashrutBadgeRequest, Producer
@@ -21,18 +22,24 @@ from app.schemas.schemas import (
     KashrutRejectIn,
     KashrutRevokeIn,
 )
+from app.schemas.admin_review import (
+    KASHRUT_EXPIRY_MAX_DAYS,
+    KashrutCertReadIn,
+    KashrutCertReadOut,
+)
 from app.sentry import capture_background_exception
 from app.services.content_notifications import (
     notify_kashrut_approved,
     notify_kashrut_rejected,
 )
 from app.services.image_ownership import assert_own_new_images
+from app.services.kashrut_cert_reader import fetch_cert_image, read_certificate
 from app.services.kashrut_grant import apply_badge
 from app.services.trust_tier import CERT_BADGE_CODES, REQUESTABLE_BADGE_CODES
 from app.services.whatsapp import send_template
 from app.services.whatsapp_templates import KashrutExpiryReminderV1
 from app.utils.pii import mask_phone
-from app.utils.clock import ISRAEL_TZ, utc_now
+from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 router = APIRouter(prefix="/admin", tags=["admin-kashrut"])
 
@@ -63,6 +70,58 @@ def list_kashrut_requests(
         out.producer_name = r.producer.name if r.producer else None
         results.append(out)
     return results
+
+
+@router.post("/kashrut/read-cert", response_model=KashrutCertReadOut)
+@limiter.limit("20/minute")
+def read_kashrut_cert(
+    request: Request,
+    body: KashrutCertReadIn,
+    user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> KashrutCertReadOut:
+    """MEH-4238: what the AI reads on a certificate, for the approval dialog.
+
+    Advisory only: nothing is stored and no badge moves. 404 when the
+    business is gone, 422 when the image cannot be fetched (not Cloudinary,
+    not an image), 503 when the AI cannot read it (fail-open: the admin
+    types the date herself)."""
+    producer = db.query(Producer).filter(Producer.id == body.producer_id).first()
+    if not producer:
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail(
+                "kashrut_cert_business_missing", "לא מצאנו את בית העסק"
+            ),
+        )
+    business_name = str(producer.name or "")
+    # The fetch (15 s) and the read (45 s) need no database: give the pooled
+    # connection back before them.
+    db.close()
+    image = fetch_cert_image(body.cert_url)
+    if image is None:
+        raise HTTPException(
+            status_code=422,
+            detail=api_error_detail(
+                "kashrut_cert_image_unreadable", "לא הצלחנו לפתוח את התמונה של התעודה"
+            ),
+        )
+    reading = read_certificate(image, business_name)
+    if reading is None:
+        raise HTTPException(
+            status_code=503,
+            detail=api_error_detail(
+                "kashrut_cert_reader_unavailable",
+                "הקריאה האוטומטית לא זמינה כרגע, אפשר להקליד את התאריך",
+            ),
+        )
+    today = israel_today()
+    expires_on = reading.get("expires_on")
+    expired = expires_on is not None and expires_on <= today
+    in_range = expires_on is not None and (
+        today < expires_on <= today + timedelta(days=KASHRUT_EXPIRY_MAX_DAYS)
+    )
+    return KashrutCertReadOut(**reading, expired=expired, expiry_in_range=in_range)
 
 
 @router.post("/kashrut/{request_id}/approve", response_model=None)

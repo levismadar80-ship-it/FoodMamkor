@@ -48,7 +48,7 @@ def test_welcome_consumer_sends_html_with_rtl_and_locked_copy(capture):
     assert f'href="{FRONTEND}"' in html
     assert f'href="{FRONTEND}/map"' in html
     # Subject unchanged.
-    assert capture["subject"] == "ברוכים הבאים למהמקור 🌿"
+    assert capture["subject"] == "ברוכים הבאים למהמקור"
     # Plain-text fallback carries the same locked copy.
     assert "מהמקור מרכז בתי עסק מקומיים לאוכל אמיתי" in capture["body"]
 

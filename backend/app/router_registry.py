@@ -11,6 +11,7 @@ from app.routers import (
     admin_checklist,
     admin_extra,
     admin_kashrut,
+    admin_holiday_campaigns,
     admin_outreach,
     admin_producer_locations,
     admin_product_import,
@@ -29,7 +30,9 @@ from app.routers import (
     category_requests,
     chat,
     chat_owner,
+    chat_owner_photo,
     cities,
+    partner_stores,
     events,
     experiences,
     favorites,
@@ -43,7 +46,9 @@ from app.routers import (
     holiday_mode,
     marketing,
     mcp,
+    mcp_customer,
     mcp_owner,
+    newsletter_one_click,
     oauth,
     organizers,
     producer_claim,
@@ -57,6 +62,7 @@ from app.routers import (
     producer_access_request,
     producer_identity_check,
     producer_name_requests,
+    producer_video,
     producer_owner_invite,
     producer_owner_invite_existing,
     producer_owner_detach,
@@ -93,6 +99,7 @@ from app.routers import (
     users_me,
     resend_webhook,
     whatsapp_webhook,
+    leads_sync,
 )
 
 
@@ -113,6 +120,8 @@ def _include_producer_me(app: FastAPI) -> None:
     app.include_router(page_fill.router)
     # owner assistant (26/11): POST /chat/owner, the dashboard's own assistant
     app.include_router(chat_owner.router)
+    # MEH-4013: POST /chat/owner/product-photo, a product photo in the assistant
+    app.include_router(chat_owner_photo.router)
     # MEH-3740: «יש לכם מתכון כתוב?» — one draft route for every dashboard form
     app.include_router(form_fill.router)
     # MEH-3641: «הפרופיל שלכם בגוגל» — /producers/me/google-profile
@@ -149,6 +158,7 @@ def _include_search(app: FastAPI) -> None:
     # token-protected MCP server a business owner connects to Claude/ChatGPT.
     app.include_router(oauth.router)
     app.include_router(mcp_owner.router)
+    app.include_router(mcp_customer.router)
 
 
 def _include_admin(app: FastAPI) -> None:
@@ -236,6 +246,8 @@ def _include_webhooks(app: FastAPI) -> None:
     app.include_router(whatsapp_webhook.router)
     # MEH-3839: Resend delivery events. /webhook/resend.
     app.include_router(resend_webhook.router)
+    # MEH-4310: the leads Google Sheet pulls this (shared secret). /internal/leads-sync.
+    app.include_router(leads_sync.router)
 
 
 def _register_admin_on_behalf(app: FastAPI) -> None:
@@ -255,6 +267,33 @@ def _include_signup_checks(app: FastAPI) -> None:
     app.include_router(producer_access_request.router)  # MEH-4096
 
 
+def _include_admin_kashrut_and_campaigns(app: FastAPI) -> None:
+    """Kept together so register_routers stays under the statement cap
+    (PLR0915); order is unchanged: kashrut where it was, campaigns after."""
+    app.include_router(admin_kashrut.router)
+    # MEH-4210: holiday email campaigns (admin writes, approves, cancels).
+    app.include_router(admin_holiday_campaigns.router)
+    app.include_router(newsletter_one_click.router)  # MEH-4210 one-click
+
+
+def _include_moderated_owner_edits(app: FastAPI) -> None:
+    """Owner edits that wait for an admin before they reach the page."""
+    # MEH-1872: the re-moderated name-change route. Deliberately NOT part of
+    # producer_me — that router's writable-field set is what MEH-1851 closed.
+    app.include_router(producer_name_requests.router)
+    # MEH-339: the business video (owner + admin).
+    app.include_router(producer_video.router)
+
+
+def _include_group_buys(app: FastAPI) -> None:
+    """Group buys: public, admin and the owner's list, in their old order
+    (moved out of register_routers for the PLR0915 statement cap)."""
+    app.include_router(group_buys.router)
+    app.include_router(group_buys.admin_router)
+    # MEH-2437: GET /producers/me/group-buys.
+    app.include_router(group_buys.me_router)
+
+
 def register_routers(app: FastAPI) -> None:
     """Register every router in the same order they appeared in main.py.
 
@@ -269,6 +308,7 @@ def register_routers(app: FastAPI) -> None:
     # MEH-3305: /auth/passkey/* — the admin second factor.
     app.include_router(admin_passkey.router)
     app.include_router(cities.router)
+    app.include_router(partner_stores.router)  # MEH-4272
     _include_signup_checks(app)
     _include_producer_me(app)
     app.include_router(product_organize.router)  # MEH-3055
@@ -316,15 +356,10 @@ def register_routers(app: FastAPI) -> None:
     # MEH-2633: public community suggestions (POST /business-suggestions).
     app.include_router(business_suggestions.router)
     app.include_router(category_requests.router)
-    # MEH-1872: the re-moderated name-change route. Deliberately NOT part of
-    # producer_me — that router's writable-field set is what MEH-1851 closed.
-    app.include_router(producer_name_requests.router)
-    app.include_router(group_buys.router)
-    app.include_router(group_buys.admin_router)
-    # MEH-2437: GET /producers/me/group-buys.
-    app.include_router(group_buys.me_router)
+    _include_moderated_owner_edits(app)
+    _include_group_buys(app)
     app.include_router(alerts.router)
-    app.include_router(admin_kashrut.router)
+    _include_admin_kashrut_and_campaigns(app)
     app.include_router(admin_checklist.router)
     app.include_router(health.router)
     app.include_router(system.router)

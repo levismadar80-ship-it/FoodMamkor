@@ -4,8 +4,8 @@ Purpose:  The small public catalog reads (total count, one random business)
           and the request checks of GET /producers.
 Touches:  producers (read).
 Does NOT: build the listing query — services/producer_listing.py
-          (build_producers_query), which routers/producers.py still calls by
-          name so tests can spy on it there. Registers no routes.
+          (build_producers_query), reached through
+          services/search_service.py (MEH-4366). Registers no routes.
 Related:  backend/app/routers/producers.py (list_producers, producers_count,
           random_producer) ·
           backend/app/services/producer_listing.py (is_business,
@@ -20,6 +20,7 @@ from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.allergens import ALLERGEN_CODES
 from app.api_errors import api_error_detail
 from app.models import Producer
 from app.schemas.schemas import DELIVERY_DAYS, ProducerRandomOut
@@ -58,8 +59,20 @@ def validate_listing_filters(
     cities: list[str] | None,
     delivery_day: str | None,
     delivery_days: list[str] | None,
+    allergen_free: list[str] | None = None,
 ) -> None:
     """The filter 422s of GET /producers; called right after the sort check."""
+    # MEH-4360: a closed list of 15 codes. An unknown code is a 422, not a
+    # dropped filter: «בלי בוטנים» with a typo must not quietly answer as if
+    # no allergen had been asked.
+    if allergen_free is not None:
+        if len(allergen_free) > len(ALLERGEN_CODES) or any(
+            c not in ALLERGEN_CODES for c in allergen_free
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail=api_error_detail("allergen_code_unknown", "קוד אלרגן לא מוכר"),
+            )
     # MEH-2790: the region list is bounded. The largest region in
     # frontend/data/regions.js is ~18 cities, so 40 is generous headroom while
     # still bounding a hostile caller — the same number and the same reasoning

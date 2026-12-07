@@ -82,6 +82,9 @@ const NO_VISUAL = new Set([
   // MEH-3703: an owner-only settings page; the /join demo already pictures
   // the bag it publishes (rescue_bags).
   "rescue_schedule",
+  // MEH-339: the demo business has no video; a shot follows once a real
+  // business's approved video can be pictured.
+  "video",
 ]);
 
 describe("the shot list against the tool registry", () => {

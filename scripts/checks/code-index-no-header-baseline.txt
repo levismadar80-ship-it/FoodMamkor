@@ -77,7 +77,6 @@ frontend/app/[locale]/producer/[id]/components/OwnerCard.jsx
 frontend/app/[locale]/producer/[id]/components/ProducerActivities.jsx
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx
 frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx
-frontend/app/[locale]/producer/[id]/components/ReservistBadgeLine.jsx
 frontend/app/[locale]/producer/[id]/components/ReviewExcerpt.jsx
 frontend/app/[locale]/producer/[id]/components/StickyContactBar.jsx
 frontend/app/[locale]/producer/[id]/hooks/useProducerData.js
@@ -129,7 +128,6 @@ frontend/components/FadeInSection.jsx
 frontend/components/FavoriteButton.jsx
 frontend/components/FilterSheet.jsx
 frontend/components/FridayDeliveryStrip.jsx
-frontend/components/Header.jsx
 frontend/components/HeroSearch.jsx
 frontend/components/HolidayIcon.jsx
 frontend/components/ImageGallery.jsx

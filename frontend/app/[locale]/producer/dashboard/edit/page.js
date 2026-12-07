@@ -76,7 +76,7 @@ import PageFillPanel from "@/components/PageFillPanel"; // MEH-3483
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
 import LocationsEditor from "./LocationsEditor";
 import GoogleProfileHubTile from "@/components/dashboard/google-profile/GoogleProfileHubTile";
-import { DescriptionCard, OwnerStoryCard, CategoriesCard, ImagesCard, LogoCard, PricingCard, DeliveryCard, LicenseCard, KashrutCard, BusinessNameCard, ViewOnPageLink } from "./cards";
+import { DescriptionCard, OwnerStoryCard, CategoriesCard, ImagesCard, LogoCard, VideoCard, PricingCard, DeliveryCard, LicenseCard, KashrutCard, BusinessNameCard, ViewOnPageLink } from "./cards";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
 import OrganizerCityCard from "./OrganizerCityCard";
 // MEH-2729: one «תגים» card holds the dietary scope (MEH-1508) and grass_fed
@@ -808,6 +808,8 @@ function EditPageInner() {
             onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
             reportDirty={reportDirty}
           />
+          {/* MEH-339: one video link, under the photos (the page shows it on the cover). */}
+          <VideoCard />
         </EditAccordionCard>
 
         {/* ② Edit-tab chunk A — producer-facing categories editor.
@@ -1266,8 +1268,8 @@ function EditPageInner() {
           </div>
 
           {/* ②c MEH-1167 — kashrut-request card (second sub-section). Self-
-              fetches its request list; no onSave — badges land via admin
-              approval, not a producer profile write. */}
+              fetches its request list. Badges land via admin approval; the
+              one profile write is «המטבח שלכם» (MEH-4379), hence onSave. */}
           <div
             id="kashrut"
             className="scroll-mt-24 mt-8 pt-6 border-t border-border"
@@ -1275,7 +1277,11 @@ function EditPageInner() {
             <h3 className="font-headline-md text-sm font-bold text-text mb-3">
               {t("kashrut.heading")}
             </h3>
-            <KashrutCard profile={profile} reportDirty={reportDirty} />
+            <KashrutCard
+              profile={profile}
+              reportDirty={reportDirty}
+              onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
+            />
           </div>
         </EditAccordionCard>
       </div>

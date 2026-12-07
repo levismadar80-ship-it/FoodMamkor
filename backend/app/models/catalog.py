@@ -24,6 +24,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
@@ -213,6 +214,14 @@ class Product(Base):
         passive_deletes=True,
         lazy="selectin",
     )
+    # MEH-4237: one row per diet tag, with who set it (app/diet_tags.py).
+    # Lazy on purpose: nothing reads tags yet, so listings must not pay an
+    # extra IN query per page; services/product_tags.py loads it on save.
+    tags = relationship(
+        "ProductTag",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
     # MEH-588: M2M back-ref so a Product can list the producer's recipes
     # that promote it. `secondary` points to the link Table defined in models/recipes.py.
     recipes = relationship(
@@ -232,6 +241,14 @@ class Product(Base):
     # marked ONLY low-carb falls outside the partial index and the ?low_carb
     # EXISTS subquery seq-scans products.
     __table_args__ = (
+        # MEH-1665: trigram index for spelling correction (services/spelling.py,
+        # `<%` word_similarity). Revision 20261206_1400_b7d3e9a1c5f2.
+        Index(
+            "ix_products_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
+        ),
         CheckConstraint(
             "price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack')",
             name="products_price_unit_check",
@@ -306,6 +323,47 @@ class ProductVariant(Base):
     daily_limit = Column(SmallInteger, nullable=True)
 
     product = relationship("Product", back_populates="variants")
+
+
+class ProductTag(Base):
+    """MEH-4237 §6: a diet tag on a product, and who set it.
+
+    `code` is one of app/diet_tags.py DIET_TAGS. No CHECK on it, so a new tag
+    is a line of code, not a migration; the write path only writes codes from
+    the registry. `source` is a CHECK (TAG_SOURCES): who may set what is the
+    point of the table. Part A: written next to the products.is_* ticks,
+    read by nothing yet.
+    """
+
+    __tablename__ = "product_tags"
+    __table_args__ = (
+        UniqueConstraint("product_id", "code", name="uq_product_tags_product_code"),
+        CheckConstraint(
+            "source IN ('owner', 'team', 'suggested', 'unknown')",
+            name="product_tags_source_check",
+        ),
+        Index("ix_product_tags_code", "code"),
+        Index("ix_product_tags_confirmed_by", "confirmed_by"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    product_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("products.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    code = Column(Text, nullable=False)
+    source = Column(Text, nullable=False)
+    confirmed_by = Column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    confirmed_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utc_now,
+        server_default=text("now()"),
+    )
 
 
 class DeliveryArea(Base):

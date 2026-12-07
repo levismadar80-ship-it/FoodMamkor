@@ -53,10 +53,13 @@ import { useOwnerOrderMenu } from "@/lib/preview-mode";
  * @param {(key: string, values?: Record<string, string>) => string} t
  * @param {{ added: number, skipped: string[] }} result
  */
-function orderAgainToast(t, { added, skipped }) {
-  if (added === 0) showToast.info(t("none_available"));
-  else if (skipped.length > 0) showToast.info(t("added_some", { names: skipped.join(", ") }));
-  else showToast.success(t("added_all"));
+function orderAgainToast(t, { added, skipped }, reason) {
+  // MEH-4125: after «לשנות את ההזמנה» the order was cancelled seconds ago, so
+  // «מהפעם הקודמת» would read wrong; the toast says it was cancelled.
+  const k = reason === "change" ? "change_" : "";
+  if (added === 0) showToast.info(t(`${k}none_available`));
+  else if (skipped.length > 0) showToast.info(t(`${k}added_some`, { names: skipped.join(", ") }));
+  else showToast.success(t(`${k}added_all`));
 }
 
 /**
@@ -80,7 +83,7 @@ function takeCartFill(producerId) {
   const link = takeCartLink();
   if (link) return { lines: link.map((line) => ({ ...line, name: "" })) /* cartLinkToast shows no names */, toast: cartLinkToast };
   const stash = takeOrderAgain(producerId);
-  return stash ? { lines: stash.lines, toast: orderAgainToast } : null;
+  return stash ? { lines: stash.lines, reason: stash.reason, toast: orderAgainToast } : null;
 }
 
 /** @type {Record<string, number>} */
@@ -143,7 +146,7 @@ export function useOrderCart(producer) {
       if (again.added === 0) {
         // Nothing from that order can be ordered now: keep the saved cart.
         setPicks(restore);
-        stash.toast(t, again);
+        stash.toast(t, again, stash.reason);
         return;
       }
       // «להזמין שוב» starts from that order, not from a cart saved earlier
@@ -157,7 +160,7 @@ export function useOrderCart(producer) {
         if (!preview) saveCart(producerId, next);
         return next;
       });
-      stash.toast(t, again);
+      stash.toast(t, again, stash.reason);
     });
     return () => {
       live = false;

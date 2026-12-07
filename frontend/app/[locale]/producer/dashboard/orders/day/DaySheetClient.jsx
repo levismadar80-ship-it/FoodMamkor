@@ -19,6 +19,7 @@ import { useSearchParams } from "next/navigation";
 import { Printer } from "@phosphor-icons/react";
 
 import BackLink from "@/components/ui/BackLink";
+import SeedMark from "@/components/brand/SeedMark";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -98,13 +99,23 @@ export default function DaySheetClient() {
   const groups = orders ? groupDay(orders, day) : null;
   const packLines = prep ? (prep.find((d) => d.day === day)?.lines ?? []) : null;
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6 space-y-4" data-testid="order-day-page">
+    <div className="max-w-2xl mx-auto px-4 py-6 print:p-0 space-y-4" data-testid="order-day-page">
+      {/* MEH-4299: A4 with a 12mm margin; the brand green prints as shown;
+          the phone-nav padding on body is zeroed (as qr-card, MEH-3557). */}
+      <style>
+        {`@media print { @page { size: A4; margin: 12mm; } body { padding-bottom: 0 !important; min-height: 0 !important; } [data-testid="order-day-page"] { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }`}
+      </style>
       <div className="print:hidden">
         <BackLink href={ORDERS_PATH} label={t("day.back")} />
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* MEH-4299: paper only — the mark and the domain at the head of the sheet. */}
+      <p className="hidden print:flex items-center gap-2 text-sm text-fg-muted" dir="ltr" data-testid="order-day-brand">
+        <SeedMark size={24} />
+        <span>mehamakor.co.il</span>
+      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 print:border-b-2 print:border-primary print:pb-3">
         <div>
-          <Heading level={1} variant="sans" className="font-bold text-2xl text-text">
+          <Heading level={1} variant="sans" className="font-bold text-2xl print:text-3xl !text-primary">
             {t("day.title", { day: prepDayName(day, locale, t) })}
           </Heading>
           {groups && groups.count > 0 && <p className="text-sm text-fg-muted" data-testid="order-day-count">{t("day.count", { count: groups.count })}</p>}

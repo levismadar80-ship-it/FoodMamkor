@@ -43,6 +43,7 @@ def build() -> dict[str, object]:
         cities_match,
         delivery_time,
         experiences,
+        partner_stores,
         payment_link,
         product_order_buy,
         recipes_outreach,
@@ -52,6 +53,7 @@ def build() -> dict[str, object]:
     from app.services import (
         delivery_validation,
         password_policy,
+        product_order_create,
         product_order_outbox,
         product_order_paid,
         share_links,
@@ -63,6 +65,9 @@ def build() -> dict[str, object]:
         # Which categories ask for a manufacturer licence / a grower declaration.
         "license_required_categories": list(constants.LICENSE_REQUIRED_CATEGORIES),
         "farmer_declaration_categories": list(constants.FARMER_DECLARATION_CATEGORIES),
+        "max_gallery_images": limits.MAX_GALLERY_IMAGES,
+        "business_description_max": limits.BUSINESS_DESCRIPTION_MAX,
+        "business_tagline_max": limits.BUSINESS_TAGLINE_MAX,
         "referral_source_keys": list(constants.REFERRAL_SOURCE_KEYS),
         # The main contact button's channels, in fallback order.
         "contact_methods": list(constants.CONTACT_METHODS),
@@ -122,6 +127,12 @@ def build() -> dict[str, object]:
         "order_payable_statuses": list(product_order_paid.PAYABLE_STATUSES),
         "order_remind_business_after_hours": product_order_outbox.REMIND_BUSINESS_AFTER_HOURS,
         "order_answer_hours": product_order_outbox.ANSWER_HOURS,
+        # MEH-4320: numbers the orders guide quotes to businesses.
+        "order_day_before_min_notice_hours": int(
+            product_order_outbox.DAY_BEFORE_MIN_NOTICE.total_seconds() // 3600
+        ),
+        "order_no_show_limit": product_order_create.NO_SHOW_LIMIT,
+        "order_no_show_window_days": product_order_create.NO_SHOW_WINDOW.days,
         "rescue_max_qty_per_offer": rescue.RESCUE_MAX_QTY_PER_OFFER,
         # Per-business caps.
         "max_staff": limits.MAX_STAFF,
@@ -135,6 +146,7 @@ def build() -> dict[str, object]:
         "delivery_max_business_days": delivery_time.MAX_BUSINESS_DAYS,
         "delivery_days": list(schemas.DELIVERY_DAYS),
         "pickup_note_max": catalog.PICKUP_NOTE_MAX,
+        "max_partner_stores": partner_stores.MAX_PARTNER_STORES,  # MEH-4272
         "max_pasted_cities": cities_match.MAX_PASTED_CITIES,
         "max_city_name": cities_match.MAX_CITY_NAME,
         "zone_name_max": catalog.ZONE_NAME_MAX,

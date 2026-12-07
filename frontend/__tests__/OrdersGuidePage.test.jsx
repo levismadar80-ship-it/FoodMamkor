@@ -102,6 +102,23 @@ describe.each(["he", "en"])("/join/orders in %s", (locale) => {
     expect(items.filter((d) => d.hasAttribute("open"))).toHaveLength(0);
   });
 
+  it("shows what happens after approving as five steps in order, the message in the first", async () => {
+    const { doc } = await page(locale);
+    const steps = MESSAGES[locale].orders_guide.after_steps;
+    const rows = [...doc.querySelectorAll('[data-testid="orders-guide-after-step"]')];
+    expect(rows.map((li) => li.querySelector("p")?.textContent)).toEqual(
+      ["approved", "day_before", "ready", "handed", "review"].map((key) => steps[key].title),
+    );
+    const message = doc.querySelectorAll('[data-testid="orders-guide-customer-message"]');
+    expect(message).toHaveLength(1);
+    expect(rows[0].contains(message[0])).toBe(true);
+    const actions = MESSAGES[locale].dashboard.producer.orders.actions;
+    const timeline = rows.map((li) => li.textContent).join(" ");
+    for (const label of [actions.ready, actions.handed, actions.no_show, MESSAGES[locale].order_status.write_review]) {
+      expect(timeline).toContain(label);
+    }
+  });
+
   it("names the three buttons as the dashboard does", async () => {
     const { doc } = await page(locale);
     const actions = MESSAGES[locale].dashboard.producer.orders.actions;
@@ -127,9 +144,13 @@ function strings(node, out = []) {
 
 describe.each(["he", "en"])("quoted labels in %s", (locale) => {
   const screens = strings([MESSAGES[locale].dashboard, MESSAGES[locale].producer]);
-  const quoted = Object.values(MESSAGES[locale].orders_guide)
+  // strings() walks nested keys too (after_steps.*), so a quote there is checked.
+  const quoted = strings(MESSAGES[locale].orders_guide)
     .flatMap((value) => [...String(value).matchAll(QUOTE[/** @type {"he"|"en"} */ (locale)])].map((m) => m[1]))
-    .filter((label) => !NOT_A_LABEL[/** @type {"he"|"en"} */ (locale)].includes(label));
+    .filter((label) => !NOT_A_LABEL[/** @type {"he"|"en"} */ (locale)].includes(label))
+    // «{ready}» is filled from the screen's own key, so it cannot drift; the
+    // timeline test below checks the filled value.
+    .filter((label) => !/^\{\w+\}$/.test(label));
 
   it("finds the quotes it checks", () => {
     expect(quoted.length).toBeGreaterThan(15);
@@ -141,8 +162,10 @@ describe.each(["he", "en"])("quoted labels in %s", (locale) => {
 });
 
 describe("the /join entry point", () => {
-  it("only product_orders carries the guide, and it is this page", () => {
+  // MEH-4316: the bags and group-buys tools carry their own pages (held in ToolGuidePages.test.jsx).
+  it("product_orders carries the guide, and it is this page", () => {
     const withGuide = BUSINESS_FEATURES.filter((/** @type {any} */ f) => f.guide);
-    expect(withGuide.map((/** @type {any} */ f) => [f.id, f.guide])).toEqual([["product_orders", ORDERS_GUIDE_PATH]]);
+    expect(withGuide.find((/** @type {any} */ f) => f.id === "product_orders")?.guide).toBe(ORDERS_GUIDE_PATH);
+    expect(withGuide.filter((/** @type {any} */ f) => f.guide === ORDERS_GUIDE_PATH)).toHaveLength(1);
   });
 });

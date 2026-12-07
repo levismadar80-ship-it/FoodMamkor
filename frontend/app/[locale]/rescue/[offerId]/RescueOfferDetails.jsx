@@ -21,6 +21,19 @@ import { useNow } from "@/lib/use-israel-today";
 const MiniMap = dynamic(optionalChunk(() => import("@/components/MiniMap"), "MiniMap"), { ssr: false });
 
 const HOW_STEPS = ["how_1", "how_2", "how_3"];
+// MEH-4320: a business that takes payment ahead (or a deposit) through its own
+// link must not be described as «לא משלמים עכשיו» — the confirmation then says
+// «לתשלום מראש». Same link + timing RescueOfferAction passes to the button.
+const PREPAY_STEPS = {
+  advance: ["how_1_prepay", "how_2", "how_3_prepay"],
+  deposit: ["how_1_deposit", "how_2", "how_3_deposit"],
+};
+
+/** @param {any} producer @returns {string[]} */
+function rescueHowSteps(producer) {
+  if (!producer?.prepay_link) return HOW_STEPS;
+  return PREPAY_STEPS[producer.prepay_timing] ?? HOW_STEPS;
+}
 
 /**
  * Module:   RescueOfferDetails
@@ -100,7 +113,7 @@ export default function RescueOfferDetails({ offer }) {
       <section aria-labelledby="rescue-how">
         <SectionHeading size="content" id="rescue-how" className="mb-3">{t("offer_page.how_title")}</SectionHeading>
         <ol className="grid gap-3">
-          {HOW_STEPS.map((key, i) => (
+          {rescueHowSteps(p).map((key, i) => (
             <li key={key} className="flex items-start gap-3 text-base text-text">
               <span aria-hidden="true" className="w-7 h-7 rounded-full bg-green-50 text-primary font-bold grid place-items-center shrink-0 numeric">
                 {i + 1}

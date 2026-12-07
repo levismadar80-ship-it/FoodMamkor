@@ -1,5 +1,5 @@
 // @ts-check
-import { Cheese, Flame, Jar, Leaf, Sparkle, Tree } from "@phosphor-icons/react";
+import { Cheese, Flame, Gift, Jar, Leaf, Sparkle, Tree } from "@phosphor-icons/react";
 
 /**
  * MEH-1687 batch D (ruling «⚖️ 03/11» §2) — the holiday glyph is a Phosphor
@@ -14,9 +14,10 @@ import { Cheese, Flame, Jar, Leaf, Sparkle, Tree } from "@phosphor-icons/react";
  *   sukkot       Leaf
  *   chanuka      Flame
  *   tu_bishvat   Tree
+ *   purim        Gift     (mishloach manot, MEH-4283)
  * An unknown or missing name falls back to Sparkle.
  */
-export const HOLIDAY_ICONS = { Cheese, Flame, Jar, Leaf, Sparkle, Tree };
+export const HOLIDAY_ICONS = { Cheese, Flame, Gift, Jar, Leaf, Sparkle, Tree };
 
 export default function HolidayIcon({ name, className = "" }) {
   const Icon = HOLIDAY_ICONS[name] || Sparkle;

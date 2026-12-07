@@ -44,6 +44,7 @@ import { copyOrThrow } from "@/lib/clipboard";
 import { getWhatsAppChatHref } from "@/lib/utils";
 import Input from "@/components/ui/Input";
 import IconButton from "@/components/ui/IconButton";
+import AvailabilityStillRight from "@/components/dashboard/AvailabilityStillRight"; // MEH-2697
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import OwnerAssistantNudge from "@/components/owner-assistant/OwnerAssistantNudge";
 
@@ -202,6 +203,12 @@ export default function ProducerDashboardPage() {
   // old toggleAvailability + setAvailabilityStatus pair. Backend
   // dual-writes to the legacy is_available_today + availability_status
   // columns during the 7-day overlap; Phase 4 drops them.
+  // MEH-2697: the «עדיין נכון» stamp, kept in step after either write.
+  const markConfirmed = (iso) =>
+    setData((prev) =>
+      prev ? { ...prev, producer: { ...prev.producer, availability_confirmed_at: iso } } : prev,
+    );
+
   const setAvailabilityState = async (state) => {
     // MEH-999: client guard — on_vacation must carry a return date. Block the
     // POST here and surface an inline message instead of a 422 round-trip
@@ -248,6 +255,7 @@ export default function ProducerDashboardPage() {
       // for the producer to correct the date rather than vanishing).
       setVacationSelected(false);
       if (state !== "on_vacation") setVacationUntil("");
+      markConfirmed(new Date().toISOString()); // MEH-2697: saving the state confirms it
     } catch (err) {
       // MEH-989: surface the backend's Hebrew detail (e.g. missing vacation
       // date → 422, rate limit → 429); fall back to generic only when absent.
@@ -340,15 +348,15 @@ export default function ProducerDashboardPage() {
     );
   }
   // Loading text only while a request is genuinely in flight (MEH-3817: all
-  // four, see firstPaintReady). min-h-screen keeps what follows the page (the
+  // four, see firstPaintReady). min-h-svh keeps what follows the page (the
   // phone's «התנתקות» row) below the screen while loading, so the page's
   // arrival does not push it down in view.
   if (!data || !(firstPaintReady || paintedOnce)) {
     return (
       // MEH-4112: data-route-loader hides the «התנתקות» row and the footer while
-      // this shows: min-h-screen kept them out of view at scroll 0 only, and a
+      // this shows: min-h-svh kept them out of view at scroll 0 only, and a
       // reload restores the scroll before the overview arrives.
-      <div className="max-w-5xl mx-auto px-4 py-16 min-h-screen text-center text-fg-muted" data-route-loader="">
+      <div className="max-w-5xl mx-auto px-4 py-16 min-h-svh text-center text-fg-muted" data-route-loader="">
         {t("loading_data")}
       </div>
     );
@@ -732,7 +740,7 @@ export default function ProducerDashboardPage() {
         </div>
       )}
 
-      {/* MEH-55: holiday hint — shown 14 days before and during a holiday.
+      {/* MEH-55: holiday hint — shown 28 days before (MEH-4283) and during a holiday.
           MEH-2460: its CTA is the catalog — not for an organizer. */}
       {!isOrganizer && (() => {
         // eslint-disable-next-line no-restricted-syntax -- MEH-3861: the server renders null here (it returns null until auth is read in the browser)
@@ -847,6 +855,12 @@ export default function ProducerDashboardPage() {
             )}
           </div>
         )}
+        <AvailabilityStillRight
+          confirmedAt={producer.availability_confirmed_at}
+          state={producer.availability_state}
+          vacationUntil={producer.vacation_until}
+          onConfirmed={markConfirmed}
+        />
       </div>
       )}
 

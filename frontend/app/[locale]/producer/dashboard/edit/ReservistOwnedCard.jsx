@@ -3,14 +3,12 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Warning } from "@phosphor-icons/react";
 
-import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
+import { useInstantProfileSave } from "@/lib/use-instant-profile-save";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { badgeIcon } from "@/lib/chip-icons";
-import InlineMessage from "@/components/ui/InlineMessage";
+import InstantSaveStatus from "@/components/ui/InstantSaveStatus";
 import Switch from "@/components/ui/Switch";
 
 /**
@@ -35,32 +33,17 @@ export default function ReservistOwnedCard({ profile, onSave }) {
   const tChrome = useTranslations("dashboard.producer.pricing");
 
   const [checked, setChecked] = useState(!!profile?.reservist_owned);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [errorMsg, setErrorMsg] = useState(null);
+  // MEH-4379: the save-on-change shape now lives in one hook.
+  const { saving, saved, errorMsg, save } = useInstantProfileSave(onSave, tChrome("save_error"));
 
   const toggle = async () => {
     if (saving) return;
     const next = !checked;
     setChecked(next);
-    setSaving(true);
-    setSaved(false);
-    setErrorMsg(null);
-    try {
-      // A single on/off, not a yes/no pair: the column is a plain Boolean
-      // defaulting to false, so "no" and "not answered" are the same stored
-      // value (labels.md over-claim class).
-      const payload = { reservist_owned: next };
-      await api.put("/producers/me", payload);
-      onSave(payload);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 3000);
-    } catch (err) {
-      setChecked(!next);
-      setErrorMsg(detailToMessage(err?.response?.data?.detail) || tChrome("save_error"));
-    } finally {
-      setSaving(false);
-    }
+    // A single on/off, not a yes/no pair: the column is a plain Boolean
+    // defaulting to false, so "no" and "not answered" are the same stored
+    // value (labels.md over-claim class).
+    await save({ reservist_owned: next }, () => setChecked(!next));
   };
 
   const badge = useBadgeCopy()(BADGE_CONFIG.reservist_owned);
@@ -103,16 +86,7 @@ export default function ReservistOwnedCard({ profile, onSave }) {
         </span>
       )}
 
-      <p aria-live="polite" className="text-xs text-primary min-h-[1rem]">
-        {saved ? tChrome("saved") : ""}
-      </p>
-
-      {errorMsg && (
-        <InlineMessage size="xs" className="flex items-center gap-1.5">
-          <Warning size={16} weight="fill" aria-hidden="true" className="shrink-0" />
-          {errorMsg}
-        </InlineMessage>
-      )}
+      <InstantSaveStatus saved={saved} savedText={tChrome("saved")} errorMsg={errorMsg} />
     </div>
   );
 }

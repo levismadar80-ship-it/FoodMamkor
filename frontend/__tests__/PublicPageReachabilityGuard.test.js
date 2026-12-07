@@ -86,6 +86,9 @@ const ROUTES = {
   // MEH-3981: linked through the ORDERS_GUIDE_PATH constant (lib/orders-guide.js)
   // from the /join tool list (the product_orders entry's `guide`).
   "/join/orders": { kind: "indexed", linkedFrom: ["lib/business-features.js", "guide: ORDERS_GUIDE_PATH"] },
+  // MEH-4316: the same, through lib/tool-guides.js, from the bags and group-buys entries.
+  "/join/rescue": { kind: "indexed", linkedFrom: ["lib/business-features.js", "guide: RESCUE_GUIDE_PATH"] },
+  "/join/group-buys": { kind: "indexed", linkedFrom: ["lib/business-features.js", "guide: GROUP_BUYS_GUIDE_PATH"] },
   // MEH-4024: the full tool list, moved off /join.
   "/join/tools": { kind: "indexed", linkedFrom: ["components/join/JoinBenefits.jsx", "href={JOIN_TOOLS_PATH}"] },
   "/map": { kind: "indexed" },
@@ -113,6 +116,8 @@ const ROUTES = {
   "/stories/[slug]": { kind: "family", sitemap: "storySitemapPages()", linkedFrom: ["app/[locale]/home/HomeHolidayStory.jsx", "storyPath(story)"] },
   "/organizers/[slug]": { kind: "family", sitemap: "`/organizers/${o.slug}`", linkedFrom: ["app/[locale]/events/[id]/EventDetailClient.jsx", "`/organizers/${event.owner_slug}`"] },
   "/producers/diet/[dietSlug]": { kind: "family", sitemap: "dietPagePath(", linkedFrom: ["app/[locale]/producers/diet/[dietSlug]/page.js", "dietPagePath("] },
+  // MEH-4285: indexable from 3 businesses; the homepage holiday shelf links in.
+  "/producers/holiday/[holidaySlug]": { kind: "family", sitemap: "holidayPagePath(", linkedFrom: ["app/[locale]/home/HomeHolidayShelf.jsx", "holidayPageHref("] },
   "/producers/[category]/[region]": { kind: "family", sitemap: "regionPagePath(", linkedFrom: ["app/[locale]/producers/[category]/[region]/page.js", "regionPagePath("] },
   // Legacy id route: ProducerCard links here only for a business with no slug.
   "/producer/[id]": { kind: "family", sitemap: "producerPath(p)", linkedFrom: ["components/ProducerCard.jsx", "producerPath(producer)"] },

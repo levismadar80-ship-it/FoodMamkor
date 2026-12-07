@@ -4,7 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi==0.165.0",
-    "uvicorn[standard]==0.54.0",
+    "uvicorn[standard]==0.55.0",
     # Held at 2.0: SQLAlchemy 2.1 resolves postgresql:// to psycopg v3, and this
     # backend ships psycopg2 only (Dependabot #3956 broke conftest import).
     "sqlalchemy==2.0.58",
@@ -27,17 +27,27 @@ dependencies = [
     "resend==2.56.2",
     "structlog==26.1.0",
     "asgi-correlation-id==5.0.1",
-    "sentry-sdk[fastapi]==2.76.0",
+    "sentry-sdk[fastapi]==2.77.0",
     "apscheduler~=3.11",
     "webauthn==3.0.1",
+    "pillow==13.0.0",
+    "boto3==1.44.18",
+    # MEH-2109: MCP tool arguments are checked against each inputSchema
+    # (services/mcp_protocol.py). MIT, Rust core, already in the lock via
+    # schemathesis.
+    "jsonschema-rs==0.63.2",
+    # MEH-2109 (04/12/2026): the official MCP SDK, MIT. Speaks the protocol
+    # for our three MCP servers; only services/mcp_sdk.py imports it.
+    # Dependabot proposes each release (docs/MCP.md «How it stays current»).
+    "mcp==2.3.0",
 ]
 
 [dependency-groups]
 dev = [
-    "mutmut>=3.8.1",
+    "mutmut>=3.9.0",
     "mypy==2.4.1",
     "pip-audit>=2.10.1",
-    "hypothesis>=6.170.17",
+    "hypothesis>=6.170.24",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-rerunfailures>=16.7",
@@ -115,6 +125,7 @@ pytest_add_cli_args_test_selection = [
     "../../tests/test_meh3180_billing_state.py",
     "../../tests/test_meh3181_billing_summary.py",
     "../../tests/test_meh3208_ledger_outlives_business.py",
+    "../../tests/test_meh4320_product_order_ledger.py",
     "../../tests/test_meh3295_properties.py",
     "../../tests/test_meh3295_auth_tokens.py",
 ]
@@ -167,25 +178,44 @@ plugins = ["pydantic.mypy"]
 # STOP-condition (a) triggered: auth.py + schemas/ = 57 errors > 50 threshold.
 # Scoped to auth.py only per MEH-562 spec §STOP-a. schemas/ deferred to follow-up ticket.
 files = [
+    "app/services/claim_phone_code.py",  # MEH-4370
+    "app/routers/leads_sync.py",  # MEH-4310
+    "app/services/leads_sync.py",  # MEH-4310
+    "app/schemas/leads_sync.py",  # MEH-4310
     "app/schemas/packaging_stamp.py",  # MEH-4254
     "app/routers/admin_product_stamps.py",  # MEH-4254
     "app/services/packaging_stamp.py",  # MEH-4254
+    "app/routers/producer_video.py",  # MEH-339
+    "app/schemas/producer_video.py",  # MEH-339
+    "app/services/producer_video.py",  # MEH-339
     "app/routers/mcp.py",  # MEH-2109
     "app/services/mcp_directory.py",  # MEH-2109
     "app/services/mcp_protocol.py",  # MEH-2109
+    "app/services/mcp_transport.py",  # MEH-2109
+    "app/services/mcp_sdk.py",  # MEH-2109 official SDK adapter
+    "app/content_checks.py",  # MEH-4242
     "app/models/oauth.py",  # MEH-2109 owner MCP
     "app/schemas/oauth.py",  # MEH-2109 owner MCP
     "app/services/oauth_clients.py",  # MEH-2109 owner MCP
     "app/services/oauth_server.py",  # MEH-2109 owner MCP
     "app/services/mcp_owner_tools.py",  # MEH-2109 owner MCP
+    "app/services/mcp_owner_orders.py",  # MEH-2109 owner MCP order tools
     "app/routers/oauth.py",  # MEH-2109 owner MCP
     "app/routers/mcp_owner.py",  # MEH-2109 owner MCP
+    "app/services/mcp_customer_tools.py",  # MEH-2109 customer MCP
+    "app/routers/mcp_customer.py",  # MEH-2109 customer MCP
     "app/services/mcp_activities.py",  # MEH-2109
+    "app/services/mcp_orders.py",  # MEH-2109
+    "app/services/product_order_menu_view.py",  # MEH-2109
     "app/api_errors.py",  # MEH-1943
     "app/services/cert_badges.py",  # MEH-4159
     "app/services/credential_probes.py",  # MEH-4132
     "app/services/product_order_buyer_scope.py",  # MEH-4070
     "app/services/natural_search.py",  # MEH-4095
+    "app/services/search_service.py",  # MEH-4366
+    "app/services/spelling.py",  # MEH-1665
+    "app/services/kashrut_filters.py",  # MEH-4372
+    "app/services/listing_extra_filters.py",  # train 8
     "app/services/next_handover.py",  # MEH-4166
     "app/data/regions.py",  # MEH-4095
     "app/models/product_restock.py",  # MEH-4000 follow-up
@@ -199,6 +229,7 @@ files = [
     "app/schemas/product_restock.py",
     "app/services/own_page_link.py",  # MEH-3999
     "app/schemas/partner_stores.py",
+    "app/routers/partner_stores.py",  # MEH-4272
     "app/services/dietary_scope_conflict.py",  # MEH-3982
     "app/schemas/payment_link.py",
     "app/services/rescue_payment.py",
@@ -210,6 +241,8 @@ files = [
     "app/site_pages.py",
     "app/services/chat_site_knowledge.py",
     "app/allergens.py",
+    "app/diet_tags.py",  # MEH-4237
+    "app/services/product_tags.py",  # MEH-4237
     "app/auth.py",
     "app/body_limit.py",
     "app/cloudinary_utils.py",
@@ -353,9 +386,11 @@ files = [
     "app/services/outreach_lead_registration.py",
     "app/services/rescue_reads.py",  # MEH-3541
     "app/services/kashrut_cert_proxy.py",  # MEH-3559
+    "app/services/kashrut_cert_reader.py",  # MEH-4238
     "app/services/producer_catalog.py",  # MEH-3559
     "app/services/producer_detail.py",  # MEH-3559
     "app/services/rescue_writes.py",  # MEH-3554
+    "app/services/own_business.py",  # MEH-3691
     "app/services/admin_dashboard.py",  # MEH-3538
     "app/services/admin_settings.py",  # MEH-3538
     "app/services/admin_producer_reads.py",  # MEH-3562
@@ -391,7 +426,6 @@ files = [
     "app/services/experience_interest.py",  # MEH-4019
     "app/services/experience_notifications.py",
     "app/services/farmer_declaration.py",
-    "app/services/gallery_cap.py",
     "app/services/group_buy_capacity.py",
     "app/services/group_buy_pickup_text.py",
     "app/routers/group_buy_mine.py",
@@ -412,6 +446,7 @@ files = [
     "app/services/image_refs.py",
     "app/services/indexnow.py",
     "app/services/cloudinary_usage_alert.py",
+    "app/services/image_mirror.py",  # MEH-4190
     "app/services/invite_gate.py",
     "app/services/job_heartbeat.py",
     "app/services/job_staleness.py",
@@ -469,8 +504,10 @@ files = [
     "app/models/email_outbox.py",  # MEH-3535
     "app/worker.py",  # MEH-3535
     "app/services/product_order_phone.py",
+    "app/services/one_time_secret.py",
     "app/services/product_order_privacy.py",
     "app/services/product_order_slots.py",
+    "app/services/product_order_handover.py",  # MEH-4012
     "app/services/order_delivery_days.py",
     "app/services/order_places.py",
     "app/services/product_order_state.py",
@@ -489,6 +526,12 @@ files = [
     "app/models/product_order_repeats.py",
     "app/services/product_order_repeat.py",
     "app/services/product_order_repeat_job.py",
+    "app/models/holiday_campaigns.py",
+    "app/schemas/holiday_campaigns.py",
+    "app/routers/admin_holiday_campaigns.py",
+    "app/routers/newsletter_one_click.py",
+    "app/services/holiday_campaigns.py",
+    "app/services/holiday_campaigns_job.py",
     "app/models/product_order_notes.py",
     "app/routers/product_order_notes.py",
     "app/schemas/product_order_notes.py",
@@ -572,6 +615,11 @@ module = [
     "structlog.*",
     "cloudinary",
     "cloudinary.*",
+    # MEH-4190: boto3 ships no stubs.
+    "boto3",
+    "boto3.*",
+    "botocore",
+    "botocore.*",
     "anthropic",
     "anthropic.*",
     "slowapi",

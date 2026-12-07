@@ -69,8 +69,9 @@ def month_name(month: Month) -> str:
 def month_numbers(db: Session, producer_id: UUID, month: Month) -> MonthNumbers:
     """One business, one Israel calendar month."""
     ledger = summarize(db, producer_id, month)
-    # MEH-3980: product orders are not in the ledger yet; count them as the
-    # dashboard line does, so the email and the line agree.
+    # MEH-3980 · MEH-4320: product orders handed before MEH-4320 have no
+    # ledger row; month_product_orders returns only those, so nothing is
+    # counted twice, and the email and the dashboard line agree.
     orders = month_product_orders(db, producer_id, month)
     # The analytics columns are naive UTC (producer_insights.WindowFilter).
     span = tuple(

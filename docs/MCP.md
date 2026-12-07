@@ -14,7 +14,7 @@ business page already shows. Card: MEH-2109.
 | URL | `https://mehamakor.co.il/api/mcp` |
 | Transport | Streamable HTTP, stateless; every answer is plain JSON (no SSE stream) |
 | Auth | none |
-| Protocol versions | `2025-11-25` (default), `2025-06-18`, `2025-03-26` |
+| Protocol versions | `2026-07-28` (per-request era, no handshake), `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05`: every version the official SDK (`mcp` 2.x) speaks, one list (`SUPPORTED_VERSIONS` in `mcp_sdk.py`) for initialize, the header check and the server card |
 | Limit | 60 requests a minute per IP (one tool call = one request) |
 
 - **Claude (claude.ai / Claude Desktop):** Settings → Connectors → Add custom
@@ -34,6 +34,8 @@ business page already shows. Card: MEH-2109.
 | `search_group_buys` | `query`, `city`, `limit` | open group buys before their deadline: title, **url**, product, unit, regular and group price, joined / needed, units left, deadline (Israel time), the business |
 | `search_rescue_bags` | `city` (the pickup town), `limit` | today's and tomorrow's bags with stock in the pilot towns: **url**, price, worth, bags left, pickup window (Israel time) and place, typical items, allergens (`null` = not declared), the business. `available: false` while the feature is off |
 | `search_recipes` | `query` (title, description, ingredients), `business` (a slug), `limit` | published, approved recipes of a live business: title, **url**, description, ingredients, times, servings, the business |
+| `get_order_menu` | `slug` | `takes_orders` (false = the business takes no orders on the site; nothing else is shown). When true: products with **id**, price in shekels (range and unit), sizes (variants, each with its id and price), stock, lead days; the next free pickup and delivery slots (≤ 40, Israel time, with the pickup point or delivery zone); pickup points; minimum order; cancel cutoff. The same menu the order sheet on the business page reads (`services/product_order_menu_view.py`) |
+| `quote_order` | `slug`, `items[]` (`product_id`, optional `variant_id`, `qty`), `fulfilment` (`pickup` / `delivery`), `delivery_city` (required for delivery) | goods, delivery fee and total in shekels, and whether the total is an estimate (a weighed product). Refuses in Hebrew what the order route would refuse: a product gone or out of stock, below the minimum, a city outside the delivery zones (`services/product_order_quote.py`, the same function `POST /product-orders/quote` runs) |
 
 Every search answers `total`, `returned`, `results[]` and `more_results_url`
 (the site's own list page; for recipes, which have no list page, the business
@@ -43,9 +45,17 @@ directory). A recurring experience whose first date has passed answers
 An argument the caller can fix (an unknown category, a weekday not in the
 Hebrew list, an unknown slug) comes back as a tool result with `isError: true`
 and a sentence the model can act on, per the spec. So is an argument the tool does not know (it is refused, never silently
-dropped). A protocol mistake (unknown method or tool, malformed JSON, a body
-over 64 KB, a batch) is a JSON-RPC error. A notification or a client's response
-gets `202` with no body.
+dropped). A protocol mistake (unknown method or tool, malformed JSON, a batch, a list
+nested past the parser's depth, a lone surrogate) is a JSON-RPC error,
+answered by the SDK. A body over 64 KB, with or without Content-Length, is a
+plain `413`. A notification gets `202` with no body.
+
+The SDK holds clients to the transport spec more strictly than our own
+dispatcher did: no `Accept` header, or one without `application/json` or
+`*/*`, is `406`; a missing or non-JSON `Content-Type` is a plain `400`;
+`initialize` without `capabilities` or `clientInfo` is `-32602`. Claude,
+ChatGPT and the WebMCP tool (`frontend/components/WebMcpTools.jsx`) send all
+of these.
 
 **Browser clients are not supported.** The route sends no CORS headers, so an
 MCP client that runs inside a web page on another origin is refused by the
@@ -72,7 +82,7 @@ curl -s https://mehamakor.co.il/api/mcp \
 - Only live businesses: `producer_listing.is_business()` (approved, a business
   and not an organizer, not a test row). `get_business` checks a loaded row with
   `is_business_row()`, because the page's by-slug lookup serves a test row.
-- The same readers as the site (`build_producers_query`,
+- The same readers as the site (`search_service.search` over `build_producers_query`, MEH-4366;
   `producer_by_slug_or_raise`, `detail_payload`), so the server can never show
   more than the page does. A search is logged like a site search.
 - No write of any kind. Writes live on the owner server below, behind OAuth.
@@ -81,11 +91,14 @@ curl -s https://mehamakor.co.il/api/mcp \
 
 | Directory | State | How |
 |---|---|---|
-| Official MCP Registry | **published** 03/12/2026, `io.github.levismadar80-ship-it/mehamakor` 1.1.0 ([entry](https://registry.modelcontextprotocol.io/v0.1/servers?search=mehamakor)); source `docs/mcp/server.json` (#5769). The server card (`frontend/public/.well-known/mcp/server-card.json`) and the server's `initialize` answer carry the same name and version (`tests/test_meh2109_agent_site.py`). | `mcp-publisher login github` as the repo owner, then, from `docs/mcp/`, `mcp-publisher publish` (it reads `server.json` in the current folder). An update = a new `version` (a published version is never edited or deleted). |
+| Official MCP Registry | **published** 03/12/2026, `io.github.levismadar80-ship-it/mehamakor` 1.1.0; source now at 1.2.0 (the two order tools), to publish after the release that ships them ([entry](https://registry.modelcontextprotocol.io/v0.1/servers?search=mehamakor)); source `docs/mcp/server.json` (#5769). The server card (`frontend/public/.well-known/mcp/server-card.json`) and the server's `initialize` answer carry the same name and version (`tests/test_meh2109_agent_site.py`). | `mcp-publisher login github` as the repo owner, then, from `docs/mcp/`, `mcp-publisher publish` (it reads `server.json` in the current folder). An update = a new `version` (a published version is never edited or deleted). |
 | Claude Connectors Directory | form, by Sapir | claude.ai/directory/manage → Submit new → MCP connector (needs a paid claude.ai plan). Auth: none. Documentation URL: `https://mehamakor.co.il/he/mcp` (the public docs page, #5770). |
 | ChatGPT apps / plugins | form, by Sapir | platform.openai.com, after individual verification of the OpenAI organization. Needs a domain token at `/.well-known/openai-apps-challenge` (a frontend route, added once OpenAI issues the token). |
 
-What each directory reads off the server itself: a `title` on every tool and
+What each directory reads off the server itself: a `title` on every tool, the
+same title again as `annotations.title` (the Claude directory form flags a tool
+without it; added at the edge in `backend/app/services/mcp_sdk.py`,
+`tests/test_meh4362_mcp_annotation_titles.py`, MEH-4362), and
 all of `readOnlyHint` / `destructiveHint` / `openWorldHint` set explicitly
 (`tests/test_meh2109_mcp_activities.py` holds it); tool descriptions with no
 instructions to the model; errors the model can act on. Anthropic's traffic
@@ -96,17 +109,73 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
 | File | What |
 |---|---|
 | `backend/app/routers/mcp.py` | `POST /mcp` (+ `GET` → 405), rate limit |
-| `backend/app/services/mcp_protocol.py` | JSON-RPC: initialize, ping, tools/list, tools/call; tool schemas |
+| `backend/app/services/mcp_protocol.py` | tool schemas, `McpServer`, `call_tool`: argument check, crash handling, one log line per call |
+| `backend/app/services/mcp_sdk.py` | the only file that imports the official SDK: our servers as SDK servers, a fresh stateless session manager per request |
+| `backend/app/services/mcp_transport.py` | the HTTP checks every server runs before the SDK: Origin, MCP-Protocol-Version, bearer token, 401 challenge |
 | `backend/app/services/mcp_directory.py` | the three business tools |
 | `backend/app/services/mcp_activities.py` | the five activity tools |
 | `tests/test_meh2109_mcp_server.py` | behaviour over the real route |
 | `tests/test_meh2109_mcp_activities.py` | the activity tools: only what the public list shows, page URLs |
+| `tests/test_meh2109_mcp_core.py` | what both servers do alike: Origin, protocol version, argument check, crash, log line |
 
-**Why not the official `mcp` SDK.** Its HTTP app needs its own lifespan task
-group, which means editing `main.py` (a central component), and it cannot carry
-slowapi's per-route limit. The stateless JSON subset of the transport that the
-spec allows fits in one small module. If the server ever needs sessions,
-streaming or MCP Apps, switch to the SDK then.
+**What both servers check before a tool runs (04/12/2026).**
+
+* **Origin.** Present and not one of ours → 403, as the transport spec
+  requires. Ours: `mehamakor.co.il`, `www.`, `staging.`, `FRONTEND_URL`, the
+  CORS list, this project's Vercel previews (the WebMCP tool on the page POSTs
+  `/api/mcp`, and the browser sends Origin), `localhost` / `127.0.0.1` (MCP
+  Inspector), and the AI apps' web origins. Absent is served: Claude and
+  ChatGPT connectors call from their servers and send none. On `/mcp/owner`
+  this runs before the token check.
+* **MCP-Protocol-Version.** Any value not in our list (malformed, older or
+  newer) → 400 `-32600` with the supported list, whatever the body's era.
+  Since the SDK (04/12/2026) a newer date is refused, as the spec asks; before
+  it was served as our newest.
+* **Arguments.** Checked against the tool's own `inputSchema` (jsonschema-rs)
+  before the handler. A null value counts as absent (OpenAI strict function
+  calling sends one for every optional argument). A broken argument is a tool
+  error (`isError`) that names it, so the model can fix the call; `limit: 500`
+  is now refused, not cut to 20.
+* **A crash** in a handler answers JSON-RPC `-32603 Internal error` with no
+  detail, and is logged at ERROR, which Sentry receives. The HTTP status stays
+  200, so a database outage inside a tool does not move the 5xx rate: Sentry
+  (and the `outcome=crash` log line) is the signal.
+* A string padded with spaces past its `maxLength`, or an enum value with a
+  trailing space, is now refused where the handler used to strip it.
+* **One log line per call:** server, tool, outcome (`ok` / `input_error` /
+  `crash`), milliseconds. Never the arguments, which can be personal.
+* **Load (incident 07/12/2026).** At most 3 MCP calls run at once across the
+  three servers; one more answers 503 with `Retry-After: 2` at once. A call
+  still running after 20 s is cancelled, answered with the same 503 if nothing
+  was sent yet, and logged at ERROR as `mcp_deadline_exceeded`
+  (`MCP_MAX_IN_FLIGHT` / `MCP_DEADLINE_SECONDS` in `backend/app/db_bulkhead.py`).
+  Before this, hung MCP calls filled the whole server's gate and the site
+  answered 503.
+
+**Built on the official `mcp` SDK (2.x, since 04/12/2026).** The SDK speaks
+the protocol: initialize, tools/list, tools/call, ping, errors, and both the
+2025 handshake era and the 2026-07-28 per-request era. Our code keeps the tools,
+the argument check, the log line, auth and the rate limits. Each router runs
+its own checks (Origin, version, token, slowapi) and then hands the raw request
+to `services/mcp_sdk.serve`, which starts a fresh stateless session manager for
+that one request. The SDK docs mount its app and enter `session_manager.run()`
+in the host lifespan; a per-request manager is the stateless equivalent, so
+`main.py` is untouched and FastAPI's route decorators still apply.
+
+How it stays current, the way larger services keep a dependency current:
+
+* Dependabot (uv, weekly, 7-day cooldown, 14 for a major) proposes each new
+  `mcp` release as a PR, and the MCP tests run on it. A release that changes
+  behaviour turns them red before it can merge.
+* Only `services/mcp_sdk.py` imports the SDK, so an update or a replacement
+  touches that one file.
+* A monthly scheduled task (1st of the month, 11:23 Israel time, set up
+  04/12/2026) reads the SDK release notes and the spec, and opens a Linear card
+  for a new protocol version or a major SDK change worth adopting.
+
+Rate limits match larger remote MCP servers, which limit per user or token
+before tool dispatch (Buildkite 50/min per user; MongoDB Atlas 500/min per user
+and 2,000/min per IP): ours are per connection and per IP.
 
 ## In the browser (WebMCP) and discovery
 
@@ -160,11 +229,54 @@ asks. The public server above is untouched and stays anonymous.
 | Redirect URIs | https on `claude.ai`, `claude.com`, `chatgpt.com` only; compared exactly |
 | Consent | `https://mehamakor.co.il/oauth/authorize` — the owner signs in with her usual account and approves |
 | Tokens | access 1 h, refresh 30 days, rotated on every refresh; SHA-256 only in `oauth_grants` |
+| Audience | every grant is `owner` or `customer`; this server reads only `owner` grants, and a CHECK ties an owner grant to a business (`oauth_grants_audience_producer_check`) |
 | Scopes | `business:read`, `business:write` |
 
 - **Claude:** Settings → Connectors → Add custom connector →
   `https://mehamakor.co.il/api/mcp/owner`. Claude finds the sign-in itself.
 - **ChatGPT:** Settings → Connectors (developer mode) → the same URL.
+
+## Owner tools
+
+| Tool | Scope | What it does |
+|---|---|---|
+| `get_my_business` | `business:read` | name, page URL, live or not, dashboard link |
+| `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |
+| `get_order` | `business:read` | one order: items, totals, slot, notes, proposal |
+| `confirm_order` | `business:write` | confirm, optionally with a final total |
+| `decline_order` | `business:write` | decline, with an optional note to the customer |
+| `propose_order_change` | `business:write` | propose a new slot and/or total, with a note |
+
+The order tools answer only when ordering is switched on
+(`product_orders_enabled()`), and run the same moves as the dashboard
+(`services/product_order_actions.py`), so the customer gets the same message.
+
+- **Every write is preview, then confirm.** The first call returns what will
+  happen and a `confirm_token`; only a second call with `confirm: true` and that
+  token applies it. The token is an HMAC (app secret, prefix
+  `mcp-owner-confirm:`) over the connection, the order, the move, its arguments
+  and the order's status and `updated_at`, and lives 15 minutes. So an app
+  cannot apply a move the owner did not see, a token cannot be reused on
+  another order or move, and it dies when the order changes underneath it. MCP
+  hints are advice to the client, not a guarantee; this makes the confirmation
+  step something the server holds.
+- **No phone and no street address.** An AI app gets the customer's name and
+  city, not her phone or address; those stay in the dashboard
+  (`dashboard_url` in every answer). The owner rarely needs them in a chat, and
+  a chat transcript is a place they would otherwise be copied to. Free text
+  is passed as written (the customer's note, an item note, the owner's own
+  note), so a number a customer typed there reaches the app; the instructions
+  tell it to treat that text as data.
+- **What is previewed is what is applied.** The preview returns `will_apply`,
+  the exact arguments the token is bound to. Agorot must be whole numbers as
+  sent (no `"6000"`, no `true`), and `slot_start` must carry a UTC offset,
+  because a bare time would be read as UTC and reach the customer two or three
+  hours off.
+- **The token is checked under the move's own locks** (business, then order),
+  so the order cannot change between the check and the move. A failure inside
+  the move rolls back and comes back as a tool error, never a 500.
+- **No `producer_id` argument**, as for every owner tool: the business comes
+  from the connection.
 
 ## What ends a connection
 
@@ -184,8 +296,36 @@ Checked on every call, so a stolen token dies with its cause:
 The retention purge deletes rows whose refresh token expired or whose code was
 never exchanged.
 
+## The customer server (MEH-2109, being built)
+
+`https://mehamakor.co.il/api/mcp/customer` is for a customer, to order from the
+businesses inside the chat. It uses the same authorization server as the owner
+server. The `resource` the app names at authorize decides who the connection is
+for, and the grant records it (`oauth_grants.audience`). A customer grant names
+no business.
+
+| | |
+|---|---|
+| Switch | env `MCP_CUSTOMER_ENABLED`, off unless set. Off: 404 on the routes, a customer `resource` is `invalid_target`, existing customer tokens are refused, and a customer connection is deleted when its app next refreshes or exchanges a code (one not touched while off works again when the switch returns). Stays off until the consent page has its customer variant (step 4): today `/oauth/authorize` shows a customer the owner-only screen |
+| Scopes | `orders:read`, `orders:write` (owner scopes are refused here, and the reverse) |
+| Who may connect | any signed-in account. A verified phone is asked for when an order is sent, not at connect |
+| Connections | one per customer × app, at most 10 per customer (least recently used goes) |
+| Crossing | an owner's token answers 401 here and a customer's token answers 401 on `/mcp/owner`, also for a customer who owns a business (`tests/test_meh2109_customer_server.py`) |
+| Tools today | the public catalog tools; her order tools come next (MEH-2109 step 3) |
+| Ends | the same as an owner connection except the business check: revoke, block, password change, sign out everywhere; the switch suspends it (see Switch) |
+
 ## Decisions and why
 
+- **The route reads the body; the SDK gets it replayed (outage 07/12/2026).**
+  sentry-sdk's FastAPI integration reads the request body before the route
+  runs. The SDK used to read it again from the raw ASGI `receive`, which had
+  nothing left, so on production (Sentry on) every MCP call hung until the
+  client gave up, holding a bulkhead slot, and `/api/mcp` answered 503
+  «עמוס». `serve()` now awaits `request.body()` (Starlette caches it) and
+  `_SdkResponse` hands it to the SDK as the first `receive` message
+  (`services/mcp_sdk.py`). `tests/test_mcp_sentry_body_replay.py` runs the
+  real route with Sentry on, in its own interpreter. Same family:
+  getsentry/sentry-python#1573.
 - **No clients table.** A dynamically registered `client_id` carries its own
   name and redirect URIs, HMAC-signed with the app secret (purpose prefix
   `oauth-dcr:`); a CIMD client is read from its URL. Nothing is stored until an
@@ -200,6 +340,14 @@ never exchanged.
 - **Rate limit per connection.** `POST /mcp/owner` is 120/min keyed on the
   token's hash: every owner's calls arrive from the same few egress IPs of
   Claude or ChatGPT, so a per-IP limit would be one limit shared by all.
+  A client that sends a new made-up token every call gets a new bucket each
+  time, and that is accepted (MCP audit, 04/12): a token without the
+  `mhk_at_` prefix is refused before any query, one with it costs one indexed
+  lookup, and the tokens are 256-bit random, so there is nothing to guess.
+  A per-IP budget of refused tokens was built and dropped: checked before the
+  lookup it lets one client lock out every owner on a shared IP; checked after,
+  it saves no work and turns an expired owner's 401 into a 429, so her app
+  never refreshes.
 - **No localhost redirect.** The spec warns that a localhost redirect lets any
   program on the machine pose as the client. Desktop clients that need one are
   a separate decision.
@@ -218,5 +366,7 @@ never exchanged.
 | `backend/app/services/oauth_server.py` | codes, PKCE, tokens, the owner check on every call |
 | `backend/app/services/oauth_clients.py` | CIMD, dynamic registration, the allowlists |
 | `backend/app/services/mcp_owner_tools.py` | the owner tools (`get_my_business` in chunk A) |
+| `backend/app/services/mcp_owner_orders.py` | the order tools, preview-and-confirm |
 | `frontend/app/[locale]/oauth/authorize/` | the consent page |
 | `tests/test_owner_mcp_oauth.py` | the whole connection, end to end |
+| `tests/test_owner_mcp_orders.py` | the order tools: ownership, the confirm token, no phone |

@@ -98,4 +98,29 @@ describe("shared small controls carry .tap-area", () => {
     expect(chips.length).toBeGreaterThanOrEqual(2);
     for (const b of chips) expect(b.classList.contains("tap-area"), b.getAttribute("aria-label")).toBe(true);
   });
+
+  // MEH-4162: on a CARD the pills sit over the photo link, and the 44px band
+  // took taps meant for the photo (4 taps to open «דבש הרמה» on prod, 04/12).
+  // The card keeps the pill's own ≥24px box (WCAG 2.5.8 AA); the behaviour is
+  // held by e2e/flows/64-card-badge-tap.spec.ts — this is the jsdom half.
+  it("card-surface chip buttons do NOT carry it (MEH-4162)", () => {
+    render(
+      <BadgeRow
+        surface="card"
+        producer={{
+          verification_tier: "verified",
+          verification_doc_type: "license",
+          verified_at: "2026-06-05",
+          is_recommended: true,
+          days_since_created: 5,
+        }}
+      />,
+    );
+    const chips = screen.getAllByRole("button");
+    expect(chips.length).toBeGreaterThanOrEqual(2);
+    for (const b of chips) {
+      expect(b.classList.contains("tap-area"), b.getAttribute("aria-label")).toBe(false);
+      expect(b.className).toContain("min-h-[24px]");
+    }
+  });
 });

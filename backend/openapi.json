@@ -1467,6 +1467,31 @@
         "title": "AdminProductPriceIn",
         "type": "object"
       },
+      "AdminProductRenameIn": {
+        "description": "MEH-4286: the admin renames a product on a page with no owner yet\n(draft or live). `name` is required; `description` omitted = unchanged,\nnull clears. Nothing else moves: photo, price and order stay.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "AdminProductRenameIn",
+        "type": "object"
+      },
       "AdminProductSourceIn": {
         "description": "MEH-3977: the admin sets («מבית») or clears (null) the business on the\nsite that makes a product. A required key, so an empty body is a 422.",
         "properties": {
@@ -1633,7 +1658,8 @@
             "default": "click",
             "enum": [
               "click",
-              "invite_link"
+              "invite_link",
+              "order"
             ],
             "title": "Source",
             "type": "string"
@@ -1679,6 +1705,61 @@
           "created_at"
         ],
         "title": "AdminReviewOut",
+        "type": "object"
+      },
+      "AdminVideoRow": {
+        "properties": {
+          "live": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pending": {
+            "$ref": "#/components/schemas/VideoOut"
+          },
+          "pending_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending At"
+          },
+          "producer_id": {
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "producer_name": {
+            "title": "Producer Name",
+            "type": "string"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          }
+        },
+        "required": [
+          "producer_id",
+          "producer_name",
+          "pending"
+        ],
+        "title": "AdminVideoRow",
         "type": "object"
       },
       "AlertPrefsIn": {
@@ -1787,6 +1868,20 @@
         "title": "AlertPrefsOut",
         "type": "object"
       },
+      "AlertReachOut": {
+        "description": "MEH-4281: how many customers a new item of each kind would reach now.",
+        "properties": {
+          "new_product": {
+            "title": "New Product",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "new_product"
+        ],
+        "title": "AlertReachOut",
+        "type": "object"
+      },
       "AppleAuthRequest": {
         "properties": {
           "id_token": {
@@ -1842,6 +1937,11 @@
       "AuthorizeCheckOut": {
         "description": "ok → show the consent; otherwise either redirect_to (back to the app\nwith an error) or neither (show our own error).",
         "properties": {
+          "audience": {
+            "default": "owner",
+            "title": "Audience",
+            "type": "string"
+          },
           "client_host": {
             "anyOf": [
               {
@@ -2404,6 +2504,20 @@
         "title": "BlockImpactOut",
         "type": "object"
       },
+      "Body_admin_read_post_image_admin_producers__producer_id__ai_fill_image_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_admin_read_post_image_admin_producers__producer_id__ai_fill_image_post",
+        "type": "object"
+      },
       "Body_admin_upload_owner_photo_upload_owner_photo__producer_id__post": {
         "properties": {
           "file": {
@@ -2432,6 +2546,29 @@
         "title": "Body_admin_upload_product_image_upload_product_image__product_id__post",
         "type": "object"
       },
+      "Body_owner_product_photo_chat_owner_product_photo_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          },
+          "locale": {
+            "default": "he",
+            "enum": [
+              "he",
+              "en"
+            ],
+            "title": "Locale",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_owner_product_photo_chat_owner_product_photo_post",
+        "type": "object"
+      },
       "Body_read_my_menu_producers_me_menu_import_read_post": {
         "properties": {
           "files": {
@@ -2447,6 +2584,34 @@
           "files"
         ],
         "title": "Body_read_my_menu_producers_me_menu_import_read_post",
+        "type": "object"
+      },
+      "Body_read_my_post_image_producers_me_ai_fill_image_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_read_my_post_image_producers_me_ai_fill_image_post",
+        "type": "object"
+      },
+      "Body_read_pricing_photo_pricing_ai_fill_image_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_read_pricing_photo_pricing_ai_fill_image_post",
         "type": "object"
       },
       "Body_upload_avatar_upload_avatar_post": {
@@ -2638,6 +2803,30 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "handover_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover End"
+          },
+          "handover_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover Start"
+          },
           "has_estimate": {
             "title": "Has Estimate",
             "type": "boolean"
@@ -2756,6 +2945,11 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "time_coordinated": {
+            "default": false,
+            "title": "Time Coordinated",
+            "type": "boolean"
           }
         },
         "required": [
@@ -2999,6 +3193,30 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "handover_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover End"
+          },
+          "handover_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover Start"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -3161,6 +3379,11 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "time_coordinated": {
+            "default": false,
+            "title": "Time Coordinated",
+            "type": "boolean"
           }
         },
         "required": [
@@ -3707,6 +3930,30 @@
               }
             ],
             "title": "Final Total Agorot"
+          },
+          "handover_from": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover From"
+          },
+          "handover_to": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover To"
           }
         },
         "title": "ConfirmIn",
@@ -6914,6 +7161,20 @@
         "title": "ForgotPasswordRequest",
         "type": "object"
       },
+      "FormFillImageOut": {
+        "description": "MEH-3751 follow-up (04/12): the text read off a post's photo. The\nscreen puts it in the box and reads the draft from it as from pasted\ntext; \"\" = the photo had no readable text.",
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "FormFillImageOut",
+        "type": "object"
+      },
       "FormFillOut": {
         "description": "Field key -> value. A field the text does not state is null, or an\nempty list for a list field; the form decides which keys it reads.",
         "properties": {
@@ -8606,6 +8867,155 @@
         "title": "HandedIn",
         "type": "object"
       },
+      "HolidayCampaignAudienceOut": {
+        "properties": {
+          "proven": {
+            "title": "Proven",
+            "type": "integer"
+          },
+          "unproven": {
+            "title": "Unproven",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "proven",
+          "unproven"
+        ],
+        "title": "HolidayCampaignAudienceOut",
+        "type": "object"
+      },
+      "HolidayCampaignIn": {
+        "properties": {
+          "body": {
+            "maxLength": 4000,
+            "minLength": 10,
+            "title": "Body",
+            "type": "string"
+          },
+          "cta_path": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "^/([A-Za-z0-9\\-_?=&%.][A-Za-z0-9\\-_/?=&%.]*)?$",
+            "title": "Cta Path",
+            "type": "string"
+          },
+          "holiday_key": {
+            "maxLength": 30,
+            "minLength": 2,
+            "pattern": "^[a-z_]+$",
+            "title": "Holiday Key",
+            "type": "string"
+          },
+          "send_at": {
+            "format": "date-time",
+            "title": "Send At",
+            "type": "string"
+          },
+          "subject": {
+            "maxLength": 110,
+            "minLength": 3,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "holiday_key",
+          "subject",
+          "body",
+          "cta_path",
+          "send_at"
+        ],
+        "title": "HolidayCampaignIn",
+        "type": "object"
+      },
+      "HolidayCampaignOut": {
+        "properties": {
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "cta_path": {
+            "title": "Cta Path",
+            "type": "string"
+          },
+          "holiday_key": {
+            "title": "Holiday Key",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "recipients_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipients Count"
+          },
+          "send_at": {
+            "format": "date-time",
+            "title": "Send At",
+            "type": "string"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "holiday_key",
+          "subject",
+          "body",
+          "cta_path",
+          "send_at",
+          "status",
+          "created_at"
+        ],
+        "title": "HolidayCampaignOut",
+        "type": "object"
+      },
       "IdentityCheckIn": {
         "description": "What the form has typed so far. A signed-in user's own account email\nand phone are added by the server; nothing else is read from the body.",
         "properties": {
@@ -8677,6 +9087,110 @@
           "expires_on"
         ],
         "title": "KashrutApproveIn",
+        "type": "object"
+      },
+      "KashrutCertReadIn": {
+        "properties": {
+          "cert_url": {
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Cert Url",
+            "type": "string"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "producer_id",
+          "cert_url"
+        ],
+        "title": "KashrutCertReadIn",
+        "type": "object"
+      },
+      "KashrutCertReadOut": {
+        "properties": {
+          "business_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Name"
+          },
+          "expired": {
+            "title": "Expired",
+            "type": "boolean"
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
+          },
+          "expiry_in_range": {
+            "title": "Expiry In Range",
+            "type": "boolean"
+          },
+          "expiry_uncertain": {
+            "title": "Expiry Uncertain",
+            "type": "boolean"
+          },
+          "is_certificate": {
+            "title": "Is Certificate",
+            "type": "boolean"
+          },
+          "issuer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "name_match": {
+            "title": "Name Match",
+            "type": "string"
+          },
+          "packaging_stamp": {
+            "title": "Packaging Stamp",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_certificate",
+          "packaging_stamp",
+          "expiry_uncertain",
+          "name_match",
+          "expired",
+          "expiry_in_range"
+        ],
+        "title": "KashrutCertReadOut",
         "type": "object"
       },
       "KashrutCertRef": {
@@ -8914,6 +9428,141 @@
           }
         },
         "title": "KashrutRevokeIn",
+        "type": "object"
+      },
+      "LeadsSyncBusiness": {
+        "additionalProperties": false,
+        "properties": {
+          "claim_link": {
+            "enum": [
+              "owner",
+              "active",
+              "expired",
+              "none"
+            ],
+            "title": "Claim Link",
+            "type": "string"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "draft_missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Draft Missing",
+            "type": "array"
+          },
+          "has_owner": {
+            "title": "Has Owner",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "live_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Url"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phones": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Phones",
+            "type": "array"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "kind",
+          "status",
+          "phones",
+          "has_owner",
+          "draft_missing",
+          "claim_link",
+          "live_url",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "LeadsSyncBusiness",
+        "type": "object"
+      },
+      "LeadsSyncOut": {
+        "properties": {
+          "businesses": {
+            "items": {
+              "$ref": "#/components/schemas/LeadsSyncBusiness"
+            },
+            "title": "Businesses",
+            "type": "array"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "generated_at": {
+            "title": "Generated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generated_at",
+          "count",
+          "businesses"
+        ],
+        "title": "LeadsSyncOut",
         "type": "object"
       },
       "LicenseExpiryReminderOut": {
@@ -10024,6 +10673,30 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "handover_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover End"
+          },
+          "handover_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover Start"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -10190,6 +10863,11 @@
           "status_token": {
             "title": "Status Token",
             "type": "string"
+          },
+          "time_coordinated": {
+            "default": false,
+            "title": "Time Coordinated",
+            "type": "boolean"
           }
         },
         "required": [
@@ -10460,6 +11138,11 @@
             },
             "title": "Stock",
             "type": "array"
+          },
+          "time_mode": {
+            "default": "slots",
+            "title": "Time Mode",
+            "type": "string"
           }
         },
         "required": [
@@ -12311,6 +12994,30 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "handover_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover End"
+          },
+          "handover_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover Start"
+          },
           "has_estimate": {
             "title": "Has Estimate",
             "type": "boolean"
@@ -12433,6 +13140,11 @@
           "status_token": {
             "title": "Status Token",
             "type": "string"
+          },
+          "time_coordinated": {
+            "default": false,
+            "title": "Time Coordinated",
+            "type": "boolean"
           }
         },
         "required": [
@@ -12459,6 +13171,68 @@
           "status_token"
         ],
         "title": "OwnerOrderCreatedOut",
+        "type": "object"
+      },
+      "OwnerPhotoOut": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "product",
+                  "menu",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "failed",
+              "offline",
+              "limit"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_url",
+          "status"
+        ],
+        "title": "OwnerPhotoOut",
         "type": "object"
       },
       "OwnerProductOut": {
@@ -12756,6 +13530,61 @@
           "price_unit"
         ],
         "title": "OwnerProductOut",
+        "type": "object"
+      },
+      "OwnerVideoOut": {
+        "description": "What the owner's «עריכה» card needs: live, waiting, rejected, broken.",
+        "properties": {
+          "live": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pending": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pending_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending At"
+          },
+          "rejection_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection Reason"
+          },
+          "status": {
+            "default": "unchecked",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "OwnerVideoOut",
         "type": "object"
       },
       "PackagingStampOut": {
@@ -13231,6 +14060,348 @@
           "days"
         ],
         "title": "PrepListOut",
+        "type": "object"
+      },
+      "PricingDraft": {
+        "description": "MEH-4124 «ספרו במילים»: the pricing calculator's numbers from the\nowner's text. A number the text does not write is None (the screen asks\nfor it); see services/pricing_reader.py.",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "delivery": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery"
+          },
+          "fee_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Pct"
+          },
+          "hourly_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Rate"
+          },
+          "ingredients": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredients"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "overhead_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overhead Pct"
+          },
+          "packaging": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging"
+          },
+          "profit_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Pct"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "vat": {
+            "anyOf": [
+              {
+                "enum": [
+                  "exempt",
+                  "licensed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat"
+          },
+          "waste_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waste Pct"
+          }
+        },
+        "title": "PricingDraft",
+        "type": "object"
+      },
+      "PricingFillIn": {
+        "description": "A description, a pasted message, a fix («המשלוח בעצם 100») or a\nquestion («כמה רווח מקובל?»): so 3 characters, not the page fill's 20.",
+        "properties": {
+          "now": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PricingNow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "maxLength": 6000,
+            "minLength": 3,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "PricingFillIn",
+        "type": "object"
+      },
+      "PricingFillOut": {
+        "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/PricingDraft"
+          }
+        },
+        "required": [
+          "draft"
+        ],
+        "title": "PricingFillOut",
+        "type": "object"
+      },
+      "PricingNow": {
+        "description": "MEH-4124: the calculator's numbers as they are, sent with a question so\nthe answer can use them. Context for the model only; nothing is stored.",
+        "properties": {
+          "delivery": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery"
+          },
+          "fee_pct": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Pct"
+          },
+          "hourly_rate": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Rate"
+          },
+          "ingredients": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredients"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "overhead_pct": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overhead Pct"
+          },
+          "packaging": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging"
+          },
+          "profit_pct": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Pct"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "waste_pct": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waste Pct"
+          }
+        },
+        "title": "PricingNow",
         "type": "object"
       },
       "ProducerAdminCreate": {
@@ -14190,6 +15361,17 @@
             "title": "Kashrut Certs",
             "type": "array"
           },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
+          },
           "kashrut_expires_at": {
             "anyOf": [
               {
@@ -14883,6 +16065,16 @@
             ],
             "title": "Verified At"
           },
+          "video": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "website": {
             "anyOf": [
               {
@@ -15340,6 +16532,22 @@
               }
             ],
             "title": "Is Recommended"
+          },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dairy",
+                  "meat",
+                  "parve"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
           },
           "kosher": {
             "anyOf": [
@@ -15837,6 +17045,22 @@
             "title": "Name",
             "type": "string"
           },
+          "phone_code_required": {
+            "default": false,
+            "title": "Phone Code Required",
+            "type": "boolean"
+          },
+          "phone_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Hint"
+          },
           "short_description": {
             "anyOf": [
               {
@@ -15881,6 +17105,18 @@
             "default": false,
             "title": "Farmer Declaration Accepted",
             "type": "boolean"
+          },
+          "phone_code": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Code"
           },
           "terms_accepted": {
             "default": false,
@@ -16326,6 +17562,17 @@
             "title": "Kashrut Certs",
             "type": "array"
           },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
+          },
           "kashrut_expires_at": {
             "anyOf": [
               {
@@ -16769,6 +18016,16 @@
               }
             ],
             "title": "Verified At"
+          },
+          "video": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "website": {
             "anyOf": [
@@ -17224,6 +18481,17 @@
             },
             "title": "Kashrut Certs",
             "type": "array"
+          },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
           },
           "kashrut_expires_at": {
             "anyOf": [
@@ -18623,6 +19891,13 @@
             "title": "Enabled",
             "type": "boolean"
           },
+          "horizon_days": {
+            "default": 14,
+            "maximum": 60.0,
+            "minimum": 14.0,
+            "title": "Horizon Days",
+            "type": "integer"
+          },
           "lead_time_hours": {
             "maximum": 168.0,
             "minimum": 0.0,
@@ -18649,6 +19924,15 @@
           "slot_minutes": {
             "title": "Slot Minutes",
             "type": "integer"
+          },
+          "time_mode": {
+            "default": "slots",
+            "enum": [
+              "slots",
+              "day"
+            ],
+            "title": "Time Mode",
+            "type": "string"
           }
         },
         "required": [
@@ -18705,6 +19989,11 @@
             "title": "Enabled",
             "type": "boolean"
           },
+          "horizon_days": {
+            "default": 14,
+            "title": "Horizon Days",
+            "type": "integer"
+          },
           "lead_time_hours": {
             "title": "Lead Time Hours",
             "type": "integer"
@@ -18732,6 +20021,11 @@
           "slot_minutes": {
             "title": "Slot Minutes",
             "type": "integer"
+          },
+          "time_mode": {
+            "default": "slots",
+            "title": "Time Mode",
+            "type": "string"
           }
         },
         "required": [
@@ -19218,6 +20512,17 @@
             },
             "title": "Kashrut Certs",
             "type": "array"
+          },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
           },
           "kashrut_expires_at": {
             "anyOf": [
@@ -19733,6 +21038,16 @@
               }
             ],
             "title": "Verified At"
+          },
+          "video": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VideoOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "website": {
             "anyOf": [
@@ -21008,6 +22323,22 @@
               }
             ],
             "title": "Is Recommended"
+          },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dairy",
+                  "meat",
+                  "parve"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
           },
           "kosher": {
             "anyOf": [
@@ -23052,6 +24383,88 @@
         "title": "ProductVariantsOut",
         "type": "object"
       },
+      "ProductsOrderingBulkIn": {
+        "additionalProperties": false,
+        "description": "MEH-4344: one change to many of the owner's products at once\n(«בחירת כמה»). Each field omitted = keep; lead_days null = none. At least\none field is set.",
+        "properties": {
+          "in_stock": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Stock"
+          },
+          "is_orderable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Orderable"
+          },
+          "lead_days": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Days"
+          },
+          "product_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Product Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "product_ids"
+        ],
+        "title": "ProductsOrderingBulkIn",
+        "type": "object"
+      },
+      "ProductsOrderingBulkOut": {
+        "description": "The whole list after the change, and the products that were not opened\nbecause they have no price yet (MEH-4344).",
+        "properties": {
+          "needs_price": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Needs Price",
+            "type": "array"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/MyProductOrderingOut"
+            },
+            "title": "Products",
+            "type": "array"
+          }
+        },
+        "required": [
+          "products"
+        ],
+        "title": "ProductsOrderingBulkOut",
+        "type": "object"
+      },
       "ProfileUpdate": {
         "description": "PATCH body — any subset of fields may be omitted.",
         "properties": {
@@ -23193,6 +24606,30 @@
       "ProposeChangeIn": {
         "additionalProperties": false,
         "properties": {
+          "handover_from": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover From"
+          },
+          "handover_to": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handover To"
+          },
           "note": {
             "maxLength": 500,
             "title": "Note",
@@ -24707,6 +26144,18 @@
             "title": "Pickup Start",
             "type": "string"
           },
+          "producer_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Location Id"
+          },
           "qty_donated": {
             "title": "Qty Donated",
             "type": "integer"
@@ -24878,7 +26327,7 @@
         "type": "object"
       },
       "RescueProducerDetail": {
-        "description": "The bag page's business block (MEH-3586): the summary plus the public\nbusiness rating, so a buyer can judge who packs the bag. The same two\nnumbers the business page shows; never the bag reviews, which feed only\nthe pilot metrics (RescueReview's docstring).",
+        "description": "The bag page's business block (MEH-3586): the summary plus the public\nbusiness rating, so a buyer can judge who packs the bag. The same two\nnumbers the business page shows; a collected bag's rating is counted in\nthem since MEH-4242 (RescueReview's docstring).",
         "properties": {
           "avg_rating": {
             "anyOf": [
@@ -25119,6 +26568,7 @@
           "comment": {
             "anyOf": [
               {
+                "maxLength": 500,
                 "type": "string"
               },
               {
@@ -27451,6 +28901,101 @@
         "title": "VariantLimitOut",
         "type": "object"
       },
+      "VideoLinkIn": {
+        "properties": {
+          "url": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "VideoLinkIn",
+        "type": "object"
+      },
+      "VideoOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "plays_in_page": {
+            "title": "Plays In Page",
+            "type": "boolean"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "id",
+          "url",
+          "plays_in_page"
+        ],
+        "title": "VideoOut",
+        "type": "object"
+      },
+      "VideoRejectIn": {
+        "properties": {
+          "id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "provider": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "id",
+          "reason"
+        ],
+        "title": "VideoRejectIn",
+        "type": "object"
+      },
+      "VideoReviewIn": {
+        "description": "The video the admin looked at. MEH-4251 review: approve/reject act only\nif it is still the one waiting, so a link swapped in meanwhile is never\npublished unseen.",
+        "properties": {
+          "id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "provider": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "id"
+        ],
+        "title": "VideoReviewIn",
+        "type": "object"
+      },
       "WeeklySummarySettingIn": {
         "properties": {
           "enabled": {
@@ -27583,6 +29128,26 @@
           }
         },
         "summary": "Protected Resource",
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
+    "/.well-known/oauth-protected-resource/api/mcp/customer": {
+      "get": {
+        "description": "MEH-2109 step 2b: the customer server's metadata; 404 while it is off.",
+        "operationId": "protected_resource_customer__well_known_oauth_protected_resource_api_mcp_customer_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Protected Resource Customer",
         "tags": [
           "oauth"
         ]
@@ -28673,6 +30238,260 @@
         ]
       }
     },
+    "/admin/holiday-campaigns": {
+      "get": {
+        "operationId": "list_campaigns_admin_holiday_campaigns_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HolidayCampaignOut"
+                  },
+                  "title": "Response List Campaigns Admin Holiday Campaigns Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Campaigns",
+        "tags": [
+          "admin-holiday-campaigns"
+        ]
+      },
+      "post": {
+        "operationId": "create_campaign_admin_holiday_campaigns_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HolidayCampaignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayCampaignOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Create Campaign",
+        "tags": [
+          "admin-holiday-campaigns"
+        ]
+      }
+    },
+    "/admin/holiday-campaigns/audience": {
+      "get": {
+        "operationId": "audience_admin_holiday_campaigns_audience_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayCampaignAudienceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Audience",
+        "tags": [
+          "admin-holiday-campaigns"
+        ]
+      }
+    },
+    "/admin/holiday-campaigns/{campaign_id}": {
+      "put": {
+        "operationId": "update_campaign_admin_holiday_campaigns__campaign_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HolidayCampaignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayCampaignOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Update Campaign",
+        "tags": [
+          "admin-holiday-campaigns"
+        ]
+      }
+    },
+    "/admin/holiday-campaigns/{campaign_id}/approve": {
+      "post": {
+        "operationId": "approve_campaign_admin_holiday_campaigns__campaign_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayCampaignOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Approve Campaign",
+        "tags": [
+          "admin-holiday-campaigns"
+        ]
+      }
+    },
+    "/admin/holiday-campaigns/{campaign_id}/cancel": {
+      "post": {
+        "operationId": "cancel_campaign_admin_holiday_campaigns__campaign_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayCampaignOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Cancel Campaign",
+        "tags": [
+          "admin-holiday-campaigns"
+        ]
+      }
+    },
     "/admin/kashrut": {
       "get": {
         "operationId": "list_kashrut_requests_admin_kashrut_get",
@@ -28769,6 +30588,53 @@
           }
         ],
         "summary": "Kashrut Expiry Reminders",
+        "tags": [
+          "admin-kashrut"
+        ]
+      }
+    },
+    "/admin/kashrut/read-cert": {
+      "post": {
+        "description": "MEH-4238: what the AI reads on a certificate, for the approval dialog.\n\nAdvisory only: nothing is stored and no badge moves. 404 when the\nbusiness is gone, 422 when the image cannot be fetched (not Cloudinary,\nnot an image), 503 when the AI cannot read it (fail-open: the admin\ntypes the date herself).",
+        "operationId": "read_kashrut_cert_admin_kashrut_read_cert_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KashrutCertReadIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KashrutCertReadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read Kashrut Cert",
         "tags": [
           "admin-kashrut"
         ]
@@ -30007,6 +31873,132 @@
         "summary": "Admin Update Producer",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/ai-fill-image": {
+      "post": {
+        "operationId": "admin_read_post_image_admin_producers__producer_id__ai_fill_image_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_admin_read_post_image_admin_producers__producer_id__ai_fill_image_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormFillImageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Read Post Image",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/ai-fill/{form}": {
+      "post": {
+        "description": "The same draft for an admin building a business's event or experience\nfrom its post (MEH-3873 / MEH-4181). No save, as on the owner's route.",
+        "operationId": "admin_fill_business_form_admin_producers__producer_id__ai_fill__form__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "form",
+            "required": true,
+            "schema": {
+              "title": "Form",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PageFillIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormFillOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Fill Business Form",
+        "tags": [
+          "producer-management"
         ]
       }
     },
@@ -32114,6 +34106,72 @@
         "tags": [
           "producer-claim"
         ]
+      },
+      "patch": {
+        "operationId": "admin_rename_product_admin_producers__producer_id__products__product_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminProductRenameIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Rename Product",
+        "tags": [
+          "producer-claim"
+        ]
       }
     },
     "/admin/producers/{producer_id}/products/{product_id}/group": {
@@ -32810,6 +34868,227 @@
         "summary": "Toggle Producer Status",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/video": {
+      "delete": {
+        "operationId": "admin_remove_video_admin_producers__producer_id__video_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerVideoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Remove Video",
+        "tags": [
+          "producer-video"
+        ]
+      },
+      "put": {
+        "description": "An admin's link is approved as it is saved (the admin is the reviewer).",
+        "operationId": "admin_set_video_admin_producers__producer_id__video_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoLinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerVideoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Set Video",
+        "tags": [
+          "producer-video"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/video/approve": {
+      "post": {
+        "operationId": "approve_video_admin_producers__producer_id__video_approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoReviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerVideoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Approve Video",
+        "tags": [
+          "producer-video"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/video/reject": {
+      "post": {
+        "operationId": "reject_video_admin_producers__producer_id__video_reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoRejectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerVideoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Reject Video",
+        "tags": [
+          "producer-video"
         ]
       }
     },
@@ -34254,6 +36533,36 @@
         "summary": "Update User Role",
         "tags": [
           "admin-extra"
+        ]
+      }
+    },
+    "/admin/videos/pending": {
+      "get": {
+        "operationId": "list_pending_videos_admin_videos_pending_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminVideoRow"
+                  },
+                  "title": "Response List Pending Videos Admin Videos Pending Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Pending Videos",
+        "tags": [
+          "producer-video"
         ]
       }
     },
@@ -35727,6 +38036,52 @@
           }
         ],
         "summary": "Owner Chat",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/chat/owner/product-photo": {
+      "post": {
+        "operationId": "owner_product_photo_chat_owner_product_photo_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_owner_product_photo_chat_owner_product_photo_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerPhotoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Owner Product Photo",
         "tags": [
           "chat"
         ]
@@ -37822,6 +40177,56 @@
         "summary": "Get Holiday Mode"
       }
     },
+    "/internal/leads-sync": {
+      "get": {
+        "description": "Every business on the site with its status, owner and claim-link state.\n\nHeader `X-Leads-Sync-Token` must equal `LEADS_SYNC_TOKEN`. No email and no\nowner name in the answer; phones are there because the sheet matches rows\nby phone.",
+        "operationId": "leads_sync_internal_leads_sync_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-leads-sync-token",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Leads-Sync-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadsSyncOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Leads Sync",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
     "/mcp": {
       "get": {
         "description": "No server-sent stream here; the spec's answer for that is 405.",
@@ -37842,7 +40247,7 @@
         ]
       },
       "post": {
-        "description": "One JSON-RPC message per POST; the answer is plain JSON (no SSE).",
+        "description": "One JSON-RPC message per POST; the SDK answers it as plain JSON.",
         "operationId": "mcp_post_mcp_post",
         "responses": {
           "200": {
@@ -37855,6 +40260,43 @@
           }
         },
         "summary": "Mcp Post",
+        "tags": [
+          "mcp"
+        ]
+      }
+    },
+    "/mcp/customer": {
+      "get": {
+        "description": "No server-sent stream; the spec's answer for that is 405.",
+        "operationId": "mcp_customer_get_mcp_customer_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mcp Customer Get",
+        "tags": [
+          "mcp"
+        ]
+      },
+      "post": {
+        "operationId": "mcp_customer_post_mcp_customer_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mcp Customer Post",
         "tags": [
           "mcp"
         ]
@@ -38012,6 +40454,95 @@
           }
         },
         "summary": "Unsubscribe Newsletter",
+        "tags": [
+          "marketing"
+        ]
+      }
+    },
+    "/newsletter/unsubscribe/one-click": {
+      "get": {
+        "description": "A client that opens the header's URL instead of POSTing lands on the\npage the body link opens. This GET changes nothing; the target is always\nour own page.",
+        "operationId": "newsletter_one_click_landing_newsletter_unsubscribe_one_click_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Newsletter One Click Landing",
+        "tags": [
+          "marketing"
+        ]
+      },
+      "post": {
+        "description": "The mail client POSTs `List-Unsubscribe=One-Click` here. Idempotent,\nnever says whether the address existed. The form body is not read.",
+        "operationId": "newsletter_one_click_unsubscribe_newsletter_unsubscribe_one_click_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Newsletter One Click Unsubscribe Newsletter Unsubscribe One Click Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Newsletter One Click Unsubscribe",
         "tags": [
           "marketing"
         ]
@@ -38313,6 +40844,114 @@
         ]
       }
     },
+    "/partner-stores": {
+      "get": {
+        "description": "Seed first, then live names, most-used first; one entry per name\nwhatever its letter case (the most-used spelling wins).",
+        "operationId": "list_partner_stores_partner_stores_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response List Partner Stores Partner Stores Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Partner Stores",
+        "tags": [
+          "partner-stores"
+        ]
+      }
+    },
+    "/pricing/ai-fill": {
+      "post": {
+        "operationId": "fill_pricing_calculator_pricing_ai_fill_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PricingFillIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingFillOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fill Pricing Calculator",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/pricing/ai-fill-image": {
+      "post": {
+        "operationId": "read_pricing_photo_pricing_ai_fill_image_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_read_pricing_photo_pricing_ai_fill_image_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormFillImageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Pricing Photo",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
     "/producer-access-request": {
       "post": {
         "operationId": "producer_access_request_producer_access_request_post",
@@ -38442,6 +41081,51 @@
           }
         },
         "summary": "Request New Claim Link",
+        "tags": [
+          "producer-claim"
+        ]
+      }
+    },
+    "/producer-claim/phone-code": {
+      "post": {
+        "description": "MEH-4370: send the WhatsApp code that a /v/ preview code needs before\nit claims (Sapir 06/12/2026). Only for a preview code on an ownerless\ndraft; a /c/ link claims as before and gets 409 here.",
+        "operationId": "send_claim_phone_code_producer_claim_phone_code_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProducerClaimPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Send Claim Phone Code",
         "tags": [
           "producer-claim"
         ]
@@ -38965,6 +41649,44 @@
           },
           {
             "in": "query",
+            "name": "kosher_level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "mehadrin",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kosher Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kashrut_dairy",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "dairy",
+                    "meat",
+                    "parve"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kashrut Dairy"
+            }
+          },
+          {
+            "in": "query",
             "name": "open_for_orders_now",
             "required": false,
             "schema": {
@@ -38993,6 +41715,25 @@
                 }
               ],
               "title": "Site Orders"
+            }
+          },
+          {
+            "in": "query",
+            "name": "allergen_free",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Allergen Free"
             }
           },
           {
@@ -39477,6 +42218,52 @@
         ]
       }
     },
+    "/producers/me/ai-fill-image": {
+      "post": {
+        "operationId": "read_my_post_image_producers_me_ai_fill_image_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_read_my_post_image_producers_me_ai_fill_image_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormFillImageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Read My Post Image",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
     "/producers/me/ai-fill/{form}": {
       "post": {
         "operationId": "fill_my_form_producers_me_ai_fill__form__post",
@@ -39529,6 +42316,33 @@
           }
         ],
         "summary": "Fill My Form",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/alert-reach": {
+      "get": {
+        "description": "MEH-4281: how many customers a new product would reach right now.\n\nShown in the add-product form, so the owner knows a new product is a\nmessage to the people who asked for updates from her. Same predicate as\nthe send itself (`alert_reach` in routers/alerts.py).",
+        "operationId": "my_alert_reach_producers_me_alert_reach_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertReachOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "My Alert Reach",
         "tags": [
           "producer-management"
         ]
@@ -39688,7 +42502,7 @@
     },
     "/producers/me/bio/generate": {
       "post": {
-        "description": "Generate a Hebrew ≤150-char business description via Claude Haiku.\n\nMEH-1173: accepts structured input (sells + optional area/special/\ninstagram) — the Instagram scrape is gone. Fail-open: returns\n{\"bio\": \"\"} when AI is unavailable.",
+        "description": "Generate a Hebrew business description (≤400 chars, MEH-4229) via Claude Haiku.\n\nMEH-1173: accepts structured input (sells + optional area/special/\ninstagram) — the Instagram scrape is gone. MEH-4235: adds what the site\nalready knows about the business; `instagram` is accepted and not sent\nto the model. Fail-open: returns {\"bio\": \"\"} when AI is unavailable.",
         "operationId": "generate_bio_endpoint_producers_me_bio_generate_post",
         "requestBody": {
           "content": {
@@ -41913,6 +44727,51 @@
         "tags": [
           "product-orders"
         ]
+      },
+      "patch": {
+        "description": "MEH-4344: one change to many of the caller's own products («בחירת\nכמה»), in one call instead of one PUT each. Every id must be one of her\nown non-draft products, or nothing is written (404). A product with no\nprice is not opened for ordering; it is listed in `needs_price`.",
+        "operationId": "patch_products_ordering_producers_me_products_ordering_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductsOrderingBulkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductsOrderingBulkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Patch Products Ordering",
+        "tags": [
+          "product-orders"
+        ]
       }
     },
     "/producers/me/products/{product_id}": {
@@ -43093,6 +45952,102 @@
         ]
       }
     },
+    "/producers/me/video": {
+      "delete": {
+        "description": "Removing needs no review: it can only take content off the page.",
+        "operationId": "remove_my_video_producers_me_video_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerVideoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Remove My Video",
+        "tags": [
+          "producer-video"
+        ]
+      },
+      "get": {
+        "operationId": "get_my_video_producers_me_video_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerVideoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get My Video",
+        "tags": [
+          "producer-video"
+        ]
+      },
+      "put": {
+        "description": "The owner's new link waits for the admin; the live one stays meanwhile.",
+        "operationId": "set_my_video_producers_me_video_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoLinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerVideoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Set My Video",
+        "tags": [
+          "producer-video"
+        ]
+      }
+    },
     "/producers/me/weekly-summary": {
       "get": {
         "operationId": "get_weekly_summary_setting_producers_me_weekly_summary_get",
@@ -43648,7 +46603,7 @@
         ]
       },
       "post": {
-        "description": "Submit or update a review.\n\nGuards (checked in order):\n  1. Producer must exist and be live (status approved) — a suspended,\n     rejected, draft or pending one is a 404 like a missing one (MEH-2513).\n  1b. Producer must be a business — an organizer gets 409 (MEH-2465).\n  2. Producer owner cannot review their own business.\n  2b. Producer owner cannot review a business sharing a category with\n      hers (MEH-2076 — conflict of interest; cross-category stays open).\n  3. First-time reviewers must have a click on ANY of this producer's\n     contact channels — a WhatsApp click OR a contact click (MEH-2204).\n  4. Body is moderated by Haiku (fail-open).",
+        "description": "Submit or update a review.\n\nGuards (checked in order):\n  1. Producer must exist and be live (status approved) — a suspended,\n     rejected, draft or pending one is a 404 like a missing one (MEH-2513).\n  1b. Producer must be a business — an organizer gets 409 (MEH-2465).\n  2. Producer owner cannot review their own business.\n  2b. Producer owner cannot review a business sharing a category with\n      hers (MEH-2076 — conflict of interest; cross-category stays open).\n  3. First-time reviewers must have a click on ANY of this producer's\n     contact channels — a WhatsApp click OR a contact click (MEH-2204) —\n     or a review link (MEH-1428), or an order this business handed\n     over: a product order or a rescue bag (MEH-4242).\n  4. Body is moderated by Haiku (fail-open).",
         "operationId": "create_review_nested_producers__producer_id__reviews_post",
         "parameters": [
           {
@@ -45277,7 +48232,7 @@
     },
     "/rescue/orders/{order_id}/review": {
       "post": {
-        "description": "The buyer reviews a bag they actually collected. Once.",
+        "description": "The buyer reviews a bag they actually collected. Once.\n\nMEH-4242: the stars and the comment are her review of the business,\nwritten by the one review writer (routers/reviews.py); what stays here is\nabout the bag. The 409 comes first, so a second rating of the same bag\nnever reaches the business review.",
         "operationId": "create_review_rescue_orders__order_id__review_post",
         "parameters": [
           {
@@ -45763,7 +48718,7 @@
     },
     "/upload/image": {
       "post": {
-        "description": "Upload image to Cloudinary. Validates size and real content type.\nThe free-plan gallery cap is NOT here (MEH-3220, services/gallery_cap.py).",
+        "description": "Upload image to Cloudinary. Validates size and real content type.\nThe gallery cap is NOT here: it is MAX_GALLERY_IMAGES on PUT /producers/me.",
         "operationId": "upload_image_upload_image_post",
         "requestBody": {
           "content": {

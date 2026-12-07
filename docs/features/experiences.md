@@ -3,7 +3,7 @@
 **מה הן עושות.** ביקור מאורח אצל בית העסק — סיור, טעימה, סדנה חוזרת. אותה זרימת הרשמה כמו אירוע, עם קטגוריה משלה ומודרציה של AI על התיאור.
 
 **Routes**
-* `frontend/app/[locale]/(whats-on)/experiences/` (לשונית בתוך `frontend/app/[locale]/(whats-on)/layout.js`, MEH-3463) · `frontend/app/[locale]/experiences/[id]/`
+* `frontend/app/[locale]/(whats-on)/experiences/` (לשונית בתוך `frontend/app/[locale]/(whats-on)/layout.js`, MEH-3463; הדף מציג רק את סמן הראש `frontend/app/[locale]/(whats-on)/HubTop.jsx`, ראו events.md, MEH-4338) · `frontend/app/[locale]/experiences/[id]/`
 * `frontend/app/[locale]/producer/dashboard/experiences/` ‏(+ `new`, `[id]/edit`)
 * `frontend/app/[locale]/admin/experiences/`
 
@@ -11,7 +11,8 @@
 * `backend/app/routers/admin_business_content.py` — אדמין יוצרת ועורכת חוויה בשם בית עסק שיש לו חשבון בעלים (המארח הוא החשבון הזה), עם `owner_consent: true` בכל שמירה. עוברת לאותו תור אישור ואותה בדיקת תוכן כמו חוויה של בעל העסק. אותה פונקציה משותפת: `submit_experience_for` / `update_experience_row` ב-`backend/app/routers/experiences.py` (MEH-3873).
 * `frontend/components/admin/AdminBusinessExperiencesPanel.jsx` — הפאנל «חוויות של בית העסק» בעמוד העריכה של עסק באדמין: הרשימה (`GET /admin/producers/{id}/experiences`), «הוספת חוויה», «עריכה» ו«שכפול», עם `ExperienceForm` של בעל העסק ותיבת ההסכמה. לעסק בלי חשבון בעלים מופיע הסבר במקום הכפתור. שומר: `frontend/__tests__/AdminBusinessExperiences.test.jsx` (MEH-3876).
 * `backend/app/routers/experiences.py`
-* `frontend/app/[locale]/experiences/[id]/loading.js` — בזמן שדף החוויה נטען בשרת מופיע שלד החוויה (`SkeletonDetail`, אותו שלד ש-`ExperienceDetailClient` מציג כשהוא קורא), ולא ה-loader הכללי שנראה כמו מסך ריק (MEH-3983). הטסטים `frontend/__tests__/DetailPageLoading.test.jsx` · `frontend/e2e/flows/manual/nav-throttled.spec.ts`.
+* אין לדף החוויה `loading.js` (הוסר ב-MEH-2109, כדי שתוכן הדף יהיה ב-HTML של השרת ולא מוסתר מאחורי שלד). בזמן המעבר נשאר הדף הקודם על המסך עם הפס העליון `frontend/components/NavigationProgress.jsx`. `SkeletonDetail` נשאר השלד ש-`ExperienceDetailClient` מציג כשהוא קורא.
+* `frontend/components/ExperienceForm.jsx` · `backend/app/data/form_maps/experience.json` · `frontend/lib/experience-draft.js` — «יש לכם מודעה על החוויה?» (04/12, ההמשך של MEH-3751): בטופס חוויה חדשה מדביקים פוסט או הודעה ומקבלים טיוטה, בלי שמירה. אותו מנוע ואותו route כמו באירועים (`POST /producers/me/ai-fill/experience`). קטגוריה רק מהרשימה, משך בדקות או בשעות, מחיר ומספר מקומות רק כשהמספר כתוב ליד היחידה שלו, עיר רק כשהיא כתובה בטקסט ונמצאת ברשימת הערים. «סוג מיקום» ומינימום הנרשמים לא נכנסים לטיוטה. רק ביצירה. כשהאדמין יוצרת חוויה בשם בית עסק, התיבה קוראת דרך `POST /admin/producers/{producer_id}/ai-fill/experience`. הטסטים: `tests/test_meh3751_experience_group_buy_fill.py` · `frontend/__tests__/ExperienceFormAiFill.test.jsx`. «או העלו צילום של המודעה» (04/12): צילום או PDF של המודעה נהיה הטקסט שלה בתיבה (`POST /producers/me/ai-fill-image`, לאדמין `POST /admin/producers/{producer_id}/ai-fill-image`), ומשם נקראת הטיוטה כרגיל. הטסטים: `tests/test_meh3751_post_image.py` · `frontend/__tests__/FormFillBoxPhoto.test.jsx`.
 * `backend/app/services/producer_images.py` — `first_image`: התמונה הראשונה (לא ריקה) של בית העסק המארח נשלחת בכל חוויה כ-`owner_image_url`, ושורה, כרטיס ודף חוויה בלי תמונה משלה מציגים אותה, כמו באירועים (MEH-3894). הטסטים `tests/test_meh3894_first_image.py` · `frontend/__tests__/MEH3894PhotoFallbacks.test.jsx`.
 * `backend/app/services/experience_moderation.py` — בדיקת AI, נכשלת פתוח בלי `ANTHROPIC_API_KEY`.
 * `backend/app/services/moderation_common.py` — הלקוח, קריאת התשובה והקריאה למודל המהיר, משותפים לבדיקת החוויות, המתכונים ומוצרי השכנים (MEH-3619).

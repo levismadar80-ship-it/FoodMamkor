@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, fireEvent } from "@testing-library/react";
+import { Activity } from "react";
+import { render, screen, act, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import RealBackToTop from "@/components/BackToTop";
@@ -48,6 +49,46 @@ describe("BackToTop", () => {
   it("is hidden on load (scrollY = 0)", () => {
     render(<BackToTop />);
     expect(screen.queryByLabelText(LABEL)).not.toBeInTheDocument();
+  });
+
+  // MEH-3983: the button is mounted per page and kept in an <Activity> while
+  // hidden. On Back to a list restored
+  // mid-page it must be in the DOM when the scroll's animation frame returns,
+  // not a React render later. Run outside act(), as the browser runs it.
+  it("is in the DOM when the scroll's animation frame returns (MEH-3983)", () => {
+    const frames = [];
+    window.requestAnimationFrame = (cb) => frames.push(cb);
+    render(<BackToTop />);
+    const actEnv = globalThis.IS_REACT_ACT_ENVIRONMENT;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      setViewport(667, 2119);
+      window.dispatchEvent(new Event("scroll"));
+      expect(frames, "the scroll asked for one animation frame").toHaveLength(1);
+      frames[0](performance.now());
+      expect(screen.queryByLabelText(LABEL)).toBeInTheDocument();
+    } finally {
+      globalThis.IS_REACT_ACT_ENVIRONMENT = actEnv;
+    }
+  });
+
+  // MEH-3983: shown at depth, hidden (another page), shown again at the top.
+  // The kept state says visible; the effect's re-run must read the scroll anew.
+  it("is gone when its page is shown again at the top (Activity re-show)", async () => {
+    const Page = ({ mode }) => (
+      <Activity mode={mode}>
+        <BackToTop />
+      </Activity>
+    );
+    setViewport(667, 2119);
+    const { rerender } = render(<Page mode="visible" />);
+    expect(screen.queryByLabelText(LABEL), "visible at depth").toBeInTheDocument();
+    await act(async () => rerender(<Page mode="hidden" />));
+    setViewport(667, 0);
+    // The re-shown subtree's effects can run at a lower priority than the
+    // commit that shows it: wait for them rather than read the same tick.
+    await act(async () => rerender(<Page mode="visible" />));
+    await waitFor(() => expect(screen.queryByLabelText(LABEL)).not.toBeInTheDocument());
   });
 
   it("appears only after scrolling past two viewport heights", () => {

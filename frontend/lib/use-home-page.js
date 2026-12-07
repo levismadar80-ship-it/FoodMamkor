@@ -15,7 +15,7 @@ import { showToast } from "@/lib/toast";
 import { buildChipParams, CHIPS_CONFIG, CHIPS_DEFAULT } from "@/lib/producer-filters";
 // MEH-2130: home's URL param name per axis comes from the taxonomy — the one
 // place `has_delivery ⇄ ?delivery=1` is declared.
-import { homeParamFor } from "@/lib/filter-taxonomy";
+import { applyAxisToggle, homeParamFor, normalizeAxisState } from "@/lib/filter-taxonomy";
 
 // Server render has no layout effects (MEH-3860 Friday mode, below).
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -43,6 +43,7 @@ import { findRegionForCity } from "@/data/regions";
 import { ProducerSchema, ProducersFeedSchema } from "@/lib/schemas";
 import { CategoriesResponseSchema, StatsSchema, RandomProducerSchema } from "@/lib/api-responses";
 import { producerPath } from "@/lib/producer-path";
+import { useHomeFilterGate } from "@/lib/use-home-filter-gate";
 
 const PAGE_SIZE = 8;
 
@@ -126,8 +127,8 @@ function readHomeUrl(search) {
   // hand-written version had fallen one key behind the row (no_added_sugar),
   // and would have fallen a second behind the moment pickup_points joined.
   // MEH-1259: organic no longer hydrated — chip + filter removed.
-  const initChips = Object.fromEntries(
-    HOME_CHIP_KEYS.map((key) => [key, p.get(homeParamFor(key)) === "1"]),
+  const initChips = normalizeAxisState( // MEH-4379
+    Object.fromEntries(HOME_CHIP_KEYS.map((key) => [key, p.get(homeParamFor(key)) === "1"])),
   );
   const initParams = {};
   if (initFilters.category) initParams.category = initFilters.category;
@@ -230,6 +231,9 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   // skeletons where the cards should be and the whole SSR win is invisible.
   // The skeleton still reserves the same space on the no-server-data path.
   const [producersLoading, setProducersLoading] = useState(!initialProducers);
+  // MEH-3887: a filtered URL holds a skeleton until its own list lands, so the
+  // server's default list is never swapped under the reader.
+  useHomeFilterGate(producersLoading);
   // MEH-1269: geoLoading is now real — true while getCurrentPosition + the geo
   // fetch are in flight, so the HomeHero home.hero.searching ("בחיפוש…")
   // spinner actually shows (previously a dead const with no setter).
@@ -966,7 +970,9 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     loadProducers(params);
   };
 
-  const handleRemoveChip = (key) => applyChips({ ...chips, [key]: false });
+  // MEH-4379: through applyAxisToggle, so × on «כשרות מאומתת» also clears
+  // its refinements (as /producers and /map already do through their toggle).
+  const handleRemoveChip = (key) => applyChips(chips[key] ? applyAxisToggle(chips, key) : chips);
 
   // MEH-2173: the promoted chips on the surface and the switches inside the
   // sheet are the SAME control over the same state — one toggle handler, so
@@ -978,7 +984,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   // this with the key alone), so the two are not counted as one surface.
   const handleToggleChip = (key, source = "sheet") => {
     trackEvent("home_chip_toggle", { chip: key, active: !chips[key], source });
-    applyChips({ ...chips, [key]: !chips[key] });
+    applyChips(applyAxisToggle(chips, key)); // MEH-4379
   };
 
   // MEH-2173: "ניקוי הכל" inside the sheet clears the ATTRIBUTE axes only —

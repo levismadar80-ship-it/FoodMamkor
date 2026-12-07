@@ -39,12 +39,14 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Field look + label shell behind those three (don't use directly in a page) | `ui/field.jsx` | — |
 | Centred modal (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` |
 | Error / «נשמר» message inside a page or form | `ui/InlineMessage.jsx` | `InlineMessageGuard` |
+| A field that saves on change: «נשמר» for 3 s, or the error (with `lib/use-instant-profile-save.js`) | `ui/InstantSaveStatus.jsx` | `KashrutKitchenField` |
 | Green «this is a preview» strip with the eye, above a page shown as someone else sees it | `ui/PreviewBanner.jsx` | — |
 | Transient toast (`showToast.*`) | `lib/toast.js`, `Toaster.jsx` | — |
 | A section's h2 | `ui/SectionHeading.jsx` | `HomeSectionHeadingGuard` (home page only) |
 | On/off toggle | `ui/Switch.jsx` | `SwitchGuard` |
 | A button that is only an icon (close «×», kebab ⋮, +/−): `label` required, 44px hit area via `.tap-area`, the look stays the caller's `className` | `ui/IconButton.jsx` | ESLint `design-system/no-html-button` (ratchet) |
 | «Can customers come to you?» box + «מתי אפשר להגיע?» (fixed hours / by arrangement) only when ticked — /join, the owner's delivery card, the admin create form | `PlaceWhenField.jsx` | — |
+| Tabs inside one page as a pill row (the selected one filled), APG keyboard via `hooks/useTabsKeyboard.js`; the page owns the state and the panels — /settings, the owner orders page | `ui/PillTabs.jsx` | — |
 | One choice among a few as pill buttons (ARIA radio: one tab stop, arrow keys), optional group headings — order sheet pickup/delivery and slots, /join «fixed hours or by arrangement» | `ui/PillChoice.jsx` | — |
 | Days of the week as chips, Sunday first, on the shared mask (a product's days, a bag routine's days) | `ui/WeekdayChips.jsx` | — |
 | Checkbox with its label — the whole row is the 44px hit area (32px from md) | `ui/Checkbox.jsx` | ESLint `design-system/no-html-checkbox` (ratchet) |
@@ -52,6 +54,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | "Back to X" link (dashboard) | `ui/BackLink.jsx` | `BackLinkGuard` |
 | 44×44 hit area on a small control without moving the layout (`::before`) | `.tap-area` in `app/globals.css` | `TapArea44` |
 | «הצגת עוד» on a list that grows in place | `ui/ShowMore.jsx` | `ShowMoreGuard` |
+| Steps that happen in order, on one vertical line with a dot each (an order's messages, what happens after approving); `side` dashes a step that happens only sometimes | `ui/Timeline.jsx` | — |
 | Card rating «★ 4.8 (12)» | `ui/RatingCompact.jsx` | `RatingCompactGuard` |
 | Old / regular price, struck through, beside the paid one | `ui/StruckPrice.jsx` | `StruckPriceOneOwnerGuard` |
 | Fact line with its icon (business page) | `ui/FactLine.jsx` | `FactLineIconGuard` |
@@ -69,7 +72,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | A clock time on a 24-hour clock (hour + minute selects; `<input type="time">` shows AM/PM on an English iPhone) — every time field, `optional` for one she may leave blank | `ui/TimeOfDaySelect.jsx` | `DesignSystemLintRules` (eslint `design-system/no-html-time`, MEH-3955) |
 | A date and a 24-hour time in one field (the value of a `datetime-local`) | `ui/DateTimeField.jsx` | `DesignSystemLintRules` |
 | Styled text link · pill · h1–h4 · card shell | `ui/Link.jsx`, `ui/Badge.jsx`, `ui/Heading.jsx`, `ui/Card.jsx` | `CardRadiusGuard` (radius only) |
-| Loading bar / box · spinner in a button · a detail page's frame while it loads (`SkeletonProducerPage`, `SkeletonEventDetail`, `SkeletonDetail`) | `Skeleton.jsx` (`SkeletonBlock`), `ButtonSpinner.jsx` | `LoadingGuard` |
+| Loading bar / box · spinner in a button · a detail page's frame while it loads (`SkeletonEventDetail`, `SkeletonDetail`) | `Skeleton.jsx` (`SkeletonBlock`), `ButtonSpinner.jsx` | `LoadingGuard` |
 | Copy a link | `lib/clipboard.js` | `ClipboardGuard` |
 | «שליחה בוואטסאפ» + «העתקת ההודעה» under a ready message a business sends to her customers («מה יש השבוע», «הימים הקרובים») | `ShareMessageActions.jsx` | — |
 | Masthead of an entity page | `EntityCover.jsx` | `EntityRegistryGuard` (imports only) |
@@ -82,6 +85,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Horizontal chip row | `ChipScrollRow.jsx` | — |
 | City / address field | `CitySearch.jsx` · `AddressSearch.jsx` | ESLint `no-restricted-syntax` |
 | Several cities as chips (delivery areas, region chips, paste a whole list — MEH-3867) | `CitiesAutocomplete.jsx` (+ `cities-paste.js`) | `CitiesAutocompletePaste` |
+| The site logo in the page's language (Hebrew lockup images on /he, seeds + «Mehamakor» on /en) — header, error page | `brand/LogoLockup.jsx` | `LogoLockupLocale` |
 | Image with branded fallback | `ImageWithFallback.jsx` | — |
 | A product's square thumbnail, or its initial on a light tint when there is no photo or it fails (product row on a business page, order-sheet line) | `ui/ProductThumb.jsx` | — |
 | Landing for an email «unsubscribe» link (POST on mount, retry, token stripped) | `EmailLinkUnsubscribe.jsx` | `EmailLinkUnsubscribe` |
@@ -132,6 +136,15 @@ when the line is missing.
   `lib/client-messages.js`. A new route folder needs a one-line `layout.js`
   (`export default routeMessagesLayout("<folder>")`) and an entry there;
   `__tests__/RouteMessagesScope.test.jsx` names what is missing.
+- **Tab rows — three kinds, pick by what a tab does** (Sapir 06/12, MEH-4375).
+  Opens another page → a row of links with an underline and `aria-current`
+  (`app/[locale]/producer/dashboard/DashboardLayoutClient.jsx`,
+  `ListingHubTabs.jsx`). Scrolls to a part of the same long page, hiding
+  nothing → `SectionAnchorNav.jsx` (the business page). Shows one panel of
+  the page and hides the rest → `ui/PillTabs.jsx` (`/settings`, the orders
+  page), WAI-ARIA tablist. Never a fourth kind, and never one component that
+  does all three: their behaviour and their ARIA differ. A tab row under
+  another tab row is the pill kind, so the two levels look different.
 - **Icons**: `@phosphor-icons/react` exclusively — never Heroicons or
   lucide.
 - **RTL**: never use `left-*` / `right-*` / `ml-*` / `mr-*` /
@@ -140,7 +153,9 @@ when the line is missing.
   `.claude/rules/rtl.md` (eye-toggle inside `dir="ltr"`, horizontal
   center idiom, map controls).
 - **Cloudinary**: image URLs flow through `lib/cloudinary.js` —
-  `f_auto,q_auto` injected centrally (`.claude/rules/frontend.md`).
+  `f_auto,q_auto` injected centrally (`.claude/rules/frontend.md`). Our own
+  stored photos come back as `img.mehamakor.co.il` R2 copies when a copy of
+  that shape and width exists (MEH-4190); never build either URL by hand.
 - **Toasts** (MEH-685): `showToast.success | error | info(message, { icon?,
   duration?, action? })` from `@/lib/toast`. Default icon per type is rendered
   by `Toaster.jsx`; pass `icon` to override (bespoke surfaces). There is no

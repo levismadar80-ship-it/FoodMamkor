@@ -38,16 +38,18 @@ import { SkeletonList } from "@/components/Skeleton";
 import { detailToMessage } from "@/lib/errors";
 import { useRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";  // MEH-3794
-import { canChangeOrder, canOrderAgain, stashOrderAgain } from "@/lib/order-again";
+import { canChangeOrder, canOrderAgain, clearOrderAgain, stashOrderAgain } from "@/lib/order-again";
 import { producerPath } from "@/lib/producer-path";
 import { acceptChange, buyerRef, cancelOrder, hasSavedLogin, readStatus, statusView, tokenFromHash } from "@/lib/buyer-order";
-import { dayLabel, estimateKind, hhmm, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { dayLabel, estimateKind, handoverOf, hhmm, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { orderLineName } from "@/lib/product-variants";  // MEH-3617
 import { isolate } from "@/lib/bidi";  // MEH-3978
 import { useOptionalAuth } from "@/lib/auth-context";  // MEH-4111
 
 // MEH-4066: the business photo beside the headline, drawn at 56px (w-14) as in the «ההזמנות שלי» row.
 const THUMB_PX = 56;
+// MEH-4332: how long the change dialog waits for the menu before it lets go.
+const NAV_GRACE_MS = 8000;
 import OrderBusinessLinks, { useOrderBusiness } from "./OrderBusinessLinks";  // MEH-3755
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
@@ -57,11 +59,14 @@ import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
-/** @param {{ start: string, end: string, kind: string, address?: string | null }} props */
-function WhenLine({ start, end, kind, address }) {
+/** @param {{ start: string, end: string, kind: string, address?: string | null, open?: boolean }} props
+ *   open: a day order whose hour is not agreed yet (MEH-4012) — the day only. */
+function WhenLine({ start, end, kind, address, open = false }) {
   const t = useTranslations("order_status");
   const locale = useLocale();
   const values = { day: dayLabel(start, locale), ...rangeEnds(start, end) };
+  if (open && kind.startsWith("requested_")) return <p data-testid="order-requested">{t(`${kind}_day`, { day: values.day })}</p>;
+  if (open) return <p data-testid="order-when">{t("when_day", { day: values.day })}</p>;
   // MEH-3960: a pending order shows the time she asked for, with no address.
   if (kind.startsWith("requested_")) return <p data-testid="order-requested">{t(kind, values)}</p>;
   if (kind === "when_pickup" && address) return <p data-testid="order-when">{t("when_pickup", { ...values, address: isolate(address) })}</p>;
@@ -91,7 +96,12 @@ function Proposal({ order, busy, onAccept, onCancel }) {
   const kind = order.fulfilment === "delivery" ? "when_delivery" : "when_pickup";
   return (
     <div className="rounded-lg border border-border bg-surface p-4 space-y-2" data-testid="order-proposal">
-      {p.slot_start && <WhenLine start={p.slot_start} end={p.slot_end} kind={kind} />}
+      {/* MEH-4012: a day order's proposal carries the hour it is agreed for. */}
+      {order.time_coordinated && order.handover_start ? (
+        <WhenLine start={order.handover_start} end={order.handover_end} kind={kind} />
+      ) : (
+        p.slot_start && <WhenLine start={p.slot_start} end={p.slot_end} kind={kind} />
+      )}
       {p.total_agorot !== null && (
         <p>{t("to_pay", { total: shekelsText(p.total_agorot + (order.delivery_fee_agorot ?? 0)) })}</p>
       )}
@@ -177,30 +187,49 @@ export function OrderStatusView({ order, onChange, refOf }) {
   // MEH-4125 review: one request at a time, even on a double tap before
   // the re-render that disables the button.
   const inFlight = useRef(false);
-  const run = async (/** @type {(ref: object) => Promise<any>} */ action, /** @type {(() => void) | undefined} */ after = undefined) => {
-    if (inFlight.current) return;
+  /** @returns {Promise<boolean>} whether the action went through */
+  const run = async (/** @type {(ref: object) => Promise<any>} */ action, keepOpen = false) => {
+    if (inFlight.current) return false;
     inFlight.current = true;
     setState((old) => ({ ...old, busy: true, error: null }));
     let next;
     try {
       next = await action(refOf());
     } catch (err) {
-      inFlight.current = false;
       setState((old) => ({ ...old, busy: false, error: detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("failed") }));
-      return;
-    }
-    inFlight.current = false;
-    // MEH-4125: the lines leave only once the cancel went through. If the
-    // hand-off itself fails, the page still shows the order as cancelled.
-    if (after) {
-      try {
-        return after();
-      } catch {
-        /* fall through: show the cancelled order */
-      }
+      return false;
+    } finally {
+      inFlight.current = false;
     }
     onChange(next);
-    setState({});
+    // MEH-4125: «לשנות את ההזמנה» keeps its dialog busy while the menu opens.
+    if (!keepOpen) setState({});
+    return true;
+  };
+  const confirmChange = async () => {
+    // A second tap while the cancel runs must not reach the clear below.
+    if (inFlight.current) return;
+    if (!stashOrderAgain(order.producer_id, order.items, "change")) {
+      setState({ changing: true, error: t("change_no_storage") });
+      return;
+    }
+    if (!(await run(cancelOrder, true))) {
+      clearOrderAgain();
+      return;
+    }
+    trackEvent("order_change_confirmed", { lines: order.items.length });
+    try {
+      router.push(/** @type {string} */ (producerPath({ id: order.producer_id })));
+      // A transition that never lands must not leave her behind a spinner.
+      setTimeout(() => setState({}), NAV_GRACE_MS);
+    } catch {
+      // The cancel went through: the page shows the cancelled order, and
+      // the lines wait in the stash for her next visit to the menu.
+      setState({});
+    }
+  };
+  const close = () => {
+    if (!state.busy) setState({});
   };
   const deadline = order.expires_at ? `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` : null;
   return (
@@ -222,25 +251,26 @@ export function OrderStatusView({ order, onChange, refOf }) {
         </div>
       </div>
       {/* MEH-4119: where the order is, in four steps. */}
-      <OrderProgress status={order.status} />
+      <OrderProgress status={order.status} fulfilment={order.fulfilment} />
       {/* MEH-3976: the reason the business wrote when it declined or cancelled. */}
       {order.business_note && (
         <p className="text-fg-muted" data-testid="order-business-note">{t("business_note", { note: order.business_note })}</p>
       )}
       {view.requested && order.slot_start && order.slot_end && (
-        <WhenLine start={order.slot_start} end={order.slot_end} kind={view.requested} />
+        <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.requested} open={handoverOf(order).open} />
       )}
       {view.waiting && deadline && <p className="text-fg-muted">{t("waiting", { deadline })}</p>}
       {view.when && (
-        <WhenLine start={order.slot_start} end={order.slot_end} kind={view.when} address={order.pickup_address} />
+        <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.when} address={order.pickup_address} open={handoverOf(order).open} />
       )}
       {view.when && order.slot_start && order.slot_end && (
         <AddToCalendarButton
           testId="order-add-to-calendar"
           slot={{
             uid: `order-${order.id}`,
-            start: order.slot_start,
-            end: order.slot_end,
+            // MEH-4012: the agreed hour of a day order.
+            start: handoverOf(order).start,
+            end: handoverOf(order).end,
             title: t(view.when === "when_pickup" ? "calendar_pickup" : "calendar_delivery", { business_name: order.producer_name }),
             location: view.when === "when_pickup" ? order.pickup_address : null,
             // No URL on purpose: the page opens only with the #t= token, and a
@@ -309,13 +339,8 @@ export function OrderStatusView({ order, onChange, refOf }) {
           order={order}
           busy={Boolean(state.busy)}
           error={state.error ?? null}
-          onClose={() => setState({})}
-          onConfirm={() =>
-            run(cancelOrder, () => {
-              stashOrderAgain(order.producer_id, order.items);
-              router.push(/** @type {string} */ (producerPath({ id: order.producer_id })));
-            })
-          }
+          onClose={close}
+          onConfirm={confirmChange}
         />
       )}
       {state.asking && (

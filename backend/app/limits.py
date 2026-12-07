@@ -53,7 +53,19 @@ MAX_EVENT_REPEAT_WEEKS = 26
 
 # --- Request-list caps ---------------------------------------------------------
 
+# MEH-4229: one gallery cap for the owner and the admin (the free-plan cap of 3
+# is gone). The forms read it through frontend/lib/server-constants.json.
 MAX_GALLERY_IMAGES = 20
+# MEH-4229: the caps the owner's dashboard, the admin form and registration
+# show for the business description. Tighter than the sanitize ceilings in
+# schemas/producer.py (2000 / 200) on purpose: the server never cuts a longer
+# saved text, the forms only stop new typing (MEH-4014). 750 = Google Business
+# Profile's description cap. length-cap-sync-guard.sh keeps them ≤ the ceilings.
+BUSINESS_DESCRIPTION_MAX = 750
+# 80 = what the business card shows before it cuts with «…» (ProducerCard reads
+# the same number), so the owner never writes a line the card hides. Live
+# taglines on 03/12: median 74, 6 of 26 over 80 (kept whole, never cut).
+BUSINESS_TAGLINE_MAX = 80
 MAX_DELIVERY_CITIES = 300
 # MEH-3484: named delivery zones (producers.delivery_zones JSONB) — a
 # request-list cap like product groups, and cities per zone.
@@ -165,16 +177,16 @@ OWNED_TABLE_EXEMPT = {
     "category_requests": "rate-limited public form, admin-moderated",
     "reports": "rate-limited public form, admin-moderated",
     "delivery_waitlist": "one row per email per business, rate-limited public form",
-    "phone_otp_tokens": "rate-limited OTP send; deleted one day after expiry by the daily retention purge (MEH-3171)",
+    "phone_otp_tokens": "rate-limited OTP send (MEH-4370: the claim code is also capped at 5 per draft a day, services/claim_phone_code.py); deleted one day after expiry by the daily retention purge (MEH-3171)",
     "alert_log": "system-written fan-out log, capped per send by MEH-1338",
     "producer_analytics_daily": "one row per business per day, system-written",
     "producer_page_views": "system-written analytics, rate-limited beacon",
     "producer_contact_clicks": "system-written analytics, rate-limited beacon",
     "producer_whatsapp_clicks": "system-written analytics, rate-limited beacon",
     "business_billing": "at most one row per business by construction: producer_id is the primary key (MEH-3180)",
-    "oauth_grants": "at most MAX_CONNECTIONS (10) rows per business: approve deletes the previous row of the same (owner, business, AI app) and then the least recently used past 10 (services/oauth_server.py _make_room), so the table cannot grow per business",
+    "oauth_grants": "at most MAX_CONNECTIONS (10) rows per business: approve deletes the previous row of the same (owner, business, AI app) and then the least recently used past 10 (services/oauth_server.py _make_room), so the table cannot grow per business; a customer grant (producer_id NULL, MEH-2109) is capped the same way per user (_make_customer_room)",
     "share_links": "admin-only mint (POST /admin/producers/{id}/preview-link and /claim-link, 30/hour each); every row is deleted 90 days after it expires by the daily retention purge (MEH-3896)",
-    "billable_events": "system-written ledger: one row per registration / group-buy order / rescue order (unique on kind + source_id), each of which is itself capped or rate-limited (MEH-3179)",
+    "billable_events": "system-written ledger: one row per registration / group-buy order / rescue order / product order (unique on kind + source_id), each of which is itself capped or rate-limited (MEH-3179)",
 }
 
 # Write routes allowed to run without a per-route rate limit, with the reason.

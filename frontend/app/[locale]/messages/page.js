@@ -2,7 +2,7 @@
 import { Link } from "@/i18n/navigation";
 import { Heart, MapPin, ChatCircle } from "@phosphor-icons/react/ssr";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }) {
       title: buildEntityTitle(t("meta_title"), locale),
       description: t("meta_description"),
       type: "website",
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       // MEH-3590: a page-level openGraph replaces the layout's, image included.
       images: [siteOgImageUrl(locale)],

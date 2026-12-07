@@ -374,18 +374,10 @@ test.describe("manual › floating back-to-top (MEH-1309)", () => {
   //   (via `--cookie-banner-h`) and stays clear of the other floating element in
   //   its corner.
   //
-  //   ⚠️ SCOPE, and it is a real finding rather than a convenience. The row as
-  //   written claims that all THREE floating elements never touch. Measured on
-  //   this build at 1440×900 with the banner up:
-  //       cookie banner  y 832 … 900   (--cookie-banner-h = 68px)
-  //       chat FAB       y 830 … 876
-  //       back-to-top    y 768 … 816
-  //   The chat FAB overlaps the banner by ~46px; back-to-top clears both. That
-  //   pair belongs to ChatWidget's own desktop clearance (MEH-850), NOT to
-  //   MEH-1309, and this spec does not assert it green — it is reported as an
-  //   unexplained-and-unfixed observation in docs/qa/conversion-progress.md.
-  //   Asserting the FAB pair here would have reddened chunk 7 for a defect in
-  //   another component; asserting it as passing would have been false.
+  //   On desktop the chat FAB used to overlap the banner by ~46px (measured
+  //   1440×900: banner y 832…900, FAB 830…876). MEH-4282 lifted the FAB (and
+  //   back-to-top with it) by --cookie-banner-h, so all three are asserted
+  //   apart below.
   test("with the cookie banner showing, back-to-top clears the banner and its corner neighbour", async ({ page }, info) => {
     // NO consent seed here — the banner is the subject.
     await stubTiles(page);
@@ -405,6 +397,12 @@ test.describe("manual › floating back-to-top (MEH-1309)", () => {
       : page.getByTestId("bottom-nav");
     const n = await box(neighbour);
     expect(overlaps(btt, n), "back-to-top must not overlap its corner neighbour").toBe(false);
+    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project (viewport), which the product cannot move; on the phone the neighbour is BottomNav, not the launcher
+    if (isDesktop(info)) {
+      // MEH-4282: the launcher covered «רק הכרחיים».
+      // eslint-disable-next-line playwright/no-conditional-expect -- same project gate as the line above
+      expect(overlaps(n, bannerBox), "the chat launcher must not overlap the cookie banner").toBe(false);
+    }
   });
 
   // MT:1309:4 — a tap returns the page to the top. The row also names the
@@ -531,9 +529,21 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     const rows = HOME_CHIPS.filter((c) => AXES[c.key]?.group !== "diet");
     expect(diet.length, "the diet group must be non-empty or its branch asserts nothing").toBeGreaterThan(0);
     expect(rows.length, "the row group must be non-empty or its branch asserts nothing").toBeGreaterThan(0);
-    // Every home axis is present and labelled, whichever shape it takes.
-    for (const chip of HOME_CHIPS) {
+    // Every top-level home axis is present and labelled, whichever shape it
+    // takes. A refinement axis (`parent`, MEH-4379) renders only under its
+    // active parent row: closed → absent, open → present and labelled.
+    const children = HOME_CHIPS.filter((c) => AXES[c.key]?.parent);
+    for (const chip of HOME_CHIPS.filter((c) => !AXES[c.key]?.parent)) {
       await expect(panel.getByTestId(`chip-${chip.key}`)).toContainText(chip.label);
+    }
+    const parents = [...new Set(children.map((c) => String(AXES[c.key].parent)))];
+    for (const parent of parents) {
+      const kids = children.filter((c) => AXES[c.key].parent === parent);
+      for (const chip of kids) await expect(panel.getByTestId(`chip-${chip.key}`), `${chip.key} shows before ${parent} is on`).toHaveCount(0);
+      await panel.getByTestId(`chip-${parent}`).click();
+      for (const chip of kids) await expect(panel.getByTestId(`chip-${chip.key}`)).toContainText(chip.label);
+      await panel.getByTestId(`chip-${parent}`).click();
+      await expect(panel.getByTestId(`chip-children-${parent}`)).toHaveCount(0);
     }
     // Non-diet rows: MEH-4237 prints the explanation under the label, no tap.
     const withInfo = rows.find((c) => AXES[c.key]?.subtext);

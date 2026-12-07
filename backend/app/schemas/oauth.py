@@ -34,6 +34,9 @@ class AuthorizeCheckOut(BaseModel):
     client_name: str | None = None
     client_host: str | None = None
     scopes: list[str] = []
+    # MEH-2109 step 2b: "owner" (her business) or "customer" (her orders);
+    # the page words the consent for each.
+    audience: str = "owner"
     redirect_to: str | None = None
 
 

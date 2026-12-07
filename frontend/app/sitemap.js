@@ -33,9 +33,10 @@ import {
 import { HUBS, getAllHubCounts, hubBelongsInSitemap } from "@/lib/listing-supply";
 // MEH-2478: one owner of "a group buy can still be joined" (open + before deadline).
 import { isGroupBuyLive } from "@/lib/seo";
-import { SITEMAP_STATIC_PAGES } from "@/lib/sitemap-static";
+import { liveSitemapStaticPages } from "@/lib/sitemap-static";
 import { storySitemapPages } from "@/lib/stories";
 import { producerPath } from "@/lib/producer-path";
+import { HOLIDAY_PAGE_MIN, holidayPagePath, holidayPages } from "@/lib/holiday-pages";
 
 // localePrefix is "as-needed": defaultLocale (he) has no prefix; others get /<locale>.
 function urlForLocale(path, locale) {
@@ -111,6 +112,39 @@ async function mapWithConcurrency(items, { limit, task }) {
   return items.map((_item, index) => byIndex.get(index));
 }
 
+/**
+ * MEH-4285: holiday pages (/producers/holiday/<slug>). Listed ONLY when the
+ * holiday's category clears HOLIDAY_PAGE_MIN — below it the page is noindex,
+ * and a noindex URL in the sitemap is a GSC error (the MEH-803 rule). Counts
+ * come from the same /categories + /producers?category= reads the page uses.
+ * Fails OPEN (pages omitted) on any error, like the diet block.
+ */
+async function holidaySitemapPages() {
+  try {
+    const catRes = await serverFetch(`${API_URL}/categories`);
+    if (!catRes.ok) return [];
+    const cats = await catRes.json();
+    const idBySlug = new Map((Array.isArray(cats) ? cats : []).map((c) => [c?.slug, c?.id]));
+    const pages = holidayPages();
+    const counts = await Promise.all(
+      pages.map((p) => {
+        const id = idBySlug.get(p.categorySlug);
+        if (!id) return 0;
+        return serverFetch(`${API_URL}/producers?category=${encodeURIComponent(id)}&limit=1&offset=0`)
+          .then((r) => (r.ok ? Number(r.headers.get("x-total-count") || 0) : 0))
+          .catch(() => 0);
+      }),
+    );
+    return pages.flatMap((p, i) =>
+      counts[i] >= HOLIDAY_PAGE_MIN
+        ? localizeEntry(holidayPagePath(p.slug), { priority: 0.7, changeFrequency: "weekly" })
+        : [],
+    );
+  } catch {
+    return []; // API unavailable during build — skip the holiday pages.
+  }
+}
+
 // MEH-3987: with cacheComponents this file is prerendered only through a
 // "use cache" function. One hour, as its reads asked for before.
 export default async function sitemap() {
@@ -129,7 +163,7 @@ async function buildSitemap() {
 
   // MEH-3265: the fixed list lives in lib/sitemap-static.js so the
   // reachability guard reads the same array this file emits.
-  const staticDefs = SITEMAP_STATIC_PAGES.map((def) => ({ ...def }));
+  const staticDefs = liveSitemapStaticPages().map(({ live: _live, ...def }) => def);
   // MEH-2369: /events, /experiences and /group-buys used to sit in staticDefs
   // unconditionally — three empty pages offered to Google daily while
   // production had zero of each. They join only when the hub is KNOWN to list
@@ -405,10 +439,13 @@ async function buildSitemap() {
     // API unavailable during build — skip group-buy pages.
   }
 
+  const holidayUrls = await holidaySitemapPages();
+
   return [
     ...staticPages,
     ...producerIndexPages,
     ...dietPages,
+    ...holidayUrls,
     ...regionPages,
     ...producerPages,
     ...recipePages,

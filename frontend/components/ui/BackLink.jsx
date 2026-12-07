@@ -35,14 +35,14 @@ import { ArrowRight } from "@phosphor-icons/react";
  * which is exactly how the pre-MEH-999 keys ended up pointing the wrong way.
  */
 // MEH-3060: every back link on the site is this component (BackLinkGuard
-// test). `tone="onDark"` is the admin sidebar; `className` carries layout only.
+// test). `className` carries layout only. MEH-4318 removed `tone="onDark"`:
+// its one caller, the admin sidebar, is light now.
 const TONES = {
   default: "text-primary hover:underline focus-visible:ring-primary",
-  onDark: "text-green-50/70 hover:text-white focus-visible:ring-gold-on-dark",
 };
 
 /**
- * @param {{ href: string, label: import("react").ReactNode, tone?: "default"|"onDark", className?: string, "data-testid"?: string }} props
+ * @param {{ href: string, label: import("react").ReactNode, tone?: "default", className?: string, "data-testid"?: string }} props
  */
 export default function BackLink({ href, label, tone = "default", className = "", "data-testid": testId }) {
   return (

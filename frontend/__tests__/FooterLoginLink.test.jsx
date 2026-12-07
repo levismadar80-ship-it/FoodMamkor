@@ -3,8 +3,13 @@ import { render, screen } from "@testing-library/react";
 
 // MEH-2554: «כניסה לחשבון» in the footer utility row is a guest link — a
 // signed-in reader was shown it too. Same mock set as FooterNavGroups.
+// The footer language switch reads next-intl + the i18n router; stubbed here.
+vi.mock("@/components/LanguageToggle", () => ({
+  default: ({ variant }) => <button type="button" data-testid="language-toggle" data-variant={variant} />,
+}));
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => key,
+  useLocale: () => "he", // MEH-4380: the footer brand name follows the locale
 }));
 
 vi.mock("next/link", () => ({
@@ -89,4 +94,17 @@ describe("Footer utility row — login link is guest-only (MEH-2554)", () => {
       "/contact",
     ]);
   });
+});
+
+describe("Footer utility row — language switch for every visitor (Sapir 04/12)", () => {
+  for (const who of ["guest", "signed-in"]) {
+    it(`${who}: exactly one text-variant language switch in the utility row`, () => {
+      mockUser = who === "guest" ? null : { id: 1, name: "ס" };
+      render(<Footer />);
+      const row = screen.getByTestId("footer-utility-links");
+      const toggles = row.querySelectorAll('[data-testid="language-toggle"]');
+      expect(toggles).toHaveLength(1);
+      expect(toggles[0]).toHaveAttribute("data-variant", "text");
+    });
+  }
 });

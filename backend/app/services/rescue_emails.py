@@ -106,10 +106,11 @@ def render_reservation_email(
     price = shekels_text(m.total_agorot)
     page_url = f"{settings.frontend_url}/producer/{m.producer_id}"
 
+    # MEH-4337 (Sapir 06/12): the email states until when a booking can be
+    # cancelled; it does not invite it («לא תוכלו להגיע? אפשר לבטל») and has
+    # no cancel button, only a quiet link at the end.
     cancel_text = (
-        f"לא תוכלו להגיע? אפשר לבטל בחינם עד {cancel_at}, "
-        f"וככה הסל יגיע למישהו אחר.\n\n"
-        f"לבטל את השריון: {page_url}\n\n"
+        f"אפשר לבטל בחינם עד {cancel_at}.\nביטול השריון: {page_url}\n\n"
         if m.cancel_until
         else "\n"
     )
@@ -121,7 +122,7 @@ def render_reservation_email(
         + _prepay_text(m.prepay, m.pickup_code, price)
         + "\n"
         if m.prepay
-        else f"הקוד שלכם: {m.pickup_code}. אומרים אותו בקופה ומשלמים {price} ₪.\n"
+        else f"הקוד שלכם: {m.pickup_code}. אומרים אותו באיסוף ומשלמים {price} ₪.\n"
     )
     body = (
         f"{subject}\n\n"
@@ -129,7 +130,7 @@ def render_reservation_email(
         f"איסוף {m.pickup_day} {m.pickup_from}–{m.pickup_until}{where}.\n"
         f"{note_text}"
         f"{cancel_text}"
-        f"צוות מהמקור 🌱"
+        f"צוות מהמקור"
     )
 
     # Every value that came from a business or a user is escaped. The code,
@@ -137,15 +138,12 @@ def render_reservation_email(
     # nothing and keeps the rule simple.
     e = html_escape
     subject_html = e(subject)
-    address_html = f"<br>\n                📍&nbsp; {e(m.address)}" if m.address else ""
+    address_html = f"<br>\n                {e(m.address)}" if m.address else ""
     if m.pickup_note:
         address_html += f"<br>\n                הוראות איסוף: {e(m.pickup_note)}"
     cancel_html = (
         f"""\
-          <tr><td style="padding:14px 22px 0;text-align:right;font-size:14px;color:#5c584f;line-height:1.6;">לא תוכלו להגיע? אפשר לבטל בחינם עד <b style="color:#1c1a17;">{e(cancel_at)}</b>, וככה הסל יגיע למישהו אחר.</td></tr>
-          <tr><td style="padding:16px 22px 24px;text-align:center;">
-            <a href="{e(page_url)}" style="display:inline-block;background:#ffffff;color:#2e6853;border:2px solid #2e6853;text-decoration:none;font-size:15px;font-weight:bold;padding:11px 28px;border-radius:10px;">לבטל את השריון</a>
-          </td></tr>
+          <tr><td style="padding:14px 22px 24px;text-align:right;font-size:13px;color:#5c584f;line-height:1.6;">אפשר לבטל בחינם עד {e(cancel_at)}. <a href="{e(page_url)}" style="color:#5c584f;text-decoration:underline;">ביטול השריון</a></td></tr>
 """
         if m.cancel_until
         else """\
@@ -159,7 +157,7 @@ def render_reservation_email(
         else _prepay_html(m.prepay, m.pickup_code, price)
         if m.prepay
         else f"""\
-            <div style="font-size:15px;color:#1c1a17;margin:12px 0 0;line-height:1.6;">אומרים אותו בקופה ומשלמים <b style="color:#2e6853;">{e(price)}&nbsp;₪</b>.</div>"""
+            <div style="font-size:15px;color:#1c1a17;margin:12px 0 0;line-height:1.6;">אומרים אותו באיסוף ומשלמים <b style="color:#2e6853;">{e(price)}&nbsp;₪</b>.</div>"""
     )
     html_body = frame(
         subject_html,
@@ -173,7 +171,7 @@ def render_reservation_email(
           <tr><td style="padding:16px 22px 4px;">
             <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#ffffff;border:1px solid #e5dfd3;border-radius:10px;">
               <tr><td style="padding:12px 14px;text-align:right;font-size:15px;color:#1c1a17;line-height:1.7;">
-                🕗&nbsp; איסוף {e(m.pickup_day)} {e(m.pickup_from)}–{e(m.pickup_until)}{address_html}
+                איסוף {e(m.pickup_day)} {e(m.pickup_from)}–{e(m.pickup_until)}{address_html}
               </td></tr>
             </table>
           </td></tr>
@@ -184,7 +182,7 @@ def render_reservation_email(
 
 
 # The bag page's «paid_confirmed» (messages/he.json), then the counter step.
-PAID_LINE = "בית העסק אישר שהתשלום התקבל, ובקופה רק אומרים את הקוד."
+PAID_LINE = "בית העסק אישר שהתשלום התקבל, ובאיסוף רק אומרים את הקוד."
 
 
 def _prepay_text(p: Prepay, code: str, price: str) -> str:
@@ -211,7 +209,7 @@ def send_cancel_email(to: str, producer_name: str, test_cause: bool = False) -> 
     subject = f"השריון ב{name} בוטל"
     line1 = f"ביטלנו את השריון שלכם לסל ב{name}. הקוד כבר לא בתוקף ואין צורך להגיע."
     line2 = "תודה שביטלתם בזמן, ככה הסל יגיע למישהו אחר."
-    body = f"{line1}\n{line2}\n\nצוות מהמקור 🌱"
+    body = f"{line1}\n{line2}\n\nצוות מהמקור"
 
     e = html_escape
     html_body = frame(
@@ -230,7 +228,7 @@ def _send_bag_cancelled(to: str, name: str, line1: str, test_cause: bool) -> Non
     line2 = "מצטערים. אולי יש סל אחר באזור:"
     link_text = "לסלים של היום"
     list_url = f"{settings.frontend_url}/rescue"
-    body = f"{line1}\n\n{line2} {link_text}\n{list_url}\n\nצוות מהמקור 🌱"
+    body = f"{line1}\n\n{line2} {link_text}\n{list_url}\n\nצוות מהמקור"
 
     e = html_escape
     html_body = frame(

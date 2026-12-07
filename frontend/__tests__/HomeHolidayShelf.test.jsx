@@ -125,7 +125,8 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
     expect(screen.getByText("כתית מעולה, ישר מבית הבד.")).toBeTruthy();
     expect(shelf().querySelectorAll("li")).toHaveLength(3);
     const all = screen.getByRole("link", { name: /לכל השמנים/ });
-    expect(all.getAttribute("href")).toBe("/producers?category=19");
+    // MEH-4285: rows from the category → the holiday's own page.
+    expect(all.getAttribute("href")).toBe("/producers/holiday/hanukkah");
   });
 
   it("MEH-4088: the link to all results loads /producers on intent, not on sight", async () => {
@@ -135,7 +136,7 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
     expect(all.getAttribute("data-prefetch")).toBe("false");
     expect(routerPrefetch).not.toHaveBeenCalled();
     fireEvent.touchStart(all);
-    expect(routerPrefetch).toHaveBeenCalledWith("/producers?category=19");
+    expect(routerPrefetch).toHaveBeenCalledWith("/producers/holiday/hanukkah");
   });
 
   it("asks for the holiday's category (by its id here) with a limit of 5; a full category needs no free text; shows at most 5", async () => {
@@ -151,6 +152,8 @@ describe("HomeHolidayShelf (MEH-3993)", () => {
     expect(textCalls()[0][1]).toEqual({ params: { q: "שמן זית", limit: 20 } });
     expect(screen.getAllByTestId("card").map((c) => c.textContent)).toEqual(["בית בד 1", "בית בד 2", "סנדרה"]);
     expect(screen.queryByText("מאפייה")).toBeNull();
+    // MEH-4285: only 2 from the category — the holiday page would be thin
+    // (noindex), so the link keeps the category list.
     expect(shelf().querySelector("a[href]").getAttribute("href")).toBe("/producers?category=19");
   });
 
@@ -326,6 +329,47 @@ describe("HomeHolidayShelf — fetches only near the viewport", () => {
   it("no holiday → no observer at all", async () => {
     await mount({ rows: many(3), holiday: null });
     expect(observers).toHaveLength(0);
+    expect(producersCalls()).toHaveLength(0);
+  });
+});
+
+// 05/12 (MEH-4110 pattern) — the shelf's rows come with the page. Without them the shelf drew
+// a 1px sentinel, read its rows when it neared the viewport, and then pushed
+// «מה קורה» off a phone screen (CLS 0.57, flows/65 load guard, 05/12).
+describe("HomeHolidayShelf — server seed (05/12, MEH-4110 pattern)", () => {
+  const SEED = { key: "sukkot", asOf: "2026-10-05T09:00:00.000Z", rows: many(3), href: "/producers?category=7", categoryCount: 3 };
+
+  it("a seed puts the shelf in the server HTML, before any effect runs", async () => {
+    const { renderToString } = await import("react-dom/server");
+    getActiveHoliday.mockImplementation((key) => (key ? FORCED[key] ?? null : SUKKOT));
+    const html = renderToString(<HomeHolidayShelf seed={SEED} />);
+    expect(html).toContain('data-testid="home-holiday-shelf"');
+    expect(html.match(/data-testid="card"/g)).toHaveLength(3);
+    // Control: the same render with no seed is the sentinel alone, which is
+    // what moved the page once the rows arrived.
+    const bare = renderToString(<HomeHolidayShelf />);
+    expect(bare).not.toContain('data-testid="home-holiday-shelf"');
+  });
+
+  it("a seed of an upcoming holiday keeps its eyebrow «לקראת …» in the server HTML", async () => {
+    const { renderToString } = await import("react-dom/server");
+    // A key alone resolves like an admin override, which is never upcoming.
+    getActiveHoliday.mockImplementation((key) => (key === "chanuka" ? { ...CHANUKA, upcoming: false } : CHANUKA));
+    const html = renderToString(<HomeHolidayShelf seed={{ key: "chanuka", upcoming: true, asOf: "2026-12-01T09:00:00.000Z", rows: many(3), href: "/producers?category=19", categoryCount: 3 }} />);
+    expect(html).toContain("לקראת חנוכה");
+  });
+
+  it("a seeded shelf does not read its rows again in the browser", async () => {
+    getActiveHoliday.mockImplementation((key) => (key ? FORCED[key] ?? null : SUKKOT));
+    apiGet.mockImplementation((url) =>
+      url === "/holiday-mode" ? Promise.resolve({ data: { enabled: false } }) : Promise.resolve({ data: [] }),
+    );
+    await act(async () => {
+      render(<HomeHolidayShelf seed={SEED} />);
+    });
+    await settle();
+    expect(shelf()).not.toBeNull();
+    expect(shelf().querySelectorAll("li")).toHaveLength(3);
     expect(producersCalls()).toHaveLength(0);
   });
 });

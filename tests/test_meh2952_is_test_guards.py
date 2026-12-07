@@ -238,6 +238,12 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "the review email (MEH-3624): a test business still runs it, as a "
         "test send, so the status gate must not hide is_test rows",
     ),
+    "backend/app/services/leads_sync.py": (
+        2,
+        "MEH-4310: the token-gated leads-sheet snapshot (not a public read; "
+        "its query already filters is_test): whether a claim link can still "
+        "work, and whether the page has a live URL",
+    ),
     "backend/app/services/kashrut_cert_proxy.py": (
         1,
         "kashrut certs: a resource of the page itself, reopened in chunk 3 "
@@ -248,9 +254,10 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         "POST review: a resource of the page itself, chunk 3",
     ),
     "backend/app/services/approved_edit_moderation.py": (
-        4,
+        5,
         "the owner's own save: AI check + admin ping only for an approved page"
-        " (MEH-4184 adds the event / group-buy check)",
+        " (MEH-4184 adds the event / group-buy check; MEH-4242 the list-name"
+        " check for variants, groups and the rescue bag)",
     ),
     "backend/app/services/onboarding_followup.py": (
         1,

@@ -26,6 +26,7 @@ from datetime import timedelta
 
 import pytest
 
+from app.services import one_time_secret
 from app.models.models import User
 from app.utils.clock import utc_now
 from conftest import auth_header, make_user
@@ -69,7 +70,7 @@ def test_unverified_user_gets_200_and_exactly_one_verify_email_to_own_address(
     db.expire_all()
     row = db.get(User, user.id)
     # The mailed token is the one the DB will accept, and it lives ~24 h.
-    assert row.email_verify_token == token
+    assert row.email_verify_token == one_time_secret.token_hash(token)
     assert len(token) >= 32
     assert (
         before + timedelta(hours=23)

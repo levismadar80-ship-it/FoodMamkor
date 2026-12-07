@@ -38,6 +38,28 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.36 (06/12): merge train 7 (#5944): the owner orders page in four tabs
+  // (MEH-4375), the «התאמה אישית» quiz and allergen-free filter (MEH-4360),
+  // the appearance picker (MEH-4358), a misspelt search word corrected
+  // (MEH-1665), kashrut level and dairy filters on the API (MEH-4372), emails
+  // without emoji or «!» (MEH-4359), plus the header that stays still on
+  // scroll (#5952), and merge train 8: meaning-based search fallback
+  // (MEH-4369), the /v/ link that also claims a draft (MEH-4370), English
+  // logo and site name on /en (MEH-4380), the kashrut filter UI (MEH-4379),
+  // pricing calculator v2 and its AI helper (MEH-4124), and more. Each PR
+  // declared «Whats-new: none» or tier ג׳ and the pending list is empty, so
+  // items: 0.
+  { version: "1.5.36", key: "v1_5_36", date: "2026-12-06", items: 0 },
+  // 1.5.35 (06/12): the owner and customer MCP servers on the official SDK,
+  // the customer one behind MCP_CUSTOMER_ENABLED (off) (MEH-2109), the light
+  // admin sidebar, /join explainer pages for surprise bags and group buys
+  // (MEH-4316), the business name on the bag counter card (MEH-4314) and the
+  // logo beside a bag's photo (MEH-4340), the footer language switch, page
+  // load jumps fixed (home shelf, business hero, hub top), «עדיין נכון» on
+  // vacation_mode (#5808) and a staff member leaving a team (#5807). Each PR
+  // declared «Whats-new: none» (no tool went live) and the pending list is
+  // empty, so items: 0.
+  { version: "1.5.35", key: "v1_5_35", date: "2026-12-06", items: 0 },
   // 1.5.34 (04/12): «מתוצרת» links a shop's product to the business that makes
   // it (#5751) and «אולי מבית:» suggests it before the page goes live (#5756,
   // nightly scan in the admin digest #5759), the five ?from= tags kept
@@ -46,8 +68,9 @@ export const WHATS_NEW_RELEASES = [
   // product_orders): i0 the day sheet, i1 hours per pickup point, i2 «הוספת
   // הזמנה». Quoted labels are the live values of
   // dashboard.producer.orders.prep.day_link / prep.title,
-  // orders.windows.title and orders.manual_add.
-  { version: "1.5.34", key: "v1_5_34", date: "2026-12-04", items: 3 },
+  // orders.windows.title and orders.manual_add. i3 owner_assistant photo
+  // (#5777), i4 the business video (#5815), both folded in train 3.
+  { version: "1.5.34", key: "v1_5_34", date: "2026-12-04", items: 5 },
   // 1.5.33 (03/12): delivery days (day sheet, phone orders, WhatsApp reminder,
   // market stall as a pickup place, hours that reach the buyer's city, behind
   // PRODUCT_ORDERS_ENABLED), draft events go live with the page (MEH-4181), the

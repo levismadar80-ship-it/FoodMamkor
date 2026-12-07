@@ -514,6 +514,8 @@ def leftover_bags(offer: RescueOffer, now: datetime) -> int:
 def owner_offer_row(offer: RescueOffer, now: datetime) -> dict[str, Any]:
     return {
         "id": offer.id,
+        # A business with several pickup points tells its bags apart by it.
+        "producer_location_id": offer.producer_location_id,
         "date": offer.date,
         "qty_total": offer.qty_total,
         "qty_left": offer.qty_left,

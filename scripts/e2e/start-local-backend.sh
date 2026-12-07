@@ -73,7 +73,15 @@ PY=.venv/bin/python
 "$PY" scripts/seed_delivery_days_demo.py
 
 LOG="${BACKEND_LOG:-/tmp/backend.log}"
-nohup "$PY" -u -m uvicorn app.main:app --host 127.0.0.1 --port 8080 > "$LOG" 2>&1 &
+# MEH-4295: keep-alive longer than the client's. `next start` proxies /api/*
+# through Node's global agent, which keeps an idle socket for 5 s; uvicorn's
+# default keep-alive is also 5 s. With equal timers uvicorn can close a socket
+# the agent is just reusing, the proxy logs «Failed to proxy … ECONNRESET» and
+# the page's request fails (run 47265122341: the outreach prefill GET, so the
+# form stayed empty for 20 s). The server must outlive the client, as AWS ALB
+# and gunicorn advise for any proxy in front of an app server.
+nohup "$PY" -u -m uvicorn app.main:app --host 127.0.0.1 --port 8080 \
+  --timeout-keep-alive 75 > "$LOG" 2>&1 &
 UVICORN_PID=$!
 
 for i in $(seq 1 30); do

@@ -1081,6 +1081,15 @@ class AdminProductPriceIn(BaseModel):
     price_unit: PriceUnit = "unit"
 
 
+class AdminProductRenameIn(BaseModel):
+    """MEH-4286: the admin renames a product on a page with no owner yet
+    (draft or live). `name` is required; `description` omitted = unchanged,
+    null clears. Nothing else moves: photo, price and order stay."""
+
+    name: SanitizedLabelField
+    description: SanitizedDescriptionField | None = None
+
+
 class AdminProductSourceIn(BaseModel):
     """MEH-3977: the admin sets («מבית») or clears (null) the business on the
     site that makes a product. A required key, so an empty body is a 422."""

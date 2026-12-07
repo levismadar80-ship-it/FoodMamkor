@@ -138,6 +138,25 @@ beforeEach(() => {
 });
 
 describe("RescueOfferPage — an available bag", () => {
+  it("MEH-4320: a business that takes payment ahead is not described as «לא משלמים עכשיו»", async () => {
+    await renderWith(offer({ producer: { ...offer().producer, prepay_link: "https://pay.example/x", prepay_timing: "advance" } }));
+    expect(screen.getByText(lookup("rescue.offer_page.how_1_prepay"))).toBeTruthy();
+    expect(screen.getByText(lookup("rescue.offer_page.how_3_prepay"))).toBeTruthy();
+    expect(screen.queryByText(lookup("rescue.offer_page.how_1"))).toBeNull();
+  });
+
+  it("MEH-4320: a deposit says a deposit, and the rest at pickup", async () => {
+    await renderWith(offer({ producer: { ...offer().producer, prepay_link: "https://pay.example/x", prepay_timing: "deposit" } }));
+    expect(screen.getByText(lookup("rescue.offer_page.how_1_deposit"))).toBeTruthy();
+    expect(screen.getByText(lookup("rescue.offer_page.how_3_deposit"))).toBeTruthy();
+  });
+
+  it("MEH-4320: no link — pay at pickup, as before", async () => {
+    await renderWith(offer());
+    expect(screen.getByText(lookup("rescue.offer_page.how_1"))).toBeTruthy();
+    expect(screen.getByText(lookup("rescue.offer_page.how_3"))).toBeTruthy();
+  });
+
   it("shows price, struck worth, stock, pickup, address, map, how it works and the cancel rule", async () => {
     await renderWith(offer());
     expect(fetchOffer).toHaveBeenCalledWith("o1");
@@ -428,5 +447,26 @@ describe("RescueOfferPage — reserving", () => {
     await screen.findByRole("alert");
     expect(screen.getByText(lookup("rescue.offer_page.other_bags")).getAttribute("href")).toBe("/rescue");
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+  });
+});
+
+// MEH-3691 (04/12): the business's own account does not reserve its own bag
+// (the route answers 403), so its page shows a line to the dashboard instead.
+describe("RescueOfferPage — the business's own account", () => {
+  it("its own bag: no reserve button or bar, a line to manage the bags", async () => {
+    authUser = { id: "u1", producer_id: "p1" };
+    await renderWith(offer());
+    expect(screen.queryByTestId("rescue-reserve")).toBeNull();
+    expect(screen.queryByTestId("rescue-reserve-bar")).toBeNull();
+    const line = screen.getByTestId("rescue-own-bag");
+    expect(line.textContent).toContain(lookup("rescue.offer_page.own_bag"));
+    expect(line.querySelector("a").getAttribute("href")).toBe("/producer/dashboard/rescue");
+  });
+
+  it("another business's owner reserves like any buyer", async () => {
+    authUser = { id: "u2", producer_id: "p2" };
+    await renderWith(offer());
+    expect(screen.getAllByTestId("rescue-reserve")).toHaveLength(1);
+    expect(screen.queryByTestId("rescue-own-bag")).toBeNull();
   });
 });

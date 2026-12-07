@@ -1,7 +1,7 @@
 {
   "name": "io.github.levismadar80-ship-it/mehamakor",
   "title": "מהמקור",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Find food from local businesses in Israel, near home, in one place. Hebrew, read-only.",
   "icons": [
     {
@@ -25,9 +25,11 @@
       "type": "streamable-http",
       "url": "https://mehamakor.co.il/api/mcp",
       "supportedProtocolVersions": [
+        "2026-07-28",
         "2025-11-25",
         "2025-06-18",
-        "2025-03-26"
+        "2025-03-26",
+        "2024-11-05"
       ]
     }
   ]

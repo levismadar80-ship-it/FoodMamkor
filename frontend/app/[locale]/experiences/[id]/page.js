@@ -45,7 +45,8 @@ export async function generateMetadata(props) {
   // local build, before and after: 200 + noindex for a missing id (see
   // not-found.js). A page-level
   // notFound() alone streams 200 + 404 UI, because the shared
-  // app/[locale]/loading.js boundary flushes the shell first — bots would
+  // app/[locale]/loading.js boundary flushed the shell first (until MEH-2109;
+  // a page-level notFound() now answers 404 too) — bots would
   // keep crawling a soft 404. (MEH-1045 established this on the slug route.)
   // Owner/admin preview (lib/owner-preview.js): the anonymous fetch cannot
   // see a pending item, so say nothing indexable and let the browser ask.
@@ -117,11 +118,11 @@ export default async function ExperienceDetailPage(props) {
   return (
     <>
       {experience && <ExperienceJsonLd experience={experience} locale={params.locale} />}
-      {/* MEH-2754: min-h-screen keeps the footer below the fold while the
+      {/* MEH-2754: min-h-svh keeps the footer below the fold while the
           fallback shows, so swapping in the page shifts nothing in view. */}
       <Suspense
         fallback={
-          <div className="max-w-3xl mx-auto px-4 py-16 text-center text-fg-muted min-h-screen" data-testid="page-suspense-fallback">
+          <div className="max-w-3xl mx-auto px-4 py-16 text-center text-fg-muted min-h-svh" data-testid="page-suspense-fallback">
             {t("loading")}
           </div>
         }

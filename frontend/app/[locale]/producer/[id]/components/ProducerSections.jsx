@@ -2,6 +2,7 @@
 import RescueSection from "@/components/rescue/RescueSection";
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
+import { Link as LocaleLink } from "@/i18n/navigation"; // MEH-3691
 import { CaretLeft, Clock, Info, MapPin } from "@phosphor-icons/react";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
@@ -32,7 +33,6 @@ import { primaryPoint } from "@/lib/producer-points";
 import OwnerSectionEditLink from "@/components/OwnerSectionEditLink";
 // MEH-1334 chunk 3: "מאחורי העסק" — data-gated owner card (Z4).
 import OwnerCard from "./OwnerCard";
-import ReservistBadgeLine from "./ReservistBadgeLine";
 import ProducerActivities from "./ProducerActivities";
 // MEH-1875: the weekly order-window schedule as a headed Info block. Lives in
 // OrderWindowStrip.jsx beside OrderWindowCtaNote (ContactCard's consumer).
@@ -180,6 +180,7 @@ export default function ProducerSections({
   isOwner = false,
   onReviewsTotalChange,
   orderCart = null,
+  ownerTakesOrders = false,
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -387,9 +388,6 @@ export default function ProducerSections({
           <p className="text-text/85 leading-relaxed whitespace-pre-line">
             {producer.description}
           </p>
-          {/* MEH-2693: «עסק של מילואימניקים» — a claim about the owners, so
-              it sits in «אודות», right above «מאחורי העסק». */}
-          <ReservistBadgeLine producer={producer} className="mt-4" />
           {/* MEH-2592: «מאחורי העסק» lives inside «אודות» — who the business
               is and who is behind it, read as one story. */}
           <OwnerCard producer={producer} nested />
@@ -400,9 +398,6 @@ export default function ProducerSections({
           «אודות» above; without one there is no «אודות» to sit in, so it keeps
           its own section here, in the same place. Self-gates: null only when
           there is no contact_name, owner_bio or owner_photo_url (MEH-2471). */}
-      {/* MEH-2693: no «אודות» section → the reservist pill stands on its own
-          in the same place (self-gates to null when not declared). */}
-      {!producer.description && <ReservistBadgeLine producer={producer} className="mt-8" />}
       {!producer.description && <OwnerCard producer={producer} />}
 
       {/* Products (premium only) + the signature product at the top.
@@ -520,6 +515,16 @@ export default function ProducerSections({
           {gridProducts.length > 0 && orderCart?.menu && (
             <p className="text-sm font-medium text-primary mb-3" data-testid="order-open-line">
               {t("producer.detail.order_cart.open_line")}
+            </p>
+          )}
+          {/* MEH-3691 (04/12): the owner's own page has no cart; an order she
+              took by phone is added in the dashboard (MEH-4200). */}
+          {gridProducts.length > 0 && ownerTakesOrders && (
+            <p className="text-sm text-fg-muted mb-3" data-testid="order-owner-line">
+              {t("producer.detail.order_cart.owner_line")}{" "}
+              <LocaleLink href="/producer/dashboard/orders/new" className="text-primary font-semibold underline">
+                {t("producer.detail.order_cart.owner_link")}
+              </LocaleLink>
             </p>
           )}
           {gridProducts.length > 0 && (
@@ -684,6 +689,7 @@ export default function ProducerSections({
               producer={producer}
               index={openIndex}
               total={sheetTotal}
+              listHasPhoto={sheetProducts.some((p) => Boolean(p.image_url))}
               onPrev={goPrevProduct}
               onNext={goNextProduct}
               onClose={closeSheet}

@@ -24,6 +24,7 @@ import {
   BRAND_SAME_AS,
   CANONICAL_SENTENCE,
   SITE_DESCRIPTION,
+  brandNameFor,
 } from "./constants";
 import { createTranslator } from "next-intl";
 import he from "../messages/he.json";
@@ -808,7 +809,7 @@ export function buildProducerMetadata(producer, locale = "he") {
       images: [{ url: img || siteOgImageUrl(locale), width: 1200, height: 630 }],
       type: "website",
       locale: "he_IL",
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
     },
     // MEH-1062 (SEO-05): entity-specific Twitter/X card. Reuses the same
     // OG-transformed image + producer name so the card shows the producer,

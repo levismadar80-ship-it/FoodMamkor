@@ -67,6 +67,7 @@ export default function HomeClient({
   initialStats = null,
   initialChipGate = null,
   initialWhatsOn = null,
+  initialHolidayShelf = null,
 }) {
   const t = useTranslations();
   const {
@@ -153,7 +154,7 @@ export default function HomeClient({
             cosmetics (schemas.py) and the narrow licensing claim belongs on
             the badge (ADR-022), not on a blanket band. The lead is now a
             structural fact below TRUST_COUNT_THRESHOLD (25) and a count at
-            or above it. home.hero.subtitle and nav.trust_strip are UNCHANGED
+            or above it. home.hero.subtitle was UNCHANGED (nav.trust_strip removed in MEH-4321)
             — the duplication is closed from this side only.
           - The /stats COUNT line is DEMOTED to a quiet secondary line, shown
             only at >= 5 (showStatsCounter). The MEH-521 "מתחילות עכשיו" <5
@@ -324,7 +325,7 @@ export default function HomeClient({
       {/* MEH-3993: the holiday shelf — around a holiday, 3–5 businesses for
           the holiday's search, with the other editorial rows. Self-hides below
           3 businesses, like «עכשיו בעונה» right after it. */}
-      <HomeHolidayShelf />
+      <HomeHolidayShelf seed={initialHolidayShelf} />
 
       {/* MEH-1287 chunk B: the editorial seasonal strip sits with the other
           editorial content — after the single "meet a producer" pick and before

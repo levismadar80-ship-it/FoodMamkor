@@ -8,7 +8,7 @@
 
 **קבצים מרכזיים**
 * `frontend/lib/stories.js` — הרישום: איזה סיפור קיים, איפה הקופי שלו (`stories.items.<slug>` בקבצי ההודעות), על איזה בית עסק הוא, לאיזה חג הוא שייך, והאם הוא מפורסם.
-* `frontend/app/[locale]/home/HomeHolidayStory.jsx` — הכרטיס בדף הבית.
+* `frontend/app/[locale]/home/HomeHolidayStory.jsx` — הכרטיס בדף הבית. מצויר כבר בשרת, לפי היום שהדף נבנה בו (MEH-4300).
 * `frontend/lib/use-active-holiday.js` — איזה חג פעיל: הדריסה של האדמין ב-`/holiday-mode`, ואחרת התאריך.
 * `frontend/components/GuideArticle.jsx` — `GuideBlocks`, מנוע גוף הטקסט המשותף למדריכים ולסיפורים; המבנה נבנה ב-`frontend/lib/guide-blocks.js`.
 
@@ -22,6 +22,7 @@
 * `frontend/__tests__/stories.test.js` — הרישום: רק מפורסם נגיש, לפי slug, לפי חג וב-sitemap.
 * `frontend/__tests__/PublicPageReachabilityGuard.test.js` — ‏`/stories/[slug]` רשום כמשפחת עמודים: ב-sitemap ומקושר מכרטיס הבית.
 * `frontend/__tests__/HomeHolidayStory.test.jsx` — הכרטיס: מופיע רק כשיש סיפור מפורסם לחג הפעיל.
+* `frontend/__tests__/StoryProducerLink.test.jsx` — סוף הסיפור: כשבית העסק לא קיים (404 מ-by-slug) אין קישור אליו; בקריאה שנכשלה (timeout, 5xx) הקישור נשאר.
 * `frontend/__tests__/useActiveHoliday.test.jsx` — הדריסה של האדמין מול התאריך.
 
 **מזהי רישום שזה מכסה.** אין (זה לא כלי של בית העסק).

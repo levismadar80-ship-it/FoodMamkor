@@ -252,10 +252,31 @@ class TestExperienceSignup:
         assert r.status_code == 409
         assert r.json()["detail"]["code"] == "registration_full"
 
-    def test_home_address_never_reaches_the_visitor_email(self, client, db, sent):
+    def test_registered_visitor_gets_the_home_address(self, client, db, sent):
+        # MEH-4361 (Sapir 06/12): she has to know where to come. The page
+        # still shows the city only (MEH-1417).
         ex = _experience(db, _owner(db), address="רחוב הדקל 5")
         client.post(f"/experiences/{ex.id}/registrations", json=_signup())
-        assert sent[0][2].place == "בנימינה"
+        assert sent[0][2].place == "רחוב הדקל 5, בנימינה"
+
+    def test_waitlisted_visitor_gets_the_city_only(self, client, db, sent, monkeypatch):
+        import app.routers.registrations as r
+
+        monkeypatch.setattr(
+            r,
+            "send_waitlist_confirmation",
+            lambda to, m, test_cause=False: sent.append(("waitlist", to, m)),
+            raising=False,
+        )
+        ex = _experience(db, _owner(db), address="רחוב הדקל 5", max_participants=1)
+        client.post(f"/experiences/{ex.id}/registrations", json=_signup())
+        client.post(
+            f"/experiences/{ex.id}/registrations",
+            json={**_signup(email="b@example.com"), "waitlist": True},
+        )
+        waitlisted = [m for kind, _, m in sent if kind == "waitlist"]
+        assert len(waitlisted) == 1
+        assert waitlisted[0].place == "בנימינה"
 
     def test_unapproved_experience_is_404(self, client, db, sent):
         ex = _experience(db, _owner(db), status="pending")

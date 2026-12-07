@@ -18,6 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.utils.clock import utc_now
 from app.services.email_layout import button, frame, note_row
 from app.services.email import send_email
 from app.services.newsletter_sync import sync_subscribe, sync_unsubscribe
@@ -101,6 +102,16 @@ def decode_unsubscribe_token(token: str) -> str | None:
 # link can do the other's job) and an `exp` 48 h out, which is required: a
 # token without one is refused. `_utcnow` is a seam for the expiry tests.
 _CONFIRM_SCOPE = "newsletter_confirm"
+
+# MEH-4210: names the wording a subscriber saw when she consented, stored in
+# newsletter_subscribers.consent_version. The wording behind this key: the
+# footer form (he.json nav.footer.newsletter_*) and the confirm page and email
+# «אישור הרשמה לעדכונים ממהמקור». A new wording gets a new key, so every row
+# keeps pointing at what its subscriber actually read:
+# tests/test_meh4210_consent_wording_pinned.py fails when the wording changes
+# under an unchanged key.
+# MEH-4359: v2 = the welcome email without the emoji and the «!»; same words.
+NEWSLETTER_CONSENT_VERSION = "2026-12-footer-v2"
 CONFIRM_TTL = timedelta(hours=48)
 
 
@@ -215,13 +226,26 @@ def confirm_newsletter(
         raise HTTPException(status_code=400, detail="הקישור אינו תקין או שפג תוקפו.")
     email = email.lower().strip()
     exists = (
-        db.query(NewsletterSubscriber.id)
+        db.query(NewsletterSubscriber)
         .filter(NewsletterSubscriber.email == email)
         .first()
     )
     created = False
+    if exists and exists.consented_at is None:
+        # MEH-4210: a row from before the consent record proves it now, once.
+        # A row that already has a consent keeps the first one.
+        exists.consented_at = utc_now()
+        exists.consent_version = NEWSLETTER_CONSENT_VERSION
+        db.commit()
     if not exists:
-        db.add(NewsletterSubscriber(email=email))
+        # MEH-4210: the click is the consent; record when and on which wording.
+        db.add(
+            NewsletterSubscriber(
+                email=email,
+                consented_at=utc_now(),
+                consent_version=NEWSLETTER_CONSENT_VERSION,
+            )
+        )
         try:
             db.commit()
             created = True
@@ -284,7 +308,7 @@ def _send_newsletter_welcome(email: str) -> None:
         """,
     )
     plain = (
-        "ברוכים הבאים למהמקור!\n\n"
+        "ברוכים הבאים למהמקור\n\n"
         "תודה שהצטרפתם.\n\n"
         "נכתוב כשיש משהו ששווה לספר: בית עסק חדש, אירוע קרוב או מתכון של העונה. "
         "בלי ספאם, ואפשר לבטל בכל רגע.\n\n"
@@ -292,7 +316,7 @@ def _send_newsletter_welcome(email: str) -> None:
         f"לבטל הרשמה: {unsubscribe_url}\n"
         "מהמקור — אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד."
     )
-    send_email(email, "ברוכים הבאים למהמקור 🌿", plain, html=html_body)
+    send_email(email, "ברוכים הבאים למהמקור", plain, html=html_body)
 
 
 @router.post("/newsletter/unsubscribe", status_code=200, response_model=None)
@@ -320,7 +344,7 @@ def unsubscribe_newsletter(
     )
     db.commit()
     background_tasks.add_task(sync_unsubscribe, email.lower().strip())
-    return {"detail": "הוסרת מרשימת התפוצה. 🌿"}
+    return {"detail": "הוסרת מרשימת התפוצה."}
 
 
 # ============================================================

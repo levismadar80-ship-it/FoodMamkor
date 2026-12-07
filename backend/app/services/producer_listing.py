@@ -51,6 +51,8 @@ from app.services.producer_queries import (
     weighted_rating_expr,
 )
 from app.services.store_condition import on_site_condition as _on_site_condition
+from app.services.kashrut_filters import apply_kashrut_detail  # MEH-4372
+from app.services.listing_extra_filters import apply_extra_filters
 from app.services.store_condition import walk_in_store_condition
 from app.services.verification_status import verified_current_condition
 from app.utils.clock import israel_now, israel_today, utc_now
@@ -251,6 +253,44 @@ _SCOPE_ALL_FILTERS: list[tuple[str, str]] = [
     ("vegan_all", "vegan_scope"),
     ("vegetarian_all", "vegetarian_scope"),
 ]
+
+
+def product_diet_condition(key: str) -> ColumnElement[bool]:
+    """MEH-4342 — one product carries the diet axis `key`.
+
+    `vegetarian` is the two-column OR (MEH-1438: a vegan product is
+    vegetarian by definition); every other key is its _DIETARY_FILTERS column.
+    """
+    if key == "vegetarian":
+        return or_(Product.is_vegetarian.is_(True), Product.is_vegan.is_(True))
+    column: Any = getattr(Product, dict(_DIETARY_FILTERS)[key])
+    return column.is_(True)  # type: ignore[no-any-return]
+
+
+def diet_axis_condition(key: str) -> ColumnElement[bool]:
+    """The `?<key>=true` condition on Producer for one diet axis.
+
+    The one owner of it (MEH-4342): the listing filters below and the search
+    words of services/natural_search.py both read it, so «טבעוני» typed in the
+    box and the «טבעוני» chip can never disagree.
+    """
+    cond = Producer.products.any(product_diet_condition(key))
+    if key == "vegetarian":
+        # MEH-1508 chunk 3א, same widening as the vegan axis. Note the
+        # asymmetry with the product-level rule: a vegan PRODUCT implies
+        # vegetarian, but `vegan_scope='all'` is NOT read here. That is the
+        # card's spec, and extending it is a product call rather than a
+        # tidy-up — pinned by
+        # test_vegan_scope_all_does_not_currently_satisfy_the_vegetarian_filter
+        # so the asymmetry is a recorded decision, not an oversight.
+        return or_(cond, Producer.vegetarian_scope == "all")
+    # MEH-1508 chunk 3א — the business-level declaration counts too, on the
+    # axes that HAVE one. See _SCOPE_COLUMN_FOR_AXIS for why that is only
+    # `vegan`, and why the facility axes are excluded rather than forgotten.
+    scope_col = _SCOPE_COLUMN_FOR_AXIS.get(key)
+    if scope_col is not None:
+        cond = or_(cond, getattr(Producer, scope_col) == "all")
+    return cond
 
 
 def _build_base_queries(  # noqa: PLR0913 — keyword-only query axes; MEH-2602 added near_city
@@ -897,19 +937,11 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     # overlap migration backfilled `products.is_vegan = producers.vegan` so
     # the matched set is identical on day 1 (modulo producers who had the
     # flag set but zero products — they correctly drop out per MEH-293).
-    for key, prod_attr in _DIETARY_FILTERS:
+    for key, _prod_attr in _DIETARY_FILTERS:
         val = filters.get(key)
         if val is None:
             continue
-        prod_col = getattr(Product, prod_attr)
-        cond = Producer.products.any(prod_col.is_(True))
-        # MEH-1508 chunk 3א — the business-level declaration counts too, on the
-        # axes that HAVE one. See _SCOPE_COLUMN_FOR_AXIS below for why that is
-        # only `vegan`, and why the facility axes are excluded rather than
-        # forgotten.
-        scope_col = _SCOPE_COLUMN_FOR_AXIS.get(key)
-        if scope_col is not None:
-            cond = or_(cond, getattr(Producer, scope_col) == "all")
+        cond = diet_axis_condition(key)
         q = q.filter(cond if val else ~cond)
         count_q = count_q.filter(cond if val else ~cond)
 
@@ -943,19 +975,7 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     # that table maps a single column — this is a two-column OR condition.
     vegetarian = filters.get("vegetarian")
     if vegetarian is not None:
-        veg_cond = or_(
-            Producer.products.any(
-                or_(Product.is_vegetarian.is_(True), Product.is_vegan.is_(True))
-            ),
-            # MEH-1508 chunk 3א, same widening as the loop above. Note the
-            # asymmetry with the product-level rule one line up: a vegan
-            # PRODUCT implies vegetarian, but `vegan_scope='all'` is NOT read
-            # here. That is the card's spec, and extending it is a product call
-            # rather than a tidy-up — pinned by
-            # test_vegan_scope_all_does_not_currently_satisfy_the_vegetarian_filter
-            # so the asymmetry is a recorded decision, not an oversight.
-            Producer.vegetarian_scope == "all",
-        )
+        veg_cond = diet_axis_condition("vegetarian")
         q = q.filter(veg_cond if vegetarian else ~veg_cond)
         count_q = count_q.filter(veg_cond if vegetarian else ~veg_cond)
 
@@ -984,6 +1004,7 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
         kosher_cond = _kosher_condition(kosher)
         q = q.filter(kosher_cond)
         count_q = count_q.filter(kosher_cond)
+    q, count_q = apply_kashrut_detail(q, count_q, filters)  # MEH-4367: verified only
 
     # MEH-1881: opt-in "open for orders now". Absent → not referenced at all, so
     # the default listing is byte-identical. # REUSES: the kosher block above —
@@ -1386,9 +1407,9 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     canonical Hebrew day; explicit-row matching only), delivery_days (MEH-2036 —
     OR-list of the same vocabulary; WINS over delivery_day when both are
     present), has_delivery, verified, kosher, city, near_city (MEH-2602),
-    grass_fed,
-    gluten_free, vegan, vegetarian, lactose_free,
-    no_added_sugar, low_carb (MEH-1934), sort, search_q, limit, offset, exclude.
+    grass_fed, gluten_free, vegan, vegetarian, lactose_free, no_added_sugar,
+    low_carb (MEH-1934), allergen_free (MEH-4360), sort, search_q, limit,
+    offset, exclude, ids (MEH-4369).
     (MEH-1259: `organic` removed — the public ?organic filter is gone.)
     (MEH-1282: `require_physical` — geo-only opt-in for the has_physical_location
     filter; default False so delivery-only producers appear in geo results.)
@@ -1424,8 +1445,7 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
         # MEH-4000: «הזמנה במהמקור» — AND-ed, like verified.
         if filters.get("site_orders"):
             site_cond = site_orders_condition()
-            q = q.filter(site_cond)
-            count_q = count_q.filter(site_cond)
+            q, count_q = q.filter(site_cond), count_q.filter(site_cond)
         # MEH-4074: «למתי?» — an open order slot that date, for the fulfilment
         # the rest of the request asked for (services/order_date_filter.py).
         if filters.get("order_date"):
@@ -1435,10 +1455,10 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
         # (OR within the group, AND with every other filter).
         offer_cond = offer_condition(db, [k for k in OFFER_KEYS if filters.get(k)])
         if offer_cond is not None:
-            q = q.filter(offer_cond)
-            count_q = count_q.filter(offer_cond)
+            q, count_q = q.filter(offer_cond), count_q.filter(offer_cond)
         q, count_q = _apply_search_filter(db, q, count_q, text, geo_search=geo_search)
 
+        q, count_q = apply_extra_filters(q, count_q, filters)  # MEH-4360, MEH-4369
         # MEH-102 — exclude a specific producer (used by similar-producers widget).
         if exclude is not None:
             q = q.filter(Producer.id != exclude)

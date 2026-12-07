@@ -14,23 +14,40 @@ Does NOT: save — the screen fills its form and the owner saves through the
 Related:  routers/page_fill.py (same limits, REUSES _business_key and
           _mark_owner) · schemas/form_fill.py
 History:  MEH-3740 (creation) · MEH-3752 (order_setup gets the owner's products) ·
-          MEH-4057 (delivery gets the cities table, to check a drafted city)
+          MEH-4057 (delivery gets the cities table, to check a drafted city) ·
+          04/12 (form=experience, form=group_buy: new maps, the cities table;
+          POST /admin/producers/{id}/ai-fill/{form} for event and experience;
+          the post-photo reads, /ai-fill-image, owner and admin) ·
+          MEH-4124 v2 (POST /pricing/ai-fill: the public pricing calculator's
+          «ספרו במילים», services/pricing_reader.py)
 """
 
 import asyncio
+from typing import NoReturn
 from collections.abc import Callable
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from sqlalchemy.orm import Session
 
+from app.auth import require_admin
 from app.database import get_db
 from app.data.cities import city_key
 from app.models import Product, User
 from app.models.models import City
 from app.rate_limit import limiter
+from app.routers.admin_business_content import _business  # REUSES: the 404
+from app.routers.menu_import import read_upload  # REUSES: size + magic bytes
 from app.routers.product_describe import _business_key, _mark_owner  # REUSES
-from app.schemas.form_fill import FormFillIn, FormFillOut
-from app.services import form_filler
+from app.schemas.form_fill import (
+    FormFillImageOut,
+    FormFillIn,
+    FormFillOut,
+    PricingDraft,
+    PricingFillIn,
+    PricingFillOut,
+)
+from app.services import form_filler, pricing_reader
 
 router = APIRouter(tags=["producer-management"])
 
@@ -38,6 +55,10 @@ router = APIRouter(tags=["producer-management"])
 # text as page fill: the card reuses its approved failure message.
 UNAVAILABLE_DETAIL = "לא הצלחנו לקרוא את הטקסט כרגע. אפשר למלא את הפרטים ידנית."
 NOT_FOUND_DETAIL = "הטופס לא נמצא"
+# MEH-3751 follow-up (04/12): the forms an admin fills for a business — the
+# two she builds on its behalf (routers/admin_business_content.py). The
+# owner-only forms read the owner's own rows, so they stay off this route.
+ADMIN_FORMS = frozenset({"event", "experience"})
 DAILY_CAP = "20/day"
 
 
@@ -63,7 +84,31 @@ _CHOICES: dict[str, dict[str, Callable[[Session, User], list[tuple[str, str]]]]]
     "recipe": {"product_ids": _owner_products},
     "order_setup": {"product_ids": _owner_products},  # MEH-3752
     "delivery": {form_filler.KNOWN_CITIES: _known_cities},  # MEH-4057
+    # MEH-3751 follow-up (04/12): a workshop or a group buy in a town off the
+    # short static list keeps its drafted city, as delivery does.
+    "experience": {form_filler.KNOWN_CITIES: _known_cities},
+    "group_buy": {form_filler.KNOWN_CITIES: _known_cities},
 }
+
+
+def _unknown_form() -> NoReturn:
+    raise HTTPException(status_code=404, detail=NOT_FOUND_DETAIL)
+
+
+def _unavailable() -> NoReturn:
+    raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL)
+
+
+async def _draft(db: Session, user: User, form: str, text: str) -> FormFillOut:
+    """Both routes' read: 404 on an unknown form, 503 when the AI is off."""
+    if form not in form_filler.forms():
+        _unknown_form()
+    choices = {key: get(db, user) for key, get in _CHOICES.get(form, {}).items()}
+    # The SDK is sync: off the event loop, as page_fill.py does.
+    draft = await asyncio.to_thread(form_filler.fill, form, text, choices)
+    if draft is None:
+        _unavailable()
+    return FormFillOut(form=form, draft=draft)
 
 
 @router.post("/producers/me/ai-fill/{form}", response_model=FormFillOut)
@@ -76,11 +121,119 @@ async def fill_my_form(
     user: User = Depends(_mark_owner),
     db: Session = Depends(get_db),
 ) -> FormFillOut:
-    if form not in form_filler.forms():
-        raise HTTPException(status_code=404, detail=NOT_FOUND_DETAIL)
-    choices = {key: get(db, user) for key, get in _CHOICES.get(form, {}).items()}
-    # The SDK is sync: off the event loop, as page_fill.py does.
-    draft = await asyncio.to_thread(form_filler.fill, form, body.text, choices)
+    return await _draft(db, user, form, body.text)
+
+
+# DO NOT add a form whose choices read `user` (the owner's products): here
+# `user` is the admin, not the business — MEH-3751 follow-up, 04/12.
+@router.post(
+    "/admin/producers/{producer_id}/ai-fill/{form}", response_model=FormFillOut
+)
+@limiter.limit("60/hour")
+async def admin_fill_business_form(  # noqa: PLR0913 — all args are FastAPI-injected
+    request: Request,  # required by slowapi
+    producer_id: UUID,
+    form: str,
+    body: FormFillIn,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> FormFillOut:
+    """The same draft for an admin building a business's event or experience
+    from its post (MEH-3873 / MEH-4181). No save, as on the owner's route."""
+    if form not in ADMIN_FORMS:
+        _unknown_form()
+    _business(db, producer_id)  # 404 «בית העסק לא נמצא», as the admin's save
+    return await _draft(db, admin, form, body.text)
+
+
+# MEH-3751 follow-up (04/12): «או העלו צילום של המודעה». A photo (or PDF) of
+# the post becomes its text; the screen puts the text in the box and reads
+# the draft from it with the route above, so every check stays in one place.
+# Nothing is stored: the bytes live for the request only.
+async def _transcribe(upload: UploadFile) -> FormFillImageOut:
+    media, data = await read_upload(upload)  # 413 / 415 by magic bytes
+    text = await asyncio.to_thread(form_filler.transcribe, media, data)
+    if text is None:
+        _unavailable()
+    return FormFillImageOut(text=text)
+
+
+@router.post("/producers/me/ai-fill-image", response_model=FormFillImageOut)
+@limiter.limit("10/hour")  # each read is one paid menu-tier call
+@limiter.limit(DAILY_CAP, key_func=_business_key)
+async def read_my_post_image(
+    request: Request,  # required by slowapi
+    file: UploadFile = File(...),
+    user: User = Depends(_mark_owner),
+) -> FormFillImageOut:
+    return await _transcribe(file)
+
+
+@router.post(
+    "/admin/producers/{producer_id}/ai-fill-image", response_model=FormFillImageOut
+)
+@limiter.limit("30/hour;100/day")  # paid calls: a day cap too (review 04/12)
+async def admin_read_post_image(
+    request: Request,  # required by slowapi
+    producer_id: UUID,
+    file: UploadFile = File(...),
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> FormFillImageOut:
+    _business(db, producer_id)  # 404 «בית העסק לא נמצא», as the text route
+    return await _transcribe(file)
+
+
+# MEH-4124 v2 (6/12): «ספרו במילים» on the pricing calculator in the public
+# guide «איך לתמחר מוצר». Public on purpose: the guide is read before an owner
+# signs up. Per IP, tighter than the owner's route, and under the site-wide
+# AI ceiling (ai_budget) like every other read. Nothing is stored.
+PRICING_DAILY_CAP = "15/day"
+# All visitors together: the public box cannot spend the fast tier the
+# owners' own fills share (ai_budget), whatever the number of IPs.
+PRICING_SITE_CAP = "300/day"
+
+
+def _site_key() -> str:
+    """One key for every visitor (slowapi calls a key_func without arguments
+    when it takes none)."""
+    return "pricing-ai-fill"
+
+
+@router.post("/pricing/ai-fill", response_model=PricingFillOut)
+@limiter.limit("5/hour")
+@limiter.limit(PRICING_DAILY_CAP)
+@limiter.limit(PRICING_SITE_CAP, key_func=_site_key)
+async def fill_pricing_calculator(
+    request: Request,  # required by slowapi
+    body: PricingFillIn,
+) -> PricingFillOut:
+    now = body.now.model_dump() if body.now else None
+    draft = await asyncio.to_thread(pricing_reader.read, body.text.strip(), now)
     if draft is None:
-        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL)
-    return FormFillOut(form=form, draft=draft)
+        _unavailable()
+    return PricingFillOut(draft=PricingDraft(**draft))
+
+
+# MEH-4124 v2 (7/12, Sapir «אפשר לחשב מתמונה?»): «או העלו צילום של ההודעה» on
+# the pricing calculator. The photo becomes its text (the same transcribe as
+# the owner's post photo), the screen puts it in the box and reads the numbers
+# through /pricing/ai-fill, so every check stays in one place. Each read is a
+# menu-tier (Opus) call, whose site ceiling owners' menu reads share: tighter
+# than the text route, and its own site cap far under that ceiling.
+PRICING_IMAGE_SITE_CAP = "40/day"
+
+
+def _image_site_key() -> str:
+    """One key for every visitor's photo reads."""
+    return "pricing-ai-fill-image"
+
+
+@router.post("/pricing/ai-fill-image", response_model=FormFillImageOut)
+@limiter.limit("3/hour;6/day")
+@limiter.limit(PRICING_IMAGE_SITE_CAP, key_func=_image_site_key)
+async def read_pricing_photo(
+    request: Request,  # required by slowapi
+    file: UploadFile = File(...),
+) -> FormFillImageOut:
+    return await _transcribe(file)

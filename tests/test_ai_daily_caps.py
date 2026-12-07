@@ -59,6 +59,9 @@ GENERATION = {
     "app.services.group_suggester",
     "app.services.menu_reader",
     "app.services.page_filler",
+    # MEH-4013: a product photo in the assistant; the same 20/day per business
+    # (chat_owner._heavy_allowed), spent by the reader after the site ceiling.
+    "app.services.product_photo_reader",
     "app.services.reply_writer",
 }
 NOT_GENERATION = {
@@ -77,6 +80,12 @@ NOT_GENERATION = {
     "app.services.chat_intent_router": "visitor chat, global ceiling MEH-3498",
     # The shared helper itself; its callers are classified above.
     "app.services.ai_text": "shared helper",
+    # MEH-4238: admin-only certificate reading in the approval dialog
+    # (require_admin, 20/minute); shares the global "menu" daily tier.
+    "app.services.kashrut_cert_reader": "admin-only certificate reading, global menu tier",
+    # MEH-4124 v2: «ספרו במילים» on the public pricing calculator. No business
+    # to key on (read before sign-up); per-IP 5/hour + 15/day, global ceiling.
+    "app.services.pricing_reader": "public pricing calculator, per-IP + global ceiling MEH-3498",
 }
 
 # The reference route: capped per business per day since MEH-3401.

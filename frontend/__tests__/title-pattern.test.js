@@ -145,6 +145,7 @@ const ROUTES = [
   ["/producers", () => import("@/app/[locale]/producers/page"), p()],
   ["/producers/diet/[dietSlug]", () => import("@/app/[locale]/producers/diet/[dietSlug]/page"), p({ dietSlug: "vegan" })],
   ["/producers/[category]/[region]", () => import("@/app/[locale]/producers/[category]/[region]/page"), p({ category: "bread", region: "haifa" })],
+  ["/producers/holiday/[holidaySlug]", () => import("@/app/[locale]/producers/holiday/[holidaySlug]/page"), p({ holidaySlug: "purim" })],
   // one of each dynamic type
   ["/producer/[id]", () => import("@/app/[locale]/producer/[id]/page"), p({ id: PRODUCER.id })],
   ["/[slug]", () => import("@/app/[locale]/[slug]/page"), p({ slug: PRODUCER.slug })],
@@ -170,6 +171,8 @@ const ROUTES = [
   ["/join", () => import("@/app/[locale]/join/page"), p()],
   ["/join/pricing", () => import("@/app/[locale]/join/pricing/page"), p()],
   ["/join/orders", () => import("@/app/[locale]/join/orders/page"), p()],
+  ["/join/rescue", () => import("@/app/[locale]/join/rescue/page"), p()],
+  ["/join/group-buys", () => import("@/app/[locale]/join/group-buys/page"), p()],
   ["/join/tools", () => import("@/app/[locale]/join/tools/page"), p()],
   ["/recommend", () => import("@/app/[locale]/recommend/page"), p()],
   ["/claim", () => import("@/app/[locale]/claim/page"), p()],

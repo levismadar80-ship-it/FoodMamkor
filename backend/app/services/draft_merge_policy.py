@@ -60,6 +60,7 @@ OWNER_WINS = (
     "kashrut_badges",
     "kashrut_verified_at",
     "kashrut_expires_at",
+    "kashrut_dairy",  # MEH-4372
     "producer_license_number",
     "license_expires_at",
     "referral_source",
@@ -134,9 +135,24 @@ PICKUP_COLUMNS = (
     "by_arrangement",
     "pickup_points",
 )  # MEH-2447: goes with the place
-# Cloudinary URLs: hers wins, the losing one is parked on her row and destroyed
-# with it (admin_delete_producer reads logo_url, owner_photo_url and images).
+# Cloudinary URLs: hers wins, the losing one is parked on her row. The merge
+# destroys the losing logo and gallery after its commit (MEH-4224: the delete
+# itself keeps a business's images); the delete still destroys owner_photo_url.
 IMAGE_OWNER_WINS = ("logo_url", "owner_photo_url")
+# MEH-339: the video moves as one group — her live and waiting link with their
+# review state — when she has either; otherwise the draft's stays. Column by
+# column would pair her link with the draft's review state.
+VIDEO_COLUMNS = (
+    "video_provider",
+    "video_id",
+    "video_verified_at",
+    "video_pending_provider",
+    "video_pending_id",
+    "video_pending_at",
+    "video_rejection_reason",
+    "video_status",
+    "video_checked_at",
+)
 # Set by _merge_images / _copy_fields / the router, not by a rule above.
 SPECIAL = ("images", "phone_verified", "status", "submitted_for_review_at")
 # The draft's own: identity, the admin's curation, the claim / invite trail,
@@ -173,6 +189,10 @@ DRAFT_KEEPS = (
     "owner_invite_code_hash",
     "owner_invite_code_expires_at",
     "owner_invite_code_attempts",
+    # MEH-4369: derived from the merged text; the hourly job re-embeds it once
+    # the hash no longer matches.
+    "search_embedding",
+    "search_embedding_hash",
 )
 
 # --- child tables (FK to producers.id) -----------------------------------------
@@ -295,6 +315,8 @@ def copy_fields(
     if her_pickup:
         _copy_group(draft, target, PICKUP_COLUMNS)
     _copy_partner_stores(draft, target, draft_physical=draft_physical)
+    if target.video_provider or target.video_pending_provider:
+        _copy_group(draft, target, VIDEO_COLUMNS)
     # Verified by code only if the number the page now shows is hers, verified.
     if not _blank(target.phone):
         draft.phone_verified = bool(  # type: ignore[assignment]

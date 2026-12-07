@@ -150,8 +150,8 @@ class AvailabilityStateUpdate(BaseModel):
 class BioGenerateIn(BaseModel):
     # MEH-1173: structured input replaces the free-text {source} + Instagram
     # scrape. `sells` is the one field the "צרו תיאור" button gates on
-    # (required); the rest are optional context. `instagram` is inspiration
-    # only — the scrape path is deleted (services/bio_generator.py).
+    # (required); the rest are optional context. MEH-4235: `instagram` is still
+    # accepted so an old client keeps working, and it is not sent to the model.
     sells: str = Field(..., min_length=1, max_length=200)
     area: str | None = Field(default=None, max_length=200)
     special: str | None = Field(default=None, max_length=200)
@@ -240,6 +240,12 @@ class AlertPrefsOut(BaseModel):
     notify_new_rescue: bool
     whatsapp_opt_in: bool
     has_push: bool
+
+
+class AlertReachOut(BaseModel):
+    """MEH-4281: how many customers a new item of each kind would reach now."""
+
+    new_product: int
 
 
 class AlertContent(BaseModel):

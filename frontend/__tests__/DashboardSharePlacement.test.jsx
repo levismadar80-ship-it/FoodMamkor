@@ -66,7 +66,7 @@ vi.mock("@/lib/api", () => ({
       if (url === "/producers/me") {
         if (stateRef.current.profileFails) return Promise.reject(new Error("network"));
         return Promise.resolve({
-          data: { id: 7, name: "חוות ערוגות נועם", slug: stateRef.current.noSlug ? null : "arugot-noam", status: stateRef.current.status, kind: stateRef.current.kind, images: [], categories: [] },
+          data: { id: 7, name: "חוות ערוגות נועם", slug: stateRef.current.noSlug ? null : "arugot-noam", status: stateRef.current.status, kind: stateRef.current.kind, images: [], categories: [], takes_site_orders: Boolean(stateRef.current.takesOrders) },
         });
       }
       return Promise.resolve({ data: [] });
@@ -237,5 +237,21 @@ describe("share page — redirects and recovery (MEH-3749 review)", () => {
     fireEvent.click(error.querySelector("button"));
     expect(await screen.findByTestId("share-page-content")).toBeInTheDocument();
     expect(screen.queryByTestId("share-page-error")).toBeNull();
+  });
+});
+
+// MEH-4386: «האתר של העסק» says the page is the website, and names «הזמנות»
+// only for a business that takes site orders. The t() stub returns keys, so the
+// key is what is asserted. Discrimination: a fixed key → one of the two goes red.
+describe("«שיתוף» — «האתר של העסק» line follows site orders (MEH-4386)", () => {
+  it("a business that takes site orders gets the line that names orders", async () => {
+    stateRef.current = { ...stateRef.current, takesOrders: true };
+    render(<SharePage />);
+    expect((await screen.findByTestId("vanity-hint")).textContent).toBe("hint_orders");
+  });
+
+  it("a business without site orders gets the line without orders", async () => {
+    render(<SharePage />);
+    expect((await screen.findByTestId("vanity-hint")).textContent).toBe("hint");
   });
 });

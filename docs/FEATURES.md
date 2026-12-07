@@ -38,6 +38,7 @@ left in v1" vs "what's planned for v2".
 | `/producers` | All businesses list with filters (6 category groups, delivery, diet, open now) |
 | `/producers/[category]/[region]` | SEO landing page: one category in one region |
 | `/producers/diet/[dietSlug]` | SEO landing page: businesses by diet (vegan, gluten-free …) |
+| `/producers/holiday/[holidaySlug]` | SEO landing page per holiday, same URL every year (MEH-4285) |
 | `/[slug]` | Business page (canonical vanity URL): about, products, order/contact, delivery checker, reviews, events, recipes, mini-map |
 | `/[slug]/recipes/[recipe_id]` | A business's recipe, with servings scaler and ingredient checklist |
 | `/producer/[id]` | Business page by id (legacy entry; same component as `/[slug]`). A business with a slug answers a 308 to `/{slug}` (MEH-3708); `?preview=1` keeps the id page |
@@ -88,6 +89,8 @@ left in v1" vs "what's planned for v2".
 | `/join/tools` | The full list of business tools, moved off /join (MEH-4024) |
 | `/join/pricing` | Pricing for business owners (ADR-042) |
 | `/join/orders` | How a business takes orders through the site (MEH-3981) |
+| `/join/rescue` | How a business sells surprise bags through the site (MEH-4316) |
+| `/join/group-buys` | How a business opens a group buy through the site (MEH-4316) |
 | `/register/producer` | Business sign-up wizard (manual admin approval after) |
 | `/register/organizer` | Markets / events organizer sign-up (same wizard, kind=organizer) |
 | `/claim` | Claim an existing business page (after the token step) |
@@ -164,6 +167,7 @@ left in v1" vs "what's planned for v2".
 | `/admin/producers/new` | Add a business by hand |
 | `/admin/producers/[id]/edit` | Edit a business |
 | `/admin/name-change-requests` | Business name change requests |
+| `/admin/videos` | Business video review queue (MEH-339) |
 | `/admin/category-requests` | New category requests |
 | `/admin/kashrut` | Kashrut certificate review |
 | `/admin/reviews` | Review moderation |
@@ -184,6 +188,8 @@ left in v1" vs "what's planned for v2".
 | Route | What it is |
 |---|---|
 | `/dev/components` | Component gallery; 404 in production |
+| `/dev/viewport` | iPhone viewport readout for the bottom-nav drift (MEH-4347); 404 on the production deployment |
+| `/dev/viewport-home` | Home page with the same readout floated over it (MEH-4347); 404 on the production deployment |
 
 ---
 
@@ -313,7 +319,7 @@ stored.
 
 | Status | Version | Feature | Where |
 |---|---|---|---|
-| ✅ | v1 | PWA + service worker + manifest | `frontend/public/manifest.json`, `next-pwa` |
+| ✅ | v1 | PWA + service worker + manifest | `frontend/public/manifest.json` (/en: `frontend/public/manifest-en.json`, MEH-4380), `next-pwa` |
 | ✅ | v1 | Responsive bottom navigation (5 tabs) | `frontend/components/BottomNav.jsx` |
 | ✅ | v1 | Toast system (`role="status" aria-live="polite"`) | `frontend/lib/toast.js`, `Toaster.jsx` |
 | ✅ | v1 | Cookie banner | `frontend/components/CookieBanner.jsx` |

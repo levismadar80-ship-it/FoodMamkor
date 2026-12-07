@@ -48,6 +48,8 @@ No extra secrets needed — only the auto-provided `GITHUB_TOKEN`.
 
 **One E2E run at a time (MEH-2398).** The steps above are older than MEH-1044: the job now builds the frontend on `localhost`, but every run still calls the **one** staging backend (`NEXT_PUBLIC_API_URL` in `e2e.yml`). Parallel runs from several PRs filled its connection pool and ended with 0 tests executed ("ZERO COVERAGE"). The Chromium job and the WebKit shadow job each sit in a job-level concurrency group (`e2e-staging-backend`, `e2e-staging-backend-webkit`, `cancel-in-progress: false`), so runs queue instead of overlapping. The blocking WebKit core job (MEH-3153) joins `e2e-staging-backend-webkit` on a push or manual run; on a PR it gets its own group, like the Chromium shards on a PR.
 
+**Burn-in of changed specs (MEH-4371).** On a PR in public CI mode, the `e2e-burn-in` job runs the specs the PR adds or changes (at most 3, most changed lines first) ten times on desktop and mobile with retries 0, fewer times when they hold many tests (cap ~800 executions). It has its own group per run and is not in `E2E gate`: a red burn-in shows on the PR without blocking it, and is fixed under the flaky rule (MEH-4365). Its report is the `e2e-burn-in-report` artifact.
+
 GitHub keeps only **one pending** job per group. With 3+ PRs waiting, an older pending E2E job is cancelled by a newer one. A `cancelled` E2E on a PR therefore means "superseded in the queue", not a pass and not a failure (workflow rule 21): re-run it when the queue clears. E2E carries no merge vote, so this never blocks a merge.
 
 **On a PR, E2E runs when the diff touches the frontend or backend paths, or with the `run-e2e` label (MEH-2956; label-only from MEH-2779 until then).** `E2E gate` then requires `success` from a suite the paths said should run: `skipped` or `cancelled` no longer pass. The history of the label-only period follows. Running it on every push of every PR, behind that one-at-a-time queue, made jobs wait up to 14 hours (measured 4–6/11/2026), and most were cancelled before anyone read them. Now a PR gets the suite when someone adds the `run-e2e` label (and on every later push while the label stays). Adding any other label does not start it. A push to `staging` still runs it; a burst of merges collapses to one running and one pending run (workflow-level group `e2e-staging-push`). A UI PR that needs the VRT verdict (workflow rule 23) adds the label once its code is ready.
@@ -102,26 +104,23 @@ is `"off"` too: the guard's probe adds work to every frame it counts (MEH-3809).
 Pages that already shift are in `KNOWN_CLS`, one card each, with a ceiling of
 1.5 × the largest value measured. A listed page passes under its ceiling and
 fails above it; every other page fails at 0.1. A row can also take a `query`
-pattern, so it covers one state of a page (home with `?city=`) and not every load. The list only shrinks: a fix
+pattern, so it covers one state of a page (for example home with `?city=`) and not every load; no live row uses it since MEH-3887's was removed, and the self-test holds the matching with a row of its own. The list only shrinks: a fix
 removes its row, and a new shift gets a fix, not a row. The guard's own
 self-test is `flows/00-load-guard-selftest.spec.ts`.
 
 ### Slow-phone navigation — `flows/manual/nav-throttled.spec.ts` (MEH-3810)
 
-CI's network is fast, so the route loader is on screen for a frame and what goes
-wrong around it is never seen. This spec throttles Chromium (CDP: 400 ms RTT,
-1.6 Mbps, CPU x4) and, on home, /producers, /events, /experiences and
-/group-buys (one test each, mobile project only): scrolls to the last card,
-opens it, and checks in every animation frame that the footer is never in view
-under the loader; then Back must return to the same offset (±100 px, including
-a list too short to scroll, which must come back to the top). The click
-waits until Next has prefetched the card's detail route: the loader can paint
-only if that prefetch finished first, so without the wait it was a race (on
-/experiences 0 frames on a click made at once, 21–26 on one made 8 s later,
-MEH-3877). Control, per list: where the loader appears (home, /producers,
-/events, /experiences) it must paint, or the throttle did not take effect;
-where it never appeared when measured (/group-buys), 0 loader frames is
-asserted, so a change there turns the row red.
+CI's network is fast, so the step from a list to a detail page is over in a
+frame and what goes wrong around it is never seen. This spec throttles Chromium
+(CDP: 400 ms RTT, 1.6 Mbps, CPU x4) and, on home, /producers, /events,
+/experiences and /group-buys (one test each, mobile project only): scrolls to
+the last card, opens it, and checks in every animation frame after the URL left
+the list that the footer is not in view (the detail page opens at its top);
+then Back must return to the same offset (±100 px, including a list too short
+to scroll, which must come back to the top). The click waits until Next has
+prefetched the card's detail route. Controls: that prefetch was throttled, and
+at least one sampled frame was on the detail page. Until MEH-2109 removed the
+route `loading.js` files, it sampled the loader instead.
 
 ### Golden path — the `golden` project (MEH-2897, anchor plan §C.2)
 
@@ -523,6 +522,12 @@ npx @lhci/cli@0.15.1 assert  --config=scripts/checks/lighthouserc.cjs
   = אדום. זמני טעינה (ציון ביצועים, LCP, TBT) = אזהרה בלבד, כי מכונות CI
   משתנות. המספרים הם ratchet מ-06/11 ולא היעד — הטבלה בראש
   `lighthouserc.cjs`. כשה-LCP של MEH-2233 משתפר, להדק שם.
+- **תקציב JS על ה-PR (MEH-4277):** Lighthouse רץ רק אחרי עלייה, ולכן
+  Sentry (כ-170KB) ו-framer-motion נכנסו לטעינה הראשונה של כל דף בלי שאף
+  בדיקה אדימה. `frontend/e2e/flows/60-first-load-js-budget.spec.ts` מודד על
+  כל PR עם `run-e2e` את ה-JS שנטען לפני `load` (gzip) בשלושה דפים, מול
+  `BUDGET_KB`, ונכשל אם Sentry או PostHog נמצאים בטעינה הראשונה. PR שמקל דף
+  מוריד את הקו שלו; העלאת קו צריכה נימוק ב-PR (מה נוסף ולמה לא אחרי הטעינה).
 - **‏/events ו-noindex (MEH-3748):** כשה-hub ריק העמוד noindex בכוונה
   (MEH-2369), ואז ציון ה-SEO נופל ל-0.69. ה-config קורא את `sitemap.xml`:
   ‏/events לא שם = noindex צפוי, ו-/events נבדק audit אחרי audit בלי

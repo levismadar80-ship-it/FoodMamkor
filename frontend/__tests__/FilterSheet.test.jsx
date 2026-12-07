@@ -459,3 +459,39 @@ describe("FilterSheet desktop focus skips the phone-only ✕ (MEH-3271)", () => 
     expect(document.activeElement).toBe(screen.getByTestId("filter-sheet-close"));
   });
 });
+
+// MEH-4379: the kosher refinements live under «כשרות מאומתת», never as rows.
+// Matrix: kosher off (closed) → 0 refinements; kosher on (open) → all 4, with
+// none on / one on.
+describe("MEH-4379 — refinements under «כשרות מאומתת»", () => {
+  const REFINEMENTS = ["kosher_mehadrin", "kashrut_dairy", "kashrut_meat", "kashrut_parve"];
+
+  it("closed: with kosher off, no refinement renders", () => {
+    renderSheet();
+    expect(screen.getByTestId("chip-kosher")).toBeTruthy();
+    expect(screen.queryByTestId("chip-children-kosher")).toBeNull();
+    for (const key of REFINEMENTS) expect(screen.queryByTestId(`chip-${key}`)).toBeNull();
+  });
+
+  it("open: with kosher on, the four render inside one group under it, none checked", () => {
+    renderSheet({ chipState: { ...ALL_OFF, kosher: true } });
+    const group = screen.getByTestId("chip-children-kosher");
+    const keys = [...group.querySelectorAll("[data-testid^='chip-']")].map((el) =>
+      el.getAttribute("data-testid").replace("chip-", ""),
+    );
+    expect(keys).toEqual(REFINEMENTS);
+    for (const key of REFINEMENTS) {
+      expect(screen.getByTestId(`chip-${key}`).getAttribute("aria-checked")).toBe("false");
+    }
+    expect(screen.getByTestId("chip-kashrut_meat").textContent).toContain("בשרי");
+  });
+
+  it("open with one picked: that one is checked and a tap reports its key", () => {
+    const { props } = renderSheet({
+      chipState: { ...ALL_OFF, kosher: true, kashrut_dairy: true },
+    });
+    expect(screen.getByTestId("chip-kashrut_dairy").getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByTestId("chip-kosher_mehadrin"));
+    expect(props.onToggleChip).toHaveBeenCalledWith("kosher_mehadrin");
+  });
+});
