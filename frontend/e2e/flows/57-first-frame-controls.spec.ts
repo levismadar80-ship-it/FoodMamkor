@@ -226,7 +226,11 @@ test.describe("MEH-4064 the controls of the first frame are the controls of the 
     test(`one record page of /${kind}: no control arrives or leaves after the first frame`, async ({ page, request }, testInfo) => {
       const res = await request.get(`/api/${kind}`);
       expect(res.ok(), `GET /${kind} must respond 2xx`).toBeTruthy();
-      const id = ((await res.json()) as Array<{ id?: string | number }>).map((r) => r.id).find((v) => v != null);
+      // Through stableCatalog: other specs create and delete E2E-tagged events and
+      // group buys on the same backend, and one can sort first (MEH-3845).
+      const id = stableCatalog((await res.json()) as Array<{ id?: string | number; title?: string }>)
+        .map((r) => r.id)
+        .find((v) => v != null);
       expect(id, `the seeded backend must list at least one public ${kind} record`).toBeTruthy();
       await expectSameControls(page, `/${kind}/${id}`, testInfo.project.name, `/${kind}/[id]`);
     });
