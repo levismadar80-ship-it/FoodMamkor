@@ -17,7 +17,7 @@ import HomeClient from "@/app/[locale]/home/HomeClient";
 import { serverFetch } from "@/lib/server-fetch";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { slimCardList } from "@/lib/delivery-fee";
-import { gatedAxisCounts } from "@/lib/producer-filters";
+import { catalogChipGate } from "@/lib/catalog-chip-gate";
 import { API_URL } from "@/lib/env";
 import { fetchWhatsOnSeed } from "@/lib/whats-on-ssr";
 import { fetchHolidayShelfSeed } from "@/lib/holiday-shelf-ssr";
@@ -119,7 +119,8 @@ async function fetchFirstPaint() {
     holidayShelf: holidayShelf ? { ...holidayShelf, rows: slimCardList(holidayShelf.rows) } : null,
     // MEH-4063: which count-gated filter chips exist, from the same unfiltered
     // GET /producers the browser's catalog snapshot reads.
-    chipGate: gatedAxisCounts(producers, totals["/producers"]),
+    // MEH-4400: over the rows the browser's schema keeps, as the snapshot counts.
+    chipGate: catalogChipGate(producers, totals["/producers"]),
   };
 }
 
