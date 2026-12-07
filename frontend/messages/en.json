@@ -10260,7 +10260,7 @@
       "band": {
         "strong": "Your presence is strong. A few small things are left.",
         "partial": "A good base, but customers still miss you.",
-        "weak": "Most customers looking for a business like yours don't reach you."
+        "weak": "A few important things are missing, so customers looking for a business like yours may not find you."
       },
       "gaps_count": "{count, plural, =0 {Nothing to improve} one {We found one thing worth improving} other {We found # things worth improving}}",
       "part": {
@@ -10285,7 +10285,7 @@
         "maps": "A spot on Mehamakor's map, and a dashboard tool that links your page to your Google profile and checks it",
         "page": "A business page of your own with photos, story, products and hours, and a short link to share",
         "ai": "The page is built so ChatGPT, Claude and search engines can read it: who you are, where, when and what you sell",
-        "products": "A product list with prices and photos. Upload a photo of your menu and the products are added for you",
+        "products": "A product list with prices and photos. Upload a photo of your menu and get a ready list to check and publish",
         "orders": "Customers order on your page, you approve each order, and payment goes straight to you",
         "hours": "Opening hours, pickup days and delivery areas, and a check that tells customers if you deliver to them",
         "reviews": "Reviews on your page, and a review-request link you send to customers"
@@ -10300,7 +10300,7 @@
         "hours": "Hours and delivery are in one place",
         "reviews": "You have many reviews"
       },
-      "no_gaps": "Your presence is complete. A Mehamakor page also brings you customers looking for local food who don't know you yet.",
+      "no_gaps": "Your presence is complete. A Mehamakor page is one more place where people looking for local food can find you.",
       "cta_heading": "Everything missing is ready here, for free",
       "cta_body": "Open a page in a few minutes, and we approve every business by hand. Once approved, you can turn on orders on the site.",
       "cta": "Open a free page",

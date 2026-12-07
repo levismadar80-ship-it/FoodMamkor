@@ -133,7 +133,8 @@ export default function PresenceResult({ answers, onRestart }) {
       <header className="mb-8 text-center">
         <p className="mb-3 text-sm font-medium text-accent">{t("label")}</p>
         <ScoreRing score={r.score} band={r.band} />
-        <Heading level={1} className="mt-5 text-balance">{t(`band.${r.band}`)}</Heading>
+        {/* id + tabIndex: PresenceCheck moves focus here when the result opens. */}
+        <Heading level={1} id="presence-q-title" tabIndex={-1} className="mt-5 text-balance focus:outline-none">{t(`band.${r.band}`)}</Heading>
         <p className="mt-2 text-fg-muted" data-testid="presence-gaps-count">{t("gaps_count", { count: r.gaps.length })}</p>
       </header>
 

@@ -17,6 +17,7 @@ import { hydrated } from "./_hydrated";
 
 const QUESTION_COUNT = 8;
 const GAP_COUNT_ALL = 7;
+const STRENGTH_COUNT_ALL = 7;
 
 /** Answer every question with its first ("best") or last ("worst") option, `override` by question id. */
 async function answerAll(page: Page, pick: "first" | "last", override: Record<string, string> = {}) {
@@ -25,7 +26,7 @@ async function answerAll(page: Page, pick: "first" | "last", override: Record<st
   await start.click();
   for (let i = 1; i <= QUESTION_COUNT; i += 1) {
     const question = page.getByTestId("presence-question");
-    await expect(page.getByTestId("presence-progress")).toContainText(String(i));
+    await expect(page.getByTestId("presence-progress")).toHaveAttribute("data-current", String(i));
     const id = await question.getAttribute("data-question");
     const answers = question.locator('[data-testid^="presence-answer-"]');
     const target = id && override[id]
@@ -55,7 +56,7 @@ test.describe("presence check (/join/check)", () => {
     await expect(page.getByTestId("presence-score-value")).toHaveText("91");
     await expect(page.getByTestId("presence-gap")).toHaveCount(1);
     await expect(page.getByTestId("presence-gap")).toHaveAttribute("data-fill", "orders");
-    await expect(page.getByTestId("presence-strengths").locator("li")).toHaveCount(GAP_COUNT_ALL - 1);
+    await expect(page.getByTestId("presence-strengths").locator("li")).toHaveCount(STRENGTH_COUNT_ALL - 1);
   });
 
   test("best answers: 100, no gaps, the no-gaps line instead of the list", async ({ page }) => {
@@ -64,7 +65,7 @@ test.describe("presence check (/join/check)", () => {
     await expect(page.getByTestId("presence-score-value")).toHaveText("100");
     await expect(page.getByTestId("presence-gap")).toHaveCount(0);
     await expectSeen(page.getByTestId("presence-no-gaps"), "no-gaps line");
-    await expect(page.getByTestId("presence-strengths").locator("li")).toHaveCount(GAP_COUNT_ALL);
+    await expect(page.getByTestId("presence-strengths").locator("li")).toHaveCount(STRENGTH_COUNT_ALL);
   });
 
   test("back returns to the previous question with its answer marked", async ({ page }) => {
@@ -74,6 +75,8 @@ test.describe("presence check (/join/check)", () => {
     await start.click();
     await page.getByTestId("presence-answer-dairy").click();
     await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "maps");
+    // Focus moves to the new question's heading, not to <body>.
+    await expect(page.locator("#presence-q-title")).toBeFocused();
     await page.getByTestId("presence-back").click();
     await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "type");
     await expect(page.getByTestId("presence-answer-dairy")).toHaveAttribute("aria-pressed", "true");

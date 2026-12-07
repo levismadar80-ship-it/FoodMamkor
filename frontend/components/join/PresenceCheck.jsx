@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowRight } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
@@ -25,6 +25,17 @@ import { QUESTIONS, scorePresence } from "@/lib/presence-check";
  */
 
 const INTRO = -1;
+
+/**
+ * After a screen swap the tapped button is gone and focus falls to <body>:
+ * move it to the new screen's heading so keyboard and screen-reader users
+ * keep their place (MEH-4407 review). Runs after React commits the swap.
+ */
+function focusHeading() {
+  requestAnimationFrame(() => {
+    document.getElementById("presence-q-title")?.focus({ preventScroll: true });
+  });
+}
 
 /** @param {{ onStart: () => void }} props */
 function Intro({ onStart }) {
@@ -51,14 +62,14 @@ function Question({ index, answers, onAnswer, onBack }) {
   return (
     <section data-testid="presence-question" data-question={q.id} aria-labelledby="presence-q-title">
       <div className="mb-6">
-        <p className="mb-2 text-sm text-fg-muted" data-testid="presence-progress">
+        <p className="mb-2 text-sm text-fg-muted" data-testid="presence-progress" data-current={index + 1}>
           {t("progress", { current: index + 1, total: QUESTIONS.length })}
         </p>
         <div className="h-2 overflow-hidden rounded-full bg-primary/10" aria-hidden="true">
           <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${percent}%` }} />
         </div>
       </div>
-      <Heading level={2} id="presence-q-title" className="mb-6 text-balance">
+      <Heading level={2} id="presence-q-title" tabIndex={-1} className="mb-6 text-balance focus:outline-none">
         {t(`q.${q.id}.title`, { example })}
       </Heading>
       <ul className="flex flex-col gap-3">
@@ -77,7 +88,7 @@ function Question({ index, answers, onAnswer, onBack }) {
           </li>
         ))}
       </ul>
-      <Button variant="text" className="mt-6" onClick={onBack} leadingIcon={<ArrowRight size={18} aria-hidden="true" />} data-testid="presence-back">
+      <Button variant="text" className="mt-6" onClick={onBack} leadingIcon={<ArrowRight size={18} aria-hidden="true" className="ltr:rotate-180" />} data-testid="presence-back">
         {t("back")}
       </Button>
     </section>
@@ -87,9 +98,14 @@ function Question({ index, answers, onAnswer, onBack }) {
 export default function PresenceCheck() {
   const [step, setStep] = useState(INTRO);
   const [answers, setAnswers] = useState(/** @type {Record<string, string>} */ ({}));
+  const answeredStep = useRef(/** @type {number | null} */ (null));
 
   /** @param {string} questionId @param {string} answerId */
   const answer = (questionId, answerId) => {
+    // A second tap before the re-render would answer the same step twice
+    // and send the completion event twice.
+    if (answeredStep.current === step) return;
+    answeredStep.current = step;
     const next = { ...answers, [questionId]: answerId };
     setAnswers(next);
     const nextStep = step + 1;
@@ -99,15 +115,23 @@ export default function PresenceCheck() {
     }
     setStep(nextStep);
     window.scrollTo({ top: 0 });
+    focusHeading();
+  };
+
+  /** @param {number} to */
+  const goTo = (to) => {
+    answeredStep.current = null;
+    setStep(to);
+    focusHeading();
   };
 
   const restart = () => {
     setAnswers({});
-    setStep(0);
+    goTo(0);
     window.scrollTo({ top: 0 });
   };
 
-  if (step === INTRO) return <Intro onStart={() => setStep(0)} />;
+  if (step === INTRO) return <Intro onStart={() => goTo(0)} />;
   if (step >= QUESTIONS.length) return <PresenceResult answers={answers} onRestart={restart} />;
-  return <Question index={step} answers={answers} onAnswer={answer} onBack={() => setStep(step - 1)} />;
+  return <Question key={step} index={step} answers={answers} onAnswer={answer} onBack={() => goTo(step - 1)} />;
 }

@@ -21,7 +21,10 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
-  return buildSeoPageMetadata(locale, { namespace: "seo.presence_check", path: "/join/check" });
+  // MEH-4407: noindex while the page is reached from outreach only (no link on
+  // the site yet); PublicPageReachabilityGuard holds the pair.
+  const meta = await buildSeoPageMetadata(locale, { namespace: "seo.presence_check", path: "/join/check" });
+  return { ...meta, robots: { index: false, follow: true } };
 }
 
 export default async function PresenceCheckPage({ params }) {

@@ -59,8 +59,7 @@ describe("presence check score", () => {
   });
 
   it("refuses an incomplete set of answers", () => {
-    const { reviews, ...partial } = answersAt("first");
-    expect(reviews).toBe("many");
+    const partial = Object.fromEntries(Object.entries(answersAt("first")).filter(([id]) => id !== "reviews"));
     expect(() => scorePresence(partial)).toThrow(/reviews/);
   });
 
