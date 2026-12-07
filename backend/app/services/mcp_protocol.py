@@ -103,7 +103,12 @@ TOOLS: list[dict[str, Any]] = [
                     "enum": list(DELIVERY_DAYS),
                     "description": "Only businesses that deliver on this weekday.",
                 },
-                "limit": {"type": "integer", "minimum": 1, "maximum": 20},
+                "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20,
+                    "description": "How many businesses to return, 1 to 20. Default 10.",
+                },
             },
             "additionalProperties": False,
         },
