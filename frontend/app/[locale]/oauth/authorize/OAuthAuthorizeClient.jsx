@@ -3,9 +3,10 @@
 
 /**
  * Module:   OAuthAuthorizeClient
- * Purpose:  The consent page of the owner MCP server: Claude or ChatGPT sends
- *           a business owner here to connect to her page; she signs in and
- *           approves or cancels, and goes back to the app.
+ * Purpose:  The consent page of the MCP servers: Claude or ChatGPT sends a
+ *           business owner here to connect to her page, or a customer to
+ *           connect to her own orders (audience from the server's check);
+ *           she signs in and approves or cancels, and goes back to the app.
  * Touches:  POST /oauth/authorize/check · /approve · /deny
  *           (backend/app/routers/oauth.py).
  * Does NOT: validate the request (the server does, on check AND again on
@@ -13,7 +14,8 @@
  *           the server, which checked the client's redirect_uri first), or
  *           sign in (the /login page does, and returns here).
  * Related:  backend/app/services/oauth_server.py · docs/MCP.md «The owner server».
- * History:  owner MCP chunk A (03/12/2026, refs MEH-2109).
+ * History:  owner MCP chunk A (03/12/2026, refs MEH-2109) · customer
+ *           variant, MEH-2109 step 4 (08/12/2026).
  */
 
 import { Suspense, useEffect, useState } from "react";
@@ -38,6 +40,25 @@ const OAUTH_KEYS = [
   "scope",
   "resource",
 ];
+
+// Words per permission. A scope with no words here is shown with the broadest
+// wording of its audience: a consent never undersells what it grants.
+const SCOPE_KEYS = new Map([
+  ["business:read", "scope_read"],
+  ["business:write", "scope_write"],
+  ["orders:read", "customer_scope_read"],
+  ["orders:write", "customer_scope_write"],
+]);
+
+/** @param {string} scope @param {boolean} customer */
+function scopeKey(scope, customer) {
+  return SCOPE_KEYS.get(scope) || (customer ? "customer_scope_write" : "scope_write");
+}
+
+/** The check's audience: "customer" (her orders) or the owner's page. */
+function isCustomer(check) {
+  return check.audience === "customer";
+}
 
 function readParams(search) {
   /** @type {Record<string, string>} */
@@ -96,10 +117,11 @@ function Consent({ check, params }) {
   const t = useTranslations("oauth_authorize");
   const { user } = useAuth();
   const { busy, error, decide } = useDecision(params);
+  const customer = isCustomer(check);
   return (
     <StatusPage
       icon={PlugsConnected}
-      title={t("title", { app: check.client_name })}
+      title={t(customer ? "customer_title" : "title", { app: check.client_name })}
       testid="oauth-consent"
       primary={{
         label: t("approve"),
@@ -114,10 +136,11 @@ function Consent({ check, params }) {
           {check.scopes.map((scope) => (
             <li key={scope} className="flex gap-2 text-fg-muted">
               <CheckCircle size={20} className="shrink-0 text-primary mt-0.5" aria-hidden="true" />
-              <span>{scope === "business:read" ? t("scope_read") : t("scope_write")}</span>
+              <span>{t(scopeKey(scope, customer))}</span>
             </li>
           ))}
         </ul>
+        {customer && <p className="mt-4 text-sm text-fg-muted">{t("customer_business_note")}</p>}
         <p className="mt-4 text-sm text-fg-muted">{t("ends_note")}</p>
         <p className="mt-1 text-sm text-fg-muted">{t("account_note", { email: user?.email || "" })}</p>
         <p className="mt-1 text-sm text-fg-muted">{t("return_note", { host: check.client_host })}</p>
@@ -133,13 +156,17 @@ function Consent({ check, params }) {
 
 function SignInFirst({ check }) {
   const t = useTranslations("oauth_authorize");
+  const customer = isCustomer(check);
   return (
     <StatusPage
       icon={PlugsConnected}
-      title={t("title", { app: check.client_name })}
-      body={t("login_body")}
+      title={t(customer ? "customer_title" : "title", { app: check.client_name })}
+      body={t(customer ? "customer_login_body" : "login_body")}
       testid="oauth-login"
-      primary={{ label: t("login_cta"), onClick: () => window.location.assign(loginHrefBackHere()) }}
+      primary={{
+        label: t(customer ? "customer_login_cta" : "login_cta"),
+        onClick: () => window.location.assign(loginHrefBackHere()),
+      }}
     />
   );
 }
@@ -173,7 +200,8 @@ function AuthorizeBody() {
     return <StatusPage icon={LinkBreak} title={t("invalid_title")} body={t("invalid_body")} testid="oauth-invalid" />;
   }
   if (!user) return <SignInFirst check={check} />;
-  if (!user.producer_id) return <NotOwner />;
+  // A customer connection needs no business; the server checks it again.
+  if (!user.producer_id && !isCustomer(check)) return <NotOwner />;
   return <Consent check={check} params={params} />;
 }
 

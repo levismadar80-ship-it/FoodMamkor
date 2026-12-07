@@ -129,4 +129,48 @@ describe("OAuth consent page", () => {
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(assign).not.toHaveBeenCalled();
   });
+  // MEH-2109 step 4: a customer connects an app to her own orders.
+  const CUSTOMER_OK = { ...OK, scopes: ["orders:read", "orders:write"], audience: "customer" };
+
+  it("a customer with no business sees the orders consent and can approve", async () => {
+    authRef.current = { user: { email: "c@example.com", producer_id: null }, loading: false, logout: vi.fn() };
+    answer({
+      "/oauth/authorize/check": CUSTOMER_OK,
+      "/oauth/authorize/approve": { redirect_to: "https://claude.ai/cb?code=c2&state=s1" },
+    });
+    render(<OAuthAuthorizeClient />);
+    expect(await screen.findByText('customer_title:{"app":"Claude"}')).toBeTruthy();
+    expect(screen.getByText("customer_scope_read")).toBeTruthy();
+    expect(screen.getByText("customer_scope_write")).toBeTruthy();
+    expect(screen.getByText("customer_business_note")).toBeTruthy();
+    expect(screen.queryByTestId("oauth-not-owner")).toBeNull();
+    expect(screen.queryByText("scope_write")).toBeNull();
+    fireEvent.click(screen.getByTestId("oauth-approve"));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://claude.ai/cb?code=c2&state=s1"));
+  });
+
+  it("a business owner connecting as a customer sees the orders wording, not the business one", async () => {
+    answer({ "/oauth/authorize/check": CUSTOMER_OK });
+    render(<OAuthAuthorizeClient />);
+    expect(await screen.findByText('customer_title:{"app":"Claude"}')).toBeTruthy();
+    expect(screen.queryByText('title:{"app":"Claude"}')).toBeNull();
+    expect(screen.queryByText("scope_read")).toBeNull();
+  });
+
+  it("a signed-out customer is asked to sign in to her own account", async () => {
+    authRef.current = { user: null, loading: false, logout: vi.fn() };
+    answer({ "/oauth/authorize/check": CUSTOMER_OK });
+    render(<OAuthAuthorizeClient />);
+    expect(await screen.findByTestId("oauth-login")).toBeTruthy();
+    expect(screen.getByText("customer_login_body")).toBeTruthy();
+    expect(screen.getByText("customer_login_cta")).toBeTruthy();
+    expect(screen.queryByText("login_body")).toBeNull();
+  });
+
+  it("a permission the page has no words for is shown with the broadest wording", async () => {
+    answer({ "/oauth/authorize/check": { ...CUSTOMER_OK, scopes: ["orders:read", "orders:other"] } });
+    render(<OAuthAuthorizeClient />);
+    await screen.findByTestId("oauth-consent");
+    expect(screen.getByText("customer_scope_write")).toBeTruthy();
+  });
 });

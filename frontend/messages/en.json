@@ -10218,7 +10218,13 @@
     "not_owner_title": "This connection is for business owners",
     "not_owner_body": "The account {email} is not linked to a business on Mehamakor.",
     "switch_account": "Sign in with another account",
-    "error_generic": "We couldn't approve the connection. Try again."
+    "error_generic": "We couldn't approve the connection. Try again.",
+    "customer_title": "{app} wants to connect to your Mehamakor account",
+    "customer_login_body": "To approve, sign in to your Mehamakor account.",
+    "customer_login_cta": "Sign in",
+    "customer_scope_read": "See your orders and their status",
+    "customer_scope_write": "Prepare an order for you, cancel it, or answer a business about a change. Nothing is sent until you approve it in the chat.",
+    "customer_business_note": "The order reaches the business like an order from the site, and the business approves it."
   }
 ,
   "appearance": {
