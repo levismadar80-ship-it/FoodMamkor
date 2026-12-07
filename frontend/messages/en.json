@@ -7103,7 +7103,11 @@
           "commission": "Orders through the site carry a commission according to your plan. <link>Details in the terms</link>.",
           "auto_confirm_any": "Confirm orders automatically",
           "advanced_cta": "Advanced settings",
-          "advanced_hint": "Orders per slot, customer cancelling, Shabbat, minimum order and slot length. Optional."
+          "advanced_hint": "Orders per slot, customer cancelling, Shabbat, minimum order and slot length. Optional.",
+          "custom_requests": "Take custom requests, like an event cake or a tray to order",
+          "custom_hint": "Your business page shows a «Something not on the list?» row. A request comes without a price, and you send a price the customer accepts.",
+          "custom_lead_days": "Custom request: at least how many days ahead",
+          "custom_days": "{days, plural, one {1 day} other {# days}}"
         },
         "windows": {
           "title": "When orders are handed over",
@@ -7153,7 +7157,13 @@
           "phone": "Phone",
           "proposal_sent": "You proposed a change. Waiting for the customer.",
           "expires": "If you do not answer by {when}, the order will be cancelled.",
-          "whatsapp": "WhatsApp the customer"
+          "whatsapp": "WhatsApp the customer",
+          "custom_badge": "Custom request",
+          "custom_guests": "{guests, plural, one {Custom request for 1 guest} other {Custom request for # guests}}",
+          "custom_note": "What they asked for: {note}",
+          "custom_photo": "Inspiration photo",
+          "custom_expires": "If you don't send a price by {when}, the request is cancelled.",
+          "custom_no_price": "Waiting for your price"
         },
         "status": {
           "pending": "New",
@@ -7199,7 +7209,12 @@
           "no_show_lead": "The order will be closed. A customer who doesn't come twice within 90 days can't order on the site from this number.",
           "no_show_lead_manual": "The order will be closed.",
           "no_show_confirm": "Yes, they didn't come",
-          "failed": "That did not work. Please try again."
+          "failed": "That did not work. Please try again.",
+          "price": "Send a price",
+          "price_title": "Send the customer a price",
+          "price_total": "Price in shekels, without delivery",
+          "price_note": "What the price includes",
+          "price_needed": "Enter a price"
         },
         "products": {
           "title": "Products",

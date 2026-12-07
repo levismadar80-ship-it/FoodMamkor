@@ -16,13 +16,15 @@
  *           MEH-4038 («הערה פנימית», OwnerNoteField);
  *           MEH-4205 (the pickup point or delivery zone under the slot);
  *           MEH-3962 («לא שולם» badge, OrderPaidControl);
- *           MEH-4200 («נוספה ידנית» badge)
+ *           MEH-4200 («נוספה ידנית» badge); MEH-4389 (a custom request:
+ *           its badge, guests, request text and photo, no «0 ₪»)
  */
 
 import { useLocale, useTranslations } from "next-intl";
 import { Phone, WhatsappLogo } from "@phosphor-icons/react";
 
 import Badge from "@/components/ui/Badge";
+import Link from "@/components/ui/Link";
 import { getWhatsAppHref } from "@/lib/utils";
 import OrderQuickReplies from "@/components/dashboard/orders/OrderQuickReplies";
 import { telHref } from "@/lib/contact-method";
@@ -38,8 +40,38 @@ import { saveOrderNote } from "@/lib/owner-notes";
 import OrderPaidControl from "./OrderPaidControl";  // MEH-3962
 import { isOwed } from "@/lib/order-paid";  // MEH-3962
 
+const HTTPS = /^https:\/\//;
+
+/**
+ * MEH-4389: a custom request has no lines: what was asked, for how many, and
+ * the buyer's own photo if she sent one.
+ * @param {{ order: any }} props
+ */
+function CustomRequestLines({ order }) {
+  const t = useTranslations("dashboard.producer.orders.card");
+  return (
+    <div className="text-sm text-text space-y-0.5" data-testid="order-custom">
+      <p className="font-medium">{t("custom_guests", { guests: order.guests ?? 0 })}</p>
+      {order.note && <p data-testid="order-custom-note">{t("custom_note", { note: isolate(order.note) })}</p>}
+      {/* Only an https URL becomes a link (the server stores the buyer's own upload). */}
+      {HTTPS.test(order.inspiration_image_url ?? "") && (
+        <Link href={order.inspiration_image_url} target="_blank" rel="noopener noreferrer nofollow"
+          className="inline-flex items-center min-h-touch" data-testid="order-custom-photo">
+          {t("custom_photo")}
+        </Link>
+      )}
+    </div>
+  );
+}
+
 /** @param {{ order: any }} props */
 function OrderLines({ order }) {
+  if (order.is_custom) return <CustomRequestLines order={order} />;
+  return <ItemLines order={order} />;
+}
+
+/** @param {{ order: any }} props */
+function ItemLines({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
   const tStatus = useTranslations("order_status");  // MEH-4073: one «הערה: {note}» key for business and buyer
   return (
@@ -58,18 +90,24 @@ function OrderLines({ order }) {
 function OrderFacts({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
   const fee = order.delivery_fee_agorot ?? 0;
+  // MEH-4389: a custom request owes nothing until a price: «0 ₪» would mislead.
+  // Pending: none yet. Proposed: the price sent, until the buyer accepts it.
+  const unpriced = order.is_custom && order.status === "pending";
+  const proposed = order.is_custom && order.status === "change_proposed" ? order.proposal?.total_agorot ?? null : null;
   return (
     <div className="text-sm text-fg-muted space-y-1">
       <p className="font-medium text-text" data-testid="order-total">
-        {t("total", { total: shekelsText(toPayAgorot(order)) })}
+        {unpriced
+          ? t("custom_no_price")
+          : t("total", { total: shekelsText(proposed !== null ? proposed + fee : toPayAgorot(order)) })}
       </p>
       {fee > 0 && <p>{t("delivery_fee", { fee: shekelsText(fee) })}</p>}
-      {order.has_estimate && (order.final_total_agorot ?? null) === null && (
+      {order.has_estimate && !order.is_custom && (order.final_total_agorot ?? null) === null && (
         <p>{t(estimateKind(order.items) === "range" ? "estimate_range" : "estimate")}</p>
       )}
       {/* MEH-3971: the city too — she may deliver to several. */}
       {order.delivery_address && <p data-testid="order-address">{t("address", { address: isolate(addressLine(order.delivery_address, order.delivery_city)) })}</p>}
-      {order.note && <p>{t("note", { note: isolate(order.note) })}</p>}
+      {order.note && !order.is_custom && <p>{t("note", { note: isolate(order.note) })}</p>}
       {order.age_declared && <p>{t("age")}</p>}
     </div>
   );
@@ -107,6 +145,12 @@ function OrderHead({ order }) {
         <span data-testid="order-status">
           <Badge>{t(`status.${order.status}`)}</Badge>
         </span>
+        {/* MEH-4389: asked for outside the list, answered with a price. */}
+        {order.is_custom && (
+          <span data-testid="order-custom-badge">
+            <Badge>{t("card.custom_badge")}</Badge>
+          </span>
+        )}
         {/* MEH-3962: taken on and not marked paid. */}
         {isOwed(order) && (
           <span data-testid="order-unpaid-badge">
@@ -171,7 +215,7 @@ export default function OrderCard({ order, onChanged, payLink = null }) {
       )}
       {order.status === "pending" && order.expires_at && (
         <p className="text-sm text-fg-muted">
-          {t("expires", { when: `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` })}
+          {t(order.is_custom ? "custom_expires" : "expires", { when: `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` })}
         </p>
       )}
       {/* MEH-4038: the business's private note; the buyer never sees it. */}
