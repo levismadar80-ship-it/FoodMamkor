@@ -134,6 +134,10 @@ CUSTOM_NEW_BODY = (
     "{fulfilment} ב{day}.\nמה ביקשו: {note}\n"
     "כדי לענות שולחים מחיר, והלקוחה מאשרת אותו.\nלבקשה: {link}"
 )
+CUSTOM_WAITING_SUBJECT = "בקשה אישית מחכה למחיר"
+CUSTOM_WAITING_BODY = (
+    "בקשה אישית עדיין מחכה למחיר. אם לא תענו עד {deadline}, היא תתבטל.\nלבקשה: {link}"
+)
 CUSTOM_RECEIVED_SUBJECT = "הבקשה נשלחה ל{business_name}"
 CUSTOM_RECEIVED_BODY = (
     "הבקשה שלכם נשלחה ל{business_name}. הם יחזרו אליכם עם מחיר, "
@@ -471,11 +475,11 @@ def _business_text(
     if kind == "new_order" and order.is_custom:
         # MEH-4390: email only (_owe_born); the template slot is unused.
         body = CUSTOM_NEW_BODY.format(
-            customer=customer,
+            customer=_no_links(customer),  # security review: no button from a name
             guests=order.guests,
             fulfilment=_FULFILMENT[str(order.fulfilment)],
             day=_day(order.slot_start),
-            note=str(order.note or "").strip(),
+            note=_no_links(str(order.note or "")),  # DO NOT drop: MEH-4066 review
             link=link,
         )
         return (
@@ -507,6 +511,14 @@ def _business_text(
             body = body.replace("לאישור:", "פרטים:")
             return template, NEW_ORDER_AUTO_SUBJECT, body
         return template, NEW_ORDER_SUBJECT, body
+    if kind == "business_reminder" and order.is_custom:
+        deadline = f"{_day(order.expires_at)} {_hhmm(order.expires_at)}"
+        body = CUSTOM_WAITING_BODY.format(deadline=deadline, link=link)
+        return (
+            wt.ProductOrderClosedV1(business_name="", link=link),
+            CUSTOM_WAITING_SUBJECT,
+            body,
+        )
     if kind == "business_reminder":
         deadline = f"{_day(order.expires_at)} {_hhmm(order.expires_at)}"
         template = wt.ProductOrderWaitingV1(

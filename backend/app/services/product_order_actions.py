@@ -230,6 +230,12 @@ def buyer_accept_change(db: Session, order: ProductOrder, actor: Actor) -> Produ
         )
         order.slot_start = order.proposed_slot_start
         order.slot_end = order.proposed_slot_end
+    if order.is_custom and not order.proposed_total_agorot:
+        # MEH-4390: never confirm a custom request without a price (a second
+        # wall behind business_propose_change).
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=CUSTOM_NEEDS_PRICE_DETAIL
+        )
     _move(db, order, "confirmed", actor, None)
     order.final_total_agorot = (
         order.proposed_total_agorot
@@ -328,9 +334,9 @@ def business_propose_change(  # noqa: PLR0913 — one argument per proposal fiel
     # the day's stock, and two moves onto one day must not both pass.
     lock_business(db, producer_id)
     order = lock_order(db, order_id)
-    if order.is_custom and total_agorot is None:
-        # MEH-4390: accepting a proposal without a total would confirm the
-        # request at its estimate, 0 (buyer_accept_change).
+    if order.is_custom and not total_agorot:
+        # MEH-4390: accepting a proposal without a total (or a total of 0)
+        # would confirm the request at 0 ₪ (buyer_accept_change).
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=CUSTOM_PROPOSAL_TOTAL_DETAIL,

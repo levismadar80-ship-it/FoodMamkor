@@ -138,15 +138,20 @@ def _check_image(body: CustomRequestIn, user: User | None) -> str | None:
 def _delivery_place(
     db: Session, producer: Producer, body: CustomRequestIn
 ) -> tuple[str | None, str | None]:
-    """A delivery only from a business that delivers somewhere; the fee is
-    part of the price the business proposes, so none is computed here."""
+    """A delivery only to a city the business delivers to; the fee is part of
+    the price the business proposes, so none is computed here."""
     if body.fulfilment != "delivery":
         return None, None
     if not delivery.can_price_some_city(db, producer):
         raise _conflict(NO_DELIVERY_DETAIL)
-    return canonical_city(
-        body.delivery_city
-    ) or body.delivery_city, body.delivery_address
+    # The buyer's city must be one the business delivers to (Fable review):
+    # the same «served» half of the order's quote, without a fee or minimum.
+    city = canonical_city(body.delivery_city) or ""
+    try:
+        delivery.refuse_unserved(delivery.facts_for(db, producer, city), city)
+    except delivery.DeliveryRefused as refused:
+        raise _conflict(refused.detail) from refused
+    return city, body.delivery_address
 
 
 def custom_request_lead_days(db: Session, producer: Producer) -> int | None:

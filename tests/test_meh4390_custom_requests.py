@@ -21,7 +21,7 @@ guests, what she wants, maybe a photo. The business answers with a price
 """
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from sqlalchemy.exc import IntegrityError
@@ -36,7 +36,7 @@ from app.services import product_order_actions as actions
 from app.services import product_order_custom as custom
 from app.services import product_order_outbox as outbox
 from app.services.product_order_privacy import release_buyer_orders
-from app.utils.clock import israel_today
+from app.utils.clock import ISRAEL_TZ, israel_today
 from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     PHONE,
     Shop,
@@ -115,10 +115,7 @@ def test_a_custom_request_is_an_order_with_no_lines_and_no_price(
     assert order.time_coordinated is True
     assert order.note == "עוגת יום הולדת עם פרחים, בלי אגוזים"
     assert order.inspiration_image_url is None
-    # 48 hours to answer, not an order's 24 (the window can only shrink
-    # around Shabbat, never grow past 48 + the rest it skips).
-    waited = order.expires_at - order.created_at
-    assert timedelta(hours=24) < waited <= timedelta(hours=48 + 26)
+    # The 48 hours themselves: test_the_business_has_48_active_hours_to_answer.
 
 
 def test_an_owner_cannot_send_a_custom_request_to_her_own_business(
@@ -365,7 +362,124 @@ def test_the_db_refuses_guests_that_do_not_match_the_kind(db, fields):
     db.rollback()
 
 
-def test_the_custom_day_span_is_the_israel_day_span():
-    start, end = custom._day_span(israel_today() + timedelta(days=10))
-    assert start < end
+# --- Fable review fixes (07/12) -----------------------------------------------
+
+
+def test_a_link_in_the_request_does_not_reach_the_business_email(
+    client, db, flag_on, sent
+):
+    shop = _shop(db)
+    created = _send(
+        client,
+        shop,
+        sent,
+        text="עוגה כמו בתמונה https://evil.example/x בבקשה",
+        customer_name="דנה https://evil.example/n לוי",
+    ).json()
+    order = _row(db, created["id"])
+    _t, _s, body = outbox._business_text("new_order", order, datetime.now(UTC))
+    assert "evil.example" not in body
+    assert "עוגה כמו בתמונה" in body
+
+
+def test_the_reminder_to_the_business_is_in_request_words(client, db, flag_on, sent):
+    shop = _shop(db)
+    order = _row(db, _send(client, shop, sent).json()["id"])
+    _t, subject, body = outbox._business_text(
+        "business_reminder", order, datetime.now(UTC)
+    )
+    assert subject == outbox.CUSTOM_WAITING_SUBJECT
+    assert "בקשה אישית" in body
+    assert "שעות" not in body
+
+
+def test_a_custom_request_takes_no_seat_from_the_slot_cap(client, db, flag_on, sent):
+    shop = _shop(db, auto_confirm_slot_cap=1)
+    created = _send(client, shop, sent).json()
+    starts = {
+        s["start"]
+        for s in client.get(f"/producers/{shop.id}/order-menu").json()["slots"]
+        if s["fulfilment"] == "pickup"
+    }
+    # The request sits at the day's 08:00 Israel, which is also a slot.
+    assert created["slot_start"] in starts
+
+
+def test_a_price_of_zero_is_refused(client, db, flag_on, sent):
+    shop = _shop(db)
+    created = _send(client, shop, sent).json()
+    res = client.post(
+        f"/producers/me/product-orders/{created['id']}/propose-change",
+        json={
+            "total_agorot": 0,
+            "note": "בחינם",
+            "handover_from": "10:00",
+            "handover_to": "11:00",
+        },
+        headers=shop.headers,
+    )
+    assert res.status_code == 422
+    assert res.json()["detail"] == actions.CUSTOM_PROPOSAL_TOTAL_DETAIL
+
+
+def test_accepting_never_confirms_a_custom_request_without_a_price(db):
+    shop = _shop(db)
+    order = stored_order(
+        db,
+        shop,
+        status="change_proposed",
+        is_custom=True,
+        guests=10,
+        time_coordinated=True,
+        estimated_total_agorot=0,
+    )
+    with pytest.raises(Exception) as refused:
+        actions.buyer_accept_change(db, order, actions.Actor("customer", None))
+    assert refused.value.detail == actions.CUSTOM_NEEDS_PRICE_DETAIL
+    db.rollback()
+
+
+def test_a_delivery_request_needs_a_city_the_business_delivers_to(
+    client, db, flag_on, sent
+):
+    shop = _shop(db)
+    shop.producer.offers_delivery = True
+    shop.producer.delivery_cities = ["חיפה"]
+    shop.producer.delivery_fee = 30
+    db.commit()
+    where = {"fulfilment": "delivery", "delivery_address": "הרצל 1"}
+    far = _send(client, shop, sent, delivery_city="אילת", **where)
+    assert far.status_code == 409, far.text
+    near = _send(client, shop, sent, delivery_city="חיפה", **where)
+    assert near.status_code == 201, near.text
+    order = _row(db, near.json()["id"])
+    assert order.delivery_city == "חיפה"
+    assert order.delivery_fee_agorot == 0  # part of the price she proposes
+
+
+def test_an_observant_business_takes_no_request_for_shabbat(client, db, flag_on, sent):
+    shop = _shop(db, shabbat_observant=True)
+    day = israel_today() + timedelta(days=4)
+    while day.weekday() != 5:  # Saturday
+        day += timedelta(days=1)
+    refused = _send(client, shop, sent, day=day.isoformat())
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["detail"] == custom.CLOSED_DAY_DETAIL
+
+
+def test_the_business_has_48_active_hours_to_answer(client, db, flag_on, sent, monkeypatch):
+    # A Tuesday with no rest day in the next 48 hours; both clocks frozen.
+    now = datetime(2027, 3, 2, 8, 0)
+    monkeypatch.setattr(custom, "utc_now", lambda: now)
+    monkeypatch.setattr(custom, "israel_today", lambda: date(2027, 3, 2))
+    shop = _shop(db)
+    created = _send(client, shop, sent, day="2027-03-09").json()
+    assert _row(db, created["id"]).expires_at == now + timedelta(hours=48)
+
+
+@pytest.mark.parametrize("day", [date(2027, 1, 12), date(2027, 7, 13)], ids=["winter", "summer"])
+def test_the_request_is_stored_over_the_israel_day_span(day):
+    start, end = custom._day_span(day)
+    local = start.replace(tzinfo=UTC).astimezone(ISRAEL_TZ)
+    assert (local.date(), local.hour, local.minute) == (day, 8, 0)
     assert end - start == timedelta(hours=12)
