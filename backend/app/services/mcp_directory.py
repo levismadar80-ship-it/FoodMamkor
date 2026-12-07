@@ -23,7 +23,8 @@ from app.data.regions import REGION_WORDS, REGIONS, region_cities
 from app.models import Category
 from app.schemas.schemas import DELIVERY_DAYS, ProducerListOut
 from app.services.producer_detail import detail_payload, producer_by_slug_or_raise
-from app.services.producer_listing import build_producers_query, is_business_row
+from app.services.producer_listing import is_business_row
+from app.services.search_service import SearchFilters, search  # MEH-4366
 
 SEARCH_DEFAULT_LIMIT = 10
 SEARCH_MAX_LIMIT = 20
@@ -162,7 +163,7 @@ def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
 def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Approved businesses matching the filters, newest first, at most 20."""
     filters = _search_filters(db, arguments)
-    rows, total = build_producers_query(db, **filters)
+    rows, total = search(db, SearchFilters(**filters))
     results = [_summary(ProducerListOut.model_validate(p)) for p in rows]
     return {
         "total": total,

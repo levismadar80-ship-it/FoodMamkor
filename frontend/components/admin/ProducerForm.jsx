@@ -297,6 +297,10 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   const formRef = useRef(/** @type {HTMLFormElement | null} */ (null));
   const dupKey = [form.phone, form.secondary_phone, form.contact_email, form.instagram, form.website, form.facebook].join("|");
   const [blockedByUnsaved, setBlockedByUnsaved] = useState(false);
+  // MEH-4364: a failed save stays on screen beside the button. The toast alone
+  // lasted 2.8 s at the bottom of a long form, so «צור עסק» looked dead.
+  // REUSES: app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx errorMsg
+  const [saveError, setSaveError] = useState(/** @type {string | null} */ (null));
   // Once every section is saved the note goes, and a section edited after
   // that brings it back only on the next press of save.
   useEffect(() => {
@@ -407,6 +411,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
     // MEH-3883: read-and-clear, so only the «create anyway» send carries it.
     const allowDuplicate = allowDuplicateRef.current;
     allowDuplicateRef.current = false;
+    setSaveError(null);
     // MEH-3915: a save leaves the page, so edits waiting in a section with
     // its own «שמירה» (delivery, order window, payment) would be lost unseen.
     if (unsavedSections.length) {
@@ -538,10 +543,11 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         const found = duplicateMatchesOf(err);
         setDup(found && { ...found, key: dupKey });
         if (found) return;
-        showToast.error(
+        const message =
           detailToMessage(err.response?.data?.detail, makeDeliveryCodeResolver(tDelivery)) ||
-            t("producers.form.errors.save"),
-        );
+          t("producers.form.errors.save");
+        setSaveError(message);
+        showToast.error(message);
       },
     );
   };
@@ -1299,6 +1305,9 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         <InlineMessage data-testid="unsaved-sections-error">
           {t("producers.form.errors.unsaved_sections", { sections: unsavedSections.join(", ") })}
         </InlineMessage>
+      )}
+      {saveError && (
+        <InlineMessage data-testid="producer-save-error">{saveError}</InlineMessage>
       )}
       <div className="flex gap-3">
         <Button

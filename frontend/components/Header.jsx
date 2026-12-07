@@ -1,6 +1,8 @@
 // @ts-check
 "use client";
 
+import { THEME_CHOICES, applyThemeChoice } from "@/lib/theme-choice";
+import { useThemeChoice } from "@/lib/use-theme-choice";
 import Image from "next/image";
 // MEH-2578: Link and useRouter from here too — next/link and next/navigation's
 // router dropped the /en prefix (the search button pushed /en readers to the
@@ -16,7 +18,6 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 // +137 KB on /events after load, gone when only those prefetches are blocked.
 // Navigation still works; it fetches on tap. Guarded by ChromePrefetchGuard.test.js.
 import { useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import { MagnifyingGlass, SealCheck } from "@phosphor-icons/react";
@@ -84,9 +85,9 @@ function orderedForSurface(surface, state, order) {
  * <header> wrapper around it). The MEH-884 homepage trust strip is
  * rendered as a normal-flow sibling BEFORE the <header>, so it scrolls
  * away with the page; the pill stays at the top on every page. The
- * <header> band itself is transparent; only the inner pill carries fill
- * — that yields the "floating" look without making the header overlap
- * content.
+ * <header> band is cream (`bg-background`) on every page and at every scroll
+ * position since MEH-4059 (06/12); it was transparent on the home page under
+ * 60px before, switched by a scroll listener.
  *
  * MEH-947: surface is three-way (see the surface ternary below). The two
  * homepage states are unchanged; INNER pages (!isHomepage) now render a SOLID
@@ -98,7 +99,8 @@ function orderedForSurface(surface, state, order) {
  * below (/85 at rest, /60 scrolled, backdrop-blur) is history: on iOS Safari a
  * backdrop-filter inside the sticky header dropped the pill's content for a
  * few frames on Back while the blur kept painting (WebKit bug 298709). Only
- * the <header> band still differs (transparent over the hero at rest).
+ * the <header> band still differed then (transparent on the home page at
+ * rest); MEH-4059 made it one cream band everywhere.
  *
  * HISTORY (pre-MEH-4161, kept for context — not current behaviour):
  * Two surface states (reuse MEH-29 scroll machinery verbatim). MEH-890 chunk 2
@@ -150,14 +152,6 @@ export default function Header() {
   const router = useRouter();
   const intent = useIntentPrefetch(); // MEH-3628
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  // `scrolled` as last committed, for the scroll listener's compare (MEH-3983).
-  // One writer: the effect below, so a setScrolled anywhere keeps it true.
-  const scrolledRef = useRef(false);
-  useEffect(() => {
-    scrolledRef.current = scrolled;
-  }, [scrolled]);
-  const rafRef = useRef(null);
   const userMenuRef = useRef(null);
   const headerRef = useRef(null);
 
@@ -201,40 +195,21 @@ export default function Header() {
     setUserMenuOpen(false);
   }, [pathname]);
 
-  // MEH-29: rAF-throttled scroll listener. MEH-732: threshold 80 → 60px.
-  // MEH-896: drives the transparent→solid pill fade only — the MEH-734/884
-  // direction-tracked trust-strip collapse was removed; the strip now lives
-  // outside the sticky header and scrolls away naturally with the page.
-  //
-  // MEH-3983: the band is committed in the same frame as the scroll that
-  // changed it. The header lives in the root layout, so on Back from a business
-  // page (read at the top, `scrolled` false) to a home page the browser
-  // restores mid-list, `transparent` was true for the frames between the
-  // restore and React's own render of the rAF update: the cream band vanished
-  // and the cards showed above and beside the pill, then the band came back
-  // (spec 58 on a loaded runner: 33–67 ms, half the runs). A rAF callback runs
-  // before that frame is painted, and flushSync commits the change there. Only
-  // a crossing of the threshold is flushed, so a scroll pays nothing more.
-  useEffect(() => {
-    const onScroll = () => {
-      if (rafRef.current) return;
-      rafRef.current = window.requestAnimationFrame(() => {
-        rafRef.current = null;
-        const next = window.scrollY >= 60;
-        if (next === scrolledRef.current) return;
-        flushSync(() => setScrolled(next));
-      });
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
-      // A cancelled frame must not block the next mount's listener.
-      rafRef.current = null;
-    };
-  }, []);
-
+  // MEH-4059 (06/12): the header has NO scroll listener and no scroll state.
+  // Until then the band was `transparent` on the home page while scrollY < 60
+  // (MEH-29 / MEH-2414) and cream past it, committed with flushSync from a rAF
+  // (MEH-3983). Two faults came from that one design, both in Sapir's 06/12
+  // iPhone screenshots and recording:
+  //  - between 0 and 60px the hero slid under the transparent band, then at
+  //    60px the band turned cream in one frame and covered that strip of the
+  //    hero: the hero's top edge "jumped";
+  //  - after Back, `scrolled` was stale until the browser's scroll event
+  //    arrived (later on iOS than on Chromium), so the band went missing for
+  //    a few frames.
+  // The band over the page background is the same colour as that background,
+  // so at scrollY 0 nothing looks different with the band always on.
+  // DO NOT bring back a scroll-driven surface here: what the header looks like
+  // must not depend on JS having seen the latest scroll position.
   // Press "/" outside an input to open search.
   useEffect(() => {
     const onKey = (e) => {
@@ -334,7 +309,6 @@ export default function Header() {
   // business existed.
   const isRegisterPage =
     pathname === "/register" || (pathname || "").startsWith("/register/");
-  const transparent = isHomepage && !scrolled;
   // MEH-896: trust strip render gate (JS-level — desktop-only is enforced
   // by the strip's own `hidden md:flex` below; pill top-padding compensates
   // at md+ when this is true so total spacing matches the pre-split layout).
@@ -354,19 +328,11 @@ export default function Header() {
   };
 
   // MEH-900: same-route home click ("/" while already on "/") is a Next.js
-  // Link no-op — no navigation event, no scroll-restore. Combined with the
-  // MEH-896 non-sticky strip (strip is a normal-flow sibling that scrolls
-  // away with the page), clicking the logo / "גלו" while scrolled left the
-  // page in the scrolled-looking state (no strip + transparent pill on
-  // homepage). Fix: when already on "/", scroll to top AND immediately
-  // reset `scrolled` so React re-renders the top state without waiting for
-  // the next scroll-listener frame. Cross-route nav to "/" from an inner
-  // page already lands at top via Next's default Link behavior + the
-  // scroll listener's `onScroll()` seed call on mount-or-rebind.
+  // Link no-op — no navigation event, no scroll-restore — so the logo and
+  // «גלו» scroll to the top themselves.
   const handleHomeClick = () => {
     if (!isHomepage) return;
     window.scrollTo({ top: 0, behavior: "auto" });
-    setScrolled(false);
   };
 
   return (
@@ -394,7 +360,7 @@ export default function Header() {
         // MEH-896: sticky lives on the pill <header> only. The trust strip
         // above is a normal-flow sibling so it scrolls away with the page.
         // MEH-890 chunk 2: the black hero scrim was REMOVED. The pill carries
-        // its own glass surface at rest (dark ink, no scrim).
+        // its own solid surface (MEH-4161; it was glass before).
         // MEH-1109: z-[1050] (not 1000) — `sticky` + z-index makes this a
         // stacking context, so the UserMenu dropdown's own z-[1001] is capped
         // relative to the page at the header's level. At 1000 (== map
@@ -411,28 +377,21 @@ export default function Header() {
         // alone wouldn't pass clicks THROUGH to the page. The <nav> pill below
         // re-enables events (pointer-events-auto). pointer-events ONLY — no
         // visual/layout/z-index change (MEH-732/MEH-1072/MEH-1109 untouched).
-        // MEH-1195: + gated bg-background — MEH-947 made the PILL opaque on
-        // inner pages but the sticky SHELL around it (px-5 gutters + pt-4/pb-2
-        // strips) stayed transparent, so page content scrolling under the header
-        // bled through beside/above the pill (single Hebrew letters reading as a
-        // render glitch). Give the shell the same cream surface on inner pages
-        // (!isHomepage); the homepage keeps its float-over-hero transparency
-        // (MEH-947-approved) — so the token is gated, not unconditional. Surface
-        // only: no geometry / z / blur. Both concerns coexist on this one line.
-        // MEH-2414: the homepage exemption is now AT REST only (`transparent`
-        // = isHomepage && scrollY < 60). Past the hero the same bleed-through
-        // happened on `/` — hero stats and the CTA button showed under the
-        // iOS status bar beside the pill — so the cream band applies there too.
-        // MEH-4161: `transform-gpu` forces a 3D-transform layer for the sticky
-        // band (not yet verified on an iPhone). On iPhone Safari, Back to /producers (the kept page shown again
-        // + scroll restored) left the band unpainted for 2–5 frames while the
-        // pill stayed drawn, so cards showed above and below it (screen
-        // recording 02/12; Chromium paints it every frame). Suspected, not
-        // confirmed: a WebKit sticky-repaint bug like WebKit 263004 (that one
-        // is a programmatic scroll, not Back). No geometry change, no
-        // fixed-position descendant (a transform would re-anchor one), and a
-        // transform is not a backdrop root (the pill has no blur since 03/12).
-        className={`sticky top-0 z-header pointer-events-none transform-gpu${transparent ? "" : " bg-background"}`}
+        // History, MEH-1195: the shell got bg-background on inner pages only,
+        // because page content scrolling under a transparent shell bled through
+        // beside the pill. The home page was exempt until MEH-4059 (below).
+        // MEH-4059 (06/12): the cream band is unconditional — every page, every
+        // scroll position (history: MEH-2414 kept the home page transparent
+        // under 60px; see the note above the effects for why that went).
+        // No `transform` on this element. MEH-4161 added `transform-gpu` on a
+        // guess ("not verified on an iPhone"); in Sapir's 06/12 recording the
+        // whole header then went unpainted for ~9 frames at a route commit,
+        // while the sticky chip row under it (no transform) and the fixed
+        // BottomNav stayed drawn in the same frames. A plain sticky box is the
+        // form that recording shows surviving, so the header is one too.
+        // Inferred from one recording, not verified on an iPhone yet
+        // (docs/RELEASE_CHECKLIST.md «סיכון שנותר»).
+        className="sticky top-0 z-header pointer-events-none bg-background"
       >
         {/* Nav-shell — centers the pill. When the strip rendered above already
             provided desktop top-padding, drop the pill's md+ top padding to
@@ -769,6 +728,9 @@ function RegisterAccount({ label }) {
 // down have no reading direction to follow.
 const MENU_ARROW_DELTA = { ArrowDown: 1, ArrowUp: -1 };
 
+// MEH-4358: the dropdown's focusable rows, links and the appearance radios.
+const MENU_ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"]';
+
 function UserMenu({ user, logout, open, setOpen, menuRef }) {
   const t = useTranslations();
   const ordersOn = useMyOrdersNavGate(user);
@@ -822,6 +784,8 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
   // MEH-2199: the roving tab stop. Reset to the first item on every open, so a
   // reopened menu always starts at the top rather than wherever it was left.
   const [activeItem, setActiveItem] = useState(0);
+  // MEH-4358: the theme choice, kept in step with every picker on the page.
+  const themeChoice = useThemeChoice() ?? "light";
   const triggerRef = useRef(null);
   const menuListRef = useRef(null);
   // Which end to land on when the menu opens by keyboard. Null when it was
@@ -829,7 +793,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
   const openIntentRef = useRef(null);
 
   const menuItems = () =>
-    Array.from(menuListRef.current?.querySelectorAll('[role="menuitem"]') ?? []);
+    Array.from(menuListRef.current?.querySelectorAll(MENU_ITEM_SELECTOR) ?? []);
 
   const focusItem = (i) => {
     const els = menuItems();
@@ -895,7 +859,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
       return;
     }
     const els = menuItems();
-    const from = els.indexOf(e.target.closest?.('[role="menuitem"]'));
+    const from = els.indexOf(e.target.closest?.(MENU_ITEM_SELECTOR));
     if (from === -1) return;
     let to;
     if (Object.hasOwn(MENU_ARROW_DELTA, e.key)) to = from + MENU_ARROW_DELTA[e.key];
@@ -947,11 +911,30 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
               {item.label}
             </Link>
           ))}
+          {/* MEH-4358: appearance, as menuitemradio rows (a radiogroup is not
+              allowed inside role="menu"). Same three choices as ThemePicker. */}
+          <div className="h-px bg-border my-1" role="separator" />
+          <div role="group" aria-label={t("appearance.label")}>
+            <p className="px-4 pt-1 pb-0.5 text-xs text-muted" aria-hidden="true">{t("appearance.label")}</p>
+            {THEME_CHOICES.map((value, k) => (
+              <button
+                key={value}
+                type="button"
+                role="menuitemradio"
+                aria-checked={themeChoice === value}
+                tabIndex={items.length + k === activeItem ? 0 : -1}
+                onClick={() => applyThemeChoice(value)}
+                className="w-full text-start px-4 py-2 text-sm text-text hover:bg-background transition-colors duration-fast ease-quart aria-checked:font-semibold aria-checked:text-primary"
+              >
+                {t(`appearance.${value}`)}
+              </button>
+            ))}
+          </div>
           <div className="h-px bg-border my-1" role="separator" />
           <button
             type="button"
             role="menuitem"
-            tabIndex={items.length === activeItem ? 0 : -1}
+            tabIndex={items.length + THEME_CHOICES.length === activeItem ? 0 : -1}
             onClick={() => { setOpen(false); logout(); }}
             className="w-full text-start px-4 py-2 text-sm text-error hover:bg-background transition-colors duration-fast ease-quart"
           >

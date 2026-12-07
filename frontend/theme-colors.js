@@ -126,6 +126,15 @@ const DARK_SELECTOR = ':root[data-theme="dark"]';
 const DEVICE_DARK_MEDIA = "@media (prefers-color-scheme: dark)";
 const DEVICE_DARK_SELECTOR = ':root[data-theme="system"]';
 
+/**
+ * MEH-4358: a box that always shows one mode, whatever the page is in: the
+ * small previews of the appearance picker (components/ThemePicker.jsx, like
+ * the cards in Claude's own setting). Every variable is set on the box, so
+ * the token classes inside it paint that mode's colours.
+ */
+const PREVIEW_LIGHT_SELECTOR = '[data-theme-preview="light"]';
+const PREVIEW_DARK_SELECTOR = '[data-theme-preview="dark"]';
+
 /** Tailwind plugin: light values on :root, the ones that change in dark mode. */
 function themeColorVariables({ addBase }) {
   const light = themeColorValues("light");
@@ -134,6 +143,8 @@ function themeColorVariables({ addBase }) {
     ":root": declarations(light),
     [DEVICE_DARK_MEDIA]: { [DEVICE_DARK_SELECTOR]: dark },
     [DARK_SELECTOR]: dark,
+    [PREVIEW_LIGHT_SELECTOR]: declarations(light),
+    [PREVIEW_DARK_SELECTOR]: declarations(themeColorValues("dark")),
   });
 }
 
@@ -141,6 +152,8 @@ module.exports = {
   DARK_SELECTOR,
   DEVICE_DARK_MEDIA,
   DEVICE_DARK_SELECTOR,
+  PREVIEW_LIGHT_SELECTOR,
+  PREVIEW_DARK_SELECTOR,
   channels,
   themeColorValues,
   fillColors,

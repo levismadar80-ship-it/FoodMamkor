@@ -71,6 +71,7 @@ from app.services import experience_sessions as sessions_svc  # MEH-3441
 from app.services import experience_interest as interest  # MEH-4019
 from app.utils.clock import israel_now, israel_today, utc_now
 from app.services.address_line import address_line  # MEH-3959
+from app.services.booking_cancellations import experience_place  # MEH-4361
 
 _log = logging.getLogger(__name__)
 router = APIRouter(tags=["registrations"])
@@ -444,11 +445,9 @@ def register_for_experience(
     host = db.get(User, ex.host_user_id)
     business = host.producer if host else None
     host_name = (business.name if business else None) or (host.name if host else "")
-    place = ex.city or ""
-    # A home address is private (MEH-1417) — the city only. A public venue's
-    # address is already on the page.
-    if ex.location_type == "public" and ex.address:
-        place = address_line(ex.address, ex.city)  # type: ignore[arg-type]
+    # A home address is private (MEH-1417): the waitlist email names the city
+    # only. A registered visitor gets the full address (MEH-4361).
+    place = experience_place(ex, registered=not full)
     # MEH-3535: queued in the sign-up's transaction, as in register_for_event.
     _queue_mail(
         db,
@@ -467,7 +466,7 @@ def register_for_experience(
                 if ex.is_recurring
                 else _time_text(ex.event_time)  # type: ignore[arg-type]
             ),
-            place=place,  # type: ignore[arg-type]
+            place=place,
             host_name=host_name,  # type: ignore[arg-type]
             item_url=f"{settings.frontend_url}/experiences/{ex.id}",
             cancel_url=f"{settings.frontend_url}/registration/{reg.cancel_token}",

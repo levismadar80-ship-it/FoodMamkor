@@ -2,7 +2,7 @@
  * MEH-4009 — order settings in steps. In view: on/off, the business number,
  * how far ahead, auto-confirm. The rest sits under «הגדרות מתקדמות», closed.
  * Also: the auto-confirm label says «עד 3» only when a cap is set, and until
- * ordering is set up the setup cards come before the customers list.
+ * ordering is set up the page opens on the settings tab (MEH-4375).
  *
  * States covered: «מתקדם» closed / open / closed again; a hidden-field error
  * opens it; the page with 0 / 1 / many hand-over windows.
@@ -160,7 +160,9 @@ describe("MEH-4009 — the auto-confirm label names a cap only when one is set",
   });
 });
 
-describe("MEH-4009 — the page puts setup before customers until ordering is set up", () => {
+// MEH-4375: the page is in tabs now. MEH-4009's intent (the setup comes
+// first until ordering is set up) holds as the tab that opens first.
+describe("MEH-4009 · MEH-4375 — the tab that opens first follows the setup", () => {
   function reads(windows) {
     apiMock.get.mockImplementation((url) => {
       if (url === "/producers/me/order-settings") return Promise.resolve({ data: SETTINGS });
@@ -170,17 +172,19 @@ describe("MEH-4009 — the page puts setup before customers until ordering is se
       return Promise.resolve({ data: null });
     });
   }
-  const before = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
   it.each([
-    ["0 windows (not set up)", [], true],
-    ["1 window (set up)", [WINDOW], false],
-    ["many windows (set up)", [WINDOW, { ...WINDOW, weekday: 4 }, { ...WINDOW, weekday: 3 }], false],
-  ])("%s", async (_name, windows, setupFirst) => {
+    ["0 windows (not set up)", [], "settings"],
+    ["1 window (set up)", [WINDOW], "orders"],
+    ["many windows (set up)", [WINDOW, { ...WINDOW, weekday: 4 }, { ...WINDOW, weekday: 3 }], "orders"],
+  ])("%s", async (_name, windows, open) => {
     reads(windows);
     render(intl(<OrdersPage />));
-    const settingsCard = await screen.findByTestId("order-settings");
-    const customers = screen.getByTestId("customers-card");
-    expect(before(settingsCard, customers)).toBe(setupFirst);
+    await screen.findByTestId("order-settings");
+    for (const name of ["orders", "products", "settings", "messages"]) {
+      expect(screen.getByTestId(`orders-panel-${name}`).hidden).toBe(name !== open);
+    }
+    expect(screen.getByTestId("order-settings").closest("[role=tabpanel]")).toBe(screen.getByTestId("orders-panel-settings"));
+    expect(screen.getByTestId("customers-card").closest("[role=tabpanel]")).toBe(screen.getByTestId("orders-panel-orders"));
   });
 });

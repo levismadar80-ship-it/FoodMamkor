@@ -7,7 +7,7 @@ import anyio
 import anyio.to_thread
 
 from fastapi import BackgroundTasks
-from sqlalchemy import create_engine
+from sqlalchemy import Connection, create_engine, event
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import QueuePool
@@ -146,6 +146,15 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 class Base(DeclarativeBase):
     pass
+
+
+# MEH-1665: the *_name_trgm indexes use gin_trgm_ops, which needs pg_trgm.
+# Deployed databases get it from Alembic (revision b7d3e9a1c5f2); this covers
+# create_all (tests, local dev) so the schema builds the same way there.
+@event.listens_for(Base.metadata, "before_create")
+def _create_pg_trgm(_target: Any, connection: Connection, **_kw: Any) -> None:
+    if connection.dialect.name == "postgresql":
+        connection.exec_driver_sql("CREATE EXTENSION IF NOT EXISTS pg_trgm")
 
 
 def end_transaction(db: Session) -> None:

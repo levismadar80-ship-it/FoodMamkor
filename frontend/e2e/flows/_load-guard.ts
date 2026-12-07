@@ -123,13 +123,6 @@ export const KNOWN_CLS: readonly KnownCls[] = [
     card: "MEH-3817",
   },
   {
-    // MEH-3875: staging f08f421 (run 45701938236), desktop, hard fail on both tries.
-    path: /^\/admin\/users$/,
-    ceiling: 0.18,
-    reason: "Admin users: the dashboard footer moves at ~1.8 s (largest 0.122, desktop, staging f08f421).",
-    card: "MEH-3875",
-  },
-  {
     // MEH-3871: a late block above the delivery / reviews section. Only the
     // pages measured are listed; any other business page still fails at 0.1.
     path: /^\/ruach-hasadeh$/,

@@ -731,8 +731,9 @@ def test_the_count_is_live_and_tracks_what_the_body_lists(db, sent_log):
     assert day7_subject == _SUBJECT_DAY_7_TEMPLATE.replace(_COUNT_TOKEN, "1")
 
     # The count and the body must agree. Derived from the body, never restated.
-    assert day3_body.count("📷") + day3_body.count("✅") == 2
-    assert day7_body.count("📷") + day7_body.count("✅") == 1
+    # MEH-4359: each missing item is a «• » line (the icons are gone).
+    assert day3_body.count("\n• ") == 2
+    assert day7_body.count("\n• ") == 1
 
 
 def test_no_sent_subject_still_carries_the_placeholder(db, sent_log):
