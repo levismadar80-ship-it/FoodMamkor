@@ -74,7 +74,19 @@ describe("OrderCard: a custom request (MEH-4389)", () => {
     render(wrap(<ul><OrderCard order={order({ inspiration_image_url: PHOTO })} onChanged={() => {}} /></ul>));
     const link = /** @type {HTMLAnchorElement} */ (screen.getByTestId("order-custom-photo"));
     expect(link.getAttribute("href")).toBe(PHOTO);
-    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer nofollow");
+    expect(link.getAttribute("target")).toBe("_blank");
+  });
+
+  it("a photo URL that is not https is not a link", () => {
+    render(wrap(<ul><OrderCard order={order({ inspiration_image_url: "javascript:alert(1)" })} onChanged={() => {}} /></ul>));
+    expect(screen.queryByTestId("order-custom-photo")).toBeNull();
+  });
+
+  it("a price sent and not yet accepted shows that price, not «מחכה למחיר»", () => {
+    const sent = order({ status: "change_proposed", proposal: { slot_start: null, slot_end: null, total_agorot: 45000, note: "עוגה" } });
+    render(wrap(<ul><OrderCard order={sent} onChanged={() => {}} /></ul>));
+    expect(screen.getByTestId("order-total").textContent).toBe("לתשלום: 450 ₪");
   });
 
   it("an accepted price shows the total", () => {
@@ -121,6 +133,23 @@ describe("buttonsFor: a pending custom request (MEH-4389)", () => {
     await act(async () => fireEvent.submit(dialog.querySelector("form") ?? dialog));
     expect(within(dialog).getByText("צריך לכתוב מחיר")).toBeTruthy();
     expect(api.post).not.toHaveBeenCalled();
+    expect(within(dialog).queryByLabelText(/מועד אחר/)).toBeNull();
+  });
+
+  it("with a price and an hour it sends both, and no other slot", async () => {
+    api.post.mockResolvedValue({ data: order({ status: "change_proposed" }) });
+    render(wrap(<ul><OrderCard order={order()} onChanged={() => {}} /></ul>));
+    await act(async () => fireEvent.click(screen.getByTestId("order-action-price")));
+    const dialog = screen.getByTestId("order-propose-dialog");
+    fireEvent.change(screen.getByTestId("order-propose-total"), { target: { value: "450" } });
+    fireEvent.change(screen.getByTestId("order-propose-handover-time-hour"), { target: { value: "10" } });
+    fireEvent.change(screen.getByTestId("order-propose-handover-time-minute"), { target: { value: "00" } });
+    fireEvent.change(within(dialog).getByLabelText(/מה כולל המחיר/), { target: { value: "עוגה ל-40" } });
+    await act(async () => fireEvent.submit(dialog.querySelector("form") ?? dialog));
+    const body = api.post.mock.calls[0][1];
+    expect(api.post.mock.calls[0][0]).toMatch(/propose-change$/);
+    expect(body).toMatchObject({ total_agorot: 45000, slot_start: null, note: "עוגה ל-40" });
+    expect(body.handover_from).toBeTruthy();
   });
 });
 

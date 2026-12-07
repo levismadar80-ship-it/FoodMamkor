@@ -40,6 +40,8 @@ import { saveOrderNote } from "@/lib/owner-notes";
 import OrderPaidControl from "./OrderPaidControl";  // MEH-3962
 import { isOwed } from "@/lib/order-paid";  // MEH-3962
 
+const HTTPS = /^https:\/\//;
+
 /**
  * MEH-4389: a custom request has no lines: what was asked, for how many, and
  * the buyer's own photo if she sent one.
@@ -51,8 +53,9 @@ function CustomRequestLines({ order }) {
     <div className="text-sm text-text space-y-0.5" data-testid="order-custom">
       <p className="font-medium">{t("custom_guests", { guests: order.guests ?? 0 })}</p>
       {order.note && <p data-testid="order-custom-note">{t("custom_note", { note: isolate(order.note) })}</p>}
-      {order.inspiration_image_url && (
-        <Link href={order.inspiration_image_url} target="_blank" rel="noopener noreferrer"
+      {/* Only an https URL becomes a link (the server stores the buyer's own upload). */}
+      {HTTPS.test(order.inspiration_image_url ?? "") && (
+        <Link href={order.inspiration_image_url} target="_blank" rel="noopener noreferrer nofollow"
           className="inline-flex items-center min-h-touch" data-testid="order-custom-photo">
           {t("custom_photo")}
         </Link>
@@ -87,12 +90,16 @@ function ItemLines({ order }) {
 function OrderFacts({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
   const fee = order.delivery_fee_agorot ?? 0;
-  // MEH-4389: before an accepted price a custom request owes nothing — «0 ₪» would mislead.
-  const unpriced = order.is_custom && (order.final_total_agorot ?? null) === null;
+  // MEH-4389: a custom request owes nothing until a price: «0 ₪» would mislead.
+  // Pending: none yet. Proposed: the price sent, until the buyer accepts it.
+  const unpriced = order.is_custom && order.status === "pending";
+  const proposed = order.is_custom && order.status === "change_proposed" ? order.proposal?.total_agorot ?? null : null;
   return (
     <div className="text-sm text-fg-muted space-y-1">
       <p className="font-medium text-text" data-testid="order-total">
-        {unpriced ? t("custom_no_price") : t("total", { total: shekelsText(toPayAgorot(order)) })}
+        {unpriced
+          ? t("custom_no_price")
+          : t("total", { total: shekelsText(proposed !== null ? proposed + fee : toPayAgorot(order)) })}
       </p>
       {fee > 0 && <p>{t("delivery_fee", { fee: shekelsText(fee) })}</p>}
       {order.has_estimate && !order.is_custom && (order.final_total_agorot ?? null) === null && (
