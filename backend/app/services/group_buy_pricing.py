@@ -1,7 +1,7 @@
 """
 Module:   group_buy_pricing
 Purpose:  The one owner of "what does a unit cost in this group buy" (slk
-          item 2, price tiers). Every money read goes through `unit_price`:
+          item 2, price tiers). Every money read goes through `group_buy_unit_price`:
           the frozen `final_price_per_unit` once the deadline stamped it,
           else the group price lowered by the highest tier the committed units
           reached. `next_tier` says how many more units unlock the next price.
@@ -57,7 +57,7 @@ def tier_price(group_buy: Any, committed_units: int) -> Decimal:
     return price
 
 
-def unit_price(group_buy: Any, committed_units: int) -> Decimal:
+def group_buy_unit_price(group_buy: Any, committed_units: int) -> Decimal:
     """What one unit costs now: the frozen price once set, else the tier price."""
     if group_buy.final_price_per_unit is not None:
         return Decimal(str(group_buy.final_price_per_unit))

@@ -13,7 +13,7 @@ from types import SimpleNamespace
 from hypothesis import given
 from hypothesis import strategies as st
 
-from app.services.group_buy_pricing import next_tier, tier_price, tiers_of, unit_price
+from app.services.group_buy_pricing import next_tier, tier_price, tiers_of, group_buy_unit_price
 
 
 def _gb(group="90.00", tiers=None, final=None):
@@ -29,29 +29,29 @@ TIERS = [{"min_units": 10, "price": "80.00"}, {"min_units": 30, "price": "70.00"
 
 def test_no_tiers_is_the_group_price_at_any_count():
     for units in (0, 1, 10, 1000):
-        assert unit_price(_gb(), units) == Decimal("90.00")
+        assert group_buy_unit_price(_gb(), units) == Decimal("90.00")
     assert next_tier(_gb(), 5) is None
 
 
 def test_one_tier_reached_and_not_reached():
     gb = _gb(tiers=[{"min_units": 10, "price": "80.00"}])
-    assert unit_price(gb, 9) == Decimal("90.00")
-    assert unit_price(gb, 10) == Decimal("80.00")
+    assert group_buy_unit_price(gb, 9) == Decimal("90.00")
+    assert group_buy_unit_price(gb, 10) == Decimal("80.00")
     assert next_tier(gb, 9) == {"units_needed": 1, "price": Decimal("80.00")}
     assert next_tier(gb, 10) is None
 
 
 def test_many_tiers_pick_the_highest_reached():
     gb = _gb(tiers=TIERS)
-    assert unit_price(gb, 29) == Decimal("80.00")
-    assert unit_price(gb, 30) == Decimal("70.00")
+    assert group_buy_unit_price(gb, 29) == Decimal("80.00")
+    assert group_buy_unit_price(gb, 30) == Decimal("70.00")
     assert next_tier(gb, 12) == {"units_needed": 18, "price": Decimal("70.00")}
 
 
 def test_frozen_price_wins_and_never_moves():
     gb = _gb(tiers=TIERS, final=Decimal("80.00"))
-    assert unit_price(gb, 0) == Decimal("80.00")
-    assert unit_price(gb, 500) == Decimal("80.00")
+    assert group_buy_unit_price(gb, 0) == Decimal("80.00")
+    assert group_buy_unit_price(gb, 500) == Decimal("80.00")
     assert next_tier(gb, 0) is None
 
 
@@ -65,12 +65,12 @@ def test_malformed_stored_rows_are_skipped_not_raised():
         ]
     )
     assert tiers_of(gb) == [(5, Decimal("85"))]
-    assert unit_price(gb, 5) == Decimal("85")
+    assert group_buy_unit_price(gb, 5) == Decimal("85")
 
 
 def test_a_tier_above_the_group_price_never_raises_it():
     gb = _gb(tiers=[{"min_units": 5, "price": "95.00"}])
-    assert unit_price(gb, 50) == Decimal("90.00")
+    assert group_buy_unit_price(gb, 50) == Decimal("90.00")
 
 
 _tier = st.fixed_dictionaries(
@@ -148,12 +148,12 @@ def test_a_non_finite_stored_price_is_skipped_not_raised():
         tiers=[{"min_units": 2, "price": "NaN"}, {"min_units": 3, "price": "Infinity"}]
     )
     assert tiers_of(gb) == []
-    assert unit_price(gb, 10) == Decimal("90.00")
+    assert group_buy_unit_price(gb, 10) == Decimal("90.00")
 
 
 def test_a_three_place_price_rounds_half_up_like_the_ledger():
     gb = _gb(tiers=[{"min_units": 2, "price": "80.005"}])
-    assert unit_price(gb, 2) == Decimal("80.01")
+    assert group_buy_unit_price(gb, 2) == Decimal("80.01")
 
 
 def test_ledger_one_unit_below_the_tier_keeps_the_group_price(db):
