@@ -39,6 +39,7 @@ import logging
 
 from dataclasses import asdict, dataclass
 from datetime import date
+from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
@@ -107,6 +108,7 @@ class SearchFilters:
     no_added_sugar: bool | None = None
     low_carb: bool | None = None
     allergen_free: list[str] | None = None  # MEH-4360
+    cuisine: Sequence[str] | None = None  # MEH-4368: «סגנון מטבח», OR within
     # paging and order
     sort: str | None = None
     limit: int = 100
@@ -243,6 +245,8 @@ def build_search_document(producer: Any) -> dict[str, Any]:
             getattr(producer, "kashrut_expires_at", None)
         ),
         "kashrut_dairy": getattr(producer, "kashrut_dairy", None),  # MEH-4367
+        # MEH-4368
+        "cuisine_styles": list(getattr(producer, "cuisine_styles", None) or []),
         "has_delivery": bool(getattr(producer, "offers_delivery", False)),
         "pickup_points": bool(getattr(producer, "pickup_points", False)),
         "delivery_cities": _sorted_unique(

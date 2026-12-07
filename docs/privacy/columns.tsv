@@ -515,6 +515,7 @@ producers.contact_email	identity	email of the business's contact person
 producers.contact_name	identity	name of the business's contact person
 producers.coverage_cta_enabled	business	a business page
 producers.created_at	business	a business page
+producers.cuisine_styles	business	a business page (MEH-4368: «סגנון מטבח»)
 producers.custom_questions	business	a business page
 producers.declaration_version	business	a business page
 producers.declared_at	business	a business page

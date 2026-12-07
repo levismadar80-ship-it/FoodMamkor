@@ -297,6 +297,7 @@ producers (
   price_range,  -- MEH-1855 chunk 2 dropped the legacy alias (9849fab1637a)
   grass_fed bool, organic_certified bool, kosher,
   kashrut_dairy varchar(5) nullable CHECK IN ('dairy','meat','parve'),  -- MEH-4367 owner-declared «חלבי · בשרי · פרווה»; shown/filtered beside verified kashrut only (c4e8a2f6b1d9)
+  cuisine_styles text[] NOT NULL DEFAULT '{}' CHECK cardinality <= 3,  -- MEH-4368 «סגנון מטבח»: codes from app/cuisine_styles.py, no CHECK on values; ?cuisine= (d5b9e3f7a2c4)
   reservist_owned bool NOT NULL default false,  -- owner-declared «עסק של מילואימניקים»; badge only, never ranking (f1c7a2b9d4e6)
   has_delivery bool, pickup_points bool,
   -- MEH-213 location mode + MEH-1255 nationwide exclusion list
@@ -1829,6 +1830,9 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                MEH-4379 (MEH-4367 chunk B): the owner PUT /producers/me takes kashrut_dairy
                                                (dairy|meat|parve|null, else 422). Public ProducerListOut/DetailOut emit it only
                                                beside verified, unexpired kashrut (null otherwise); Owner/Admin outputs always do.
+                                               MEH-4368: repeatable ?cuisine=mizrahi&cuisine=asian («סגנון מטבח») keeps a business whose
+                                               producers.cuisine_styles overlaps the asked codes (OR within the axis, AND with the rest;
+                                               services/cuisine_filter.py). Codes: app/cuisine_styles.py. Unknown code → 422.
                                                MEH-1259 (P0 legal — חוק תוצרת אורגנית 2005): ?organic REMOVED — it matched the
                                                self-declared organic_certified boolean (unverified). Re-add only behind an
                                                admin-verified flow. Column + owner toggle + admin checkbox kept.

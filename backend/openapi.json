@@ -14957,6 +14957,14 @@
             ],
             "title": "Created At"
           },
+          "cuisine_styles": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cuisine Styles",
+            "type": "array"
+          },
           "custom_questions": {
             "anyOf": [
               {
@@ -17246,6 +17254,14 @@
             ],
             "title": "Created At"
           },
+          "cuisine_styles": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cuisine Styles",
+            "type": "array"
+          },
           "custom_questions": {
             "anyOf": [
               {
@@ -18234,6 +18250,14 @@
               }
             ],
             "title": "Contact Email"
+          },
+          "cuisine_styles": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cuisine Styles",
+            "type": "array"
           },
           "days_since_created": {
             "anyOf": [
@@ -20176,6 +20200,14 @@
               }
             ],
             "title": "Created At"
+          },
+          "cuisine_styles": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cuisine Styles",
+            "type": "array"
           },
           "custom_questions": {
             "anyOf": [
@@ -41683,6 +41715,36 @@
                 }
               ],
               "title": "Kashrut Dairy"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cuisine",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "mizrahi",
+                      "mediterranean",
+                      "israeli_modern",
+                      "yemenite",
+                      "ashkenazi",
+                      "asian",
+                      "italian",
+                      "world"
+                    ],
+                    "type": "string"
+                  },
+                  "maxItems": 8,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cuisine"
             }
           },
           {
