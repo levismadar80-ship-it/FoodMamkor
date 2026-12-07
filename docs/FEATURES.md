@@ -147,6 +147,7 @@ left in v1" vs "what's planned for v2".
 | `/about/for-businesses/guides/product-pricing` | Guide: pricing a product |
 | `/about/for-businesses/guides/getting-found` | Guide: how customers find you (Google profile, link, QR, insights) |
 | `/about/for-businesses/guides/delivery-days` | Guide: pickup points, delivery zones, hours per point, the day sheet, WhatsApp-only (MEH-4203) |
+| `/about/for-businesses/guides/whatsapp-replies` | Guide: WhatsApp Business greeting, away message and quick replies, with ready texts (MEH-4405) |
 | `/about/for-businesses/guides/seasonal-calendar` | Guide: holiday calendar for businesses |
 | `/stories/[slug]` | A story about one business, ending on its card (MEH-3994); only published stories are built |
 | `/contact` | Contact form |
