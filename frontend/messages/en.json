@@ -5749,7 +5749,7 @@
         "b0": "1. Your Google profile",
         "b1": "Many customers search Google and Google Maps first. In your dashboard, in the «Edit» tab, the «Your Google profile» tile explains how to open or update a profile, and connects it to your page. Once connected you can check that the name, phone and opening hours match in both places. When you have 10 or more reviews on Google, your Google rating also shows on your page here.",
         "b2": "2. Your link",
-        "b3": "In the «Tools» tab, under «Share», you will find «My link»: a short link to your page. Put it in your Instagram bio, your WhatsApp status and your email signature. Anyone who taps it lands straight on your page, with your photos, products and reviews.",
+        "b3": "In the «Tools» tab, under «Share», you will find «Your business website»: a short link to your page. Put it in your Instagram bio, your WhatsApp status and your email signature. Anyone who taps it lands straight on your page, with your photos, products and reviews.",
         "b4": "3. A card with a QR code",
         "b5": "In the same place there is a printable card with a QR code. Put it on your market stall, stick it on packaging, or add it to a delivery. A customer who scans it lands on your page, and remembers where to find you next time.",
         "b6": "4. A 5-minute weekly check",
@@ -6043,7 +6043,9 @@
       "error_availability_update": "We couldn't update your availability — try again in a moment",
       "error_questions_save": "Save error — please try again",
       "vanity_link": {
-        "label": "My link",
+        "label": "Your business website",
+        "hint": "No website? Your page on Mehamakor is your business website: products, hours and directions. Put the link in your bio, on Google and on WhatsApp.",
+        "hint_orders": "No website? Your page on Mehamakor is your business website: products, orders, hours and directions. Put the link in your bio, on Google and on WhatsApp.",
         "copied": "Copied!",
         "copy_cta": "Copy link",
         "share_cta": "Share on WhatsApp",
@@ -8296,6 +8298,7 @@
   },
   "qr_card": {
     "cta": "Scan to see our page on Mehamakor",
+    "cta_orders": "Scan to order",
     "back": "Back to dashboard",
     "formats": {
       "label": "What to print",
