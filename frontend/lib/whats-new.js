@@ -38,6 +38,14 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.36 (06/12): merge train 7 (#5944): the owner orders page in four tabs
+  // (MEH-4375), the «התאמה אישית» quiz and allergen-free filter (MEH-4360),
+  // the appearance picker (MEH-4358), a misspelt search word corrected
+  // (MEH-1665), kashrut level and dairy filters on the API (MEH-4372), emails
+  // without emoji or «!» (MEH-4359), plus the header that stays still on
+  // scroll (#5952). Each PR declared «Whats-new: none» or tier ג׳ and the
+  // pending list is empty, so items: 0.
+  { version: "1.5.36", key: "v1_5_36", date: "2026-12-06", items: 0 },
   // 1.5.35 (06/12): the owner and customer MCP servers on the official SDK,
   // the customer one behind MCP_CUSTOMER_ENABLED (off) (MEH-2109), the light
   // admin sidebar, /join explainer pages for surprise bags and group buys
