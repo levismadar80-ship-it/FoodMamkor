@@ -73,7 +73,7 @@ _TOKEN_MAX = 200
 _ORDERS_URL = "producer/dashboard/orders"
 
 
-def _enabled() -> bool:
+def _orders_enabled() -> bool:
     from app.routers.product_orders import product_orders_enabled
 
     return product_orders_enabled()
@@ -84,7 +84,7 @@ def _access(ctx: Any, scope: str) -> OrderAccess:
         raise ToolInputError(
             f"This connection was not given '{scope}'. Ask the owner to connect again."
         )
-    if not _enabled():
+    if not _orders_enabled():
         raise ToolInputError("Ordering is not switched on for Mehamakor yet.")
     session = ctx.session
     return OrderAccess(session.producer.id, session.user, True)
@@ -98,7 +98,7 @@ def _order_id(arguments: dict[str, Any]) -> UUID:
         raise ToolInputError("order_id must be an order id from list_orders") from None
 
 
-def _own_order(db: Session, access: OrderAccess, order_id: UUID) -> ProductOrder:
+def _owned_order(db: Session, access: OrderAccess, order_id: UUID) -> ProductOrder:
     order = visible_orders(
         db.query(ProductOrder).filter(ProductOrder.id == order_id), access
     ).first()
@@ -113,11 +113,11 @@ def _shekels(agorot: Any) -> str | None:
     return f"{shekels_text(int(agorot))} ₪"
 
 
-def _iso(value: Any) -> str | None:
+def _iso_time(value: Any) -> str | None:
     return value.isoformat() if value is not None else None
 
 
-def _summary(order: ProductOrder) -> dict[str, Any]:
+def _order_summary(order: ProductOrder) -> dict[str, Any]:
     total = (
         order.final_total_agorot
         if order.final_total_agorot is not None
@@ -127,25 +127,25 @@ def _summary(order: ProductOrder) -> dict[str, Any]:
         "id": str(order.id),
         "status": order.status,
         "fulfilment": order.fulfilment,
-        "slot_start": _iso(order.slot_start),
-        "slot_end": _iso(order.slot_end),
+        "slot_start": _iso_time(order.slot_start),
+        "slot_end": _iso_time(order.slot_end),
         "customer_name": order.customer_name,
         "total": _shekels(total),
         "items": [f"{line.qty} × {line.name}" for line in order.items],
     }
 
 
-def _detail(order: ProductOrder) -> dict[str, Any]:
+def _order_detail(order: ProductOrder) -> dict[str, Any]:
     proposal = None
     if order.status == "change_proposed":
         proposal = {
-            "slot_start": _iso(order.proposed_slot_start),
-            "slot_end": _iso(order.proposed_slot_end),
+            "slot_start": _iso_time(order.proposed_slot_start),
+            "slot_end": _iso_time(order.proposed_slot_end),
             "total": _shekels(order.proposed_total_agorot),
             "note": order.proposal_note,
         }
     return {
-        **_summary(order),
+        **_order_summary(order),
         "items": [
             {
                 "name": line.name,
@@ -164,8 +164,8 @@ def _detail(order: ProductOrder) -> dict[str, Any]:
         "customer_note": order.note,
         "owner_note": order.owner_note,
         "proposal": proposal,
-        "created_at": _iso(order.created_at),
-        "expires_at": _iso(order.expires_at),
+        "created_at": _iso_time(order.created_at),
+        "expires_at": _iso_time(order.expires_at),
         "dashboard_url": site_url(_ORDERS_URL),
         "contact_details": "The customer's phone and address are in the dashboard.",
     }
@@ -200,7 +200,7 @@ def list_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         .all()
     )
     return {
-        "orders": [_summary(order) for order in orders],
+        "orders": [_order_summary(order) for order in orders],
         "total": total,
         "shown": len(orders),
         "dashboard_url": site_url(_ORDERS_URL),
@@ -210,13 +210,13 @@ def list_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 def get_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known(arguments, {"order_id"})
     access = _access(ctx, "business:read")
-    return _detail(_own_order(ctx.db, access, _order_id(arguments)))
+    return _order_detail(_owned_order(ctx.db, access, _order_id(arguments)))
 
 
 # --- preview-and-confirm ----------------------------------------------------
 
 
-def _b64(raw: bytes) -> str:
+def _b64url(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
 
 
@@ -230,7 +230,7 @@ def _mac(
             move,
             args,
             str(order.status),
-            _iso(order.updated_at),
+            _iso_time(order.updated_at),
             issued,
         ],
         sort_keys=True,
@@ -244,7 +244,7 @@ def _mac(
         b"mcp-owner-confirm:" + payload.encode(),
         hashlib.sha256,
     ).digest()
-    return _b64(digest)
+    return _b64url(digest)
 
 
 def _token(ctx: Any, order: ProductOrder, move: str, args: dict[str, Any]) -> str:
@@ -279,7 +279,7 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
 ) -> dict[str, Any]:
     access = _access(ctx, "business:write")
     db: Session = ctx.db
-    order = _own_order(db, access, _order_id(arguments))
+    order = _owned_order(db, access, _order_id(arguments))
     confirm = arguments.get("confirm", False)
     if not isinstance(confirm, bool):
         raise ToolInputError("confirm must be true or false")
@@ -289,7 +289,7 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
             "applied": False,
             "action": describe,
             "will_apply": args,
-            "order": _detail(order),
+            "order": _order_detail(order),
             "confirm_token": _token(ctx, order, move, args),
             "next_step": (
                 "Show the owner this order and the action in her language. Only "
@@ -329,7 +329,7 @@ def _run(  # noqa: PLR0913 — a write tool's whole shape
         "preview": False,
         "applied": True,
         "action": describe,
-        "order": _detail(done),
+        "order": _order_detail(done),
     }
 
 
@@ -377,7 +377,7 @@ def _aware_slot(value: Any) -> Any:
     return value
 
 
-def confirm_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+def tool_confirm_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _only(arguments, {"final_total_agorot"})
     body = _validated(
         ConfirmIn, {"final_total_agorot": _whole(arguments, "final_total_agorot")}
@@ -394,7 +394,7 @@ def confirm_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-def decline_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+def tool_decline_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _only(arguments, {"note"})
     body = _validated(NoteIn, {"note": arguments.get("note")})
     return _run(
@@ -409,7 +409,7 @@ def decline_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-def propose_order_change(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+def tool_propose_order_change(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _only(arguments, {"slot_start", "total_agorot", "note"})
     body = _validated(
         ProposeChangeIn,
@@ -424,7 +424,7 @@ def propose_order_change(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         arguments,
         "propose",
         {
-            "slot_start": _iso(body.slot_start),
+            "slot_start": _iso_time(body.slot_start),
             "total_agorot": body.total_agorot,
             "note": body.note,
         },
@@ -577,7 +577,7 @@ ORDER_TOOLS: list[dict[str, Any]] = [
 ORDER_HANDLERS: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]] = {
     "list_orders": list_orders,
     "get_order": get_order,
-    "confirm_order": confirm_order,
-    "decline_order": decline_order,
-    "propose_order_change": propose_order_change,
+    "confirm_order": tool_confirm_order,
+    "decline_order": tool_decline_order,
+    "propose_order_change": tool_propose_order_change,
 }
