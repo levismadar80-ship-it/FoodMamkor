@@ -133,7 +133,7 @@ export const BUSINESS_FEATURES = [
 
   // ── trust ───────────────────────────────────────────────────────────────
   { id: "verified_badge", group: "trust", status: "live", tile: { icon: "ShieldCheck" }, codeRef: ["frontend/lib/badges.js", "frontend/app/[locale]/producer/dashboard/edit/cards/LicenseCard.jsx"] },
-  { id: "kashrut_verified", group: "trust", status: "live", tile: { icon: "Certificate" }, codeRef: ["frontend/app/[locale]/admin/kashrut/page.js", "frontend/lib/badges.js", "frontend/app/[locale]/producer/dashboard/edit/cards/KashrutCard.jsx"] },
+  { id: "kashrut_verified", group: "trust", status: "live", tile: { icon: "Certificate" }, codeRef: ["frontend/app/[locale]/admin/kashrut/page.js", "frontend/lib/badges.js", "frontend/app/[locale]/producer/dashboard/edit/cards/KashrutCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/cards/KashrutKitchenField.jsx"] },
   { id: "editor_pick", group: "trust", status: "live", tile: { icon: "Medal" }, codeRef: ["frontend/lib/featured-producer.js", "frontend/lib/badges.js"] },
   { id: "reservist_diet_tags", group: "trust", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx", "frontend/lib/badges.js", "frontend/app/[locale]/producer/dashboard/edit/ReservistOwnedCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/TagsCard.jsx"] },
   { id: "reviews_contacted", group: "trust", status: "live", tile: { icon: "Star" }, codeRef: ["backend/app/routers/reviews.py", "frontend/components/ReviewsSection.jsx", "frontend/components/ReviewReportMenu.jsx", "frontend/app/[locale]/producer/dashboard/reviews/page.js"], dashboard: { home: "tools", href: "/producer/dashboard/reviews" } },
