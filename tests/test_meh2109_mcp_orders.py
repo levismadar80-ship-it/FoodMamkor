@@ -16,6 +16,7 @@ from app.models.models import Product
 from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
 from app.routers import product_orders as orders_module
 from app.services import mcp_orders
+from app.services.mcp_directory import site_url
 from tests.conftest import make_producer
 
 MON = 1  # 0 = Sunday, as in producers.order_window
@@ -209,3 +210,32 @@ def test_quote_refusal_from_the_schema_is_bare_hebrew(client, db, flag_on):
     assert result["isError"] is True
     reason = json.loads(result["content"][0]["text"])["error"]
     assert reason == "למשלוח צריך לבחור עיר", reason
+
+
+def test_quote_hands_out_the_cart_link_of_the_business_page(client, db, flag_on):
+    """The quote carries the link that opens the business page with this cart
+    filled (frontend/lib/order-link.js reads `?cart=<product>[~<variant>]:<qty>`),
+    so the buyer can send it on the site with the time she picks."""
+    producer, challah = _shop(db)
+    quote = _ok(
+        client,
+        "quote_order",
+        {
+            "slug": producer.slug,
+            "items": [{"product_id": str(challah.id).upper(), "qty": 3}],
+            "fulfilment": "pickup",
+        },
+    )
+    assert quote["cart_url"] == site_url(f"{producer.slug}?cart={challah.id}:3")
+
+
+def test_cart_link_names_a_variant_after_a_tilde():
+    product, variant = uuid.uuid4(), uuid.uuid4()
+    url = mcp_orders.cart_link(
+        "https://mehamakor.co.il/x",
+        [
+            {"product_id": product, "variant_id": variant, "qty": 2},
+            {"product_id": product, "qty": 1},
+        ],
+    )
+    assert url == f"https://mehamakor.co.il/x?cart={product}~{variant}:2,{product}:1"

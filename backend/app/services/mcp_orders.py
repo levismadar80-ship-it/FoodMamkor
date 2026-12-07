@@ -15,7 +15,8 @@ Related:  services/mcp_directory.py (slug lookup, tool errors, site_url) ·
           routers/product_order_offer.py (GET /producers/{id}/order-menu) ·
           routers/product_order_buyer.py (POST /product-orders/quote).
 History:  04/12/2026, refs MEH-2109 (Sapir: ordering through AI assistants,
-          «Full order inside the chat», step 1).
+          «Full order inside the chat», step 1); 07/12/2026 the quote hands
+          out the cart link (cart_url).
 """
 
 from typing import Any
@@ -86,7 +87,9 @@ TOOLS: list[dict[str, Any]] = [
             "shekels. Refuses, in Hebrew, what the business would refuse: a product "
             "that is gone or sold out, an order below the minimum, a city the business "
             "does not deliver to. Product and variant ids come from get_order_menu. "
-            "The slot is checked when the order is sent, not here."
+            "The slot is checked when the order is sent, not here. cart_url opens "
+            "the business page with this cart filled: give it to the user, who "
+            "picks the time and sends the order there."
         ),
         "inputSchema": {
             "type": "object",
@@ -236,6 +239,19 @@ def _hebrew(exc: HTTPException) -> str:
     return str(detail)
 
 
+def cart_link(page_url: str, lines: list[dict[str, Any]]) -> str:
+    """The business page with these lines in its cart (frontend/lib/order-link.js
+    reads `?cart=<product>[~<variant>]:<qty>,…`; Shopify's cart permalinks are
+    the same shape). Ids are UUIDs, so nothing in it needs escaping."""
+    parts = []
+    for line in lines:
+        key = str(line["product_id"])
+        if line.get("variant_id") is not None:
+            key += f"~{line['variant_id']}"
+        parts.append(f"{key}:{line['qty']}")
+    return f"{page_url}?cart={','.join(parts)}"
+
+
 def quote_tool(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     _reject_unknown(
         arguments, frozenset({"slug", "items", "fulfilment", "delivery_city"})
@@ -280,6 +296,12 @@ def quote_tool(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         "delivery_fee_ils": _ils(out.delivery_fee_agorot),
         "total_ils": _ils(out.total_agorot),
         "total_is_estimate": out.has_estimate,
+        # MEH-2109: the hand-off. The lines passed OrderQuoteIn, so qty is an int
+        # in range and the ids are parsed UUIDs (lower case, as the page reads).
+        "cart_url": cart_link(
+            site_url(str(producer.slug or f"producer/{producer.id}")),
+            [item.model_dump() for item in body.items],
+        ),
     }
 
 
