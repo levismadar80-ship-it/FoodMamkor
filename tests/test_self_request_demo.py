@@ -132,6 +132,17 @@ class TestOwnBusinessSubmit:
         assert r.status_code == 422
         assert db.query(OutreachLead).count() == 0
 
+    def test_declined_lead_that_asks_again_is_reopened(self, client, db, monkeypatch):
+        _stub_notify(monkeypatch)
+        client.post(ENDPOINT, json=_own(own_business=False, phone=None))
+        lead = db.query(OutreachLead).one()
+        lead.status = "declined"
+        db.commit()
+        client.post(ENDPOINT, json=_own())
+        db.refresh(lead)
+        assert lead.status == "new"
+        assert lead.source == "self_request"
+
     def test_honeypot_stores_nothing(self, client, db, monkeypatch):
         notify = _stub_notify(monkeypatch)
         r = client.post(ENDPOINT, json=_own(company="Acme"))
@@ -176,6 +187,7 @@ class TestAdminListMatchingDraft:
             "id": str(draft.id),
             "name": "רותי אופה",
             "status": "draft",
+            "sendable": True,
         }
 
     def test_many_leads_each_get_their_own_match(self, client, db, monkeypatch):
@@ -194,6 +206,96 @@ class TestAdminListMatchingDraft:
         }
         assert rows["דבש הגליל"]["matching_draft"]["id"] == str(honey.id)
         assert rows["המאפייה של רותי"]["matching_draft"] is None
+
+    def test_ownerless_draft_wins_over_a_live_page(self, client, db, monkeypatch):
+        """Review of MEH-4399: found[0] could be a live page that shares the
+        phone, whose /v/ mint answers 409. The ownerless draft is preferred,
+        whatever the sort order puts first."""
+        _stub_notify(monkeypatch)
+        client.post(ENDPOINT, json=_own(phone="0529999999"))
+        live = make_producer(db, name="א רותי בחנות", status="approved")
+        live.instagram = "ruti.bakes"
+        live.phone = "052-999-9999"  # two signals: sorts first
+        draft = make_producer(db, name="ת רותי טיוטה", status="draft")
+        draft.instagram = "ruti.bakes"
+        db.commit()
+        match = client.get("/admin/outreach", headers=_admin(db)).json()[0][
+            "matching_draft"
+        ]
+        assert match["id"] == str(draft.id)
+        assert match["sendable"] is True
+
+    def test_only_a_live_page_is_shown_but_not_sendable(self, client, db, monkeypatch):
+        _stub_notify(monkeypatch)
+        client.post(ENDPOINT, json=_own())
+        live = make_producer(db, name="רותי", status="approved")
+        live.instagram = "ruti.bakes"
+        db.commit()
+        match = client.get("/admin/outreach", headers=_admin(db)).json()[0][
+            "matching_draft"
+        ]
+        assert match["id"] == str(live.id)
+        assert match["sendable"] is False
+
+    def test_draft_with_an_owner_is_not_sendable(self, client, db, monkeypatch):
+        _stub_notify(monkeypatch)
+        client.post(ENDPOINT, json=_own())
+        draft = make_producer(db, name="רותי", status="draft")
+        draft.instagram = "ruti.bakes"
+        owner = make_user(db, email="ruti-owner@example-x.co.il")
+        owner.producer_id = draft.id
+        db.commit()
+        match = client.get("/admin/outreach", headers=_admin(db)).json()[0][
+            "matching_draft"
+        ]
+        assert match["sendable"] is False
+
+    def test_contacted_and_replied_leads_still_get_a_match(
+        self, client, db, monkeypatch
+    ):
+        _stub_notify(monkeypatch)
+        client.post(ENDPOINT, json=_own())
+        draft = make_producer(db, name="רותי", status="draft")
+        draft.instagram = "ruti.bakes"
+        db.commit()
+        lead = db.query(OutreachLead).one()
+        for st in ("contacted", "replied"):
+            lead.status = st
+            db.commit()
+            rows = client.get("/admin/outreach", headers=_admin(db)).json()
+            assert rows[0]["matching_draft"]["id"] == str(draft.id), st
+
+    def test_matching_is_not_one_query_per_lead(self, client, db, monkeypatch):
+        """identity_matches_many reads the businesses once for the whole list:
+        the statement count is the same for 1 lead and for 6."""
+        from sqlalchemy import event
+
+        _stub_notify(monkeypatch)
+        headers = _admin(db)
+        draft = make_producer(db, name="רותי", status="draft")
+        draft.instagram = "ruti.bakes"
+        db.commit()
+        engine = db.get_bind()
+
+        def count() -> int:
+            seen: list[str] = []
+
+            def on_exec(*args: object) -> None:
+                seen.append("x")
+
+            event.listen(engine, "before_cursor_execute", on_exec)
+            try:
+                assert client.get("/admin/outreach", headers=headers).status_code == 200
+            finally:
+                event.remove(engine, "before_cursor_execute", on_exec)
+            return len(seen)
+
+        client.post(ENDPOINT, json=_own())
+        count()  # warm-up: the first request also fills per-process caches
+        one = count()
+        for i in range(5):
+            client.post(ENDPOINT, json=_own(name=f"עסק {i}", phone=f"05300000{i:02d}"))
+        assert count() == one
 
     def test_closed_lead_gets_no_match(self, client, db, monkeypatch):
         _stub_notify(monkeypatch)

@@ -2741,11 +2741,14 @@ GET  /admin/outreach?source=     admin — new optional filter, exact, validated
                                  against {manual, community, self_request} (400
                                  otherwise). COALESCEs a NULL source to "manual".
                                  Each row carries matching_draft {id, name,
-                                 status} | null: the strongest identity match
+                                 status, sendable} | null: an identity match
                                  (phone, Instagram, site — services/
                                  business_identity.identity_matches_many, one read
                                  for the whole page) among existing businesses,
                                  for open leads (new/contacted/replied) only.
+                                 An ownerless business-page draft is preferred
+                                 and is the only one with sendable=true (the
+                                 rows a /v/ preview link can be minted for).
 POST /admin/outreach/{id}/thank-suggester
                                  admin — emails the suggester that the business
                                  joined; stamps suggester_thanked_at, which is the

@@ -1031,6 +1031,7 @@ export const ListLeadsAdminOutreachGetResponseItem = /*#__PURE__*/ zod.object({
   "matching_draft": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
   "id": /*#__PURE__*/ zod.uuid(),
   "name": /*#__PURE__*/ zod.string(),
+  "sendable": /*#__PURE__*/ zod.boolean(),
   "status": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 }).check(/*#__PURE__*/ zod.describe('The business page (usually a draft) that looks like this lead, found by\nphone, Instagram or website (services/business_identity.py). Computed at\nread time; never stored.')),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
@@ -1070,6 +1071,7 @@ export const CreateLeadAdminOutreachPostResponse = /*#__PURE__*/ zod.object({
   "matching_draft": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
   "id": /*#__PURE__*/ zod.uuid(),
   "name": /*#__PURE__*/ zod.string(),
+  "sendable": /*#__PURE__*/ zod.boolean(),
   "status": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 }).check(/*#__PURE__*/ zod.describe('The business page (usually a draft) that looks like this lead, found by\nphone, Instagram or website (services/business_identity.py). Computed at\nread time; never stored.')),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
@@ -1126,6 +1128,7 @@ export const UpdateLeadAdminOutreachLeadIdPatchResponse = /*#__PURE__*/ zod.obje
   "matching_draft": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
   "id": /*#__PURE__*/ zod.uuid(),
   "name": /*#__PURE__*/ zod.string(),
+  "sendable": /*#__PURE__*/ zod.boolean(),
   "status": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 }).check(/*#__PURE__*/ zod.describe('The business page (usually a draft) that looks like this lead, found by\nphone, Instagram or website (services/business_identity.py). Computed at\nread time; never stored.')),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
@@ -1163,6 +1166,7 @@ export const MintPrefillTokenAdminOutreachLeadIdPrefillTokenPostResponse = /*#__
   "matching_draft": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
   "id": /*#__PURE__*/ zod.uuid(),
   "name": /*#__PURE__*/ zod.string(),
+  "sendable": /*#__PURE__*/ zod.boolean(),
   "status": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 }).check(/*#__PURE__*/ zod.describe('The business page (usually a draft) that looks like this lead, found by\nphone, Instagram or website (services/business_identity.py). Computed at\nread time; never stored.')),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
@@ -1214,6 +1218,7 @@ export const ThankSuggesterAdminOutreachLeadIdThankSuggesterPostResponse = /*#__
   "matching_draft": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
   "id": /*#__PURE__*/ zod.uuid(),
   "name": /*#__PURE__*/ zod.string(),
+  "sendable": /*#__PURE__*/ zod.boolean(),
   "status": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 }).check(/*#__PURE__*/ zod.describe('The business page (usually a draft) that looks like this lead, found by\nphone, Instagram or website (services/business_identity.py). Computed at\nread time; never stored.')),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),

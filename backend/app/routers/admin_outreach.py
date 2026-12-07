@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.auth import require_admin
 from app.config import settings
 from app.database import get_db
-from app.models.models import OutreachLead, User
+from app.models.models import OutreachLead, Producer, User
 from app.rate_limit import limiter
 from app.schemas.schemas import (
     OutreachLeadCreate,
@@ -113,17 +113,38 @@ def _with_matching_pages(
         if (lead.status or "new") in OPEN_STATUSES
     }
     matches = identity_matches_many(db, candidates)
+    page_kind = _kinds(db, {m.producer_id for found in matches.values() for m in found})
     out = []
     for lead in leads:
         row = OutreachLeadOut.model_validate(lead)
         found = matches.get(lead.id) or []
         if found:
-            best = found[0]
+            # MEH-4399 review: prefer the ownerless draft over a live or owned
+            # page that shares a signal — only that row can get a /v/ link.
+            def sendable(m: Any) -> bool:
+                return (
+                    m.status == "draft"
+                    and m.owner_email is None
+                    and page_kind.get(m.producer_id) == "producer"
+                )
+
+            best = next((m for m in found if sendable(m)), found[0])
             row.matching_draft = OutreachMatchingPage(
-                id=best.producer_id, name=best.name, status=best.status
+                id=best.producer_id,
+                name=best.name,
+                status=best.status,
+                sendable=sendable(best),
             )
         out.append(row)
     return out
+
+
+def _kinds(db: Session, ids: set[UUID]) -> dict[UUID, str | None]:
+    """kind of each matched page, in one query (organizer rows have no /v/)."""
+    if not ids:
+        return {}
+    rows = db.query(Producer.id, Producer.kind).filter(Producer.id.in_(ids)).all()
+    return {pid: kind for pid, kind in rows}
 
 
 @router.post("", response_model=OutreachLeadOut, status_code=201)

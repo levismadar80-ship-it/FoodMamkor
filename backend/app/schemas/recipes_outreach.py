@@ -177,6 +177,10 @@ class OutreachMatchingPage(BaseModel):
     id: UUID
     name: str
     status: str | None = None
+    # True only for an ownerless business-page draft, the one row the /v/
+    # preview link can be minted for (producer_draft_preview._ownerless_draft).
+    # A live or owned page is still shown, without the send button.
+    sendable: bool
 
 
 class OutreachLeadOut(BaseModel):

@@ -24,7 +24,7 @@ vi.mock("@/i18n/navigation", () => ({
 const t = (key, params) =>
   params ? `${key} ${Object.values(params).join(" ")}` : key;
 
-const draft = { id: "11111111-1111-4111-8111-111111111111", name: "רותי אופה", status: "draft" };
+const draft = { id: "11111111-1111-4111-8111-111111111111", name: "רותי אופה", status: "draft", sendable: true };
 
 function lead(overrides = {}) {
   return {
@@ -120,6 +120,41 @@ describe("DemoDraftCell", () => {
     render(<DemoDraftCell lead={lead({ phone: null })} t={t} onSent={vi.fn()} />);
     expect(screen.getByTestId("matching-draft-lead-1")).toBeInTheDocument();
     expect(screen.queryByTestId("send-demo-lead-1")).toBeNull();
+  });
+
+  it("a live or owned page is named but gets no send button (its /v/ mint would 409)", () => {
+    const live = { ...draft, status: "approved", sendable: false };
+    render(<DemoDraftCell lead={lead({ matching_draft: live })} t={t} onSent={vi.fn()} />);
+    expect(screen.getByRole("link", { name: "רותי אופה" })).toBeInTheDocument();
+    expect(screen.queryByTestId("send-demo-lead-1")).toBeNull();
+  });
+
+  it("a landline (no WhatsApp) gets no send button", () => {
+    render(<DemoDraftCell lead={lead({ phone: "03-6123456" })} t={t} onSent={vi.fn()} />);
+    expect(screen.queryByTestId("send-demo-lead-1")).toBeNull();
+  });
+
+  it("a blocked tab mints nothing and shows the error", async () => {
+    window.open.mockReturnValue(null);
+    const onSent = vi.fn();
+    render(<DemoDraftCell lead={lead()} t={t} onSent={onSent} />);
+    fireEvent.click(screen.getByTestId("send-demo-lead-1"));
+    await waitFor(() => expect(showToast.error).toHaveBeenCalledWith("outreach.toasts.prefill_failed"));
+    expect(api.post).not.toHaveBeenCalled();
+    expect(onSent).not.toHaveBeenCalled();
+  });
+
+  it("the button is busy while the link is minted (no second tab on a double click)", async () => {
+    let resolve;
+    api.post.mockReturnValue(new Promise((r) => { resolve = r; }));
+    render(<DemoDraftCell lead={lead()} t={t} onSent={vi.fn()} />);
+    const button = screen.getByTestId("send-demo-lead-1");
+    fireEvent.click(button);
+    await waitFor(() => expect(button).toBeDisabled());
+    fireEvent.click(button);
+    expect(window.open).toHaveBeenCalledTimes(1);
+    resolve({ data: { url: "https://mehamakor.co.il/v/abc123" } });
+    await waitFor(() => expect(button).not.toBeDisabled());
   });
 
   it("self-request with no draft yet says so", () => {

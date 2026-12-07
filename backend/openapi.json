@@ -12420,6 +12420,10 @@
             "title": "Name",
             "type": "string"
           },
+          "sendable": {
+            "title": "Sendable",
+            "type": "boolean"
+          },
           "status": {
             "anyOf": [
               {
@@ -12434,7 +12438,8 @@
         },
         "required": [
           "id",
-          "name"
+          "name",
+          "sendable"
         ],
         "title": "OutreachMatchingPage",
         "type": "object"

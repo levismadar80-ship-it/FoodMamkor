@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { useState } from "react";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { getWhatsAppHref, normalizePhone } from "@/lib/utils";
@@ -86,16 +87,20 @@ export function SelfRequestBadge({ lead, t }) {
  */
 async function openWhatsAppWithLink({ phone, draftId, t }) {
   const win = window.open("", "_blank");
-  if (win) win.opener = null;
+  // A blocked tab: mint nothing and stay on the list (navigating this page
+  // away would cancel the PATCH to «contacted»).
+  if (!win) {
+    showToast.error(t("outreach.toasts.prefill_failed"));
+    return false;
+  }
+  win.opener = null;
   try {
     const r = await api.post(`/admin/producers/${draftId}/preview-link`);
     const text = t("outreach.demo.wa_message", { link: r.data.url });
-    const href = getWhatsAppHref(normalizePhone(phone), text);
-    if (win) win.location.href = href;
-    else window.location.href = href;
+    win.location.href = getWhatsAppHref(phone, text);
     return true;
   } catch {
-    win?.close();
+    win.close();
     showToast.error(t("outreach.toasts.prefill_failed"));
     return false;
   }
@@ -104,12 +109,13 @@ async function openWhatsAppWithLink({ phone, draftId, t }) {
 /**
  * @param {{
  *   lead: { id: string, source?: string, status: string, phone?: string | null,
- *           matching_draft?: { id: string, name: string } | null },
+ *           matching_draft?: { id: string, name: string, sendable?: boolean } | null },
  *   t: Function,
  *   onSent: (leadId: string) => void,
  * }} props
  */
 export function DemoDraftCell({ lead, t, onSent }) {
+  const [pending, setPending] = useState(false);
   if (!OPEN_STATUSES.includes(lead.status)) return null;
   const draft = lead.matching_draft;
   if (!draft) {
@@ -120,16 +126,22 @@ export function DemoDraftCell({ lead, t, onSent }) {
       </p>
     );
   }
+  // Only an ownerless draft can get a /v/ link, and only a mobile number
+  // makes a wa.me chat (normalizePhone returns "" for anything else).
+  const phone = normalizePhone(lead.phone || "");
+  const canSend = Boolean(draft.sendable && phone);
   const send = async () => {
-    const opened = await openWhatsAppWithLink({ phone: lead.phone || "", draftId: draft.id, t });
+    setPending(true);
+    const opened = await openWhatsAppWithLink({ phone, draftId: draft.id, t });
+    setPending(false);
     if (opened && lead.status === "new") onSent(lead.id);
   };
   return (
     <div className="mt-1 text-xs font-normal flex flex-wrap items-center gap-2" data-testid={`matching-draft-${lead.id}`}>
       <span className="text-muted">{t("outreach.demo.matching")}:</span>
       <Link href={`/admin/producers/${draft.id}/edit`}>{draft.name}</Link>
-      {lead.phone && (
-        <Button size="sm" variant="outlined" onClick={send} data-testid={`send-demo-${lead.id}`}>
+      {canSend && (
+        <Button size="sm" variant="outlined" onClick={send} loading={pending} data-testid={`send-demo-${lead.id}`}>
           {t("outreach.demo.send")}
         </Button>
       )}

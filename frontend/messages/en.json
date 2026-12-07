@@ -5010,7 +5010,8 @@
     "draft": {
       "title": "No time for forms? We'll prepare a draft for you",
       "body": "Send us a link to your Instagram or a few photos. We build a draft of your page with your products, and you get a personal link to review, fix and approve it. The page does not go live without your approval.",
-      "cta": "Send a link"
+      "cta": "Write to us",
+      "cta_own": "Send a link"
     },
     "video": {
       "eyebrow": "A short video",
