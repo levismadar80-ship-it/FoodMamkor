@@ -66,13 +66,17 @@ changed_files() {
 # customer sees: product code outside the admin screens, plus the copy.
 is_business_facing() {
   case "$1" in
-    frontend/*.js|frontend/*.jsx|frontend/*.ts|frontend/*.tsx|frontend/*.mjs) ;;
+    frontend/app/*|frontend/components/*|frontend/lib/*|frontend/hooks/*) ;;
     frontend/messages/he.json|frontend/messages/en.json) ;;
-    backend/app/*.py) ;;
+    backend/app/routers/*|backend/app/services/*|backend/app/schemas/*|backend/app/models/*) ;;
     *) return 1 ;;
   esac
   case "$1" in
-    frontend/__tests__/*|frontend/e2e/*|*.test.*|*.spec.*|frontend/lib/generated/*) return 1 ;;
+    *.js|*.jsx|*.ts|*.tsx|*.mjs|*.json|*.py) ;;
+    *) return 1 ;;
+  esac
+  case "$1" in
+    *.test.*|*.spec.*|frontend/lib/generated/*) return 1 ;;
     frontend/app/*/admin/*|frontend/components/admin/*|backend/app/routers/admin*) return 1 ;;
   esac
   return 0
@@ -152,6 +156,9 @@ self_test() {
   run_case "only a unit test"                   CLEAN 7000 "frontend/__tests__/a.test.js" ''
   run_case "only an e2e spec"                   CLEAN 7000 "frontend/e2e/flows/01-x.spec.ts" ''
   run_case "only docs and a guard"              CLEAN 7000 $'docs/DATA.md\nscripts/checks/x.sh' ''
+  run_case "only config and tooling"            CLEAN 7000 $'frontend/next.config.mjs\nfrontend/playwright.config.ts\nfrontend/scripts/x.mjs\nfrontend/middleware.js\nbackend/app/main.py' ''
+  run_case "a model changed, no line"           FAIL  7000 "backend/app/models/catalog.py" ''
+  run_case "a hook changed, no line"            FAIL  7000 "frontend/hooks/useUnsavedGuard.js" ''
   run_case "only a backend test"                CLEAN 7000 "tests/test_api.py" ''
   run_case "nothing changed"                    CLEAN 7000 "" ''
   # Anchored to a real repo file the first audit found a gap in. A missing anchor fails loudly.
