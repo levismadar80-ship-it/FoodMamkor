@@ -7042,6 +7042,7 @@
           "custom_guests": "{guests, plural, one {Custom request for 1 guest} other {Custom request for # guests}}",
           "custom_note": "What they asked for: {note}",
           "custom_photo": "Inspiration photo",
+          "custom_expires": "If you don't send a price by {when}, the request is cancelled.",
           "custom_no_price": "Waiting for your price"
         },
         "status": {

@@ -7035,6 +7035,7 @@
           "custom_guests": "{guests, plural, one {בקשה אישית למוזמן אחד} two {בקשה אישית לשני מוזמנים} other {בקשה אישית ל-# מוזמנים}}",
           "custom_note": "מה ביקשו: {note}",
           "custom_photo": "תמונה לדוגמה",
+          "custom_expires": "אם לא תשלחו מחיר עד {when}, הבקשה תתבטל.",
           "custom_no_price": "מחכה למחיר שלכם"
         },
         "status": {

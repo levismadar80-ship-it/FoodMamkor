@@ -215,7 +215,7 @@ export default function OrderCard({ order, onChanged, payLink = null }) {
       )}
       {order.status === "pending" && order.expires_at && (
         <p className="text-sm text-fg-muted">
-          {t("expires", { when: `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` })}
+          {t(order.is_custom ? "custom_expires" : "expires", { when: `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` })}
         </p>
       )}
       {/* MEH-4038: the business's private note; the buyer never sees it. */}

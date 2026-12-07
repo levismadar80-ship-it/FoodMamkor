@@ -70,6 +70,11 @@ describe("OrderCard: a custom request (MEH-4389)", () => {
     expect(screen.queryByTestId("order-custom-photo")).toBeNull();
   });
 
+  it("its deadline speaks of a price and a request, not an order", () => {
+    render(wrap(<ul><OrderCard order={order({ expires_at: new Date(Date.now() + DAY_MS).toISOString() })} onChanged={() => {}} /></ul>));
+    expect(screen.getByText(/^אם לא תשלחו מחיר עד .+, הבקשה תתבטל\.$/)).toBeTruthy();
+  });
+
   it("links the buyer's photo when she sent one", () => {
     render(wrap(<ul><OrderCard order={order({ inspiration_image_url: PHOTO })} onChanged={() => {}} /></ul>));
     const link = /** @type {HTMLAnchorElement} */ (screen.getByTestId("order-custom-photo"));
