@@ -2817,7 +2817,9 @@ text query still has 0 rows after the layout re-read, `search_service.search()`
 (`GET /producers?q=` and the MCP `search_businesses` tool; not the dropdown) ranks
 live businesses by cosine similarity between the query's Gemini embedding and each
 business's stored one (`producers.search_embedding`), keeps those at or above
-`MIN_SCORE` (top 20), and runs them through every other filter (`ids`), best first.
+`MIN_SCORE` and stand out from the rest for that query (at least one standard
+deviation above the mean score of all businesses, `_score_cutoff`; top 8), and runs them
+through every other filter (`ids`), best first.
 This is not a query swap: the words asked are still the words searched, so the page
 needs no «showing results for». The zero is still logged to `search_queries` as
 typed (so the zero-result report still lists it). Off without `GEMINI_API_KEY`, on a

@@ -359,3 +359,44 @@ def test_document_text_reads_the_public_fields(db):
     text = semantic_search.document_text(hive)
     assert "מכוורת העמק" in text and "עפולה" in text
     assert "דבש פרחי בר" in text and "קטגוריות: " in text
+
+
+def _vector_at(score: float, side_axis: int) -> list[float]:
+    """A unit vector whose dot product with the «מתוק» query is `score`."""
+    query = _fake_vector("מתוק")
+    side = [0.0] * DIM
+    side[side_axis] = 1.0
+    # Gram-Schmidt: the part of `side` orthogonal to the query.
+    along = sum(q * s for q, s in zip(query, side))
+    ortho = [s - along * q for q, s in zip(query, side)]
+    norm = math.sqrt(sum(v * v for v in ortho))
+    ortho = [v / norm for v in ortho]
+    rest = math.sqrt(1 - score * score)
+    return [score * q + rest * o for q, o in zip(query, ortho)]
+
+
+def test_a_catalog_that_all_clears_the_floor_keeps_only_the_standouts(db, key, calls):
+    # The staging shape of 07/12: every business above MIN_SCORE, one clearly
+    # closer. A fixed floor returned all of them, in a new order.
+    scores = [0.93, 0.62, 0.61, 0.6, 0.6, 0.59, 0.59, 0.58, 0.58, 0.57]
+    assert min(scores) >= semantic_search.MIN_SCORE
+    ids = []
+    for n, score in enumerate(scores):
+        p = make_producer(db, name=f"עסק {n}", city="חיפה")
+        p.search_embedding = _vector_at(score, side_axis=10 + n)
+        ids.append(p.id)
+    db.commit()
+    ranked = semantic_search.rank(db, "מתוק")
+    assert [pid for pid, _ in ranked] == [ids[0]]
+
+
+def test_cutoff_is_the_floor_when_too_few_scores_to_spread():
+    assert semantic_search._score_cutoff([0.9, 0.6]) == semantic_search.MIN_SCORE
+    assert semantic_search._score_cutoff([]) == semantic_search.MIN_SCORE
+
+
+def test_cutoff_never_drops_below_the_floor():
+    # Five weak scores close together: mean + σ is under the floor.
+    assert semantic_search._score_cutoff([0.3, 0.31, 0.3, 0.29, 0.3]) == (
+        semantic_search.MIN_SCORE
+    )
