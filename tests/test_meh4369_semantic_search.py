@@ -280,7 +280,7 @@ def test_fallback_error_keeps_the_zero(db, key, calls, monkeypatch):
     _world(db)
     semantic_search.refresh_embeddings(db)
 
-    def broken(db, text, top_k=20):
+    def broken(db, text, top_k=semantic_search.RANK_CAP):
         raise RuntimeError("db gone")
 
     monkeypatch.setattr(semantic_search, "rank", broken)
@@ -400,3 +400,55 @@ def test_cutoff_never_drops_below_the_floor():
     assert semantic_search._score_cutoff([0.3, 0.31, 0.3, 0.29, 0.3]) == (
         semantic_search.MIN_SCORE
     )
+
+
+def _seed_scores(db, scores, cities=None):
+    ids = []
+    for n, score in enumerate(scores):
+        city = cities[n] if cities else "חיפה"
+        p = make_producer(db, name=f"עסק {n}", city=city)
+        p.search_embedding = _vector_at(score, side_axis=10 + n)
+        ids.append(p.id)
+    db.commit()
+    return ids
+
+
+def test_several_standouts_are_all_kept_best_first(db, key, calls):
+    scores = [0.93, 0.91, 0.9] + [0.6] * 9
+    ids = _seed_scores(db, scores)
+    ranked = semantic_search.rank(db, "מתוק")
+    assert [pid for pid, _ in ranked] == ids[:3]
+
+
+def test_cutoff_is_mean_plus_one_sigma():
+    scores = [0.9, 0.7, 0.65, 0.6, 0.6, 0.6]
+    mean = sum(scores) / len(scores)
+    sigma = math.sqrt(sum((s - mean) ** 2 for s in scores) / len(scores))
+    cut = semantic_search._score_cutoff(scores)
+    assert cut == pytest.approx(mean + sigma)
+    # 0.7 sits just under the cut (≈0.778), 0.9 above it.
+    assert 0.7 < cut < 0.9
+
+
+def test_equal_scores_keep_nothing(db, key, calls):
+    _seed_scores(db, [0.7] * 6)
+    assert semantic_search.rank(db, "מתוק") == []
+
+
+def test_filters_run_before_the_shown_cut(db, key, calls):
+    # Nine standouts; the Haifa one is ninth, past TOP_K. Cutting to TOP_K
+    # before the city filter would leave 0 for a Haifa search.
+    scores = [0.95, 0.945, 0.94, 0.935, 0.93, 0.925, 0.92, 0.915, 0.91] + [0.56] * 21
+    cities = ["תל אביב"] * 8 + ["חיפה"] + ["תל אביב"] * 21
+    ids = _seed_scores(db, scores, cities)
+    assert semantic_search.TOP_K == 8
+    rows, total = search(db, SearchFilters(search_q="משהו מתוק", city="חיפה"))
+    assert [p.id for p in rows] == [ids[8]] and total == 1
+
+
+def test_score_log_never_carries_the_query(db, key, calls, caplog):
+    _seed_scores(db, [0.93] + [0.6] * 9)
+    with caplog.at_level("INFO", logger=semantic_search.logger.name):
+        semantic_search.rank(db, "מתוק ייחודי-לבדיקה")
+    assert "[SEMANTIC] scored=10" in caplog.text
+    assert "ייחודי-לבדיקה" not in caplog.text and "מתוק" not in caplog.text
