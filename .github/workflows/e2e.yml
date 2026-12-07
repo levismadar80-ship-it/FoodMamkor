@@ -41,7 +41,12 @@ on:
     # MEH-2779: `labeled` is load-bearing — adding the `run-e2e` label is what
     # starts the suite on a PR (see the e2e job's `if:`). The other three are
     # the GitHub defaults, listed because naming `types` replaces them.
-    types: [opened, synchronize, reopened, labeled]
+    # MEH-4226: `ready_for_review` too. The suite skips on a draft PR (the
+    # `!github.event.pull_request.draft` clause in the e2e, e2e-webkit-core and
+    # e2e-gate `if:`), so marking the PR ready is what starts its one full run,
+    # as in pr-checks.yml (MEH-926). Measured 02–03/12: 53 E2E runs on drafts
+    # were cancelled mid-run by the next push or the run-e2e label.
+    types: [opened, synchronize, reopened, labeled, ready_for_review]
   push:
     branches: [staging]
   # MEH-1712 — manual run, for the MEH-1712 diagnostics artifact (the step
@@ -286,6 +291,7 @@ jobs:
        github.event.schedule == '30 1 * * *') &&
       github.actor != 'dependabot[bot]' &&
       (github.event.action != 'labeled' || github.event.label.name == 'run-e2e') &&
+      !github.event.pull_request.draft &&
       needs.filter.outputs.nightly_unchanged != 'true'
 
     # MEH-2973: PR runs test against a throwaway backend on localhost:8080,
@@ -1421,7 +1427,8 @@ jobs:
        (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-e2e') &&
         (github.event.action != 'labeled' || github.event.label.name == 'run-e2e')) ||
        github.event_name == 'workflow_dispatch') &&
-      github.actor != 'dependabot[bot]'
+      github.actor != 'dependabot[bot]' &&
+      !github.event.pull_request.draft
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1552,6 +1559,7 @@ jobs:
       (!(vars.CI_MODE == 'private' || github.event.repository.private) || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
        (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run-e2e'))) &&
       needs.filter.outputs.nightly_unchanged != 'true' &&
+      !github.event.pull_request.draft &&
       !(github.event_name == 'push' && needs.e2e.result == 'skipped' && needs.filter.result == 'success')
     # MEH-1799: on a push to staging that skipped the suite (no frontend
     # change), publish no gate status at all instead of a fresh `success` on

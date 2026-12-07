@@ -43,7 +43,7 @@ BILLABLE_KINDS = (
     "group_buy_order",
     "rescue_bag",
     # MEH-3216: an order of products through the site, counted when handed
-    # over. Written by the product-orders work once it lands; nothing yet.
+    # over (MEH-4320: billing_ledger.record_product_order_handed).
     "product_order",
 )
 BILLABLE_STATUSES = ("counted", "voided")

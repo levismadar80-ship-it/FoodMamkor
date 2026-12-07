@@ -1,7 +1,7 @@
 // @ts-check
 import { getTranslations } from "next-intl/server";
 import VerifyEmailClient from "./VerifyEmailClient";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }) {
       title: t("og_title"),
       description: t("og_description"),
       type: "website",
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       images: [siteOgImageUrl(locale)],
     },

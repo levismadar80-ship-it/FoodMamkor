@@ -1268,8 +1268,8 @@ function EditPageInner() {
           </div>
 
           {/* ②c MEH-1167 — kashrut-request card (second sub-section). Self-
-              fetches its request list; no onSave — badges land via admin
-              approval, not a producer profile write. */}
+              fetches its request list. Badges land via admin approval; the
+              one profile write is «המטבח שלכם» (MEH-4379), hence onSave. */}
           <div
             id="kashrut"
             className="scroll-mt-24 mt-8 pt-6 border-t border-border"
@@ -1277,7 +1277,11 @@ function EditPageInner() {
             <h3 className="font-headline-md text-sm font-bold text-text mb-3">
               {t("kashrut.heading")}
             </h3>
-            <KashrutCard profile={profile} reportDirty={reportDirty} />
+            <KashrutCard
+              profile={profile}
+              reportDirty={reportDirty}
+              onSave={(patch) => setProfile((p) => (p ? { ...p, ...patch } : p))}
+            />
           </div>
         </EditAccordionCard>
       </div>

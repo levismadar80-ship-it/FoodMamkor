@@ -25,7 +25,7 @@ import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 import { buildAlternates, buildUntranslatedEntityMeta, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { isSlugShaped, decodeSlugParam } from "@/lib/slug";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import { toEventEntry, withOwnGallery } from "@/lib/event-entry";
 import EventEntryRow from "@/components/EventEntryRow";
@@ -114,7 +114,7 @@ export async function generateMetadata(props) {
       title: organizer.name,
       description,
       url: alternates.canonical,
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       // MEH-2590: site image when none (an omitted key is not inherited).
       images: organizer.images?.[0] ? [{ url: organizer.images[0] }] : [siteOgImageUrl(locale)],

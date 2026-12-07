@@ -6,9 +6,11 @@ Purpose:   The steps that put an owner's page in front of an admin, under
 Does NOT:  Decide the review outcome (routers/admin.py) or edit the profile
            fields themselves (routers/producer_me.py).
 Split out of producer_me.py (MEH-3266); the code is moved verbatim.
+MEH-4370: the OTP send and confirm bodies (token rows, HMAC, attempt cap)
+moved to services/claim_phone_code.py, shared with the claim page.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
@@ -21,11 +23,10 @@ from app.rate_limit import limiter
 from app.services.whatsapp import is_configured as whatsapp_is_configured
 from app.services.whatsapp import send_template
 from app.services.whatsapp_templates import OtpCodeV1
-from app.utils.clock import utc_now
 from app.models import Producer, User
 import logging
-from app.models.models import PhoneOtpToken, KashrutBadgeRequest
-from app.services import one_time_secret
+from app.models.models import KashrutBadgeRequest
+from app.services.claim_phone_code import issue_claim_code, spend_claim_code
 from app.schemas.schemas import (
     KashrutRequestCreate,
     KashrutRequestOut,
@@ -159,34 +160,14 @@ def send_phone_otp(
 
     # MEH-2231: a TEST number gets the fixed code and NO WhatsApp send; every
     # other number takes exactly the path it took before this line existed.
-    test_code = _otp_test_code_for(producer.phone)  # type: ignore[arg-type]
-    code = one_time_secret.new_otp_code(test_code)
-    expires = utc_now() + timedelta(minutes=10)
-
-    # Invalidate any previous unused tokens for this producer
-    db.query(PhoneOtpToken).filter(
-        PhoneOtpToken.producer_id == producer.id,
-        PhoneOtpToken.used.is_(False),
-    ).update({"used": True})
-
-    db.add(
-        PhoneOtpToken(
-            producer_id=producer.id,
-            phone=producer.phone,
-            # Only the HMAC is stored; the code itself goes out on WhatsApp.
-            code_hash=one_time_secret.code_hash(str(producer.phone), code),
-            expires_at=expires,
-        )
+    # MEH-4370: the body (expire unused tokens, store the HMAC only, send) is
+    # services/claim_phone_code.issue_claim_code, shared with the claim page.
+    used_test_code = issue_claim_code(
+        db,
+        producer,
+        test_cause=bool(producer.is_test or user.is_test),  # MEH-2952
     )
-    db.commit()
-
-    if test_code is None:
-        _send_whatsapp_otp(
-            producer.phone,  # type: ignore[arg-type]
-            code,
-            test_cause=bool(producer.is_test or user.is_test),  # MEH-2952
-        )
-    else:
+    if used_test_code:
         # MEH-2231: a fixed code is a bypass event. WARNING so it is filterable
         # in Railway logs and an audit can tell a test run from a real one
         # (reviewer, PR #3393). Producer id only — never the phone or the code.
@@ -262,49 +243,11 @@ def confirm_phone_otp(
     # when the check fit in one statement; it no longer does. Postgres is the
     # only backend (tests run on it too), so the lock is never a no-op here.
     # tests/test_otp_confirm_concurrency.py rendezvous on this lock.
-    wrong = HTTPException(status_code=400, detail="קוד שגוי או פג תוקף")
-    token = (
-        db.query(PhoneOtpToken)
-        .filter(
-            PhoneOtpToken.producer_id == producer.id,
-            PhoneOtpToken.used.is_(False),
-            PhoneOtpToken.expires_at > utc_now(),
-            # Grill B8: a code sent to an earlier number never verifies the
-            # current one (a send racing a PUT can leave such a token unused).
-            PhoneOtpToken.phone == producer.phone,
-        )
-        .order_by(PhoneOtpToken.created_at.desc())
-        .with_for_update()
-        .first()
-    )
-    if token is None:
-        raise wrong
-    if not one_time_secret.code_matches(
-        token.code_hash,  # type: ignore[arg-type]
-        str(token.phone),
-        body.code,
-    ):
-        # A six-digit code is guessable without a cap per code; the per-IP
-        # rate limit alone let a rotating client keep trying (03/12/2026).
-        live = db.query(PhoneOtpToken).filter(
-            PhoneOtpToken.id == token.id, PhoneOtpToken.used.is_(False)
-        )
-        live.update(
-            {PhoneOtpToken.attempts: PhoneOtpToken.attempts + 1},
-            synchronize_session=False,
-        )
-        live.filter(PhoneOtpToken.attempts >= OTP_MAX_ATTEMPTS).update(
-            {PhoneOtpToken.used: True}, synchronize_session=False
-        )
-        db.commit()
-        raise wrong
-    claimed = (
-        db.query(PhoneOtpToken)
-        .filter(PhoneOtpToken.id == token.id, PhoneOtpToken.used.is_(False))
-        .update({PhoneOtpToken.used: True}, synchronize_session=False)
-    )
-    if not claimed:
-        raise wrong
+    # MEH-4370: the read-under-lock, attempt count and conditional claim
+    # described above live in services/claim_phone_code.spend_claim_code,
+    # shared with the claim page; the semantics are unchanged.
+    if not spend_claim_code(db, producer, body.code):
+        raise HTTPException(status_code=400, detail="קוד שגוי או פג תוקף")
 
     # MEH-2125: this handler is now a pure `phone_verified` writer, and three
     # things were removed from between the claim above and the commit below —

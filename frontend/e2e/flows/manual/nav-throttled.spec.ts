@@ -11,7 +11,7 @@ import { layoutSettled } from "../_layout-settled";
  * This spec slows the phone (Chromium CDP: slow 4G + CPU x4) and pins:
  *
  *   (a) in no sampled frame after the URL left the list is the footer in the
- *       viewport: the detail page opens at its top (main is min-h-screen,
+ *       viewport: the detail page opens at its top (main is min-h-svh,
  *       MEH-3343, so a footer in view there means the old offset);
  *   (b) Back returns to the scroll offset the reader left (±100 px).
  *

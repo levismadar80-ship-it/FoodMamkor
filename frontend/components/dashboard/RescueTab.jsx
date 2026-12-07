@@ -20,6 +20,7 @@ import useIsraelToday from "@/lib/use-israel-today";
 import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
 import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect"; // MEH-3823
 
 
@@ -110,6 +111,8 @@ export default function RescueTab() {
   // Answered (or failed) — until then the form waits, so an out-of-pilot
   // point never flashes a form it cannot submit (reviewer finding).
   const [pilotChecked, setPilotChecked] = useState(false);
+  // The pickup point the publish form sends to, when there are several.
+  const [pickedLocationId, setPickedLocationId] = useState("");
 
   // MEH-2703: today's bags with what was not collected. Reloaded with the
   // orders, so marking «לא הגיע» updates the leftover count at once.
@@ -336,9 +339,19 @@ export default function RescueTab() {
   // MEH-2921 (c): the point bags go out from — exact AND in a pilot town.
   // An exact point outside the pilot used to get the full form and a refusal
   // only after «לפרסם».
-  const publishLocation = locations.find(
+  // Several branches (04/12): every point a bag can go out from, and the one
+  // the business picked; the first (the primary) until it picks another.
+  const publishLocations = locations.filter(
     (l) => l.location_precision === "exact" && (pilotIds === null || pilotIds.includes(String(l.id))),
   );
+  const publishLocation =
+    publishLocations.find((l) => String(l.id) === pickedLocationId) ?? publishLocations[0];
+  // A bag row names its point only when the business has more than one.
+  const pointName = (/** @type {any} */ o) => {
+    if (locations.length < 2) return "";
+    const l = locations.find((x) => String(x.id) === String(o.producer_location_id));
+    return l ? l.label || l.address || "" : "";
+  };
 
   async function publish(dayOffset = 0) {
     clearNotice();
@@ -584,6 +597,25 @@ export default function RescueTab() {
           {(emailUnverified || unverifiedHits > 0) && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
           {/* MEH-2921 (e): the numbers below are a suggestion, not a setting. */}
           <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-publish-suggestion">{t("publish_suggestion")}</p>
+          {publishLocations.length > 1 && (
+            <label className="block font-body-sm text-sm">
+              {t("field.point")}
+              <Select
+                inline
+                size="xs"
+                value={String(publishLocation?.id ?? "")}
+                onChange={(e) => setPickedLocationId(e.target.value)}
+                data-testid="rescue-publish-point"
+                className="w-full mt-1"
+              >
+                {publishLocations.map((l) => (
+                  <option key={l.id} value={String(l.id)}>
+                    {[l.label, l.address].filter(Boolean).join(" · ") || l.city}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <label className="font-body-sm text-sm">
               {t("field.qty")}
@@ -843,7 +875,9 @@ export default function RescueTab() {
               // window and how many bags it holds.
               <div key={o.id} className="flex items-center justify-between gap-3 flex-wrap" data-testid="rescue-offer-cancel-row">
                 <span className="font-body-sm text-sm text-text" data-testid="rescue-offer-cancel-label">
-                  {t("cancel_offer_row", { window: pickupWindow(o), count: o.qty_total })}
+                  {pointName(o)
+                    ? t("cancel_offer_row_at", { place: pointName(o), window: pickupWindow(o), count: o.qty_total })
+                    : t("cancel_offer_row", { window: pickupWindow(o), count: o.qty_total })}
                 </span>
                 <Button
                   variant="text"
