@@ -5269,6 +5269,7 @@ export const SendOwnerInviteCodeExistingAuthOwnerInviteEmailCodeExistingPostResp
  */
 export const getOwnerInviteAuthOwnerInviteTokenGetResponsePreviewOneCategoryNamesDefault = [];
 export const getOwnerInviteAuthOwnerInviteTokenGetResponsePreviewOneIsLiveDefault = false;
+export const getOwnerInviteAuthOwnerInviteTokenGetResponsePreviewOnePhoneCodeRequiredDefault = false;
 export const getOwnerInviteAuthOwnerInviteTokenGetResponseWillPublishDefault = false;
 
 export const GetOwnerInviteAuthOwnerInviteTokenGetResponse = /*#__PURE__*/ zod.object({
@@ -5279,6 +5280,8 @@ export const GetOwnerInviteAuthOwnerInviteTokenGetResponse = /*#__PURE__*/ zod.o
   "image": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "is_live": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getOwnerInviteAuthOwnerInviteTokenGetResponsePreviewOneIsLiveDefault),
   "name": /*#__PURE__*/ zod.string(),
+  "phone_code_required": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getOwnerInviteAuthOwnerInviteTokenGetResponsePreviewOnePhoneCodeRequiredDefault),
+  "phone_hint": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 }),/*#__PURE__*/ zod.null()])),
   "producer_name": /*#__PURE__*/ zod.string(),
@@ -6897,10 +6900,20 @@ export const RequestNewClaimLinkProducerClaimNewLinkRequestPostResponse = /*#__P
 
 
 /**
+ * MEH-4370: send the WhatsApp code that a /v/ preview code needs before
+ * it claims (Sapir 06/12/2026). Only for a preview code on an ownerless
+ * draft; a /c/ link claims as before and gets 409 here.
+ * @summary Send Claim Phone Code
+ */
+export const SendClaimPhoneCodeProducerClaimPhoneCodePostResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
  * @summary Preview Claim
  */
 export const previewClaimProducerClaimPreviewPostResponseCategoryNamesDefault = [];
 export const previewClaimProducerClaimPreviewPostResponseIsLiveDefault = false;
+export const previewClaimProducerClaimPreviewPostResponsePhoneCodeRequiredDefault = false;
 
 export const PreviewClaimProducerClaimPreviewPostResponse = /*#__PURE__*/ zod.object({
   "category_names": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), previewClaimProducerClaimPreviewPostResponseCategoryNamesDefault),
@@ -6908,6 +6921,8 @@ export const PreviewClaimProducerClaimPreviewPostResponse = /*#__PURE__*/ zod.ob
   "image": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "is_live": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), previewClaimProducerClaimPreviewPostResponseIsLiveDefault),
   "name": /*#__PURE__*/ zod.string(),
+  "phone_code_required": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), previewClaimProducerClaimPreviewPostResponsePhoneCodeRequiredDefault),
+  "phone_hint": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
 
