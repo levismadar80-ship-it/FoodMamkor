@@ -1,13 +1,6 @@
 // @ts-check
 "use client";
 
-import { useState } from "react";
-import api from "@/lib/api";
-import { showToast } from "@/lib/toast";
-import { getWhatsAppHref, normalizePhone } from "@/lib/utils";
-import Button from "@/components/ui/Button";
-import Link from "@/components/ui/Link";
-
 /**
  * Module:   OutreachDemoRequest
  * Purpose:  On /admin/outreach, the pieces of the "sample page on request"
@@ -23,6 +16,13 @@ import Link from "@/components/ui/Link";
  * Related:  components/admin/DraftPreviewLinkPanel.jsx (same mint route) ·
  *           backend/app/routers/business_suggestions.py _submit_own_business.
  */
+
+import { useState } from "react";
+import api from "@/lib/api";
+import { showToast } from "@/lib/toast";
+import { getWhatsAppHref, normalizePhone } from "@/lib/utils";
+import Button from "@/components/ui/Button";
+import Link from "@/components/ui/Link";
 
 export const SELF_REQUEST_SOURCE = "self_request";
 const OPEN_STATUSES = ["new", "contacted", "replied"];

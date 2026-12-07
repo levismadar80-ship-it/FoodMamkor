@@ -20,6 +20,10 @@ import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
 import WhatsThis from "@/components/WhatsThis";
 
+// The server's caps (SanitizedUrlField 200, the Instagram column 100, an
+// address 254), so a long value stops while typing instead of a 422.
+const URL_MAX = 200;
+
 /** Every field this component can draw, in the dashboard's order. */
 export const CONTACT_CHANNEL_FIELDS = [
   "instagram",
@@ -38,9 +42,10 @@ function fieldProps(t) {
   return {
     // MEH-1597: instagram has no validator, and ContactCard builds the URL
     // from a bare handle, so the placeholder is a handle on purpose.
-    instagram: { type: "text", label: t("field_instagram"), placeholder: t("instagram_placeholder") },
+    instagram: { type: "text", maxLength: 100, label: t("field_instagram"), placeholder: t("instagram_placeholder") },
     website: {
       type: "url",
+      maxLength: URL_MAX,
       label: t("field_website"),
       placeholder: t("website_placeholder"),
       helperText: t("website_helper"),
@@ -48,13 +53,14 @@ function fieldProps(t) {
     // MEH-2626: the WhatsApp UPDATES link (group or channel).
     whatsapp_group: {
       type: "url",
+      maxLength: URL_MAX,
       label: t("field_whatsapp_group"),
       placeholder: t("whatsapp_group_placeholder"),
       helperText: t("whatsapp_group_helper"),
     },
-    contact_email: { type: "email", inputMode: "email", label: t("field_email"), placeholder: t("email_placeholder") },
-    facebook: { type: "url", label: t("field_facebook"), placeholder: t("facebook_placeholder") },
-    external_order_form: { type: "url", label: t("field_external_order") },
+    contact_email: { type: "email", inputMode: "email", maxLength: 254, label: t("field_email"), placeholder: t("email_placeholder") },
+    facebook: { type: "url", maxLength: URL_MAX, label: t("field_facebook"), placeholder: t("facebook_placeholder") },
+    external_order_form: { type: "url", maxLength: URL_MAX, label: t("field_external_order") },
   };
 }
 
