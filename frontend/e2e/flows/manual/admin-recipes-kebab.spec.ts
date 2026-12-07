@@ -562,6 +562,8 @@ test.describe("approvals queue — delete dialog", () => {
     await openKebab(page, name);
     await item(page, "מחקו").click();
     await expect(deleteDialog(page)).toBeVisible();
+    // MEH-4224: «מחקו» stays locked until the business's name is typed.
+    await deleteDialog(page).getByTestId("producer-delete-name").fill(name);
   }
 
   // MT:MEH-530:31 — «ביטול» and Escape close without a DELETE; Escape is ignored mid-delete.
