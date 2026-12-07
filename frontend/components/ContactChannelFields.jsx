@@ -25,7 +25,7 @@ import WhatsThis from "@/components/WhatsThis";
 const URL_MAX = 200;
 
 /** Every field this component can draw, in the dashboard's order. */
-export const CONTACT_CHANNEL_FIELDS = [
+const CONTACT_CHANNEL_FIELDS = [
   "instagram",
   "website",
   "whatsapp_group",
