@@ -10175,7 +10175,7 @@
     "lead": "8 short questions, about a minute. No signup, no email. At the end you get a score and see what to improve.",
     "start": "Start the check",
     "progress": "Question {current} of {total}",
-    "back": "Back",
+    "back": "Previous question",
     "restart": "Check again",
     "q": {
       "type": {
@@ -10233,7 +10233,7 @@
         "a": {
           "online": "A form or a website",
           "whatsapp": "WhatsApp messages",
-          "phone": "By phone",
+          "phone": "A phone call",
           "none": "No advance orders"
         }
       },
@@ -10291,7 +10291,7 @@
         "reviews": "Reviews on your page, and a review-request link you send to customers"
       },
       "strengths_heading": "What already works for you",
-      "strength": {
+      "works": {
         "maps": "You show up on Google Maps",
         "website": "You have a website",
         "ai": "You show up in AI answers",

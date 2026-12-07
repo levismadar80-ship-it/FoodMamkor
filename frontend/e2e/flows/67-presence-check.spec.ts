@@ -67,7 +67,7 @@ test.describe("presence check (/join/check)", () => {
     await expect(page.getByTestId("presence-strengths").locator("li")).toHaveCount(GAP_COUNT_ALL);
   });
 
-  test("back returns to the previous question with its answer marked, and restart starts over", async ({ page }) => {
+  test("back returns to the previous question with its answer marked", async ({ page }) => {
     await page.goto("/he/join/check");
     const start = page.getByTestId("presence-start");
     await hydrated(start, "presence start button");
@@ -77,5 +77,13 @@ test.describe("presence check (/join/check)", () => {
     await page.getByTestId("presence-back").click();
     await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "type");
     await expect(page.getByTestId("presence-answer-dairy")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("restart from the result goes back to the first question with nothing marked", async ({ page }) => {
+    await page.goto("/he/join/check");
+    await answerAll(page, "last");
+    await page.getByTestId("presence-restart").click();
+    await expect(page.getByTestId("presence-question")).toHaveAttribute("data-question", "type");
+    await expect(page.locator('[data-testid^="presence-answer-"][aria-pressed="true"]')).toHaveCount(0);
   });
 });

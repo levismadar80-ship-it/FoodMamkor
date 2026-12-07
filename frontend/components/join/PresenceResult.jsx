@@ -161,7 +161,7 @@ export default function PresenceResult({ answers, onRestart }) {
             {r.strengths.map((s) => (
               <li key={s.question} className="flex items-center gap-2">
                 <Check size={18} weight="bold" className="shrink-0 text-primary" aria-hidden="true" />
-                {t(`strength.${s.question}`)}
+                {t(`works.${s.question}`)}
               </li>
             ))}
           </ul>
@@ -171,11 +171,11 @@ export default function PresenceResult({ answers, onRestart }) {
       <section className="mt-12 rounded-lg bg-primary px-5 py-8 text-center text-white" data-testid="presence-cta-band">
         <Heading level={2} className="mb-3 !text-white">{t("cta_heading")}</Heading>
         <p className="mx-auto mb-6 max-w-md leading-relaxed text-white/90">{t("cta_body")}</p>
-        <Link href={REGISTER} className={`${buttonLook("secondary", "lg")} w-full bg-white sm:w-auto`} onClick={onCta} data-testid="presence-cta">
+        <Link href={REGISTER} className={`${buttonLook("secondary", "lg")} w-full bg-surface-card sm:w-auto`} onClick={onCta} data-testid="presence-cta">
           {t("cta")}
         </Link>
         <p className="mt-4">
-          <Link href={ORDERS_GUIDE_PATH} className="text-sm text-white underline underline-offset-4">{t("cta_orders")}</Link>
+          <Link href={ORDERS_GUIDE_PATH} className="tap-area text-sm text-white underline underline-offset-4">{t("cta_orders")}</Link>
         </p>
       </section>
 
