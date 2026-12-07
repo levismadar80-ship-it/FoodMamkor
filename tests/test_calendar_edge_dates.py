@@ -18,7 +18,6 @@ from datetime import date, datetime, timezone
 
 import pytest
 
-from app.services import billing_summary
 from app.services.billing_summary import Month
 from app.services.product_order_clock import active_deadline
 from app.utils import clock
@@ -63,7 +62,8 @@ def test_month_after_december_is_january_of_the_next_year():
 
 def test_february_of_a_leap_year_ends_after_the_29th():
     feb = Month(2028, 2)
-    # Every instant of 29/02/2028 in Israel falls inside February.
+    # Every instant of 29/02/2028 in Israel falls inside February. Month has
+    # no month-length math today; this holds any future "start + N days" to it.
     leap_day_noon = datetime(2028, 2, 29, 12, tzinfo=ISRAEL_TZ)
     assert feb.start() <= leap_day_noon < feb.next().start()
     assert feb.next().start() == datetime(2028, 3, 1, tzinfo=ISRAEL_TZ)
@@ -85,7 +85,7 @@ def test_parse_refuses_a_month_that_does_not_exist():
     with pytest.raises(ValueError):
         Month.parse("2027-00")
     assert Month.parse("2028-02") == Month(2028, 2)
-    assert billing_summary.Month.parse("2026-12").next().label() == "2027-01"
+    assert Month.parse("2026-12").next().label() == "2027-01"
 
 
 # --- business days across 29 February and the new year -------------------------
@@ -126,7 +126,7 @@ def test_answer_clock_on_the_weekend_summer_time_starts():
     assert active_deadline(start, 24) == datetime(2027, 3, 27, 19, 0)
 
 
-def test_answer_clock_runs_through_the_leap_day():
+def test_answer_clock_sanity_across_the_leap_day():
     # Mon 28/02/2028 08:00 UTC + 30 h = Tue 29/02/2028 14:00 UTC. No rest day.
     start = datetime(2028, 2, 28, 8, 0)
     assert active_deadline(start, 30) == datetime(2028, 2, 29, 14, 0)
