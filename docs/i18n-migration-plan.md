@@ -373,7 +373,7 @@ In `app/[locale]/layout.js`, generate per-locale `<link rel="alternate" hreflang
 
 ### 6.4 OG + canonical metadata
 
-`generateMetadata({ params: { locale } })` per route returns `title` + `description` + `alternates.canonical` + `alternates.languages` per locale. Brand stays "מהמקור" in `siteName` regardless of `locale` (Q6).
+`generateMetadata({ params: { locale } })` per route returns `title` + `description` + `alternates.canonical` + `alternates.languages` per locale. Brand stays "מהמקור" in `siteName` regardless of `locale` (Q6). *(Superseded by MEH-4380, Sapir 07/12/2026: `siteName`, the home-screen title and the manifest follow the locale — «Mehamakor» on /en.)*
 
 ### 6.5 robots.txt
 

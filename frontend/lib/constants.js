@@ -65,3 +65,11 @@ export const FOUNDERS = Object.freeze([
   Object.freeze({ name: "ספיר שנפ" }),
   Object.freeze({ name: "טופז שנפ" }),
 ]);
+
+// MEH-4380: the site name a page announces about itself (og:site_name, the
+// home-screen title) follows the page's language — «Mehamakor» on /en
+// (Sapir 07/12/2026; supersedes the Q6 "siteName stays Hebrew" rule).
+/** @param {string} locale */
+export function brandNameFor(locale) {
+  return locale === "en" ? BRAND_NAME_LATIN : BRAND_NAME;
+}

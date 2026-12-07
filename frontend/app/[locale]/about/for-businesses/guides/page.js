@@ -14,7 +14,7 @@
  */
 import { Link } from "@/i18n/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { BUSINESS_GUIDES } from "@/lib/owner-guides";
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }) {
       title: buildEntityTitle(title, locale),
       description: t("og_description"),
       type: "website",
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       images: [siteOgImageUrl(locale)], // MEH-2590: not inherited from the layout
     },

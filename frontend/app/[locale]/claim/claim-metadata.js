@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 import { ogImage } from "@/lib/seo";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
 // MEH-2324: shared by /claim and /claim/[token]. The page is a private
@@ -84,7 +84,7 @@ export async function claimMetadata(params) {
       images: [{ url: image, width: 1200, height: 630 }],
       type: "website",
       locale: locale === "en" ? "en_US" : "he_IL",
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
     },
     twitter: {
       card: "summary_large_image",

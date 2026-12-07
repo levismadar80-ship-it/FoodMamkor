@@ -6,7 +6,7 @@ import { EventMetadataSchema } from "@/lib/schemas"; // MEH-1885: minimal metada
 import { fetchSsrEntity } from "@/lib/ssr-entity-fetch";
 import { buildUntranslatedEntityMeta, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { buildEventJsonLd, serializeJsonLd } from "@/lib/seo"; // MEH-1062: Event + Breadcrumb JSON-LD
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
@@ -83,7 +83,7 @@ export async function generateMetadata(props) {
       // MEH-1060 (SEO-15): add og:url (self canonical) + siteName, mirroring the
       // producer-page precedent (lib/seo.js buildProducerMetadata).
       url: alternates.canonical,
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       images: shareImage,
     },
