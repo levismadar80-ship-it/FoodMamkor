@@ -31,6 +31,7 @@ from app.limits import (  # MEH-3484
 )
 from app.schemas.product_order_offer import PriceUnit  # MEH-2936
 from app.schemas.product_variants import ProductVariantOut  # MEH-3617
+from app.utils.pii import round_coord  # MEH-4423: an approximate point, ~1 km
 from app.data.cities import canonical_city  # MEH-3484
 from app.allergens import detail_if_declared, drop_contained, normalize_allergens
 from app.services.sanitization import sanitize_text
@@ -412,16 +413,6 @@ _GROUP_URL_RE = re.compile(
 )
 
 
-# MEH-4423: an approximate point's public coordinates, ~1 km grid (2 decimals:
-# ~1.1 km north-south, ~0.95 km east-west in Israel). Enough for the map and
-# «near me», never a door.
-_COARSE_DECIMALS = 2
-
-
-def _coarse(value: float | None) -> float | None:
-    return None if value is None else round(float(value), _COARSE_DECIMALS)
-
-
 def pickup_group_url(note: str | None) -> str | None:
     """The first WhatsApp group or channel invite in a pickup note, or None."""
     m = _GROUP_URL_RE.search(note or "")
@@ -510,8 +501,8 @@ class ProducerLocationOut(BaseModel):
             # lat/lng is derived from this row (producer_out.py). The owner's
             # editor reads OwnerLocationOut and keeps the exact values.
             # Idempotent, so a re-validated dump stays on the same grid.
-            self.lat = _coarse(self.lat)
-            self.lng = _coarse(self.lng)
+            self.lat = round_coord(self.lat)
+            self.lng = round_coord(self.lng)
         return self
 
 
