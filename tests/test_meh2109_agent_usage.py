@@ -7,11 +7,21 @@ from `agent_usage_daily` and from GET /admin/analytics (the admin card
 
 from datetime import timedelta
 
+import pytest
+
 import app.services.agent_usage as agent_usage_module
 from app.models import AgentUsageDaily
 from app.services.agent_usage import OTHER, agent_family, summary
 from app.utils.clock import israel_today
 from tests.conftest import auth_header, make_user
+
+
+@pytest.fixture(autouse=True)
+def _fresh_buffer():
+    """Counts other tests' MCP calls left in memory are not this test's."""
+    agent_usage_module._pending.clear()
+    yield
+    agent_usage_module._pending.clear()
 
 
 def _post(client, method, params=None, user_agent="Claude-User/1.0"):
@@ -24,6 +34,7 @@ def _post(client, method, params=None, user_agent="Claude-User/1.0"):
 
 
 def _rows(db):
+    agent_usage_module.flush_if_due(force=True)
     db.expire_all()
     return {
         (r.server, r.kind, r.name): r.calls
@@ -63,14 +74,41 @@ def test_an_unknown_tool_is_not_stored_as_a_name(client, db):
     assert rows == {("mehamakor", "client", "Claude"): 1}
 
 
-def test_a_broken_counter_never_breaks_the_call(client, db, monkeypatch):
+def test_a_broken_writer_never_breaks_the_call_and_keeps_the_counts(client, db, monkeypatch):
     def broken():
         raise RuntimeError("db down")
 
-    monkeypatch.setattr(agent_usage_module, "SessionLocal", broken)
+    monkeypatch.setattr(agent_usage_module, "_writer_engine", broken)
+    monkeypatch.setattr(agent_usage_module, "FLUSH_SECONDS", 0.0)
     reply = _post(client, "tools/call", {"name": "list_categories", "arguments": {}})
     assert reply["result"]["isError"] is False
-    assert _rows(db) == {}
+    assert dict(agent_usage_module._pending) == {
+        ("mehamakor", "client", "Claude"): 1,
+        ("mehamakor", "tool", "list_categories"): 1,
+    }
+    monkeypatch.undo()
+    assert _rows(db) == {
+        ("mehamakor", "client", "Claude"): 1,
+        ("mehamakor", "tool", "list_categories"): 1,
+    }
+
+
+def test_a_call_writes_nothing_until_the_flush_is_due(client, db, monkeypatch):
+    # The fix for the rule-5a finding: no second DB connection inside a call.
+    monkeypatch.setattr(agent_usage_module, "FLUSH_SECONDS", 3600.0)
+    monkeypatch.setattr(agent_usage_module, "_last_flush", agent_usage_module.time.monotonic())
+    _post(client, "tools/call", {"name": "list_categories", "arguments": {}})
+    db.expire_all()
+    assert db.query(AgentUsageDaily).count() == 0
+    assert sum(agent_usage_module._pending.values()) == 2
+
+
+def test_a_due_flush_after_the_call_writes_the_counts(client, db, monkeypatch):
+    monkeypatch.setattr(agent_usage_module, "FLUSH_SECONDS", 0.0)
+    _post(client, "tools/list")
+    db.expire_all()
+    assert db.query(AgentUsageDaily).count() == 1
+    assert not agent_usage_module._pending
 
 
 def test_admin_analytics_shows_the_last_30_days_only(client, db):

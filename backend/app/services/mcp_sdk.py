@@ -5,7 +5,8 @@ Purpose:  Runs our MCP servers on the official Python MCP SDK (`mcp` 2.x): the
           both the 2025 handshake era and the 2026-07-28 per-request era, JSON
           errors), our code supplies the tools and the caller's context.
 Touches:  nothing itself; a tool call runs the server's handlers through
-          services/mcp_protocol.call_tool.
+          services/mcp_protocol.call_tool. Counts each POST by assistant family
+          and flushes the counts (services/agent_usage.py, refs MEH-2109).
 Does NOT: authenticate, rate-limit or check Origin (each router does that
           before it hands the request here, so slowapi and our OAuth checks
           keep applying), or hold sessions: every POST gets a fresh stateless
@@ -156,11 +157,9 @@ class _SdkResponse(Response):
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         # Refs MEH-2109 (07/12): one count per POST by assistant family, for
-        # the admin card «סוכני AI באתר». Off the event loop; never raises.
+        # the admin card «סוכני AI באתר». In memory only; never raises.
         user_agent = Headers(scope=scope).get("user-agent")
-        await anyio.to_thread.run_sync(
-            agent_usage.record, self._server.name, "client", agent_family(user_agent)
-        )
+        agent_usage.record(self._server.name, "client", agent_family(user_agent))
         manager = StreamableHTTPSessionManager(
             app=self._server,
             json_response=True,
@@ -169,6 +168,8 @@ class _SdkResponse(Response):
         )
         async with manager.run():
             await manager.handle_request(scope, receive, send)
+        # The answer is sent; write the buffered counts if a minute has passed.
+        await anyio.to_thread.run_sync(agent_usage.flush_if_due)
         # Starlette's Response.__call__ runs the attached background tasks
         # (FastAPI puts its dependency cleanup there); this override must too.
         if self.background is not None:

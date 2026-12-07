@@ -3338,7 +3338,7 @@
       "search_misses_empty": "No searches without results in the last 30 days.",
       "search_misses_count": "{count, plural, one {once} other {# times}}",
       "agent_usage": "AI agents on the site",
-      "agent_usage_hint": "Last 30 days: how often AI agents like Claude and ChatGPT called the site for a user, and which tools they used.",
+      "agent_usage_hint": "Last 30 days: how many requests AI agents like Claude and ChatGPT sent the site for users (one conversation is several requests), and which tools they used.",
       "agent_usage_empty": "No AI agent called the site in the last 30 days.",
       "agent_usage_total": "{count, plural, one {1 call} other {# calls}} on {days, plural, one {1 day} other {# days}}",
       "agent_usage_by_client": "By agent",

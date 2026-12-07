@@ -4,7 +4,8 @@ Purpose:  Count how often AI assistants call the site's MCP servers: one row
           per Israel day × server × client family (every POST) or tool (every
           tool call), in `agent_usage_daily`. Read back for the admin
           analytics card «סוכני AI באתר».
-Touches:  agent_usage_daily (upsert, own short session).
+Touches:  agent_usage_daily (upsert from an in-memory buffer, at most once
+          a minute, on its own one-connection pool).
 Does NOT: store anything per request or per person (no IP, no arguments,
           no raw user-agent: the user-agent is folded into a fixed family),
           or ever fail the MCP call it counts (fail-open, like analytics.py).
@@ -14,15 +15,18 @@ Related:  services/mcp_sdk.py (_SdkResponse counts the client),
 History:  07/12/2026, refs MEH-2109 (ora agent-readiness, measure first).
 """
 
+import time
+from collections import Counter
 from datetime import date, timedelta
+from threading import Lock
 from typing import Any
 
 import structlog
-from sqlalchemy import func
+from sqlalchemy import Engine, create_engine, func
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.database import SessionLocal
+from app.database import engine
 from app.models import AgentUsageDaily
 from app.utils.clock import israel_today
 
@@ -64,24 +68,71 @@ def agent_family(user_agent: str | None) -> str:
     return OTHER
 
 
+# The counts wait in memory and are written at most every FLUSH_SECONDS, by
+# whichever request finds them due (rule-5a review 07/12: a write per call
+# would take a second pooled connection while the call's own session holds
+# one — the MEH-2886 hold-and-wait shape). The writer has its own one-
+# connection pool with a short timeout, so it can never hold up the app's
+# pool; a lost race or a timeout keeps the counts for the next flush. Counts
+# not yet flushed are lost on a restart: at most FLUSH_SECONDS of them.
+FLUSH_SECONDS = 60.0
+_pending: Counter[tuple[str, str, str]] = Counter()
+_pending_lock = Lock()
+_flush_lock = Lock()
+_last_flush = time.monotonic()
+_writer: Engine | None = None
+
+
+def _writer_engine() -> Engine:
+    global _writer
+    if _writer is None:
+        _writer = create_engine(
+            engine.url, pool_size=1, max_overflow=0, pool_timeout=2, pool_pre_ping=True
+        )
+    return _writer
+
+
 def record(server: str, kind: str, name: str) -> None:
-    """Add one to today's count. Its own session: the MCP call's session may
-    be mid-transaction (owner tools write), and a count must never commit or
-    roll back someone else's work. Never raises."""
+    """Add one to today's count, in memory. No I/O; never raises."""
+    with _pending_lock:
+        _pending[(server[:40], kind, name[:60])] += 1
+
+
+def flush_if_due(force: bool = False) -> None:
+    """Write the waiting counts to `agent_usage_daily` if FLUSH_SECONDS have
+    passed (or `force`). Only one thread writes at a time; the others return
+    at once. Never raises: on failure the counts go back for the next try."""
+    global _last_flush
+    if not force and time.monotonic() - _last_flush < FLUSH_SECONDS:
+        return
+    if not _flush_lock.acquire(blocking=False):
+        return
     try:
-        with SessionLocal() as db:
-            stmt = insert(AgentUsageDaily).values(
-                day=israel_today(), server=server[:40], kind=kind, name=name[:60], calls=1
-            )
-            db.execute(
-                stmt.on_conflict_do_update(
-                    index_elements=["day", "server", "kind", "name"],
-                    set_={"calls": AgentUsageDaily.calls + 1},
-                )
-            )
-            db.commit()
-    except Exception:  # noqa: BLE001 — telemetry is fail-open by design
-        logger.warning("agent_usage_record_failed", server=server, kind=kind)
+        with _pending_lock:
+            batch = dict(_pending)
+            _pending.clear()
+        _last_flush = time.monotonic()
+        if not batch:
+            return
+        day = israel_today()
+        try:
+            with _writer_engine().begin() as conn:
+                for (server, kind, name), calls in batch.items():
+                    stmt = insert(AgentUsageDaily).values(
+                        day=day, server=server, kind=kind, name=name, calls=calls
+                    )
+                    conn.execute(
+                        stmt.on_conflict_do_update(
+                            index_elements=["day", "server", "kind", "name"],
+                            set_={"calls": AgentUsageDaily.calls + calls},
+                        )
+                    )
+        except Exception:  # noqa: BLE001 — telemetry is fail-open by design
+            with _pending_lock:
+                _pending.update(batch)
+            logger.warning("agent_usage_flush_failed", rows=len(batch))
+    finally:
+        _flush_lock.release()
 
 
 def summary(db: Session, today: date | None = None) -> dict[str, Any]:
