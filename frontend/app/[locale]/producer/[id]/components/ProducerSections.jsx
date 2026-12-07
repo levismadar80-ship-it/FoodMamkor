@@ -21,8 +21,7 @@ import { formatEventDate } from "@/lib/format-date";
 import DeliveryBlock from "@/components/DeliveryBlock";
 import { hasDeliverySection, hasPartnerStores } from "@/lib/quick-answers"; // MEH-3460, MEH-3977
 import PartnerStoresLine from "@/components/PartnerStoresLine";
-import WhatsAppQuestionChips from "@/components/WhatsAppQuestionChips";
-import BusinessChatPrompt from "./BusinessChatPrompt";
+import BusinessQuestions from "./BusinessQuestions";
 // MEH-788: scroll-reveal on the description + similar sections (not LCP/gallery).
 import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
 import DirectoryDisclaimer from "@/components/DirectoryDisclaimer";
@@ -705,11 +704,12 @@ export default function ProducerSections({
 
       {/* MEH-3489: the way into the site chat, scoped to this business — a
           block in the page, not a floating button (MEH-1168). Sapir 20/11:
-          moved up from under «שאלות נפוצות» (after delivery, near the page
-          end) to right after «מוצרים», where most questions come up; Google
-          Maps puts «Ask» in the top action row, so the entry belongs high.
-          BusinessChatPlacement.test.js holds the order. */}
-      <BusinessChatPrompt producer={producer} signatureProduct={signatureProduct} />
+          right after «מוצרים», where most questions come up; Google Maps puts
+          «Ask» in the top action row, so the entry belongs high. MEH-4410
+          (Sapir 07/12): «שאלות נפוצות» joined it here, one question block —
+          it used to sit apart, under «משלוחים». BusinessChatPlacement.test.js
+          holds the order. */}
+      <BusinessQuestions producer={producer} signatureProduct={signatureProduct} />
 
       {/* MEH-591: Producer recipes (chunk 4/4). Section is hidden entirely
           when the producer has no published+approved recipes — empty state
@@ -828,11 +828,6 @@ export default function ProducerSections({
           <PartnerStoresLine producer={producer} standalone={!hasDeliverySection(producer)} />
         </div>
       )}
-
-      {/* MEH-3460 (Sapir 20/11, decision card): «שאלות נפוצות» is its own
-          section right under «משלוחים», not a block in the contact card.
-          Self-gating: renders nothing when no question is left. */}
-      <WhatsAppQuestionChips producer={producer} />
 
       {/* MEH-1875 (history — MEH-2803 below supersedes the placement): the
           weekly order schedule, immediately BEFORE the location

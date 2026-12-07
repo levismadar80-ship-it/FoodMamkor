@@ -14,8 +14,10 @@ import { paymentAnswer } from "@/lib/payment-info";
 import SectionHeading from "@/components/ui/SectionHeading";
 
 /**
- * «שאלות נפוצות» — the business page's FAQ section (under «משלוחים» since
- * 20/11; before that, a block under the primary CTA in the contact card).
+ * «שאלות נפוצות» — the business page's FAQ section. Since 07/12 (MEH-4410)
+ * it sits right after «מוצרים», with the AI assistant's box right under it
+ * (BusinessQuestions); 20/11–07/12 under «משלוחים»; before that, a block
+ * under the primary CTA in the contact card.
  *
  * MEH-1302 reworked this from WhatsApp-only chips into an answer-first
  * disclosure: the two canonical ready-made questions that CAN be answered
@@ -313,8 +315,9 @@ export default function WhatsAppQuestionChips({ producer }) {
   const items = [];
 
   // Q1 — delivery. When the page has its «משלוח» section the question is not
-  // asked: this section sits right under it and the section IS the answer
-  // (Sapir 19–20/11). Otherwise answer-first, else WhatsApp fallback.
+  // asked: that section IS the answer, on the same page (Sapir 19–20/11; this
+  // section moved up to «מוצרים» on 07/12, MEH-4410, and the rule stayed).
+  // Otherwise answer-first, else WhatsApp fallback.
   const deliveryOnPage = hasDeliverySection(producer);
   if (!deliveryOnPage && delivery) {
     items.push(
@@ -378,7 +381,8 @@ function QuestionList({ items, t }) {
   const visible = expanded ? items : items.slice(0, VISIBLE_MAX);
 
   // MEH-3460 (Sapir 20/11, decision card): the questions are their own page
-  // section under «משלוחים», not a block inside the contact card. The card
+  // section, not a block inside the contact card (since MEH-4410, right after
+  // «מוצרים», above the assistant's box). The card
   // keeps one job (the button + the channel icons); FAQs are an extension of
   // the page's details (Airbnb «Things to know», Etsy shop FAQ, Baymard).
   // Each question is still closed until tapped, so no outer toggle.
