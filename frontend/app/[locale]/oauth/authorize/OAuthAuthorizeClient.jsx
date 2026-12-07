@@ -13,7 +13,8 @@
  *           approve), build any redirect itself (every redirect URL comes from
  *           the server, which checked the client's redirect_uri first), or
  *           sign in (the /login page does, and returns here).
- * Related:  backend/app/services/oauth_server.py · docs/MCP.md «The owner server».
+ * Related:  backend/app/services/oauth_server.py · docs/MCP.md «The owner server»
+ *           and «The customer server».
  * History:  owner MCP chunk A (03/12/2026, refs MEH-2109) · customer
  *           variant, MEH-2109 step 4 (08/12/2026).
  */

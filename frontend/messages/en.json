@@ -918,7 +918,7 @@
     },
     "oauth_authorize": {
       "title": "Connect an AI assistant",
-      "description": "Approve a Claude or ChatGPT connection to your business page on Mehamakor."
+      "description": "Approve a Claude or ChatGPT connection to your business page or your orders on Mehamakor."
     }
   },
   "producer": {

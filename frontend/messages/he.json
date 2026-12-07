@@ -918,7 +918,7 @@
     },
     "oauth_authorize": {
       "title": "חיבור עוזרת AI",
-      "description": "אישור חיבור של Claude או ChatGPT לעמוד בית העסק במהמקור."
+      "description": "אישור חיבור של Claude או ChatGPT לעמוד בית העסק או להזמנות שלכם במהמקור."
     }
   },
   "producer": {
