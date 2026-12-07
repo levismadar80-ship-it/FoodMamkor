@@ -205,6 +205,16 @@ html[dir="rtl"] {
   color-scheme: dark;
 }
 
+/* Theme switch fade (lib/theme-choice.js applyThemeChoice, Sapir 07/12/2026):
+   a pick in the theme picker repaints inside a view transition, so the page,
+   logo included, fades across instead of jumping. The browser's own
+   crossfade, a little slower. Never runs under reduced motion (the script
+   skips the transition), and a browser without the API just switches. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+}
+
 /* MEH-4353: an element that exists in one theme only (the header logo has a
    light-ground and a dark-ground file). Same selectors as the colour blocks
    in theme-colors.js. */
