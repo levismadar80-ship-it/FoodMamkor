@@ -47,7 +47,10 @@ def test_mcp_answers_with_sentry_on():
     env = {
         **os.environ,
         "BACKEND_SENTRY_DSN": "http://key@127.0.0.1:9/1",
-        "ENVIRONMENT": "development",
+        # app/sentry.py reads ENV; no proxy, so the dropped events stay local.
+        "ENV": "development",
+        "NO_PROXY": "127.0.0.1",
+        "no_proxy": "127.0.0.1",
     }
     proc = subprocess.run(
         [sys.executable, "-c", SCRIPT],
