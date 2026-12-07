@@ -1005,6 +1005,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `WhatsAppShareButton.jsx` | — אין כותרת — |
 | `WhatsAppUpdatesPill.jsx` | — אין כותרת — |
 | `WhatsThis.jsx` | Reusable tap-to-expand "מה זה?" disclosure (MEH-1115). Business owners hit domain terms ("ערוץ ראשי", "טופס הזמנות", "קבוצת רכש") with no explanation at the … |
+| `account-menu-icons.js` | The one icon per account-menu row, shared by the phone account sheet and the desktop avatar dropdown, so the two menus show the same picture for the same row … |
 | `admin/AccountLinkPanel.jsx` | ONE place on the admin edit page to hand a business to its owner, under one name, «הקישור לשיוך החשבון». … |
 | `admin/AdminAboutFieldHints.jsx` | On the admin business edit page, list the facts the «אודות» text holds that a field should hold (payment, pickup, cutoffs, fees, workshops…), so the admin … |
 | `admin/AdminAlcoholPanel.jsx` | — אין כותרת — |

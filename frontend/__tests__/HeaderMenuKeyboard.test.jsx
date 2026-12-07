@@ -80,6 +80,16 @@ vi.mock("@phosphor-icons/react", () => ({
   MagnifyingGlass: (props) => <span data-testid="icon-search" {...props} />,
   SealCheck: (props) => <span data-testid="icon-seal" {...props} />,
   Globe: (props) => <span data-testid="icon-globe" {...props} />,
+  // MEH-4315: the account-menu icons (components/account-menu-icons.js), imported by Header now.
+  Basket: (props) => <span data-icon="Basket" {...props} />,
+  Gauge: (props) => <span data-icon="Gauge" {...props} />,
+  Gear: (props) => <span data-icon="Gear" {...props} />,
+  Heart: (props) => <span data-icon="Heart" {...props} />,
+  Lock: (props) => <span data-icon="Lock" {...props} />,
+  Receipt: (props) => <span data-icon="Receipt" {...props} />,
+  SignIn: (props) => <span data-icon="SignIn" {...props} />,
+  SignOut: (props) => <span data-icon="SignOut" {...props} />,
+  Storefront: (props) => <span data-icon="Storefront" {...props} />,
 }));
 vi.mock("@/i18n/navigation", () => ({
   // MEH-2578: the chrome now takes Link from here, not next/link.
@@ -164,6 +174,40 @@ describe("Header account menu — keyboard (MEH-2199)", () => {
     expect(document.activeElement).toBe(all.at(-1));
     fireEvent.keyDown(all.at(-1), { key: "Home" });
     expect(document.activeElement).toBe(all[0]);
+  });
+
+  // MEH-4315: the language row (the REAL LanguageToggle, not a mock) is a menu
+  // item between the links and logout; the roving stop reaches it.
+  it("the language row is a menu item before logout, and the single tab stop reaches it", () => {
+    render(<Header />);
+    openWith("ArrowDown");
+    const all = items();
+    const lang = all.find((el) => el.getAttribute("data-testid") === "language-toggle");
+    expect(lang).toBeDefined();
+    expect(all.at(-1).textContent).toContain("התנתקות");
+    expect(all.at(-2)).toBe(lang);
+
+    fireEvent.keyDown(all[0], { key: "End" });
+    expect(document.activeElement).toBe(all.at(-1));
+    // MEH-4358: the three appearance radios sit between the language row and
+    // logout, so ArrowUp walks through them first.
+    const radios = within(menu()).getAllByRole("menuitemradio");
+    expect(radios).toHaveLength(3);
+    fireEvent.keyDown(all.at(-1), { key: "ArrowUp" });
+    expect(document.activeElement).toBe(radios.at(-1));
+    for (const r of radios.toReversed()) fireEvent.keyDown(r, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(lang);
+    expect(lang.getAttribute("tabindex")).toBe("0");
+    expect(tabIndexes().filter((v) => v === "0")).toHaveLength(1);
+  });
+
+  it("switching language from the menu closes it and returns focus to the trigger", () => {
+    render(<Header />);
+    const t = openWith("ArrowDown");
+    const lang = items().find((el) => el.getAttribute("data-testid") === "language-toggle");
+    fireEvent.click(lang);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(t);
   });
 
   it("Escape closes the menu AND returns focus to the trigger", () => {
