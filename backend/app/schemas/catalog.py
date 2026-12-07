@@ -412,6 +412,16 @@ _GROUP_URL_RE = re.compile(
 )
 
 
+# MEH-4423: an approximate point's public coordinates, ~1 km grid (2 decimals:
+# ~1.1 km north-south, ~0.95 km east-west in Israel). Enough for the map and
+# «near me», never a door.
+_COARSE_DECIMALS = 2
+
+
+def _coarse(value: float | None) -> float | None:
+    return None if value is None else round(float(value), _COARSE_DECIMALS)
+
+
 def pickup_group_url(note: str | None) -> str | None:
     """The first WhatsApp group or channel invite in a pickup note, or None."""
     m = _GROUP_URL_RE.search(note or "")
@@ -493,6 +503,15 @@ class ProducerLocationOut(BaseModel):
         # approximate point withholds.
         if self.location_precision != "exact":
             self.pickup_note = None
+            # MEH-4423: «משוער» used to change only the pin's style, and the
+            # exact coordinates of a home went out to every visitor (map
+            # centred at zoom 14, Waze button, JSON-LD geo). Coarsen to a
+            # ~1 km grid here, the one public shape; the business-level
+            # lat/lng is derived from this row (producer_out.py). The owner's
+            # editor reads OwnerLocationOut and keeps the exact values.
+            # Idempotent, so a re-validated dump stays on the same grid.
+            self.lat = _coarse(self.lat)
+            self.lng = _coarse(self.lng)
         return self
 
 
