@@ -145,3 +145,17 @@ def test_the_new_order_at_her_own_address_keeps_the_bare_word(db, monkeypatch):
     assert outcome_of(db, row) == ("sent", None, 0)
     ((_, template, _),) = wire.wa
     assert template.fulfilment == "איסוף"
+
+
+def test_the_new_order_email_names_the_point_too(db, monkeypatch):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    _primary(db, shop)
+    order = due_order(db, shop, "pending", fulfilment="pickup")
+    order.place_label = "שוק האיכרים, נמל תל אביב"
+    db.commit()
+    row = owe_now(db, order, "new_order", "email")
+    outbox.dispatch_due(db)
+    assert outcome_of(db, row) == ("sent", None, 0)
+    ((_, _, body, _),) = wire.mail
+    assert "איסוף מהכתובת שוק האיכרים, נמל תל אביב" in body
