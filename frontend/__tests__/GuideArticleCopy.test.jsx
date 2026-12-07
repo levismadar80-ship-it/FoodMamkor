@@ -41,4 +41,14 @@ describe("GuideArticle shell copy", () => {
     expect(screen.queryByText("חזרה למדריכים")).toBeNull();
     expect(screen.getByText("The Mehamakor team")).toBeTruthy();
   });
+
+  // MEH-4405 (Sapir 7/12): every guide ends with a way to ask the team for help.
+  it.each([["he", he], ["en", en]])("%s: a help line with a WhatsApp link to the support number", async (locale, messages) => {
+    await renderGuide(locale, messages);
+    expect(screen.getByTestId("guide-help").textContent).toContain(messages.guides.article.help_text);
+    const link = screen.getByTestId("guide-help-whatsapp");
+    expect(link.textContent).toBe(messages.guides.article.help_link);
+    expect(link.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/\d{10,15}$/);
+    expect(link.getAttribute("target")).toBe("_blank");
+  });
 });

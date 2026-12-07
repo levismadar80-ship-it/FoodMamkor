@@ -26,6 +26,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import BackLink from "@/components/ui/BackLink";
 import GuideCard from "@/components/GuideCard";
 import GuideDashboardLink from "@/components/GuideDashboardLink";
+import GuideHelpLine from "@/components/GuideHelpLine";
 import { BUSINESS_GUIDES } from "@/lib/owner-guides";
 import { DASHBOARD_PLACES, RELATED_GUIDES, withDashboardLinks } from "@/lib/guide-dashboard-links";
 
@@ -235,6 +236,8 @@ export default async function GuideArticle({
               {t("team_name", { brand: BRAND_NAME })}
             </p>
           </div>
+          {/* MEH-4405: a way to ask the team for help, under every guide. */}
+          <GuideHelpLine text={t("help_text")} linkText={t("help_link")} />
           {/* MEH-3060: BackLink — the old rtl:rotate-180 arrow pointed FORWARD in Hebrew. */}
           <BackLink href={backHref} label={t("back")} />
         </footer>

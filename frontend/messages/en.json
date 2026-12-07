@@ -5572,7 +5572,9 @@
       "team_name": "The Mehamakor team",
       "back": "Back to guides",
       "dashboard_link": "Open in your dashboard: {place}",
-      "related_heading": "More guides"
+      "related_heading": "More guides",
+      "help_text": "Stuck, or have a question about this guide?",
+      "help_link": "Write to us on WhatsApp, and we'll help."
     },
     "business_story": {
       "title": "How to write a good story about your business",
@@ -5970,7 +5972,7 @@
         "b6": "Sent when someone writes outside the hours you set. In the same place choose «Away message», and under schedule choose «Outside of business hours», so it uses the hours in your business profile. For example:",
         "b7": "Thanks for writing. We answer Sunday to Thursday, 9:00 to 17:00, and will get back to you in the morning. You can already see our products on our page: [your link]",
         "b8": "3. Quick replies",
-        "b9": "A quick reply is a saved message with a shortcut. In a chat, type /, pick the shortcut, and you can change a word before sending. You can save up to 50. In the same place choose «Quick replies» and add. Five worth saving today:",
+        "b9": "A quick reply is a saved message with a shortcut. In a chat, type /, pick the shortcut, and you can change a word before sending. You can save up to 50, and the app already makes a few from your profile, such as hours and address. In the same place choose «Quick replies» and add. Five worth saving today:",
         "b10": {
           "i0": "/prices: The full price list, with photos, is on our page: [your link]. Tell me what it's for, and I'll recommend.",
           "i1": "/delivery: We deliver to [areas] on [days], for [price]. You can also pick up from [place].",
