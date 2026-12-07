@@ -16,6 +16,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useInstantProfileSave } from "@/lib/use-instant-profile-save";
 import InstantSaveStatus from "@/components/ui/InstantSaveStatus";
+import Select from "@/components/ui/Select";
 
 // Same three values the API accepts (schemas/producer.py ProducerUpdate) and
 // the filter sends (filter-taxonomy.js kashrut_* apiParam).
@@ -38,21 +39,15 @@ export default function KashrutKitchenField({ profile, onSave = () => {} }) {
 
   return (
     <div data-testid="kashrut-kitchen" className="space-y-1.5">
-      <label htmlFor="kashrut-kitchen-select" className="text-sm font-medium block">
-        {t("kitchen_label")}
-      </label>
-      {/* MEH-1539: the "where it appears" line. */}
-      <p id="kashrut-kitchen-helper" className="text-xs text-fg-muted">
-        {t("kitchen_helper")}
-      </p>
-      <select
+      {/* MEH-1539: the label, and the "where it appears" line as helper text. */}
+      <Select
         id="kashrut-kitchen-select"
         data-testid="kashrut-kitchen-select"
-        aria-describedby="kashrut-kitchen-helper"
+        label={t("kitchen_label")}
+        helperText={t("kitchen_helper")}
         value={value}
         aria-busy={saving}
         onChange={(e) => change(e.target.value)}
-        className="w-full border border-primary/30 bg-primary/5 rounded-sm px-3 py-2 text-sm focus-ring"
       >
         <option value="">{t("kitchen_placeholder")}</option>
         {KITCHEN_VALUES.map((v) => (
@@ -60,7 +55,7 @@ export default function KashrutKitchenField({ profile, onSave = () => {} }) {
             {tKitchen(v)}
           </option>
         ))}
-      </select>
+      </Select>
       <InstantSaveStatus saved={saved} savedText={tChrome("saved")} errorMsg={errorMsg} />
     </div>
   );
