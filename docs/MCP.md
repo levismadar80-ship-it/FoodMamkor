@@ -200,6 +200,12 @@ and 2,000/min per IP): ours are per connection and per IP.
   `/pricing.md` is the business price list built from the same
   `pricing.page` messages and `frontend/lib/pricing.js` numbers as
   `/join/pricing` (`frontend/lib/pricing-md.js`).
+  Any other content page has a twin at its own path plus `.md`
+  (`/about.md`, `/en/about.md`, `/map.md`, `/join/pricing.md`): an afterFiles
+  rewrite in `frontend/next.config.js` sends `/<path>.md` to
+  `frontend/app/agent-md/[...path]/route.js`, which builds it from the page's
+  own messages (`frontend/lib/page-md.js`). A `.md` path with no twin answers
+  404 with a Markdown body.
 - **Link header and API catalog.** `/`, `/he` and `/en` answer with an RFC 8288
   `Link` header (Markdown twin, llms.txt, sitemap, ARD, API catalog), from
   `frontend/lib/agent-links.cjs`. `/.well-known/api-catalog` (RFC 9727) points
