@@ -27,6 +27,7 @@ export default function CuisineStylesField({ profile, onSave = () => {} }) {
   const t = useTranslations("dashboard.producer.categories");
   const tChrome = useTranslations("dashboard.producer.pricing");
   const tStyle = useTranslations("cuisine.styles"); // same words as the filter
+  const tSheet = useTranslations("filters.sheet"); // the group heading in «סינון», one string
   const [value, setValue] = useState(
     /** @type {string[]} */ (Array.isArray(profile?.cuisine_styles) ? profile.cuisine_styles : []),
   );
@@ -51,7 +52,7 @@ export default function CuisineStylesField({ profile, onSave = () => {} }) {
 
   return (
     <div data-testid="cuisine-styles" className="mt-5 space-y-2">
-      <p id="cuisine-styles-label" className="text-sm font-medium text-text">{t("cuisine_label")}</p>
+      <p id="cuisine-styles-label" className="text-sm font-medium text-text">{tSheet("group_cuisine")}</p>
       {/* MEH-1539: the "where it appears" line as helper text. */}
       <p id="cuisine-styles-helper" className="text-xs text-fg-muted">{t("cuisine_helper")}</p>
       <ToggleChips

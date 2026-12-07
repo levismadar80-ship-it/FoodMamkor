@@ -15876,6 +15876,31 @@
             ],
             "title": "Coverage Cta Enabled"
           },
+          "cuisine_styles": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "mizrahi",
+                    "mediterranean",
+                    "israeli_modern",
+                    "yemenite",
+                    "ashkenazi",
+                    "asian",
+                    "italian",
+                    "world"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cuisine Styles"
+          },
           "custom_questions": {
             "anyOf": [
               {
@@ -21674,6 +21699,31 @@
               }
             ],
             "title": "Coverage Cta Enabled"
+          },
+          "cuisine_styles": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "mizrahi",
+                    "mediterranean",
+                    "israeli_modern",
+                    "yemenite",
+                    "ashkenazi",
+                    "asian",
+                    "italian",
+                    "world"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cuisine Styles"
           },
           "custom_questions": {
             "anyOf": [

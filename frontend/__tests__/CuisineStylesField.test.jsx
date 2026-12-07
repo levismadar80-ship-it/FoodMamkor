@@ -49,7 +49,7 @@ describe("dashboard: «סגנון מטבח»", () => {
 
   it("shows the label, the helper and the eight styles, none pressed", () => {
     wrap(<CategoriesCard profile={{ categories: [PREPARED] }} onSave={() => {}} />);
-    expect(screen.getByText(C.cuisine_label)).toBeInTheDocument();
+    expect(screen.getByText(he.filters.sheet.group_cuisine)).toBeInTheDocument();
     expect(screen.getByText(C.cuisine_helper)).toBeInTheDocument();
     const pills = screen.getByTestId("cuisine-styles").querySelectorAll("[aria-pressed]");
     expect([...pills].map((b) => b.textContent)).toEqual(Object.values(he.cuisine.styles));

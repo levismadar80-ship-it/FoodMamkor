@@ -6434,7 +6434,6 @@
         "saved": "Saved",
         "save_error": "Save failed. Please try again.",
         "fetch_error": "Couldn't load categories. Refresh the page and try again.",
-        "cuisine_label": "Cuisine style",
         "cuisine_helper": "Up to 3 styles. Customers find you by them in the filters.",
         "cuisine_limit": "You can pick up to 3. To add one, remove one."
       },
