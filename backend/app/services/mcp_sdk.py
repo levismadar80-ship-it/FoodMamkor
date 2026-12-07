@@ -27,6 +27,7 @@ import anyio
 import mcp_types as types
 from mcp_types.version import SUPPORTED_PROTOCOL_VERSIONS
 from fastapi import Request
+from starlette.requests import ClientDisconnect
 from mcp.server.lowlevel.server import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from mcp.shared.exceptions import MCPError
@@ -189,4 +190,10 @@ async def serve(request: Request, server: McpServer, ctx: Any) -> Response:
     """The response that answers this MCP request. `ctx` is what the server's
     tool handlers receive (the DB session, or an owner / customer context)."""
     setattr(request.state, _CTX_KEY, ctx)
-    return _SdkResponse(_sdk(server), await request.body())
+    try:
+        body = await request.body()
+    except ClientDisconnect:
+        # The caller already hung up: nobody reads the answer. A quiet 400,
+        # not a 500 and a Sentry event per abandoned call.
+        return Response(status_code=400)
+    return _SdkResponse(_sdk(server), body)
