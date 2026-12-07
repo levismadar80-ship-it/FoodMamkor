@@ -1815,7 +1815,10 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                MEH-4372 (MEH-4367): ?kosher_level=mehadrin («מהדרין ומעלה») and ?kashrut_dairy=dairy|meat|parve
                                                narrow VERIFIED, unexpired kashrut only: the level reads admin-granted kashrut_badges ∩
                                                trust_tier.MEHADRIN_AND_ABOVE {mehadrin, badatz}; the dairy mark is the owner's own
-                                               producers.kashrut_dairy (written from the dashboard in MEH-4367 chunk B; read-only until then). Any other value → 422.
+                                               producers.kashrut_dairy. Any other value → 422.
+                                               MEH-4379 (MEH-4367 chunk B): the owner PUT /producers/me takes kashrut_dairy
+                                               (dairy|meat|parve|null, else 422). Public ProducerListOut/DetailOut emit it only
+                                               beside verified, unexpired kashrut (null otherwise); Owner/Admin outputs always do.
                                                MEH-1259 (P0 legal — חוק תוצרת אורגנית 2005): ?organic REMOVED — it matched the
                                                self-declared organic_certified boolean (unverified). Re-add only behind an
                                                admin-verified flow. Column + owner toggle + admin checkbox kept.

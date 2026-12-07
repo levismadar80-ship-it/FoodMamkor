@@ -16177,6 +16177,22 @@
             ],
             "title": "Is Recommended"
           },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dairy",
+                  "meat",
+                  "parve"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
+          },
           "kosher": {
             "anyOf": [
               {
@@ -21923,6 +21939,22 @@
               }
             ],
             "title": "Is Recommended"
+          },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dairy",
+                  "meat",
+                  "parve"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
           },
           "kosher": {
             "anyOf": [
