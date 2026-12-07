@@ -187,6 +187,9 @@ def create_custom_request(
     if replay is not None:
         return Created(replay, token)
     image_url = _check_image(body, user)
+    # The site-wide ownership check too (MEH-3247), which every route that
+    # stores an image calls; _check_image's is_own_upload is the stricter one.
+    image_ownership.assert_own_new_images(user, body.image_url)
     code_row = _check_buyer(db, body, user, phone, None)  # type: ignore[arg-type]
 
     producer, row = _locked_business(db, body.producer_id)
