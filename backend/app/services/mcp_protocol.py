@@ -29,7 +29,7 @@ from typing import Any
 import jsonschema_rs
 
 from app.schemas.schemas import DELIVERY_DAYS
-from app.services import mcp_activities, mcp_directory, mcp_orders
+from app.services import agent_usage, mcp_activities, mcp_directory, mcp_orders
 from app.services.mcp_directory import ToolInputError
 
 SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.2.0"}
@@ -270,6 +270,10 @@ def call_tool(
     arguments = {key: value for key, value in arguments.items() if value is not None}
     started = time.monotonic()
     result, outcome = _run_tool(server, ctx, name, arguments)
+    # Refs MEH-2109 (07/12): which tools assistants use. `name` is one of the
+    # server's own handlers (mcp_sdk refuses any other), so the table stays
+    # bounded. Never raises.
+    agent_usage.record(server.server_info["name"], "tool", name)
     # Never the arguments: a search text or an owner's reply can be personal.
     logger.info(
         "mcp tool call server=%s tool=%s outcome=%s ms=%d",

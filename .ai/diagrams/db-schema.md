@@ -819,6 +819,14 @@ erDiagram
         timestamp created_at
     }
 
+    agent_usage_daily {
+        date day PK "Israel day — refs MEH-2109, 07/12/2026"
+        string server PK "MCP server name"
+        string kind PK "client|tool"
+        string name PK "assistant family (fixed list) or tool name"
+        int calls
+    }
+
     contact_messages {
         uuid id PK
         string name

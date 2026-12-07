@@ -954,3 +954,8 @@ product_orders.handover_start	orders	an order from a business
 product_orders.handover_end	orders	an order from a business
 oauth_grants.audience	not-personal	which MCP server a connection opens, owner or customer (MEH-2109); a fixed value, nothing about a person
 product_orders.via_app	orders	the AI app (e.g. Claude) a buyer sent her order through, part of her order record (MEH-2109)
+agent_usage_daily.day	not-personal	daily count of AI assistant calls, no person or request data
+agent_usage_daily.server	not-personal	daily count of AI assistant calls, no person or request data
+agent_usage_daily.kind	not-personal	daily count of AI assistant calls, no person or request data
+agent_usage_daily.name	not-personal	daily count of AI assistant calls, no person or request data
+agent_usage_daily.calls	not-personal	daily count of AI assistant calls, no person or request data

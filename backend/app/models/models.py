@@ -1344,6 +1344,7 @@ from app.models.admin_ops import (  # noqa: E402
     ProducerReviewCheck as ProducerReviewCheck,
 )
 from app.models.analytics import (  # noqa: E402
+    AgentUsageDaily as AgentUsageDaily,
     ContactClick as ContactClick,
     ProducerAnalyticsDaily as ProducerAnalyticsDaily,
     ProducerPageView as ProducerPageView,

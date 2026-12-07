@@ -24,15 +24,19 @@ import weakref
 from typing import Any
 
 import anyio
+import anyio.to_thread
 import mcp_types as types
 from mcp_types.version import SUPPORTED_PROTOCOL_VERSIONS
 from fastapi import Request
 from mcp.server.lowlevel.server import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from mcp.shared.exceptions import MCPError
+from starlette.datastructures import Headers
 from starlette.responses import Response
 from starlette.types import Receive, Scope, Send
 
+from app.services import agent_usage
+from app.services.agent_usage import agent_family
 from app.services.mcp_protocol import (
     INTERNAL_ERROR,
     INVALID_PARAMS,
@@ -151,6 +155,12 @@ class _SdkResponse(Response):
         self._server = server
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        # Refs MEH-2109 (07/12): one count per POST by assistant family, for
+        # the admin card «סוכני AI באתר». Off the event loop; never raises.
+        user_agent = Headers(scope=scope).get("user-agent")
+        await anyio.to_thread.run_sync(
+            agent_usage.record, self._server.name, "client", agent_family(user_agent)
+        )
         manager = StreamableHTTPSessionManager(
             app=self._server,
             json_response=True,

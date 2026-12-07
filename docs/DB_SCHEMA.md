@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-76 tables, 948 columns.
+77 tables, 953 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -24,6 +24,7 @@
 | `admin_passkeys` | 12 | users |
 | `admin_recovery_codes` | 5 | users |
 | `admin_settings` | 3 | — |
+| `agent_usage_daily` | 5 | — |
 | `alembic_lineage` | 2 | — |
 | `alert_log` | 6 | producers, users |
 | `billable_events` | 13 | producers |
@@ -175,6 +176,16 @@
 | `key` | `VARCHAR(100)` | NOT NULL |  | PK | not-personal |
 | `value` | `TEXT` | yes |  |  | not-personal |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()`<br>on update: `utc_now()` |  | not-personal |
+
+### `agent_usage_daily`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `day` | `DATE` | NOT NULL |  | PK | not-personal |
+| `server` | `VARCHAR(40)` | NOT NULL |  | PK | not-personal |
+| `kind` | `VARCHAR(10)` | NOT NULL |  | PK | not-personal |
+| `name` | `VARCHAR(60)` | NOT NULL |  | PK | not-personal |
+| `calls` | `INTEGER` | NOT NULL | server: `0` |  | not-personal |
 
 ### `alembic_lineage`
 
