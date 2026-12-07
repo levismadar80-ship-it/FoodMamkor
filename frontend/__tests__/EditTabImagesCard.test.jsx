@@ -12,6 +12,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import { ImagesCard } from "@/app/[locale]/producer/dashboard/edit/cards";
+import { GALLERY_MAX } from "@/lib/business-text-limits";
 
 // MEH-1306: cards.jsx now imports @/i18n/navigation (view-on-page link);
 // mock it so createNavigation's next/navigation import never loads in jsdom.
@@ -172,43 +173,43 @@ describe("Edit-tab ImagesCard (isolation)", () => {
   });
 });
 
-// MEH-1352: free-plan cap surfaced in the UI (X/3 counter + full-state zone).
-describe("ImagesCard free-plan cap UI (MEH-1352)", () => {
-  it("shows the X/3 counter for a free-plan profile", () => {
-    renderCard(["https://cdn/a.jpg"]);
-    const counter = screen.getByTestId("images-cap-counter");
-    expect(counter.textContent).toContain("1/3");
+// MEH-1352 / MEH-4229: one gallery cap (20) for every plan, surfaced as X/20.
+const urls = (n) => Array.from({ length: n }, (_, i) => `https://cdn/${i}.jpg`);
+
+describe("ImagesCard gallery cap UI (MEH-4229)", () => {
+  it("a multi-pick past the cap uploads only what fits (18 + 5 → 2)", async () => {
+    const { container } = renderCard(urls(GALLERY_MAX - 2));
+    const files = Array.from({ length: 5 }, (_, i) => new File(["x"], `n${i}.png`, { type: "image/png" }));
+    fireEvent.change(container.querySelector('input[type="file"]'), { target: { files } });
+    await waitFor(() => expect(screen.getByTestId("images-cap-counter").textContent).toContain(`${GALLERY_MAX}/${GALLERY_MAX}`));
+    expect(api.post).toHaveBeenCalledTimes(2);
   });
 
-  it("at 3/3 the zone reads full and the picker is disabled", () => {
-    const { container } = renderCard([
-      "https://cdn/a.jpg",
-      "https://cdn/b.jpg",
-      "https://cdn/c.jpg",
-    ]);
+  it("shows the X/20 counter", () => {
+    renderCard(urls(1));
+    expect(screen.getByTestId("images-cap-counter").textContent).toContain(`1/${GALLERY_MAX}`);
+  });
+
+  it("a free-plan owner with 3 photos can still add one (red under the old cap of 3)", () => {
+    const { container } = renderCard(urls(3));
+    expect(screen.getByText(I.add_cta)).toBeInTheDocument();
+    expect(container.querySelector('input[type="file"]')).not.toBeDisabled();
+  });
+
+  it("at 20/20 the zone reads full and the picker is disabled", () => {
+    const { container } = renderCard(urls(GALLERY_MAX));
     expect(screen.getByText(I.zone_full)).toBeInTheDocument();
     expect(container.querySelector('input[type="file"]')).toBeDisabled();
   });
 
-  it("below the cap the picker stays enabled with the formats line", () => {
-    const { container } = renderCard(["https://cdn/a.jpg"]);
-    expect(screen.getByText(I.add_cta)).toBeInTheDocument();
-    expect(I.add_cta).toContain("HEIC");
-    expect(container.querySelector('input[type="file"]')).not.toBeDisabled();
-  });
-
-  it("no counter and no cap gating on a non-free plan", () => {
-    const onSave = vi.fn();
+  it("a paid plan has the same cap and counter", () => {
     const { container } = render(
       <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-        <ImagesCard
-          profile={{ images: ["a", "b", "c"], plan: "premium" }}
-          onSave={onSave}
-        />
+        <ImagesCard profile={{ images: urls(GALLERY_MAX), plan: "premium" }} onSave={vi.fn()} />
       </NextIntlClientProvider>,
     );
-    expect(screen.queryByTestId("images-cap-counter")).not.toBeInTheDocument();
-    expect(container.querySelector('input[type="file"]')).not.toBeDisabled();
+    expect(screen.getByTestId("images-cap-counter").textContent).toContain(`${GALLERY_MAX}/${GALLERY_MAX}`);
+    expect(container.querySelector('input[type="file"]')).toBeDisabled();
   });
 });
 

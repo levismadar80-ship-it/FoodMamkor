@@ -10,8 +10,8 @@ Touches:  reads `business_billing` (one row) when billing is on; writes nothing.
 Does NOT: charge, decide prices (app/pricing.py), or move a business from one
           state to another (the billing stage, MEH-3180). Does NOT close the
           page, WhatsApp sign-up or free sign-up — those are never paid tools.
-Related:  app/pricing.py · services/gallery_cap.py (the free-plan gallery cap
-          has its own owner since MEH-3220, not here) ·
+Related:  app/pricing.py · the gallery cap is MAX_GALLERY_IMAGES in
+          app/limits.py, the same for every plan (MEH-4229) ·
           frontend dashboard edit cards (still read `plan` until MEH-3182).
 History:  MEH-3181 (creation, 2026-11-14) · MEH-3180 (billing states and the
           paid-tool gate, switched off, 2026-11-14).

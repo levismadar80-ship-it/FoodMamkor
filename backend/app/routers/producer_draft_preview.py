@@ -2,7 +2,8 @@
 Module:   producer_draft_preview
 Purpose:  The two steps between "the admin built a draft page for a business"
           and "the page is live because its owner said yes" (MEH-3377):
-          a read-only preview link the owner can open with no account, and
+          a preview link the owner can open with no account (MEH-4370: a short
+          code also claims the draft, producer_claim._claim_target), and
           «פרסום בהסכמה» — the admin publishes the draft, recording the
           owner's written consent.
 Touches:  producers (read for the preview; status, owner_invite_consent_note

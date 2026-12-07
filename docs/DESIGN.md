@@ -600,6 +600,12 @@ Because the layout is RTL-first, always use **logical** spacing properties
 (`ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`), never physical `ml-`/`mr-`. See
 `.claude/rules/rtl.md` for the full rule and its narrow exceptions.
 
+A box that must be at least one screen tall uses **`min-h-svh`** (`100svh`),
+never `min-h-screen` / `100vh`: on an iPhone 100vh is the height with Safari's
+toolbar hidden, so while the toolbar shows the box runs under it, and `dvh`
+resizes the box during a scroll. `scripts/checks/viewport-unit-guard.sh` fails
+a new one (MEH-4059).
+
 ## Elevation & Depth
 
 Mehamakor is a **flat, tonal** system. Depth comes from the cream-vs-white

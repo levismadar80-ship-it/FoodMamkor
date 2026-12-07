@@ -3,14 +3,16 @@
 
 /**
  * Module:   VanityLinkCard
- * Purpose:  «הלינק שלי» — the business's short public link with «העתקה» and
+ * Purpose:  «האתר של העסק» — the business's short public link with «העתקה» and
  *           «שתפו» (the phone's own share sheet).
  * Does NOT: decide when it shows — the caller gates it (approved, complete,
  *           not an organizer).
  * Related:  app/[locale]/producer/dashboard/share/page.js (its one caller).
  * History:  MEH-53 (creation, on the dashboard home); MEH-2827 PR 8 («שתפו»);
  *           MEH-3064 (failed copy says so); MEH-3767 (moved from the home to
- *           «שיתוף», next to the QR card).
+ *           «שיתוף», next to the QR card); MEH-4386 (titled «האתר של העסק»
+ *           with one line saying the page is the website of a business that
+ *           has none; «הזמנות» is named only when it takes site orders).
  */
 
 import { useState } from "react";
@@ -20,8 +22,8 @@ import { shareOrCopy } from "@/lib/share-link";
 import { copyOrThrow } from "@/lib/clipboard";
 import { showToast } from "@/lib/toast";
 
-/** @param {{ slug: string }} props */
-export default function VanityLinkCard({ slug }) {
+/** @param {{ slug: string, takesOrders?: boolean }} props */
+export default function VanityLinkCard({ slug, takesOrders = false }) {
   const t = useTranslations("dashboard.producer.vanity_link");
   const url = `${SITE_URL}/p/${slug}`;
   const [copied, setCopied] = useState(false);
@@ -49,7 +51,10 @@ export default function VanityLinkCard({ slug }) {
 
   return (
     <div className="bg-surface border border-border rounded-lg p-5">
-      <p className="text-sm font-medium text-text mb-2">{t("label")}</p>
+      <p className="text-sm font-medium text-text mb-1">{t("label")}</p>
+      <p data-testid="vanity-hint" className="text-sm text-fg-muted leading-relaxed mb-3">
+        {t(takesOrders ? "hint_orders" : "hint")}
+      </p>
       <div className="flex items-center gap-2 bg-green-50 rounded-md px-3 py-2 mb-3">
         <span className="text-sm text-primary font-mono flex-1 truncate" dir="ltr">{url}</span>
       </div>

@@ -34,7 +34,7 @@ from app.models.product_orders import (
     ProducerOrderSettings,
     ProductOrder,
 )
-from app.services import order_places, product_daily_stock
+from app.services import billing_ledger, order_places, product_daily_stock
 from app.services.product_order_clock import answer_deadline
 from app.services.product_order_handover import (
     agreed_end,
@@ -407,6 +407,7 @@ def business_hand_over(
             status_code=status.HTTP_409_CONFLICT, detail=WRONG_PICKUP_CODE_DETAIL
         )
     _move(db, order, "handed", actor, None)
+    billing_ledger.record_product_order_handed(db, order)  # MEH-4320
     return order
 
 

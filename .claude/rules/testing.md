@@ -362,6 +362,14 @@ tip. When it has a success or failure for every heavy leg this stack enforces
 (build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage, pip-audit), those
 jobs skip and `CI gate` reads them from that run. Otherwise every leg runs, as
 before. Workflow rule 46: open as a draft, then mark ready once.
+**Since MEH-4226 such an event waits for the code run instead of running beside
+it.** When a leg is missing, the reuse step waits (up to 35 minutes, `Paths
+filter` timeout 45) for the runs of the same commit that were created before
+it, and stops as soon as every leg has a result. A label or body run no longer
+cancels the one before it: it waits in the queue. If the PR head moves while it
+waits, it stops red on that old commit; the new push's run decides. Private
+mode never waits (one runner). **E2E skips on a draft PR (MEH-4226):**
+`ready_for_review` starts the suite, so on a draft no `E2E gate` is posted.
 **A run started while the PR was a draft does not overwrite the ready verdict
 (MEH-4178).** Its legs skip on the draft payload, and the queue can finish it
 after the `ready_for_review` run (other concurrency group, MEH-1653). When the

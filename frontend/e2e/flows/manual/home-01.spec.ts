@@ -529,9 +529,21 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     const rows = HOME_CHIPS.filter((c) => AXES[c.key]?.group !== "diet");
     expect(diet.length, "the diet group must be non-empty or its branch asserts nothing").toBeGreaterThan(0);
     expect(rows.length, "the row group must be non-empty or its branch asserts nothing").toBeGreaterThan(0);
-    // Every home axis is present and labelled, whichever shape it takes.
-    for (const chip of HOME_CHIPS) {
+    // Every top-level home axis is present and labelled, whichever shape it
+    // takes. A refinement axis (`parent`, MEH-4379) renders only under its
+    // active parent row: closed → absent, open → present and labelled.
+    const children = HOME_CHIPS.filter((c) => AXES[c.key]?.parent);
+    for (const chip of HOME_CHIPS.filter((c) => !AXES[c.key]?.parent)) {
       await expect(panel.getByTestId(`chip-${chip.key}`)).toContainText(chip.label);
+    }
+    const parents = [...new Set(children.map((c) => String(AXES[c.key].parent)))];
+    for (const parent of parents) {
+      const kids = children.filter((c) => AXES[c.key].parent === parent);
+      for (const chip of kids) await expect(panel.getByTestId(`chip-${chip.key}`), `${chip.key} shows before ${parent} is on`).toHaveCount(0);
+      await panel.getByTestId(`chip-${parent}`).click();
+      for (const chip of kids) await expect(panel.getByTestId(`chip-${chip.key}`)).toContainText(chip.label);
+      await panel.getByTestId(`chip-${parent}`).click();
+      await expect(panel.getByTestId(`chip-children-${parent}`)).toHaveCount(0);
     }
     // Non-diet rows: MEH-4237 prints the explanation under the label, no tap.
     const withInfo = rows.find((c) => AXES[c.key]?.subtext);

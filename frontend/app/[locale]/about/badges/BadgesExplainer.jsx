@@ -128,7 +128,7 @@ export default function BadgesExplainer() {
     .filter((g) => g.badges.length > 0);
 
   return (
-    <section className="min-h-screen bg-background text-text">
+    <section className="min-h-svh bg-background text-text">
       <article data-testid="badges-explainer" className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <header className="mb-8 sm:mb-10">
           <h1 className="font-headline-lg mb-5 text-primary-dark text-[clamp(28px,6vw,44px)] leading-[1.15] font-black">

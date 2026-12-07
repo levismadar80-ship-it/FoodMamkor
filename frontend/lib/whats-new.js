@@ -43,8 +43,12 @@ export const WHATS_NEW_RELEASES = [
   // the appearance picker (MEH-4358), a misspelt search word corrected
   // (MEH-1665), kashrut level and dairy filters on the API (MEH-4372), emails
   // without emoji or «!» (MEH-4359), plus the header that stays still on
-  // scroll (#5952). Each PR declared «Whats-new: none» or tier ג׳ and the
-  // pending list is empty, so items: 0.
+  // scroll (#5952), and merge train 8: meaning-based search fallback
+  // (MEH-4369), the /v/ link that also claims a draft (MEH-4370), English
+  // logo and site name on /en (MEH-4380), the kashrut filter UI (MEH-4379),
+  // pricing calculator v2 and its AI helper (MEH-4124), and more. Each PR
+  // declared «Whats-new: none» or tier ג׳ and the pending list is empty, so
+  // items: 0.
   { version: "1.5.36", key: "v1_5_36", date: "2026-12-06", items: 0 },
   // 1.5.35 (06/12): the owner and customer MCP servers on the official SDK,
   // the customer one behind MCP_CUSTOMER_ENABLED (off) (MEH-2109), the light

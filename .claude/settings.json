@@ -123,6 +123,17 @@
             "command": "bash \"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}/.claude/hooks/check-branch-base.sh\""
           }
         ]
+      },
+      {
+        "matcher": "mcp__Gmail__send_message|mcp__Gmail__reply|mcp__Gmail__forward|mcp__Metricool.*__(createScheduledPost|updateScheduledPost)|mcp__Cloudinary__(delete-asset|delete-folder|asset-rename|move-folder)|mcp__claude-in-chrome__(computer|form_input|javascript_tool|navigate|tabs_create_mcp|browser_batch)",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "_comment": "MEH-4377 outbound gate: an email, a social post, text typed, filled or scripted into a messaging site in Chrome (per-tab host; an unknown tab counts as messaging), a WhatsApp link, or a Cloudinary delete/move/rename runs only when its exact text or id is in the approvals ledger, passes the message rules (no emoji, no '!', brand words, /v/ with /c/) and names no opted-out business. Exit 2 = block. Fail-closed.",
+            "command": "command -v python3 >/dev/null 2>&1 || { echo 'agent guardrails: python3 missing, outbound action blocked (fail-closed)' >&2; exit 2; }; python3 \"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}/.claude/hooks/agent_guardrails.py\" gate"
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -134,6 +145,28 @@
             "timeout": 10000,
             "_comment": "MEH-445 lint feedback loop — after Edit/Write/MultiEdit on .js/.jsx/.ts/.tsx (eslint) or .py (ruff), runs lint on the just-edited file and returns errors to Claude as feedback. 3 strikes per file (state in .claude/hooks/.lint-attempts/, gitignored). Attempts 1-2: decision:approve + reason (continue with feedback). Attempt 3: decision:block + exit 2 (stop, human review). Skips .claude/* (self-protect) and missing tooling (silent exit 0). Replaces the prior inline PostToolUse ESLint hook (was no-op since MEH-443 moved config from .eslintrc.json to eslint.config.mjs).",
             "command": "bash \"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}/.claude/hooks/lint-feedback.sh\""
+          }
+        ]
+      },
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "_comment": "MEH-4377 audit log: one line per tool call (tool, short summary with secrets redacted) in the project's agent-guardrails/audit folder. Never blocks.",
+            "command": "command -v python3 >/dev/null 2>&1 || exit 0; G=\"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}/.claude/hooks/agent_guardrails.py\"; [ -f \"$G\" ] || exit 0; python3 \"$G\" audit"
+          }
+        ]
+      },
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 30,
+            "_comment": "MEH-4377: records which skills this session ran (after the skill ran), so agent_guardrails.py approve can require the writing skill before a message is approved. Never blocks.",
+            "command": "command -v python3 >/dev/null 2>&1 || exit 0; G=\"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}/.claude/hooks/agent_guardrails.py\"; [ -f \"$G\" ] || exit 0; python3 \"$G\" mark-skill"
           }
         ]
       }

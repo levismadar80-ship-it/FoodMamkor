@@ -26,7 +26,7 @@ vi.mock("next-intl", () => ({
 // LanguageToggle is exercised by its own tests; here it is stubbed to a marker
 // so this spec asserts THIS component's contract — that the CTA is delegated to
 // it at all, which is the thing a hand-rolled router.replace would silently break.
-vi.mock("@/components/LanguageToggle", () => ({
+vi.mock("@/components/LanguageToggle", () => ({ LanguageNames: () => null,
   default: ({ children, className }) => (
     <button data-testid="lang-toggle" className={className}>{children}</button>
   ),

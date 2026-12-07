@@ -115,9 +115,10 @@ vi.mock("@phosphor-icons/react", () => {
     Lock: stub("Lock"), // MEH-2070 — the AccountSheet admin row.
     X: stub("X"), // MEH-3271 — the AccountSheet visible close.
     UsersThree: stub("UsersThree"), // MEH-3609 «הקבוצות שלי»
+    Receipt: stub("Receipt"), // MEH-4315 — imported by the shared account-menu icon map
   };
 });
-vi.mock("@/components/LanguageToggle", () => ({
+vi.mock("@/components/LanguageToggle", () => ({ LanguageNames: () => null,
   default: ({ variant, children }) => (
     <button type="button" data-testid="language-toggle" data-variant={variant}>
       {children}

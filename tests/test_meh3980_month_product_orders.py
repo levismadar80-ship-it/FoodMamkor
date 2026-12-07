@@ -1,9 +1,11 @@
 """MEH-3980: the dashboard's «החודש הגיעו דרך האתר» line counts product orders.
 
-The billing summary reads only the billable-events ledger, and product orders
-are never written there (their commission is not set yet, docs/PRICING.md).
-So the summary also returns the month's handed product orders and their value,
-as separate fields; the ledger, the fees and the threshold do not move.
+The billing summary reads only the billable-events ledger. Product orders
+handed before MEH-4320 were never written there, so the summary also returns
+those, as separate fields that move no fee. Since MEH-4320 a handover writes
+its own ledger row, and the separate fields leave it out (no double count:
+tests/test_meh4320_product_order_ledger.py). These tests seed handed orders
+directly, with no ledger row, as the old ones are.
 """
 
 from datetime import datetime

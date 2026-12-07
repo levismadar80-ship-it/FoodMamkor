@@ -250,7 +250,7 @@ function LoginPageBody() {
     // counted as the whole page moving: CLS 0.30 on /login?redirect=, CI
     // 25/11), and the form screen's height, so the footer stays where it was.
     return (
-      <div key="signed-in" className="min-h-[calc(100vh-180px)]">
+      <div key="signed-in" className="min-h-[calc(100svh-180px)]">
         <div className="max-w-md mx-auto px-4 py-12 text-center text-fg-muted">
           {queryReader}
           {t("loading")}
@@ -262,7 +262,7 @@ function LoginPageBody() {
   return (
     <div
       key="form"
-      className="min-h-[calc(100vh-180px)] flex flex-col bg-background lg:grid lg:grid-cols-2"
+      className="min-h-[calc(100svh-180px)] flex flex-col bg-background lg:grid lg:grid-cols-2"
       data-auth-pending={authLoading ? "" : undefined}
       data-prehydration={mounted ? undefined : ""}
     >
