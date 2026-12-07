@@ -22,11 +22,22 @@ MEH-2202).
 
 - `workflow_run` on the listed workflows, `completed`. It runs from the
   default branch (staging), never from a PR head.
-- Acts only on `schedule` runs and pushes to `main`.
+- Acts on `schedule` runs and pushes to `main`. A manual
+  (`workflow_dispatch`) run can only close an open issue, so a green re-run
+  after a fix clears it without waiting for the next schedule.
 - Runs `scripts/ci/scheduled-failure-alert.sh --self-test` first (a stub
-  `gh` on PATH; six cases plus the assign-and-mention check), then the
+  `gh` on PATH; nine cases plus the assign-and-mention check), then the
   script for the real run: failure / timed_out / startup_failure → open or
   comment; success → close the open one; cancelled / skipped → nothing.
+- One issue per workflow. A workflow with two schedules shares it: E2E Tests
+  has the nightly and a weekly WebKit shadow run, Post-deploy checks has
+  production pushes and a weekly crawl, so a green run of one kind closes a
+  red of the other. The comment trail keeps both run links. A green that
+  skipped its suite (the nightly skip of MEH-3507) also reads as success.
+- `concurrency` serialises runs per workflow, so two alerts never race to
+  open duplicates. GitHub keeps one pending run per group, so a third
+  completion arriving while one runs and one waits replaces the waiting one;
+  at these frequencies (daily at most) that does not happen in practice.
 - `permissions: contents: read, issues: write`; checkout with
   `persist-credentials: false`; every `workflow_run` value goes through
   `env:`, never into the script text (template injection, MEH-4250).
@@ -42,9 +53,10 @@ name: Scheduled failure alert
 # scripts/ci/scheduled-failure-alert.sh. Patch doc:
 # docs/ci/scheduled-failure-alert.patch.md.
 #
-# workflow_run fires only for workflows on the default branch (staging), and
-# runs this file from the default branch, never from a PR head.
-on:
+# This file must be on the default branch (staging) to be triggered, and it
+# always runs from there, never from a PR head. The watched runs themselves
+# can be on any branch, which is why the job checks event and head_branch.
+"on":
   workflow_run:
     workflows:
       - "Backup restore drill"
@@ -53,7 +65,6 @@ on:
       - "Post-deploy checks"
       - "iOS Safari check (simulator)"
       - "Placeholder search rot"
-      - "Skills Supply Chain Audit"
       - "E2E Tests"
     types: [completed]
 
@@ -67,11 +78,13 @@ concurrency:
 
 jobs:
   alert:
-    # Only runs nobody is watching: a schedule, or a push to
-    # main (a production deploy). A PR's own red is already on the PR, and a
-    # manual run has someone watching it.
+    # Runs nobody is watching: a schedule, or a push to main (a production
+    # deploy). A PR's own red is already on the PR. A manual run is passed
+    # on too, but the script only lets it close an issue (a green re-run
+    # after a fix), never open one.
     if: >-
       github.event.workflow_run.event == 'schedule' ||
+      github.event.workflow_run.event == 'workflow_dispatch' ||
       (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -93,12 +106,13 @@ jobs:
         run: bash scripts/ci/scheduled-failure-alert.sh
 ```
 
-sha256: `5864d5d3081fbf81c8ef934ccf53ad1354fd796ff3b4fd9957af22c229e80781`
+sha256: `82247c323fb5236a24fb3a0a2e01aab1b7859a323f3a57ef086d0a3f78e81571`
 
 ## After applying
 
 Move the row in `docs/ci/patch-register.tsv` to `applied`. Check: run
-`Backup restore drill` once by hand (workflow_dispatch) is NOT enough, a
-manual run is ignored on purpose. Wait for the next scheduled run of any
-listed workflow: its completion starts a `Scheduled failure alert` run, and
-`gh issue list --label ci-alert` stays empty while everything is green.
+`Backup restore drill` once by hand (workflow_dispatch). Its completion
+starts a `Scheduled failure alert` run that passes its self-test and, the
+drill being green with nothing open, prints "success, nothing open: no
+change". `gh issue list --label ci-alert` stays empty while everything is
+green.

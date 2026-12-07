@@ -122,8 +122,8 @@ Cap each branch at 5 steps per `<constraints>` in MEH-563.
 
 ## 7. CI alerts — a failed scheduled or production run
 
-A red X in the Actions tab reaches nobody: GitLab lost weeks of backups in
-2017 because the failure emails were rejected by DMARC and nobody looked.
+A red X in the Actions tab reaches nobody: GitLab found in 2017 that months of
+backups had failed because the failure emails were rejected by DMARC and nobody looked.
 So a failed run of a workflow that nobody watches opens a GitHub issue,
 label `ci-alert`, assigned to Sapir and mentioning her. GitHub sends that as
 an email **and** as a push to the GitHub Mobile app, which is the second
@@ -133,9 +133,14 @@ workflow closes it.
 
 - **Watched:** Backup restore drill, Dependency Audit, Deploy (push to
   `main` only), Post-deploy checks, iOS Safari check, Placeholder search rot,
-  Skills Supply Chain Audit, E2E Tests (the nightly only). Only `schedule`
-  runs and pushes to `main` count: a PR's red is already on the PR, and a
-  manual run has someone watching it. Uptime has its own issue (label
+  E2E Tests (the nightly and the weekly WebKit shadow run). Only `schedule`
+  runs and pushes to `main` open an issue: a PR's red is already on the PR,
+  and a manual run has someone watching it. A green manual re-run does close
+  the issue, so after a fix run the workflow by hand.
+- **One issue per workflow:** a workflow with two schedules shares it, so a
+  green nightly closes a red weekly WebKit run of E2E Tests, and a green
+  production push closes a red weekly crawl of Post-deploy checks. Read the
+  comment trail before trusting a close. Uptime has its own issue (label
   `uptime`, §1–§6 above and `uptime.yml`).
 - **Where:** `.github/workflows/scheduled-failure-alert.yml` (the list) and
   `scripts/ci/scheduled-failure-alert.sh` (the logic, with `--self-test`,

@@ -15,6 +15,8 @@
 # Does NOT: decide which workflows are watched or when: the
 #           `workflow_run` list in .github/workflows/scheduled-failure-alert.yml
 #           does. Does NOT read any secret.
+#           A manual (workflow_dispatch) run only closes: a green re-run
+#           after a fix clears the issue without waiting a week.
 # Usage:    WF_NAME=... CONCLUSION=failure RUN_URL=... EVENT=schedule \
 #             bash scripts/ci/scheduled-failure-alert.sh
 #           bash scripts/ci/scheduled-failure-alert.sh --self-test
@@ -55,7 +57,11 @@ alert() {
     --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
 
   if is_failure "$conclusion"; then
-    if [ -n "$open" ]; then
+    # A manual run has someone watching it: it may close an issue (the fix
+    # worked) but never opens or adds to one.
+    if [ "$event" = "workflow_dispatch" ]; then
+      echo "manual run failed: someone is watching it, no change"
+    elif [ -n "$open" ]; then
       gh issue comment "$open" --body "Failed again at $now ($event, $conclusion): $run_url"
       echo "commented on #$open"
     else
@@ -91,10 +97,10 @@ STUB
   chmod +x "$dir/gh"
 
   run_case() {
-    local name="$1" open="$2" conclusion="$3" want="$4"
+    local name="$1" open="$2" conclusion="$3" want="$4" event="${5:-schedule}"
     : >"$log"
     PATH="$dir:$PATH" GH_LOG="$log" STUB_OPEN="$open" \
-      alert "Backup restore drill" "$conclusion" "https://run/1" "schedule" >/dev/null
+      alert "Backup restore drill" "$conclusion" "https://run/1" "$event" >/dev/null
     local got
     got=$(grep -cE "^issue (create|comment|close)" "$log" || true)
     local verb
@@ -113,6 +119,9 @@ STUB
   run_case "green closes the open issue" "12" success "1:issue close"
   run_case "green with nothing open is silent" "" success "0:"
   run_case "cancelled is silent" "12" cancelled "0:"
+  run_case "a green manual re-run closes" "12" success "1:issue close" workflow_dispatch
+  run_case "a red manual run is silent" "" failure "0:" workflow_dispatch
+  run_case "a red manual run adds nothing" "12" failure "0:" workflow_dispatch
 
   # The new issue must name and assign the person; a body without the
   # mention would reach nobody's phone.
