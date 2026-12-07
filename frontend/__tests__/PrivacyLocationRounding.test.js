@@ -15,13 +15,14 @@ const page = readFileSync(
 
 // Verbatim from the decisions doc (strings 6, 7, 18; `**x**` there = `<b>x</b>`
 // here). An exact pin, not a substring: any edit to approved copy goes red.
+// The google entry ends with the Gemini sentence Sapir approved 06/12 (MEH-4369).
 const APPROVED = {
   he: { location: "מיקום מקורב (רק באישור בדפדפן), לצורך הצגת בתי עסק קרובים. המיקום מעוגל לכקילומטר לפני שהוא נשמר במכשיר או נשלח לשרת. במפה עצמה, האזור שמוצג נטען ישירות מספק המפות.",
     osm: "<b>OpenStreetMap</b> — מפות האתר, וחיפוש כתובות כשאין ספק אחר. כשמפה נטענת, הדפדפן פונה לשרתי OpenStreetMap והם רואים איזה אזור מוצג. כשמאשרים מיקום, נשלח אליהם מיקום מעוגל כדי למצוא את שם היישוב.",
-    google: "<b>Google</b> — Google OAuth להתחברות, Google Fonts, חיפוש כתובות (Google Places) בטפסים, וגיליון פנימי (Google Sheets) שבו אנו מנהלות את הקשר עם בתי העסק: שם בית העסק, הטלפון שלו, מצב העמוד באתר ומה עוד חסר בו." },
+    google: "<b>Google</b> — Google OAuth להתחברות, Google Fonts, חיפוש כתובות (Google Places) בטפסים, וגיליון פנימי (Google Sheets) שבו אנו מנהלות את הקשר עם בתי העסק: שם בית העסק, הטלפון שלו, מצב העמוד באתר ומה עוד חסר בו. וחיפוש לפי משמעות (Gemini API): כשחיפוש באתר לא מוצא תוצאות לפי המילים, מילות החיפוש נשלחות ל-Google כדי למצוא בתי עסק קרובים במשמעות. לא נשלח שום פרט מזהה. Google רשאית להשתמש בטקסט הזה לשיפור שירותיה." },
   en: { location: "Approximate location (only if you allowed it in your browser), used to show nearby businesses. It is rounded to about one kilometre before it is saved on your device or sent to our server. On the map itself, the area shown is loaded directly from the map provider.",
     osm: "<b>OpenStreetMap</b> — the site's maps, and address search when no other provider is available. When a map loads, your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
-    google: "<b>Google</b> — Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its phone number, the status of its page on the site and what it is still missing." },
+    google: "<b>Google</b> — Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its phone number, the status of its page on the site and what it is still missing. And search by meaning (Gemini API): when a search on the site finds no results by its words, the search words are sent to Google to find businesses close in meaning. No identifying detail is sent. Google may use this text to improve its services." },
 };
 
 describe("privacy page — location is rounded, OpenStreetMap is listed", () => {

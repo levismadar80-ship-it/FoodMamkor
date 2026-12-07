@@ -272,7 +272,7 @@ function AdminShell({ children }) {
   };
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen">
+    <div className="flex flex-col md:flex-row min-h-svh">
       {/* MEH-4318: light sidebar in the site's own palette, like the owner
           dashboard's nav (was dark green, the last dark panel on the site).
           RTL, so it's on the right. */}

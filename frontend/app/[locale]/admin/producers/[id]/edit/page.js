@@ -221,7 +221,7 @@ export default function EditProducerPage() {
         onMerged={() => setReloadKey((k) => k + 1)}
       />
       {/* MEH-3377: the two steps for a business that says yes on WhatsApp
-          without opening an account — show it the page (read-only link), then
+          without opening an account — show it the page (preview link; since MEH-4370 it can also claim), then
           publish with its written consent. Only an OWNERLESS draft: once she
           has claimed it the page is hers to submit, and the server would
           answer both with 409. `has_owner === false` and not `!has_owner`:

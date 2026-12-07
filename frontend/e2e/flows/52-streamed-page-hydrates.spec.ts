@@ -28,13 +28,15 @@ const HOLD_FRAMES = 60;
 /** Each page, and the element that showed up twice while it was queued
  *  (MEH-3718 login-register-link · MEH-3834 hero-search), or null. */
 const PAGES: Array<[string, string | null]> = [
-  ["/", "hero-search"],
   ["/login", "login-register-link"],
   ["/producers", null],
-  ["/events", null],
-  ["/about", null],
-  ["/recommend", null],
 ];
+/** Pages that send no outlined boundary at all, so there is no queued window
+ *  for an update to land in. Until MEH-4315 their only one was the header
+ *  language toggle's Suspense (useSearchParams, MEH-3987); the toggle now lives
+ *  in the account menu, which renders it only when opened. If one of these
+ *  starts streaming outlined again, its case below fails: move it to PAGES. */
+const INLINE_PAGES = ["/", "/events", "/about", "/recommend"];
 
 type Revealed = { id: string; kept: boolean; copies: number };
 
@@ -52,6 +54,7 @@ test.describe("MEH-3718 a streamed page hydrates the server HTML it was sent", (
         Object.defineProperty(window, "$RV", {
           configurable: true,
           set(fn) {
+            (window as unknown as { __meh3718rv: boolean }).__meh3718rv = true;
             reveal = fn;
           },
           get() {
@@ -98,6 +101,45 @@ test.describe("MEH-3718 a streamed page hydrates the server HTML it was sent", (
       expect(revealed.map((b) => b.copies), `[data-testid="${once ?? "-"}"] before the reveal`).toEqual(
         revealed.map(() => 1),
       );
+    });
+  }
+  for (const path of INLINE_PAGES) {
+    test(`${path}: sends no outlined boundary, so nothing can be rendered again`, async ({ page }) => {
+      await page.addInitScript(() => {
+        const w = window as unknown as { __meh3718rv: boolean; __meh3718armed: boolean };
+        w.__meh3718armed = true;
+        w.__meh3718rv = false;
+        Object.defineProperty(window, "$RV", {
+          configurable: true,
+          set() {
+            w.__meh3718rv = true;
+          },
+          get() {
+            return undefined;
+          },
+        });
+      });
+      const res = await page.goto(path, { waitUntil: "load" });
+      expect(res?.ok(), `${path} must load 2xx`).toBeTruthy();
+      // Frames, not ms (MEH-2972): React's reveal script runs while the
+      // document streams, so by `load` plus HOLD_FRAMES it has run if it exists.
+      const seen = await page.evaluate(
+        (hold) =>
+          new Promise<{ armed: boolean; rv: boolean }>((done) => {
+            let n = 0;
+            const tick = () => {
+              n += 1;
+              if (n < hold) return requestAnimationFrame(tick);
+              const w = window as unknown as { __meh3718rv: boolean; __meh3718armed: boolean };
+              done({ armed: w.__meh3718armed === true, rv: w.__meh3718rv });
+            };
+            requestAnimationFrame(tick);
+          }),
+        HOLD_FRAMES,
+      );
+      // Control: the probe ran, so its "false" below is a measurement, not a dead probe.
+      expect(seen.armed, "the $RV probe was installed").toBe(true);
+      expect(seen.rv, `${path} streamed an outlined boundary: move it to PAGES so the race is measured`).toBe(false);
     });
   }
 });

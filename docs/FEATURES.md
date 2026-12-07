@@ -319,7 +319,7 @@ stored.
 
 | Status | Version | Feature | Where |
 |---|---|---|---|
-| ✅ | v1 | PWA + service worker + manifest | `frontend/public/manifest.json`, `next-pwa` |
+| ✅ | v1 | PWA + service worker + manifest | `frontend/public/manifest.json` (/en: `frontend/public/manifest-en.json`, MEH-4380), `next-pwa` |
 | ✅ | v1 | Responsive bottom navigation (5 tabs) | `frontend/components/BottomNav.jsx` |
 | ✅ | v1 | Toast system (`role="status" aria-live="polite"`) | `frontend/lib/toast.js`, `Toaster.jsx` |
 | ✅ | v1 | Cookie banner | `frontend/components/CookieBanner.jsx` |

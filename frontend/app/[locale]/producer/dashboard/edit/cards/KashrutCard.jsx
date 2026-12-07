@@ -19,6 +19,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import KashrutKitchenField from "./KashrutKitchenField"; // MEH-4379
 
 // ============================================================
 // MEH-1167: producer-facing kashrut-request card — closes the verified-only
@@ -40,7 +41,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 const KASHRUT_CODES = Object.keys(CODE_TO_KEY);
 
 // Exported for isolation tests (EditTabKashrutCard.test.jsx) — see CategoriesCard.
-export function KashrutCard({ profile, reportDirty = () => {} }) {
+export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {} }) {
   const t = useTranslations("dashboard.producer.kashrut");
   const tBadges = useTranslations("kashrut.badges");
   const [requests, setRequests] = useState([]);
@@ -157,6 +158,10 @@ export function KashrutCard({ profile, reportDirty = () => {} }) {
           {t("filter_hint")}
         </p>
       )}
+
+      {/* MEH-4379: dairy / meat / parve. Saves on change, so it never adds to
+          the card's unsaved-work flag. */}
+      <KashrutKitchenField profile={profile} onSave={onSave} />
 
       {/* Zone 1 — approved badges (reuse the public strip + its expiry gate). */}
       {approvedBadges.length > 0 && (

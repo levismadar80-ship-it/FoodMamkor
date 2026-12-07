@@ -77,7 +77,7 @@ export default async function CounterCardPage() {
   const t = await getTranslations("rescue.counter_card");
 
   return (
-    <main className="min-h-screen bg-background print:bg-surface" data-testid="rescue-counter-card">
+    <main className="min-h-svh bg-background print:bg-surface" data-testid="rescue-counter-card">
       {/* MEH-4292: A5 with no browser margin, so the card is the page; the
           phone-nav padding on body is zeroed so nothing spills to a 2nd sheet
           (same as qr-card, MEH-3557). Colours print as shown. */}

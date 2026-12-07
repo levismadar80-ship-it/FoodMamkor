@@ -23,7 +23,7 @@ vi.mock("@/components/LanguageToggle", () => ({
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("@/lib/api", () => ({ default: { get: (...a) => get(...a), post: vi.fn() } }));
 
-vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
+vi.mock("next-intl", () => ({ useTranslations: () => (key) => key, useLocale: () => "he" }));
 
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }) => (

@@ -15,7 +15,11 @@ import {
 // MEH-2131: the chip-state default is derived from the taxonomy — see the
 // useState below for the three-way drift that made a hand-written copy a bad
 // idea, and for why `categoryKeys` stays out of it.
-import { defaultsForKeys, homeParamFor } from "@/lib/filter-taxonomy";
+import {
+  applyAxisToggle,
+  defaultsForKeys,
+  homeParamFor,
+} from "@/lib/filter-taxonomy";
 import { activeOfferMarks } from "@/lib/map-offer-marks";
 import { chipsFromQuery, mapFiltersFromQuery, writeMapFilters } from "@/lib/filter-url";
 import { cityParams } from "@/lib/map-city-params";
@@ -317,7 +321,7 @@ export function useMapFilters({
   // `showCityPicker`) therefore leaves the chip ON and unscoped — "delivers
   // anywhere" — which is a real, useful answer rather than a dead end.
   const applyToggle = (key, { fetch }) => {
-    const next = { ...chipState, [key]: !chipState[key] };
+    const next = applyAxisToggle(chipState, key); // MEH-4379
     setChipState(next);
     fetch(next);
     setCommittedBounds(null);

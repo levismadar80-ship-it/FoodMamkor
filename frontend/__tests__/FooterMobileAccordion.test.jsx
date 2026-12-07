@@ -10,7 +10,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 vi.mock("@/components/LanguageToggle", () => ({
   default: ({ variant }) => <button type="button" data-testid="language-toggle" data-variant={variant} />,
 }));
-vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
+vi.mock("next-intl", () => ({ useTranslations: () => (key) => key, useLocale: () => "he" }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));

@@ -26,6 +26,7 @@ vi.mock("@/i18n/navigation", () => ({
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => key,
+  useLocale: () => "he", // MEH-4380: the footer brand name follows the locale
 }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }) => (

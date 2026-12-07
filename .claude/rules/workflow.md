@@ -193,7 +193,8 @@ comment blocks nothing and is never waited for. The reviewer is rule 5a.
     - **Cancelled ≠ failed:** newer run for the head SHA in progress → wait;
       job hung in setup with no newer run → `rerun_failed_jobs` (not a rule-30
       violation) and confirm real output.
-    - **Draft PRs skip-green** — mark ready before trusting CI.
+    - **Draft PRs skip-green** — mark ready before trusting CI. A draft gets
+      no E2E run and no `E2E gate` at all (MEH-4226).
     - **`enable_auto_merge` on an armed PR is a silent no-op** keeping the old
       method: disable → enable → re-read the method.
     - **`merge_pull_request` squash can land a merge commit** — read the landed
@@ -681,7 +682,9 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     behind the account's cap on concurrent GitHub-hosted jobs. So: open as a
     draft; write the full body (every evidence line the guards read) and add
     every label, `run-e2e` included; then mark it ready, which starts one full
-    run. After that, edit the body or labels only when a guard asks for it, and
+    run, E2E included: E2E skips on a draft since MEH-4226, so never wait for
+    an E2E result before marking ready, and the rule-40 quote is a body edit
+    after it. After that, edit the body or labels only when a guard asks for it, and
     batch the edits. Since MEH-4173 a label or body event reuses the code run
     of the same commit when staging has not moved since it (testing.md
     «Required status checks»): about 7 light jobs instead of 24. After staging

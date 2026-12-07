@@ -29,7 +29,7 @@ import BackLink from "@/components/ui/BackLink";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transient-retry
 import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { buildDietPageJsonLd, serializeJsonLd } from "@/lib/seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { producerPath } from "@/lib/producer-path";
@@ -121,7 +121,7 @@ export async function generateMetadata({ params }) {
       description: tagline,
       type: "website",
       url: urlForLocalePath(path, locale),
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       images: [siteOgImageUrl(locale)],
     },

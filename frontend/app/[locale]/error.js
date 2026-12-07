@@ -2,17 +2,17 @@
 "use client";
 
 import { useEffect } from "react";
-import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { WarningCircle } from "@phosphor-icons/react";
 import * as Sentry from "@/lib/sentry-capture";
-import { useTranslations } from "next-intl";
-import { BRAND_NAME } from "@/lib/constants";
+import { useTranslations, useLocale } from "next-intl";
+import LogoLockup from "@/components/brand/LogoLockup";
 import Button from "@/components/ui/Button";
 import { COLOR } from "@/lib/color-tokens";
 
 export default function GlobalError({ error, reset }) {
   const t = useTranslations("errors.boundary");
+  const locale = useLocale();
   useEffect(() => {
     Sentry.captureException(error);
     if (process.env.NODE_ENV === "development") {
@@ -21,12 +21,13 @@ export default function GlobalError({ error, reset }) {
   }, [error]);
 
   return (
-    <main className="min-h-[calc(100vh-200px)] flex items-center justify-center px-4 py-16">
+    <main className="min-h-[calc(100svh-200px)] flex items-center justify-center px-4 py-16">
       <div className="text-center max-w-md">
         <Link href="/" className="inline-block mb-8" tabIndex={-1} aria-hidden="true">
-          <Image src="/logo.png" alt={BRAND_NAME} width={120} height={40} className="mx-auto theme-light-only" />
-          {/* MEH-4353: cream wordmark in dark mode, see Header.jsx. */}
-          <Image src="/logo-dark.png" alt={BRAND_NAME} width={120} height={40} className="mx-auto theme-dark-only" />
+          {/* MEH-4380: the lockup in the page's language (Hebrew images incl.
+              the MEH-4353 dark one on /he, seeds + «Mehamakor» on /en). The
+              link is aria-hidden, so the lockup needs no alt. */}
+          <LogoLockup locale={locale} width={120} height={40} className="mx-auto" />
         </Link>
         <WarningCircle
           size={64}

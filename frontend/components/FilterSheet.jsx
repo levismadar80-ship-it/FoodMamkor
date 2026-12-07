@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 
 import { TOGGLE_CHIPS } from "@/lib/map-chips";
+import { FILTER_AXES } from "@/lib/filter-taxonomy";
 import { chipIcon } from "@/lib/chip-icons";
 import { BADGE_CONFIG } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
@@ -128,7 +129,11 @@ const GROUP_CHIP_ORDER = {
 // moment a group has two untracked keys.
 function chipsForGroup(group, source) {
   const members = GROUP_MEMBERS[group] ?? [group];
-  const chips = source.filter((chip) => members.includes(chip.group));
+  // MEH-4379: a refinement axis (`parent`) is never a row of its own; it is
+  // drawn under its parent's row (see the quality rows below).
+  const chips = source.filter(
+    (chip) => members.includes(chip.group) && !FILTER_AXES[chip.key]?.parent,
+  );
   const order = GROUP_CHIP_ORDER[group];
   if (!order) return chips;
   const rank = (key) => {
@@ -351,7 +356,7 @@ export default function FilterSheet({
         // the footer's own pb, where it sits UNDER the footer instead of under
         // a scrolling body. lg: restores the container pad: the anchored
         // desktop panel has no safe-area to clear and no notch to sit in.
-        className={`vv-pin fixed inset-x-0 bottom-0 z-filter-sheet rounded-t-xl border-t border-border bg-background p-4 pb-0 max-h-[80dvh] overflow-y-auto overscroll-contain lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-full ${align === "start" ? "lg:start-0" : "lg:end-0"} lg:mt-2 lg:w-80 lg:rounded-xl lg:border lg:shadow-lg lg:max-h-[min(600px,calc(100vh-220px))] lg:pb-4`}
+        className={`vv-pin fixed inset-x-0 bottom-0 z-filter-sheet rounded-t-xl border-t border-border bg-background p-4 pb-0 max-h-[80dvh] overflow-y-auto overscroll-contain lg:absolute lg:inset-x-auto lg:bottom-auto lg:top-full ${align === "start" ? "lg:start-0" : "lg:end-0"} lg:mt-2 lg:w-80 lg:rounded-xl lg:border lg:shadow-lg lg:max-h-[min(600px,calc(100svh-220px))] lg:pb-4`}
       >
         {/* Drag handle — mobile-only close affordance (MapBottomSheet 44×5 chrome). */}
         <div
@@ -548,6 +553,29 @@ export default function FilterSheet({
                       </span>
                       <SwitchTrack on={active} focusRing={false} />
                     </button>
+                    {/* MEH-4379: the refinements of this row («מהדרין ומעלה»,
+                        «חלבי · בשרי · פרווה» under «כשרות מאומתת»), shown only
+                        while the row is on. Closed: nothing renders, so the
+                        sheet is unchanged for anyone who does not pick kosher.
+                        Pills, like the diet group; the dairy three are one
+                        exclusive set (applyAxisToggle), since a business has
+                        one kitchen. */}
+                    {active && (() => {
+                      const children = chips
+                        .filter((c) => FILTER_AXES[c.key]?.parent === chip.key)
+                        .map(withChipCopy);
+                      if (!children.length) return null;
+                      return (
+                        <div
+                          role="group"
+                          aria-label={chip.label}
+                          data-testid={`chip-children-${chip.key}`}
+                          className="flex flex-wrap gap-2 ps-6 pb-2"
+                        >
+                          {children.map((c) => renderDietPill(c))}
+                        </div>
+                      );
+                    })()}
                   </div>
                 );
               })}
