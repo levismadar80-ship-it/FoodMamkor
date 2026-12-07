@@ -598,6 +598,15 @@ export async function gotoWithFeed(
 
 export const cards = (page: Page) => scope(page).getByTestId("producer-card");
 
+/**
+ * MEH-3080: the sticky category row (the /producers row). Its lit chip is the
+ * mark of an active category, and «כל הקטגוריות» clears it — the applied-filters
+ * row carries no category tag any more.
+ */
+export const categoryRow = (page: Page) => scope(page).getByTestId("home-category-row");
+export const categoryAllChip = (page: Page) =>
+  categoryRow(page).getByRole("button", { name: he.producers.filters.category_all, exact: true });
+
 // ── the SSR first paint, and how these rows get out from under it ───────────
 // Read the ⚠️ block in the file header first; this is the machinery it names.
 
@@ -666,8 +675,8 @@ export async function gotoFixtureFeed(
 /**
  * The category the page can actually resolve an id against, plus its name.
  *
- * `activeCategory` is `categories.find((c) => String(c.id) === filters.category)`
- * (`HomeProducersGrid.jsx:233-235`), so the whole discovery seam depends on the
+ * The heading's name is `categories.find((c) => String(c.id) === filters.category[0])`
+ * for a one-id link (`HomeProducersGrid.jsx`, MEH-3080), so the whole discovery seam depends on the
  * deep-linked id being IN the list the page holds — and per the header, that
  * list is the SERVER's whenever the server supplied one, with no client fetch
  * to intercept. Deep-linking the fixture's `CAT_A.id` against a live backend
@@ -675,7 +684,7 @@ export async function gotoFixtureFeed(
  * renders, which is precisely how these rows failed on CI.
  *
  * The seam itself is sound — measured against a seeded list, an id the page DOES
- * hold renames the heading to «בתי עסק · {name}» and renders «נקה סינון {name}».
+ * hold renames the heading to «בתי עסק · {name}» and lights its category chip.
  * So this asks the page which categories it has instead of assuming.
  *
  * `page.request` does NOT pass through `page.route` (measured), which is the
@@ -686,7 +695,7 @@ export async function activeCategoryFixture(page: Page): Promise<{ id: string; n
   // MEH-3427: one non-OK answer used to drop straight to the CAT_A fixture. On
   // staging that happened mid-deploy (run 44377981988): this read got a 5xx
   // while the page's own SSR read, a moment later, got the real list — so the
-  // test deep-linked a fixture id the page did not hold and «נקה סינון …» never
+  // test deep-linked a fixture id the page did not hold and the category name never
   // rendered. A 5xx is the backend restarting, not "no backend": ask again for
   // a few seconds before falling back. A thrown network error (no backend at
   // all, the CC sandbox) still falls back at once.

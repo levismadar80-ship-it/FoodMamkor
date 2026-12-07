@@ -57,6 +57,7 @@ import {
   GPS,
   grantGps,
   pinWeekdayNoon,
+  categoryRow,
 } from "./_home-shared";
 
 
@@ -702,5 +703,45 @@ test.describe("manual › producer grid geometry (MEH-1142 · task 9)", () => {
     expect(["-webkit-box", "flow-root"], "line-clamp needs display:-webkit-box").toContain(m.display);
     expect(m.clamp).toBe("2");
     expect(m.height, `at most two lines (${m.lineHeight}px each)`).toBeLessThanOrEqual(m.lineHeight * 2 + 1);
+  });
+});
+
+// ════════════════════════════════════════════════════════════════════════════
+test.describe("manual › the filter bar stays under the header on a phone (MEH-3080)", () => {
+  // Sapir 07/12, «כמו בדף כל בתי העסק»: the home filter bar, categories
+  // included, sticks under the header while the grid scrolls — the /producers
+  // bar (MEH-3075). Measured against the header's own bottom, so a bar that
+  // scrolled away with the page (the old row) reads as far above it.
+  test("after a scroll into the grid the bar sits at the header's bottom, with the category row in it", async ({ page }, info) => {
+    mobileOnly(info, "the bar is sticky below lg only; at lg+ it is plain flow");
+    await gotoWithFeed(page);
+    await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
+    const bar = scope(page).getByTestId("home-filter-bar");
+    await expect(categoryRow(page)).toHaveCount(1);
+    const topBefore = (await bar.boundingBox())!.y;
+    // Scroll so the last card is on screen: the bar's own place is far above.
+    await cards(page).last().scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY), { message: "control: the page must actually scroll" })
+      .toBeGreaterThan(topBefore);
+    const chromeTop = await page.evaluate(() =>
+      parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 82,
+    );
+    await expect
+      .poll(async () => Math.round((await bar.boundingBox())!.y), { message: "bar top = header bottom" })
+      .toBeGreaterThanOrEqual(Math.floor(chromeTop) - 1);
+    expect(Math.round((await bar.boundingBox())!.y)).toBeLessThanOrEqual(Math.ceil(chromeTop) + 1);
+    // The category chips ride inside the stuck bar, on screen.
+    const box = (await categoryRow(page).boundingBox())!;
+    expect(box.y + box.height, "the category row is inside the viewport").toBeGreaterThan(0);
+    expect(box.y).toBeLessThan((page.viewportSize()?.height ?? 0) / 2);
+    // A tap on the stuck bar brings the results' top back under the header,
+    // so the reader is not left below a list that just got shorter.
+    await categoryRow(page).getByRole("button").nth(1).click();
+    await expect
+      .poll(async () => Math.round((await scope(page).locator("#producers-grid").boundingBox())!.y), {
+        message: "the section's top returns to the header's bottom",
+      })
+      .toBeGreaterThanOrEqual(Math.floor(chromeTop) - 2);
   });
 });

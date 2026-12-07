@@ -12,8 +12,8 @@ import Breadcrumb from "@/components/Breadcrumb";
 import ProducerCard from "@/components/ProducerCard";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import PromotedServiceChips from "@/components/PromotedServiceChips";
-import { SERVICE_CHIP_KEYS, categoryGroupRow, toggleCategoryGroup } from "@/lib/map-chips";
-import { CATEGORY_STYLES, resolveCategoryGlyph } from "@/lib/category-registry";
+import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
+import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import LocationModal from "@/components/LocationModal";
 // MEH-1825: day axis on the canonical listing surface — same component home
 // mounts, and the same whitelist the backend validates delivery_day against.
@@ -108,7 +108,6 @@ export default function ProducersClient({
   const t = useTranslations("producers");
   const intent = useIntentPrefetch();
   const tGeo = useTranslations("map.client.errors"); // MEH-2616: shared with /map's GPS button
-  const tRoot = useTranslations(); // MEH-3076: category_names.<slug>
   const withChipCopy = useChipCopy(); // MEH-2748: chip words from messages
   const searchParams = useSearchParams();
 
@@ -563,12 +562,7 @@ export default function ProducersClient({
   // category is added to the union.
   // MEH-2783: a chip is a GROUP (same 6 as /map) → it toggles all its ids.
   const handleCategorySelect = (key) => {
-    let next;
-    if (key === "all") next = [];
-    else {
-      const group = categoryRow.find((g) => g.key === key);
-      next = toggleCategoryGroup(categoryFilter, group ? group.ids : [key]);
-    }
+    const next = categoryRowState.nextSelection(key); // MEH-3080: lib/use-category-chips.js
     setCategoryFilter(next);
     // MEH-1084: ADDING a category is a new view → push (Back removes it);
     // removing one or clearing to baseline is refinement → replace (a push there
@@ -895,42 +889,11 @@ export default function ProducersClient({
       loadedCategoryIds.has(String(c.id)) ||
       categoryFilter.includes(String(c.id)),
   );
-  // MEH-1081: radio row data — "all" sentinel first, then the DB categories.
-  // MEH-1441: each DB category gets a 16px leading glyph from CATEGORY_ICONS
-  // (keyed by the canonical name = c.name). ChipScrollRow wraps chip.icon in an
-  // aria-hidden span. The "all" reset chip stays iconless; an unknown admin
-  // category (no CATEGORY_ICONS row) gets no icon — never a Leaf fallback.
-  // Category-tint: the INACTIVE chip's glyph is tinted with the category colour
-  // (CATEGORY_STYLES[c.name].textColor ?? .color — textColor is the WCAG-safe
-  // variant where the pin colour fails 3:1 on white). A category with no
-  // CATEGORY_STYLES entry stays currentColor (deliberate — MEH-763 palette lock
-  // forbids inventing new category colours). The active chip ignores iconColor
-  // (ChipScrollRow) so its glyph stays white.
-  // MEH-2783 (Sapir 06/11): the row shows the 6 department groups /map shows
-  // (lib/map-chips.js CATEGORY_CHIPS), not one chip per DB category. A group
-  // is offered when any of its categories is visible (the same data gate as
-  // before), and a category no group claims keeps its own chip.
-  const categoryRow = categoryGroupRow(categories, visibleCategories, CATEGORY_STYLES);
-  const categoryChips = [
-    { key: "all", label: t("filters.category_all") },
-    ...categoryRow.map((g) => {
-      const c = g.dbCategory;
-      // MEH-2163: one total lookup; an unmapped glyph renders NO icon (MEH-1441).
-      // resolveCategoryGlyph takes a category object OR its name key (categoryGlyphKey).
-      const { glyph: Glyph, isFallback } = resolveCategoryGlyph(c ?? g.iconName ?? "");
-      const style = c ? CATEGORY_STYLES[c.name] : null;
-      const iconColor = c ? (style ? (style.textColor ?? style.color) : undefined) : g.iconColor;
-      const label = c ? categoryLabel(tRoot, c) : withChipCopy({ key: g.key }).label;
-      return {
-        key: g.key,
-        label,
-        ...(isFallback || (!c && !g.iconName) ? {} : { icon: <Glyph size={16} />, ...(iconColor ? { iconColor } : {}) }),
-      };
-    }),
-  ];
-  const activeCategoryKeys = new Set(
-    categoryRow.filter((g) => g.ids.some((id) => categoryFilter.includes(id))).map((g) => g.key),
-  );
+  // MEH-1081 / MEH-1441 / MEH-2783: the category row — «כל הקטגוריות», then
+  // the 6 department groups with their glyphs. MEH-3080: built by
+  // lib/use-category-chips.js, which home's sticky row shares.
+  const categoryRowState = useCategoryChips({ categories, visibleCategories, selected: categoryFilter });
+  const { chips: categoryChips, activeKeys: activeCategoryKeys } = categoryRowState;
   const mapHref = `/map${producersToMapQuery({ chips, categoryKeys: [...activeCategoryKeys], city: cityFilter || "" })}`;
   const showFilterEmpty =
     hasActiveChips && !loading && filteredItems !== null && filteredItems.length === 0;
