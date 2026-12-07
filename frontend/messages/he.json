@@ -4195,6 +4195,18 @@
       "image_error": "התמונה לא נטענה"
     }
   },
+  "cuisine": {
+    "styles": {
+      "mizrahi": "מזרחי",
+      "mediterranean": "ים תיכוני",
+      "israeli_modern": "ישראלי עכשווי",
+      "yemenite": "תימני",
+      "ashkenazi": "אשכנזי",
+      "asian": "אסייתי",
+      "italian": "איטלקי",
+      "world": "מטבח עולם"
+    }
+  },
   "kashrut": {
     "kitchen": {
       "dairy": "חלבי",
@@ -6515,7 +6527,9 @@
         "saving": "בשמירה…",
         "saved": "נשמר",
         "save_error": "השמירה נכשלה. נסו שוב.",
-        "fetch_error": "טעינת הקטגוריות נכשלה. רעננו את הדף ונסו שוב."
+        "fetch_error": "טעינת הקטגוריות נכשלה. רעננו את הדף ונסו שוב.",
+        "cuisine_helper": "עד 3 סגנונות. לפיהם לקוחות מוצאים אתכם בסינון.",
+        "cuisine_limit": "אפשר לבחור עד 3. כדי להוסיף, הסירו אחד."
       },
       "images": {
         "heading": "תמונות",
@@ -8102,6 +8116,7 @@
       "title": "סינון",
       "close_aria": "סגירת הסינון",
       "group_diet": "תזונה",
+      "group_cuisine": "סגנון מטבח",
       "diet_scope": "עסקים שיש להם מוצרים כאלה בקטלוג",
       "group_quality": "מקור ואיכות",
       "group_service": "איך מקבלים",

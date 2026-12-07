@@ -224,9 +224,9 @@ class ProducerListOut(BaseModel):
     # (_gate_kashrut_dairy below), the same rule as ?kashrut_dairy=; the
     # owner and admin outputs keep the raw value (_KASHRUT_DAIRY_RAW).
     kashrut_dairy: str | None = None
+    _KASHRUT_DAIRY_RAW: ClassVar[bool] = False
     # MEH-4368: «סגנון מטבח», codes from app/cuisine_styles.py; [] = not said.
     cuisine_styles: list[str] = []
-    _KASHRUT_DAIRY_RAW: ClassVar[bool] = False
     # MEH-1672: which badges have a servable certificate photo. Carries the
     # badge_code ONLY — never a URL. The client builds
     # /producers/{id}/kashrut-cert/{badge_code} from it, and the raw

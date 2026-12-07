@@ -6,7 +6,7 @@ import he from "../../../messages/he.json";
 import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse, GetStatsStatsGetResponse } from "../../../lib/generated/api.zod.js";
 import { ProducersResponseSchema } from "../../../lib/schemas.js";
 import { CategoriesResponseSchema, StatsSchema } from "../../../lib/api-responses.js";
-import { FILTER_AXES } from "../../../lib/filter-taxonomy.js";
+import { CUISINE_STYLE_CODES, FILTER_AXES } from "../../../lib/filter-taxonomy.js";
 import { CHIPS_CONFIG } from "../../../lib/producer-filters.js";
 import { SERVICE_CHIP_KEYS } from "../../../lib/map-chips.js";
 import {
@@ -95,6 +95,9 @@ test.beforeAll(() => {
   const grassFed = PRODUCERS.filter((p) => p.grass_fed).length;
   if (grassFed < 5)
     throw new Error(`DIET_CHIP_MIN = 5 grass-fed businesses are needed to un-gate grass_fed, got ${grassFed}`);
+  const styles = new Set(PRODUCERS.flatMap((p) => (p.cuisine_styles as string[] | undefined) ?? []));
+  if ((CUISINE_STYLE_CODES as string[]).some((code) => !styles.has(code)))
+    throw new Error("every «סגנון מטבח» code needs one fixture business declaring it, or its gated chip is absent (MEH-4368)");
   const onSite = PRODUCERS.filter((p) => p.sells_on_site).length;
   if (onSite < 5)
     throw new Error(`DIET_CHIP_MIN = 5 businesses selling on site are needed to un-gate on_site, got ${onSite}`);

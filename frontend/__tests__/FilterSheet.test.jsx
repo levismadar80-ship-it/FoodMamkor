@@ -83,6 +83,7 @@ describe("FilterSheet (MEH-1075)", () => {
       "filters.sheet.group_service",
       "filters.sheet.group_ordering",
       "filters.sheet.group_diet",
+      "filters.sheet.group_cuisine", // MEH-4368
       "filters.sheet.group_quality",
       "filters.sheet.group_offers",
     ]);
@@ -101,6 +102,15 @@ describe("FilterSheet (MEH-1075)", () => {
       "ללא גלוטן",
       "ללא לקטוז",
       "ללא סוכר מוסף",
+      // cuisine — pills (MEH-4368, Sapir 06/12).
+      "מזרחי",
+      "ים תיכוני",
+      "ישראלי עכשווי",
+      "תימני",
+      "אשכנזי",
+      "אסייתי",
+      "איטלקי",
+      "מטבח עולם",
       // quality
       "כשרות מאומתת",
       "גראס פד",

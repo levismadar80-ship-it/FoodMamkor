@@ -1905,6 +1905,8 @@ GET    /categories                                public
 # Producer-self (role=producer)
 GET    /producers/me                              producer
 PUT    /producers/me                              producer — MEH-3026: no licence gate (the MEH-999 gate on newly-added license-required categories and on clearing the number is gone); without a number the business stays listed, without «מאומת». MEH-4229: `images` up to MAX_GALLERY_IMAGES (20) for every plan, 21+ → 422 Hebrew; the free-plan cap of 3 (MEH-3220) is gone. MEH-3245: a changed `phone` (compared as a normalised Israeli number) resets phone_verified=false and burns open codes; the owner re-verifies from the dashboard box.
+                                                  MEH-4368: takes cuisine_styles (0–3 codes from app/cuisine_styles.py; null → [], a repeat counts
+                                                  once; a 4th or unknown code → 422). A category_ids write without «מוצרים מוכנים» clears them.
                                                   MEH-2073: notification-only admin ping when an ALREADY-APPROVED producer changes a
                                                   sensitive field — SENSITIVE_FIELDS = {phone, vegan_scope, vegetarian_scope,
                                                   gluten_free_facility, whatsapp_group (MEH-2626)} (producer_me.py; `city` left

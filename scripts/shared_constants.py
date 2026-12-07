@@ -35,7 +35,7 @@ OUT = ROOT / "frontend/lib/server-constants.json"
 
 
 def build() -> dict[str, object]:
-    from app import allergens, constants, limits, pricing, site_pages
+    from app import allergens, constants, cuisine_styles, limits, pricing, site_pages
     from app.models import product_order_notes, product_orders, rescue
     from app.routers import events, google_rating
     from app.schemas import (
@@ -83,6 +83,9 @@ def build() -> dict[str, object]:
         },
         # Product allergen codes, canonical order.
         "allergen_codes": list(allergens.ALLERGEN_CODES),
+        # «סגנון מטבח»: the closed list and the per-business cap (MEH-4368).
+        "cuisine_styles": list(cuisine_styles.CUISINE_STYLES),
+        "max_cuisine_styles": cuisine_styles.MAX_CUISINE_STYLES,
         # How a business takes payment (producers.payment_info).
         "payment_methods": list(schemas.PAYMENT_METHODS),
         "payment_timings": list(schemas.PAYMENT_TIMINGS),

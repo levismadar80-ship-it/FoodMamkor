@@ -4195,6 +4195,18 @@
       "image_error": "Image failed to load"
     }
   },
+  "cuisine": {
+    "styles": {
+      "mizrahi": "Mizrahi",
+      "mediterranean": "Mediterranean",
+      "israeli_modern": "Modern Israeli",
+      "yemenite": "Yemenite",
+      "ashkenazi": "Ashkenazi",
+      "asian": "Asian",
+      "italian": "Italian",
+      "world": "World cuisine"
+    }
+  },
   "kashrut": {
     "kitchen": {
       "dairy": "Dairy",
@@ -6522,7 +6534,9 @@
         "saving": "Saving…",
         "saved": "Saved",
         "save_error": "Save failed. Please try again.",
-        "fetch_error": "Couldn't load categories. Refresh the page and try again."
+        "fetch_error": "Couldn't load categories. Refresh the page and try again.",
+        "cuisine_helper": "Up to 3 styles. Customers find you by them in the filters.",
+        "cuisine_limit": "You can pick up to 3. To add one, remove one."
       },
       "images": {
         "heading": "Images",
@@ -8109,6 +8123,7 @@
       "title": "Filters",
       "close_aria": "Close filters",
       "group_diet": "Diet",
+      "group_cuisine": "Cuisine style",
       "diet_scope": "Businesses that have such products in their catalog",
       "group_quality": "Source & quality",
       "group_service": "How you get it",
