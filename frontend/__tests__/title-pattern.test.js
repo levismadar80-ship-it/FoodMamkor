@@ -193,6 +193,7 @@ const ROUTES = [
   ["/about/for-businesses/guides/getting-found", () => import("@/app/[locale]/about/for-businesses/guides/getting-found/page"), p()],
   ["/about/for-businesses/guides/seasonal-calendar", () => import("@/app/[locale]/about/for-businesses/guides/seasonal-calendar/page"), p()],
   ["/about/for-businesses/guides/delivery-days", () => import("@/app/[locale]/about/for-businesses/guides/delivery-days/page"), p()],
+  ["/about/for-businesses/guides/whatsapp-replies", () => import("@/app/[locale]/about/for-businesses/guides/whatsapp-replies/page"), p()],
 ];
 
 // STOPPED for Sapir (listed in the PR): making these follow the pattern needs

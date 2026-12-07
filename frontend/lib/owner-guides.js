@@ -32,6 +32,8 @@ export const BUSINESS_GUIDES = Object.freeze([
   { slug: "seasonal-calendar", nsKey: "seasonal_calendar", readMinutes: 3, cardKey: "seasonal_calendar.preview" },
   // MEH-4203: pickup points, delivery zones and handover day (delivery days stage 3e).
   { slug: "delivery-days", nsKey: "delivery_days", readMinutes: 5, cardKey: "delivery_days.preview" },
+  // MEH-4405: the free WhatsApp Business greeting, away message and quick replies.
+  { slug: "whatsapp-replies", nsKey: "whatsapp_replies", readMinutes: 3, cardKey: "whatsapp_replies.preview" },
 ]);
 
 /** @param {string} slug */
@@ -43,7 +45,7 @@ export const REVIEWS_GUIDE_PATH = guidePath("asking-for-reviews");
 /**
  * The rows of the dashboard «מדריכים» group, in the order an owner meets the
  * tasks: photos, story, orders, pickup points and delivery days (MEH-4203),
- * messages, reviews, then pricing, getting
+ * messages, WhatsApp ready-made replies (MEH-4405), reviews, then pricing, getting
  * found and the holiday calendar (1/12/2026; not for organizers). The orders guide is a
  * /join page, not an article, and organizers take no orders.
  * @param {{ isOrganizer?: boolean }} [opts]
@@ -69,6 +71,8 @@ export function dashboardGuideRows({ isOrganizer = false } = {}) {
           { key: "group_buys", href: GROUP_BUYS_GUIDE_PATH, readMinutes: 2 },
         ]),
     article("customer_messages"),
+    // MEH-4405: setting up what the messages guide teaches; organizers answer on WhatsApp too.
+    article("whatsapp_replies"),
     article("asking_for_reviews"),
     // An organizer sells no products and has neither the «שיתוף» / Google
     // tiles nor the holiday reminder these three point to (1/12/2026).
