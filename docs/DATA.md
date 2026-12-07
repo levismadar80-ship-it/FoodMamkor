@@ -3234,8 +3234,11 @@ POST   /upload/avatar            any logged-in user, 10/hour. multipart `file`. 
 
 POST   /producers/me/bio/generate   business, 5/hour per IP and 20/day per business.
                                  Body {sells (1-200), area?, special?, instagram?}. 200 {"bio": "<Hebrew,
-                                 up to 150 chars>"}; {"bio": ""} when the AI is unavailable (fail-open).
-                                 (MEH-1173)
+                                 up to 400 chars>"}; {"bio": ""} when the AI is unavailable (fail-open).
+                                 The model also gets the business's name, city, categories, up to 10
+                                 published product names, founding year and tagline; `instagram` is
+                                 accepted and not sent. A sentence naming kashrut or organic is
+                                 dropped from the answer. (MEH-1173, MEH-4229, MEH-4235)
 
 GET    /producers/me/kashrut-requests   business, 30/min. 200 → KashrutRequestOut[], the caller's own
                                  kashrut badge requests, newest first. (MEH-1167)

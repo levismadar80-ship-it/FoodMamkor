@@ -39,7 +39,6 @@ duplicate	2	איך נוכל לעזור?
 duplicate	2	אין במוצר אלרגנים מהרשימה
 duplicate	2	אין בקשות ממתינות
 duplicate	2	אין תוצאות עבור
-duplicate	2	אינסטגרם (שם משתמש)
 duplicate	2	איסוף
 duplicate	2	איסוף ומשלוח
 duplicate	2	איפוס סיסמה
