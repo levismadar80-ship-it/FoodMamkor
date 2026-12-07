@@ -24,6 +24,7 @@ from app.models import Category
 from app.schemas.schemas import DELIVERY_DAYS, ProducerListOut
 from app.services.producer_detail import detail_payload, producer_by_slug_or_raise
 from app.services.producer_listing import is_business_row
+from app.services.producer_images import first_image
 from app.services.search_service import SearchFilters, search  # MEH-4366
 
 SEARCH_DEFAULT_LIMIT = 10
@@ -66,6 +67,8 @@ def _summary(card: ProducerListOut) -> dict[str, Any]:
         "rating": round(card.avg_rating, 1) if card.reviews_count else None,
         "reviews_count": card.reviews_count,
         "verification": card.verification_tier,
+        # MEH-2109: the MCP Apps card's thumbnail (services/mcp_apps.py).
+        "image": first_image(card.images) or card.logo_url,
     }
 
 

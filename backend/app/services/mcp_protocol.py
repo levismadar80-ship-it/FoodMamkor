@@ -29,7 +29,7 @@ from typing import Any
 import jsonschema_rs
 
 from app.schemas.schemas import DELIVERY_DAYS
-from app.services import mcp_activities, mcp_directory, mcp_orders
+from app.services import mcp_activities, mcp_apps, mcp_directory, mcp_orders
 from app.services.mcp_directory import ToolInputError
 
 SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.2.0"}
@@ -66,6 +66,8 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "search_businesses",
         "title": "Search local food businesses",
+        # MEH-2109: hosts with MCP Apps render the result as cards.
+        "_meta": mcp_apps.TOOL_META,
         "description": (
             "Find approved local food businesses in Israel. All filters are "
             "optional and combine with AND. Returns at most 20, each with its "
@@ -112,6 +114,7 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "get_business",
         "title": "Read one business",
+        "_meta": mcp_apps.TOOL_META,
         "description": (
             "Full public details of one business: products and prices, "
             "delivery areas, opening hours, contact links, page URL."
@@ -166,6 +169,8 @@ class McpServer:
     handlers: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]]
     instructions: str
     server_info: dict[str, str] = field(default_factory=lambda: SERVER_INFO)
+    # MEH-2109: MCP Apps views (services/mcp_apps.py), uri -> (html, _meta).
+    ui_resources: dict[str, tuple[str, dict[str, Any]]] = field(default_factory=dict)
     validators: dict[str, Any] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -180,7 +185,9 @@ class McpServer:
         )
 
 
-PUBLIC_SERVER = McpServer(TOOLS, _HANDLERS, INSTRUCTIONS)
+PUBLIC_SERVER = McpServer(
+    TOOLS, _HANDLERS, INSTRUCTIONS, ui_resources=mcp_apps.PUBLIC_UI_RESOURCES
+)
 
 
 def public_handlers() -> dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]]:

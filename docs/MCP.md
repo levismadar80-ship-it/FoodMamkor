@@ -62,6 +62,28 @@ MCP client that runs inside a web page on another origin is refused by the
 browser. Server-side connectors (claude.ai, ChatGPT, desktop clients) are not
 affected. Opening CORS is a separate decision, with its own card.
 
+## Cards in the chat (MCP Apps)
+
+`search_businesses` and `get_business` carry `_meta.ui.resourceUri =
+ui://mehamakor/businesses.html`. A host that supports the MCP Apps extension
+(`io.modelcontextprotocol/ui`, spec 2026-01-26) reads that resource
+(`resources/read`, mime `text/html;profile=mcp-app`) and shows the result as
+a carousel of business cards (photo, or the name's first letter; name, which
+opens the business page through `ui/open-link`; city, rating, categories, a
+two-line description, the verified / delivery / pickup chips; a link to all
+businesses), or for `get_business` one card with up to 6 products and prices
+and a button to the full page. The page takes the host's theme, design tokens
+(`hostContext.styles.variables`, the spec's names) and fonts, so the cards
+match the chat; the brand green stays on the name, chips and button. A host without it shows the JSON as before. The page is one
+constant in `backend/app/services/mcp_apps.py`: no network calls of its own,
+DOM built with `textContent`, images only from `res.cloudinary.com` (its CSP
+`_meta`). Its labels are existing `he.json` values, held equal by
+`tests/test_meh2109_mcp_apps.py`. The public and customer servers serve it;
+the 2026-07-28 era advertises the extension in `server/discover`, the 2025
+handshake schema has no field for it (the SDK drops it), and hosts of that
+era go by the tool's `_meta` alone. Each result also carries `image` (first
+photo or logo) for the thumbnail.
+
 ## Example
 
 ```bash

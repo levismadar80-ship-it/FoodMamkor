@@ -2829,7 +2829,9 @@ and queries together), or when nothing is close enough — then the 0 stands.
 ```
 POST /mcp               public — one JSON-RPC 2.0 message (Model Context Protocol,
                                  Streamable HTTP answered as plain JSON, stateless).
-                                 Methods: initialize · ping · tools/list · tools/call.
+                                 Methods: initialize · ping · tools/list · tools/call ·
+                                 resources/list · resources/read (the MCP Apps
+                                 card view, services/mcp_apps.py).
                                  Tools: search_businesses · get_business · list_categories ·
                                  search_events · search_experiences · search_group_buys ·
                                  search_rescue_bags · search_recipes ·
