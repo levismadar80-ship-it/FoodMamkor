@@ -38,7 +38,7 @@ const wrap = (node) => render(<NextIntlClientProvider locale="he" messages={he} 
 afterEach(() => vi.unstubAllEnvs());
 
 describe("OwnerGuidesCard", () => {
-  it("a business sees eleven guides, each linking to its page, in task order", () => {
+  it("a business sees twelve guides, each linking to its page, in task order", () => {
     vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "true");
     wrap(<OwnerGuidesCard />);
     const links = screen.getAllByRole("link");
@@ -50,6 +50,7 @@ describe("OwnerGuidesCard", () => {
       RESCUE_GUIDE_PATH,
       GROUP_BUYS_GUIDE_PATH,
       guidePath("customer-messages"),
+      guidePath("whatsapp-replies"),
       REVIEWS_GUIDE_PATH,
       guidePath("product-pricing"),
       guidePath("getting-found"),
@@ -59,15 +60,16 @@ describe("OwnerGuidesCard", () => {
     expect(links[3].textContent).toContain(he.dashboard.producer.guides.rows.delivery_days);
     expect(links[4].textContent).toContain(he.dashboard.producer.guides.rows.rescue);
     expect(links[5].textContent).toContain(he.dashboard.producer.guides.rows.group_buys);
-    expect(links[7].textContent).toContain(he.dashboard.producer.guides.rows.asking_for_reviews);
-    expect(links[10].textContent).toContain(he.dashboard.producer.guides.rows.seasonal_calendar);
+    expect(links[7].textContent).toContain(he.dashboard.producer.guides.rows.whatsapp_replies);
+    expect(links[8].textContent).toContain(he.dashboard.producer.guides.rows.asking_for_reviews);
+    expect(links[11].textContent).toContain(he.dashboard.producer.guides.rows.seasonal_calendar);
   });
 
   it("bags flag off: no surprise-bags guide, the group-buys guide stays", () => {
     vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "false");
     wrap(<OwnerGuidesCard />);
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
-    expect(hrefs).toHaveLength(10);
+    expect(hrefs).toHaveLength(11);
     expect(hrefs).not.toContain(RESCUE_GUIDE_PATH);
     expect(hrefs).toContain(GROUP_BUYS_GUIDE_PATH);
   });
@@ -75,7 +77,9 @@ describe("OwnerGuidesCard", () => {
   it("an organizer gets no guide for a tool it lacks (orders, pricing, share/Google, holiday reminder)", () => {
     wrap(<OwnerGuidesCard isOrganizer />);
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
-    expect(hrefs).toHaveLength(4);
+    // MEH-4405: organizers answer on WhatsApp too, so they get that guide.
+    expect(hrefs).toHaveLength(5);
+    expect(hrefs).toContain(guidePath("whatsapp-replies"));
     expect(hrefs).not.toContain(guidePath("getting-found"));
     expect(hrefs).not.toContain(guidePath("seasonal-calendar"));
     expect(hrefs).not.toContain(guidePath("product-pricing"));
