@@ -116,6 +116,7 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/product-photography": ["google_profile", "settings"],
   "about/for-businesses/guides/product-pricing": ["google_profile", "settings"],
   "about/for-businesses/guides/seasonal-calendar": ["google_profile", "settings"],
+  "about/for-businesses/guides/whatsapp-replies": ["google_profile", "settings"],
   "account-deleted": ["account_deleted"],
   "c/[token]": ["claim", "phone_verify"], // MEH-4370: the WhatsApp-code step
   "claim": ["claim", "phone_verify"], // MEH-4370: the WhatsApp-code step
