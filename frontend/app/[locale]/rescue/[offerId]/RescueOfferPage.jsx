@@ -89,7 +89,11 @@ export default function RescueOfferPage({ offerId }) {
   const producer = offer.producer;
   const businessHref = producerPath(producer);
   const town = producer.location_city || producer.city;
-  const shareTitle = `${t("offer_page.eyebrow")} · ${producer.name}`;
+  // MEH-4421: a single item is named by itself and shows its own photo.
+  const itemName = offer.item_name || null;
+  const coverUrl = offer.item_image_url || producer.image_url;
+  const eyebrow = itemName ? t("section.title_items") : t("offer_page.eyebrow");
+  const shareTitle = `${itemName || eyebrow} · ${producer.name}`;
 
   return (
     <div className="pb-32 lg:pb-12" data-testid="rescue-offer-page" data-state={offer.state}>
@@ -97,10 +101,10 @@ export default function RescueOfferPage({ offerId }) {
           With the business's photo → the cover; without one → no cover at
           all, the page opens on the title (the group-buy card dropped its
           icon tile the same day, #5044). */}
-      {producer.image_url && (
+      {coverUrl && (
         <EntityCover
-          imageUrl={producer.image_url}
-          alt={producer.name}
+          imageUrl={coverUrl}
+          alt={itemName || producer.name}
           tone="primary"
           Icon={Basket}
           actions={<ShareButton variant="overlay" subject="rescue" title={shareTitle} city={town || undefined} />}
@@ -113,17 +117,17 @@ export default function RescueOfferPage({ offerId }) {
           <div className="flex items-center gap-3 mb-3" data-testid="rescue-offer-eyebrow-row">
             <p className="inline-flex items-center gap-1 bg-green-50 text-primary text-xs font-semibold px-3 py-1 rounded-full">
               <Basket size={12} weight="bold" aria-hidden="true" />
-              {t("offer_page.eyebrow")}
+              {eyebrow}
             </p>
             {/* No cover → share sits on this row instead of the photo's corner. */}
-            {!producer.image_url && (
+            {!coverUrl && (
               <div className="ms-auto" data-testid="rescue-offer-share-inline">
                 <ShareButton variant="outline" subject="rescue" title={shareTitle} city={town || undefined} />
               </div>
             )}
           </div>
           <h1 className="font-headline-display text-4xl md:text-5xl font-black text-text mb-2" data-testid="rescue-offer-title">
-            {producer.name}
+            {itemName || producer.name}
           </h1>
           {/* TGTG puts the pickup window right under the name: it is the
               first thing a buyer decides on, and on a phone the «where»

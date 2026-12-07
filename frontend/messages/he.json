@@ -8519,9 +8519,16 @@
       "cancel_at_tomorrow": "מחר ב-{time}",
       "worth_and_price": "שווי {worth}, משלמים {price}"
     },
+    "reason": {
+      "cancelled_order": "הזמנה בוטלה",
+      "leftover": "נשאר מהיום",
+      "made_extra": "הכנו יותר מדי"
+    },
     "section": {
       "title": "סל הפתעה",
       "cta": "לשריין סל · משלמים לבית העסק",
+      "cta_item": "לשריין · משלמים לבית העסק",
+      "title_items": "התפנה היום",
       "saving": "חיסכון של {pct}%",
       "pickup_today": "איסוף היום {from}–{until}",
       "typical": "בדרך כלל: {items}",
@@ -8645,6 +8652,31 @@
         "to_hour": "שעת סיום האיסוף",
         "to_minute": "דקות בסיום האיסוף"
       },
+      "item": {
+        "kind_label": "מה מפרסמים",
+        "kind_bag": "סל הפתעה",
+        "kind_item": "פריט אחד",
+        "product": "איזה פריט",
+        "product_other": "פריט אחר",
+        "name": "שם הפריט",
+        "name_placeholder": "לדוגמה: עוגת גבינה שלמה",
+        "description": "תיאור קצר",
+        "description_placeholder": "לדוגמה: עוגת שוקולד, קוטר 22 ס״מ, עם כיתוב",
+        "image": "תמונה של הפריט",
+        "image_upload": "להעלות תמונה",
+        "image_uploading": "מעלים…",
+        "image_remove": "להסיר את התמונה",
+        "image_failed": "לא הצלחנו להעלות את התמונה. נסו שוב.",
+        "reason": "למה הפריט פנוי",
+        "reason_none": "בלי סיבה",
+        "price_from_product": "המחיר הרגיל מהעמוד שלכם יופיע מחוק ליד המחיר.",
+        "price_free_typed": "לפריט שלא מהרשימה לא מופיע מחיר מחוק.",
+        "qty": "כמה יחידות",
+        "price": "מחיר ליחידה (₪)",
+        "publish_today": "{n, plural, one {לפרסם להיום · יחידה אחת · {price} ₪} other {לפרסם להיום · # יחידות · {price} ₪ ליחידה}}",
+        "publish_tomorrow": "{n, plural, one {לפרסם למחר · יחידה אחת · {price} ₪} other {לפרסם למחר · # יחידות · {price} ₪ ליחידה}}",
+        "published": "הפריט פורסם."
+      },
       "items_title": "מה בדרך כלל בסל",
       "items_help": "מפרידים בפסיקים. זה מה שהלקוחות רואים לפני שהם משריינים סל.",
       "items_save": "לשמור",
@@ -8702,6 +8734,10 @@
       "footer": "התשלום בקופה, במחיר שמופיע בהזמנה. שאלות — כותבים לנו."
     },
     "offer_page": {
+      "regular_price": "מחיר רגיל {min} ₪",
+      "item_title": "על הפריט",
+      "item_bar_cta": "לשריין את הפריט",
+      "own_item": "זה פריט של בית העסק שלכם, ולכן אי אפשר לשריין אותו מכאן.",
       "own_bag": "זה סל של בית העסק שלכם, ולכן אי אפשר לשריין אותו מכאן.",
       "own_bag_link": "לניהול הסלים",
       "eyebrow": "סל הפתעה",

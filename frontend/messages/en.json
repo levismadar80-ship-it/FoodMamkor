@@ -8526,9 +8526,16 @@
       "cancel_at_tomorrow": "tomorrow at {time}",
       "worth_and_price": "Worth {worth}, you pay {price}"
     },
+    "reason": {
+      "cancelled_order": "Order cancelled",
+      "leftover": "Left from today",
+      "made_extra": "We made extra"
+    },
     "section": {
       "title": "Rescue bag",
       "cta": "Reserve the bag · pay the business",
+      "cta_item": "Reserve · pay the business",
+      "title_items": "Freed up today",
       "saving": "Save {pct}%",
       "pickup_today": "Pickup today {from}–{until}",
       "typical": "Usually: {items}",
@@ -8652,6 +8659,31 @@
         "to_hour": "Pickup end, hour",
         "to_minute": "Pickup end, minutes"
       },
+      "item": {
+        "kind_label": "What are you posting",
+        "kind_bag": "Surprise bag",
+        "kind_item": "One item",
+        "product": "Which item",
+        "product_other": "Another item",
+        "name": "Item name",
+        "name_placeholder": "For example: a whole cheesecake",
+        "description": "Short description",
+        "description_placeholder": "For example: chocolate cake, 22 cm, with an inscription",
+        "image": "Photo of the item",
+        "image_upload": "Upload a photo",
+        "image_uploading": "Uploading…",
+        "image_remove": "Remove the photo",
+        "image_failed": "We couldn't upload the photo. Try again.",
+        "reason": "Why it's available",
+        "reason_none": "No reason",
+        "price_from_product": "Your page's regular price appears struck through next to the price.",
+        "price_free_typed": "An item that isn't on your list shows no struck price.",
+        "qty": "How many",
+        "price": "Price per item (₪)",
+        "publish_today": "{n, plural, one {Publish for today · one item · {price} ₪} other {Publish for today · # items · {price} ₪ each}}",
+        "publish_tomorrow": "{n, plural, one {Publish for tomorrow · one item · {price} ₪} other {Publish for tomorrow · # items · {price} ₪ each}}",
+        "published": "The item is published."
+      },
       "items_title": "What's usually in the bag",
       "items_help": "Separate with commas. This is what customers see before they reserve a bag.",
       "items_save": "Save",
@@ -8709,6 +8741,10 @@
       "footer": "Payment at the counter, at the price on the reservation. Questions — write to us."
     },
     "offer_page": {
+      "regular_price": "Regular price ₪{min}",
+      "item_title": "About the item",
+      "item_bar_cta": "Reserve the item",
+      "own_item": "This item belongs to your business, so you can’t reserve it from here.",
       "own_bag": "This is your own business's bag, so it can't be reserved from here.",
       "own_bag_link": "Manage your bags",
       "eyebrow": "Surprise bag",

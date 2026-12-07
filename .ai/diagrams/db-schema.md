@@ -906,6 +906,7 @@ erDiagram
 
     producer_locations ||--o{ rescue_offers : "today's and tomorrow's bags (MEH-2644, MEH-3702); rescue_schedule JSONB = the weekly routine the hourly job publishes from (MEH-3703)"
     rescue_offers ||--o{ rescue_orders : "reservations"
+    products |o--o{ rescue_offers : "a single item from the product list (MEH-4421), SET NULL"
     rescue_orders ||--o| rescue_reviews : "one review each"
     users ||--o{ rescue_orders : "reserves"
     producers ||--o| rescue_typical_items : "usual contents"
@@ -944,6 +945,11 @@ erDiagram
         timestamp created_at
         int qty_donated "MEH-2703 · default 0 · CHECK 0..qty_total · owner-reported «נמסרו בחינם»"
         timestamp codes_sent_at "MEH-2756 · timestamptz NULL · digest sent to the business; NULL = not sent"
+        uuid product_id FK "MEH-4421 · NULL · SET NULL · a single item from the product list"
+        string item_name "MEH-4421 · NULL = a bag; set = one item"
+        string item_description "MEH-4421 · NULL · ≤200"
+        string item_image_url "MEH-4421 · NULL"
+        string reason "MEH-4421 · NULL|cancelled_order|leftover|made_extra (CHECK)"
     }
 
     rescue_orders {

@@ -59,6 +59,8 @@ export default function RescueOfferDetails({ offer }) {
   const hasCoords = offer.lat !== null && offer.lat !== undefined && offer.lng !== null && offer.lng !== undefined;
   const nav = hasCoords ? null : addressNavLinks(p.location_address, p.location_city);
   const items = (offer.typical_items || []).filter(Boolean);
+  // MEH-4421: a single item is not a surprise; it has its own description.
+  const isItem = Boolean(offer.item_name);
 
   return (
     // One white card, sections split by hairlines (Airbnb / Wolt item page):
@@ -88,6 +90,21 @@ export default function RescueOfferDetails({ offer }) {
         {nav && <AddressNavLinks links={nav} testId="rescue-offer-nav" />}
       </section>
 
+      {isItem ? (
+        (offer.item_description || offer.reason) && (
+          <section aria-labelledby="rescue-inside">
+            <SectionHeading size="content" id="rescue-inside" className="mb-3">{t("offer_page.item_title")}</SectionHeading>
+            {offer.reason && (
+              <p className="text-sm font-semibold text-gold-deep mb-1" data-testid="rescue-offer-reason">
+                {t(`reason.${offer.reason}`)}
+              </p>
+            )}
+            {offer.item_description && (
+              <p className="text-base text-text" data-testid="rescue-offer-item-description">{offer.item_description}</p>
+            )}
+          </section>
+        )
+      ) : (
       <section aria-labelledby="rescue-inside">
         <SectionHeading size="content" id="rescue-inside" className="mb-3">{t("offer_page.inside_title")}</SectionHeading>
         <p className="text-base text-text">{t("offer_page.inside_body")}</p>
@@ -105,6 +122,7 @@ export default function RescueOfferDetails({ offer }) {
           </div>
         )}
       </section>
+      )}
 
       {/* MEH-2752: null = not declared; a list = what THIS business declared.
           The block is shared with the group buy (MEH-3610). */}
