@@ -134,6 +134,15 @@ when the line is missing.
   `lib/client-messages.js`. A new route folder needs a one-line `layout.js`
   (`export default routeMessagesLayout("<folder>")`) and an entry there;
   `__tests__/RouteMessagesScope.test.jsx` names what is missing.
+- **Tab rows — three kinds, pick by what a tab does** (Sapir 06/12, MEH-4375).
+  Opens another page → a row of links with an underline and `aria-current`
+  (`app/[locale]/producer/dashboard/DashboardLayoutClient.jsx`,
+  `ListingHubTabs.jsx`). Scrolls to a part of the same long page, hiding
+  nothing → `SectionAnchorNav.jsx` (the business page). Shows one panel of
+  the page and hides the rest → `ui/PillTabs.jsx` (`/settings`, the orders
+  page), WAI-ARIA tablist. Never a fourth kind, and never one component that
+  does all three: their behaviour and their ARIA differ. A tab row under
+  another tab row is the pill kind, so the two levels look different.
 - **Icons**: `@phosphor-icons/react` exclusively — never Heroicons or
   lucide.
 - **RTL**: never use `left-*` / `right-*` / `ml-*` / `mr-*` /
