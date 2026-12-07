@@ -47,8 +47,8 @@ describe("home categories — one row on desktop (MEH-3061)", () => {
       expect(c.className).not.toMatch(/bg-surface-card/);
     }
     for (const f of getAllByTestId("home-category-image-frame")) {
-      // Sapir 07/12: a rounded-2xl 76px tile on a phone, the MEH-3061 rounded-md cell from md.
-      expect(f.className).toMatch(/(^|\s)rounded-2xl(\s|$)/);
+      // Sapir 07/12: a rounded-lg 76px tile (16px; rounded-2xl is off the MEH-3091 scale) on a phone, the MEH-3061 rounded-md cell from md.
+      expect(f.className).toMatch(/(^|\s)rounded-lg(\s|$)/);
       expect(f.className).toMatch(/(^|\s)md:rounded-md(\s|$)/);
       expect(f.className).not.toMatch(/rounded-full/);
     }

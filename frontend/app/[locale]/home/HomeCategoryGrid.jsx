@@ -107,10 +107,10 @@ export function HomeCategoryGrid({ categoryCards }) {
           // desktop 2-hero + 8 grid (MEH-991 aspect matrix) is gone; it put the
           // first business ~2,100px down at 1440.
           // Sapir 07/12 (option ג of the Wolt mock): on a phone the
-          // tile is a small rounded square (76px, rounded-2xl) so four sit in
+          // tile is a small rounded square (76px, rounded-lg: 16px, the card radius of MEH-3091) so four sit in
           // view at 390 with the fifth peeking, even at 375. From md it is the
           // MEH-3061 square cell with rounded-md again.
-          const aspectClassName = "aspect-square rounded-2xl md:rounded-md overflow-hidden";
+          const aspectClassName = "aspect-square rounded-lg md:rounded-md overflow-hidden";
           // Display-font name. Shared by the photo and glyph paths so the
           // tokens/position stay identical.
           const caption = (
