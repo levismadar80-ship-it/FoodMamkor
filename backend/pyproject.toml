@@ -4,7 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi==0.165.0",
-    "uvicorn[standard]==0.54.0",
+    "uvicorn[standard]==0.55.0",
     # Held at 2.0: SQLAlchemy 2.1 resolves postgresql:// to psycopg v3, and this
     # backend ships psycopg2 only (Dependabot #3956 broke conftest import).
     "sqlalchemy==2.0.58",
@@ -27,7 +27,7 @@ dependencies = [
     "resend==2.56.2",
     "structlog==26.1.0",
     "asgi-correlation-id==5.0.1",
-    "sentry-sdk[fastapi]==2.76.0",
+    "sentry-sdk[fastapi]==2.77.0",
     "apscheduler~=3.11",
     "webauthn==3.0.1",
     "pillow==13.0.0",
@@ -35,7 +35,7 @@ dependencies = [
     # MEH-2109: MCP tool arguments are checked against each inputSchema
     # (services/mcp_protocol.py). MIT, Rust core, already in the lock via
     # schemathesis.
-    "jsonschema-rs==0.61.2",
+    "jsonschema-rs==0.63.2",
     # MEH-2109 (04/12/2026): the official MCP SDK, MIT. Speaks the protocol
     # for our three MCP servers; only services/mcp_sdk.py imports it.
     # Dependabot proposes each release (docs/MCP.md «How it stays current»).
@@ -44,16 +44,16 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "mutmut>=3.8.1",
+    "mutmut>=3.9.0",
     "mypy==2.4.1",
     "pip-audit>=2.10.1",
-    "hypothesis>=6.170.17",
+    "hypothesis>=6.170.24",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-rerunfailures>=16.7",
     "pytest-timeout>=2.4.0",
     "pytest-xdist>=3.8.0",
-    "ruff>=0.15.20,<0.16",  # held: 0.17 enables new default rules (1,601 findings); upgrade is its own card
+    "ruff>=0.17.6,<0.18",  # held: 0.17 enables new default rules (1,601 findings); upgrade is its own card
     "schemathesis>=4.33.4",
 ]
 
