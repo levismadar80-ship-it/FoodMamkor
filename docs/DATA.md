@@ -2071,6 +2071,9 @@ GET    /producers/me/analytics                    producer  — feature/producer
                                                               column, so `total` is raw-only and shrinks once raw
                                                               page views are purged (MEH-2283 chunk C); read
                                                               last_7d / last_30d. The dashboard reads last_30d only);
+                                                              group_buy_joins_30d ({people, units}: group_buy_commits of
+                                                              this business's group buys created in the last 30 days;
+                                                              a join that was left is deleted, so not counted);
                                                               previous_windows (MEH-4036: {profile_views,
                                                               search_appearances, whatsapp_clicks, contact_clicks} →
                                                               {last_7d, last_30d}, each over [now-2N, now-N) — same

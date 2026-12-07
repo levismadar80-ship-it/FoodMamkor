@@ -39,6 +39,7 @@ from app.models import (
     ProducerPageView,
     ProducerWhatsAppClick,
 )
+from app.models.events import GroupBuy, GroupBuyCommit
 from app.services.analytics import israel_day_of, unique_views_count
 from app.services.analytics_rollup import rollup_snapshot
 from app.utils.clock import utc_now
@@ -276,6 +277,28 @@ def new_followers_since(db: Session, producer_id: UUID, since: datetime) -> int:
         .scalar()
     )
     return int(n or 0)
+
+
+def group_buy_joins(
+    db: Session, producer_id: UUID, days: int = 30, now: datetime | None = None
+) -> dict[str, int]:
+    """Joins to this business's group buys in the last `days` days: how many
+    sign-ups (people) and how many units they took. A join someone left is
+    deleted (routers/group_buys.py `leave`), so it is not counted. The
+    «תובנות» line reads it; nothing else does yet."""
+    cutoff = (now or utc_now()) - timedelta(days=days)
+    people, units = (
+        db.query(
+            func.count(GroupBuyCommit.id),
+            func.coalesce(func.sum(GroupBuyCommit.quantity), 0),
+        )
+        .join(GroupBuy, GroupBuy.id == GroupBuyCommit.group_buy_id)
+        .filter(
+            GroupBuy.producer_id == producer_id, GroupBuyCommit.created_at >= cutoff
+        )
+        .one()
+    )
+    return {"people": int(people or 0), "units": int(units or 0)}
 
 
 class WeeklyNumbers(TypedDict):

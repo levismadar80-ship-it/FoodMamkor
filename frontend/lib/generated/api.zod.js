@@ -8544,6 +8544,7 @@ export const MyAlertReachProducersMeAlertReachGetResponse = /*#__PURE__*/ zod.ob
  * Returns:
  *   - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}
  *   - share_visits (MEH-3331): visits through a link the owner shared, same shape
+ *   - group_buy_joins_30d: {people, units} joined to this business's group buys, 30 days
  *   - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four
  *     headline metrics — the same length immediately before each window
  *   - follower_count + new_followers_this_week
