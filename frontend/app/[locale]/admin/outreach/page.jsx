@@ -18,6 +18,7 @@ import Button from "@/components/ui/Button";
 import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { copyText } from "@/lib/clipboard";
+import { DemoDraftCell, SELF_REQUEST_SOURCE, SelfRequestBadge } from "@/components/admin/OutreachDemoRequest";
 
 /**
  * /admin/outreach — manual lead pipeline (MEH-22).
@@ -69,10 +70,12 @@ export default function AdminOutreachPage() {
     declined: 0,
     // MEH-2633: counts by SOURCE, not status — see metrics_summary's comment.
     community: 0,
+    self_request: 0,
   });
   const [cityFilter, setCityFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  // MEH-2633: null = every source. Only "community" is offered — "manual" is
+  // MEH-2633: null = every source. "community" and "self_request" (the
+  // business asked for a sample page) are offered — "manual" is
   // "everything else" to an admin, and a chip for it would just be the
   // complement of this one.
   const [sourceFilter, setSourceFilter] = useState(null);
@@ -217,6 +220,13 @@ export default function AdminOutreachPage() {
           active={sourceFilter === "community"}
           onClick={() => setSourceFilter(sourceFilter === "community" ? null : "community")}
         />
+        <StatusChip
+          id={SELF_REQUEST_SOURCE}
+          label={t("outreach.demo.badge")}
+          count={metrics.self_request}
+          active={sourceFilter === SELF_REQUEST_SOURCE}
+          onClick={() => setSourceFilter(sourceFilter === SELF_REQUEST_SOURCE ? null : SELF_REQUEST_SOURCE)}
+        />
       </div>
 
       {/* Filters + add */}
@@ -288,6 +298,12 @@ export default function AdminOutreachPage() {
                           {t("outreach.badge_community")}
                         </span>
                       )}
+                      <SelfRequestBadge lead={lead} t={t} />
+                      <DemoDraftCell
+                        lead={lead}
+                        t={t}
+                        onSent={(id) => handleStatusChange(id, "contacted")}
+                      />
                       {lead.suggestion_reason && (
                         <p className="mt-1 text-xs text-muted font-normal whitespace-pre-line">
                           {lead.suggestion_reason}

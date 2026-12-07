@@ -1028,6 +1028,11 @@ export const ListLeadsAdminOutreachGetResponseItem = /*#__PURE__*/ zod.object({
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "id": /*#__PURE__*/ zod.uuid(),
   "instagram": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "matching_draft": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.uuid(),
+  "name": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
+}).check(/*#__PURE__*/ zod.describe('The business page (usually a draft) that looks like this lead, found by\nphone, Instagram or website (services/business_identity.py). Computed at\nread time; never stored.')),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
   "notes": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -1062,6 +1067,11 @@ export const CreateLeadAdminOutreachPostResponse = /*#__PURE__*/ zod.object({
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "id": /*#__PURE__*/ zod.uuid(),
   "instagram": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "matching_draft": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.uuid(),
+  "name": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
+}).check(/*#__PURE__*/ zod.describe('The business page (usually a draft) that looks like this lead, found by\nphone, Instagram or website (services/business_identity.py). Computed at\nread time; never stored.')),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
   "notes": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -1088,6 +1098,7 @@ export const CreateLeadAdminOutreachPostResponse = /*#__PURE__*/ zod.object({
  *   replied    = ענו
  *   registered = נרשמו
  *   community  = המלצות קהילה (source, not status — MEH-2633)
+ *   self_request = ביקשו עמוד (source: the business asked for a sample page)
  * @summary Metrics Summary
  */
 export const MetricsSummaryAdminOutreachMetricsSummaryGetResponse = /*#__PURE__*/ zod.unknown()
@@ -1112,6 +1123,11 @@ export const UpdateLeadAdminOutreachLeadIdPatchResponse = /*#__PURE__*/ zod.obje
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "id": /*#__PURE__*/ zod.uuid(),
   "instagram": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "matching_draft": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.uuid(),
+  "name": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
+}).check(/*#__PURE__*/ zod.describe('The business page (usually a draft) that looks like this lead, found by\nphone, Instagram or website (services/business_identity.py). Computed at\nread time; never stored.')),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
   "notes": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -1144,6 +1160,11 @@ export const MintPrefillTokenAdminOutreachLeadIdPrefillTokenPostResponse = /*#__
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "id": /*#__PURE__*/ zod.uuid(),
   "instagram": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "matching_draft": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.uuid(),
+  "name": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
+}).check(/*#__PURE__*/ zod.describe('The business page (usually a draft) that looks like this lead, found by\nphone, Instagram or website (services/business_identity.py). Computed at\nread time; never stored.')),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
   "notes": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -1190,6 +1211,11 @@ export const ThankSuggesterAdminOutreachLeadIdThankSuggesterPostResponse = /*#__
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "id": /*#__PURE__*/ zod.uuid(),
   "instagram": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "matching_draft": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.uuid(),
+  "name": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
+}).check(/*#__PURE__*/ zod.describe('The business page (usually a draft) that looks like this lead, found by\nphone, Instagram or website (services/business_identity.py). Computed at\nread time; never stored.')),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
   "notes": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),

@@ -139,6 +139,8 @@ def test_outreach_summary_one_query_same_numbers(client, db):
         # relaxing it to a subset check is what would let the next added key
         # through unexamined.
         "community": 0,
+        # Business asked for a sample page of its own (self_request source).
+        "self_request": 0,
     }
     leads = [s for s in seen if "outreach_leads" in s.lower()]
     assert len(leads) == 1, leads

@@ -26,9 +26,11 @@ from app.rate_limit import limiter
 from app.schemas.schemas import (
     OutreachLeadCreate,
     OutreachLeadOut,
+    OutreachMatchingPage,
     OutreachLeadUpdate,
     OutreachPrefillResponse,
 )
+from app.services.business_identity import identity_matches_many, identity_of
 from app.services.email import send_email
 from app.utils.clock import utc_now
 
@@ -41,11 +43,15 @@ PREFILL_TTL_DAYS = 30
 # VALID_STATUSES is. "claude_search" is NOT listed — it is a future value the
 # model comment mentions (models.py:902) and nothing writes it yet, so
 # admitting it here would be a filter for rows that cannot exist.
-VALID_SOURCES = {"manual", "community"}
+VALID_SOURCES = {"manual", "community", "self_request"}
+# A lead still worth matching to a page: after `registered` or `declined`
+# the admin is done with it, and the scan would be wasted work.
+OPEN_STATUSES = ("new", "contacted", "replied")
 # The one spelling of the community source value in this module. The public
 # writer has its own (business_suggestions.COMMUNITY_SOURCE) — two routers, no
 # import between a require_admin module and a public one.
 COMMUNITY_SOURCE = "community"
+SELF_REQUEST_SOURCE = "self_request"
 # The value a row with a NULL source is treated as. `source` is nullable with
 # only a Python-side default, so a row written by raw SQL (a seed, a
 # migration) can carry NULL — and `source == "manual"` would silently skip it.
@@ -85,7 +91,39 @@ def list_leads(
         # COALESCE, not a bare ==: see DEFAULT_SOURCE above — a NULL-source row
         # IS a manual lead and must come back under ?source=manual.
         q = q.filter(func.coalesce(OutreachLead.source, DEFAULT_SOURCE) == source)
-    return q.order_by(OutreachLead.updated_at.desc()).all()
+    leads = q.order_by(OutreachLead.updated_at.desc()).all()
+    return _with_matching_pages(db, leads)
+
+
+def _with_matching_pages(
+    db: Session, leads: list[OutreachLead]
+) -> list[OutreachLeadOut]:
+    """Each open lead with the business page that matches it, so the admin
+    sees «טיוטה מתאימה» next to a business that asked for a sample page.
+    REUSES: services/admin_create_duplicates.py — the same identity keys the
+    «new business» form's duplicate check compares.
+    """
+    candidates = {
+        lead.id: identity_of(
+            phones=[lead.phone],  # type: ignore[list-item]
+            instagram=lead.instagram,  # type: ignore[arg-type]
+            website=lead.website,  # type: ignore[arg-type]
+        )
+        for lead in leads
+        if (lead.status or "new") in OPEN_STATUSES
+    }
+    matches = identity_matches_many(db, candidates)
+    out = []
+    for lead in leads:
+        row = OutreachLeadOut.model_validate(lead)
+        found = matches.get(lead.id) or []
+        if found:
+            best = found[0]
+            row.matching_draft = OutreachMatchingPage(
+                id=best.producer_id, name=best.name, status=best.status
+            )
+        out.append(row)
+    return out
 
 
 @router.post("", response_model=OutreachLeadOut, status_code=201)
@@ -291,6 +329,7 @@ def metrics_summary(
       replied    = ענו
       registered = נרשמו
       community  = המלצות קהילה (source, not status — MEH-2633)
+      self_request = ביקשו עמוד (source: the business asked for a sample page)
     """
 
     # MEH-2553: one GROUP BY instead of a count per status (Sentry N+1
@@ -320,10 +359,13 @@ def metrics_summary(
 
     by_status: dict[str | None, int] = {}
     community = 0
+    self_request = 0
     for lead_status, lead_source, count in grouped.all():
         by_status[lead_status] = by_status.get(lead_status, 0) + int(count)
         if lead_source == COMMUNITY_SOURCE:
             community += int(count)
+        elif lead_source == SELF_REQUEST_SOURCE:
+            self_request += int(count)
 
     return {
         "total": int(sum(by_status.values())),
@@ -332,6 +374,7 @@ def metrics_summary(
             for s in ("new", "contacted", "replied", "registered", "declined")
         },
         "community": community,
+        "self_request": self_request,
     }
 
 

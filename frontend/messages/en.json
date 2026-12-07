@@ -2887,6 +2887,13 @@
         "no_update_request": "No update was requested",
         "already_sent": "Thanks sent on {date}",
         "not_registered": "Thanks can be sent once the business has registered"
+      },
+      "demo": {
+        "badge": "Asked for a page",
+        "matching": "Matching draft",
+        "no_draft": "No draft yet",
+        "send": "Send the page on WhatsApp",
+        "wa_message": "Hi, this is Sapir from Mehamakor. I made the page you asked for: {link} Please take a look, and if anything is off, write to me and I will fix it. When it is all right, tap «Connect the page to my account» on the page."
       }
     },
     "kashrut": {
@@ -4599,7 +4606,16 @@
     "success_wants_update": "Thank you! We got your recommendation. If the business joins, we'll email you.",
     "error_contact_missing": "We need at least one way to contact the business",
     "error_rate_limited": "We've already had a few recommendations from you. Try again in an hour.",
-    "error_generic": "Something went wrong. Try again in a moment."
+    "error_generic": "Something went wrong. Try again in a moment.",
+    "own": {
+      "title": "We'll make you a sample page",
+      "subtitle": "Send a link to your Instagram, Google Maps or website. We'll build a draft of the page and send you a link on WhatsApp, usually within a working day. The page doesn't go live without your approval.",
+      "field_link_label": "Website or Google Maps link",
+      "field_more_links_label": "More links, one per line (optional)",
+      "field_phone_label": "WhatsApp, where we'll send the link",
+      "submit": "Make me a page",
+      "success": "Got it. We'll make a draft and send you a link on WhatsApp, usually within a working day."
+    }
   },
   "search": {
     "hero": {
@@ -4994,7 +5010,7 @@
     "draft": {
       "title": "No time for forms? We'll prepare a draft for you",
       "body": "Send us a link to your Instagram or a few photos. We build a draft of your page with your products, and you get a personal link to review, fix and approve it. The page does not go live without your approval.",
-      "cta": "Write to us"
+      "cta": "Send a link"
     },
     "video": {
       "eyebrow": "A short video",
