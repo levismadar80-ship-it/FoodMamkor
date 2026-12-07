@@ -647,6 +647,21 @@ html:not([data-friday-mode]) [data-friday-only],
 html[data-friday-mode] [data-friday-off] {
   display: none;
 }
+/* Small delight 7: the home hero greeting, picked before the first paint
+   (data-greeting, lib/prehydration-flags-inline.js). One word shows, or none. */
+[data-greeting-word] {
+  display: none;
+}
+html[data-greeting="morning"] [data-greeting-word="morning"],
+html[data-greeting="afternoon"] [data-greeting-word="afternoon"],
+html[data-greeting="evening"] [data-greeting-word="evening"],
+html[data-greeting="shana_tova"] [data-greeting-word="shana_tova"],
+html[data-greeting="chag"] [data-greeting-word="chag"],
+html[data-greeting="chanuka"] [data-greeting-word="chanuka"],
+html[data-greeting="purim"] [data-greeting-word="purim"],
+html[data-greeting="tu_bishvat"] [data-greeting-word="tu_bishvat"] {
+  display: inline;
+}
 /* A stored session sees a «loading» line instead of an empty pane. */
 html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
   display: block;

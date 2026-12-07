@@ -44,6 +44,10 @@ const HERO_PHONE_1X = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width:
 // Lighthouse's mobile profile is one of those phones (DPR 1.75).
 const HERO_PHONE_175X = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 1320 });
 const HERO_PHONE_2X = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 1600 });
+// The values data-greeting can take (lib/prehydration-flags-inline.js);
+// HomeGreetingBeforePaint.test.jsx holds the two lists equal.
+export const GREETING_KEYS = ["morning", "afternoon", "evening", "shana_tova", "chag", "chanuka", "purim", "tu_bishvat"];
+
 export const HERO_IMAGE_SET_PHONE = `-webkit-image-set(url("${HERO_PHONE_1X}") 1x, url("${HERO_PHONE_175X}") 1.75x, url("${HERO_PHONE_2X}") 2x, url("${HERO_IMAGE}") 3x)`;
 export { HERO_IMAGE };
 
@@ -280,7 +284,19 @@ export function HomeHero({
                   (data-friday-mode on <html>, set before the first paint), so
                   the hero does not change height when Friday mode starts. */}
               <span data-friday-only="">{t("home.hero.friday_subtitle")}</span>
-              <span data-friday-off="">{t("home.hero.subtitle")}</span>
+              {/* Small delight 7 (07/12/2026): a greeting in front of the
+                  usual line. Every word is in the server HTML; the flags
+                  script sets data-greeting on <html> before the first paint
+                  and CSS shows one (or none at night), so the line never
+                  changes after load. Friday mode hides the whole span. */}
+              <span data-friday-off="">
+                {GREETING_KEYS.map((key) => (
+                  <span key={key} data-greeting-word={key}>
+                    {t(`home.hero.greeting.${key}`)}{" "}
+                  </span>
+                ))}
+                {t("home.hero.subtitle")}
+              </span>
             </FadeInSection>
           </div>
         </div>
