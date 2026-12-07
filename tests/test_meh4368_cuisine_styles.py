@@ -114,3 +114,52 @@ class TestColumn:
         with pytest.raises(IntegrityError):
             db.commit()
         db.rollback()
+
+
+class TestRouteBound:
+    def test_more_values_than_the_list_has_is_refused(self, client, db):
+        # Query(max_length=len(CUISINE_STYLES)): nine values, one a repeat.
+        nine = list(CUISINE_STYLES) + ["mizrahi"]
+        assert _get(client, *nine).status_code == 422
+        assert _get(client, *CUISINE_STYLES).status_code == 200
+
+
+class TestMerges:
+    """A page merge never loses a business's styles (MEH-3865 draft twin,
+    MEH-3885 owned pages): a list fills an empty one, an empty one wipes
+    nothing."""
+
+    @staticmethod
+    def _pair(db, kept, other):
+        a = make_producer(db, name="נשאר", city="חיפה")
+        b = make_producer(db, name="אחר", city="חיפה")
+        a.cuisine_styles, b.cuisine_styles = kept, other
+        return a, b
+
+    def test_draft_merge_her_empty_list_keeps_the_drafts(self, db):
+        from app.services.draft_merge_policy import copy_fields
+
+        draft, hers = self._pair(db, ["asian"], [])
+        copy_fields(draft, hers, her_delivery=False, her_pickup=False)
+        assert draft.cuisine_styles == ["asian"]
+
+    def test_draft_merge_her_list_wins(self, db):
+        from app.services.draft_merge_policy import copy_fields
+
+        draft, hers = self._pair(db, ["asian"], ["italian"])
+        copy_fields(draft, hers, her_delivery=False, her_pickup=False)
+        assert draft.cuisine_styles == ["italian"]
+
+    def test_owned_merge_fills_an_empty_list(self, db):
+        from app.services.owned_merge_policy import copy_owned_fields
+
+        keep, other = self._pair(db, [], ["yemenite"])
+        copy_owned_fields(keep, other, delivery=False, pickup=False)
+        assert keep.cuisine_styles == ["yemenite"]
+
+    def test_owned_merge_never_overwrites(self, db):
+        from app.services.owned_merge_policy import copy_owned_fields
+
+        keep, other = self._pair(db, ["mizrahi"], ["yemenite"])
+        copy_owned_fields(keep, other, delivery=False, pickup=False)
+        assert keep.cuisine_styles == ["mizrahi"]

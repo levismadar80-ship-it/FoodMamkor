@@ -141,6 +141,10 @@ def copy_owned_fields(
             setattr(keep, name, getattr(other, name))
     if not keep.partner_stores and other.partner_stores:
         keep.partner_stores = other.partner_stores
+    # MEH-4368: same rule for the cuisine styles — the other page's list fills
+    # an empty one, never the reverse.
+    if not keep.cuisine_styles and other.cuisine_styles:
+        keep.cuisine_styles = other.cuisine_styles
     # CHECK producer_location_mode: never leave the row with no way to buy
     # (draft_merge_policy._copy_partner_stores, MEH-3977).
     if not (keep.has_physical_location or keep.offers_delivery or keep.partner_stores):

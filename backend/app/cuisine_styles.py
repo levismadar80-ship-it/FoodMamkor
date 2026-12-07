@@ -10,7 +10,7 @@ Does NOT: Store anything (the codes live on producers.cuisine_styles, capped
           decide who sees the picker (the dashboard shows it to prepared-food
           businesses only).
 Related:  app/diet_tags.py (the same closed-list shape),
-          services/producer_listing.py `cuisine_condition` (?cuisine=).
+          services/cuisine_filter.py `cuisine_condition` (?cuisine=).
 History:  MEH-4368 (creation, Sapir 06/12/2026; copy approved on the card).
 """
 

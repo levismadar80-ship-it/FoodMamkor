@@ -2,7 +2,9 @@
 Module:   cuisine_filter
 Purpose:  The «סגנון מטבח» listing condition (?cuisine= on GET /producers,
           MEH-4368): a business that declared ANY of the asked styles (OR
-          within the axis, AND with every other filter).
+          within the axis, AND with every other filter). Also
+          `apply_declared_filters`, the one call producer_listing makes for the
+          filters on what a business declares (kashrut detail + cuisine).
 Touches:  producers (read: cuisine_styles).
 Does NOT: validate the codes (the route's Literal does, from
           app/cuisine_styles.py) or gate on the business's category: a style
