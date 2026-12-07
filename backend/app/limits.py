@@ -92,7 +92,8 @@ _CAP_DETAIL = {
     "experiences": f"אפשר להוסיף עד {MAX_UPCOMING_EXPERIENCES} חוויות עתידיות. כדי להוסיף חוויה חדשה, צריך קודם למחוק אחת קיימת.",
     "group_buys": f"אפשר להוסיף עד {MAX_OPEN_GROUP_BUYS} קבוצות רכישה פתוחות. כדי להוסיף קבוצה חדשה, צריך קודם לסגור אחת קיימת.",
     "staff": f"אפשר להזמין עד {MAX_STAFF} עובדים. כדי להזמין עובד חדש, צריך קודם להסיר אחד מהצוות.",
-    # MEH-4424: the 13/11 structure, which Sapir approved for every kind.
+    # MEH-4424: the 13/11 structure («אותו מבנה גם לשאר הסוגים»); listed
+    # for Sapir's word-for-word check with the schema PR (rule 22).
     "order_destinations": f"אפשר להוסיף עד {MAX_ORDER_DESTINATIONS} יעדים להזמנות. כדי להוסיף יעד חדש, צריך קודם להסיר אחד קיים.",
     "variants": f"אפשר להוסיף עד {MAX_VARIANTS_PER_PRODUCT} אפשרויות למוצר אחד. כדי להוסיף אפשרות חדשה, צריך קודם למחוק אחת קיימת.",
     # MEH-3933: the buyer reads this one, not the business.

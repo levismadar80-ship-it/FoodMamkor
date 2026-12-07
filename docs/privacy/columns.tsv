@@ -985,3 +985,6 @@ product_order_destination_deliveries.attempts	orders	a message about an order ow
 product_order_destination_deliveries.last_error	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
 product_order_destination_deliveries.sent_at	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
 product_order_destination_deliveries.created_at	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
+producer_order_destinations.verify_hash	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.verify_expires_at	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.pause_reason	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)

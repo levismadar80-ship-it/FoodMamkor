@@ -45,6 +45,7 @@ ORDER_DESTINATION_CHANNELS = ("whatsapp", "email")
 # 1 = hears every new order at once; 2 = a backup, hears it only when the
 # order is still unanswered at the business reminder (4 active hours).
 ORDER_DESTINATION_STEPS = (1, 2)
+ORDER_DESTINATION_PAUSE_REASONS = ("failures", "opted_out")
 ORDER_DESTINATION_DELIVERY_KINDS = ("new_order", "buyer_cancelled")
 ORDER_DESTINATION_DELIVERY_OUTCOMES = ("pending", "sent", "failed", "skipped")
 # A destination is paused after this many deliveries in a row failed for a
@@ -73,6 +74,11 @@ class ProducerOrderDestination(Base):
         ),
         CheckConstraint(
             "failures >= 0", name="producer_order_destinations_failures_check"
+        ),
+        CheckConstraint(
+            _check_in("pause_reason", ORDER_DESTINATION_PAUSE_REASONS)
+            + " OR pause_reason IS NULL",
+            name="producer_order_destinations_pause_reason_check",
         ),
         Index(
             "uq_producer_order_destinations_address",
@@ -105,8 +111,10 @@ class ProducerOrderDestination(Base):
         nullable=True,
         index=True,
     )
-    # An order-staff member's own destination; revoking the staff member
-    # deletes it.
+    # An order-staff member's own destination. Revoking an active member
+    # keeps the producer_staff row (status «revoked»), so CASCADE fires only
+    # when a pending invite is deleted: the delivery code sets `removed_at` on
+    # revoke (ADR-045 §2).
     staff_id = Column(
         UUID(as_uuid=True),
         ForeignKey("producer_staff.id", ondelete="CASCADE"),
@@ -114,8 +122,16 @@ class ProducerOrderDestination(Base):
         index=True,
     )
     verified_at = Column(DateTime, nullable=True)
+    # MEH-4424: the pending proof that the person on the destination agreed
+    # (a WhatsApp code they send us, or an email token confirmed by POST).
+    # A hash only, never the code; cleared once verified.
+    verify_hash = Column(String(64), nullable=True)
+    verify_expires_at = Column(DateTime, nullable=True)
     failures = Column(SmallInteger, nullable=False, default=0, server_default=text("0"))
     paused_at = Column(DateTime, nullable=True)
+    # Why it was paused: an opt-out is the person's choice and the owner can
+    # not lift it; a failure pause the owner can (ADR-045 §3).
+    pause_reason = Column(String(20), nullable=True)
     removed_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utc_now, nullable=False)
 

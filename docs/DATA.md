@@ -1008,8 +1008,9 @@ producer_order_destinations (id uuid PK, producer_id FK→producers CASCADE,
                         channel whatsapp|email, address, label nullable,
                         step 1|2, pickup_location_id FK→producer_locations
                         CASCADE nullable, staff_id FK→producer_staff CASCADE
-                        nullable, verified_at, failures int, paused_at,
-                        removed_at, created_at;
+                        nullable, verified_at, verify_hash, verify_expires_at,
+                        failures smallint default 0, paused_at, pause_reason
+                        failures|opted_out, removed_at, created_at;
                         UNIQUE (producer_id, channel, address)
                         WHERE removed_at IS NULL)                     -- MEH-4424
 product_order_destination_deliveries (id uuid PK, order_id FK→product_orders

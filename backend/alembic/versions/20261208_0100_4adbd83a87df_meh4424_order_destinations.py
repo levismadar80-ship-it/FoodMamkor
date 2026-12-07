@@ -5,8 +5,9 @@ Revision ID: 4adbd83a87df
 Revises: d2f6a8c4e1b7
 Create Date: 2026-12-08 01:00:00.000000+00:00
 
-MEH-4424, ADR-045 phase 1 (Sapir 08/12/2026 night rule «מאשרת מה שתחליט»;
-the plan was reviewed by Fable before this revision was written). A business
+MEH-4424, ADR-045 phase 1. Written on the night rule of 07→08/12/2026
+(«מאשרת מה שתחליט»), after Fable reviewed the plan; still waits for Sapir's
+OK on the revision before merge (workflow rule 38). A business
 can add places its new orders go besides its own route: a staff member's
 phone, a branch's inbox, a backup that hears only when an order waits.
 
@@ -65,6 +66,8 @@ def upgrade() -> None:
             nullable=True,
         ),
         sa.Column("verified_at", sa.DateTime(), nullable=True),
+        sa.Column("verify_hash", sa.String(length=64), nullable=True),
+        sa.Column("verify_expires_at", sa.DateTime(), nullable=True),
         sa.Column(
             "failures",
             sa.SmallInteger(),
@@ -72,6 +75,7 @@ def upgrade() -> None:
             server_default=sa.text("0"),
         ),
         sa.Column("paused_at", sa.DateTime(), nullable=True),
+        sa.Column("pause_reason", sa.String(length=20), nullable=True),
         sa.Column("removed_at", sa.DateTime(), nullable=True),
         sa.Column("created_at", sa.DateTime(), nullable=False),
         sa.CheckConstraint(
@@ -83,6 +87,10 @@ def upgrade() -> None:
         ),
         sa.CheckConstraint(
             "failures >= 0", name="producer_order_destinations_failures_check"
+        ),
+        sa.CheckConstraint(
+            "pause_reason IN ('failures', 'opted_out') OR pause_reason IS NULL",
+            name="producer_order_destinations_pause_reason_check",
         ),
     )
     op.create_index(
@@ -167,5 +175,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.execute("SET LOCAL lock_timeout = '5s'")
     op.drop_table("product_order_destination_deliveries")
     op.drop_table("producer_order_destinations")
