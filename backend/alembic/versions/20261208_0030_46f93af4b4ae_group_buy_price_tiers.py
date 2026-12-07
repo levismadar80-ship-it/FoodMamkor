@@ -1,7 +1,7 @@
 """group_buy_price_tiers
 
 Revision ID: 46f93af4b4ae
-Revises: c4e8a2f6b913
+Revises: d2f6a8c4e1b7
 Create Date: 2026-12-08 00:30:00.000000+00:00
 
 slk.co.il item 2: price tiers for group buys (the price drops as the group
@@ -40,7 +40,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "46f93af4b4ae"
-down_revision: Union[str, None] = "c4e8a2f6b913"
+down_revision: Union[str, None] = "d2f6a8c4e1b7"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
