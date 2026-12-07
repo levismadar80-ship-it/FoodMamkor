@@ -13,6 +13,7 @@ from app.routers import (
     admin_kashrut,
     admin_holiday_campaigns,
     admin_outreach,
+    admin_order_destinations,  # MEH-4424
     admin_producer_locations,
     admin_product_import,
     admin_product_stamps,  # MEH-4254
@@ -258,6 +259,8 @@ def _register_admin_on_behalf(app: FastAPI) -> None:
     register_routers sits at ruff's 50-statement cap (PLR0915)."""
     # MEH-3333: admin CRUD for a business's locations (pickup points).
     app.include_router(admin_producer_locations.router)
+    # MEH-4424: admin adds where else a business's new orders go (ADR-045).
+    app.include_router(admin_order_destinations.router)
     # MEH-3873: admin writes a business's events + experiences, with consent.
     app.include_router(admin_business_content.router)
 

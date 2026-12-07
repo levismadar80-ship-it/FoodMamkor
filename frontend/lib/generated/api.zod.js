@@ -3578,6 +3578,67 @@ export const AdminUpdateLocationAdminProducersProducerIdLocationsLocationIdPutRe
 
 
 /**
+ * @summary Admin List Order Destinations
+ */
+export const AdminListOrderDestinationsAdminProducersProducerIdOrderDestinationsGetResponseItem = /*#__PURE__*/ zod.object({
+  "address": /*#__PURE__*/ zod.string(),
+  "channel": /*#__PURE__*/ zod.string(),
+  "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "failures": /*#__PURE__*/ zod.int(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "label": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "pause_reason": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "paused_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
+  "pickup_location_id": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()]),
+  "step": /*#__PURE__*/ zod.int(),
+  "verified_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])
+})
+export const AdminListOrderDestinationsAdminProducersProducerIdOrderDestinationsGetResponse = /*#__PURE__*/ zod.array(AdminListOrderDestinationsAdminProducersProducerIdOrderDestinationsGetResponseItem)
+
+
+/**
+ * @summary Admin Create Order Destination
+ */
+export const AdminCreateOrderDestinationAdminProducersProducerIdOrderDestinationsPostResponse = /*#__PURE__*/ zod.object({
+  "address": /*#__PURE__*/ zod.string(),
+  "channel": /*#__PURE__*/ zod.string(),
+  "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "failures": /*#__PURE__*/ zod.int(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "label": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "pause_reason": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "paused_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
+  "pickup_location_id": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()]),
+  "step": /*#__PURE__*/ zod.int(),
+  "verified_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])
+})
+
+
+/**
+ * @summary Admin Delete Order Destination
+ */
+export const AdminDeleteOrderDestinationAdminProducersProducerIdOrderDestinationsDestinationIdDeleteResponse = /*#__PURE__*/ zod.void()
+
+
+/**
+ * @summary Admin Resume Order Destination
+ */
+export const AdminResumeOrderDestinationAdminProducersProducerIdOrderDestinationsDestinationIdResumePostResponse = /*#__PURE__*/ zod.object({
+  "address": /*#__PURE__*/ zod.string(),
+  "channel": /*#__PURE__*/ zod.string(),
+  "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "failures": /*#__PURE__*/ zod.int(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "label": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "pause_reason": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "paused_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
+  "pickup_location_id": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()]),
+  "step": /*#__PURE__*/ zod.int(),
+  "verified_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])
+})
+
+
+/**
  * MEH-3524: what the admin's alcohol switch reads before it writes. Read
  * only, and it creates no row: a business that never saved gets the defaults,
  * the same shape the owner's GET returns.

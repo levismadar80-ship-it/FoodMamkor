@@ -495,6 +495,14 @@
       "server": "The server is unavailable right now. Try again in a moment."
     },
     "api": {
+      "order_destination_business_not_found": "Business not found",
+      "order_destination_point_not_found": "Pickup point not found",
+      "order_destination_not_found": "Order destination not found",
+      "order_destination_bad_phone": "An Israeli mobile number is needed, for example 050-1234567",
+      "order_destination_bad_email": "This email address isn't valid. For example: name@example.com",
+      "order_destination_owner_route": "Orders already reach this address, no need to add it",
+      "order_destination_duplicate": "This destination was already added",
+      "order_destination_opted_out": "They asked to stop getting orders at this address, so it can't be resumed",
       "claim_phone_code_daily_cap": "We've already sent several codes for this page today. Try again tomorrow, or write to us.",
       "claim_phone_code_wrong": "Wrong or expired code. Try again.",
       "claim_phone_code_needed": "Enter the code you got on WhatsApp.",

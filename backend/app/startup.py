@@ -876,12 +876,16 @@ def _run_product_order_jobs() -> None:
     """
     from app.database import SessionLocal
     from app.services.outbound_guard import scheduled_job
+    from app.services.order_destination_outbox import (
+        dispatch_due as dispatch_destinations,
+    )
     from app.services.product_order_outbox import dispatch_due
     from app.services.product_order_sweeper import expire_due
 
     # Each step on its own session and its own guard: an expiry that keeps
-    # failing must not stop every message.
-    for step in (expire_due, dispatch_due):
+    # failing must not stop every message. MEH-4424: the business's extra
+    # destinations go after the owner's own route, on the same tick.
+    for step in (expire_due, dispatch_due, dispatch_destinations):
         db = SessionLocal()
         try:
             if step is expire_due:

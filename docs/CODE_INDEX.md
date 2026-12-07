@@ -73,6 +73,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/admin_extra.py` | Extended admin endpoints for the full dashboard: users management, content (categories + static pages), analytics, settings. |
 | `routers/admin_holiday_campaigns.py` | Admin routes to write, approve and cancel a holiday email campaign (MEH-4210), and to see how many subscribers have proven consent. … |
 | `routers/admin_kashrut.py` | MEH-51: Admin endpoints for kashrut badge review + ambassador toggle. |
+| `routers/admin_order_destinations.py` | Admin list / add / remove / resume of a business's order destinations (ADR-045 phase 1): the extra places a new order is copied to besides the owner's own … |
 | `routers/admin_order_on_behalf.py` | An admin switches a business's site orders on (or off) for it, after the owner agreed: the switch, the pickup week and opening its priced products, in one … |
 | `routers/admin_outreach.py` | Admin outreach lead management (MEH-22). |
 | `routers/admin_owned_merge.py` | Two pages of one business, each with its own account (the Farmerim case, 26/11): the admin sees, on a business's edit page, every page that shares a phone, … |
@@ -189,6 +190,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `schemas/my_orders_any.py` | The answer of GET /users/me/orders/any (MEH-3698): whether «ההזמנות שלי» has anything to show the caller. |
 | `schemas/oauth.py` | The bodies our own consent page sends: the authorize request it read from its address (check and approve), and what the check answers. |
 | `schemas/order_cutoff.py` | One rule for «מזמינים עד יום X בשעה HH:MM» wherever a row carries its own cutoff (a pickup point, MEH-3512; … |
+| `schemas/order_destinations.py` | Request and response shapes of the admin order-destination routes (ADR-045 phase 1). |
 | `schemas/owner_chat.py` | The owner-dashboard assistant's request and answer: her chat, the screen she is on and her interface language; … |
 | `schemas/owner_detach.py` | Request body for the admin's «ניתוק בעלים» (MEH-3256, grill retro D9). |
 | `schemas/owner_invite_existing.py` | Request bodies for accepting an owner invite on an account that already exists (MEH-3256, grill retro D8). |
@@ -353,6 +355,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/order_access.py` | Who may handle a business's orders: its owner, or a staff member with an active 'producer_staff' row on a business that still has an owner. … |
 | `services/order_date_filter.py` | «למתי?» on the businesses list (MEH-4074): which businesses a buyer can really order from for one Israel date — they take orders on the site and the slot … |
 | `services/order_delivery_days.py` | MEH-4207: which delivery slots reach the buyer's city. A city in a zone with hours of its own gets only those; … |
+| `services/order_destination_outbox.py` | The messages an order owes a business's extra destinations (a staff phone, a branch inbox, a backup): written with the move that causes them, sent later with … |
 | `services/order_places.py` | The place of an order slot (MEH-4180): which pickup point or delivery zone a slot and an order belong to, the points the order menu lists, and the text kept … |
 | `services/outbound_guard.py` | Outside production, no message reaches a real person. Every channel that can reach a person asks this module first, so the protection comes from the … |
 | `services/outreach_lead_registration.py` | Mark an outreach lead «registered» when its owner signs up through the lead's prefill link (MEH-3026 F11) — until now the pipeline status never moved, so the … |

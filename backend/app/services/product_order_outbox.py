@@ -15,7 +15,9 @@ Does NOT: change an order's status (product_order_state / product_order_sweeper)
 Related:  app/services/product_order_state.py (calls on_status on every move),
           app/services/product_order_sweeper.py (expiry),
           app/startup.py (the two scheduler jobs)
-History:  MEH-3296 (creation; stage 3 of MEH-3216); MEH-3624 (the «איך היה?»
+History:  MEH-3296 (creation; stage 3 of MEH-3216); MEH-4424 (a new order and
+          a buyer's cancel also owe the business's extra destinations, through
+          order_destination_outbox); MEH-3624 (the «איך היה?»
           email a day after the hand-over); MEH-4066 (the buyer's «נשלחה» and
           «closed» emails, and what she ordered in «נשלחה» and «אושרה»);
           MEH-4113 («מוכנה»: a WhatsApp to every buyer, an email to an
@@ -33,6 +35,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from types import ModuleType
 
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
@@ -268,6 +271,7 @@ def _owe_for_move(  # noqa: PLR0913 — the move, as on_status got it
         _owe(db, order, "change_proposed", ("whatsapp",), now)
     elif to_status == "cancelled" and actor_kind == "customer":
         _owe(db, order, "buyer_cancelled", ("email",), now)
+        _destinations().owe_buyer_cancelled(db, order, now)  # MEH-4424
     elif (
         to_status == "cancelled"
         and actor_kind == "system"
@@ -300,6 +304,15 @@ def _owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
         business,
         active_deadline(now, REMIND_BUSINESS_AFTER_HOURS),
     )
+    _destinations().owe_born(db, order, now)  # MEH-4424: staff, branches, backup
+
+
+def _destinations() -> ModuleType:
+    """MEH-4424: the business's extra destinations (ADR-045), the second lane.
+    Imported late: that module reads this one's composer."""
+    from app.services import order_destination_outbox
+
+    return order_destination_outbox
 
 
 def _owe_ready(db: Session, order: ProductOrder, now: datetime) -> None:
