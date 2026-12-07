@@ -77,6 +77,15 @@ function WhenLine({ start, end, kind, address, open = false }) {
 /** @param {{ order: any }} props */
 function Lines({ order }) {
   const t = useTranslations("order_status");
+  // MEH-4389: a custom request has no lines: her guests and what she asked for.
+  if (order.is_custom) {
+    return (
+      <div className="text-sm text-text space-y-0.5" data-testid="order-custom">
+        <p className="font-medium">{t("custom_guests", { guests: order.guests ?? 0 })}</p>
+        {order.note && <p className="text-fg-muted">{t("custom_text", { note: isolate(order.note) })}</p>}
+      </div>
+    );
+  }
   return (
     <ul className="text-sm text-text space-y-0.5">
       {order.items.map((line, index) => (

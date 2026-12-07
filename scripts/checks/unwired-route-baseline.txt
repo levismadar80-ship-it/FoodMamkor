@@ -82,7 +82,6 @@ POST	/admin/holiday-campaigns/{_}/approve	pending-ui	MEH-4210
 POST	/admin/holiday-campaigns/{_}/cancel	pending-ui	MEH-4210
 PUT	/admin/producers/{_}/video	admin-no-ui	MEH-339
 DELETE	/admin/producers/{_}/video	admin-no-ui	MEH-339
-POST	/product-orders/custom	pending-ui	MEH-4389
 #
 # --- old spellings kept through a release, each with the card that removes it
 POST	/rescue/orders/{_}/no_show	unused	MEH-3711

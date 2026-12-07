@@ -1,0 +1,134 @@
+// @ts-check
+// MEH-4389 step 2ד: the buyer's side of a custom request. The row after the
+// products shows only when the business takes them and never on her own page;
+// the form sends a day, guests, text and the phone proof to
+// /product-orders/custom; the status page names it and shows no «0 ₪».
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+
+import he from "@/messages/he.json";
+
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
+vi.mock("next/dynamic", async () => {
+  const sheet = await import("@/components/public/CustomRequestSheet");
+  return { default: () => sheet.default };
+});
+
+import api from "@/lib/api";
+import CustomRequestRow from "@/components/public/CustomRequestRow";
+import { addDays, customDayBounds, customRequestBody } from "@/lib/custom-request";
+import { statusView } from "@/lib/buyer-order";
+
+const PRODUCER = "7e57a6f0-0000-4000-8000-000000000007";
+const ORDER = "0c000000-0000-4000-8000-00000000000c";
+const TOKEN = "t".repeat(43);
+const KEY = "0d000000-0000-4000-8000-00000000000d";
+const LEAD = 3;
+
+/** @param {any} ui */
+const wrap = (ui) => (
+  <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">{ui}</NextIntlClientProvider>
+);
+
+/** @param {Record<string, any>} over */
+const producer = (over = {}) => ({ id: PRODUCER, name: "מאפיית הגבעה", custom_request_lead_days: LEAD, ...over });
+
+describe("CustomRequestRow", () => {
+  it("is absent when the business takes no custom requests", () => {
+    render(wrap(<CustomRequestRow producer={producer({ custom_request_lead_days: null })} />));
+    expect(screen.queryByTestId("custom-request-row")).toBeNull();
+  });
+
+  it("is absent on the business's own page", () => {
+    render(wrap(<CustomRequestRow producer={producer()} hidden />));
+    expect(screen.queryByTestId("custom-request-row")).toBeNull();
+  });
+
+  it("shows «משהו שלא ברשימה?», closed until she taps it", () => {
+    render(wrap(<CustomRequestRow producer={producer()} />));
+    expect(screen.getByTestId("custom-request-row").textContent).toContain("משהו שלא ברשימה?");
+    expect(screen.queryByTestId("custom-request-sheet")).toBeNull();
+    fireEvent.click(screen.getByTestId("custom-request-open"));
+    expect(screen.getByTestId("custom-request-sheet")).toBeTruthy();
+  });
+});
+
+describe("the custom request form", () => {
+  beforeEach(() => {
+    push.mockReset();
+    vi.mocked(api.post).mockReset();
+  });
+
+  it("sends day, guests, text and the code, and lands on the status page", async () => {
+    vi.mocked(api.post).mockImplementation(async (url) => {
+      if (url === "/product-orders/phone-code") return { data: {} };
+      return { data: { id: ORDER, status_token: TOKEN } };
+    });
+    render(wrap(<CustomRequestRow producer={producer()} />));
+    fireEvent.click(screen.getByTestId("custom-request-open"));
+    const day = customDayBounds(LEAD).min;
+    fireEvent.change(screen.getByTestId("custom-request-day"), { target: { value: day } });
+    fireEvent.change(screen.getByTestId("custom-request-guests"), { target: { value: "40" } });
+    fireEvent.change(screen.getByTestId("custom-request-text"), { target: { value: "עוגת שוקולד ליום הולדת" } });
+    fireEvent.change(screen.getByTestId("custom-request-name"), { target: { value: "דנה לוי" } });
+    fireEvent.change(screen.getByTestId("order-sheet-phone"), { target: { value: "0501234567" } });
+    fireEvent.click(screen.getByTestId("order-sheet-send-code"));
+    fireEvent.change(await screen.findByTestId("order-sheet-code"), { target: { value: "123456" } });
+    fireEvent.submit(screen.getByTestId("custom-request-sheet"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/order/${ORDER}#t=${TOKEN}`));
+    const sent = vi.mocked(api.post).mock.calls.find(([url]) => url === "/product-orders/custom")?.[1];
+    expect(sent).toMatchObject({ producer_id: PRODUCER, day, guests: 40, code: "123456", fulfilment: "pickup", customer_name: "דנה לוי", image_url: null });
+  });
+
+  it("shows the server's words when the day is refused", async () => {
+    vi.mocked(api.post).mockRejectedValue({ response: { status: 409, data: { detail: "בית העסק סגור ביום הזה. צריך לבחור יום אחר" } } });
+    render(wrap(<CustomRequestRow producer={producer()} />));
+    fireEvent.click(screen.getByTestId("custom-request-open"));
+    fireEvent.submit(screen.getByTestId("custom-request-sheet"));
+    expect(await screen.findByText("בית העסק סגור ביום הזה. צריך לבחור יום אחר")).toBeTruthy();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("asks a guest to log in for a photo instead of offering an upload", () => {
+    render(wrap(<CustomRequestRow producer={producer()} />));
+    fireEvent.click(screen.getByTestId("custom-request-open"));
+    expect(screen.getByTestId("custom-request-photo-login")).toBeTruthy();
+    expect(screen.queryByTestId("custom-request-photo-input")).toBeNull();
+  });
+});
+
+describe("custom-request helpers", () => {
+  it("bounds the day from the lead days to 180 days ahead, on the Israel calendar", () => {
+    // 22:30 UTC on 1 Dec is already 2 Dec in Israel.
+    const bounds = customDayBounds(LEAD, new Date("2026-12-01T22:30:00Z"));
+    expect(bounds).toEqual({ min: "2026-12-05", max: addDays("2026-12-02", 180) });
+  });
+
+  it("sends no address for a pickup and trims what she typed", () => {
+    const body = customRequestBody({ producerId: PRODUCER, day: "2026-12-20", guests: "12", text: "  מגש  ", fulfilment: "pickup", name: " דנה ", phone: "050", city: "חיפה", address: "הרצל 1", key: KEY });
+    expect(body).toMatchObject({ guests: 12, text: "מגש", customer_name: "דנה", delivery_city: null, delivery_address: null, code: null });
+  });
+});
+
+describe("the status page of a custom request", () => {
+  const base = { status: "pending", fulfilment: "pickup", is_custom: true, can_cancel: true };
+
+  it("says the business will send a price, and shows no amount while pending", () => {
+    const view = statusView(base);
+    expect(view.headline).toBe("sent_custom");
+    expect(view.toPay).toBe(false);
+  });
+
+  it("shows the amount once she accepted a price", () => {
+    expect(statusView({ ...base, status: "confirmed" }).toPay).toBe(true);
+  });
+
+  it("leaves an ordinary order as it was", () => {
+    const view = statusView({ ...base, is_custom: false });
+    expect(view.headline).toBe("sent");
+    expect(view.toPay).toBe(true);
+  });
+});
