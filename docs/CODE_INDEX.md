@@ -251,6 +251,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/business_identity.py` | The one answer to «is this already a business we have?». Compares the strong identity signals (phone, email, Instagram, website, Facebook) of a business being … |
 | `services/business_name_key.py` | The one comparison key for a business name: lower-case, no quote marks or invisible characters, single spaces. «ג׳חנון» and «ג'חנון» get the same key. |
 | `services/capabilities.py` | The one place that answers "what may this business do?" — so no route reads 'producer.plan' or a billing column on its own. … |
+| `services/catalog_platform.py` | Say, from a business's website link alone, which platform its catalog lives on (mypips, Wix, Shopify, yummi, its own site...) and which import path fits it. … |
 | `services/category_slug.py` | Produce the stable ASCII identity for a category row, server-side, so 'categories.slug' can be NOT NULL without any writer having to remember it. |
 | `services/cert_badges.py` | Which certificate badges (organic, olive oil) and which «בעונה» badge a business shows today, set on a page of producers in one query. |
 | `services/chat_business_context.py` | The facts the site chat answers from when a question names ONE business (MEH-3481). … |
@@ -1023,6 +1024,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/AdminAlcoholPanel.jsx` | — אין כותרת — |
 | `admin/AdminBusinessEventsPanel.jsx` | On a business's admin edit page: its events, and the owner's own EventForm to add one or edit one on the business's behalf, with the «בית העסק אישר» box on … |
 | `admin/AdminBusinessExperiencesPanel.jsx` | On a business's admin edit page: its experiences (workshops), and the owner's own ExperienceForm to add one or edit one on the business's behalf, with the … |
+| `admin/AdminCatalogPlatform.jsx` | One line above the catalog import on the admin edit page: which platform the business's catalog lives on, read from its website link, and which import path … |
 | `admin/AdminDeliveryPaymentPanel.jsx` | Lets the admin fill a business's delivery (day + minimum per city), order window and payment info — the same three editors the owner uses on … |
 | `admin/AdminDescriptionFields.jsx` | The short and the full description on the admin producer form, with the same caps and counters the owner sees in her dashboard, so a page an admin writes is a … |
 | `admin/AdminDuplicateMatches.jsx` | On the admin «new business» form, after the server answered 409 DUPLICATE_BUSINESS, list the businesses we already have that share a phone, email, Instagram, … |

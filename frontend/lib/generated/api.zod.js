@@ -3183,6 +3183,17 @@ export const ApproveProducerAdminProducersProducerIdApprovePostResponse = /*#__P
 
 
 /**
+ * @summary Admin Catalog Platform
+ */
+export const AdminCatalogPlatformAdminProducersProducerIdCatalogPlatformGetResponse = /*#__PURE__*/ zod.object({
+  "import_path": /*#__PURE__*/ zod.string(),
+  "platform": /*#__PURE__*/ zod.string(),
+  "source_key": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "website": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
+}).check(/*#__PURE__*/ zod.describe('MEH-4415: which platform a business\'s catalog lives on (admin only).\n\nRead from its website link alone (services/catalog_platform.py).'))
+
+
+/**
  * @summary Create Claim Link
  */
 export const CreateClaimLinkAdminProducersProducerIdClaimLinkPostResponse = /*#__PURE__*/ zod.object({

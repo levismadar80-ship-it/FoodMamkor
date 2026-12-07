@@ -9,7 +9,7 @@ Does NOT: Parse a third-party store (rows arrive ready; see
           a single draft as a side effect of anything else.
 Related:  services/product_import.py:import_drafts; models.Producer.products
           (the relationship hides drafts from every public reader).
-History:  MEH-2312 (creation).
+History:  MEH-2312 (creation); MEH-4415 (GET catalog-platform, ADR-044 phase 1).
 """
 
 import logging
@@ -23,12 +23,14 @@ from app.database import get_db
 from app.models import Producer, Product, User
 from app.rate_limit import limiter
 from app.schemas.catalog import (
+    CatalogPlatformOut,
     ProductDraftApproveRequest,
     ProductDraftApproveResult,
     ProductDraftOut,
     ProductImportRequest,
     ProductImportResult,
 )
+from app.services.catalog_platform import detect_platform
 from app.services.product_import import import_drafts
 
 router = APIRouter(prefix="/admin/producers", tags=["admin-product-import"])
@@ -53,6 +55,24 @@ def admin_import_products(
 ) -> ProductImportResult:
     _require_producer_row(db, producer_id)
     return import_drafts(db, producer_id, body.rows)
+
+
+# MEH-4415: ADR-044 phase 1. Which import door fits this business, from its
+# website link alone; nothing is fetched.
+@router.get("/{producer_id}/catalog-platform", response_model=CatalogPlatformOut)
+def admin_catalog_platform(
+    producer_id: UUID,
+    user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> CatalogPlatformOut:
+    producer = _require_producer_row(db, producer_id)
+    guess = detect_platform(producer.website)
+    return CatalogPlatformOut(
+        website=producer.website,
+        platform=guess.platform,
+        source_key=guess.source_key,
+        import_path=guess.import_path,
+    )
 
 
 @router.get("/{producer_id}/product-drafts", response_model=list[ProductDraftOut])

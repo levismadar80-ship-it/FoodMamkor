@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import AdminProductImport from "@/components/admin/AdminProductImport";
+import AdminCatalogPlatform from "@/components/admin/AdminCatalogPlatform";
 import ProductOrganizer from "@/components/ProductOrganizer";
 import ProducerForm from "@/components/admin/ProducerForm";
 import DraftProductsPanel from "@/components/admin/DraftProductsPanel";
@@ -281,6 +282,8 @@ export default function EditProducerPage() {
       <AdminAlcoholPanel key={`alcohol-${id}`} producerId={String(id)} />
       {/* MEH-2312: catalog import from the business's existing store → drafts
           the admin approves. Any status: Sandra's page is approved and live. */}
+      {/* MEH-4415: which platform the catalog lives on, from the website link. */}
+      <AdminCatalogPlatform producerId={String(id)} />
       <AdminProductImport
         producerId={String(id)}
         onApproved={refreshProducts}
