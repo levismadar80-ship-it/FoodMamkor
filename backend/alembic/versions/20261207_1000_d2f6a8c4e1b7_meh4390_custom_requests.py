@@ -2,7 +2,7 @@
 producer_order_settings.custom_requests/custom_lead_days
 
 Revision ID: d2f6a8c4e1b7
-Revises: c4e8a2f6b1d9
+Revises: c4e8a2f6b913
 Create Date: 2026-12-07 10:00:00.000000+00:00
 
 MEH-4390 (parent MEH-4389; Sapir 07/12/2026 09:59 «מאשרת מה שתחליט תמשיך
@@ -27,7 +27,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "d2f6a8c4e1b7"
-down_revision: Union[str, None] = "c4e8a2f6b1d9"
+down_revision: Union[str, None] = "c4e8a2f6b913"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
