@@ -21,16 +21,28 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
 import Button from "@/components/ui/Button";
 import CitySearch from "@/components/CitySearch";
+import ContactChannelFields from "@/components/ContactChannelFields";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SeedBurst from "@/components/brand/SeedBurst";
 import api from "@/lib/api";
+import { HoneypotField, PrivacyNotice, RecommendTitle } from "./RecommendFormParts";
 
-const EMPTY = { name: "", city: "", instagram: "", website: "", extra_links: "", phone: "", company: "" };
+const CHANNELS = ["instagram", "website", "contact_email", "facebook"];
+const EMPTY = {
+  name: "",
+  city: "",
+  instagram: "",
+  website: "",
+  contact_email: "",
+  facebook: "",
+  extra_links: "",
+  phone: "",
+  company: "",
+};
 
 export default function OwnBusinessRequestClient() {
   const t = useTranslations("recommend");
@@ -38,7 +50,8 @@ export default function OwnBusinessRequestClient() {
   const [form, setForm] = useState(EMPTY);
   const [status, setStatus] = useState("idle");
 
-  const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+  const setField = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
+  const set = (field) => (e) => setField(field, e.target.value);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -68,10 +81,7 @@ export default function OwnBusinessRequestClient() {
     <section className="min-h-svh">
       <div className="max-w-2xl mx-auto px-4 py-16">
         <div className="md:bg-surface md:rounded-lg md:p-8 md:border md:border-border md:shadow-sm">
-          {/* Same title classes as RecommendClient.jsx. */}
-          <h1 className="font-headline-lg mb-3 text-primary-dark text-[clamp(28px,6vw,44px)] leading-[1.15] font-black text-start">
-            {t("own.title")}
-          </h1>
+          <RecommendTitle>{t("own.title")}</RecommendTitle>
           <p className="text-fg-muted text-start mb-8">{t("own.subtitle")}</p>
 
           <form onSubmit={handleSubmit} data-testid="own-request-form" data-chat-hide="">
@@ -93,24 +103,11 @@ export default function OwnBusinessRequestClient() {
                 onChange={(next) => setForm((prev) => ({ ...prev, city: next }))}
               />
             </div>
-            <div className="mt-4">
-              <Input
-                id="own-instagram"
-                label={t("field_instagram_label")}
-                value={form.instagram}
-                onChange={set("instagram")}
-                maxLength={100}
-              />
-            </div>
-            <div className="mt-4">
-              <Input
-                id="own-website"
-                type="url"
-                label={t("own.field_link_label")}
-                value={form.website}
-                onChange={set("website")}
-                maxLength={200}
-              />
+            <div className="mt-4 space-y-4">
+              {/* Sapir 07/12: the same contact fields as the dashboard's
+                  «ערוצי קשר», none of them required. Their helpers speak to a
+                  business that already has a page, so they are left out. */}
+              <ContactChannelFields values={form} onChange={setField} fields={CHANNELS} helpers={false} />
             </div>
             <div className="mt-4">
               {/* Sapir 07/12: a business may show itself in several places
@@ -141,19 +138,7 @@ export default function OwnBusinessRequestClient() {
               />
             </div>
 
-            {/* HONEYPOT — same field and handling as RecommendClient.jsx. */}
-            <div className="hidden" aria-hidden="true">
-              <label htmlFor="own-company">company</label>
-              <input
-                id="own-company"
-                name="company"
-                type="text"
-                tabIndex={-1}
-                autoComplete="off"
-                value={form.company}
-                onChange={set("company")}
-              />
-            </div>
+            <HoneypotField id="own-company" value={form.company} onChange={set("company")} />
 
             {status === "error" && (
               <InlineMessage className="mt-4" data-testid="own-request-error">
@@ -172,15 +157,7 @@ export default function OwnBusinessRequestClient() {
               {status === "submitting" ? tContact("submit_loading") : t("own.submit")}
             </Button>
 
-            <p className="mt-4 text-xs text-fg-muted">
-              {tContact.rich("privacy_notice", {
-                link: (chunks) => (
-                  <Link href="/privacy" className="text-primary underline">
-                    {chunks}
-                  </Link>
-                ),
-              })}
-            </p>
+            <PrivacyNotice />
           </form>
         </div>
       </div>

@@ -2712,7 +2712,10 @@ POST /business-suggestions       public — { name, city, instagram|phone|websit
                                  a sample page of its own. phone is REQUIRED (422
                                  «צריך מספר וואטסאפ…»); the suggester fields are
                                  ignored; source="self_request". extra_links? (≤10
-                                 non-blank lines, ≤1000 chars) is stored in notes.
+                                 non-blank lines, ≤1000 chars), contact_email?
+                                 and facebook? (the dashboard's contact fields,
+                                 components/ContactChannelFields.jsx) are stored
+                                 in notes: the lead has no column for them.
                                  A duplicate lead moves to self_request (declined →
                                  new) and gets a contact it lacked; an existing
                                  phone is never overwritten (a different one goes

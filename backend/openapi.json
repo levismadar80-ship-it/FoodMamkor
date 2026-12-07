@@ -3030,6 +3030,18 @@
             ],
             "title": "Company"
           },
+          "contact_email": {
+            "anyOf": [
+              {
+                "format": "email",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email"
+          },
           "extra_links": {
             "anyOf": [
               {
@@ -3041,6 +3053,18 @@
               }
             ],
             "title": "Extra Links"
+          },
+          "facebook": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facebook"
           },
           "instagram": {
             "anyOf": [

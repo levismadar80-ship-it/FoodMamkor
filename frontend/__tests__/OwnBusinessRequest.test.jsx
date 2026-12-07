@@ -76,6 +76,29 @@ describe("OwnBusinessRequestClient", () => {
     );
   });
 
+  it("asks for the dashboard's contact fields, none of them required, without their helpers", async () => {
+    render(<OwnBusinessRequestClient />);
+    const labels = ["field_instagram", "field_website", "field_email", "field_facebook"];
+    for (const key of labels) {
+      expect(screen.getByLabelText(new RegExp(`contact_fields\\.${key}`))).not.toBeRequired();
+    }
+    // The helpers speak to a business that already has a page.
+    expect(screen.queryByText("contact_fields.website_helper")).toBeNull();
+    fill();
+    fireEvent.change(screen.getByLabelText(/contact_fields\.field_email/), {
+      target: { value: "ruti@example.co.il" },
+    });
+    fireEvent.change(screen.getByLabelText(/contact_fields\.field_facebook/), {
+      target: { value: "https://facebook.com/ruti" },
+    });
+    fireEvent.click(screen.getByTestId("own-request-submit"));
+    await screen.findByTestId("own-request-success");
+    expect(api.post).toHaveBeenCalledWith(
+      "/business-suggestions",
+      expect.objectContaining({ contact_email: "ruti@example.co.il", facebook: "https://facebook.com/ruti" }),
+    );
+  });
+
   it("the WhatsApp number is a required field", () => {
     render(<OwnBusinessRequestClient />);
     expect(screen.getByLabelText(/recommend\.own\.field_phone_label/)).toBeRequired();

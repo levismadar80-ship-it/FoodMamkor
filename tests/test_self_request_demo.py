@@ -125,6 +125,28 @@ class TestOwnBusinessSubmit:
         client.post(ENDPOINT, json=_own(extra_links="https://wolt.com/ruti"))
         assert "https://wolt.com/ruti" in (db.query(OutreachLead).one().notes or "")
 
+    def test_email_and_facebook_land_in_the_note(self, client, db, monkeypatch):
+        _stub_notify(monkeypatch)
+        r = client.post(
+            ENDPOINT,
+            json=_own(
+                contact_email=" Ruti@Example.co.il ",
+                facebook="https://facebook.com/ruti.bakes",
+                extra_links="https://wolt.com/ruti",
+            ),
+        )
+        assert r.status_code == 201
+        notes = db.query(OutreachLead).one().notes or ""
+        assert "מייל: Ruti@example.co.il" in notes
+        # Each URL on a line of its own, so the admin list links it.
+        assert "https://facebook.com/ruti.bakes\nhttps://wolt.com/ruti" in notes
+
+    def test_bad_email_is_422(self, client, db, monkeypatch):
+        _stub_notify(monkeypatch)
+        r = client.post(ENDPOINT, json=_own(contact_email="not-an-email"))
+        assert r.status_code == 422
+        assert db.query(OutreachLead).count() == 0
+
     def test_too_many_extra_links_is_422(self, client, db, monkeypatch):
         _stub_notify(monkeypatch)
         many = "\n".join(f"https://example.com/{i}" for i in range(11))

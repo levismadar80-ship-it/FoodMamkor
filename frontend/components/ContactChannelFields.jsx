@@ -1,0 +1,103 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   ContactChannelFields
+ * Purpose:  The value fields of a business's contact channels (Instagram,
+ *           site, WhatsApp updates, email, Facebook, order form), one look and
+ *           one set of labels for every form that asks for them.
+ * Does NOT: hold state, save, or choose the primary channel: the caller owns
+ *           the values and any error («ערוצי קשר» in the dashboard keeps its
+ *           primary-method radio and phone fields). Validation is the server's.
+ * Related:  app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx
+ *           (all fields) · app/[locale]/recommend/OwnBusinessRequestClient.jsx
+ *           (a subset, no helpers: the business has no page yet).
+ * History:  MEH-4399 — moved out of ContactChannelsCard so the «הכינו לי
+ *           עמוד» form uses the same fields (Sapir 07/12: no duplicates).
+ */
+
+import { useTranslations } from "next-intl";
+import Input from "@/components/ui/Input";
+import WhatsThis from "@/components/WhatsThis";
+
+/** Every field this component can draw, in the dashboard's order. */
+export const CONTACT_CHANNEL_FIELDS = [
+  "instagram",
+  "website",
+  "whatsapp_group",
+  "contact_email",
+  "facebook",
+  "external_order_form",
+];
+
+/**
+ * @param {(key: string) => string} t `contact_fields` translator
+ * @returns {Record<string, object>} the Input props of each field
+ */
+function fieldProps(t) {
+  return {
+    // MEH-1597: instagram has no validator, and ContactCard builds the URL
+    // from a bare handle, so the placeholder is a handle on purpose.
+    instagram: { type: "text", label: t("field_instagram"), placeholder: t("instagram_placeholder") },
+    website: {
+      type: "url",
+      label: t("field_website"),
+      placeholder: t("website_placeholder"),
+      helperText: t("website_helper"),
+    },
+    // MEH-2626: the WhatsApp UPDATES link (group or channel).
+    whatsapp_group: {
+      type: "url",
+      label: t("field_whatsapp_group"),
+      placeholder: t("whatsapp_group_placeholder"),
+      helperText: t("whatsapp_group_helper"),
+    },
+    contact_email: { type: "email", inputMode: "email", label: t("field_email"), placeholder: t("email_placeholder") },
+    facebook: { type: "url", label: t("field_facebook"), placeholder: t("facebook_placeholder") },
+    external_order_form: { type: "url", label: t("field_external_order") },
+  };
+}
+
+/**
+ * @param {{
+ *   values: Record<string, string>,
+ *   onChange: (field: string, value: string) => void,
+ *   fields?: string[],
+ *   errorFor?: (field: string) => string | undefined,
+ *   helpers?: boolean,
+ * }} props
+ */
+export default function ContactChannelFields({
+  values,
+  onChange,
+  fields = CONTACT_CHANNEL_FIELDS,
+  errorFor = () => undefined,
+  helpers = true,
+}) {
+  const t = useTranslations("contact_fields");
+  const tWhat = useTranslations("whats_this");
+  const props = fieldProps(t);
+  return (
+    <>
+      {fields.map((field) => {
+        const { helperText, ...rest } = props[field];
+        return (
+          <div key={field}>
+            <Input
+              dir="ltr"
+              {...rest}
+              helperText={helpers ? helperText : undefined}
+              value={values[field] || ""}
+              onChange={(e) => onChange(field, e.target.value)}
+              error={errorFor(field)}
+            />
+            {/* MEH-1115: what an external order form is, right under its field. */}
+            {field === "external_order_form" && helpers && (
+              <WhatsThis content={tWhat("order_form")} testId="whats-this-order-form" />
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}

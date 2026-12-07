@@ -219,7 +219,7 @@ export const ROUTE_NAMESPACES = {
   // MEH-4285: the holiday page's name, heading and tagline (server-read, but
   // its loading / not-found screens sit under the same layout).
   "producers/holiday": ["holidays"],
-  "recommend": ["contact", "home", "recommend", "search"],
+  "recommend": ["contact", "contact_fields", "home", "recommend", "search", "whats_this"],
   "register": ["forms"],
   "register/organizer": ["badges", "category_names", "map", "map_category_chips", "search"],
   "register/producer": ["badges", "category_names", "map", "map_category_chips", "search"],

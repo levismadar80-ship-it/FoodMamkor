@@ -39,6 +39,7 @@ SELF_REQUEST_SOURCE = "self_request"
 # Copy pending Sapir's word-for-word OK (demo-request thread, 7/12).
 OWN_REQUEST_NOTE = "ביקשו עמוד לדוגמה"
 EXTRA_LINKS_NOTE = "קישורים נוספים"
+CONTACT_EMAIL_NOTE = "מייל"
 
 # Prefix for the line appended to an existing lead's notes when a second
 # person suggests the same business. Hebrew copy per the card's <hebrew_copy>
@@ -230,8 +231,18 @@ def submit_business_suggestion(
     return BusinessSuggestionAck()
 
 
-def _extra_links_note(links: str) -> str:
-    return f"{EXTRA_LINKS_NOTE}:\n{links}"
+def _own_contacts_note(body: BusinessSuggestionCreate) -> str | None:
+    """What the business sent that the lead has no column for: its email and
+    Facebook page (the dashboard's contact fields, Sapir 07/12) and the extra
+    links. A URL stays on a line of its own, so the admin list links it."""
+    lines = []
+    if body.contact_email:
+        lines.append(f"{CONTACT_EMAIL_NOTE}: {body.contact_email}")
+    links = [link for link in (body.facebook, body.extra_links) if link]
+    if links:
+        lines.append(f"{EXTRA_LINKS_NOTE}:")
+        lines.extend(links)
+    return "\n".join(lines) or None
 
 
 def _update_existing_for_own_request(
@@ -257,8 +268,9 @@ def _update_existing_for_own_request(
         lead.instagram = body.instagram  # type: ignore[assignment]
     if not lead.website and body.website:
         lead.website = body.website  # type: ignore[assignment]
-    if body.extra_links:
-        note = f"{note}\n{_extra_links_note(body.extra_links)}"
+    contacts = _own_contacts_note(body)
+    if contacts:
+        note = f"{note}\n{contacts}"
     merged = f"{lead.notes}\n{note}" if lead.notes else note
     if len(merged) <= NOTES_MAX_LEN:
         lead.notes = merged  # type: ignore[assignment]
@@ -288,9 +300,7 @@ def _submit_own_business(
                 website=body.website,
                 source=SELF_REQUEST_SOURCE,
                 status="new",
-                notes=_extra_links_note(body.extra_links)
-                if body.extra_links
-                else None,
+                notes=_own_contacts_note(body),
             )
         )
         name, city = body.name, body.city

@@ -388,6 +388,19 @@ class BusinessSuggestionCreate(BaseModel):
     # second Instagram, Wolt…), one per line. Kept as the lines it was given
     # (blank lines dropped) and stored in the lead's notes for the admin.
     extra_links: str | None = Field(None, max_length=1000)
+    # Own-business only (the dashboard's contact fields, Sapir 07/12): kept in
+    # the lead's notes, since outreach_leads has no column for either.
+    contact_email: EmailStr | None = None
+    facebook: SanitizedUrlField | None = None
+
+    @field_validator("contact_email", mode="before")
+    @classmethod
+    def _normalize_business_email(cls, v: Any) -> Any:
+        # REUSES: _normalize_suggester_email below — same normalizer, same cap.
+        normalized = _normalize_contact_email(v)
+        if normalized is not None and len(normalized) > 254:
+            raise ValueError("כתובת מייל לא תקינה")
+        return normalized
 
     @field_validator("extra_links")
     @classmethod
