@@ -6,23 +6,28 @@
  *           stores the intended action + scroll position; after sign-in the
  *           button that owns the action consumes the intent, completes the
  *           original action automatically, and restores the scroll position —
- *           no dead-end at the login screen.
+ *           no dead-end at the login screen. An intent may carry a small
+ *           draft (`data`), e.g. the custom request form a guest had filled.
  * Does NOT: perform the action itself (FavoriteButton owns its API call)
  *           or persist beyond the tab (sessionStorage).
  * Related:  components/FavoriteButton.jsx,
  *           components/LoginPromptModal.jsx (the login hand-off).
  * History:  MEH-1334 chunk 1 (creation); MEH-1363 (follow intent retired
- *           with the follow button — a stored one expires unconsumed).
+ *           with the follow button — a stored one expires unconsumed);
+ *           MEH-4389 (optional draft data, for the custom request photo).
  */
 
 const KEY = "pending_action";
 
-/** Store a guest's intended action before the login hand-off. */
-export function setPendingAction(type, producerId) {
+/**
+ * Store a guest's intended action before the login hand-off.
+ * @param {string} type @param {string} producerId @param {unknown} [data]
+ */
+export function setPendingAction(type, producerId, data = null) {
   try {
     sessionStorage.setItem(
       KEY,
-      JSON.stringify({ type, producerId, scrollY: window.scrollY }),
+      JSON.stringify({ type, producerId, scrollY: window.scrollY, data }),
     );
   } catch {
     // storage unavailable (private mode) — login still works, just no auto-complete
@@ -42,7 +47,7 @@ export function clearPendingAction() {
  * Consume the stored intent if it matches this action + producer.
  * Removes the key on match (one-shot — a StrictMode double-effect or a second
  * mount finds nothing), so callers can act on the return value directly.
- * @returns {{ scrollY: number } | null}
+ * @returns {{ scrollY: number, data: any } | null}
  */
 export function consumePendingAction(type, producerId) {
   try {
@@ -52,7 +57,7 @@ export function consumePendingAction(type, producerId) {
     const intent = JSON.parse(raw);
     if (intent?.type !== type || intent?.producerId !== producerId) return null;
     sessionStorage.removeItem(KEY);
-    return { scrollY: Number(intent.scrollY) || 0 };
+    return { scrollY: Number(intent.scrollY) || 0, data: intent.data ?? null };
   } catch {
     return null;
   }
