@@ -53,6 +53,7 @@ from app.services.analytics import (
     is_internal_viewer,
     record_analytics_event,
 )
+from app.cuisine_styles import CUISINE_STYLES, CuisineStyle  # MEH-4368
 from app.services.order_date_filter import validate_order_date  # MEH-4074
 from app.services.producer_listing import (
     is_business_row,
@@ -178,6 +179,9 @@ def list_producers(
     # MEH-4367: «מהדרין ומעלה» / «חלבי · בשרי · פרווה» — verified kashrut only.
     kosher_level: Literal["mehadrin"] | None = None,
     kashrut_dairy: Literal["dairy", "meat", "parve"] | None = None,
+    # MEH-4368: «סגנון מטבח» — repeatable ?cuisine=mizrahi&cuisine=asian, OR
+    # within the axis; an unknown code is a 422 (app/cuisine_styles.py).
+    cuisine: list[CuisineStyle] | None = Query(None, max_length=len(CUISINE_STYLES)),
     # MEH-1881: opt-in "accepting orders right NOW" filter, evaluated against the
     # declared `order_window` in Asia/Jerusalem. Deliberately NOT `opening_hours`
     # — that is when the shop is staffed; this is when the owner said she takes
@@ -295,6 +299,7 @@ def list_producers(
             kosher=kosher,
             kosher_level=kosher_level,
             kashrut_dairy=kashrut_dairy,
+            cuisine=cuisine,  # MEH-4368
             open_for_orders_now=open_for_orders_now,  # MEH-1881
             site_orders=site_orders,  # MEH-4000
             allergen_free=allergen_free,  # MEH-4360

@@ -37,6 +37,19 @@ describe("buildLlmsTxt (MEH-3953)", () => {
     expect(txt).toContain("`search_businesses`");
   });
 
+  // MEH-2109 (ora phase 1, "Agent instruction / when-to-use"): an English
+  // section for agents, after the Hebrew one and before the businesses, that
+  // names both ways in (the MCP server and the OpenAPI description).
+  it("has an English when-to-use section for agents naming the MCP server and the OpenAPI spec", () => {
+    const txt = buildLlmsTxt([tasty]);
+    const at = (s) => txt.indexOf(s);
+    expect(at("## When to use (for AI agents)")).toBeGreaterThan(at("## מתי להשתמש במהמקור"));
+    expect(at("## בתי עסק")).toBeGreaterThan(at("## When to use (for AI agents)"));
+    const section = txt.slice(at("## When to use"), at("## בתי עסק"));
+    expect(section).toContain("https://mehamakor.co.il/api/mcp");
+    expect(section).toContain("https://mehamakor.co.il/openapi.json");
+  });
+
   it("1 business → one line: name, slug URL, description on one line, city", () => {
     const rows = buildLlmsTxt([tasty]).split("\n").filter((l) => l.startsWith("- [ליקה"));
     expect(rows).toEqual([

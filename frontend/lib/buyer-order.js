@@ -124,7 +124,8 @@ export function statusView(order) {
   let cancel = null;
   if (open) cancel = order.can_cancel ? "cancel" : "too_late";
   return {
-    headline,
+    // MEH-4389: a custom request waits for a price, not for a yes.
+    headline: order.is_custom && headline === "sent" ? "sent_custom" : headline,
     waiting: order.status === "pending",
     when: committed ? (order.fulfilment === "delivery" ? "when_delivery" : "when_pickup") : null,
     // MEH-3960: while she waits, the time she asked for (not yet agreed, so
@@ -134,7 +135,8 @@ export function statusView(order) {
     proposal: order.status === "change_proposed" && Boolean(order.proposal),
     // A proposal shows its own total; a second, older one beside it would
     // leave her guessing which to pay.
-    toPay: (open && order.status !== "change_proposed") || order.status === "handed",
+    // MEH-4389: a custom request has no amount until she accepts a price.
+    toPay: ((open && order.status !== "change_proposed") || order.status === "handed") && !(order.is_custom && order.status === "pending"),
     cancel,
   };
 }
