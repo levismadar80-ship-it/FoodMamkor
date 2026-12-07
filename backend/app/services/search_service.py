@@ -37,6 +37,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from datetime import date
+from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
 
@@ -102,7 +103,7 @@ class SearchFilters:
     no_added_sugar: bool | None = None
     low_carb: bool | None = None
     allergen_free: list[str] | None = None  # MEH-4360
-    cuisine: list[str] | None = None  # MEH-4368: «סגנון מטבח», OR within
+    cuisine: Sequence[str] | None = None  # MEH-4368: «סגנון מטבח», OR within
     # paging and order
     sort: str | None = None
     limit: int = 100

@@ -18,6 +18,7 @@ History:  MEH-4368 (creation; its own module because producer_listing.py is
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from sqlalchemy import ColumnElement
@@ -26,11 +27,12 @@ from app.models import Producer
 from app.services.kashrut_filters import apply_kashrut_detail
 
 
-def cuisine_condition(codes: list[str] | None) -> ColumnElement[bool] | None:
+def cuisine_condition(codes: Sequence[str] | None) -> ColumnElement[bool] | None:
     """Producers whose cuisine_styles overlap `codes`; None when none asked."""
     if not codes:
         return None
-    return Producer.cuisine_styles.overlap(sorted(set(codes)))
+    cond: ColumnElement[bool] = Producer.cuisine_styles.overlap(sorted(set(codes)))
+    return cond
 
 
 def apply_declared_filters(
