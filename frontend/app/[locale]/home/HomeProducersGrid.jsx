@@ -247,13 +247,17 @@ export function HomeProducersGrid({
   // below a list that just got shorter (measured at 390: the map and the stories
   // under the grid filled the screen). Bring the section's top back under the
   // header, as Wolt's sticky category bar does; a tap with the section's top
-  // still on screen moves nothing.
+  // still on screen moves nothing. Below lg only, where the bar sticks (at lg+
+  // the row is in flow beside the heading, so a tap there is never "deep").
+  // Reduced motion jumps instead of gliding, as BackToTop does.
   const backToResultsTop = () => {
+    if (!window.matchMedia("(max-width: 1023.98px)").matches) return;
     const section = document.getElementById("producers-grid");
     if (!section) return;
     const chromeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0;
     const top = section.getBoundingClientRect().top - chromeTop;
-    if (top < 0) window.scrollTo({ top: window.scrollY + top, behavior: "smooth" });
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (top < 0) window.scrollTo({ top: window.scrollY + top, behavior: reduce ? "auto" : "smooth" });
   };
   // MEH-1174: the heading names the category. One category id (an old
   // ?category= link) → its own name, as before; one lit chip of several ids →

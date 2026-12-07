@@ -175,6 +175,20 @@ describe("MEH-3080 — the category row filters home in place", () => {
     expect(new URLSearchParams(window.location.search).getAll("category")).toEqual([]);
   });
 
+  it("an attribute chip keeps a group of several ids", async () => {
+    rows = [producerRow(1)];
+    const { result } = renderHook(() => useHomePage());
+    await waitFor(() => expect(producerCalls().length).toBeGreaterThan(0));
+    await act(async () => {
+      result.current.handleCategorySelect(["4", "5"]);
+    });
+    await act(async () => {
+      result.current.handleToggleChip("vegan");
+    });
+    await waitFor(() => expect(lastProducerParams()?.vegan).toBe(true));
+    expect(lastProducerParams().category).toEqual(["4", "5"]);
+  });
+
   it("an old single ?category= link loads as a list of one", async () => {
     window.history.replaceState(null, "", "/?category=7");
     rows = [producerRow(1)];
