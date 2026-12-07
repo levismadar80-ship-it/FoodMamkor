@@ -192,6 +192,23 @@ class Product(Base):
         nullable=True,
         index=True,
     )
+    # MEH-4422 (ADR-044 §7): where a synced product came from. All NULL for a
+    # product the owner typed. SET NULL: disconnecting a source never takes a
+    # product with it; the product simply stops syncing.
+    connection_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("catalog_connections.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    # The item's id in the source (a SKU, a row id); unique per connection.
+    external_id = Column(String(200), nullable=True)
+    # sha256 of the source item as last applied: an unchanged item is skipped.
+    source_hash = Column(String(64), nullable=True)
+    # Fields the owner edited on the site after a sync; a sync never overwrites
+    # them (ADR-044 §4). Names of Product columns, e.g. {'price_min','name'}.
+    owner_edited_fields: Column[list[str]] = Column(ARRAY(Text), nullable=True)
+    # Last time the source still listed this item; missing → out of stock.
+    source_seen_at = Column(DateTime(timezone=True), nullable=True)
 
     # MEH-2137: the other half of the same disambiguation — see the comment on
     # Producer.products. Without it this side raises the same error.
@@ -268,6 +285,16 @@ class Product(Base):
         CheckConstraint(
             "packaging_stamp_status IN ('pending', 'approved', 'rejected')",  # MEH-4254
             name="products_packaging_stamp_status_check",
+        ),
+        # MEH-4422: one product per source item (revision of meh4422_catalog_sync).
+        Index(
+            "uq_products_connection_external",
+            "connection_id",
+            "external_id",
+            unique=True,
+            postgresql_where=text(
+                "connection_id IS NOT NULL AND external_id IS NOT NULL"
+            ),
         ),
         Index(
             "idx_products_dietary",
