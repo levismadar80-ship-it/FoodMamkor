@@ -510,6 +510,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `business-text-limits.js` | Names for the business-page caps that the owner's dashboard, the admin form and registration all show, so the screens can never offer different limits again … |
 | `buyer-order.js` | The buyer's side of one on-site order: read it, cancel it, accept the business's proposed change, and decide which approved sentences the status page shows … |
 | `card-image-priority.js` | How a grid card's photo loads, by its position in the grid. One owner, so /producers and the category/region landing grids agree. |
+| `catalog-chip-gate.js` | The count-gated chips' counts for one GET /producers response, taken over the rows the browser keeps, so the chips the server draws are the chips the … |
+| `catalog-complete.js` | The one answer to "is this GET /producers response the whole catalog?", for the server's chip gate and the browser's snapshot. |
 | `category-label.js` | The one place a category's shown name is chosen: the locale's 'category_names.<slug>' message when the category has a known slug, else the DB name. … |
 | `category-registry.js` | Single source of truth for every category's presentation data — the map-PIN style (colour + pin glyph + the /map legend rows) AND the line-art glyph used on … |
 | `category-taxonomy.js` | The ONE list of product categories the frontend knows: each category's stable slug, its Hebrew DB name and its department group (the 6 groups of the /map and … |
