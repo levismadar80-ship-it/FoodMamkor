@@ -1268,6 +1268,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/delivery-waitlist/unsubscribe/UnsubscribeClient.jsx` | — אין כותרת — |
 | `[locale]/dev/viewport/ViewportProbe.jsx` | MEH-4347: live readout for /dev/viewport. Every value is read on each scroll, resize and visualViewport event, plus 4 times a second, so the panel is current … |
 | `[locale]/draft-preview/[token]/DraftPreviewClient.jsx` | — אין כותרת — |
+| `[locale]/draft-preview/[token]/draft-preview-metadata.js` | MEH-4376: the WhatsApp / Messenger card of a draft-preview link (/v/<code>, and the old /draft-preview/<jwt>). … |
 | `[locale]/events/EventsClient.jsx` | — אין כותרת — |
 | `[locale]/events/[id]/EventDetailClient.jsx` | — אין כותרת — |
 | `[locale]/experiences/[id]/ExperienceDetailClient.jsx` | — אין כותרת — |
