@@ -145,7 +145,7 @@ def _semantic_fallback(
     filter, best first; None when the fallback is off or finds nothing.
 
     The page is cut in Python because the order is the similarity, which SQL
-    does not have; at most semantic_search.TOP_K rows, so one query.
+    does not have; at most semantic_search.RANK_CAP ids, so one query; TOP_K are shown.
     """
     ranked = semantic_search.rank(db, filters.search_q or "")
     if not ranked:
@@ -157,6 +157,7 @@ def _semantic_fallback(
     if not rows:
         return None
     rows.sort(key=lambda p: score.get(p.id, 0.0), reverse=True)
+    rows = rows[: semantic_search.TOP_K]  # cut after the filters, not before
     return rows[filters.offset : filters.offset + filters.limit], len(rows)
 
 
