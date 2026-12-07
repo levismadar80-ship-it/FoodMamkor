@@ -1015,7 +1015,9 @@ erDiagram
 
 > **slk item 2 — group-buy price tiers (08/12/2026):** `group_buys` gains
 > `price_tiers` (JSONB array, NULL) and `final_price_per_unit` (NUMERIC(10,2),
-> NULL). `EXPECTED_TABLES` unchanged. Migration `46f93af4b4ae`.
+> NULL). `EXPECTED_TABLES` unchanged. Migration `46f93af4b4ae`. Stage B
+> (MEH-4416): tiers are written on `POST /group-buys` only; the daily
+> group-buy job (or marking fulfilled) stamps `final_price_per_unit` once.
 
 > **MEH-3735 — group-buy no-show (24/11/2026):** `group_buy_commits` gains
 > `pickup_code` (4 digits, UNIQUE per group, backfilled for existing commits),

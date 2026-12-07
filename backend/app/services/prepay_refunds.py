@@ -29,7 +29,11 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.services.group_buy_pricing import group_buy_unit_price
+from app.services.group_buy_pricing import (
+    committed_units,
+    group_buy_unit_price,
+    tiers_of,
+)
 from app.sentry import capture_background_exception
 from app.models.models import (
     GroupBuy,
@@ -123,13 +127,19 @@ def send_mails(mails: list[Mail]) -> None:
 def _gb_agorot(gb: GroupBuy, c: GroupBuyCommit, group_units: int) -> int:
     # slk item 2: the unit price comes from group_buy_pricing (frozen price,
     # else tiers); a group without tiers reads price_per_unit_group as before.
-    return agorot_from_shekels(group_buy_unit_price(gb, group_units)) * int(c.quantity or 1)
+    return agorot_from_shekels(group_buy_unit_price(gb, group_units)) * int(
+        c.quantity or 1
+    )
 
 
 def _gb_could_be_paid(gb: GroupBuy) -> bool:
     """The buyer is shown the link only once the group is funded
     (MEH-3895). `funded_notified_at` is one-way (MEH-1651), so a group that
-    was funded and fell back still counts: someone may have paid then."""
+    was funded and fell back still counts: someone may have paid then.
+    MEH-4416: with price tiers the link shows only once the price is frozen
+    (group_buy_pricing.payment_open), so before that nobody can have paid."""
+    if tiers_of(gb) and gb.final_price_per_unit is None:
+        return False
     return gb.producer is not None and (
         gb.funded_notified_at is not None or gb.status == "funded"
     )
@@ -137,7 +147,7 @@ def _gb_could_be_paid(gb: GroupBuy) -> bool:
 
 def _gb_items(gb: GroupBuy, commits: list[GroupBuyCommit]) -> list[Item]:
     items: list[Item] = []
-    group_units = sum(max(int(x.quantity or 1), 1) for x in (gb.commits or commits))
+    group_units = committed_units(gb.commits or commits)
     for c in commits:
         t = _timing(c, gb.producer)
         if t is not None:
