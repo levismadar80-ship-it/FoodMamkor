@@ -3,7 +3,7 @@
 
 /**
  * Module:   VanityLinkCard
- * Purpose:  «הלינק שלי» — the business's short public link with «העתקה» and
+ * Purpose:  «האתר של העסק» — the business's short public link with «העתקה» and
  *           «שתפו» (the phone's own share sheet).
  * Does NOT: decide when it shows — the caller gates it (approved, complete,
  *           not an organizer).
