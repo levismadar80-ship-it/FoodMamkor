@@ -32,6 +32,7 @@ import logging
 import re
 import threading
 from collections import OrderedDict
+from itertools import zip_longest
 from typing import Any
 from uuid import UUID
 
@@ -50,8 +51,16 @@ logger = logging.getLogger(__name__)
 MAX_QUERY_CHARS = 120
 MAX_PHRASES = 3
 MAX_PHRASE_CHARS = 40
-# Businesses handed back to the SQL filters, like semantic_search.TOP_K.
-TOP_K = 20
+# Candidates per phrase, and in all, handed back to the SQL filters. Wider
+# than semantic_search.TOP_K because these come in name order, not by
+# relevance: a narrow filter (one city) must still find its matches among
+# them (review, MEH-4341). The total is one IN list, not a query per row.
+PER_PHRASE = 100
+TOP_K = 300
+# A query with fewer letters than this is noise and never reaches the model.
+MIN_LETTERS = 3
+# The model call runs inside a visitor's request: a slow answer gives up.
+CALL_TIMEOUT_SECONDS = 8.0
 _CACHE_SIZE = 512
 _MAX_TOKENS = 80
 
@@ -61,7 +70,7 @@ _lock = threading.Lock()
 _cache: OrderedDict[str, tuple[str, ...]] = OrderedDict()
 
 _LINE_PREFIX = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s*")
-_HEBREW_OR_LATIN = re.compile(r"[א-תa-zA-Z]")
+_LETTERS = re.compile(r"[א-תa-zA-Z]")
 
 _PROMPT = """אתה עוזר חיפוש באתר מהמקור, מדריך לעסקי אוכל מקומיים בישראל
 (חוות, מאפיות, מחלבות, דבש, שמן זית, מטבחים עם רישיון).
@@ -75,7 +84,9 @@ _PROMPT = """אתה עוזר חיפוש באתר מהמקור, מדריך לעס
 
 
 def _normalise(text: str) -> str:
-    return " ".join(text.split())[:MAX_QUERY_CHARS]
+    """The cache key and the text the model sees: spaces collapsed, lower
+    case (so «Vegan» and «vegan» are one call), cut to MAX_QUERY_CHARS."""
+    return " ".join(text.split())[:MAX_QUERY_CHARS].lower()
 
 
 def parse_phrases(answer: str | None, query: str) -> tuple[str, ...]:
@@ -92,7 +103,7 @@ def parse_phrases(answer: str | None, query: str) -> tuple[str, ...]:
             not phrase
             or phrase == "אין"
             or len(phrase) > MAX_PHRASE_CHARS
-            or not _HEBREW_OR_LATIN.search(phrase)
+            or not _LETTERS.search(phrase)
             or phrase.lower() == own
             or phrase in seen
         ):
@@ -124,19 +135,23 @@ def phrases_for(query: str) -> tuple[str, ...]:
     process already asked; () when the model is off, the ceiling is spent or
     the answer has nothing usable."""
     key = _normalise(query)
-    if not key:
+    if len(_LETTERS.findall(key)) < MIN_LETTERS:
         return ()
     hit = _cached(key)
     if hit is not None:
         return hit
-    # The search ceiling first: a refused call spends nothing of the shared
-    # "fast" tier. ai_text.ask returns None without a key or the fast tier.
+    # The search ceiling first, so a day past 500 spends nothing of the
+    # shared "fast" tier. The other order has the mirror cost: when the fast
+    # tier (3,000 a day, chat and moderation too) is already spent, ask()
+    # refuses after this unit was taken. That day the fast tier is the limit
+    # anyway, so the lost search units change nothing.
     if not settings.anthropic_api_key or not ai_budget.allow("search"):
         return ()
     answer = ai_text.ask(
         _PROMPT.format(query=ai_text.wrap("query", key)),
         tag="search-rewrite",
         max_tokens=_MAX_TOKENS,
+        timeout=CALL_TIMEOUT_SECONDS,
     )
     phrases = parse_phrases(answer, key)
     if answer is not None:
@@ -146,9 +161,10 @@ def phrases_for(query: str) -> tuple[str, ...]:
 
 
 def rewrite_ids(db: Session, query: str) -> list[UUID]:
-    """Business ids the model's phrases find with the keyword match, in the
-    order of the phrases, at most TOP_K; [] when there is nothing."""
-    ids: list[UUID] = []
+    """Business ids the model's phrases find with the keyword match, taken in
+    turn from each phrase (first of phrase 1, first of phrase 2, …) so no
+    phrase crowds out the others; at most TOP_K. [] when there is nothing."""
+    per_phrase: list[list[UUID]] = []
     for phrase in phrases_for(query):
         cond = search_condition(db, phrase)
         if cond is None:
@@ -157,14 +173,15 @@ def rewrite_ids(db: Session, query: str) -> list[UUID]:
             db.query(Producer.id)
             .filter(is_business(), cond)
             .order_by(Producer.name.asc())
-            .limit(TOP_K)
+            .limit(PER_PHRASE)
             .all()
         )
-        for (pid,) in rows:
-            if pid not in ids:
+        per_phrase.append([pid for (pid,) in rows])
+    ids: list[UUID] = []
+    for group in zip_longest(*per_phrase):
+        for pid in group:
+            if pid is not None and pid not in ids:
                 ids.append(pid)
-        if len(ids) >= TOP_K:
-            break
     return ids[:TOP_K]
 
 

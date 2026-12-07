@@ -2824,6 +2824,19 @@ typed (so the zero-result report still lists it). Off without `GEMINI_API_KEY`, 
 failed call or any error, past 1,000 Gemini requests per Israel day (refresh batches
 and queries together), or when nothing is close enough — then the 0 stands.
 
+**Haiku when neither words nor meaning match (MEH-4341, `services/llm_query_fallback.py`).**
+The last step of the same chain, only when the meaning step also found nothing:
+the fast model (Haiku) gets the visitor's text (lower case, at most 120 characters,
+at least 3 letters) and writes up to three short Hebrew search phrases. Each phrase
+goes through the same keyword match as `?q=` (`natural_search.search_condition`), up
+to 100 businesses each, taken in turn from each phrase (at most 300), and those ids
+run through every other filter, in phrase order. The model writes words; it never
+picks a business. The phrases are not logged to `search_queries` (the typed text is
+logged once, as 0). One answer per text per process is cached. Off without
+`ANTHROPIC_API_KEY`, past 500 calls per Israel day (`ai_budget` tier `search`, which
+also counts toward the shared `fast` tier), after 8 seconds, or on any error, and
+then the 0 stands. Not on the hero dropdown.
+
 ### Public MCP server (`app/routers/mcp.py` — MEH-2109)
 
 ```

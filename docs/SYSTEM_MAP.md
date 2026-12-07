@@ -145,7 +145,9 @@ inventory.
 2. **Database connections.** The pool is 10 + 5 overflow per process. Slow
    requests that hold a connection (an external call inside a route) exhaust
    it; the DB bulkhead middleware sheds load with a 503 before the process
-   deadlocks. A new external call inside a route closes its DB session first.
+   deadlocks. A new external call inside a route closes its DB session first
+   (the Haiku search rewrite, MEH-4341, commits its read transaction before
+   it asks, and gives up after 8 s).
    An open «הזמנות» tab adds one light read a minute while it is visible
    (MEH-3964, `frontend/lib/use-orders-live.js`), and a full board reload only
    when the pending set changed.

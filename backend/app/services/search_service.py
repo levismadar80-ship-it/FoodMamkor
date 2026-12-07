@@ -153,6 +153,11 @@ def _llm_fallback(
     """The businesses the fast model's search phrases find, in phrase order,
     through every other filter; None when the model is off or finds nothing.
     """
+    # The model call can take seconds: end the read transaction first so the
+    # pool connection goes back while it waits (SYSTEM_MAP «What gives first
+    # under load» 2). Nothing is pending: the zero rows hold no objects, and
+    # the search log already committed.
+    db.commit()
     ids = llm_query_fallback.rewrite_ids(db, filters.search_q or "")
     if not ids:
         return None
