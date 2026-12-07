@@ -158,6 +158,11 @@ inventory.
    (`STATEMENT_TIMEOUT_MS` in `backend/app/database.py`, MEH-4223), so one
    stuck query frees its slot instead of holding it; the migrations connect
    through their own engine and have no cap.
+   MCP calls (`/mcp`, `/mcp/owner`, `/mcp/customer`) may hold at most 3
+   slots, and one still running after 20 s is cancelled
+   (`MCP_MAX_IN_FLIGHT`, `MCP_DEADLINE_SECONDS` in `backend/app/db_bulkhead.py`):
+   on 07/12/2026 hung MCP calls filled every slot and the whole site answered
+   503 for minutes at a time.
    `GET /producers?order_date=` (MEH-4074, «למתי?») runs the slot engine in
    the request for every business that takes site orders and could open that
    day (`backend/app/services/order_date_filter.py`): six queries whatever the
