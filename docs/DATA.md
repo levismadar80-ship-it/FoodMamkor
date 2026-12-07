@@ -1823,6 +1823,8 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                MEH-4368: repeatable ?cuisine=mizrahi&cuisine=asian («סגנון מטבח») keeps a business whose
                                                producers.cuisine_styles overlaps the asked codes (OR within the axis, AND with the rest;
                                                services/cuisine_filter.py). Codes: app/cuisine_styles.py. Unknown code → 422.
+                                               Chunk B: the owner PUT /producers/me takes cuisine_styles (list, 0–3 codes,
+                                               null → [], repeats counted once; a 4th or unknown code → 422).
                                                MEH-1259 (P0 legal — חוק תוצרת אורגנית 2005): ?organic REMOVED — it matched the
                                                self-declared organic_certified boolean (unverified). Re-add only behind an
                                                admin-verified flow. Column + owner toggle + admin checkbox kept.

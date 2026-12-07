@@ -430,6 +430,10 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         # MEH-4379: «המטבח שלכם». The owner's own declaration; public outputs
         # show it only beside admin-verified kashrut, so no re-review.
         "kashrut_dairy",
+        # MEH-4368: «סגנון מטבח» (CategoriesCard, prepared-food businesses).
+        # Closed list + max 3 in ProducerUpdate; the owner's own declaration,
+        # so no re-review.
+        "cuisine_styles",
         # MEH-2142 (MEH-1938 batch B3): `opening_hours` was REMOVED from this
         # set. Same disposition and the same standing rule as the two blocks
         # below — the column stays, `admin.py` / `producer_import.py` / the

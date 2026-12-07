@@ -31,7 +31,9 @@ import {
   defaultsForKeys,
   gatedAxisKeys,
   FILTER_AXES,
-  axisApiParam,
+  addAxisApiParam,
+  CUISINE_STYLE_CODES,
+  cuisineAxisKey,
 } from "@/lib/filter-taxonomy";
 // MEH-2131: the SHIPPED Asia/Jerusalem order-window evaluator (MEH-1546), not
 // a second one written for this ticket. See openNowChipVisible below for why
@@ -126,6 +128,13 @@ export const GATED_AXIS_PREDICATES = {
   group_buy: (p) => !!p.has_open_group_buy,
   event: (p) => !!p.has_upcoming_event,
   experience: (p) => !!p.has_listed_experience,
+  // MEH-4368: a style shows once one business declared it (gateMin 1).
+  ...Object.fromEntries(
+    CUISINE_STYLE_CODES.map((code) => [
+      cuisineAxisKey(code),
+      (p) => Array.isArray(p.cuisine_styles) && p.cuisine_styles.includes(code),
+    ]),
+  ),
 };
 
 /**
@@ -416,9 +425,9 @@ export function buildChipParams(chips, overrides = {}) {
   const p = {};
   for (const key of PRODUCERS_KEYS) {
     if (!c[key]) continue;
-    // MEH-4379: a refinement sends its own param (?kosher_level=mehadrin).
-    const [name, value] = axisApiParam(key);
-    p[name] = value;
+    // MEH-4379: a refinement sends its own param (?kosher_level=mehadrin);
+    // MEH-4368: styles share one repeatable ?cuisine=.
+    addAxisApiParam(p, key);
   }
   return p;
 }

@@ -22,6 +22,11 @@ import { requiresFarmerDeclaration } from "@/lib/farmer-declaration";
 import FarmerDeclarationCheckbox from "@/components/FarmerDeclarationCheckbox";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import CuisineStylesField from "./CuisineStylesField";
+
+// MEH-4368: «סגנון מטבח» is asked only of a business saved in «מוצרים מוכנים»
+// (lib/category-taxonomy.js slug), the one category a cooking style describes.
+const CUISINE_CATEGORY_SLUG = "prepared";
 
 // ============================================================
 // Edit-tab chunk A: producer-facing categories editor.
@@ -172,6 +177,11 @@ export function CategoriesCard({ profile, onSave, reportDirty = () => {} }) {
       >
         {saving ? t("saving") : saved ? t("saved") : t("save_cta")}
       </Button>
+
+      {/* Reads the SAVED categories, so it appears after «שמירה», not on a tap. */}
+      {(profile?.categories || []).some((c) => c.slug === CUISINE_CATEGORY_SLUG) && (
+        <CuisineStylesField profile={profile} onSave={onSave} />
+      )}
     </div>
   );
 }
