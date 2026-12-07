@@ -582,6 +582,18 @@ def init_sentry() -> None:
             "release": release,
             "traces_sample_rate": traces_sample_rate_for(environment),
             "integrations": [FastApiIntegration()],
+            # 07/12/2026 (Sapir): never copy a request body into Sentry. The
+            # integration read every JSON body up to 10 KB (search text, form
+            # fields, MCP tool arguments) into each error event; that is data
+            # we do not need to debug and must not send to a third party
+            # (privacy-law data minimisation, docs/MCP.md «never the
+            # arguments»). Sentry's documented switch. The same integration's
+            # pre-handler body read is what hung /api/mcp that day (replay fix:
+            # services/mcp_sdk.py).
+            "max_request_body_size": "never",
+            # Same reason: a stack frame's local variables hold the parsed body
+            # (a route's `payload`), so they would carry the same text.
+            "include_local_variables": False,
             # MEH-2114 event budget — see the header block for the arithmetic.
             "before_send": before_send,
             # MEH-3273: transactions bypass before_send; scrub them here.
