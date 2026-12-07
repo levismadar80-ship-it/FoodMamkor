@@ -34,6 +34,12 @@ describe("GroupBuyJoinsLine", () => {
     expect(line()?.textContent).toContain("יחידה אחת");
   });
 
+  it("reads two joins in the dual", () => {
+    show({ people: 2, units: 2 });
+    expect(line()?.textContent).toContain("שתי הצטרפויות");
+    expect(line()?.textContent).toContain("שתי יחידות");
+  });
+
   it("reads many joins with their units", () => {
     show({ people: 3, units: 7 });
     expect(line()?.textContent).toContain("3 הצטרפויות");

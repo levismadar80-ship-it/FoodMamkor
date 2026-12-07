@@ -9,11 +9,12 @@
  *           business without group buys sees nothing new.
  * Does NOT: count anything (backend producer_insights `group_buy_joins`).
  * Related:  app/[locale]/producer/dashboard/insights/page.js (mount point) ·
- *           components/producer/ShareVisitsLine.jsx (the same line shape).
+ *           components/producer/InsightLine.jsx (the shared line shape).
  */
 
 import { useTranslations } from "next-intl";
 import { UsersThree } from "@phosphor-icons/react";
+import InsightLine from "@/components/producer/InsightLine";
 
 /** @param {{ joins?: { people?: number, units?: number } | null }} props */
 export default function GroupBuyJoinsLine({ joins }) {
@@ -22,9 +23,8 @@ export default function GroupBuyJoinsLine({ joins }) {
   if (people <= 0) return null;
   const units = joins?.units || people;
   return (
-    <p data-testid="insights-group-buy-joins" className="flex items-center gap-2 text-sm text-text">
-      <UsersThree size={18} aria-hidden="true" className="text-primary shrink-0" />
+    <InsightLine icon={UsersThree} testId="insights-group-buy-joins">
       {t("group_buy_joins", { people, units })}
-    </p>
+    </InsightLine>
   );
 }
