@@ -67,7 +67,9 @@ def clear_styles_without_prepared(
         return
     kept = (
         db.query(Category.id)
-        .filter(Category.id.in_(list(category_ids)), Category.slug == CUISINE_CATEGORY_SLUG)
+        .filter(
+            Category.id.in_(list(category_ids)), Category.slug == CUISINE_CATEGORY_SLUG
+        )
         .first()
     )
     if kept is None:
