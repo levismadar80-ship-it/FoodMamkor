@@ -303,6 +303,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/group_buy_pickup_place.py` | The branch a group buy is picked up from (MEH-3610): check that a chosen branch is the business's own, and render it as public as the business made it. |
 | `services/group_buy_pickup_reminder.py` | The reminder before pickup (MEH-3610): once per funded group buy, the evening before its pickup window, each participant gets the time, the place and the notes. |
 | `services/group_buy_pickup_text.py` | The pickup / delivery lines a group-buy email carries («מועד איסוף: יום שישי 4.12, 09:00–13:00»), in Israel time. |
+| `services/group_buy_pricing.py` | The one owner of "what does a unit cost in this group buy" (slk item 2, price tiers). … |
 | `services/group_suggester.py` | Suggest product groups for a business's ungrouped products with Claude, from their names. … |
 | `services/hebrew_calendar.py` | The Israeli days of rest (Shabbat and the festival days) and the wall-clock windows around them, computed from the Hebrew calendar for any year, so nobody … |
 | `services/holiday_campaigns.py` | Send an approved holiday campaign (MEH-4210) by email to every newsletter subscriber whose consent is recorded, once, at its time, never on Shabbat or a … |
@@ -692,6 +693,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `prehydration-capture-key.js` | MEH-3164: the window property the <head> capture script (lib/prehydration-capture-inline.js) and the replay module (lib/replay-prehydration-input.js) share. … |
 | `prehydration-flags-inline.js` | MEH-2233 — two facts that live only in localStorage, published on <html> before the first paint, so content that depends on them can be in the server HTML … |
 | `prepare-upload.js` | Shrink a big phone photo in the browser before it is uploaded, so a business owner never meets «תמונה גדולה מדי» for an ordinary camera shot (3–8 MB). … |
+| `presence-check.js` | The questions, points and scoring of the free business presence check (/join/check, MEH-4407). A business owner answers eight tap questions; … |
 | `preview-mode.js` | Tell the business-page tree that it is being rendered as the OWNER'S PREVIEW rather than as the live public page. |
 | `pricing-calculator.js` | The math behind the pricing calculator in the «איך לתמחר מוצר» guide (MEH-4124): costs in, suggested price per unit out. … |
 | `pricing-draft.js` | «ספרו במילים» on the pricing calculator (MEH-4124 v2): turns the server's draft (POST /pricing/ai-fill) into the calculator's field values, and names what the … |
@@ -1142,6 +1144,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `join/JoinFeatures.jsx` | — אין כותרת — |
 | `join/JoinStickyBar.jsx` | — אין כותרת — |
 | `join/JoinViewBeacon.jsx` | The top of the /join funnel (MEH-4406 item 4): one 'join_viewed' per page load, with the same two coarse fields the business page sends (MEH-4094): the site's … |
+| `join/PresenceCheck.jsx` | The free presence check on /join/check (MEH-4407): an intro, then eight tap questions one per screen, then the result (PresenceResult). … |
+| `join/PresenceResult.jsx` | The result screen of the presence check (MEH-4407): the score in a ring, a bar per part, a card per gap («חסר» → what Mehamakor already has, free), what … |
 | `join/ToolGuide.jsx` | The «how it works» page of one business tool under /join (/join/rescue, /join/group-buys — MEH-4316), and the blocks the orders page (/join/orders, MEH-3981) … |
 | `join/ToolGuideLink.jsx` | «איך זה עובד» on a tool's dashboard screen, opening that tool's explainer page under /join (MEH-4316: surprise bags, group buys). … |
 | `landing/LandingChipNav.jsx` | The «more pages like this» chip row at the bottom of a landing page (MEH-1204 §B internal linking), for the MEH-4406 category and region pages. … |
@@ -1350,7 +1354,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/my-orders/MyOrdersRow.jsx` | MEH-3698 — one row of «ההזמנות שלי»: the business's photo, what was ordered, the business and the date, a kind tag and a status tag, linking to the item's own … |
 | `[locale]/newsletter/confirm/ConfirmClient.jsx` | — אין כותרת — |
 | `[locale]/newsletter/unsubscribe/UnsubscribeClient.jsx` | — אין כותרת — |
-| `[locale]/oauth/authorize/OAuthAuthorizeClient.jsx` | The consent page of the owner MCP server: Claude or ChatGPT sends a business owner here to connect to her page; … |
+| `[locale]/oauth/authorize/OAuthAuthorizeClient.jsx` | The consent page of the MCP servers: Claude or ChatGPT sends a business owner here to connect to her page, or a customer to connect to her own orders … |
 | `[locale]/order/[id]/OrderAccountOffer.jsx` | On the order page of a buyer who ordered as a guest: a short offer to open an account, so her next orders wait in one place and she can repeat an order every … |
 | `[locale]/order/[id]/OrderBusinessLinks.jsx` | MEH-3755 — on the buyer's order page: the business's name as a link to its page, its contact button (the channel it chose), and Waze / Google Maps for the … |
 | `[locale]/order/[id]/OrderProblemHelp.jsx` | MEH-4118 — «יש בעיה בהזמנה?» on the buyer's order page, closed by default. Open, it sends her to the business first (its own contact button, with a WhatsApp … |

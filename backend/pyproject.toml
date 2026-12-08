@@ -102,6 +102,8 @@ only_mutate = [
     "app/services/capabilities.py",
     "app/services/billing_summary.py",
     "app/services/billing_ledger.py",
+    "app/services/group_buy_pricing.py",
+    "app/services/prepay_refunds.py",
 ]
 # Test files appended to pytest's command line. mutmut runs from
 # `backend/mutants/`, so the repo-root tests/ is two levels up. mutmut 3 maps
@@ -121,6 +123,8 @@ pytest_add_cli_args_test_selection = [
     "../../tests/test_optional_auth_contract.py",
     "../../tests/test_meh3022_resource_caps.py",
     "../../tests/test_meh3179_billing_ledger.py",
+    "../../tests/test_group_buy_pricing.py",
+    "../../tests/test_meh3897_prepay_emails.py",
     "../../tests/test_meh3179_pricing_mirror.py",
     "../../tests/test_meh3180_billing_state.py",
     "../../tests/test_meh3181_billing_summary.py",
@@ -178,6 +182,7 @@ plugins = ["pydantic.mypy"]
 # STOP-condition (a) triggered: auth.py + schemas/ = 57 errors > 50 threshold.
 # Scoped to auth.py only per MEH-562 spec §STOP-a. schemas/ deferred to follow-up ticket.
 files = [
+    "app/services/group_buy_pricing.py",  # MEH-4416
     "app/services/claim_phone_code.py",  # MEH-4370
     "app/routers/leads_sync.py",  # MEH-4310
     "app/services/leads_sync.py",  # MEH-4310
