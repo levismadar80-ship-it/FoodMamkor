@@ -27,7 +27,7 @@ import { buildAlternates, buildUntranslatedEntityMeta, buildEntityTitle, OG_LOCA
 import { isSlugShaped, decodeSlugParam } from "@/lib/slug";
 import { brandNameFor } from "@/lib/constants";
 import { optimizeCloudinary } from "@/lib/cloudinary";
-import { toEventEntry, withOwnGallery } from "@/lib/event-entry";
+import { toEventEntry } from "@/lib/event-entry";
 import EventEntryRow from "@/components/EventEntryRow";
 import { OrganizerPageSchema } from "@/lib/schemas";
 // MEH-3459: the business page's contact card — primary button + the round
@@ -260,13 +260,12 @@ export default async function OrganizerPage(props) {
           ) : (
             // MEH-2547: the same date-rail row as /events and the home preview.
             // The «who» line is dropped here — every row is this organizer's.
-            // MEH-3892: a row with no photo takes one of the organizer's other
-            // photos (the first is the cover above), not a category icon.
+            // MEH-3892: a row with no photo shows one of the organizer's other
+            // photos (the first is the cover above), not a category icon. The
+            // API picks it per event (owner_image_url), so the event page
+            // opens on the same photo.
             <ul className="border-t border-border" data-testid="organizer-events">
-              {withOwnGallery(
-                events.map((ev) => toEventEntry({ ...ev, producer_name: null }, "events", tList)),
-                organizer.images,
-              ).map((entry) => (
+              {events.map((ev) => toEventEntry({ ...ev, producer_name: null }, "events", tList)).map((entry) => (
                 <li key={entry.id} data-testid="organizer-event">
                   <EventEntryRow
                     entry={entry}
