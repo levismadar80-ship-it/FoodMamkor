@@ -101,8 +101,9 @@ def test_record_writes_every_column_it_owns(db):
 
 
 def test_record_dedupes_on_kind_and_source_together(db, monkeypatch):
-    # Kills dropping either half of the duplicate check, `== → !=`, and
-    # `query(BillableEvent.id) → query(None)`. A broken check still leaves one
+    # Kills dropping either half of the duplicate check and `== → !=`. (The
+    # `query(None)` mutant is equivalent: SELECT NULL still returns a row on a
+    # match; see backend/mutation-survivors.txt.) A broken check still leaves one
     # row (the unique constraint refuses the second insert), but it reports a
     # failure on every duplicate, so no failure may be reported here.
     seen = _capture(monkeypatch)

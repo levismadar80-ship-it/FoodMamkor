@@ -5,6 +5,7 @@ infers anyway, a default no row can reach) are explained in
 backend/mutation-survivors.txt.
 """
 
+from dataclasses import replace
 from datetime import timedelta
 from uuid import uuid4
 
@@ -21,15 +22,17 @@ THRESHOLD = current_price_list().threshold_paid_bookings_agorot
 NOV = Month(2026, 11)
 
 
-def _row(db, producer, at, *, base=20000, fee=1000):
+def _row(
+    db, producer, at, *, base=20000, fee=1000, kind="event_registration", quantity=1
+):
     db.add(
         BillableEvent(
             producer_id=producer.id,
             source_id=uuid4(),
             price_list_version=1,
-            kind="event_registration",
+            kind=kind,
             occurred_at=at,
-            quantity=1,
+            quantity=quantity,
             base_amount_agorot=base,
             fee_agorot=fee,
             status="counted",
@@ -163,3 +166,28 @@ def test_the_percent_and_the_highest_alert_reached(db, monkeypatch):
     assert y["percent"] == 99  # 9,901 × 100 // 10,000; ×101 would give 100
     monkeypatch.setattr(pricing, "EXEMPT_DEALER_ALERT_PERCENTS", (70,))
     assert billing_summary.year_to_date(db, NOV)["alert_percent"] == 70
+
+
+def test_the_subscriber_fee_uses_the_list_the_summary_read(db, monkeypatch):
+    # Kills `subscriber_bag_fee_agorot(quantity, pl) → (quantity, None)` and
+    # `subscriber_booking_fee_agorot(base, pl) → (base, None)` (and the dropped
+    # argument). With None the fee comes from pricing's own current list; here
+    # the summary reads another list, so the two give different fees.
+    cur = current_price_list()
+    other = replace(
+        cur,
+        version=cur.version + 1000,
+        subscriber_booking_percent=cur.subscriber_booking_percent + 7,
+        subscriber_bag_fee_agorot=cur.subscriber_bag_fee_agorot + 111,
+    )
+    monkeypatch.setattr(billing_summary, "current_price_list", lambda: other)
+    producer = make_producer(db)
+    _row(db, producer, NOV.start(), base=20000)
+    _row(db, producer, NOV.start(), base=0, fee=0, kind="rescue_bag", quantity=3)
+    s = billing_summary.summarize(db, producer.id, NOV)
+    want = (
+        other.subscription_monthly_agorot
+        + (20000 * other.subscriber_booking_percent + 50) // 100
+        + 3 * other.subscriber_bag_fee_agorot
+    )
+    assert s["fee_with_subscription_agorot"] == want
