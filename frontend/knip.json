@@ -27,5 +27,17 @@
     "autoprefixer",
     "postcss",
     "tailwindcss"
-  ]
+  ],
+  "ignoreIssues": {
+    "lib/generated/**": [
+      "exports",
+      "types"
+    ],
+    "lib/env.server.js": [
+      "files"
+    ],
+    "components/ui/index.js": [
+      "exports"
+    ]
+  }
 }

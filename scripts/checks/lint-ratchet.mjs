@@ -316,7 +316,9 @@ function selfTest() {
     // row is gone, so they cannot agree with it. Each must be ABSENT from the
     // baseline — a key here that is back in the baseline fails below.
     // MEH-3161 (14/11/2026): lib/places.js lost its unused export.
-    const PAID_DOWN = new Set(["lib/places.js\texports"]);
+    // MEH-4489 (08/12/2026): lib/env.server.js is in knip.json ignoreIssues
+    // (an intentionally empty server-only destination, MEH-464).
+    const PAID_DOWN = new Set(["lib/places.js\texports", "lib/env.server.js\tfiles"]);
     check(
       "real-payload/paid-down-keys-are-gone",
       bl.size === 0 || [...PAID_DOWN].every((k) => !bl.has(k)),
