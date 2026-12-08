@@ -26,6 +26,7 @@ file-size baseline and does not grow (code-execution.md §16).
 """
 
 import uuid
+from typing import Literal, get_args
 
 from sqlalchemy import (
     CHAR,
@@ -61,7 +62,9 @@ from app.utils.clock import utc_now
 # MEH-3474: pack («למארז») added (revision e4b8d2f6a1c3), counted like `unit`.
 # MEH-4423: jar / liter / tray / pan / loaf / person added (revision
 # 9ac559e2a63a), all counted like `unit`.
-PRODUCT_PRICE_UNITS = (
+# The one list: schemas.product_order_offer.PriceUnit and the rescue counted
+# units are taken from it (clone-ratchet, MEH-4423).
+PriceUnit = Literal[
     "unit",
     "kg",
     "100g",
@@ -74,7 +77,8 @@ PRODUCT_PRICE_UNITS = (
     "pan",
     "loaf",
     "person",
-)
+]
+PRODUCT_PRICE_UNITS: tuple[str, ...] = get_args(PriceUnit)
 WEIGHED_PRICE_UNITS = ("kg", "100g")
 PRODUCT_ORDER_STATUSES = (
     "pending",

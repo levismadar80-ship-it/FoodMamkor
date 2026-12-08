@@ -23,21 +23,14 @@ from app.api_errors import api_error_detail
 from sqlalchemy.orm import Session
 
 from app.models.models import RESCUE_MAX_ITEMS_PER_POINT_DAY, Product, RescueOffer
+from app.models.product_orders import PRODUCT_PRICE_UNITS, WEIGHED_PRICE_UNITS
 from app.schemas.rescue import RescueOfferCreate
 from app.utils.money import agorot_from_shekels
 
+# Every price unit counted per item: all of them but the weighed ones.
 _COUNTED_UNITS = (
     None,
-    "unit",
-    "bottle",
-    "box",
-    "pack",
-    "jar",
-    "liter",
-    "tray",
-    "pan",
-    "loaf",
-    "person",
+    *(u for u in PRODUCT_PRICE_UNITS if u not in WEIGHED_PRICE_UNITS),
 )
 
 
