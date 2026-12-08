@@ -496,13 +496,13 @@
     },
     "api": {
       "order_destination_point_not_found": "Pickup point not found",
-      "order_destination_not_found": "Order destination not found",
+      "order_destination_not_found": "This address was not found",
       "order_destination_bad_phone": "An Israeli mobile number is needed, for example 050-1234567",
       "order_destination_bad_email": "This email address isn't valid. For example: name@example.com",
       "order_destination_owner_route": "Orders already reach this address, no need to add it",
-      "order_destination_duplicate": "This destination was already added",
+      "order_destination_duplicate": "This address was already added",
       "order_destination_opted_out": "They asked to stop getting orders at this address, so it can't be resumed",
-      "order_destination_already_verified": "This destination is already confirmed",
+      "order_destination_already_verified": "This address is already confirmed",
       "claim_phone_code_daily_cap": "We've already sent several codes for this page today. Try again tomorrow, or write to us.",
       "claim_phone_code_wrong": "Wrong or expired code. Try again.",
       "claim_phone_code_needed": "Enter the code you got on WhatsApp.",
@@ -4597,7 +4597,7 @@
   "order_destination_verify": {
     "meta_title": "Confirm order emails",
     "title": "Get orders at this email?",
-    "body": "A business asked that its new orders also reach this address. Orders arrive only after you confirm.",
+    "body": "The business named in the email asked for its new orders to reach this address too. Orders start arriving only after you tap «Confirm».",
     "button": "Confirm",
     "success_title": "Confirmed",
     "success_body": "New orders will now reach this address too. Every email has a link to stop them."

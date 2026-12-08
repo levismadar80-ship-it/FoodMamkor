@@ -33,7 +33,7 @@ from app.utils.phone import canonical_il_msisdn
 # MEH-1943 shape; the same words are error.api.<code> in he.json. Listed for
 # Sapir's word-for-word check (rule 22) in the PR body.
 NOT_FOUND_DETAIL = api_error_detail(
-    "order_destination_not_found", "יעד ההזמנות לא נמצא"
+    "order_destination_not_found", "הכתובת הזאת לא נמצאה"
 )
 BAD_PHONE_DETAIL = api_error_detail(
     "order_destination_bad_phone", "צריך מספר נייד ישראלי, למשל 050-1234567"
@@ -45,7 +45,7 @@ OWNER_ROUTE_DETAIL = api_error_detail(
     "order_destination_owner_route",
     "ההזמנות כבר מגיעות לכתובת הזאת, אין צורך להוסיף אותה",
 )
-DUPLICATE_DETAIL = api_error_detail("order_destination_duplicate", "היעד הזה כבר נוסף")
+DUPLICATE_DETAIL = api_error_detail("order_destination_duplicate", "הכתובת הזאת כבר נוספה")
 # REUSES: the one «בית העסק לא נמצא» key in he.json (messages-hygiene).
 BUSINESS_NOT_FOUND_DETAIL = api_error_detail("merge_page_not_found", "בית העסק לא נמצא")
 POINT_NOT_FOUND_DETAIL = api_error_detail(

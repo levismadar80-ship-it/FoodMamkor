@@ -41,7 +41,7 @@ router = APIRouter(prefix="/producers/me", tags=["order-destinations"])
 public_router = APIRouter(tags=["order-destinations"])
 
 ALREADY_VERIFIED_DETAIL = api_error_detail(
-    "order_destination_already_verified", "היעד הזה כבר אושר"
+    "order_destination_already_verified", "הכתובת הזאת כבר אושרה"
 )
 # REUSES: the newsletter's code, the same sentence.
 BAD_LINK_DETAIL = api_error_detail(

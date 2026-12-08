@@ -496,13 +496,13 @@
     },
     "api": {
       "order_destination_point_not_found": "נקודת האיסוף לא נמצאה",
-      "order_destination_not_found": "יעד ההזמנות לא נמצא",
+      "order_destination_not_found": "הכתובת הזאת לא נמצאה",
       "order_destination_bad_phone": "צריך מספר נייד ישראלי, למשל 050-1234567",
       "order_destination_bad_email": "כתובת המייל לא תקינה. למשל: name@example.com",
       "order_destination_owner_route": "ההזמנות כבר מגיעות לכתובת הזאת, אין צורך להוסיף אותה",
-      "order_destination_duplicate": "היעד הזה כבר נוסף",
+      "order_destination_duplicate": "הכתובת הזאת כבר נוספה",
       "order_destination_opted_out": "ביקשו להפסיק לקבל הזמנות בכתובת הזאת, אז אי אפשר לחדש אותה",
-      "order_destination_already_verified": "היעד הזה כבר אושר",
+      "order_destination_already_verified": "הכתובת הזאת כבר אושרה",
       "claim_phone_code_daily_cap": "שלחנו כבר כמה קודים לעמוד הזה היום. אפשר לנסות שוב מחר, או לכתוב לנו.",
       "claim_phone_code_wrong": "קוד שגוי או שפג תוקפו. נסו שוב.",
       "claim_phone_code_needed": "הזינו את הקוד שקיבלתם בוואטסאפ.",
@@ -4594,7 +4594,7 @@
   "order_destination_verify": {
     "meta_title": "אישור קבלת הזמנות",
     "title": "לקבל הזמנות במייל הזה?",
-    "body": "בית עסק ביקש שהזמנות חדשות שלו יגיעו גם לכתובת הזאת. ההזמנות יגיעו רק אחרי האישור.",
+    "body": "בית העסק שמופיע במייל ביקש שההזמנות החדשות שלו יגיעו גם לכתובת הזאת. ההזמנות יתחילו להגיע רק אחרי שתלחצו «מאשרים».",
     "button": "מאשרים",
     "success_title": "האישור התקבל",
     "success_body": "מעכשיו הזמנות חדשות יגיעו גם לכתובת הזאת. בכל מייל יש קישור להפסקה."
