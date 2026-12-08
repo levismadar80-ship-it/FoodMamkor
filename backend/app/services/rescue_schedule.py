@@ -109,7 +109,9 @@ def _window_touches_rest(day: date, routine: RescueScheduleStored) -> bool:
     14:00 on the eve to 21:00 on the day, Israel clock)."""
     start = datetime.combine(day, time.fromisoformat(routine.pickup_start))
     end = datetime.combine(day, time.fromisoformat(routine.pickup_end))
-    return any(start < closes and end > opens for opens, closes in rest_windows(day, day))
+    return any(
+        start < closes and end > opens for opens, closes in rest_windows(day, day)
+    )
 
 
 def can_host(
