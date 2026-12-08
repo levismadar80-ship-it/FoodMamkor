@@ -15,7 +15,7 @@ import { localPhone } from "@/lib/product-orders";
 
 // Test data shared with pytest, not source text (testing.md MEH-3531).
 const FIXTURE = path.resolve(__dirname, "../../tests/fixtures/phone-notations.json");
-const { rows } = JSON.parse(readFileSync(FIXTURE, "utf8"));
+const { rows, stray_plus_rows: strayPlusRows } = JSON.parse(readFileSync(FIXTURE, "utf8"));
 
 describe("marketNational reads each notation as the server does", () => {
   it("the table holds both market numbers and foreign / noise rows", () => {
@@ -27,6 +27,16 @@ describe("marketNational reads each notation as the server does", () => {
   });
 });
 
+describe("normalizePhone builds a wa.me number exactly where the chat says it can", () => {
+  // The server half: test_chat_offers_whatsapp_exactly_when_the_page_builds_the_link.
+  it.each([...rows, ...strayPlusRows].map((r) => [JSON.stringify(r.raw), r.raw, r.whatsapp]))(
+    "%s",
+    (_label, raw, whatsapp) => {
+      expect(normalizePhone(raw) !== "").toBe(whatsapp);
+    },
+  );
+});
+
 describe("the helpers keep their outputs", () => {
   it.each([
     ["052-123-4567", "972521234567"],
@@ -36,6 +46,7 @@ describe("the helpers keep their outputs", () => {
     ["00972501234567", "972501234567"],
     ["501234567", "972501234567"],
     ["02-6234567", ""],
+    ["+0501234567", "972501234567"],
     ["05012345", ""],
     ["+44 7911 123456", ""],
     ["", ""],
@@ -74,6 +85,7 @@ describe("the helpers keep their outputs", () => {
     expect(sameIlPhone("050-123-4567", "050-123-4568")).toBe(false);
     expect(sameIlPhone("02-6234567", "+97226234567")).toBe(false);
     expect(sameIlPhone("+44 501234567", "0501234567")).toBe(false);
+    expect(sameIlPhone("+050-123-4567", "0501234567")).toBe(true);
   });
 
   it("localPhone shows a market mobile at home and anything else international", () => {

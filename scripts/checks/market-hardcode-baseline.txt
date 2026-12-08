@@ -19,7 +19,6 @@
 1	currency-sign	backend/app/services/billing_start_signal.py
 3	currency-sign	backend/app/services/chat_business_context.py
 1	currency-sign	backend/app/services/chat_business_extras.py
-2	phone-code	backend/app/services/chat_business_extras.py
 1	currency-sign	backend/app/services/description_writer.py
 2	currency-sign	backend/app/services/experience_moderation.py
 1	currency-sign	backend/app/services/form_filler.py

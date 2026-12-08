@@ -1,34 +1,170 @@
 {
-  "_about": "MEH-4465: one table of phone notations that both phone parsers read. national = the national significant number of a number of the market (Israel), or null for a foreign number, a short code or noise. Backend: app/utils/phone.py split_number (tests/test_meh4465_phone_parity.py). Frontend: lib/phone.js marketNational (frontend/__tests__/phone-market.test.js).",
-  "rows": [
-    {"raw": "050-123-4567", "national": "501234567"},
-    {"raw": "0501234567", "national": "501234567"},
-    {"raw": " 0501234567 ", "national": "501234567"},
-    {"raw": "(050) 123-4567", "national": "501234567"},
-    {"raw": "050.123.4567", "national": "501234567"},
-    {"raw": "+972501234567", "national": "501234567"},
-    {"raw": "+972 50 123 4567", "national": "501234567"},
-    {"raw": "972501234567", "national": "501234567"},
-    {"raw": "00972501234567", "national": "501234567"},
-    {"raw": "9720501234567", "national": "501234567"},
-    {"raw": "+972-050-1234567", "national": "501234567"},
-    {"raw": "501234567", "national": "501234567"},
-    {"raw": "‪050‑1234567‬", "national": "501234567"},
-    {"raw": "‏052-1234567", "national": "521234567"},
-    {"raw": "02-6234567", "national": "26234567"},
-    {"raw": "+97226234567", "national": "26234567"},
-    {"raw": "09-7234567", "national": "97234567"},
-    {"raw": "97234567", "national": "97234567"},
-    {"raw": "072-2345678", "national": "722345678"},
-    {"raw": "077-1234567", "national": "771234567"},
-    {"raw": "05012345", "national": "5012345"},
-    {"raw": "+44 7911 123456", "national": null},
-    {"raw": "+1 212 555 0100", "national": null},
-    {"raw": "+0501234567", "national": null},
-    {"raw": "*2700", "national": null},
-    {"raw": "12345", "national": null},
-    {"raw": "", "national": null},
-    {"raw": "   ", "national": null},
-    {"raw": "abc", "national": null}
-  ]
+ "_about": "MEH-4465: one table of phone notations that both phone parsers read. national = the national significant number of a number of the market (Israel), or null for a foreign number, a short code or noise. Backend: app/utils/phone.py split_number (tests/test_meh4465_phone_parity.py). Frontend: lib/phone.js marketNational (frontend/__tests__/phone-market.test.js). Left out on purpose: \u00ab+050\u2026\u00bb (the server's parser says None, its sign-up and order checks accept it; the frontend keeps it local) \u2014 see lib/phone.js. whatsapp = the page builds a wa.me link from it (frontend normalizePhone; backend chat_business_extras._has). stray_plus_rows: whatsapp only.",
+ "rows": [
+  {
+   "raw": "050-123-4567",
+   "national": "501234567",
+   "whatsapp": true
+  },
+  {
+   "raw": "0501234567",
+   "national": "501234567",
+   "whatsapp": true
+  },
+  {
+   "raw": " 0501234567 ",
+   "national": "501234567",
+   "whatsapp": true
+  },
+  {
+   "raw": "(050) 123-4567",
+   "national": "501234567",
+   "whatsapp": true
+  },
+  {
+   "raw": "050.123.4567",
+   "national": "501234567",
+   "whatsapp": true
+  },
+  {
+   "raw": "+972501234567",
+   "national": "501234567",
+   "whatsapp": true
+  },
+  {
+   "raw": "+972 50 123 4567",
+   "national": "501234567",
+   "whatsapp": true
+  },
+  {
+   "raw": "972501234567",
+   "national": "501234567",
+   "whatsapp": true
+  },
+  {
+   "raw": "00972501234567",
+   "national": "501234567",
+   "whatsapp": true
+  },
+  {
+   "raw": "9720501234567",
+   "national": "501234567",
+   "whatsapp": true
+  },
+  {
+   "raw": "+972-050-1234567",
+   "national": "501234567",
+   "whatsapp": true
+  },
+  {
+   "raw": "501234567",
+   "national": "501234567",
+   "whatsapp": true
+  },
+  {
+   "raw": "\u202a050\u20111234567\u202c",
+   "national": "501234567",
+   "whatsapp": true
+  },
+  {
+   "raw": "\u200f052-1234567",
+   "national": "521234567",
+   "whatsapp": true
+  },
+  {
+   "raw": "02-6234567",
+   "national": "26234567",
+   "whatsapp": false
+  },
+  {
+   "raw": "+97226234567",
+   "national": "26234567",
+   "whatsapp": false
+  },
+  {
+   "raw": "09-7234567",
+   "national": "97234567",
+   "whatsapp": false
+  },
+  {
+   "raw": "97234567",
+   "national": "97234567",
+   "whatsapp": false
+  },
+  {
+   "raw": "072-2345678",
+   "national": "722345678",
+   "whatsapp": true
+  },
+  {
+   "raw": "077-1234567",
+   "national": "771234567",
+   "whatsapp": true
+  },
+  {
+   "raw": "05012345",
+   "national": "5012345",
+   "whatsapp": false
+  },
+  {
+   "raw": "+44 7911 123456",
+   "national": null,
+   "whatsapp": false
+  },
+  {
+   "raw": "+1 212 555 0100",
+   "national": null,
+   "whatsapp": false
+  },
+  {
+   "raw": "*2700",
+   "national": null,
+   "whatsapp": false
+  },
+  {
+   "raw": "12345",
+   "national": null,
+   "whatsapp": false
+  },
+  {
+   "raw": "",
+   "national": null,
+   "whatsapp": false
+  },
+  {
+   "raw": "   ",
+   "national": null,
+   "whatsapp": false
+  },
+  {
+   "raw": "abc",
+   "national": null,
+   "whatsapp": false
+  },
+  {
+   "raw": "972501234",
+   "national": "972501234",
+   "whatsapp": true
+  },
+  {
+   "raw": "(+972) 34567",
+   "national": null,
+   "whatsapp": false
+  },
+  {
+   "raw": "(+972) 50 123 4567",
+   "national": "501234567",
+   "whatsapp": true
+  }
+ ],
+ "stray_plus_rows": [
+  {
+   "raw": "+050-123-4567",
+   "whatsapp": true
+  },
+  {
+   "raw": "+02-6234567",
+   "whatsapp": false
+  }
+ ]
 }

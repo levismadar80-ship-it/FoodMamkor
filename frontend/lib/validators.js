@@ -38,7 +38,7 @@ export function validateIsraeliPhone(phone) {
   // pass, as the server takes them. «00972…» stays out: the producer schema's
   // _phone_validator (backend/app/schemas/schemas.py) still answers 422 for
   // it, and a client yes that the server turns into an error is worse.
-  if (/^\D*00/.test(stripDirectionMarks(phone))) return false;
+  if (String(phone ?? "").replace(/\D/g, "").startsWith("00")) return false;
   return nationalFor(phone, "signup") !== null;
 }
 

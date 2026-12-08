@@ -28,13 +28,27 @@ const { trunkPrefix } = MARKET.phone;
  * @typedef {"any" | "whatsapp" | "mobile" | "signup"} PhoneRule
  */
 
+/** One compiled RegExp per rule; normalizePhone runs inside list renders. */
+const RULES = /** @type {Record<PhoneRule, RegExp>} */ (
+  Object.fromEntries(
+    /** @type {PhoneRule[]} */ (["any", "whatsapp", "mobile", "signup"]).map((rule) => [
+      rule,
+      new RegExp(`^(?:${MARKET.phone[rule]})$`),
+    ]),
+  )
+);
+
 /** @param {PhoneRule} rule */
-const ruleRe = (rule) => new RegExp(`^(?:${MARKET.phone[rule]})$`);
+const ruleRe = (rule) => RULES[rule];
 
 /**
  * The national significant number of a number of this market, digits only,
- * or null — the answer the server's split_number gives (MEH-4449), held
- * equal by tests/fixtures/phone-notations.json. «050-123-4567»,
+ * or null — for every row of tests/fixtures/phone-notations.json, the answer
+ * the server's split_number gives (MEH-4449). Known differences outside it:
+ * «+050…» (local here, None there), non-ASCII digits and letters (null here),
+ * extensions (folded in here), a second leading 0 («00501234567»: national
+ * «0501234567» here, None there). None of these meets a rule, so no helper's
+ * output differs. «050-123-4567»,
  * «+972 50 123 4567», «00972501234567», «972501234567», «9720501234567» and
  * «501234567» all give «501234567».
  * @param {string | null | undefined} raw
@@ -64,9 +78,15 @@ function readNational(text, digits) {
   if (!digits) return null;
   const international = `00${CODE}`;
   if (digits.startsWith(international)) return dropTrunk(digits.slice(international.length));
-  if (text.startsWith("+")) {
+  if (/^\(?\+/.test(text)) {  // «+972…», «(+972) …»
+    if (digits.startsWith(CODE)) return dropTrunk(digits.slice(CODE.length));
+    // «+050…»: a stray «+» before a local number. The server's parser says
+    // None here, but its sign-up and order checks take it, and so did every
+    // helper before MEH-4465, so it stays a local number (the one row
+    // tests/fixtures/phone-notations.json leaves out on purpose).
+    if (trunkPrefix && digits.startsWith(trunkPrefix)) return dropTrunk(digits);
     // A «+» in front of another calling code: a foreign number.
-    return digits.startsWith(CODE) ? dropTrunk(digits.slice(CODE.length)) : null;
+    return null;
   }
   if (digits.startsWith(CODE)) {
     // «972…» with no «+» is the calling code only when what follows is a

@@ -56,7 +56,7 @@ defined in more files than `duplicate-name-baseline.txt` allows fails
 | "Today" drawn in a component (hydration-safe, MEH-3861) | `use-israel-today.js` | `useIsraelToday` (default export), `useNow` ("now" in a component body, MEH-3987) |
 | Price, price range | `utils.js` | `formatPrice`, `formatPriceRange` |
 | Agorot ↔ shekels (API prices are agorot) | `money.js` | `formatAgorot`, `agorotToShekels`, `shekelsToAgorot` |
-| Phone: normalise · validate | `utils.js` · `validators.js` | `normalizePhone` · `validateIsraeliPhone` |
+| Phone: read any notation (market rules, MEH-4465) · normalise · validate | `phone.js` · `utils.js` · `validators.js` | `marketNational`, `nationalFor` · `normalizePhone` · `validateIsraeliPhone` |
 | Email / password rules | `validators.js` | `validateEmail`, `passwordRules` |
 | WhatsApp link | `utils.js` | `getWhatsAppHref`, `getWhatsAppChatHref` (no prefilled text) |
 | A business's contact button (href, label) | `contact-method.js` | `getPrimaryContactHref`, `getPrimaryContactLabel` |
