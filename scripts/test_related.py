@@ -29,16 +29,10 @@ ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "backend" / "app"
 TESTS = ROOT / "tests"
 FRONTEND = ROOT / "frontend"
-FRONT_SRC = (
-    "app/",
-    "components/",
-    "lib/",
-    "hooks/",
-    "i18n/",
-    "messages/",
-    "data/",
-    "types/",
-)
+# Under frontend/, everything JS/TS/JSON is source except these (E2E specs run
+# in Playwright, not vitest; the rest is not imported by app code).
+FRONT_SKIP = ("e2e/", "public/", "qa-artifacts/", "scripts/", "node_modules/", ".next/")
+FRONT_EXT = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".json")
 
 
 def changed_files() -> list[str]:
@@ -49,6 +43,11 @@ def changed_files() -> list[str]:
         ["git", "ls-files", "--others", "--exclude-standard"],
     ):
         res = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+        if res.returncode:
+            print(
+                f"warning: {' '.join(cmd)} failed: {res.stderr.strip()}",
+                file=sys.stderr,
+            )
         out.update(line for line in res.stdout.splitlines() if line)
     return sorted(out)
 
@@ -59,6 +58,10 @@ def module_name(path: Path) -> str:
     if parts[-1] == "__init__":
         parts.pop()
     return ".".join(parts)
+
+
+def _is_app(name: str) -> bool:
+    return name == "app" or name.startswith("app.")
 
 
 def imports_of(path: Path, own: str) -> set[str]:
@@ -74,14 +77,14 @@ def imports_of(path: Path, own: str) -> set[str]:
     package = own.rsplit(".", 1)[0] if path.name != "__init__.py" else own
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            found.update(a.name for a in node.names if a.name.startswith("app"))
+            found.update(a.name for a in node.names if _is_app(a.name))
         elif isinstance(node, ast.ImportFrom):
             base = node.module or ""
             if node.level:
                 anchor = package.split(".")
                 anchor = anchor[: len(anchor) - (node.level - 1)]
                 base = ".".join(anchor + ([base] if base else []))
-            if not base.startswith("app"):
+            if not _is_app(base):
                 continue
             found.add(base)
             found.update(f"{base}.{a.name}" for a in node.names)
@@ -133,7 +136,7 @@ def backend_tests(files: list[str], depth: int | None = 1) -> list[str]:
     changed_mods = {
         module_name(ROOT / f)
         for f in files
-        if f.startswith("backend/app/") and f.endswith(".py") and (ROOT / f).exists()
+        if f.startswith("backend/app/") and f.endswith(".py")
     }
     picked = {
         f
@@ -157,10 +160,32 @@ def frontend_files(files: list[str]) -> list[str]:
         if not f.startswith("frontend/") or not (ROOT / f).exists():
             continue
         rel = f[len("frontend/") :]
-        if rel.startswith(FRONT_SRC) or rel.startswith("__tests__/"):
-            if rel.endswith((".js", ".jsx", ".ts", ".tsx", ".mjs", ".json")):
-                out.append(rel)
+        if rel.endswith(FRONT_EXT) and not rel.startswith(FRONT_SKIP):
+            out.append(rel)
     return out
+
+
+def needs_full_backend(files: list[str]) -> list[str]:
+    """Shared test plumbing: a change here can break any backend test."""
+    return [
+        f
+        for f in files
+        if f.startswith("tests/")
+        and f.endswith(".py")
+        and not Path(f).name.startswith("test_")
+    ]
+
+
+def to_repo_path(arg: str) -> str:
+    """A path as typed (relative to where the command runs, or absolute) →
+    repo-relative. Raises SystemExit for a path outside the repo."""
+    path = Path(arg)
+    if not path.is_absolute():
+        path = Path.cwd() / path
+    try:
+        return str(path.resolve().relative_to(ROOT))
+    except ValueError:
+        raise SystemExit(f"not in this repo: {arg}") from None
 
 
 def main() -> int:
@@ -168,7 +193,7 @@ def main() -> int:
     ap.add_argument(
         "files",
         nargs="*",
-        help="repo-relative paths; default: what changed vs origin/staging",
+        help="paths (relative to here, or absolute); default: what changed vs origin/staging",
     )
     ap.add_argument(
         "--list", action="store_true", help="print the related tests, run nothing"
@@ -179,20 +204,47 @@ def main() -> int:
         help="follow the whole import graph, not one step",
     )
     args = ap.parse_args()
-    files = args.files or changed_files()
+    files = [to_repo_path(a) for a in args.files] if args.files else changed_files()
     if not files:
         print("No changed files.")
         return 0
 
-    py_tests = backend_tests(files, None if args.deep else 1)
+    full_backend = needs_full_backend(files)
+    py_tests = (
+        ["tests/"] if full_backend else backend_tests(files, None if args.deep else 1)
+    )
     fe_files = frontend_files(files)
     guards = any(f.startswith("scripts/checks/") for f in files)
 
     print(
-        f"{len(files)} changed file(s) → {len(py_tests)} pytest file(s), "
-        f"{len(fe_files)} frontend file(s) for vitest related"
+        f"{len(files)} changed file(s) → "
+        + (
+            "the whole backend suite"
+            if full_backend
+            else f"{len(py_tests)} pytest file(s)"
+        )
+        + f", {len(fe_files)} frontend file(s) for vitest related"
         + (", repo guards" if guards else "")
     )
+    if full_backend:
+        print(
+            f"  shared test plumbing changed ({', '.join(full_backend)}): every backend test may be affected"
+        )
+    if not args.deep and any(
+        f.startswith(("backend/app/routers/", "backend/app/schemas/")) for f in files
+    ):
+        print(
+            "  note: tests that reach a router only through the HTTP client are not picked; add --deep to widen"
+        )
+    handled = set(fe_files)
+    for f in files:
+        mapped = (
+            (f.startswith("backend/app/") and f.endswith(".py"))
+            or f.startswith(("tests/", "scripts/checks/"))
+            or f[len("frontend/") :] in handled
+        )
+        if not mapped and f.startswith(("backend/", "frontend/")):
+            print(f"  no test mapping for {f}")
     if args.list:
         for t in py_tests:
             print("  pytest ", t)
@@ -213,11 +265,17 @@ def main() -> int:
         rc |= subprocess.run(cmd, cwd=ROOT).returncode
     if fe_files:
         cmd = ["npx", "vitest", "related", "--run", "--passWithNoTests", *fe_files]
-        rc |= subprocess.run(cmd, cwd=FRONTEND).returncode
+        try:
+            rc |= subprocess.run(cmd, cwd=FRONTEND).returncode
+        except FileNotFoundError:
+            print(
+                "npx not found: install node to run the frontend tests", file=sys.stderr
+            )
+            rc = 1
     if guards:
         rc |= subprocess.run(["bash", "scripts/checks/run-all.sh"], cwd=ROOT).returncode
     if not (py_tests or fe_files or guards):
-        print("Nothing to run: no backend, frontend or guard file changed.")
+        print("Nothing to run: no backend, frontend or guard file with tests changed.")
     return 1 if rc else 0
 
 

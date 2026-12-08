@@ -8,6 +8,8 @@ checked against the tree it runs on.
 from __future__ import annotations
 
 import importlib.util
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -52,7 +54,55 @@ def test_docs_pick_nothing_and_frontend_goes_to_vitest() -> None:
     assert tr.frontend_files(
         [
             "frontend/lib/site-region.js",
+            "frontend/next.config.js",
             "frontend/e2e/flows/x.spec.ts",
             "docs/TESTING.md",
         ]
-    ) == ["lib/site-region.js"]
+    ) == ["lib/site-region.js", "next.config.js"]
+
+
+def test_relative_imports_resolve_against_the_package(tmp_path: Path) -> None:
+    # backend/app has no relative import today; this keeps one from being
+    # missed the day it gets one.
+    init = tmp_path / "__init__.py"
+    init.write_text("from .phone import e164\nfrom ..market import MARKET\n")
+    mod = tmp_path / "x.py"
+    mod.write_text("from . import phone\n")
+    assert {"app.utils.phone", "app.market"} <= tr.imports_of(init, "app.utils")
+    assert "app.utils.phone" in tr.imports_of(mod, "app.utils.x")
+    # «application» is not the app package.
+    mod.write_text("import application\nfrom apps import x\n")
+    assert tr.imports_of(mod, "app.utils.x") == set()
+
+
+def _list(*args: str, cwd: Path = ROOT) -> str:
+    res = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "test_related.py"), "--list", *args],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+    )
+    assert res.returncode == 0, res.stderr
+    return res.stdout
+
+
+def test_shared_test_plumbing_runs_the_whole_backend_suite() -> None:
+    out = _list("tests/conftest.py")
+    assert "the whole backend suite" in out
+    assert "  pytest  tests/\n" in out
+
+
+def test_a_guard_change_runs_the_repo_guards() -> None:
+    assert "repo guards" in _list("scripts/checks/run-all.sh")
+
+
+def test_paths_are_read_from_where_the_command_runs() -> None:
+    assert "vitest  lib/site-region.js" in _list(
+        "lib/site-region.js", cwd=ROOT / "frontend"
+    )
+
+
+def test_a_file_with_no_mapping_is_named_not_silently_skipped() -> None:
+    assert "no test mapping for backend/alembic/env.py" in _list(
+        "backend/alembic/env.py"
+    )

@@ -36,7 +36,10 @@ changed vs `origin/staging` plus the working tree, or the files named. Frontend
 goes to `vitest related --run` (vitest walks imports itself); backend picks
 every `tests/test_*.py` that imports a changed `app.*` module or a module that
 imports one (`--deep`: any distance; `app.main` and `app.router_registry` never
-spread a change); a changed `scripts/checks/*` runs `run-all.sh`. `--list`
+spread a change); a changed `tests/conftest.py` or other non-`test_*` file
+under `tests/` runs the whole backend suite; a changed `scripts/checks/*` runs
+`run-all.sh`; a backend or frontend file it cannot map is named, never
+skipped in silence. Paths are read from where the command runs. `--list`
 prints without running. Use it instead of grepping for tests by hand. It is a
 fast first pass, not the full suite: CI still runs everything, and a test that
 reaches the change only through the HTTP client is not picked.
