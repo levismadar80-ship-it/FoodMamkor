@@ -71,6 +71,7 @@ import EditAccordionCard, {
   PreviewEmpty,
 } from "@/components/EditAccordionCard";
 import EditHubCard from "@/components/EditHubCard";
+import PageTitle from "@/components/ui/PageTitle";
 import ProductsSection from "@/components/ProductsSection";
 import PageFillPanel from "@/components/PageFillPanel"; // MEH-3483
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
@@ -124,7 +125,6 @@ const CHANNEL_ICONS = {
   facebook: FacebookLogo,
   external_order: ClipboardText,
 };
-import PageTitle from "@/components/ui/PageTitle";
 
 
 // MEH-1408: hub-and-spoke group layer OVER the existing accordion. The card

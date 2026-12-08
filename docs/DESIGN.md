@@ -506,8 +506,8 @@ hand-sized h2; the allowance list only shrinks). Bands (the green «היכרות
 band, the closing CTA band) keep their own h2.
 
 **Page titles are `<PageTitle>`, by kind; tool pages use `<PageHeader>` (MEH-4469, 08/12/2026).**
-`components/ui/PageTitle.jsx` owns the size of a page's h1; the call site picks
-a kind, never a size:
+`components/ui/PageTitle.jsx` owns the size of a page's h1 and replaces
+`<Heading level={1}>`; the call site picks a kind, never a size:
 - `kind="tool"` — a working screen: the owner dashboard, admin, account.
   `headline-md`, Frank Ruhl 900, 24px.
 - `kind="page"` (default) — a public content page. `headline-lg`, 32px.

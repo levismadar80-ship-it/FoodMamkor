@@ -73,8 +73,8 @@ export default function ProducerRecipesPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
-      {/* MEH-1655: min-h pins the row at CTA height so it doesn't shrink
-          when the button unmounts. */}
+      {/* MEH-1655: PageHeader keeps the title row at CTA height when the
+          button unmounts. */}
       {/* MEH-999: entered from the Tools tab, so back goes to Tools. */}
       <PageHeader
         back={{ href: "/producer/dashboard/tools", label: t("back") }}

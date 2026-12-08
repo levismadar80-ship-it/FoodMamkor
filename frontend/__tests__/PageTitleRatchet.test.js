@@ -118,7 +118,8 @@ function handWrittenH1s(src) {
       if (nm.name === "h1") n += 1;
       if (nm.name === "Heading") {
         const lv = p.node.attributes.find((a) => a.name?.name === "level");
-        if (lv?.value?.expression?.value === 1) n += 1;
+        // level={1} and level="1" both count.
+        if (lv?.value?.expression?.value === 1 || lv?.value?.value === "1") n += 1;
       }
     },
   });
