@@ -38,6 +38,7 @@ from app.models.models import (
     ProducerNameChangeRequest,
     ProducerRecipe,
 )
+from app.services import agent_usage
 from app.services.analytics import israel_day_of, server_health, unique_views_count
 from app.services.producer_listing import is_business  # MEH-2459
 from app.services.whatsapp import undelivered_predicate
@@ -198,6 +199,8 @@ def build_analytics(db: Session) -> dict[str, Any]:
         "top_producers": top_producers,
         "map_points": map_points,
         "search_misses": search_misses(db, now),
+        # Refs MEH-2109 (07/12): AI assistants calling the MCP servers.
+        "agent_usage": agent_usage.summary(db),
     }
 
 

@@ -29,6 +29,7 @@ import ContactChannelFields from "@/components/ContactChannelFields";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SeedBurst from "@/components/brand/SeedBurst";
 import api from "@/lib/api";
+import { trackEvent } from "@/lib/analytics";
 import { HoneypotField, PrivacyNotice, RecommendTitle } from "./RecommendFormParts";
 
 const CHANNELS = ["instagram", "website", "contact_email", "facebook"];
@@ -58,6 +59,9 @@ export default function OwnBusinessRequestClient() {
     setStatus("submitting");
     try {
       await api.post("/business-suggestions", { ...form, own_business: true });
+      // MEH-4406 item 4: the /join funnel's second exit (a sample page on
+      // request, MEH-4399). No form content, only that it was sent.
+      trackEvent("own_page_requested");
       setStatus("success");
     } catch {
       setStatus("error");
