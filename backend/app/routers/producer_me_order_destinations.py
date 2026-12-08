@@ -29,9 +29,11 @@ from app.rate_limit import get_real_client_ip, limiter
 from app.schemas.order_destinations import (
     OrderDestinationCreate,
     OrderDestinationOut,
+    OrderDestinationSampleOut,
     OrderDestinationStarted,
     OrderDestinationVerifyIn,
 )
+from app.services import order_destination_outbox as outbox
 from app.services import order_destination_verify as verify
 from app.services import order_destinations as destinations
 from app.services.order_destinations import BUSINESS_NOT_FOUND_DETAIL
@@ -42,6 +44,10 @@ public_router = APIRouter(tags=["order-destinations"])
 
 ALREADY_VERIFIED_DETAIL = api_error_detail(
     "order_destination_already_verified", "הכתובת הזאת כבר אושרה"
+)
+SAMPLE_UNAVAILABLE_DETAIL = api_error_detail(
+    "order_destination_sample_unavailable",
+    "אפשר לשלוח הזמנה לדוגמה רק לכתובת שאישרו ושמקבלת הזמנות.",
 )
 # REUSES: the newsletter's code, the same sentence.
 BAD_LINK_DETAIL = api_error_detail(
@@ -140,6 +146,31 @@ def resend_my_order_destination_code(
     if dest.verified_at is not None:
         raise HTTPException(status_code=409, detail=ALREADY_VERIFIED_DETAIL)
     return _started_out(dest, verify.start(db, producer, dest, utc_now()))
+
+
+@router.post(
+    "/order-destinations/{destination_id}/sample",
+    response_model=OrderDestinationSampleOut,
+)
+# A message to an address the owner added: a few a day, counted with the
+# codes and adds of the same business.
+@limiter.limit("10/hour")
+@limiter.shared_limit(
+    PER_BUSINESS_DAILY, scope="order-destinations-send", key_func=_destinations_key
+)
+def send_my_order_destination_sample(
+    request: Request,
+    destination_id: UUID,
+    user: User = Depends(_verified_owner),
+    db: Session = Depends(get_db),
+) -> OrderDestinationSampleOut:
+    producer = _my_business(user, db)
+    dest = destinations.get_live(db, cast(UUID, producer.id), destination_id)
+    if outbox.sample_unavailable(dest) is not None:
+        raise HTTPException(status_code=409, detail=SAMPLE_UNAVAILABLE_DETAIL)
+    return OrderDestinationSampleOut(
+        sent=outbox.send_sample(db, producer, dest) == "sent"
+    )
 
 
 @router.delete("/order-destinations/{destination_id}", status_code=204)

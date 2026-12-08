@@ -7,7 +7,7 @@
  * and not sent · resend on a waiting row only · remove reloads · a failed
  * read · a refused add shows the server's sentence · a 429 · a resend with no
  * WhatsApp link and an email resend in the cooldown · removing the row just
- * added · tab open → closed → open reads once, coming back reads again. Rendered with the real
+ * added · a sample order on a live row only, sent and failed · tab open → closed → open reads once, coming back reads again. Rendered with the real
  * he.json, so a missing key is read.
  *
  * Discrimination: reading on mount → the closed-tab case sees a call; a
@@ -97,6 +97,21 @@ describe("OrderDestinationsCard", () => {
     expect(rows[2].textContent).toContain(D.status.opted_out);
     expect(rows[3].textContent).toContain(D.failing_hint);
     expect(rows.map((r) => Boolean(within(r).queryByTestId("destinations-resend")))).toEqual([false, true, false, false]);
+    expect(rows.map((r) => Boolean(within(r).queryByTestId("destinations-sample")))).toEqual([true, false, false, false]);
+  });
+
+  it("a sample order: sent says so, a failed send says so, on that row only", async () => {
+    const live = row();
+    api.get.mockResolvedValue({ data: [live, row({ address: "972509999999" })] });
+    api.post.mockResolvedValueOnce({ data: { sent: true } }).mockResolvedValueOnce({ data: { sent: false } });
+    renderIt();
+    const [first, second] = await screen.findAllByTestId("destinations-row");
+    fireEvent.click(within(first).getByTestId("destinations-sample"));
+    await within(first).findByText(D.sample_sent);
+    expect(api.post).toHaveBeenCalledWith(`${URL}/${live.id}/sample`);
+    expect(within(second).queryByText(D.sample_sent)).toBeNull();
+    fireEvent.click(within(second).getByTestId("destinations-sample"));
+    await within(second).findByText(D.sample_failed);
   });
 
   it("a WhatsApp add: the message to forward goes to that number, inside its row", async () => {

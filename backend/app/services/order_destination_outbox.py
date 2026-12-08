@@ -43,7 +43,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models.models import Producer
+from app.models.models import Producer, User
 from app.models.producer_staff import ProducerStaff
 from app.models.order_destinations import (
     ORDER_DESTINATION_PAUSE_AFTER,
@@ -56,6 +56,7 @@ from app.models.product_orders import (
 )
 from app.services import product_order_outbox as owner_lane
 from app.services import email_link_token, whatsapp
+from app.services import whatsapp_templates as wt
 from app.services.outbound_guard import scheduled_send_blocked
 from app.services.product_order_clock import active_deadline
 from app.utils.clock import utc_now
@@ -402,3 +403,78 @@ def opt_out_by_token(db: Session, token: str) -> bool:
     db.commit()
     log.info("[ORDER-DESTINATIONS] opted out by link destination_id=%s", destination_id)
     return True
+
+
+# ─── A sample order (MEH-4432, Sapir 08/12) ─────────────────────────────────
+# The owner presses «שליחת הזמנה לדוגמה» on a confirmed destination to see
+# what its people will get. WhatsApp reuses the approved new-order template
+# (no new Meta template): the customer slot says it is a sample. No order row,
+# no delivery row, and it never counts toward a pause.
+# Copy: awaiting Sapir's word-for-word OK (rule 22), listed in the PR body.
+SAMPLE_CUSTOMER = "הזמנה לדוגמה, לא אמיתית"
+SAMPLE_SUBJECT = "הזמנה לדוגמה"
+SAMPLE_EMAIL_BODY = (
+    "זו הזמנה לדוגמה, לא הזמנה אמיתית. {business_name} שלחו אותה כדי לבדוק "
+    "שההזמנות שלהם מגיעות לכאן.\n\n"
+    "כך תיראה הזמנה חדשה: שם הלקוח, מספר הפריטים, הסכום, איסוף או משלוח, "
+    "והיום והשעות. לדוגמה: 2 פריטים, 120 ₪, איסוף עצמי מחר בין 10:00 ל-12:00."
+)
+
+
+def sample_unavailable(destination: ProducerOrderDestination) -> str | None:
+    """Why a sample cannot go to this destination now, else None."""
+    if destination.verified_at is None:
+        return "not_verified"
+    if destination.paused_at is not None:
+        return "paused"
+    return None
+
+
+def send_sample(
+    db: Session, producer: Producer, destination: ProducerOrderDestination
+) -> str:
+    """Send one sample order now; returns the outcome ("sent", "failed", a
+    skip code). The caller checked sample_unavailable first."""
+    owner = (
+        db.query(User)
+        .filter(User.producer_id == producer.id)
+        .order_by(User.created_at, User.id)
+        .first()
+    )
+    test = bool(producer.is_test or (owner is not None and owner.is_test))
+    if destination.channel == "email":
+        token = unsubscribe_token(destination.id)
+        body = SAMPLE_EMAIL_BODY.format(business_name=producer.name)
+        body += UNSUBSCRIBE_LINE.format(
+            business_name=producer.name, url=_unsubscribe_page_url(token)
+        )
+        subject = owner_lane.BUSINESS_SUBJECT.format(
+            business_name=producer.name, subject=SAMPLE_SUBJECT
+        )
+        send = owner_lane._mail(
+            str(destination.address),
+            subject,
+            body,
+            test,
+            "order_sample",
+            headers=_unsubscribe_headers(token),
+        )
+    else:
+        template = wt.ProductOrderNewV1(
+            customer_name=SAMPLE_CUSTOMER,
+            count="2",
+            total="120",
+            fulfilment="איסוף עצמי",
+            day="מחר",
+            starts="10:00",
+            ends="12:00",
+            link=owner_lane.business_link(),
+        )
+        send = owner_lane._wa(f"+{destination.address}", template, test)
+    outcome = send()
+    log.info(
+        "[ORDER-DESTINATIONS] sample destination_id=%s outcome=%s",
+        destination.id,
+        outcome,
+    )
+    return outcome

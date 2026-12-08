@@ -9140,6 +9140,14 @@ export const RemoveMyOrderDestinationProducersMeOrderDestinationsDestinationIdDe
 
 
 /**
+ * @summary Send My Order Destination Sample
+ */
+export const SendMyOrderDestinationSampleProducersMeOrderDestinationsDestinationIdSamplePostResponse = /*#__PURE__*/ zod.object({
+  "sent": /*#__PURE__*/ zod.boolean()
+}).check(/*#__PURE__*/ zod.describe('MEH-4432: a sample order sent to a confirmed destination. `sent` is\nFalse when the send failed (or was skipped outside production).'))
+
+
+/**
  * @summary Resend My Order Destination Code
  */
 export const resendMyOrderDestinationCodeProducersMeOrderDestinationsDestinationIdSendCodePostResponseEmailSentDefault = false;

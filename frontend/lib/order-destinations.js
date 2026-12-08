@@ -5,7 +5,8 @@
  *           «לשלוח הזמנות גם למישהו נוסף», each response parsed, and the
  *           status a row shows.
  * Touches:  GET/POST/DELETE /producers/me/order-destinations,
- *           POST /producers/me/order-destinations/{id}/send-code.
+ *           POST /producers/me/order-destinations/{id}/send-code,
+ *           POST /producers/me/order-destinations/{id}/sample.
  * Does NOT: send anything itself (the backend sends the confirm email; the
  *           owner forwards the WhatsApp link from her own phone).
  * Related:  components/dashboard/orders/OrderDestinationsCard.jsx,
@@ -18,6 +19,7 @@ import {
   AddMyOrderDestinationProducersMeOrderDestinationsPostResponse,
   ListMyOrderDestinationsProducersMeOrderDestinationsGetResponse,
   ResendMyOrderDestinationCodeProducersMeOrderDestinationsDestinationIdSendCodePostResponse,
+  SendMyOrderDestinationSampleProducersMeOrderDestinationsDestinationIdSamplePostResponse,
 } from "@/lib/generated/api.zod";
 
 /**
@@ -47,6 +49,16 @@ export async function addDestination({ channel, address, label }) {
 export async function resendDestination(id) {
   const { data } = await api.post(`/producers/me/order-destinations/${id}/send-code`);
   return ResendMyOrderDestinationCodeProducersMeOrderDestinationsDestinationIdSendCodePostResponse.parse(data);
+}
+
+/**
+ * One sample order to a confirmed address, so the owner sees what arrives.
+ * @param {string} id
+ * @returns {Promise<boolean>} whether it went out
+ */
+export async function sendSampleOrder(id) {
+  const { data } = await api.post(`/producers/me/order-destinations/${id}/sample`);
+  return SendMyOrderDestinationSampleProducersMeOrderDestinationsDestinationIdSamplePostResponse.parse(data).sent;
 }
 
 /** @param {string} id */

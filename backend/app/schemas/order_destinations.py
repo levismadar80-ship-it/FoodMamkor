@@ -51,5 +51,12 @@ class OrderDestinationStarted(BaseModel):
     email_sent: bool = False
 
 
+class OrderDestinationSampleOut(BaseModel):
+    """MEH-4432: a sample order sent to a confirmed destination. `sent` is
+    False when the send failed (or was skipped outside production)."""
+
+    sent: bool
+
+
 class OrderDestinationVerifyIn(BaseModel):
     token: str = Field(..., min_length=1, max_length=256)
