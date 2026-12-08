@@ -4,7 +4,8 @@
 # Purpose:  Fail the build when backend/alembic/versions/ has more than one head
 #           revision, and — more importantly — do the counting with a method that
 #           cannot be fooled by prose. Counts via real alembic when it is
-#           importable, and via an AST parse when it is not.
+#           importable, and via an AST parse when it is not. Also fails when two
+#           revision files carry the same revision id (MEH-4423, 08/12/2026).
 # Touches:  nothing. Reads backend/alembic/versions/*.py and a mktemp scratch
 #           dir used only by the self-test. Writes to stdout/stderr only.
 # Does NOT: run `alembic upgrade`, `alembic check`, or touch a database. It does
@@ -245,8 +246,10 @@ try:
     cfg.set_main_option("script_location", versions_path.rsplit("/versions", 1)[0])
     heads = list(ScriptDirectory.from_config(cfg).get_heads())
     method = "alembic ScriptDirectory (authoritative)"
-except Exception:
+except ImportError:
     method = "AST parse (alembic not importable here)"
+except Exception as exc:  # e.g. CycleDetected on a reused revision id
+    method = f"AST parse (alembic raised {type(exc).__name__})"
 
 revs, ast_heads, dangling, duplicates = heads_from_dir(versions_path)
 if heads is None:
