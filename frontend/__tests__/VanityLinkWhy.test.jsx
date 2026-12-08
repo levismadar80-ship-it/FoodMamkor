@@ -35,6 +35,7 @@ describe("VanityLinkCard «?» — why share the link", () => {
     expect(source.getAttribute("href")).toBe(
       "https://developers.google.com/search/docs/fundamentals/how-search-works?hl=he",
     );
-    expect(source.getAttribute("rel")).toContain("noopener");
+    expect(source.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(source.getAttribute("target")).toBe("_blank");
   });
 });

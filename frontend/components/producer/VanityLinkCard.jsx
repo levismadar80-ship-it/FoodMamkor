@@ -105,7 +105,7 @@ function WhyShare() {
           type="button"
           data-testid="vanity-why"
           aria-label={t("why_title")}
-          className="inline-flex items-center justify-center w-6 h-6 rounded-full text-fg-muted hover:text-primary"
+          className="tap-area inline-flex items-center justify-center w-6 h-6 rounded-full text-fg-muted hover:text-primary"
         >
           <Question size={16} aria-hidden="true" />
         </button>
