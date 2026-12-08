@@ -123,6 +123,9 @@ const ROUTES = {
   // MEH-4285: indexable from 3 businesses; the homepage holiday shelf links in.
   "/producers/holiday/[holidaySlug]": { kind: "family", sitemap: "holidayPagePath(", linkedFrom: ["app/[locale]/home/HomeHolidayShelf.jsx", "holidayPageHref("] },
   "/producers/[category]/[region]": { kind: "family", sitemap: "regionPagePath(", linkedFrom: ["app/[locale]/producers/[category]/[region]/page.js", "regionPagePath("] },
+  // MEH-4406: a category across the country, and a region (located in it).
+  "/producers/[category]": { kind: "family", sitemap: "categoryPagePath(", linkedFrom: ["app/[locale]/producers/[category]/page.js", "categoryPagePath("] },
+  "/producers/region/[region]": { kind: "family", sitemap: "regionOnlyPagePath(", linkedFrom: ["app/[locale]/producers/region/[region]/page.js", "regionOnlyPagePath("] },
   // Legacy id route: ProducerCard links here only for a business with no slug.
   "/producer/[id]": { kind: "family", sitemap: "producerPath(p)", linkedFrom: ["components/ProducerCard.jsx", "producerPath(producer)"] },
   "/account-deleted": { kind: "noindex" },
@@ -179,6 +182,14 @@ const EXCEPTIONS = {
   },
   "/producers/[category]/[region]": {
     card: "MEH-3111",
+    reason: "linked only from its own sibling pages; the entry from /producers needs placement research (rule 37)",
+  },
+  "/producers/[category]": {
+    card: "MEH-4406",
+    reason: "linked only from its own sibling pages; the entry from /producers needs placement research (rule 37)",
+  },
+  "/producers/region/[region]": {
+    card: "MEH-4406",
     reason: "linked only from its own sibling pages; the entry from /producers needs placement research (rule 37)",
   },
 };

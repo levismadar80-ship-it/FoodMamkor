@@ -9200,6 +9200,18 @@
     "pantry": "Pantry",
     "care": "Care & home"
   },
+  "category_pages": {
+    "meta_description": "{count} local {category} businesses across Israel. Every business is checked before going live, and you contact it directly.",
+    "h1": "{category} from local businesses",
+    "chips_regions": "{category} by region",
+    "chips_categories": "More categories"
+  },
+  "region_only_pages": {
+    "meta_description": "{count} local businesses in {region_in}. Every business is checked before going live, and you contact it directly.",
+    "h1": "Local businesses in {region_in}",
+    "chips_categories": "By category in {region_in}",
+    "chips_regions": "More regions"
+  },
   "region_pages": {
     "meta_title": "{category} in {region_in} — local businesses",
     "meta_description": "{count} local {category} businesses in {region_in}. Every business is checked before going live, and you contact it directly.",

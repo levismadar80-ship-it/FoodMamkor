@@ -36,7 +36,9 @@ left in v1" vs "what's planned for v2".
 | `/` | Home: hero search, categories, businesses near you, events / rescue / group-buy strips, mini-map |
 | `/map` | Map of businesses: clusters, category filters, search-this-area, near me, list ↔ map sync |
 | `/producers` | All businesses list with filters (6 category groups, delivery, diet, open now) |
+| `/producers/[category]` | SEO landing page: one category across the country, from 5 businesses (MEH-4406) |
 | `/producers/[category]/[region]` | SEO landing page: one category in one region |
+| `/producers/region/[region]` | SEO landing page: businesses located in one region, from 5 (MEH-4406) |
 | `/producers/diet/[dietSlug]` | SEO landing page: businesses by diet (vegan, gluten-free …) |
 | `/producers/holiday/[holidaySlug]` | SEO landing page per holiday, same URL every year (MEH-4285) |
 | `/[slug]` | Business page (canonical vanity URL): about, products, order/contact, delivery checker, reviews, events, recipes, mini-map |

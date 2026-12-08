@@ -180,6 +180,10 @@ inventory.
    reads cached 60 s per business. Under a crawl across many slugs these can
    hit the 120/min limit, and the reviews read its own 60/min first; the page
    then falls back to reading the lists, or the quote, in the browser.
+   The landing pages `/producers/<category>` and `/producers/region/<key>`
+   (MEH-4406) add one or two uncached middleware counts per request (the
+   category list is memoized 5 min) and about 24 sibling counts per page
+   render, cached an hour. A 429 there drops chips, never the page.
 4. **Server-rendered pages on Vercel.** Almost every public page renders on
    each request, about 140 ms of CPU each. Traffic raises cost linearly; there
    is no cache to absorb a spike. The exceptions are ISR pages such as `/` and

@@ -9189,6 +9189,18 @@
     "pantry": "מזווה",
     "care": "טיפוח ובית"
   },
+  "category_pages": {
+    "meta_description": "{count} בתי עסק מקומיים של {category} מכל הארץ. כל בית עסק נבדק לפני שעלה, והפנייה ישירה אליו.",
+    "h1": "{category} מבתי עסק מקומיים",
+    "chips_regions": "{category} לפי אזור",
+    "chips_categories": "עוד קטגוריות"
+  },
+  "region_only_pages": {
+    "meta_description": "{count} בתי עסק מקומיים {region_in}. כל בית עסק נבדק לפני שעלה, והפנייה ישירה אליו.",
+    "h1": "בתי עסק מקומיים {region_in}",
+    "chips_categories": "לפי קטגוריה {region_in}",
+    "chips_regions": "אזורים נוספים"
+  },
   "region_pages": {
     "meta_title": "{category} {region_in} — בתי עסק מקומיים",
     "meta_description": "{count} בתי עסק מקומיים של {category} {region_in}. כל בית עסק נבדק לפני שעלה, והפנייה ישירה אליו.",

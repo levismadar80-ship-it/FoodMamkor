@@ -165,3 +165,66 @@ describe("/producers/<category>/<region>", () => {
     expect(global.fetch.mock.calls[0][0]).toMatch(/gluten_free=true/);
   });
 });
+
+// MEH-4406: the two landing pages added beside the cells. Measured on a local
+// production build 7/12 before this block: /producers/region/sharon (8
+// businesses) answered 404, because "region" fell to the cell branch as a
+// reserved category slug; /producers/no-such-cat answered 200 + noindex.
+describe("/producers/<category> (MEH-4406)", () => {
+  it("unknown category slug → real 404", async () => {
+    backend([[/\/categories$/, CATS]]);
+    expect(wasNotFound(await middleware(requestFor("/he/producers/no-such-cat")))).toBe(true);
+  });
+  it("reserved slug (/producers/region) → real 404 without a fetch", async () => {
+    backend([]);
+    expect(wasNotFound(await middleware(requestFor("/he/producers/region")))).toBe(true);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+  it("fewer than 5 businesses nationally → real 404", async () => {
+    backend([[/\/categories$/, CATS], [/\/producers\?category=7&limit=1/, { total: 4 }]]);
+    expect(wasNotFound(await middleware(requestFor("/he/producers/bakery")))).toBe(true);
+  });
+  it("control: 5 or more passes through, and the count has no city filter", async () => {
+    backend([[/\/categories$/, CATS], [/\/producers\?category=7&limit=1/, { total: 5 }]]);
+    expect(wasNotFound(await middleware(requestFor("/he/producers/bakery")))).toBe(false);
+    expect(global.fetch.mock.calls[1][0]).not.toContain("cities=");
+  });
+  it("control: categories 500 fails open", async () => {
+    backend([[/\/categories$/, { status: 500 }]]);
+    expect(wasNotFound(await middleware(requestFor("/he/producers/no-such-cat")))).toBe(false);
+  });
+  it("control: missing X-Total-Count fails open", async () => {
+    backend([[/\/categories$/, CATS], [/\/producers\?category=7/, { total: null }]]);
+    expect(wasNotFound(await middleware(requestFor("/he/producers/bakery")))).toBe(false);
+  });
+});
+
+describe("/producers/region/<key> (MEH-4406)", () => {
+  it("control: a region with 5 or more businesses passes through (was a 404)", async () => {
+    backend([[/\/producers\?cities=/, { total: 8 }]]);
+    expect(wasNotFound(await middleware(requestFor(`/he/producers/region/${REGION}`)))).toBe(false);
+    const expected = regionCities(REGION).map((c) => `cities=${encodeURIComponent(c)}`).join("&");
+    expect(global.fetch.mock.calls[0][0]).toContain(`/producers?${expected}&limit=1`);
+    expect(global.fetch.mock.calls.some(([u]) => /\/categories$/.test(u))).toBe(false);
+  });
+  it("fewer than 5 in the region → real 404", async () => {
+    backend([[/\/producers\?cities=/, { total: 4 }]]);
+    expect(wasNotFound(await middleware(requestFor(`/he/producers/region/${REGION}`)))).toBe(true);
+  });
+  it("unknown region → real 404 without a fetch", async () => {
+    backend([]);
+    expect(wasNotFound(await middleware(requestFor("/he/producers/region/no-such-region")))).toBe(true);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+  it("control: count 500 fails open", async () => {
+    backend([[/\/producers\?cities=/, { status: 500 }]]);
+    expect(wasNotFound(await middleware(requestFor(`/he/producers/region/${REGION}`)))).toBe(false);
+  });
+  it("a prefetch is not checked", async () => {
+    backend([[/./, { total: 0 }]]);
+    const req = requestFor(`/he/producers/region/${REGION}`);
+    req.headers = new Map([["next-router-prefetch", "1"]]);
+    expect(wasNotFound(await middleware(req))).toBe(false);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+});
