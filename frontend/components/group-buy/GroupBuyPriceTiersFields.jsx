@@ -74,7 +74,8 @@ export default function GroupBuyPriceTiersFields({ rows, onChange, open, onOpen 
         const started = row.units !== "" || row.price !== "";
         return (
         <div key={row.id} className="flex items-end gap-2" data-testid="gb-tier-row">
-          <div className="flex-1 min-w-0">
+          {/* wider than the price: its label is the longer one (no wrap at 390) */}
+          <div className="flex-[3] min-w-0">
             <Input
               type="number"
               min={2}
@@ -86,7 +87,7 @@ export default function GroupBuyPriceTiersFields({ rows, onChange, open, onOpen 
               dir="ltr"
             />
           </div>
-          <div className="flex-1 min-w-0">
+          <div className="flex-[2] min-w-0">
             <Input
               type="number"
               min={1}
