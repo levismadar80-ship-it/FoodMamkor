@@ -38,8 +38,18 @@ const SECTION_IDS = [
   "law",
   "privacy",
   "pricing",
+  "orders",
+  "reviews",
+  "ai_orders",
   "contact",
 ];
+
+// MEH-4437: paragraph keys of the numbered sections 12–14 (Sapir approved 08/12/2026).
+const PARAGRAPHS = {
+  orders: ["p1", "p2", "p3", "p4", "p5", "p6", "p7"],
+  reviews: ["p1", "p2", "p3"],
+  ai_orders: ["p1", "p2", "p3"],
+};
 
 function MailLink({ email }) {
   return (
@@ -200,6 +210,18 @@ function renderBody(id, t) {
         </>
       );
     }
+    case "orders":
+    case "reviews":
+    case "ai_orders":
+      return (
+        <>
+          {PARAGRAPHS[id].map((key, i) => (
+            <p key={key} className={i < PARAGRAPHS[id].length - 1 ? "mb-3" : undefined}>
+              {t(`sections.${id}.${key}`)}
+            </p>
+          ))}
+        </>
+      );
     case "contact":
       return (
         <>
