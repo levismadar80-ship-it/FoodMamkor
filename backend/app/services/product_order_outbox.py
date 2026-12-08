@@ -570,7 +570,7 @@ def _buyer_template(
             link=link,
         )
     if kind == "change_proposed":
-        return wt.ProductOrderChangeV1(business_name=name, link=link)
+        return wt.ProductOrderChangeV2(business_name=name, link=link)
     if kind == "day_before":
         return wt.ProductOrderTomorrowV1(
             fulfilment=_FULFILMENT[str(order.fulfilment)],
