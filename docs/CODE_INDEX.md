@@ -508,6 +508,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `all-producers.js` | Every approved business, walked page by page over GET /producers. One owner for the walk that /sitemap.xml and /llms.txt both need. |
 | `allergens.js` | — אין כותרת — |
 | `analytics.js` | MEH-435: PostHog is loaded lazily the first time a production event fires with a key configured, then reused. … |
+| `answer-tip.js` | MEH-4459: put a «?» right after the phrase it explains, inside an answer that is plain text (FAQ answers are also read as text for JSON-LD, so they carry no … |
 | `api-responses.js` | The response schemas the app's non-map call sites parse with (workflow rule 19), taken from the GENERATED schemas in lib/generated/api.zod.js under the names … |
 | `api.js` | — אין כותרת — |
 | `attribute-labels.js` | MEH-1082 [T-C]: single source of truth for shared attribute chip labels. |
@@ -686,6 +687,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `owner-pages.js` | The dashboard paths the owner assistant may link to, which screen a dashboard URL belongs to, and the function that splits an answer into text and links to … |
 | `owner-photos.js` | The owner attaches product photos in her dashboard assistant (MEH-4013): send each one to POST /chat/owner/product-photo, and turn the answers into the chat's … |
 | `owner-preview.js` | One rule for "an owner or admin is opening an item that may not be public yet" (MEH-2977 follow-up). … |
+| `page-dates.js` | The «עודכן» date shown on a page, read from frontend/lib/page-dates.json, which scripts/page-dates.mjs stamps whenever that page's text changes (MEH-4459, … |
 | `page-fill.js` | «ספרו לנו על העסק» (MEH-3483): turn the server's draft of the page fields into preview rows, and the rows the owner kept into the writes that save them. |
 | `page-md.js` | The Markdown twins of content pages (/about.md, /en/about.md, /map.md, /join/pricing.md …) and the Markdown 404 for any other '.md' path, so an AI agent that … |
 | `pagination.js` | Pagination helpers (MEH-23). Pure functions — no React, no DOM. |

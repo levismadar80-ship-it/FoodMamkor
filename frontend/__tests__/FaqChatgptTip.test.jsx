@@ -29,3 +29,34 @@ describe("new_site ChatGPT «?» (MEH-4459)", () => {
     expect(splitAfter("abc", "")).toBeNull();
   });
 });
+
+import { render, screen, fireEvent } from "@testing-library/react";
+import FeatureTip from "@/components/join/FeatureTip";
+import { GOOGLE_TIMING_SOURCE } from "@/lib/answer-tip";
+
+describe("Google «?» names the timing and links Google's page (MEH-4459)", () => {
+  it("keeps the approved Hebrew text and source label", () => {
+    expect(he.about_business.faq.google_how).toBe(
+      "כל עמוד מקושר מעמוד העיר ומעמוד סוג האוכל. הוא גם נשלח לגוגל ברשימת כל העמודים באתר, והרשימה מתעדכנת בכל שינוי. לגוגל לוקח זמן למצוא עמוד חדש, בין כמה ימים לכמה שבועות. קישור לעמוד מהביו באינסטגרם או מהאתר שלכם עוזר לו למצוא אותו מהר יותר.",
+    );
+    expect(he.about_business.faq.google_how_source).toBe("ככה גוגל מסביר את זה");
+  });
+
+  it("the source link shows only when the tip is open, in a new tab", () => {
+    render(
+      <FeatureTip label="מה זה?" text="טקסט" source={{ href: GOOGLE_TIMING_SOURCE, label: "מקור" }} />,
+    );
+    expect(screen.queryByTestId("join-feature-tip-source")).toBeNull();
+    fireEvent.click(screen.getByTestId("join-feature-tip-button"));
+    const a = screen.getByTestId("join-feature-tip-source");
+    expect(a.getAttribute("href")).toBe(GOOGLE_TIMING_SOURCE);
+    expect(a.getAttribute("target")).toBe("_blank");
+    expect(a.getAttribute("rel")).toBe("noopener noreferrer");
+  });
+
+  it("no source prop → no link", () => {
+    render(<FeatureTip label="מה זה?" text="טקסט" />);
+    fireEvent.click(screen.getByTestId("join-feature-tip-button"));
+    expect(screen.queryByTestId("join-feature-tip-source")).toBeNull();
+  });
+});

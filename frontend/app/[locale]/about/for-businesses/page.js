@@ -11,7 +11,7 @@ import {
 import { Link } from "@/i18n/navigation";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import FeatureTip from "@/components/join/FeatureTip";
-import { splitAfter } from "@/lib/answer-tip";
+import { GOOGLE_TIMING_SOURCE, splitAfter } from "@/lib/answer-tip";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
@@ -239,7 +239,9 @@ export default async function FaqForBusinessesPage({ params }) {
                         {renderAnswer(
                           t(`faq.${item.key}.a`, pricingValues),
                           item.key === "visibility" ? (
-                            <FeatureTip label={tWhatsThis("trigger")} text={t("faq.google_how")} />
+                            <FeatureTip label={tWhatsThis("trigger")} text={t("faq.google_how")}
+                            source={{ href: GOOGLE_TIMING_SOURCE, label: t("faq.google_how_source") }}
+                          />
                           ) : item.key === "new_site" ? (
                             <FeatureTip label={tWhatsThis("trigger")} text={t("faq.chatgpt_how")} />
                           ) : null,

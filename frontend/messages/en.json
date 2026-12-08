@@ -5198,7 +5198,8 @@
       },
       "chatgpt_how": "We let the search tools of ChatGPT and Claude read every page on the site, and every page can be read without signing up. That is how they can find your page and bring it up in their answers.",
       "chatgpt_tip_after": "chat assistants like ChatGPT",
-      "google_how": "Every page is linked from its town page and its food-type page. It is also sent to Google in the list of all the site's pages, and that list is updated with every change.",
+      "google_how": "Every page is linked from its town page and its food-type page. It is also sent to Google in the list of all the site's pages, and that list is updated with every change. Google takes time to find a new page, from a few days to a few weeks. A link to the page from your Instagram bio or your own site helps it find the page sooner.",
+      "google_how_source": "How Google explains it",
       "visibility": {
         "q": "How do I avoid disappearing among all the businesses on the site? Is there paid promotion?",
         "a": "There is no paid promotion — no business buys a place above you. What sets you apart on Mehamakor is your story, and there are guides, examples and a tool that helps you write it. Your page is open to Google search, so you have an online presence even without a site of your own."
@@ -9140,7 +9141,8 @@
       "label": "Verified kosher",
       "short_label": "Cert. kosher",
       "tooltip": "The products are under kosher supervision.",
-      "tooltip_dated": "The products are under kosher supervision. The Mehamakor team checked the certificate on {date}."
+      "tooltip_dated": "The products are under kosher supervision. The Mehamakor team checked the certificate on {date}.",
+      "date_locale": "en"
     },
     "delivery": {
       "label": "Delivery",

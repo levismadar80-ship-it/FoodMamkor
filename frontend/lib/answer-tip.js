@@ -16,3 +16,7 @@ export function splitAfter(text, anchor) {
   const end = at + anchor.length;
   return [text.slice(0, end), text.slice(end)];
 }
+
+// MEH-4459 (Sapir 9/12): the Google «?» names how long Google takes to find a
+// new page; this is Google's own help page that gives that range, in Hebrew.
+export const GOOGLE_TIMING_SOURCE = "https://support.google.com/webmasters/answer/6065812?hl=iw";

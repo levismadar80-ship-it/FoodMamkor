@@ -6,7 +6,7 @@ import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
 import FeatureTip from "@/components/join/FeatureTip";
-import { splitAfter } from "@/lib/answer-tip";
+import { GOOGLE_TIMING_SOURCE, splitAfter } from "@/lib/answer-tip";
 import JoinBenefits, { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
 import JoinViewBeacon from "@/components/join/JoinViewBeacon";
@@ -284,7 +284,9 @@ export default async function JoinPage({ params }) {
                     ? // MEH-4459: the «?» sits right after the sentence it explains.
                       t.rich("faq.a_google", {
                         tip: () => (
-                          <FeatureTip label={tWhatsThis("trigger")} text={tFullFaq("google_how")} />
+                          <FeatureTip label={tWhatsThis("trigger")} text={tFullFaq("google_how")}
+                            source={{ href: GOOGLE_TIMING_SOURCE, label: tFullFaq("google_how_source") }}
+                          />
                         ),
                       })
                     : key === "new_site"
