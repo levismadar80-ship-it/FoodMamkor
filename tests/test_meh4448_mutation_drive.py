@@ -33,20 +33,37 @@ def test_f():
 """
 
 
+CONFTEST = """
+import os
+
+if os.environ.get("MUTANT_UNDER_TEST", "").endswith("_5"):
+    raise TypeError("the mutant broke an import")
+"""
+
+
 def _tree(tmp_path: Path) -> Path:
     backend = tmp_path / "backend"
     mutants = backend / "mutants"
     (mutants / "app").mkdir(parents=True)
     (mutants / "test_thing.py").write_text(TEST)
+    (mutants / "conftest.py").write_text(CONFTEST)
     (mutants / "app" / "thing.py").write_text("def f():\n    return 1\n")
-    codes = {f"{FN}__mutmut_{i}": None for i in (1, 2, 3)}
+    codes = {f"{FN}__mutmut_{i}": None for i in (1, 2, 3, 5)}
+    codes["app.thing.x_h__mutmut_1"] = None  # its test id does not exist
     codes["app.thing.x_g__mutmut_1"] = None  # no test runs g
     codes[f"{FN}__mutmut_9"] = 1  # already checked: left alone
     (mutants / "app" / "thing.py.meta").write_text(
         json.dumps({"exit_code_by_key": codes})
     )
     (mutants / "mutmut-stats.json").write_text(
-        json.dumps({"tests_by_mangled_function_name": {FN: ["test_thing.py::test_f"]}})
+        json.dumps(
+            {
+                "tests_by_mangled_function_name": {
+                    FN: ["test_thing.py::test_f"],
+                    "app.thing.x_h": ["test_thing.py::test_nope"],
+                }
+            }
+        )
     )
     return backend
 
@@ -73,6 +90,8 @@ def test_each_mutant_gets_its_own_verdict_written_to_the_meta(tmp_path, clean_en
         f"{FN}__mutmut_1": 1,  # the test failed: killed
         f"{FN}__mutmut_2": 0,  # the test passed: survived
         f"{FN}__mutmut_3": drive.TIMED_OUT,  # hung past the timeout
+        f"{FN}__mutmut_5": 1,  # broke the conftest import: caught
+        "app.thing.x_h__mutmut_1": 4,  # a usage error stays suspicious
         "app.thing.x_g__mutmut_1": drive.NO_TESTS,
         f"{FN}__mutmut_9": 1,
     }

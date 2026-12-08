@@ -19,7 +19,11 @@ stopped (a sandbox that restarts, a budget) resumes where it stopped.
 
 Exit codes written, as report.py reads them: pytest's own (0 survived,
 1 killed, 5 no test ran), 33 when the stats name no test for the function,
-36 when the mutant ran past its timeout.
+36 when the mutant ran past its timeout. A mutant that breaks the import of
+tests/conftest.py (pytest exits 4, "ImportError while loading conftest") is
+caught by every test it touches, so it is written as 1: killed. Any other 4
+(a usage error, such as a test id that does not exist) stays 4, which
+report.py counts as suspicious.
 """
 
 from __future__ import annotations
@@ -36,6 +40,9 @@ from pathlib import Path
 
 NO_TESTS = 33
 TIMED_OUT = 36
+KILLED = 1
+USAGE_ERROR = 4
+CONFTEST_BROKEN = b"ImportError while loading conftest"
 
 
 def worker_urls(base: str, n: int) -> list[str]:
@@ -126,11 +133,13 @@ def main(argv: list[str] | None = None) -> int:
                     cwd=mutants,
                     env=env,
                     timeout=a.timeout,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
                 )
             except subprocess.TimeoutExpired:
                 return TIMED_OUT
+            if r.returncode == USAGE_ERROR and CONFTEST_BROKEN in r.stdout:
+                return KILLED
             return r.returncode
         finally:
             with lock:
