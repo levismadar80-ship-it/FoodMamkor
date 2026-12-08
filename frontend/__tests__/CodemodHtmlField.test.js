@@ -40,6 +40,10 @@ describe("html-field codemod", () => {
     expect(out).toMatch(/size="sm"\n\s+value=\{v\}/);
   });
 
+  it("keeps full width for EventForm's old .input-base", () => {
+    expect(splitClasses("input-base resize-none")).toEqual({ keep: "w-full resize-none", size: "sm" });
+  });
+
   it("picks the xs size for a compact select", () => {
     expect(splitClasses("min-h-touch md:min-h-8 border px-2 py-1 bg-surface focus-ring")).toEqual({ keep: "", size: "xs" });
   });

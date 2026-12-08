@@ -410,7 +410,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
             rows={4}
             value={form.description}
             onChange={update("description")}
-            className="resize-none"
+            className="w-full resize-none"
             placeholder={t("field_description_full_placeholder")}
           />
         </Field>
@@ -557,7 +557,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         </div>
 
         <Field id="category" label={t("field_category_label")} help={help("category")} required error={fieldErrors.category}>
-          <Select inline size="sm"
+          <Select inline size="sm" className="w-full"
             id="category"
             value={form.category}
             onChange={update("category")}
@@ -761,22 +761,6 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
           )}
         </div>
       </form>
-
-      <style jsx>{`
-        .input-base {
-          width: 100%;
-          background: white;
-          border: 1px solid #e5dfd3;
-          border-radius: 8px;
-          padding: 12px 16px;
-          outline: none;
-          transition: border-color 0.2s;
-        }
-        .input-base:focus {
-          border-color: #2e6853;
-          box-shadow: 0 0 0 3px rgba(46, 104, 83, 0.15);
-        }
-      `}</style>
     </>
   );
 }

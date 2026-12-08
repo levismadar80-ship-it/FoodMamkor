@@ -45,6 +45,8 @@ const LOOK = [
 export function splitClasses(cls) {
   const tokens = cls.split(/\s+/).filter(Boolean);
   const keep = tokens.filter((t) => !LOOK.some((re) => re.test(t)));
+  // `.input-base` (EventForm's scoped style) was full width.
+  if (tokens.includes("input-base") && !keep.includes("w-full")) keep.unshift("w-full");
   const small = tokens.includes("px-2") || tokens.includes("py-1") || tokens.includes("text-xs");
   return { keep: keep.join(" "), size: small ? "xs" : "sm" };
 }
