@@ -136,6 +136,9 @@ describe("browser Sentry after load (MEH-4277)", () => {
     expect(o.tracesSampleRate).toBe(clientTracesSampleRate(window.location.hostname));
     expect(o.replaysOnErrorSampleRate).toBe(0.25); // MEH-3382
     expect(o.replaysSessionSampleRate).toBe(0);
+    // MEH-2324: under the v11 default ("stream") beforeSendTransaction never
+    // runs, so the claim-token scrub and the test-traffic guard below would be dead.
+    expect(o.traceLifecycle).toBe("static");
     // Our own E2E runs (navigator.webdriver) are dropped, errors and transactions.
     expect(o.beforeSend({ message: "x" }), "control: a real visitor's event is sent").not.toBeNull();
     Object.defineProperty(navigator, "webdriver", { value: true, configurable: true });
