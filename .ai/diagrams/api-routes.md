@@ -303,6 +303,7 @@ the buyer pays the business at the counter (03/11 pilot ruling).
 ```mermaid
 graph LR
     Dash[business dashboard · chunk 5] --> Publish[POST /rescue/offers<br/>✅👤 approved business only<br/>pickup point must be location_precision=exact MEH-829<br/>qty_total 1..20 · one active bag per point per day → 409]
+    Dash --> OwnerHistory[GET /producers/me/rescue/history<br/>👤 owner · MEH-4461 · the 30 days before today, max 300 rows<br/>counts only: reserved / handed / no-show, never a buyer or a code<br/>feeds «הסתיימו» of the orders tab MEH-4464]
     Dash --> OfferCancel[POST /rescue/offers/:id/cancel<br/>👤 owner or admin · 409 after pickup_end<br/>cancels every open reservation with it, handed stays handed<br/>after commit: one email per buyer MEH-2738 · no WhatsApp]
 
     List[/rescue list · chunk 4] --> Browse[GET /rescue/offers?city=&lat=&lng=<br/>🌐 today's active bags with stock<br/>distance is to THE pickup point, not the nearest branch<br/>+ producer summary + typical_items]

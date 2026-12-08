@@ -3,7 +3,10 @@
 import { describe, it, expect, vi } from "vitest";
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
-import { toolLists, groupBuyHref } from "@/lib/owner-tool-items";
+vi.mock("@/lib/rescue", () => ({ rescueBagsEnabled: vi.fn() }));
+import api from "@/lib/api";
+import { rescueBagsEnabled } from "@/lib/rescue";
+import { toolLists, groupBuyHref, loadOwnerToolItems } from "@/lib/owner-tool-items";
 
 const NOW = new Date("2026-12-08T08:00:00Z");
 const gb = (over = {}) => ({ id: "g1", status: "funded", pickup_starts_at: "2026-12-08T14:00:00", pickup_ends_at: "2026-12-08T16:00:00", deadline: "2026-12-07T20:00:00", ...over });
@@ -47,5 +50,32 @@ describe("toolLists", () => {
 
   it("a group buy's own card on its screen", () => {
     expect(groupBuyHref("a b")).toBe("/producer/dashboard/group-buys?gb=a%20b");
+  });
+});
+
+describe("loadOwnerToolItems", () => {
+  const urls = () => vi.mocked(api.get).mock.calls.map((c) => c[0]);
+
+  it("bag reads only while the pilot is on", async () => {
+    vi.mocked(api.get).mockReset().mockResolvedValue({ data: [{ id: "x" }] });
+    vi.mocked(rescueBagsEnabled).mockReturnValue(false);
+    const off = await loadOwnerToolItems();
+    expect(urls()).toEqual(["/producers/me/group-buys"]);
+    expect(off).toEqual({ groupBuys: [{ id: "x" }], bagsToday: [], bagsHistory: [] });
+
+    vi.mocked(api.get).mockClear();
+    vi.mocked(rescueBagsEnabled).mockReturnValue(true);
+    await loadOwnerToolItems();
+    expect(urls()).toEqual(["/producers/me/group-buys", "/producers/me/rescue/offers", "/producers/me/rescue/history"]);
+  });
+
+  it("a refused or broken read is an empty list, the others still arrive", async () => {
+    vi.mocked(rescueBagsEnabled).mockReturnValue(true);
+    vi.mocked(api.get).mockReset().mockImplementation(async (url) => {
+      if (url === "/producers/me/group-buys") throw Object.assign(new Error("403"), { response: { status: 403 } });
+      if (url === "/producers/me/rescue/offers") return { data: { not: "a list" } };
+      return { data: [{ id: "h" }] };
+    });
+    await expect(loadOwnerToolItems()).resolves.toEqual({ groupBuys: [], bagsToday: [], bagsHistory: [{ id: "h" }] });
   });
 });
