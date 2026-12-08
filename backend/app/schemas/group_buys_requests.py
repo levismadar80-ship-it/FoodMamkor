@@ -8,7 +8,7 @@ every name is still importable from app.schemas.schemas.
 """
 
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal, Self
 from uuid import UUID
 from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
@@ -247,7 +247,11 @@ class GroupBuyCreate(BaseModel):
         )
         if units < 2 or units > cap:
             raise ValueError(BULK_UNITS_RANGE)
-        if price >= self.price_per_unit_group:
+        # Compare at the stored precision (NUMERIC(10,2)): 90.004 is stored
+        # as 90.00, and the DB CHECK would then refuse a bulk price of 90.00
+        # with a 500 instead of this 422 (rule-5a review).
+        group = self.price_per_unit_group.quantize(Decimal("0.01"), ROUND_HALF_UP)
+        if price >= group:
             raise ValueError(BULK_PRICE_ORDER)
         return self
 

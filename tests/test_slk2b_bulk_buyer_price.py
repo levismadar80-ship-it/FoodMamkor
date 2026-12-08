@@ -25,7 +25,12 @@ from app.schemas.group_buys_requests import (
     BULK_UNITS_RANGE,
 )
 from app.services import mcp_activities
-from app.services.group_buy_pricing import participant_unit_price, payment_open
+from app.services.group_buy_pricing import (
+    committed_units,
+    group_buy_unit_price,
+    participant_unit_price,
+    payment_open,
+)
 from app.services.prepay_refunds import _gb_agorot, _gb_could_be_paid
 from app.utils.clock import utc_now
 from conftest import auth_header, make_producer, make_user
@@ -137,11 +142,34 @@ def test_participant_price_table(gb, group_units, own, expected):
 )
 def test_never_above_the_group_price(group, bulk, min_units, own, units):
     gb = _gb(group=str(group), bulk_units=min_units, bulk_price=str(bulk))
-    price = participant_unit_price(gb, units, own)
-    assert price <= group
-    # Independent oracle: the plain rule, written out.
+    # Independent oracle: the plain rule, written out (it implies <= group).
     expected = min(group, bulk) if own >= min_units else group
-    assert price == expected
+    assert participant_unit_price(gb, units, own) == expected
+
+
+@given(
+    group=st.decimals(min_value="2.00", max_value="999.99", places=2),
+    bulk=st.decimals(min_value="0.01", max_value="999.99", places=2),
+    tier=st.decimals(min_value="0.01", max_value="999.99", places=2),
+    frozen=st.one_of(
+        st.none(), st.decimals(min_value="0.01", max_value="999.99", places=2)
+    ),
+    own=st.integers(min_value=1, max_value=100),
+    units=st.integers(min_value=0, max_value=1000),
+)
+def test_a_big_buyer_never_pays_more_than_the_group(  # noqa: PLR0913 — one draw per input
+    group, bulk, tier, frozen, own, units
+):
+    gb = _gb(
+        group=str(group),
+        bulk_price=str(bulk),
+        tiers=[{"min_units": 20, "price": str(tier)}],
+        final=None if frozen is None else str(frozen),
+    )
+    group_now = group_buy_unit_price(gb, units)
+    price = participant_unit_price(gb, units, own)
+    assert price <= group_now
+    assert price == (min(group_now, bulk) if own >= 10 else group_now)
 
 
 def test_a_bulk_group_is_priced_at_close():
@@ -190,6 +218,15 @@ def test_create_without_a_bulk_price_reads_none(client, db):
             BULK_UNITS_RANGE,
         ),
         ({"bulk_min_units": 10, "bulk_price_per_unit": 90}, BULK_PRICE_ORDER),
+        # 90.004 is stored as 90.00: refused here, not by the DB CHECK (a 500).
+        (
+            {
+                "price_per_unit_group": "90.004",
+                "bulk_min_units": 10,
+                "bulk_price_per_unit": 90,
+            },
+            BULK_PRICE_ORDER,
+        ),
     ],
 )
 def test_a_bad_bulk_price_is_refused_in_hebrew(client, db, extra, message):
@@ -261,7 +298,8 @@ def test_the_ledger_and_the_refund_charge_each_order_at_its_own_price(client, db
     ]
     db.refresh(gb)
     commit = next(c for c in gb.commits if c.user_id == big.id)
-    assert _gb_agorot(gb, commit, 15) == 90000  # the refund reads the same price
+    units = committed_units(gb.commits)
+    assert _gb_agorot(gb, commit, units) == 90000  # the refund reads the same price
 
 
 def test_no_refund_is_owed_before_a_bulk_group_is_frozen(db):
@@ -279,6 +317,11 @@ def test_the_owner_pickups_list_says_what_each_order_owes(client, db):
     gb = _group(db, producer)
     _join(db, gb, 12)
     _join(db, gb, 3)
+    url = f"/producers/me/group-buys/{gb.id}/pickups"
+    before = client.get(url, headers=auth_header(user)).json()["pickups"]
+    assert [p["unit_price"] for p in before] == [None, None]  # not final yet
+    gb.final_price_per_unit = Decimal("90")
+    db.commit()
     r = client.get(
         f"/producers/me/group-buys/{gb.id}/pickups", headers=auth_header(user)
     )

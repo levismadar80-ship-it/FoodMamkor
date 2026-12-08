@@ -345,7 +345,8 @@ def notify_participant_final_price(  # noqa: PLR0913 — plain data from the dai
     test_cause: bool = False,
 ) -> None:
     """slk item 2 (MEH-4416): joining closed and a tiered group's price is now
-    final. Payment opens only after this (group_buy_pricing.payment_open), so
+    final. MEH-4439: also a group with a big-buyer price; `final_price` is
+    then her own price, so a big buyer reads the bulk price. Payment opens only after this (group_buy_pricing.payment_open), so
     this mail is what tells her she can pay. Prices come formatted («80₪»).
     No contact details (PRIVACY CONTRACT); the group page has the rest.
     Wording decided 8/12/2026 under Sapir's night rule (hebrew-content-writer

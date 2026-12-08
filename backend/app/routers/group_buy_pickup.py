@@ -56,12 +56,17 @@ def list_pickups(
         .all()
     )
     units = pricing.committed_units(rows)
+    # The price is shown only once it is what the order owes: while payment
+    # is closed, quantities and tiers can still move it (rule-5a review).
+    final = pricing.payment_open(gb)
     pickups = [
         {
             **GroupBuyPickupOut.model_validate(row).model_dump(),
             "unit_price": pricing.participant_unit_price(
                 gb, units, int(row.quantity or 1)
-            ),
+            )
+            if final
+            else None,
         }
         for row in rows
     ]

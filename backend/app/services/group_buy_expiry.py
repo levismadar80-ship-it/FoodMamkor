@@ -115,10 +115,10 @@ def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
     outbox: list[tuple[str, str, str, str, str, str, bool]] = []
     stamped = 0
     for gb in due:
-        price = freeze_final_price(gb, committed_units(gb.commits))
+        units = committed_units(gb.commits)
+        price = freeze_final_price(gb, units)
         if price is None:  # a JSON null / empty / all-malformed tiers list
             continue
-        units = committed_units(gb.commits)
         stamped += 1
         producer = db.get(Producer, gb.producer_id)
         name = str(producer.name) if producer else ""
