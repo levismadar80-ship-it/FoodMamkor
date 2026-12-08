@@ -877,7 +877,7 @@ def _run_product_order_jobs() -> None:
     from app.database import SessionLocal
     from app.services.outbound_guard import scheduled_job
     from app.services.order_destination_outbox import (
-        dispatch_due as dispatch_destinations,
+        dispatch_copies_due as dispatch_destinations,
     )
     from app.services.product_order_outbox import dispatch_due
     from app.services.product_order_sweeper import expire_due

@@ -495,7 +495,6 @@
       "server": "השרת לא זמין כרגע. נסו שוב בעוד רגע."
     },
     "api": {
-      "order_destination_business_not_found": "בית העסק לא נמצא",
       "order_destination_point_not_found": "נקודת האיסוף לא נמצאה",
       "order_destination_not_found": "יעד ההזמנות לא נמצא",
       "order_destination_bad_phone": "צריך מספר נייד ישראלי, למשל 050-1234567",

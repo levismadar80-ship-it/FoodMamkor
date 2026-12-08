@@ -21,6 +21,7 @@ import re
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
@@ -37,6 +38,7 @@ from app.schemas.order_destinations import (
     OrderDestinationCreate,
     OrderDestinationOut,
 )
+from app.services import admin_audit
 from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
 
@@ -58,9 +60,8 @@ OWNER_ROUTE_DETAIL = api_error_detail(
     "ההזמנות כבר מגיעות לכתובת הזאת, אין צורך להוסיף אותה",
 )
 DUPLICATE_DETAIL = api_error_detail("order_destination_duplicate", "היעד הזה כבר נוסף")
-BUSINESS_NOT_FOUND_DETAIL = api_error_detail(
-    "order_destination_business_not_found", "בית העסק לא נמצא"
-)
+# REUSES: the one «בית העסק לא נמצא» key in he.json (messages-hygiene).
+BUSINESS_NOT_FOUND_DETAIL = api_error_detail("merge_page_not_found", "בית העסק לא נמצא")
 POINT_NOT_FOUND_DETAIL = api_error_detail(
     "order_destination_point_not_found", "נקודת האיסוף לא נמצאה"
 )
@@ -74,7 +75,7 @@ OPTED_OUT_DETAIL = api_error_detail(
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
-def _get_producer(db: Session, producer_id: UUID) -> Producer:
+def _producer_or_404(db: Session, producer_id: UUID) -> Producer:
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if producer is None:
         raise HTTPException(status_code=404, detail=BUSINESS_NOT_FOUND_DETAIL)
@@ -138,7 +139,7 @@ def admin_list_order_destinations(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> list[ProducerOrderDestination]:
-    _get_producer(db, producer_id)
+    _producer_or_404(db, producer_id)
     return (
         db.query(ProducerOrderDestination)
         .filter(
@@ -166,7 +167,7 @@ def admin_create_order_destination(
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> ProducerOrderDestination:
-    producer = _get_producer(db, producer_id)
+    producer = _producer_or_404(db, producer_id)
     address = _canonical_address(data.channel, data.address)
     if address in _owner_addresses(db, producer):
         raise HTTPException(status_code=409, detail=OWNER_ROUTE_DETAIL)
@@ -186,11 +187,17 @@ def admin_create_order_destination(
         ProducerOrderDestination.producer_id == producer_id,
         ProducerOrderDestination.removed_at.is_(None),
     )
-    if live.filter(
+    same = db.query(ProducerOrderDestination).filter(
+        ProducerOrderDestination.producer_id == producer_id,
         ProducerOrderDestination.channel == data.channel,
         ProducerOrderDestination.address == address,
-    ).first():
+    )
+    if same.filter(ProducerOrderDestination.removed_at.is_(None)).first():
         raise HTTPException(status_code=409, detail=DUPLICATE_DETAIL)
+    # An opt-out is the person's choice: removing and re-adding the address
+    # must not undo it (ADR-045 §3).
+    if same.filter(ProducerOrderDestination.pause_reason == "opted_out").first():
+        raise HTTPException(status_code=409, detail=OPTED_OUT_DETAIL)
     enforce_cap(live.count(), "order_destinations")  # MEH-3022
     dest = ProducerOrderDestination(
         producer_id=producer_id,
@@ -204,8 +211,17 @@ def admin_create_order_destination(
         verified_at=utc_now(),
     )
     db.add(dest)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:  # two adds at once: the partial unique index
+        db.rollback()
+        raise HTTPException(status_code=409, detail=DUPLICATE_DETAIL) from None
     db.refresh(dest)
+    # MEH-3306 keeps only bools/ints/codes; who and when are the audit row.
+    admin_audit.note(
+        user,
+        after={"channel": data.channel, "step": data.step, "attested": True},
+    )
     return dest
 
 
@@ -231,6 +247,7 @@ def admin_delete_order_destination(
         # and the partial unique index frees the address for a re-add.
         dest.removed_at = utc_now()  # type: ignore[assignment]
     db.commit()
+    admin_audit.note(user, after={"removed": True, "soft": received is not None})
     return Response(status_code=204)
 
 
@@ -253,5 +270,6 @@ def admin_resume_order_destination(
     dest.pause_reason = None  # type: ignore[assignment]
     dest.failures = 0  # type: ignore[assignment]
     db.commit()
+    admin_audit.note(user, after={"resumed": True})
     db.refresh(dest)
     return dest

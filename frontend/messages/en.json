@@ -495,7 +495,6 @@
       "server": "The server is unavailable right now. Try again in a moment."
     },
     "api": {
-      "order_destination_business_not_found": "Business not found",
       "order_destination_point_not_found": "Pickup point not found",
       "order_destination_not_found": "Order destination not found",
       "order_destination_bad_phone": "An Israeli mobile number is needed, for example 050-1234567",

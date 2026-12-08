@@ -16,7 +16,7 @@ Does NOT: change an order's status. Does NOT compose its own text: the
           adds them through the admin route only (routers/admin_order_destinations.py).
 Related:  app/models/order_destinations.py, app/services/product_order_outbox.py
           (_owe_born and the buyer-cancel branch call in here),
-          app/startup.py (the order tick runs dispatch_due),
+          app/startup.py (the order tick runs dispatch_copies_due),
           docs/decisions/ADR-045-order-delivery-routes.md
 History:  MEH-4424 (creation; ADR-045 phase 1)
 
@@ -38,7 +38,7 @@ from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.models.models import Producer, User
+from app.models.models import Producer
 from app.models.producer_staff import ProducerStaff
 from app.models.order_destinations import (
     ORDER_DESTINATION_PAUSE_AFTER,
@@ -46,14 +46,13 @@ from app.models.order_destinations import (
     ProductOrderDestinationDelivery,
 )
 from app.models.product_orders import (
-    ProducerOrderSettings,
     ProductOrder,
     ProductOrderNotification,
 )
 from app.services import product_order_outbox as owner_lane
 from app.services import whatsapp
 from app.services.outbound_guard import scheduled_send_blocked
-from app.services.product_order_clock import active_deadline, rest_end_if_inside
+from app.services.product_order_clock import active_deadline
 from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
@@ -93,7 +92,7 @@ def _live_destinations(
     )
 
 
-def _owe(
+def _owe_copy(
     db: Session,
     order: ProductOrder,
     destination: ProducerOrderDestination,
@@ -119,7 +118,7 @@ def owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
         if order.is_custom and destination.channel != "email":
             continue  # MEH-4390: a custom request has no WhatsApp template
         when = now if int(destination.step) == 1 else reminder_at
-        _owe(db, order, destination, "new_order", when)
+        _owe_copy(db, order, destination, "new_order", when)
 
 
 def owe_buyer_cancelled(db: Session, order: ProductOrder, now: datetime) -> None:
@@ -145,19 +144,20 @@ def owe_buyer_cancelled(db: Session, order: ProductOrder, now: datetime) -> None
         .all()
     )
     for destination in told:
-        _owe(db, order, destination, "buyer_cancelled", now)
+        _owe_copy(db, order, destination, "buyer_cancelled", now)
 
 
 # --- sending -------------------------------------------------------------------
 
 
 def _skip_code(
+    db: Session,
     row: ProductOrderDestinationDelivery,
     destination: ProducerOrderDestination,
     order: ProductOrder,
 ) -> str | None:
     """Why this row is no longer owed, or None when it still is."""
-    if destination.removed_at is not None:
+    if destination.removed_at is not None or not _staff_still_active(db, destination):
         return "removed"
     if destination.paused_at is not None:
         return "paused"
@@ -171,7 +171,20 @@ def _skip_code(
     return None
 
 
-def _compose(
+def _staff_still_active(db: Session, destination: ProducerOrderDestination) -> bool:
+    """A staff member revoked after the row was owed (a step-2 row waits four
+    active hours) hears nothing more: the enqueue filter alone is not enough."""
+    if destination.staff_id is None:
+        return True
+    status = (
+        db.query(ProducerStaff.status)
+        .filter(ProducerStaff.id == destination.staff_id)
+        .scalar()
+    )
+    return bool(status == "active")
+
+
+def _compose_copy(
     db: Session,
     row: ProductOrderDestinationDelivery,
     destination: ProducerOrderDestination,
@@ -179,13 +192,7 @@ def _compose(
     now: datetime,
 ) -> owner_lane._Message | str:
     producer = db.query(Producer).filter(Producer.id == order.producer_id).one()
-    owner = (
-        db.query(User)
-        .filter(User.producer_id == producer.id)
-        .order_by(User.created_at, User.id)
-        .first()
-    )
-    test = bool(producer.is_test or (owner is not None and owner.is_test))
+    _owner, _buyer, test = owner_lane.order_people(db, producer, order)
     template, subject, body = owner_lane._business_text(str(row.kind), order, now)
     if destination.channel == "email":
         if row.kind == "new_order":
@@ -206,14 +213,24 @@ def _compose(
     )
 
 
-def _owner_route_failed(db: Session, row: ProductOrderDestinationDelivery) -> bool:
-    """A failure the owner's route had too (a paused template, an outage) is
-    not this destination's fault, so it does not count toward a pause."""
+def _owner_route_failed(
+    db: Session,
+    row: ProductOrderDestinationDelivery,
+    destination: ProducerOrderDestination,
+) -> bool:
+    """A failure the owner's route had too, on the same channel (a paused
+    template, an outage), is not this destination's fault, so it does not
+    count toward a pause. A step-2 copy goes out beside the owner's reminder,
+    so that is the owner row it is compared with."""
+    kind = str(row.kind)
+    if kind == "new_order" and int(destination.step) == 2:
+        kind = "business_reminder"
     return (
         db.query(ProductOrderNotification.id)
         .filter(
             ProductOrderNotification.order_id == row.order_id,
-            ProductOrderNotification.kind == row.kind,
+            ProductOrderNotification.kind == kind,
+            ProductOrderNotification.channel == destination.channel,
             ProductOrderNotification.outcome == "failed",
         )
         .first()
@@ -221,7 +238,7 @@ def _owner_route_failed(db: Session, row: ProductOrderDestinationDelivery) -> bo
     )
 
 
-def _count(
+def _count_copy(
     db: Session,
     row: ProductOrderDestinationDelivery,
     destination: ProducerOrderDestination,
@@ -239,7 +256,7 @@ def _count(
     if outcome == whatsapp.OUTCOME_OPTED_OUT:
         _pause(db, destination, "opted_out", now)
         return
-    if str(row.outcome) != "failed" or _owner_route_failed(db, row):
+    if str(row.outcome) != "failed" or _owner_route_failed(db, row, destination):
         return
     # Atomic: two workers can finish this destination's rows at once.
     failures = db.execute(
@@ -270,7 +287,9 @@ def _pause(
     )
 
 
-def _handle(db: Session, row: ProductOrderDestinationDelivery, now: datetime) -> None:
+def _handle_copy(
+    db: Session, row: ProductOrderDestinationDelivery, now: datetime
+) -> None:
     order = db.query(ProductOrder).filter(ProductOrder.id == row.order_id).one()
     producer = db.query(Producer).filter(Producer.id == order.producer_id).one()
     destination = (
@@ -281,60 +300,23 @@ def _handle(db: Session, row: ProductOrderDestinationDelivery, now: datetime) ->
     if row.send_after < now - owner_lane.STALE_AFTER:
         owner_lane._finish(row, "stale", now)  # type: ignore[arg-type]
         return
-    skip = _skip_code(row, destination, order)
+    skip = _skip_code(db, row, destination, order)
     if skip is not None:
         owner_lane._finish(row, skip, now)  # type: ignore[arg-type]
         return
-    observant = (
-        db.query(ProducerOrderSettings.shabbat_observant)
-        .filter(ProducerOrderSettings.producer_id == producer.id)
-        .scalar()
-    )
-    rest_end = rest_end_if_inside(now) if observant else None
-    if rest_end is not None:
-        row.send_after = rest_end  # type: ignore[assignment]
+    if owner_lane.held_for_rest(db, row, producer, now):
         return
-    message = _compose(db, row, destination, order, now)
+    message = _compose_copy(db, row, destination, order, now)
     outcome = message if isinstance(message, str) else message.send()
     owner_lane._finish(row, outcome, now)  # type: ignore[arg-type]
-    _count(db, row, destination, outcome, now)
+    _count_copy(db, row, destination, outcome, now)
 
 
-def dispatch_due(db: Session, now: datetime | None = None, limit: int = BATCH) -> int:
-    """Send up to `limit` due deliveries, one short transaction each; the same
-    lock-send-commit loop as product_order_outbox.dispatch_due (at least
-    once). Returns how many rows were handled."""
-    now = now or utc_now()
-    handled = 0
-    while handled < limit:
-        row = (
-            db.query(ProductOrderDestinationDelivery)
-            .filter(
-                ProductOrderDestinationDelivery.outcome == "pending",
-                ProductOrderDestinationDelivery.send_after <= now,
-            )
-            .order_by(ProductOrderDestinationDelivery.send_after)
-            .with_for_update(skip_locked=True)
-            .first()
-        )
-        if row is None:
-            break
-        try:
-            _handle(db, row, now)
-            db.commit()
-        except Exception:  # noqa: BLE001 — one bad row must not stop the batch
-            db.rollback()
-            log.exception(
-                "order destinations: delivery failed (delivery_id=%s)", row.id
-            )
-            failed = (
-                db.query(ProductOrderDestinationDelivery)
-                .filter_by(id=row.id, outcome="pending")
-                .with_for_update()
-                .first()
-            )
-            if failed is not None:
-                failed.outcome, failed.last_error = "failed", "error"  # type: ignore[assignment]
-            db.commit()
-        handled += 1
-    return handled
+def dispatch_copies_due(
+    db: Session, now: datetime | None = None, limit: int = BATCH
+) -> int:
+    """Send up to `limit` due deliveries, one short transaction each, through
+    the owner lane's loop (at least once). Returns how many were handled."""
+    return owner_lane.drain(
+        db, ProductOrderDestinationDelivery, _handle_copy, now or utc_now(), limit
+    )

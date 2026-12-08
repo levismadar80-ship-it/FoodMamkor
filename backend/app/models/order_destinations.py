@@ -113,8 +113,8 @@ class ProducerOrderDestination(Base):
     )
     # An order-staff member's own destination. Revoking an active member
     # keeps the producer_staff row (status «revoked»), so CASCADE fires only
-    # when a pending invite is deleted: the delivery code sets `removed_at` on
-    # revoke (ADR-045 §2).
+    # when a pending invite is deleted: the delivery code treats a member who
+    # is not «active» as removed, when owing and at send time (ADR-045 §2).
     staff_id = Column(
         UUID(as_uuid=True),
         ForeignKey("producer_staff.id", ondelete="CASCADE"),

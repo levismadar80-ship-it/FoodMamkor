@@ -203,7 +203,7 @@ def test_a_due_copy_is_sent_once_to_the_destination_address(db, monkeypatch):
     phone = add_destination(db, shop, "whatsapp", STAFF_PHONE)
     order = stored_order(db, shop)
     rows = [owe_now(db, order, mail), owe_now(db, order, phone)]
-    assert lane.dispatch_due(db) == 2
+    assert lane.dispatch_copies_due(db) == 2
     assert [m[0] for m in wire.mail] == [DESK_MAIL]
     assert shop.producer.name in wire.mail[0][1]
     assert [w[0] for w in wire.wa] == [f"+{STAFF_PHONE}"]
@@ -211,7 +211,7 @@ def test_a_due_copy_is_sent_once_to_the_destination_address(db, monkeypatch):
         "sent",
         "sent",
     ]
-    assert lane.dispatch_due(db) == 0
+    assert lane.dispatch_copies_due(db) == 0
 
 
 def test_the_backup_is_not_sent_once_the_order_was_answered(db, monkeypatch):
@@ -220,7 +220,7 @@ def test_the_backup_is_not_sent_once_the_order_was_answered(db, monkeypatch):
     backup = add_destination(db, shop, step=2)
     order = stored_order(db, shop, "confirmed")
     row = owe_now(db, order, backup)
-    lane.dispatch_due(db)
+    lane.dispatch_copies_due(db)
     assert wire.mail == []
     got = fresh(db, ProductOrderDestinationDelivery, row.id)
     assert (got.outcome, got.last_error) == ("skipped", "not_relevant")
@@ -234,7 +234,7 @@ def test_a_destination_removed_after_the_order_is_not_sent(db, monkeypatch):
     row = owe_now(db, order, dest)
     dest.removed_at = utc_now()
     db.commit()
-    lane.dispatch_due(db)
+    lane.dispatch_copies_due(db)
     assert wire.mail == []
     assert fresh(db, ProductOrderDestinationDelivery, row.id).last_error == "removed"
 
@@ -251,17 +251,17 @@ def test_three_address_failures_pause_the_destination_and_a_success_resets(
     refused()
     for _ in range(2):
         owe_now(db, stored_order(db, shop), dest)
-        lane.dispatch_due(db)
+        lane.dispatch_copies_due(db)
     got = fresh(db, ProducerOrderDestination, dest.id)
     assert (got.failures, got.paused_at) == (2, None)
     Wire(monkeypatch)
     owe_now(db, stored_order(db, shop), dest)
-    lane.dispatch_due(db)
+    lane.dispatch_copies_due(db)
     assert fresh(db, ProducerOrderDestination, dest.id).failures == 0
     refused()
     for _ in range(3):
         owe_now(db, stored_order(db, shop), dest)
-        lane.dispatch_due(db)
+        lane.dispatch_copies_due(db)
     got = fresh(db, ProducerOrderDestination, dest.id)
     assert got.paused_at is not None and got.pause_reason == "failures"
 
@@ -282,7 +282,7 @@ def test_a_failure_the_owner_route_shared_does_not_count(db, monkeypatch):
     )
     db.commit()
     owe_now(db, order, dest)
-    lane.dispatch_due(db)
+    lane.dispatch_copies_due(db)
     assert fresh(db, ProducerOrderDestination, dest.id).failures == 0
 
 
@@ -291,7 +291,7 @@ def test_an_opt_out_pauses_the_destination_at_once(db, monkeypatch):
     shop = Shop(db)
     dest = add_destination(db, shop, "whatsapp", STAFF_PHONE)
     owe_now(db, stored_order(db, shop), dest)
-    lane.dispatch_due(db)
+    lane.dispatch_copies_due(db)
     got = fresh(db, ProducerOrderDestination, dest.id)
     assert got.pause_reason == "opted_out" and got.paused_at is not None
 
@@ -343,28 +343,24 @@ def test_a_destination_that_received_an_order_is_removed_softly(client, db, admi
 
 
 @pytest.mark.parametrize(
-    ("payload", "status", "code"),
+    ("payload", "want"),
     [
         (
             {"channel": "whatsapp", "address": "03-1234567"},
-            422,
-            "order_destination_bad_phone",
+            (422, "order_destination_bad_phone"),
         ),
         (
             {"channel": "email", "address": "not-an-email"},
-            422,
-            "order_destination_bad_email",
+            (422, "order_destination_bad_email"),
         ),
         (
             {"channel": "whatsapp", "address": route.PHONE},
-            409,
-            "order_destination_owner_route",
+            (409, "order_destination_owner_route"),
         ),
     ],
 )
-def test_admin_add_refuses_a_bad_or_owner_address(
-    client, db, admin, payload, status, code
-):
+def test_admin_add_refuses_a_bad_or_owner_address(client, db, admin, payload, want):
+    status, code = want
     shop = Shop(db)
     shop.producer.phone = route.PHONE  # the business number orders go to
     db.commit()
@@ -454,3 +450,129 @@ def test_admin_resumes_a_failure_pause_but_never_an_opt_out(client, db, admin):
 def test_a_non_admin_cannot_use_the_routes(client, db):
     shop = Shop(db)
     assert client.get(url(shop), headers=shop.headers).status_code == 403
+
+
+# --- review fixes (rule 5a, Fable) ------------------------------------------------
+
+
+def test_a_test_buyers_order_is_sent_as_a_test(db, monkeypatch):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    dest = add_destination(db, shop)
+    buyer = make_user(db, email=f"b{uuid.uuid4().hex[:6]}@example.com")
+    buyer.is_test = True
+    db.commit()
+    owe_now(db, stored_order(db, shop, user_id=buyer.id), dest)
+    lane.dispatch_copies_due(db)
+    assert wire.mail[0][3] is True  # test_cause: never reaches the address
+
+
+def test_a_staff_member_revoked_after_the_order_hears_nothing(db, monkeypatch):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    staff_user = make_user(db, email=f"s{uuid.uuid4().hex[:6]}@example.com")
+    member = ProducerStaff(
+        producer_id=shop.producer.id,
+        user_id=staff_user.id,
+        invited_email=staff_user.email,
+        expires_at=utc_now(),
+        status="active",
+    )
+    db.add(member)
+    db.commit()
+    dest = add_destination(db, shop, staff_id=member.id)
+    row = owe_now(db, stored_order(db, shop), dest)
+    member.status = "revoked"
+    db.commit()
+    lane.dispatch_copies_due(db)
+    assert wire.mail == []
+    assert fresh(db, ProductOrderDestinationDelivery, row.id).last_error == "removed"
+
+
+def test_an_owner_failure_on_another_channel_does_not_shield_a_destination(
+    db, monkeypatch
+):
+    Wire(monkeypatch, wa_outcome="failed", http_status=400)
+    shop = Shop(db)
+    dest = add_destination(db, shop, "whatsapp", STAFF_PHONE)
+    order = stored_order(db, shop)
+    db.add(
+        ProductOrderNotification(
+            order_id=order.id,
+            kind="new_order",
+            channel="email",
+            send_after=utc_now(),
+            outcome="failed",
+        )
+    )
+    db.commit()
+    owe_now(db, order, dest)
+    lane.dispatch_copies_due(db)
+    assert fresh(db, ProducerOrderDestination, dest.id).failures == 1
+
+
+@pytest.mark.parametrize("status", ["cancelled", "declined", "expired"])
+def test_a_closed_orders_copy_is_not_sent(db, monkeypatch, status):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    row = owe_now(db, stored_order(db, shop, status), add_destination(db, shop))
+    lane.dispatch_copies_due(db)
+    assert wire.mail == []
+    assert (
+        fresh(db, ProductOrderDestinationDelivery, row.id).last_error == "not_relevant"
+    )
+
+
+def test_a_destination_paused_after_the_order_is_not_sent(db, monkeypatch):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    dest = add_destination(db, shop)
+    row = owe_now(db, stored_order(db, shop), dest)
+    dest.paused_at = utc_now()
+    db.commit()
+    lane.dispatch_copies_due(db)
+    assert wire.mail == []
+    assert fresh(db, ProductOrderDestinationDelivery, row.id).last_error == "paused"
+
+
+def test_a_buyer_cancel_through_the_status_link_reaches_the_destination(
+    client, db, flag_on, sent
+):
+    shop = Shop(db)
+    dest = add_destination(db, shop)
+    created = send(client, shop, sent).json()
+    row = db.query(ProductOrderDestinationDelivery).one()
+    row.outcome = "sent"
+    db.commit()
+    res = client.post(
+        "/product-orders/status/cancel", json={"token": created["status_token"]}
+    )
+    assert res.status_code == 200, res.text
+    kinds = sorted(r.kind for r in deliveries(db) if r.destination_id == dest.id)
+    assert kinds == ["buyer_cancelled", "new_order"]
+
+
+def test_removing_and_re_adding_an_opted_out_address_is_refused(client, db, admin):
+    shop = Shop(db)
+    dest = add_destination(db, shop, paused_at=utc_now(), pause_reason="opted_out")
+    owe_now(db, stored_order(db, shop), dest)
+    assert client.delete(url(shop, f"/{dest.id}"), headers=admin).status_code == 204
+    again = client.post(
+        url(shop), json={"channel": "email", "address": DESK_MAIL}, headers=admin
+    )
+    assert again.status_code == 409
+    assert again.json()["detail"]["code"] == "order_destination_opted_out"
+
+
+def test_a_non_admin_cannot_write(client, db):
+    shop = Shop(db)
+    dest = add_destination(db, shop)
+    body = {"channel": "email", "address": "x@example.com"}
+    assert client.post(url(shop), json=body, headers=shop.headers).status_code == 403
+    assert (
+        client.delete(url(shop, f"/{dest.id}"), headers=shop.headers).status_code == 403
+    )
+    assert (
+        client.post(url(shop, f"/{dest.id}/resume"), headers=shop.headers).status_code
+        == 403
+    )
