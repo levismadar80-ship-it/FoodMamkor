@@ -58,13 +58,21 @@ export function topCategoryList(producers, locale) {
 
 /**
  * The whole catalog's list, cached for an hour like the sitemap. Empty string
- * when the backend did not answer.
+ * when the backend did not answer (kept a minute, not an hour).
  * @param {string} locale
  * @returns {Promise<string>}
  */
 export async function siteTopCategoryList(locale) {
   "use cache";
-  cacheLife("hours");
-  const producers = await fetchAllProducers();
+  let producers = null;
+  try {
+    producers = await fetchAllProducers();
+  } catch {
+    producers = null;
+  }
+  // Same as lib/llms-text.js: a miss is kept for a minute only, so one
+  // backend blip does not leave the shorter line up for an hour.
+  if (producers) cacheLife("hours");
+  else cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
   return producers ? topCategoryList(producers, locale) : "";
 }
