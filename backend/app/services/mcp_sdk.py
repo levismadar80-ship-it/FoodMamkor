@@ -47,6 +47,7 @@ from app.services.mcp_protocol import (
     ToolCrash,
     call_tool,
 )
+from app.services.mcp_output_docs import output_schema
 
 logger = logging.getLogger(__name__)
 
@@ -75,7 +76,13 @@ def _with_annotation_title(tool: dict[str, Any]) -> dict[str, Any]:
     only its `title` cannot miss it."""
     annotations = {**(tool.get("annotations") or {})}
     annotations.setdefault("title", tool.get("title"))
-    return {**tool, "annotations": annotations}
+    # 08/12 (MEH-2109): every field the tool returns, described
+    # (services/mcp_output_docs.py), so an app never guesses from a name.
+    return {
+        **tool,
+        "annotations": annotations,
+        "outputSchema": output_schema(tool["name"]),
+    }
 
 
 def listed_tools(server: McpServer) -> list[types.Tool]:
