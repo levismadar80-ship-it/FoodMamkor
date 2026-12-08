@@ -258,7 +258,8 @@ def _group_buy_row(gb: Any) -> dict[str, Any]:
         "unit": gb.unit,
         "price_per_unit": {
             "regular": _amount(gb.price_per_unit_regular),
-            "group": _amount(gb.price_per_unit_group),
+            # MEH-4416: the price now (tiers / frozen), not the base group price.
+            "group": _amount(data["current_unit_price"]),
             "currency": "ILS",
         },
         "participants": {

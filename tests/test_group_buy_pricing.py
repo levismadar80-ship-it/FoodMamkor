@@ -181,18 +181,18 @@ def refund_notes(monkeypatch):
     return sent
 
 
-def test_refund_on_leave_reads_the_tier_the_whole_group_reached(
+def test_leave_before_a_tiered_price_is_frozen_owes_no_refund(
     client, db, refund_notes
 ):
-    # Members commit 1 and 2 units = 3 in all; the tier is at 3 units. The
-    # leaver alone (2 units) would not reach it — the group does.
+    # MEH-4416 stage B (Fable review): with tiers the payment link shows only
+    # after the freeze, so a leave before it owes nothing — no refund note.
+    # (Before stage B this test read a refund at the tier the group reached.)
     gb, _owner, (_a, b) = _group(db, members=2, min_participants=1, info=ADVANCE)
     gb.price_tiers = [{"min_units": 3, "price": "80.00"}]
     db.commit()
     r = client.delete(f"/group-buys/{gb.id}/commit", headers=auth_header(b))
     assert r.status_code == 200, r.text
-    ((_to, _subject, body),) = refund_notes
-    assert "• קוד 1001: 160 ₪" in body  # 2 × 80 ₪, not 2 × 90 ₪
+    assert refund_notes == []
 
 
 def test_refund_on_cancel_reads_the_frozen_price(client, db, refund_notes):
