@@ -10,7 +10,7 @@ POST	/delivery-waitlist/unsubscribe	scanner-miss	frontend/app/[locale]/delivery-
 GET	/producers/{_}/kashrut-cert/{_}	scanner-miss	frontend/components/KashrutBadgeStrip.jsx
 POST	/newsletter/unsubscribe	scanner-miss	frontend/app/[locale]/newsletter/unsubscribe/UnsubscribeClient.jsx
 POST	/weekly-summary/unsubscribe	scanner-miss	frontend/app/[locale]/unsubscribe/weekly/UnsubscribeClient.jsx
-POST	/newsletter/confirm	scanner-miss	frontend/app/[locale]/newsletter/confirm/ConfirmClient.jsx (endpoint prop of components/EmailLinkConfirm.jsx)
+POST	/newsletter/confirm	scanner-miss	frontend/app/[locale]/newsletter/confirm/ConfirmClient.jsx
 POST	/order-destinations/unsubscribe	scanner-miss	frontend/app/[locale]/unsubscribe/order-copies/UnsubscribeClient.jsx
 GET	/organizers/{_}	scanner-miss	frontend/app/[locale]/organizers/[slug]/page.js
 POST	/producers/me/page-fill/read	scanner-miss	frontend/app/[locale]/producer/dashboard/edit/page.js
