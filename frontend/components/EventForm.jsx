@@ -51,6 +51,7 @@ import FormFillBox from "@/components/FormFillBox";
 import Checkbox from "@/components/ui/Checkbox"; // MEH-3873
 import EventRepeatField, { repeatProblem } from "@/components/EventRepeatField"; // MEH-4082
 import { applyEventDraft, eventDraftKeys } from "@/lib/event-draft";
+import Select from "@/components/ui/Select";
 
 const DEFAULTS = {
   title: "",
@@ -555,11 +556,10 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         </div>
 
         <Field id="category" label={t("field_category_label")} help={help("category")} required error={fieldErrors.category}>
-          <select
+          <Select inline size="sm"
             id="category"
             value={form.category}
             onChange={update("category")}
-            className="input-base"
             required
             aria-invalid={fieldErrors.category ? true : undefined}
             aria-describedby={fieldErrors.category ? "category-error" : undefined}
@@ -576,7 +576,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
                 {tCat(c.labelKey)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

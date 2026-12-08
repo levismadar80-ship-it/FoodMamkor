@@ -23,6 +23,7 @@ import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import Input from "@/components/ui/Input";
 import KashrutCertReading from "@/components/admin/KashrutCertReading";
+import Select from "@/components/ui/Select";
 
 function shortDate(iso, locale) {
   if (!iso) return "—";
@@ -240,17 +241,16 @@ export default function AdminKashrutPage() {
       </div>
 
       <div className="mb-6">
-        <select
+        <Select inline size="sm"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           aria-label={t("producers.table.columns.status")}
-          className="border rounded-sm px-3 py-2 text-sm focus-ring"
         >
           <option value="pending">{t("kashrut.status.pending")}</option>
           <option value="approved">{t("kashrut.status.approved")}</option>
           <option value="rejected">{t("kashrut.status.rejected")}</option>
           <option value="revoked">{t("kashrut.status.revoked")}</option>
-        </select>
+        </Select>
       </div>
 
       {loading ? (

@@ -65,6 +65,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import Input from "@/components/ui/Input";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
+import Select from "@/components/ui/Select";
 import { addressLine } from "@/lib/address-line"; // MEH-3959
 
 // Leaflet touches `window` at import time, so the confirmation map is loaded
@@ -872,10 +873,10 @@ function LocationForm({
           is unchanged. */}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Field label={tForm("kind_label")} hint={tForm("kind_helper")}>
-          <select
+          <Select inline size="sm"
             value={form.kind}
             onChange={set("kind")}
-            className="w-full rounded-sm border border-border bg-surface px-3 py-2 text-sm focus-ring"
+            className="w-full"
             data-testid="location-kind"
           >
             {KINDS.map((k) => (
@@ -883,7 +884,7 @@ function LocationForm({
                 {tKind(k)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         {/* MEH-1940: sits directly under the תווית field — the field the
             same-city 422 asks her to fill — instead of in the bottom strip
@@ -1059,7 +1060,7 @@ function LocationForm({
             />
           )}
           <Field label={tForm("precision_label")} hint={tForm("precision_helper")}>
-            <select
+            <Select inline size="sm"
               value={form.location_precision}
               // MEH-1936: the manual select stays authoritative. One deliberate
               // change here and the auto-derivation stops writing to this field
@@ -1069,12 +1070,12 @@ function LocationForm({
                 setPrecisionTouched(true);
                 set("location_precision")(e);
               }}
-              className="w-full rounded-sm border border-border bg-surface px-3 py-2 text-sm focus-ring"
+              className="w-full"
               data-testid="location-precision"
             >
               <option value="exact">{tForm("precision_exact")}</option>
               <option value="approximate">{tForm("precision_approximate")}</option>
-            </select>
+            </Select>
           </Field>
           {/* MEH-2144: hidden when the business has NO locations yet. The
               server forces the first row primary regardless
