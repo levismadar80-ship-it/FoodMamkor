@@ -19,6 +19,7 @@ import api from "@/lib/api";
 import { israelDay } from "@/lib/product-orders";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { parseNaiveUtc } from "@/lib/dates";
+import { israelDaysBetween } from "@/lib/israel-date";
 
 // The tools' own screens: a group buy opens its card there (?gb=<id>, MEH-4462).
 const GROUP_BUYS_PATH = "/producer/dashboard/group-buys";
@@ -34,13 +35,6 @@ const GROUP_BUY_ENDED = new Set(["fulfilled", "cancelled"]);
 // The same window as the bags' history route (OWNER_HISTORY_DAYS).
 const ENDED_DAYS = 30;
 
-/** "YYYY-MM-DD" `days` before `day` (both Israel calendar days). */
-function dayMinus(day, days) {
-  const d = new Date(`${day}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - days);
-  return d.toISOString().slice(0, 10);
-}
-
 const list = (/** @type {unknown} */ v) => (Array.isArray(v) ? v : []);
 
 /** A group buy's times are naive UTC (no zone): an ISO instant, or null. */
@@ -55,7 +49,6 @@ const instant = (/** @type {unknown} */ v) => parseNaiveUtc(v)?.toISOString() ??
  */
 export function toolLists(raw, now = new Date()) {
   const today = israelDay(now.toISOString());
-  const since = dayMinus(/** @type {string} */ (today), ENDED_DAYS);
   /** @type {any[]} */
   const todayItems = [];
   /** @type {any[]} */
@@ -70,8 +63,7 @@ export function toolLists(raw, now = new Date()) {
     } else if (GROUP_BUY_ENDED.has(gb.status)) {
       // A group buy with no pickup window ends at its deadline.
       const endAt = instant(gb.pickup_ends_at) ?? instant(gb.deadline);
-      const endDay = endAt ? israelDay(endAt) : null;
-      if (endDay && endDay >= since) doneItems.push({ kind: "group_buy", key: `gb-${gb.id}`, at: endAt, data: gb });
+      if (endAt && israelDaysBetween(new Date(endAt), now) <= ENDED_DAYS) doneItems.push({ kind: "group_buy", key: `gb-${gb.id}`, at: endAt, data: gb });
     }
   }
   for (const bag of list(raw?.bagsToday)) {
@@ -90,9 +82,9 @@ export function toolLists(raw, now = new Date()) {
 }
 
 /** One owner read; a refusal (pilot off, 403) or a broken answer = none. */
-async function read(/** @type {string} */ url) {
+async function listOrNone(/** @type {Promise<any>} */ request) {
   try {
-    const res = await api.get(url);
+    const res = await request;
     return list(res?.data);
   } catch {
     return [];
@@ -102,10 +94,11 @@ async function read(/** @type {string} */ url) {
 /** The three reads behind toolLists. Bags only where the pilot is on. */
 export async function loadOwnerToolItems() {
   const bagsOn = rescueBagsEnabled();
+  // Each call names its route in full, so the API contract scan sees the caller.
   const [groupBuys, bagsToday, bagsHistory] = await Promise.all([
-    read("/producers/me/group-buys"),
-    bagsOn ? read("/producers/me/rescue/offers") : [],
-    bagsOn ? read("/producers/me/rescue/history") : [],
+    listOrNone(api.get("/producers/me/group-buys")),
+    bagsOn ? listOrNone(api.get("/producers/me/rescue/offers")) : [],
+    bagsOn ? listOrNone(api.get("/producers/me/rescue/history")) : [],
   ]);
   return { groupBuys, bagsToday, bagsHistory };
 }

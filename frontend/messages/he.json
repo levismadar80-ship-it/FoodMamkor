@@ -495,6 +495,7 @@
       "server": "השרת לא זמין כרגע. נסו שוב בעוד רגע."
     },
     "api": {
+      "no_linked_business": "אין בית עסק מקושר",
       "claim_phone_code_daily_cap": "שלחנו כבר כמה קודים לעמוד הזה היום. אפשר לנסות שוב מחר, או לכתוב לנו.",
       "claim_phone_code_wrong": "קוד שגוי או שפג תוקפו. נסו שוב.",
       "claim_phone_code_needed": "הזינו את הקוד שקיבלתם בוואטסאפ.",
@@ -7327,10 +7328,6 @@
           "filter": "מה להציג",
           "kind_all": "הכל",
           "kind_order": "הזמנות מהאתר",
-          "kind_group_buy": "קבוצות רכישה",
-          "kind_bag": "סלי הפתעה",
-          "group_buy": "קבוצת רכישה",
-          "bag": "סל הפתעה",
           "line": "{count} × {name}",
           "pickup_at": "איסוף ב-{time}",
           "bags_reserved": "שוריינו {reserved} מתוך {total}",

@@ -97,8 +97,12 @@ function OrderList({ orders, onChanged, payLink = null }) {
  */
 function KindFilter({ kinds, value, onChange }) {
   const t = useTranslations("dashboard.producer.orders.tools");
+  // Group buys and bags are named as the site's own lists name them.
+  const tList = useTranslations("events.list");
   if (kinds.length < 2) return null;
-  const options = ["all", ...kinds].map((k) => ({ value: k, label: t(`kind_${k}`) }));
+  /** @type {Record<string, string>} */
+  const listNames = { group_buy: tList("tab_group_buys"), bag: tList("tab_rescue") };
+  const options = ["all", ...kinds].map((k) => ({ value: k, label: listNames[k] ?? t(`kind_${k}`) }));
   return <PillChoice label={t("filter")} hideLabel value={value} options={options} onChange={onChange} testId="orders-kind-filter" />;
 }
 

@@ -15,6 +15,7 @@ vi.mock("@/i18n/navigation", () => ({
 import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
 
 const T = he.dashboard.producer.orders.tools;
+const LIST = he.events.list;
 const wrap = (ui) =>
   render(
     <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
@@ -55,7 +56,7 @@ describe("tool items on the orders board", () => {
     expect(links).toEqual(["/producer/dashboard/group-buys?gb=g-1", "/producer/dashboard/rescue"]);
     // Two kinds, no site order: no «הזמנות מהאתר» chip.
     expect(within(filter()).queryByText(T.kind_order)).toBeNull();
-    expect(within(filter()).getByText(T.kind_bag)).toBeTruthy();
+    expect(within(filter()).getByText(LIST.tab_rescue)).toBeTruthy();
   });
 
   it("one kind in the list: no filter", () => {
@@ -69,7 +70,7 @@ describe("tool items on the orders board", () => {
     openTab("done");
     expect(screen.getAllByTestId("order-card")).toHaveLength(1);
     expect(screen.getByTestId("tool-card-bag").textContent).toContain("נמסרו 2 · לא הגיעו 1");
-    fireEvent.click(within(filter()).getByText(T.kind_bag));
+    fireEvent.click(within(filter()).getByText(LIST.tab_rescue));
     expect(screen.queryByTestId("order-card")).toBeNull();
     expect(screen.getByTestId("tool-card-bag")).toBeTruthy();
     openTab("today");

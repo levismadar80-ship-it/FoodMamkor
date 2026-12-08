@@ -753,7 +753,8 @@ def list_my_offer_history(
     yesterday first. Read only; no buyer identity."""
     if not current_user.producer_id:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="אין בית עסק מקושר"
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error_detail("no_linked_business", "אין בית עסק מקושר"),
         )
     return business_offer_history(
         db, producer_id=current_user.producer_id, today=israel_today()

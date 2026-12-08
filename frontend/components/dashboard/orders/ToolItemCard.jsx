@@ -53,14 +53,16 @@ function BagBody({ bag, ended }) {
 /** @param {{ item: { kind: "group_buy" | "bag", key: string, at: string | null, data: any }, ended?: boolean }} props */
 export default function ToolItemCard({ item, ended = false }) {
   const t = useTranslations("dashboard.producer.orders.tools");
+  // The kind names are the site's own («מה קורה» on the home page).
+  const tKind = useTranslations("home.whats_on.type");
   const locale = useLocale();
   const gb = item.kind === "group_buy";
   const href = gb ? groupBuyHref(item.data.id) : RESCUE_PATH;
   return (
     <li className="rounded-lg border border-border bg-surface p-4 space-y-2" data-testid={`tool-card-${item.kind}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-semibold text-text">{isolate(gb ? item.data.title : item.data.item_name || t("bag"))}</p>
-        <Badge>{gb ? t("group_buy") : t("bag")}</Badge>
+        <p className="font-semibold text-text">{isolate(gb ? item.data.title : item.data.item_name || tKind("rescue"))}</p>
+        <Badge>{gb ? tKind("group_buy") : tKind("rescue")}</Badge>
       </div>
       {ended && item.at && <p className="text-xs text-fg-muted">{dayLabel(item.at, locale)}</p>}
       {gb ? <GroupBuyBody gb={item.data} ended={ended} at={item.at} /> : <BagBody bag={item.data} ended={ended} />}

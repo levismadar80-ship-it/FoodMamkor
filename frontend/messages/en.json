@@ -495,6 +495,7 @@
       "server": "The server is unavailable right now. Try again in a moment."
     },
     "api": {
+      "no_linked_business": "No business is linked to this account",
       "claim_phone_code_daily_cap": "We've already sent several codes for this page today. Try again tomorrow, or write to us.",
       "claim_phone_code_wrong": "Wrong or expired code. Try again.",
       "claim_phone_code_needed": "Enter the code you got on WhatsApp.",
@@ -7334,10 +7335,6 @@
           "filter": "Show",
           "kind_all": "All",
           "kind_order": "Site orders",
-          "kind_group_buy": "Group buys",
-          "kind_bag": "Surprise bags",
-          "group_buy": "Group buy",
-          "bag": "Surprise bag",
           "line": "{count} × {name}",
           "pickup_at": "Pickup at {time}",
           "bags_reserved": "{reserved} of {total} reserved",
