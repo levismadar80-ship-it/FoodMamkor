@@ -9130,7 +9130,7 @@ export const AddMyOrderDestinationProducersMeOrderDestinationsPostResponse = /*#
   "email_sent": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), addMyOrderDestinationProducersMeOrderDestinationsPostResponseEmailSentDefault),
   "verify_code": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "verify_link": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
-}).check(/*#__PURE__*/ zod.describe('MEH-4432: an owner\'s add (or a fresh code). For WhatsApp the screen\nshows `verify_code` and `verify_link` (wa.me to our number, the code in\nthe text); for email `email_sent` says the confirmation email went out\n(False: one went out less than 10 minutes ago).'))
+}).check(/*#__PURE__*/ zod.describe('MEH-4432: an owner\'s add (or a fresh code). For WhatsApp the screen\nshows `verify_code` and `verify_link` (wa.me to our number, the code in\nthe text); for email `email_sent` says the confirmation email went out\n(False: one went out less than 10 minutes ago, or the send failed).\n`verify_link` is None when our WhatsApp number could not be read.'))
 
 
 /**
@@ -9161,7 +9161,7 @@ export const ResendMyOrderDestinationCodeProducersMeOrderDestinationsDestination
   "email_sent": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), resendMyOrderDestinationCodeProducersMeOrderDestinationsDestinationIdSendCodePostResponseEmailSentDefault),
   "verify_code": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "verify_link": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
-}).check(/*#__PURE__*/ zod.describe('MEH-4432: an owner\'s add (or a fresh code). For WhatsApp the screen\nshows `verify_code` and `verify_link` (wa.me to our number, the code in\nthe text); for email `email_sent` says the confirmation email went out\n(False: one went out less than 10 minutes ago).'))
+}).check(/*#__PURE__*/ zod.describe('MEH-4432: an owner\'s add (or a fresh code). For WhatsApp the screen\nshows `verify_code` and `verify_link` (wa.me to our number, the code in\nthe text); for email `email_sent` says the confirmation email went out\n(False: one went out less than 10 minutes ago, or the send failed).\n`verify_link` is None when our WhatsApp number could not be read.'))
 
 
 /**

@@ -5,7 +5,9 @@
  * form closed / open · each status (live, waiting, opted_out, failing) · a
  * WhatsApp add (the message to forward, on that number) · an email add, sent
  * and not sent · resend on a waiting row only · remove reloads · a failed
- * read · a refused add shows the server's sentence. Rendered with the real
+ * read · a refused add shows the server's sentence · a 429 · a resend with no
+ * WhatsApp link and an email resend in the cooldown · removing the row just
+ * added · tab open → closed → open reads once, coming back reads again. Rendered with the real
  * he.json, so a missing key is read.
  *
  * Discrimination: reading on mount → the closed-tab case sees a call; a
@@ -97,9 +99,9 @@ describe("OrderDestinationsCard", () => {
     expect(rows.map((r) => Boolean(within(r).queryByTestId("destinations-resend")))).toEqual([false, true, false, false]);
   });
 
-  it("a WhatsApp add: the message to forward goes to that number", async () => {
-    api.get.mockResolvedValue({ data: [] });
+  it("a WhatsApp add: the message to forward goes to that number, inside its row", async () => {
     const added = row({ verified_at: null });
+    api.get.mockResolvedValueOnce({ data: [] }).mockResolvedValue({ data: [added] });
     api.post.mockResolvedValue({ data: { destination: added, verify_code: "123456", verify_link: "https://wa.me/972?text=x", email_sent: false } });
     const open = vi.spyOn(window, "open").mockImplementation(() => null);
     renderIt();
@@ -108,7 +110,8 @@ describe("OrderDestinationsCard", () => {
     expect(form.textContent).toContain(D.form.duty);
     fireEvent.change(within(form).getByTestId("destinations-address"), { target: { value: "050-1234567" } });
     fireEvent.submit(form);
-    expect(await screen.findByTestId("destinations-next-whatsapp")).toBeTruthy();
+    const next = await screen.findByTestId("destinations-next-whatsapp");
+    expect(screen.getByTestId("destinations-row").contains(next)).toBe(true);
     expect(api.post).toHaveBeenCalledWith(URL, { channel: "whatsapp", address: "050-1234567", label: null });
     fireEvent.click(screen.getByTestId("destinations-share-whatsapp"));
     expect(open.mock.calls[0][0]).toContain("972501234567");
@@ -120,8 +123,9 @@ describe("OrderDestinationsCard", () => {
     [true, "email_after"],
     [false, "email_not_sent"],
   ])("an email add (sent=%s)", async (sent, key) => {
-    api.get.mockResolvedValue({ data: [] });
-    api.post.mockResolvedValue({ data: { destination: row({ channel: "email", address: "a@b.co", verified_at: null }), email_sent: sent } });
+    const added = row({ channel: "email", address: "a@b.co", verified_at: null });
+    api.get.mockResolvedValueOnce({ data: [] }).mockResolvedValue({ data: [added] });
+    api.post.mockResolvedValue({ data: { destination: added, email_sent: sent } });
     renderIt();
     fireEvent.click(await screen.findByTestId("destinations-open"));
     const form = screen.getByTestId("destinations-form");
@@ -130,6 +134,79 @@ describe("OrderDestinationsCard", () => {
     fireEvent.submit(form);
     const next = await screen.findByTestId("destinations-next-email");
     expect(next.textContent).toBe(D[key].replace("{address}", "a@b.co"));
+  });
+
+  it("removing the row just added takes its next step with it", async () => {
+    const added = row({ verified_at: null });
+    api.get.mockResolvedValueOnce({ data: [] }).mockResolvedValueOnce({ data: [added] }).mockResolvedValue({ data: [] });
+    api.post.mockResolvedValue({ data: { destination: added, verify_code: "1", verify_link: "https://wa.me/972?text=x" } });
+    api.delete.mockResolvedValue({});
+    renderIt();
+    fireEvent.click(await screen.findByTestId("destinations-open"));
+    const form = screen.getByTestId("destinations-form");
+    fireEvent.change(within(form).getByTestId("destinations-address"), { target: { value: "050-1234567" } });
+    fireEvent.submit(form);
+    await screen.findByTestId("destinations-next-whatsapp");
+    fireEvent.click(screen.getByTestId("destinations-remove"));
+    expect(await screen.findByTestId("destinations-empty")).toBeTruthy();
+    expect(screen.queryByTestId("destinations-next-whatsapp")).toBeNull();
+  });
+
+  it("a resend replaces the next step: WhatsApp with no link says so", async () => {
+    const waiting = row({ verified_at: null });
+    api.get.mockResolvedValue({ data: [waiting] });
+    api.post.mockResolvedValue({ data: { destination: waiting, verify_code: null, verify_link: null } });
+    renderIt();
+    fireEvent.click(await screen.findByTestId("destinations-resend"));
+    expect((await screen.findByTestId("destinations-next-nolink")).textContent).toBe(D.wa_no_link);
+    expect(api.post).toHaveBeenCalledWith(`${URL}/${waiting.id}/send-code`);
+    expect(screen.queryByTestId("destinations-next-email")).toBeNull();
+  });
+
+  it("an email resend in the cooldown: the not-sent line", async () => {
+    const waiting = row({ channel: "email", address: "a@b.co", verified_at: null });
+    api.get.mockResolvedValue({ data: [waiting] });
+    api.post.mockResolvedValue({ data: { destination: waiting, email_sent: false } });
+    renderIt();
+    const resend = await screen.findByTestId("destinations-resend");
+    expect(resend.textContent).toBe(D.resend_email);
+    fireEvent.click(resend);
+    expect((await screen.findByTestId("destinations-next-email")).textContent).toBe(D.email_not_sent);
+  });
+
+  it("a daily cap (429) gets its own sentence", async () => {
+    api.get.mockResolvedValue({ data: [row({ verified_at: null })] });
+    api.post.mockRejectedValue({ response: { status: 429, data: { detail: "Rate limit exceeded" } } });
+    renderIt();
+    fireEvent.click(await screen.findByTestId("destinations-resend"));
+    expect(await screen.findByText(D.too_many)).toBeTruthy();
+  });
+
+  it("opening «הגדרות» reads once, and again when the owner comes back", async () => {
+    api.get.mockResolvedValue({ data: [] });
+    const view = renderIt(false);
+    const rerender = (active) => view.rerender(
+      <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem"><OrderDestinationsCard active={active} /></NextIntlClientProvider>,
+    );
+    rerender(true);
+    await screen.findByTestId("destinations-empty");
+    rerender(false);
+    rerender(true);
+    expect(api.get).toHaveBeenCalledTimes(1);
+    document.dispatchEvent(new Event("visibilitychange"));
+    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
+  });
+
+  it("many rows with the form open: rows stay, cancel closes it", async () => {
+    api.get.mockResolvedValue({ data: [row({ label: "דנה" }), row({ verified_at: null })] });
+    renderIt();
+    fireEvent.click(await screen.findByTestId("destinations-open"));
+    expect(screen.getAllByTestId("destinations-row")).toHaveLength(2);
+    expect(screen.getByTestId("destinations-form")).toBeTruthy();
+    expect(screen.getAllByTestId("destinations-row")[0].textContent).toContain("דנה");
+    expect(screen.getAllByTestId("destinations-remove")[0].getAttribute("aria-label")).toBe(D.remove_aria.replace("{who}", "דנה"));
+    fireEvent.click(screen.getByRole("button", { name: he.dashboard.producer.orders.staff_leave_cancel }));
+    expect(screen.queryByTestId("destinations-form")).toBeNull();
   });
 
   it("remove reloads the list", async () => {

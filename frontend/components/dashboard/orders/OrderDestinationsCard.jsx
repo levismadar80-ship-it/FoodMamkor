@@ -22,33 +22,41 @@ import { Plus } from "@phosphor-icons/react";
 
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
-import { errorMessage } from "@/lib/errors";
 import { destinationStatus, loadDestinations, removeDestination, resendDestination } from "@/lib/order-destinations";
 import { localPhone } from "@/lib/product-orders";
 
-import OrderDestinationForm, { NextStep } from "./OrderDestinationForm";
+import OrderDestinationForm, { NextStep, destinationError } from "./OrderDestinationForm";
+
+/** @typedef {import("@/lib/order-destinations").OrderDestination} Dest */
+/** @typedef {import("@/lib/order-destinations").DestinationStarted} Started */
 
 /**
- * One address: who, its state, and what the owner can do about it.
- * @param {{ dest: import("@/lib/order-destinations").OrderDestination, onChanged: () => void }} props
+ * One address: who, its state, what the owner can do, and (after an add or a
+ * resend of this row) the next step. A confirmed row drops the next step.
+ * @param {{ dest: Dest, started: Started | null, onStarted: (s: Started) => void, onChanged: () => void }} props
  */
-function DestinationRow({ dest, onChanged }) {
+function DestinationRow({ dest, started, onStarted, onChanged }) {
   const t = useTranslations("dashboard.producer.orders.destinations");
   const tError = useTranslations("error");
   const tStaff = useTranslations("dashboard.producer.staff");
-  const [started, setStarted] = useState(/** @type {import("@/lib/order-destinations").DestinationStarted | null} */ (null));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const status = destinationStatus(dest);
   const shown = dest.channel === "whatsapp" ? localPhone(dest.address) : dest.address;
+  const who = dest.label || shown;
 
   /** @param {() => Promise<unknown>} action */
   const run = (action) => {
     setBusy(true);
     setError("");
     action()
-      .catch((err) => setError(errorMessage(err, tError)))
+      .catch((err) => {
+        // Gone already (another tab): show the list as it is now.
+        if (err?.response?.status === 404) onChanged();
+        else setError(destinationError(err, t, tError));
+      })
       .finally(() => setBusy(false));
   };
 
@@ -60,65 +68,78 @@ function DestinationRow({ dest, onChanged }) {
         <Badge variant={status === "live" ? "primary" : "muted"} size="sm">{t(`status.${status}`)}</Badge>
       </div>
       {status === "failing" && <p className="text-xs text-fg-muted">{t("failing_hint")}</p>}
+      {status === "opted_out" && <p className="text-xs text-fg-muted">{t("opted_out_hint")}</p>}
       <div className="flex flex-wrap gap-2">
         {status === "waiting" && (
-          <Button variant="outlined" size="sm" disabled={busy} onClick={() => run(() => resendDestination(dest.id).then(setStarted))} data-testid="destinations-resend">
-            {t("resend")}
+          <Button variant="outlined" size="sm" disabled={busy} aria-label={t("resend_aria", { who })} onClick={() => run(() => resendDestination(dest.id).then(onStarted))} data-testid="destinations-resend">
+            {t(dest.channel === "whatsapp" ? "resend_whatsapp" : "resend_email")}
           </Button>
         )}
-        <Button variant="ghost" size="sm" disabled={busy} onClick={() => run(() => removeDestination(dest.id).then(onChanged))} data-testid="destinations-remove">
+        <Button variant="ghost" size="sm" disabled={busy} aria-label={t("remove_aria", { who })} onClick={() => run(() => removeDestination(dest.id).then(onChanged))} data-testid="destinations-remove">
           {tStaff("remove")}
         </Button>
       </div>
-      {started && <NextStep started={started} />}
+      {started && status === "waiting" && <NextStep started={started} />}
       {error && <InlineMessage>{error}</InlineMessage>}
     </li>
   );
 }
 
-/** @param {{ active: boolean }} props `active`: the tab holding the card is open. */
-export default function OrderDestinationsCard({ active }) {
-  const t = useTranslations("dashboard.producer.orders.destinations");
-  const [rows, setRows] = useState(/** @type {import("@/lib/order-destinations").OrderDestination[] | null} */ (null));
+/**
+ * The list, read when the tab is first shown and again when the owner comes
+ * back to the page (she confirmed on her phone meanwhile).
+ * @param {boolean} active
+ */
+function useDestinations(active) {
+  const [rows, setRows] = useState(/** @type {Dest[] | null} */ (null));
   const [failed, setFailed] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const [added, setAdded] = useState(/** @type {import("@/lib/order-destinations").DestinationStarted | null} */ (null));
-
+  const asked = useRef(false);
   const reload = () =>
     loadDestinations()
       .then((list) => { setRows(list); setFailed(false); })
       .catch(() => setFailed(true));
-  const asked = useRef(false);
-  // First read when the card is first shown, not when the page loads.
   useEffect(() => {
-    if (!active || asked.current) return;
-    asked.current = true;
-    reload();
+    if (!active) return undefined;
+    if (!asked.current) { asked.current = true; reload(); }
+    const back = () => { if (document.visibilityState === "visible") reload(); };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
   }, [active]);
+  return { rows, failed, reload };
+}
 
-  /** @param {import("@/lib/order-destinations").DestinationStarted} started */
-  const onAdded = (started) => {
+/** @param {{ active: boolean }} props `active`: the tab holding the card is open. */
+export default function OrderDestinationsCard({ active }) {
+  const t = useTranslations("dashboard.producer.orders.destinations");
+  const { rows, failed, reload } = useDestinations(active);
+  const [adding, setAdding] = useState(false);
+  // One next step at a time, shown in its own row; a resend replaces it.
+  const [started, setStarted] = useState(/** @type {Started | null} */ (null));
+
+  /** @param {Started} next */
+  const onAdded = (next) => {
     setAdding(false);
-    setAdded(started);
+    setStarted(next);
     reload();
   };
 
   return (
-    <section className="space-y-3 rounded-lg border border-border bg-surface p-4" data-testid="destinations">
-      <p className="font-bold text-text">{t("title")}</p>
+    <section className="space-y-3 rounded-lg border border-border bg-surface p-4" aria-labelledby="destinations-title" data-testid="destinations">
+      <Heading level={2} size={4} variant="sans" id="destinations-title">{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
       {failed && <InlineMessage>{t("failed")}</InlineMessage>}
-      {rows && rows.length === 0 && !added && <p className="text-sm text-fg-muted" data-testid="destinations-empty">{t("empty")}</p>}
+      {rows && rows.length === 0 && <p className="text-sm text-fg-muted" data-testid="destinations-empty">{t("empty")}</p>}
       {rows && rows.length > 0 && (
-        <ul data-testid="destinations-rows">
-          {rows.map((d) => <DestinationRow key={d.id} dest={d} onChanged={reload} />)}
+        <ul data-testid="destinations-rows" aria-live="polite">
+          {rows.map((d) => (
+            <DestinationRow key={d.id} dest={d} started={started?.destination.id === d.id ? started : null} onStarted={setStarted} onChanged={reload} />
+          ))}
         </ul>
       )}
-      {added && <NextStep started={added} />}
       {adding ? (
         <OrderDestinationForm onAdded={onAdded} onCancel={() => setAdding(false)} />
       ) : (
-        <Button variant="outlined" size="sm" leadingIcon={<Plus size={16} aria-hidden="true" />} onClick={() => { setAdded(null); setAdding(true); }} data-testid="destinations-open">
+        <Button variant="outlined" size="sm" leadingIcon={<Plus size={16} aria-hidden="true" />} onClick={() => setAdding(true)} data-testid="destinations-open">
           {t("open")}
         </Button>
       )}

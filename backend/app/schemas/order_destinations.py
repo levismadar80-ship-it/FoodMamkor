@@ -42,7 +42,8 @@ class OrderDestinationStarted(BaseModel):
     """MEH-4432: an owner's add (or a fresh code). For WhatsApp the screen
     shows `verify_code` and `verify_link` (wa.me to our number, the code in
     the text); for email `email_sent` says the confirmation email went out
-    (False: one went out less than 10 minutes ago)."""
+    (False: one went out less than 10 minutes ago, or the send failed).
+    `verify_link` is None when our WhatsApp number could not be read."""
 
     destination: OrderDestinationOut
     verify_code: str | None = None

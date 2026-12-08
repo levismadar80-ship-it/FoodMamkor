@@ -26,22 +26,37 @@ import { errorMessage } from "@/lib/errors";
 import { addDestination } from "@/lib/order-destinations";
 
 /**
- * What to do after an add or a fresh code: WhatsApp → the message to forward;
- * email → sent, or not sent yet.
+ * The owner's sentence for a refused call: a daily cap gets its own line
+ * (the shared «נסו שוב בעוד כמה דקות» would be wrong for a 10-a-day limit).
+ * @param {any} err
+ * @param {(key: string) => string} t this card's translator
+ * @param {(key: string) => string} tError the `error` translator
+ */
+export function destinationError(err, t, tError) {
+  return err?.response?.status === 429 ? t("too_many") : errorMessage(err, tError);
+}
+
+/**
+ * What to do after an add or a fresh request: WhatsApp → the message to
+ * forward (or, when we could not build the link, try again later); email →
+ * sent, or not sent now.
  * @param {{ started: import("@/lib/order-destinations").DestinationStarted }} props
  */
 export function NextStep({ started }) {
   const t = useTranslations("dashboard.producer.orders.destinations");
   const dest = started.destination;
-  if (dest.channel === "whatsapp" && started.verify_link) {
+  if (dest.channel === "whatsapp") {
+    if (!started.verify_link) {
+      return <InlineMessage tone="info" data-testid="destinations-next-nolink">{t("wa_no_link")}</InlineMessage>;
+    }
     return (
-      <div className="space-y-2 rounded-md bg-background p-3" data-testid="destinations-next-whatsapp">
+      <div role="status" className="space-y-2 rounded-md bg-background p-3" data-testid="destinations-next-whatsapp">
         <p className="text-sm text-text">{t("wa_after")}</p>
         <ShareMessageActions text={t("forward_message", { link: started.verify_link })} phone={dest.address} testIdPrefix="destinations-share" />
       </div>
     );
   }
-  const sent = dest.channel === "email" && started.email_sent;
+  const sent = Boolean(started.email_sent);
   return (
     <InlineMessage tone={sent ? "success" : "info"} data-testid="destinations-next-email">
       {sent ? t("email_after", { address: dest.address }) : t("email_not_sent")}
@@ -69,7 +84,7 @@ export default function OrderDestinationForm({ onAdded, onCancel }) {
     setError("");
     addDestination({ channel, address, label })
       .then(onAdded)
-      .catch((err) => setError(errorMessage(err, tError)))
+      .catch((err) => setError(destinationError(err, t, tError)))
       .finally(() => setBusy(false));
   };
 
@@ -79,7 +94,7 @@ export default function OrderDestinationForm({ onAdded, onCancel }) {
       <PillChoice
         label={t("form.channel")}
         value={channel}
-        onChange={(v) => setChannel(v === "email" ? "email" : "whatsapp")}
+        onChange={(v) => { setChannel(v === "email" ? "email" : "whatsapp"); setAddress(""); }}
         testId="destinations-channel"
         options={[{ value: "whatsapp", label: tChannel("whatsapp") }, { value: "email", label: tChannel("email") }]}
       />
@@ -87,6 +102,7 @@ export default function OrderDestinationForm({ onAdded, onCancel }) {
         type={wa ? "tel" : "email"}
         dir="ltr"
         required
+        minLength={3}
         label={t(wa ? "form.phone_label" : "form.email_label")}
         placeholder={wa ? "050-1234567" : "name@example.com"}
         value={address}
