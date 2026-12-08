@@ -37,6 +37,10 @@ export default function GroupBuyPriceTiers({ gb, showNext = true }) {
       <p className="text-sm font-semibold text-text">{t("tiers_title")}</p>
       <ul className="mt-1 space-y-0.5 text-sm">
         {tiers.map((tier) => {
+          // One row at most: the server keeps tier prices strictly falling and
+          // below the group price (GroupBuyCreate._price_tiers_in_order).
+          // Before the group is funded this is still the tier the units reached;
+          // the note below says the price is final only at close (intended).
           const reached = current !== null && Number(tier.price) === current;
           return (
             <li
@@ -55,7 +59,8 @@ export default function GroupBuyPriceTiers({ gb, showNext = true }) {
           {t("tiers_next", { n: next.units_needed, unit, price: formatPrice(Number(next.price)) })}
         </p>
       )}
-      <p className="mt-1.5 text-xs text-fg-muted">{t("tiers_final_note")}</p>
+      {/* A closed group (cancelled, failed) never gets a final price. */}
+      {showNext && <p className="mt-1.5 text-xs text-fg-muted">{t("tiers_final_note")}</p>}
     </div>
   );
 }

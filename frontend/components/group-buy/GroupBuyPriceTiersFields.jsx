@@ -18,10 +18,14 @@ import IconButton from "@/components/ui/IconButton";
 
 export const PRICE_TIERS_MAX = 3;
 
+let nextRowId = 0;
+/** @returns {{ id: number, units: string, price: string }} */
+export const emptyTierRow = () => ({ id: (nextRowId += 1), units: "", price: "" });
+
 /**
  * The rows the business filled, in the shape the API takes. A row with one
  * half blank is skipped; the server checks the order and the prices.
- * @param {{ units: string, price: string }[]} rows
+ * @param {{ id?: number, units: string, price: string }[]} rows
  * @returns {{ min_units: number, price: number }[] | null}
  */
 export function priceTiersPayload(rows) {
@@ -33,8 +37,8 @@ export function priceTiersPayload(rows) {
 
 /**
  * @param {{
- *   rows: { units: string, price: string }[],
- *   onChange: (rows: { units: string, price: string }[]) => void,
+ *   rows: { id: number, units: string, price: string }[],
+ *   onChange: (rows: { id: number, units: string, price: string }[]) => void,
  *   open: boolean,
  *   onOpen: () => void,
  * }} props
@@ -49,9 +53,8 @@ export default function GroupBuyPriceTiersFields({ rows, onChange, open, onOpen 
           size="sm"
           onClick={() => {
             onOpen();
-            if (rows.length === 0) onChange([{ units: "", price: "" }]);
+            if (rows.length === 0) onChange([emptyTierRow()]);
           }}
-          aria-expanded="false"
           leadingIcon={<Plus size={16} aria-hidden="true" />}
           data-testid="gb-tiers-open"
         >
@@ -65,8 +68,12 @@ export default function GroupBuyPriceTiersFields({ rows, onChange, open, onOpen 
     <fieldset className="sm:col-span-2 space-y-3" data-testid="gb-tiers">
       <legend className="text-sm font-medium text-text mb-1">{t("tiers_toggle")}</legend>
       <p className="text-xs text-fg-muted">{t("tiers_help")}</p>
-      {rows.map((row, i) => (
-        <div key={i} className="flex items-end gap-2" data-testid="gb-tier-row">
+      {rows.map((row, i) => {
+        // A half-filled row would be dropped on save: the other half becomes
+        // required, so the browser stops the submit at that field.
+        const started = row.units !== "" || row.price !== "";
+        return (
+        <div key={row.id} className="flex items-end gap-2" data-testid="gb-tier-row">
           <div className="flex-1 min-w-0">
             <Input
               type="number"
@@ -74,6 +81,7 @@ export default function GroupBuyPriceTiersFields({ rows, onChange, open, onOpen 
               label={t("tier_units_label")}
               value={row.units}
               onChange={setRow(i, "units")}
+              required={started}
               placeholder={t("tier_units_placeholder")}
               dir="ltr"
             />
@@ -86,6 +94,7 @@ export default function GroupBuyPriceTiersFields({ rows, onChange, open, onOpen 
               label={t("tier_price_label")}
               value={row.price}
               onChange={setRow(i, "price")}
+              required={started}
               startAdornment="₪"
               className="text-end"
               dir="ltr"
@@ -100,12 +109,13 @@ export default function GroupBuyPriceTiersFields({ rows, onChange, open, onOpen 
             <X size={16} aria-hidden="true" />
           </IconButton>
         </div>
-      ))}
+        );
+      })}
       {rows.length < PRICE_TIERS_MAX && (
         <Button
           variant="text"
           size="sm"
-          onClick={() => onChange([...rows, { units: "", price: "" }])}
+          onClick={() => onChange([...rows, emptyTierRow()])}
           leadingIcon={<Plus size={16} aria-hidden="true" />}
           data-testid="gb-tier-add"
         >

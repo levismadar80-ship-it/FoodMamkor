@@ -57,6 +57,13 @@ describe("GroupBuyPriceTiers (public page)", () => {
     expect(screen.queryByTestId("group-buy-next-tier")).toBeNull();
   });
 
+  it("closed with tiers: no next-tier line and no final-price note", () => {
+    wrap(<GroupBuyPriceTiers gb={{ ...base, current_unit_price: "9.00", next_tier: null }} showNext={false} />);
+    expect(screen.getAllByTestId("group-buy-tier")).toHaveLength(2);
+    expect(screen.queryByTestId("group-buy-next-tier")).toBeNull();
+    expect(screen.queryByText(he.group_buys.detail.tiers_final_note)).toBeNull();
+  });
+
   it("frozen: only the final price", () => {
     wrap(<GroupBuyPriceTiers gb={{ ...base, final_price_per_unit: "9.00" }} />);
     expect(screen.queryByTestId("group-buy-tiers")).toBeNull();
@@ -107,6 +114,9 @@ describe("GroupBuyPriceTiersFields (dashboard form)", () => {
     fireEvent.change(units[0], { target: { value: "30" } });
     fireEvent.change(prices[0], { target: { value: "10" } });
     fireEvent.change(units[1], { target: { value: "60" } });
+    // the half-filled row makes its price required, so the form cannot drop it silently
+    expect(prices[1].required).toBe(true);
+    expect(prices[2].required).toBe(false);
     expect(JSON.parse(screen.getByTestId("payload").textContent)).toEqual([{ min_units: 30, price: 10 }]);
     fireEvent.click(screen.getAllByTestId("gb-tier-remove")[0]);
     expect(screen.getAllByTestId("gb-tier-row")).toHaveLength(2);

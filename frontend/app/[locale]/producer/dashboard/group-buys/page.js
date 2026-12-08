@@ -97,7 +97,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
   const [allergens, setAllergens] = useState(/** @type {string[]} */ ([]));
   const [locationId, setLocationId] = useState("");
   // slk item 2 stage C: optional lower prices by the group's total units.
-  const [tierRows, setTierRows] = useState(/** @type {{ units: string, price: string }[]} */ ([]));
+  const [tierRows, setTierRows] = useState(/** @type {{ id: number, units: string, price: string }[]} */ ([]));
   const [tiersOpen, setTiersOpen] = useState(false);
 
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
