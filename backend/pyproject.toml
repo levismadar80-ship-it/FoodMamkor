@@ -138,6 +138,7 @@ pytest_add_cli_args_test_selection = [
     "tests/test_meh4448_survivors_billing_summary.py",
     "tests/test_meh4448_survivors_billing_ledger.py",
     "tests/test_meh4448_survivors_group_buy_pricing.py",
+    "tests/test_meh4448_survivors_capabilities.py",
 ]
 # Mutmut v3 mutates operators/conditionals/numbers/strings by default.
 

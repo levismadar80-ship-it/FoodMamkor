@@ -140,3 +140,11 @@ def test_require_verified_email_refuses_with_403_and_the_coded_detail():
     assert e.value.detail == auth._EMAIL_UNVERIFIED_DETAIL
     ok = SimpleNamespace(email_verified=True)
     assert auth.require_verified_email(ok) is ok
+
+
+def test_require_admin_refuses_with_its_reason():
+    # Kills the mutants of the 403 detail (None, removed, re-cased).
+    with pytest.raises(HTTPException) as exc:
+        auth.require_admin(SimpleNamespace(role="producer"))
+    assert exc.value.status_code == 403
+    assert exc.value.detail == "Admin access required"

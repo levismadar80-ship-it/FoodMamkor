@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.services.group_buy_pricing import committed_units, next_tier, payment_open
+from app.services.group_buy_pricing import committed_units, next_tier, payment_open, tiers_of
 
 
 def _gb(*, max_units=None, status="funded", tiers=None, final=None):
@@ -46,3 +46,13 @@ def test_payment_is_never_open_before_the_group_is_funded(status):
     # with or without tiers.
     assert payment_open(_gb(status=status, tiers=[])) is False
     assert payment_open(_gb(status=status, final=Decimal("10.00"))) is False
+
+
+@pytest.mark.parametrize(
+    "row",
+    [{"min_units": 0, "price": "5.00"}, {"min_units": 20, "price": "0"}],
+)
+def test_a_tier_with_no_units_or_no_price_is_skipped(row):
+    # Kills `or → and` and `<= 0 → < 0` in tiers_of's row check.
+    gb = _gb(tiers=[row, {"min_units": 30, "price": "10.00"}])
+    assert tiers_of(gb) == [(30, Decimal("10.00"))]

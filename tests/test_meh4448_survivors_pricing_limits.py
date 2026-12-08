@@ -81,3 +81,10 @@ def test_cap_list_allows_exactly_the_cap_and_refuses_one_more():
 def test_cap_list_ignores_a_string():
     # A string is not a list: its length is not a count of items.
     assert cap_list("abcdef", 3, "יותר מדי") == "abcdef"
+
+
+def test_subscriber_booking_fee_on_one_agora_is_charged():
+    # Kills `base <= 0 → base <= 1` in the subscriber rate: 1 agora at 50%
+    # is 0.5, rounded half up to 1.
+    half = replace(_CUR, subscriber_booking_percent=50)
+    assert subscriber_booking_fee_agorot(1, half) == 1

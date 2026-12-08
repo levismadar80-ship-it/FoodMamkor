@@ -100,9 +100,12 @@ def test_record_writes_every_column_it_owns(db):
         assert at is not None and at.tzinfo is not None and at >= before
 
 
-def test_record_dedupes_on_kind_and_source_together(db):
+def test_record_dedupes_on_kind_and_source_together(db, monkeypatch):
     # Kills dropping either half of the duplicate check, `== → !=`, and
-    # `query(BillableEvent.id) → query(None)`.
+    # `query(BillableEvent.id) → query(None)`. A broken check still leaves one
+    # row (the unique constraint refuses the second insert), but it reports a
+    # failure on every duplicate, so no failure may be reported here.
+    seen = _capture(monkeypatch)
     producer = make_producer(db)
     source = uuid4()
     billing_ledger._record(db, _booking(producer, EVENT, source))
@@ -111,6 +114,7 @@ def test_record_dedupes_on_kind_and_source_together(db):
     billing_ledger._record(db, _booking(producer, EVENT, uuid4()))  # other source
     db.commit()
     assert db.query(BillableEvent).count() == 3
+    assert seen == []
 
 
 def test_a_failed_record_is_reported_with_its_task(db, monkeypatch):
