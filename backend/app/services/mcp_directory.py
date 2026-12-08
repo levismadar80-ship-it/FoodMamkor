@@ -24,6 +24,7 @@ from app.models import Category
 from app.schemas.schemas import DELIVERY_DAYS, ProducerListOut
 from app.services.producer_detail import detail_payload, producer_by_slug_or_raise
 from app.services.producer_listing import is_business_row
+from app.services.product_order_menu import attach_takes_site_orders_list
 from app.services.producer_images import first_image
 from app.services.search_service import SearchFilters, search  # MEH-4366
 
@@ -63,7 +64,10 @@ def _summary(card: ProducerListOut) -> dict[str, Any]:
         "kosher_certificates": list(card.kashrut_badges),
         "delivers": card.delivers,
         "offers_pickup": card.offers_pickup,
+        # A walk-in store with opening hours — not ordering on the site.
         "sells_on_site": card.sells_on_site,
+        # 08/12: the order sheet's own answer (get_order_menu has the menu).
+        "takes_orders": card.takes_site_orders,
         "rating": round(card.avg_rating, 1) if card.reviews_count else None,
         "reviews_count": card.reviews_count,
         "verification": card.verification_tier,
@@ -167,6 +171,7 @@ def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Approved businesses matching the filters, newest first, at most 20."""
     filters = _search_filters(db, arguments)
     rows, total = search(db, SearchFilters(**filters))
+    attach_takes_site_orders_list(rows, db)
     results = [_summary(ProducerListOut.model_validate(p)) for p in rows]
     return {
         "total": total,
