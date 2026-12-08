@@ -134,6 +134,9 @@ CUSTOM_NEW_BODY = (
     "{fulfilment} ב{day}.\nמה ביקשו: {note}\n"
     "כדי לענות שולחים מחיר, והלקוחה מאשרת אותו.\nלבקשה: {link}"
 )
+# Flip to True in the PR that follows Meta's approval of product_order_custom_v1
+# (WhatsApp Manager, category UTILITY). Until then sending it would fail.
+CUSTOM_NEW_WHATSAPP = False
 CUSTOM_WAITING_SUBJECT = "בקשה אישית מחכה למחיר"
 CUSTOM_WAITING_BODY = (
     "בקשה אישית עדיין מחכה למחיר. אם לא תענו עד {deadline}, היא תתבטל.\nלבקשה: {link}"
@@ -286,9 +289,13 @@ def _buyer_cancelled(to_status: str, actor_kind: str) -> bool:
 
 def _owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
     """A new order: the business hears now and is reminded later."""
-    # MEH-4390: a custom request goes by email only (no approved template).
-    business: tuple[str, ...] = ("email",) if order.is_custom else ("whatsapp", "email")
-    _owe(db, order, "new_order", business, now)
+    # MEH-4390: a custom request's first message is email only until Meta
+    # approves product_order_custom_v1 (CUSTOM_NEW_WHATSAPP). Its reminder
+    # already goes by WhatsApp too, on the approved product_order_waiting_v1
+    # (8/12/2026, Refs MEH-4423).
+    business: tuple[str, ...] = ("whatsapp", "email")
+    first = business if (CUSTOM_NEW_WHATSAPP or not order.is_custom) else ("email",)
+    _owe(db, order, "new_order", first, now)
     if order.user_id is not None:
         # MEH-4066: the buyer hears her order went out; a guest has no
         # address on file. Dropped in _still_relevant once answered.
@@ -484,7 +491,8 @@ def _business_text(
     link = business_link()
     customer = wa_param(str(order.customer_name))
     if kind == "new_order" and order.is_custom:
-        # MEH-4390: email only (_owe_born); the template slot is unused.
+        # MEH-4390: the email always goes; the WhatsApp template only once
+        # CUSTOM_NEW_WHATSAPP is True (Meta approval of product_order_custom_v1).
         body = CUSTOM_NEW_BODY.format(
             customer=_no_links(customer),  # security review: no button from a name
             guests=order.guests,
@@ -493,11 +501,14 @@ def _business_text(
             note=_no_links(str(order.note or "")),  # DO NOT drop: MEH-4066 review
             link=link,
         )
-        return (
-            wt.ProductOrderClosedV1(business_name="", link=link),
-            CUSTOM_NEW_SUBJECT,
-            body,
+        template_custom = wt.ProductOrderCustomV1(
+            customer_name=_no_links(customer),
+            guests=str(order.guests),
+            fulfilment=_FULFILMENT[str(order.fulfilment)],
+            day=_day(order.slot_start),
+            link=link,
         )
+        return template_custom, CUSTOM_NEW_SUBJECT, body
     if kind == "new_order":
         template: wt.WhatsAppTemplate = wt.ProductOrderNewV1(
             customer_name=customer,
@@ -526,11 +537,11 @@ def _business_text(
     if kind == "business_reminder" and order.is_custom:
         deadline = f"{_day(order.expires_at)} {_hhmm(order.expires_at)}"
         body = CUSTOM_WAITING_BODY.format(deadline=deadline, link=link)
-        return (
-            wt.ProductOrderClosedV1(business_name="", link=link),
-            CUSTOM_WAITING_SUBJECT,
-            body,
+        # 8/12/2026: the approved waiting template fits a request too.
+        waiting = wt.ProductOrderWaitingV1(
+            hours=str(REMIND_BUSINESS_AFTER_HOURS), deadline=deadline, link=link
         )
+        return waiting, CUSTOM_WAITING_SUBJECT, body
     if kind == "business_reminder":
         deadline = f"{_day(order.expires_at)} {_hhmm(order.expires_at)}"
         template = wt.ProductOrderWaitingV1(

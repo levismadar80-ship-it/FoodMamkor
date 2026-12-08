@@ -5321,7 +5321,7 @@
           },
           "ugc": {
             "label": "Content you create:",
-            "value": "Ratings, comments, and inquiries through contact forms."
+            "value": "Ratings, comments, and inquiries through contact forms. A review is published on the business page with your first name and the first letter of your last name."
           },
           "registrations": {
             "label": "Signing up for an event or workshop:",
@@ -5330,6 +5330,14 @@
           "orders": {
             "label": "Orders and surprise bags:",
             "value": "Name, phone, and for delivery also address and city, notes for the order and its dishes, and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. The business may also ask for each new order to be sent by WhatsApp or email to extra addresses it chose, such as a staff member or a branch, so they can handle the order. That message carries the order details, name, phone, address and notes. It is sent only after the person receiving it has agreed, and they can ask at any time to stop receiving them. We keep these addresses and a record of the orders sent to them, so we know who received each order. Messages already sent stay with whoever received them, and Mehamakor cannot delete them there. The business may use these details only to handle the order, and not to send you advertising without your consent. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer."
+          },
+          "ai_connect": {
+            "label": "Connecting an AI assistant:",
+            "value": "If you connected Claude or ChatGPT to your account, the assistant sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and products. What the assistant sees is kept by the company that runs it (Anthropic or OpenAI), under its own privacy policy. The connection ends when you change your password or sign out of all devices."
+          },
+          "payments": {
+            "label": "Payments:",
+            "value": "We do not receive or store customers' credit card or bank details. Payment goes directly to the business, through a link it sent (for example Bit or PayBox) or in person."
           },
           "messages": {
             "label": "WhatsApp and email messages:",
@@ -5366,7 +5374,7 @@
           "cloudflare": "<b>Cloudflare</b> — storage of copies of images uploaded to the site, and showing them on the site.",
           "google": "<b>Google</b> — Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its phone number, the status of its page on the site and what it is still missing. And search by meaning (Gemini API): when a search on the site finds no results by its words, the search words are sent to Google to find businesses close in meaning. No identifying detail is sent. Google may use this text to improve its services.",
           "osm": "<b>OpenStreetMap</b> — the site's maps, and address search when no other provider is available. When a map loads, your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
-          "anthropic": "<b>Anthropic</b> — artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat — to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews) — for automated content moderation before publication; (3) business-registration details — for automated risk screening and to generate a business description (if you requested it). The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models.",
+          "anthropic": "<b>Anthropic</b> — artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat — to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews) — for automated content moderation before publication; (3) business-registration details — for automated risk screening and to generate a business description (if you requested it). The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team.",
           "meta": "<b>Meta (WhatsApp Cloud API)</b> — operational WhatsApp messages (signup confirmations, status updates, notifications, order messages).",
           "resend": "<b>Resend</b> — operational email (account verification, password reset, updates, order messages).",
           "sentry": "<b>Sentry</b> — technical error monitoring for fixing issues.",
@@ -5410,7 +5418,7 @@
       },
       "retention": {
         "title": "7. Data retention and security",
-        "body": "We retain your data for as long as your account is active or as needed to provide the service, comply with the law, resolve disputes, and enforce our terms. Raw page-view data for business pages (which includes a hashed identifier of the network address) is kept for 90 days and then deleted automatically; after that only anonymous daily summaries are kept. Internal alert logs are deleted after 30 days. When an account is deleted, all identifiable data is deleted immediately. Billing records of the business, with no personal details, are kept after the account is deleted, as the law requires. One exception: if the account had no-shows for rescue-bag pickups in the last 30 days, only a hashed identifier of the email address and the no-show dates are kept, so that deleting and reopening the account does not lift the block. They are deleted automatically within 30 days. We apply reasonable security measures including encryption, secure storage, access control, and backups."
+        "body": "We retain your data for as long as your account is active or as needed to provide the service, comply with the law, resolve disputes, and enforce our terms. Raw page-view data for business pages (which includes a hashed identifier of the network address) is kept for 90 days and then deleted automatically; after that only anonymous daily summaries are kept. Internal alert logs are deleted after 30 days. When an account is deleted, all identifiable data is deleted immediately. Billing records of the business, with no personal details, are kept after the account is deleted, as the law requires. One exception: if the account had no-shows for rescue-bag pickups in the last 30 days, only a hashed identifier of the email address and the no-show dates are kept, so that deleting and reopening the account does not lift the block. They are deleted automatically within 30 days. We apply reasonable security measures including encryption, secure storage, access control, and backups. If a serious security incident happens, we will report it to the Privacy Protection Authority as the law requires, and let the people whose data was affected know."
       },
       "minors": {
         "title": "8. Minors",
@@ -6108,6 +6116,62 @@
         "b16": "WhatsApp Help Center: how to use quick replies",
         "b17": "WhatsApp's guide for small businesses: a strong first impression"
       }
+    },
+    "events_workshops": {
+      "title": "How to publish a workshop or an event",
+      "subtitle": "For anyone who hosts a workshop, a meal, a farm tour or any gathering people sign up for. You don't need products on your page to publish a workshop.",
+      "preview": "A one-time event or an experience that repeats: what to fill in, how to set dates, and what happens after people sign up.",
+      "body": {
+        "b0": "Event or experience?",
+        "b1": {
+          "i0": "**Event:** happens once, on one date. For example, a tasting evening before a holiday.",
+          "i1": "**Experience:** people can sign up again and again. For example, a bread workshop that repeats every month, or a course of several sessions."
+        },
+        "b2": "Both are in the «Tools» tab, under «Events».",
+        "b3": "What to fill in for an experience",
+        "b4": {
+          "i0": "Name and description. Say what you do, what people take home and who it suits.",
+          "i1": "A photo. It is optional, but worth adding.",
+          "i2": "Price per person. A free session? Leave the field empty.",
+          "i3": "The most participants, and if needed, the fewest for the session to go ahead.",
+          "i4": "Address. It stays with you and your team, and people who sign up get it after they register.",
+          "i5": "Dates. You can add up to 12 dates ahead, and each date has its own places."
+        },
+        "b5": "Three shapes for an experience",
+        "b6": {
+          "i0": "**Set dates:** add each date separately.",
+          "i1": "**Course:** people sign up once for all sessions, and sign-up closes when the first session starts.",
+          "i2": "**By arrangement:** the experience shows without a date. People who want to join leave their details, you get back to them, and when you add a date they get an email."
+        },
+        "b7": "After you send it",
+        "b8": "Every experience is approved by our team, usually within 3 business days. An event from a business that is already approved goes live right away. When someone signs up, it shows in «Waiting for you» on the overview.",
+        "b9": "If you need to cancel a date",
+        "b10": "For an experience, remove the date, and everyone who signed up for it gets an email about the cancellation. For an event, tap «Cancel» next to it in your events list.",
+        "b11": "For an event the form is shorter: one date (it can repeat every week), an address everyone sees so it is easy to get there, and a price of 0 if it is free."
+      }
+    },
+    "getting_paid": {
+      "title": "How to get paid by customers",
+      "subtitle": "How to write on your page how customers pay you, how to add a pay-ahead link, and how to mark an order as paid.",
+      "preview": "The money comes straight to you. How to choose payment methods, add a pay-ahead link and remind anyone who hasn't paid yet.",
+      "body": {
+        "b0": "The money comes straight to you",
+        "b1": "Mehamakor does not collect money from customers and does not pass it on. Customers pay you, the way you choose.",
+        "b2": "Step 1: write how customers pay you",
+        "b3": "In the «Edit» tab, in the «How do customers pay you?» card, tick your payment methods: Bit, PayBox, bank transfer, cash or card. Then choose when customers pay: in advance, on pickup or delivery, or a deposit. Anything else? Write it in one short line, for example «Custom cakes: 30% deposit when ordering». These details show on your page, in the questions next to the WhatsApp button.",
+        "b4": "Step 2 (optional): a pay-ahead link",
+        "b5": "When you pick «In advance» or «Deposit», you can paste in the same card a link from Bit, PayBox or your card processor. Customers see it:",
+        "b6": {
+          "i0": "On an order from the site, after you confirm it and the total is final",
+          "i1": "On a surprise bag, after they reserve it",
+          "i2": "On a group buy, only after it reaches its minimum"
+        },
+        "b7": "In the payment note, customers write their pickup code, so it's easy to tell who paid.",
+        "b8": "Mark as paid, and remind whoever hasn't paid",
+        "b9": "In the «Orders» tab you can mark each order as «Paid». If a payment hasn't arrived, there's a ready reminder to send on WhatsApp, with the amount and the payment link.",
+        "b10": "What about fees?",
+        "b11": "Joining the site and your page are free. Some tools, such as orders through the site, carry a fee per the price list. For now, during launch, businesses are not charged, and we will tell you in writing before that changes. All the details are in the terms and on the pricing page."
+      }
     }
   },
   "dashboard": {
@@ -6487,7 +6551,7 @@
         "windowed": {
           "profile_views": "Profile views",
           "profile_views_tooltip": "How many distinct visitors opened your page. A visitor who returns several times in the same day counts once.",
-          "search_appearances": "Search appearances",
+          "search_appearances": "Came from search",
           "search_appearances_tooltip": "How many distinct visitors reached your page from search results. The same visitor counts once per day. Appearances without a click are not counted.",
           "whatsapp_clicks": "WhatsApp clicks",
           "whatsapp_clicks_tooltip": "How many times the WhatsApp button was clicked. A click is not necessarily a message sent.",
@@ -6495,7 +6559,7 @@
           "contact_clicks_tooltip": "Clicks on phone, Instagram, website, or email. WhatsApp is counted separately."
         },
         "simple_cards": {
-          "followers_label": "Saved to favorites",
+          "followers_label": "Saved you to favorites",
           "followers_sub_template": "+{count} this week",
           "followers_zero_prefix": "No one yet — ",
           "followers_zero_share": "share your page",
@@ -7580,7 +7644,9 @@
           "getting_found": "How people find you",
           "seasonal_calendar": "What to prepare for each holiday",
           "delivery_days": "How to set up pickup points and delivery",
-          "whatsapp_replies": "Ready-made WhatsApp replies"
+          "whatsapp_replies": "Ready-made WhatsApp replies",
+          "events_workshops": "How to publish a workshop or event",
+          "getting_paid": "How to get paid"
         },
         "minutes": "About {minutes} min read"
       },
@@ -7680,7 +7746,7 @@
     },
     "followers": {
       "back_link": "Back to dashboard",
-      "heading": "Saved to favorites",
+      "heading": "Saved you to favorites",
       "loading": "Loading…",
       "empty_title": "No one has saved you yet — and that's okay",
       "empty_description": "Copy the link to your profile and share it with customers.",
@@ -7689,7 +7755,7 @@
       "share_toast": "Link copied!",
       "share_error": "Couldn't copy the link. Please try again.",
       "share_locked": "Your share link will be available once your business is approved and published.",
-      "followers_label": "Saved to favorites",
+      "followers_label": "Saved you to favorites",
       "share_hint": "Share your profile to reach more customers."
     },
     "alert_prefs": {
@@ -8972,46 +9038,46 @@
       "name": "Passover",
       "tagline": "Find products for Passover from local sources",
       "cta": "Show businesses for Passover",
-      "dashboard_hint": "Passover is coming — do you have products for Passover? Update them now"
+      "dashboard_hint": "Passover: anything special for the holiday? Add it to your page"
     },
     "shavuot": {
       "name": "Shavuot",
       "tagline": "Quality cheese and dairy for the holiday",
       "cta": "Show cheese and dairy",
-      "dashboard_hint": "Shavuot is coming — dairy and cheese makers: add your products"
+      "dashboard_hint": "Shavuot: anything special for the holiday? Add it to your page"
     },
     "rosh_hashana": {
       "name": "Rosh Hashanah",
       "tagline": "Apples and honey, pomegranates and more — the best of local",
       "cta": "Show Rosh Hashanah products",
-      "dashboard_hint": "Rosh Hashanah is coming — apples, honey, pomegranates: update your catalog"
+      "dashboard_hint": "Rosh Hashanah: anything special for the holiday? Add it to your page"
     },
     "sukkot": {
       "name": "Sukkot",
       "tagline": "Fruit of the land and fresh seasonal produce",
       "cta": "Show Sukkot products",
-      "dashboard_hint": "Sukkot is coming — local fruit is in season: update your products"
+      "dashboard_hint": "Sukkot: anything special for the holiday? Add it to your page"
     },
     "chanuka": {
       "name": "Hanukkah",
       "shelf_heading": "This year's olive oil harvest",
       "tagline": "Extra virgin, straight from the press. Businesses we've checked for you.",
       "cta": "All olive oils",
-      "dashboard_hint": "Hanukkah is coming — do you make olive oil? The festival of oil is your moment"
+      "dashboard_hint": "Hanukkah: anything special for the holiday? Add it to your page"
     },
     "tu_bishvat": {
       "name": "Tu BiShvat",
       "shelf_heading": "Fruit for Tu BiShvat",
       "tagline": "Dried fruit and fruit of the land, from people who grow it near you.",
       "cta": "All fruit",
-      "dashboard_hint": "Tu BiShvat is coming: do you sell dried fruit? Add it now"
+      "dashboard_hint": "Tu BiShvat: anything special for the holiday? Add it to your page"
     },
     "purim": {
       "name": "Purim",
       "shelf_heading": "Mishloach manot from local businesses",
       "tagline": "Chocolate, sweets and gift boxes, from people who make them near you.",
       "cta": "All chocolate and sweets",
-      "dashboard_hint": "Purim is coming: do you make mishloach manot boxes? Add them now"
+      "dashboard_hint": "Purim: anything special for the holiday? Add it to your page"
     }
   },
   "badges": {

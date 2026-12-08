@@ -78,6 +78,8 @@ const ROUTES = {
   "/about/for-businesses/guides/seasonal-calendar": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "seasonal-calendar"'] },
   "/about/for-businesses/guides/delivery-days": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "delivery-days"'] },
   "/about/for-businesses/guides/whatsapp-replies": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "whatsapp-replies"'] },
+  "/about/for-businesses/guides/events-workshops": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "events-workshops"'] },
+  "/about/for-businesses/guides/getting-paid": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "getting-paid"'] },
   "/about/process": { kind: "indexed" },
   "/about/why-local": { kind: "indexed" },
   "/accessibility": { kind: "indexed" },
