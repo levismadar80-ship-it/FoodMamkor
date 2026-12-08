@@ -36,6 +36,12 @@ of project memory (03/12/2026) and read by any session on any account.
   market stand). Skill `business-type-check`; the PR carries a
   `Business types:` line (`business-types-guard.sh`). First run over the
   existing features: `docs/audits/2026-12-business-types-features.md`.
+- **The privacy page follows the code (08/12).** A new column, a new outside
+  service (env var, SDK) or a new use of personal data updates /privacy in the
+  same PR. Held by `tests/test_privacy_column_ledger.py`,
+  `tests/test_privacy_recipients.py` and the PR's `Privacy:` line
+  (`privacy-guard.sh`); a quarterly comparison with Wolt, Etsy and Airbnb
+  catches clauses nobody wrote. How: `docs/privacy/README.md`.
 - **Fix at the root (25/11).** Check whether the same problem appears in more
   than one place; prefer one shared fix plus a guard test.
 - **Flaky tests are fixed at once, unasked (06/12).** Any session that sees a
