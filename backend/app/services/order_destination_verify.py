@@ -80,7 +80,7 @@ def start(
     if str(dest.channel) == "whatsapp":
         code = one_time_secret.new_otp_code()
         dest.verify_hash = one_time_secret.code_hash(  # type: ignore[assignment]
-            str(dest.address), code
+            _subject(dest, str(dest.address)), code
         )
         dest.verify_expires_at = now + CODE_TTL  # type: ignore[assignment]
         db.commit()
@@ -89,18 +89,29 @@ def start(
     if issued is not None and issued - EMAIL_TTL + EMAIL_COOLDOWN > now:
         return Started()
     raw, stored = one_time_secret.new_token()
-    dest.verify_hash = stored  # type: ignore[assignment]
-    dest.verify_expires_at = now + EMAIL_TTL  # type: ignore[assignment]
-    db.commit()
     url = f"{settings.frontend_url.rstrip('/')}{VERIFY_PATH}?token={raw}"
-    email_service.send_email(
+    outcome = email_service.send_email_result(
         str(dest.address),
         EMAIL_SUBJECT.format(business_name=producer.name),
         EMAIL_BODY.format(business_name=producer.name, url=url),
         test_cause=bool(producer.is_test),
         kind="order_destination_verify",
     )
+    # Only a link that left starts the cooldown: a failed or unconfigured
+    # send keeps the old link (if any) and lets the owner try again.
+    if outcome not in ("sent", "skipped_test"):
+        log.warning("[ORDER-DESTINATIONS] verify email not sent: %s", outcome)
+        return Started()
+    dest.verify_hash = stored  # type: ignore[assignment]
+    dest.verify_expires_at = now + EMAIL_TTL  # type: ignore[assignment]
+    db.commit()
     return Started(email_sent=True)
+
+
+def _subject(dest: ProducerOrderDestination, address: str) -> str:
+    # The code is bound to this destination row AND the number: two
+    # businesses that add the same number never share a code.
+    return f"{dest.id}:{address}"
 
 
 def _confirm(db: Session, dest: ProducerOrderDestination, now: datetime) -> None:
@@ -160,13 +171,15 @@ def match_inbound(db: Session, from_phone: str, body: str) -> bool:
         for dest in waiting
         if any(
             one_time_secret.code_matches(
-                cast("str | None", dest.verify_hash), from_phone, code
+                cast("str | None", dest.verify_hash), _subject(dest, from_phone), code
             )
             for code in codes
         )
     ]
     for dest in confirmed:
         _confirm(db, dest, now)
+    # Sends only after every row is saved, so a send error loses no confirm.
+    for dest in confirmed:
         producer = db.get(Producer, dest.producer_id)
         if producer is not None:
             # Inside the 24-hour window the person just opened: free text.

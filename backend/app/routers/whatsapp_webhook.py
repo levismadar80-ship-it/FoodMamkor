@@ -473,10 +473,11 @@ def _maybe_verify_order_destination(db: Session, message: dict[str, Any]) -> Non
         if (message.get("type") or "") != "text":
             return
         body = (message.get("text") or {}).get("body") or ""
-        from_phone = message.get("from")
-        if not from_phone:
+        # Same canonical form the destination address was stored in.
+        canonical = canonical_il_msisdn(message.get("from"))
+        if canonical is None:
             return
-        order_destination_verify.match_inbound(db, str(from_phone), str(body))
+        order_destination_verify.match_inbound(db, canonical, str(body))
     except Exception as exc:  # noqa: BLE001 — webhook must never 5xx Meta
         db.rollback()
         logger.warning("[WEBHOOK] order destination verify failed: %s", exc)

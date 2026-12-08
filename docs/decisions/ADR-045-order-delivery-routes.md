@@ -76,6 +76,14 @@ At send time every delivery re-reads its destination: removed, paused or no long
 4. **Webhook** (Standard Webhooks signing, retries up to 24 hours, auto-pause), only when a business asks.
 5. **SMS or a voice call** for a business with no WhatsApp: needs a provider and new env vars, so Sapir decides.
 
+## Amendment 08/12/2026 — verification and owner routes built ahead of the screen (MEH-4432)
+Sapir asked (08/12, «מאשרת תתקן את כל מה שאמרת») to close the gaps found after phase 1, so part of phase 2 ships before its screen:
+- **Owner routes** `/producers/me/order-destinations` (list, add, remove, new code). The business comes from the token; the owner needs a verified email. An owner's add starts with `verified_at` NULL; an admin add stays attested (verified at once).
+- **WhatsApp verification** as §2 says: the owner's screen gets a 6-digit code and a wa.me link to our number, read from Meta (`display_phone_number`, no new env var). The code is an HMAC bound to the destination row and the number, 48 h; the inbound webhook matches it only from that number. A new code kills the old one.
+- **Email verification**: a 256-bit token (sha256 stored), 7 days, at most one email per destination every 10 minutes, and only a send that left starts that clock. The page confirms on a button click only.
+- **Per business** (§2's «rate-limited per business»): adds and resends share 10 a day per business, on top of the per-IP limits.
+- Still phase 2: the screen itself (placement study first), quiet hours, push. The routes sit in `unwired-route-baseline.txt` as `pending-ui` until then.
+
 ## Schema (phase 1)
 Two new tables, expand-only (ADR-007): `producer_order_destinations` (business, channel, address, label, step, pickup_location_id CASCADE, staff_id CASCADE, verified_at, verify_hash, verify_expires_at, failures, paused_at, pause_reason, removed_at, created_at; unique (producer_id, channel, address) among rows not removed) and `product_order_destination_deliveries` (order, destination, kind, outcome, send_after, attempts, last_error, sent_at; unique (order_id, kind, destination_id)). The deliveries live in their own table, not in `product_order_notifications`, because that table's unique index is (order, kind, channel): adding the destination means replacing that index, and the code still running during a deploy infers its `ON CONFLICT` from the old index, so order creation would fail for that window. The dispatcher reads both tables with the same composing code. Contract later: when the owner route becomes destination rows too, the two lanes fold into one (a card when phase 2 starts).
 

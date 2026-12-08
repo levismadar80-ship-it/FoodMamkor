@@ -21,11 +21,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
-from app.auth import require_producer
+from app.auth import require_producer, require_verified_producer
 from app.database import get_db
 from app.models import Producer, User
 from app.models.order_destinations import ProducerOrderDestination
-from app.rate_limit import limiter
+from app.rate_limit import get_real_client_ip, limiter
 from app.schemas.order_destinations import (
     OrderDestinationCreate,
     OrderDestinationOut,
@@ -47,6 +47,24 @@ ALREADY_VERIFIED_DETAIL = api_error_detail(
 BAD_LINK_DETAIL = api_error_detail(
     "unsubscribe_link_invalid", "הקישור אינו תקין או שפג תוקפו."
 )
+
+
+# Codes and emails go to an address the owner typed, so the adds and
+# resends are counted per business too, not only per IP.
+# REUSES: routers/product_describe.py _business_key / _mark_owner.
+PER_BUSINESS_DAILY = "10/day"
+
+
+def _business_key(request: Request) -> str:
+    key = getattr(request.state, "destinations_key", None)
+    return key or get_real_client_ip(request)
+
+
+def _verified_owner(
+    request: Request, user: User = Depends(require_verified_producer)
+) -> User:
+    request.state.destinations_key = f"destinations:{user.producer_id or user.id}"
+    return user
 
 
 def _own_producer(user: User, db: Session) -> Producer:
@@ -88,10 +106,13 @@ def list_my_order_destinations(
 )
 # A confirmation email goes to an address the owner typed: few adds a day.
 @limiter.limit("20/day")
+@limiter.shared_limit(
+    PER_BUSINESS_DAILY, scope="order-destinations-send", key_func=_business_key
+)
 def add_my_order_destination(
     request: Request,
     data: OrderDestinationCreate,
-    user: User = Depends(require_producer),
+    user: User = Depends(_verified_owner),
     db: Session = Depends(get_db),
 ) -> OrderDestinationStarted:
     producer = _own_producer(user, db)
@@ -104,10 +125,13 @@ def add_my_order_destination(
     response_model=OrderDestinationStarted,
 )
 @limiter.limit("10/hour")
+@limiter.shared_limit(
+    PER_BUSINESS_DAILY, scope="order-destinations-send", key_func=_business_key
+)
 def resend_my_order_destination_code(
     request: Request,
     destination_id: UUID,
-    user: User = Depends(require_producer),
+    user: User = Depends(_verified_owner),
     db: Session = Depends(get_db),
 ) -> OrderDestinationStarted:
     producer = _own_producer(user, db)

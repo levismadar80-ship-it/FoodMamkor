@@ -54,11 +54,13 @@ def wire(monkeypatch):
         "send_text",
         lambda to, body, test_cause=False: out["text"].append((to, body)),
     )
-    monkeypatch.setattr(
-        verify.email_service,
-        "send_email",
-        lambda to, subject, body, **kw: out["mail"].append((to, subject, body)),
-    )
+    out["mail_outcome"] = "sent"
+
+    def fake_mail(to, subject, body, **kw):
+        out["mail"].append((to, subject, body))
+        return out["mail_outcome"]
+
+    monkeypatch.setattr(verify.email_service, "send_email_result", fake_mail)
     return out
 
 
@@ -104,6 +106,15 @@ def test_an_owner_add_waits_and_owes_no_order(client, db, wire):
     lane.owe_born(db, order, utc_now())
     db.commit()
     assert db.query(ProductOrderDestinationDelivery).count() == 0
+    # Control: the same destination, once confirmed, is owed the next order.
+    dest = fresh(db, body["destination"]["id"])
+    verify.match_inbound(db, STAFF_PHONE, body["verify_code"])
+    assert fresh(db, body["destination"]["id"]).verified_at is not None
+    later = stored_order(db, shop, "pending", idempotency_key=str(uuid.uuid4()))
+    lane.owe_born(db, later, utc_now())
+    db.commit()
+    owed = db.query(ProductOrderDestinationDelivery).all()
+    assert [(r.order_id, r.destination_id) for r in owed] == [(later.id, dest.id)]
 
 
 def test_the_code_from_the_added_number_confirms_it(
@@ -251,3 +262,110 @@ def test_a_non_owner_cannot_use_the_routes(client, db, wire):
         URL, json={"channel": "email", "address": DESK_MAIL}, headers=buyer
     )
     assert res.status_code == 403
+
+
+# --- review follow-ups (rule 5a) ------------------------------------------------
+
+
+@pytest.mark.usefixtures("webhook_settings")
+def test_a_redelivered_message_is_not_matched_twice(client, db, wire, monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        verify, "match_inbound", lambda db, phone, body: calls.append(phone)
+    )
+    payload = hook._build_text_payload(
+        message_id="wamid.same", from_phone="0529876543", body="123456"
+    )
+    raw = json.dumps(payload).encode("utf-8")
+    sig = {"X-Hub-Signature-256": hook._sign(raw)}
+    for _ in range(2):
+        assert client.post("/webhook/whatsapp", content=raw, headers=sig).status_code == 200
+    # Once, and in the canonical form the destination address is stored in.
+    assert calls == [STAFF_PHONE]
+
+
+@pytest.mark.usefixtures("webhook_settings")
+def test_a_failing_match_still_answers_meta_200(client, db, wire, monkeypatch):
+    def boom(*a):
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(verify, "match_inbound", boom)
+    inbound(client, STAFF_PHONE, "123456")
+
+
+def test_after_the_cooldown_a_new_email_kills_the_old_link(client, db, wire):
+    shop = Shop(db)
+    body = client.post(
+        URL, json={"channel": "email", "address": DESK_MAIL}, headers=shop.headers
+    ).json()
+    old = token_from(wire["mail"])
+    dest = fresh(db, body["destination"]["id"])
+    dest.verify_expires_at = utc_now() + verify.EMAIL_TTL - verify.EMAIL_COOLDOWN
+    db.commit()
+    again = client.post(
+        f"{URL}/{body['destination']['id']}/send-code", headers=shop.headers
+    )
+    assert again.json()["email_sent"] is True and len(wire["mail"]) == 2
+    assert client.post(verify.VERIFY_PATH, json={"token": old}).status_code == 400
+    new = token_from(wire["mail"])
+    assert client.post(verify.VERIFY_PATH, json={"token": new}).status_code == 200
+
+
+def test_a_failed_email_send_says_so_and_starts_no_cooldown(client, db, wire):
+    shop = Shop(db)
+    wire["mail_outcome"] = "failed"
+    body = client.post(
+        URL, json={"channel": "email", "address": DESK_MAIL}, headers=shop.headers
+    ).json()
+    assert body["email_sent"] is False
+    assert fresh(db, body["destination"]["id"]).verify_expires_at is None
+    wire["mail_outcome"] = "sent"
+    again = client.post(
+        f"{URL}/{body['destination']['id']}/send-code", headers=shop.headers
+    )
+    assert again.json()["email_sent"] is True and len(wire["mail"]) == 2
+
+
+def test_adds_and_resends_are_capped_per_business(client, db, wire):
+    shop = Shop(db)
+    first = add_whatsapp(client, shop)["destination"]["id"]
+    for _ in range(9):
+        res = client.post(f"{URL}/{first}/send-code", headers=shop.headers)
+        assert res.status_code == 200, res.text
+    # The 11th call of the day for this business: add or resend alike.
+    res = client.post(
+        URL, json={"channel": "email", "address": DESK_MAIL}, headers=shop.headers
+    )
+    assert res.status_code == 429
+    assert len(wire["mail"]) == 0
+
+
+def test_an_owner_with_an_unverified_email_cannot_add(client, db, wire):
+    shop = Shop(db)
+    shop.owner.email_verified = False
+    db.commit()
+    res = client.post(
+        URL, json={"channel": "email", "address": DESK_MAIL}, headers=shop.headers
+    )
+    assert res.status_code == 403
+    assert wire["mail"] == []
+
+
+def test_an_owner_cannot_use_another_business_pickup_point(client, db, wire):
+    from app.models import ProducerLocation
+
+    mine, theirs = Shop(db), Shop(db)
+    point = ProducerLocation(producer_id=theirs.producer.id, kind="pickup", city="חיפה")
+    db.add(point)
+    db.commit()
+    res = client.post(
+        URL,
+        json={
+            "channel": "email",
+            "address": DESK_MAIL,
+            "pickup_location_id": str(point.id),
+        },
+        headers=mine.headers,
+    )
+    assert res.status_code == 404
+    assert db.query(ProducerOrderDestination).count() == 0
