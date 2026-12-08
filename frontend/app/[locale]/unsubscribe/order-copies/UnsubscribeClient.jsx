@@ -1,6 +1,9 @@
 // @ts-check
 "use client";
 
+// MEH-4429: stop a business's order copies to this inbox (the link in
+// every order copy email to an extra destination).
+
 import { useTranslations } from "next-intl";
 import EmailLinkUnsubscribe from "@/components/EmailLinkUnsubscribe";
 
