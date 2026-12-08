@@ -70,6 +70,7 @@ const DETAIL_DATE_OPTIONS = { weekday: "long" };
  */
 export default function EventDetailClient({ initialEvent = null } = {}) {
   const t = useTranslations("events.detail");
+  const tPrice = useTranslations("product_price"); // MEH-4423
   const locale = useLocale();
   const { id } = useParams();
   // MEH-3861: the Israel day «היום» / «מחר» is read against — the server's
@@ -329,7 +330,12 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
                   row (Frank Ruhl bold, primary) for free and paid alike — minus
                   ms-auto, since here it sits beside its icon, not at the row end. */}
               <p className={`${PRICE_BASE} text-primary`} data-testid="event-detail-price">
-                {event.price > 0 ? <span dir="ltr">{formatPrice(event.price)}</span> : t("free")}
+                {/* MEH-4423: «מחיר בפנייה» (the product wording), never «כניסה חופשית». */}
+                {event.price_on_request
+                  ? tPrice("varies")
+                  : event.price > 0
+                    ? <span dir="ltr">{formatPrice(event.price)}</span>
+                    : t("free")}
               </p>
             </div>
             {event.max_participants && (

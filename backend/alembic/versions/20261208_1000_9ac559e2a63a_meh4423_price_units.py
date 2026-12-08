@@ -1,7 +1,7 @@
 """meh4423_price_units
 
 Revision ID: 9ac559e2a63a
-Revises: e8a4c2f6b1d9
+Revises: 2bfca0f512a7
 Create Date: 2026-12-08 10:00:00.000000+00:00
 
 MEH-4423 (business-types audit, item 3). Expand-only (ADR-007): six more
@@ -27,7 +27,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "9ac559e2a63a"
-down_revision: Union[str, None] = "e8a4c2f6b1d9"
+down_revision: Union[str, None] = "2bfca0f512a7"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

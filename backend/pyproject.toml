@@ -613,6 +613,7 @@ files = [
     "app/services/rescue_routine_writes.py",  # MEH-3537
     "app/services/delivery_waitlist_requests.py",  # MEH-3537
     "app/services/content_publish.py",  # MEH-4150
+    "app/services/price_on_request.py",  # MEH-4423
     "app/routers/admin_order_on_behalf.py",  # MEH-4022
     "app/schemas/admin_on_behalf.py",  # MEH-4022
 ]
