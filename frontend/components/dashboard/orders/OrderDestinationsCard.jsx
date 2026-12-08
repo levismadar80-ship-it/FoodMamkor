@@ -24,7 +24,9 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { Link } from "@/i18n/navigation";
 import { destinationStatus, loadDestinations, removeDestination, resendDestination } from "@/lib/order-destinations";
+import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { localPhone } from "@/lib/product-orders";
 
 import OrderDestinationForm, { NextStep, destinationError } from "./OrderDestinationForm";
@@ -127,6 +129,9 @@ export default function OrderDestinationsCard({ active }) {
     <section className="space-y-3 rounded-lg border border-border bg-surface p-4" aria-labelledby="destinations-title" data-testid="destinations">
       <Heading level={2} size={4} variant="sans" id="destinations-title">{t("title")}</Heading>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
+      <Link href={`${ORDERS_GUIDE_PATH}#more`} data-testid="destinations-guide" className="block w-fit text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring">
+        {t("guide_link")}
+      </Link>
       {failed && <InlineMessage>{t("failed")}</InlineMessage>}
       {rows && rows.length === 0 && <p className="text-sm text-fg-muted" data-testid="destinations-empty">{t("empty")}</p>}
       {rows && rows.length > 0 && (
