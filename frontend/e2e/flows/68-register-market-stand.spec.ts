@@ -118,7 +118,7 @@ test.describe("MEH-4423 — «דוכן בשוק» on DETAILS", () => {
     await fillStand(page, 0, "שוק האיכרים", "חיפה");
     await page.getByTestId("register-market-stand-hours-0").fill("שישי 8:00–13:00");
     await page.getByTestId("register-market-stand-add").click();
-    await fillStand(page, 1, "שוק הנמל", "תל אביב");
+    await fillStand(page, 1, "שוק הנמל", "תל אביב-יפו");
     await advanceAndSubmit(page);
     const body = capture.body as Record<string, unknown>;
     expect(body, "the register POST must have been captured").not.toBeNull();
@@ -127,7 +127,7 @@ test.describe("MEH-4423 — «דוכן בשוק» on DETAILS", () => {
     expect(body.sells_at_markets).toBe(true);
     expect(body.market_stands).toEqual([
       { label: "שוק האיכרים", city: "חיפה", opening_hours: "שישי 8:00–13:00" },
-      { label: "שוק הנמל", city: "תל אביב", opening_hours: null },
+      { label: "שוק הנמל", city: "תל אביב-יפו", opening_hours: null },
     ]);
   });
 });
