@@ -1141,6 +1141,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `join/JoinBenefits.jsx` | The «מה מקבלים» section of /join: three plain benefits and one link to the full tool list, so a business owner who is not technical sees what she gets without … |
 | `join/JoinFeatures.jsx` | — אין כותרת — |
 | `join/JoinStickyBar.jsx` | — אין כותרת — |
+| `join/JoinViewBeacon.jsx` | The top of the /join funnel (MEH-4406 item 4): one 'join_viewed' per page load, with the same two coarse fields the business page sends (MEH-4094): the site's … |
 | `join/ToolGuide.jsx` | The «how it works» page of one business tool under /join (/join/rescue, /join/group-buys — MEH-4316), and the blocks the orders page (/join/orders, MEH-3981) … |
 | `join/ToolGuideLink.jsx` | «איך זה עובד» on a tool's dashboard screen, opening that tool's explainer page under /join (MEH-4316: surprise bags, group buys). … |
 | `landing/LandingChipNav.jsx` | The «more pages like this» chip row at the bottom of a landing page (MEH-1204 §B internal linking), for the MEH-4406 category and region pages. … |

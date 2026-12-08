@@ -142,6 +142,7 @@ export default async function PricingPage({ params }) {
           <p className="mt-6">
             <BusinessCtaLink
               href="/register/producer"
+              trackPlacement="join-pricing"
               data-testid="pricing-hero-cta"
               className="inline-flex items-center gap-2 rounded-lg bg-primary px-8 py-3.5 font-medium text-white transition hover:bg-primary-dark"
             >
