@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-77 tables, 970 columns.
+77 tables, 972 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -1433,7 +1433,7 @@
 **CHECK**
 
 - `product_order_items_price_check`: `unit_price_agorot >= 0`
-- `product_order_items_price_unit_check`: `price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack')`
+- `product_order_items_price_unit_check`: `price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack', 'jar', 'liter', 'tray', 'pan', 'loaf', 'person')`
 - `product_order_items_qty_check`: `qty >= 1 AND qty <= 99`
 
 **Indexes**
@@ -1706,7 +1706,7 @@
 - `products_daily_limit_check`: `daily_limit >= 1 AND daily_limit <= 999`
 - `products_lead_days_check`: `lead_days >= 1 AND lead_days <= 30`
 - `products_packaging_stamp_status_check`: `packaging_stamp_status IN ('pending', 'approved', 'rejected')`
-- `products_price_unit_check`: `price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack')`
+- `products_price_unit_check`: `price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack', 'jar', 'liter', 'tray', 'pan', 'loaf', 'person')`
 
 **Indexes**
 

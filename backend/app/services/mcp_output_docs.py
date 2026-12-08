@@ -286,7 +286,8 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].end_time": "End time; null when not set.",
         "results[].city": "Town.",
         "results[].place": "The place, as written.",
-        "results[].price_ils": "Entry price in shekels; null or 0 when free.",
+        "results[].price_ils": "Entry price in shekels; 0 when free; null when the price is given on request.",
+        "results[].price_on_request": "True when the business gives the price only when asked; send the customer to the business, never say it is free.",
         "results[].spots_left": "Places left; null when the event has no limit.",
         "results[].description": "Description, shortened.",
         **_business_link("results[].business"),
@@ -303,7 +304,8 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].recurring_schedule": "When it repeats, as written; null when one-off.",
         "results[].upcoming_dates": "Next dates (at most 6).",
         "results[].city": "Town.",
-        "results[].price_per_person_ils": "Price per person in shekels.",
+        "results[].price_per_person_ils": "Price per person in shekels; null or 0 when free or when the price is given on request (price_on_request tells which).",
+        "results[].price_on_request": "True when the business gives the price only when asked; send the customer to the business, never say it is free.",
         "results[].spots_left": "Places left; null when there is no limit.",
         "results[].description": "Description, shortened.",
         **_business_link("results[].business"),
@@ -318,6 +320,12 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].price_per_unit.regular": "The business's usual price.",
         "results[].price_per_unit.group": "The group price now.",
         "results[].price_per_unit.currency": "Always ILS.",
+        "results[].bulk_price": (
+            "Quantity discount: a lower price for one order of at least"
+            " min_units; null when the business set none."
+        ),
+        "results[].bulk_price.min_units": "Units one order needs for this price.",
+        "results[].bulk_price.per_unit": "Price per unit for such an order, in shekels.",
         "results[].participants": "Who joined.",
         "results[].participants.joined": "How many joined so far.",
         "results[].participants.needed": "How many it needs to happen.",

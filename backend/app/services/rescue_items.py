@@ -23,8 +23,15 @@ from app.api_errors import api_error_detail
 from sqlalchemy.orm import Session
 
 from app.models.models import RESCUE_MAX_ITEMS_PER_POINT_DAY, Product, RescueOffer
+from app.models.product_orders import PRODUCT_PRICE_UNITS, WEIGHED_PRICE_UNITS
 from app.schemas.rescue import RescueOfferCreate
 from app.utils.money import agorot_from_shekels
+
+# Every price unit counted per item: all of them but the weighed ones.
+_COUNTED_UNITS = (
+    None,
+    *(u for u in PRODUCT_PRICE_UNITS if u not in WEIGHED_PRICE_UNITS),
+)
 
 
 def regular_price_agorot(product: Product) -> int | None:
@@ -40,7 +47,10 @@ def regular_price_agorot(product: Product) -> int | None:
     high: Any = product.price_max
     if low is None or (high is not None and Decimal(high) != Decimal(low)):
         return None
-    if product.price_unit not in (None, "unit", "bottle", "box", "pack"):
+    # MEH-4423: the six units added for eggs, honey, food trays, oil, bread
+    # and catering are counted like `unit`. An allow-list, so a unit added
+    # later is priced only once someone says it is counted (fail closed).
+    if product.price_unit not in _COUNTED_UNITS:
         return None
     if getattr(product, "variants", None):
         return None
