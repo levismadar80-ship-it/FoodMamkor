@@ -231,3 +231,39 @@ describe("MEH-2932 · selection axis", () => {
     expect(addressInput().value).toBe("");
   });
 });
+
+describe("MEH-4423 · an «משוער» saved point lends the event its name and town only", () => {
+  const HOME = {
+    id: "33333333-3333-3333-3333-333333333333",
+    kind: "branch",
+    label: "המטבח של דנה",
+    city: "קריית טבעון",
+    address: "האלונים 12",
+    lat: 32.7234,
+    lng: 35.1271,
+    is_primary: true,
+    location_precision: "approximate",
+  };
+
+  it("never copies the street or the exact pin of a private address into the event", async () => {
+    mockLocations([HOME, FARM]);
+    api.post.mockResolvedValue({ data: { id: 5 } });
+    renderForm();
+    await waitFor(() => expect(picker()).toBeTruthy());
+
+    fireEvent.click(screen.getByTestId(`event-saved-location-${HOME.id}`));
+    await waitFor(() => expect(addressInput().value).toBe("המטבח של דנה"));
+    expect(cityInput().value).toBe("קריית טבעון");
+
+    fireEvent.change(document.getElementById("title"), { target: { value: "סדנת לחם" } });
+    fireEvent.change(document.getElementById("event_date"), { target: { value: "2026-12-07" } });
+    setTime(document.getElementById("event_time").closest("[data-time-value]"), "09:30");
+    fireEvent.change(document.getElementById("category"), { target: { value: "שוק" } });
+    fireEvent.click(screen.getByText(he.sweep_tail.event_new.submit));
+
+    await waitFor(() => expect(api.post).toHaveBeenCalled());
+    const body = api.post.mock.calls[0][1];
+    expect(body).toEqual(expect.objectContaining({ location: "המטבח של דנה", lat: null, lng: null }));
+    expect(JSON.stringify(body)).not.toContain("האלונים");
+  });
+});
