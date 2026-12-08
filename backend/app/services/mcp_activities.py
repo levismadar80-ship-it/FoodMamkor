@@ -26,6 +26,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Query, Session, joinedload, selectinload
 
 from app.market import MARKET  # MEH-4444
+from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models import Event, Producer
 from app.models.events import GroupBuy
 from app.models.recipes import ProducerRecipe
@@ -81,14 +82,17 @@ def _owner_link(
     return {"name": name, "url": site_url(path) if path else None}
 
 
-def _page(query: Query[Any], limit: int) -> tuple[int, list[Any]]:
-    return query.order_by(None).count(), query.limit(limit).all()
+def _page(query: Query[Any], limit: int, offset: int) -> tuple[int, list[Any]]:
+    return query.order_by(None).count(), query.offset(offset).limit(limit).all()
 
 
-def _envelope(total: int, results: list[dict[str, Any]], more: str) -> dict[str, Any]:
+def _envelope(
+    total: int, results: list[dict[str, Any]], more: str, offset: int = 0
+) -> dict[str, Any]:
     return {
         "total": total,
         "returned": len(results),
+        "next_offset": next_offset(offset, len(results), total),
         "results": results,
         "more_results_url": site_url(more),
     }
@@ -156,18 +160,25 @@ def search_events(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
 
     _reject_unknown(
         arguments,
-        frozenset({"query", "city", "category", "from_date", "to_date", "limit"}),
+        frozenset(
+            {"query", "city", "category", "from_date", "to_date", "limit", "offset"}
+        ),
     )
     limit = _limit(arguments)
+    offset = offset_of(arguments)
     query = _event_filters(public_event_feed_query(db), arguments)
     total, rows = _page(
         query.options(joinedload(Event.producer)).order_by(
             Event.event_date.asc(), Event.event_time.asc()
         ),
         limit,
+        offset,
     )
     return _envelope(
-        total, [_event_row(e) for e in _serialize_many(db, rows)], "events"
+        total,
+        [_event_row(e) for e in _serialize_many(db, rows)],
+        "events",
+        offset,
     )
 
 
@@ -213,8 +224,11 @@ def search_experiences(db: Session, arguments: dict[str, Any]) -> dict[str, Any]
     from app.routers.experiences import _public_listing_query, _serialize_list
     from app.services.registrations import registered_counts
 
-    _reject_unknown(arguments, frozenset({"query", "city", "category", "limit"}))
+    _reject_unknown(
+        arguments, frozenset({"query", "city", "category", "limit", "offset"})
+    )
     limit = _limit(arguments)
+    offset = offset_of(arguments)
     query = _public_listing_query(db)
     text = _optional_text(arguments, "query")
     if text:
@@ -236,12 +250,13 @@ def search_experiences(db: Session, arguments: dict[str, Any]) -> dict[str, Any]
     total, rows = _page(
         query.order_by(Experience.by_arrangement.asc(), Experience.event_date.asc()),
         limit,
+        offset,
     )
     counts = registered_counts(db, experience_ids=[ex.id for ex in rows])
     results = [
         _experience_row(_serialize_list(ex, counts.get(ex.id, 0))) for ex in rows
     ]
-    return _envelope(total, results, "experiences")
+    return _envelope(total, results, "experiences", offset)
 
 
 # ---------- group buys ----------
@@ -285,8 +300,9 @@ def search_group_buys(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Open group buys of live businesses, nearest deadline first."""
     from app.routers.group_buys import _status_tab_query
 
-    _reject_unknown(arguments, frozenset({"query", "city", "limit"}))
+    _reject_unknown(arguments, frozenset({"query", "city", "limit", "offset"}))
     limit = _limit(arguments)
+    offset = offset_of(arguments)
     query = _status_tab_query(db, "open", _optional_text(arguments, "city"))
     text = _optional_text(arguments, "query")
     if text:
@@ -302,8 +318,9 @@ def search_group_buys(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
             selectinload(GroupBuy.pickup_location),
         ).order_by(GroupBuy.deadline.asc()),
         limit,
+        offset,
     )
-    return _envelope(total, [_group_buy_row(gb) for gb in rows], "group-buys")
+    return _envelope(total, [_group_buy_row(gb) for gb in rows], "group-buys", offset)
 
 
 # ---------- rescue bags ----------
@@ -351,8 +368,9 @@ def search_rescue_bags(db: Session, arguments: dict[str, Any]) -> dict[str, Any]
     from app.routers.rescue import rescue_bags_enabled, rescue_cities
     from app.services.rescue_reads import public_offers
 
-    _reject_unknown(arguments, frozenset({"city", "limit"}))
+    _reject_unknown(arguments, frozenset({"city", "limit", "offset"}))
     limit = _limit(arguments)
+    offset = offset_of(arguments)
     city = _optional_text(arguments, "city")
     if not rescue_bags_enabled():
         return {**_envelope(0, [], "rescue"), "available": False}
@@ -362,8 +380,8 @@ def search_rescue_bags(db: Session, arguments: dict[str, Any]) -> dict[str, Any]
     rows = public_offers(
         db, today=israel_today(), pilot=rescue_cities(), city=city, lat=None, lng=None
     )
-    results = [_bag_row(r) for r in rows[:limit]]
-    return {**_envelope(len(rows), results, "rescue"), "available": True}
+    results = [_bag_row(r) for r in rows[offset : offset + limit]]
+    return {**_envelope(len(rows), results, "rescue", offset), "available": True}
 
 
 # ---------- recipes ----------
@@ -387,8 +405,9 @@ def _recipe_row(recipe: Any) -> dict[str, Any]:
 
 def search_recipes(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Published recipes by the businesses, newest first."""
-    _reject_unknown(arguments, frozenset({"query", "business", "limit"}))
+    _reject_unknown(arguments, frozenset({"query", "business", "limit", "offset"}))
     limit = _limit(arguments)
+    offset = offset_of(arguments)
     query = (
         db.query(ProducerRecipe)
         .join(Producer, ProducerRecipe.producer_id == Producer.id)
@@ -418,8 +437,9 @@ def search_recipes(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
             ProducerRecipe.created_at.desc()
         ),
         limit,
+        offset,
     )
-    return _envelope(total, [_recipe_row(r) for r in rows], "producers")
+    return _envelope(total, [_recipe_row(r) for r in rows], "producers", offset)
 
 
 # ---------- tool schemas ----------
@@ -454,6 +474,7 @@ TOOLS: list[dict[str, Any]] = [
                     "description": "YYYY-MM-DD, inclusive.",
                 },
                 "limit": _LIMIT,
+                "offset": OFFSET_SCHEMA,
             }
         ),
         "annotations": _READ_ONLY,
@@ -475,6 +496,7 @@ TOOLS: list[dict[str, Any]] = [
                 "city": _CITY,
                 "category": {"type": "string", "enum": sorted(EXPERIENCE_CATEGORIES)},
                 "limit": _LIMIT,
+                "offset": OFFSET_SCHEMA,
             }
         ),
         "annotations": _READ_ONLY,
@@ -495,6 +517,7 @@ TOOLS: list[dict[str, Any]] = [
                 },
                 "city": _CITY,
                 "limit": _LIMIT,
+                "offset": OFFSET_SCHEMA,
             }
         ),
         "annotations": _READ_ONLY,
@@ -512,6 +535,7 @@ TOOLS: list[dict[str, Any]] = [
             {
                 "city": {**_CITY, "description": "The pickup town in Hebrew."},
                 "limit": _LIMIT,
+                "offset": OFFSET_SCHEMA,
             }
         ),
         "annotations": _READ_ONLY,
@@ -535,6 +559,7 @@ TOOLS: list[dict[str, Any]] = [
                     "description": "A business slug from search_businesses.",
                 },
                 "limit": _LIMIT,
+                "offset": OFFSET_SCHEMA,
             }
         ),
         "annotations": _READ_ONLY,
