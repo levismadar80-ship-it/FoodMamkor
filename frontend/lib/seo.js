@@ -151,7 +151,7 @@ const DESCRIPTION_MAX = 160;
 // reached the meta description as-is (Bing's site scan, 08/12).
 // Every pattern here is a single class or a fixed run, so none can backtrack
 // (sonarjs/super-linear-regex); the edges are trimmed by a loop instead.
-const BULLET_RE = /[•▪●◦]/gu;
+const BULLET_RE = /[\u2022\u25AA\u25CF\u25E6]/gu; // • ▪ ● ◦ as escapes (emoji lock)
 const EMOJI_RE = /[\p{Extended_Pictographic}\uFE0F\u200D]/gu;
 const EDGE_CHARS = new Set([" ", ",", ";", ":", "—", "–", "-"]);
 
@@ -189,7 +189,7 @@ export function clampDescription(text, max = DESCRIPTION_MAX) {
 function productNames(producer) {
   const products = Array.isArray(producer?.products) ? producer.products : [];
   const top = producer?.top_product_id;
-  const ordered = top != null ? [...products].sort((a, b) => (String(b.id) === String(top)) - (String(a.id) === String(top))) : products;
+  const ordered = top != null ? [...products].sort((a, b) => Number(String(b.id) === String(top)) - Number(String(a.id) === String(top))) : products;
   return [...new Set(ordered.map((p) => p?.name?.trim()).filter(Boolean))];
 }
 
