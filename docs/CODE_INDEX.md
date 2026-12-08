@@ -252,6 +252,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/business_identity.py` | The one answer to «is this already a business we have?». Compares the strong identity signals (phone, email, Instagram, website, Facebook) of a business being … |
 | `services/business_name_key.py` | The one comparison key for a business name: lower-case, no quote marks or invisible characters, single spaces. «ג׳חנון» and «ג'חנון» get the same key. |
 | `services/capabilities.py` | The one place that answers "what may this business do?" — so no route reads 'producer.plan' or a billing column on its own. … |
+| `services/catalog_platform.py` | Say, from a business's website link alone, which platform its catalog lives on (mypips, Wix, Shopify, yummi, its own site...) and which import path fits it. … |
 | `services/category_slug.py` | Produce the stable ASCII identity for a category row, server-side, so 'categories.slug' can be NOT NULL without any writer having to remember it. |
 | `services/cert_badges.py` | Which certificate badges (organic, olive oil) and which «בעונה» badge a business shows today, set on a page of producers in one query. |
 | `services/chat_business_context.py` | The facts the site chat answers from when a question names ONE business (MEH-3481). … |
@@ -326,7 +327,9 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/listing_extra_filters.py` | Two narrowing filters of GET /producers that live outside producer_listing.py: ?allergen_free (MEH-4360, «התאמה אישית») and the semantic fallback's 'ids' … |
 | `services/mcp_activities.py` | The five read-only "what is on" tools of the public MCP server: upcoming events, experiences (workshops, tours), open group buys, today's rescue bags and … |
 | `services/mcp_apps.py` | The MCP Apps view (the 'io.modelcontextprotocol/ui' extension) for search_businesses: a 'ui://' HTML resource that hosts which support MCP Apps (Claude, … |
-| `services/mcp_customer_tools.py` | The customer MCP server (/api/mcp/customer): what an AI app a customer connected to her own account may read or do. … |
+| `services/mcp_confirm_token.py` | The confirm token of an MCP write tool: a preview hands it out, and only a confirm call that carries it, for the same subject, within CONFIRM_TTL, goes through. |
+| `services/mcp_customer_orders.py` | The order tools of the customer MCP server: an AI app a customer connected to her own account can list and read her orders, send an order, cancel one, and … |
+| `services/mcp_customer_tools.py` | The customer MCP server (/api/mcp/customer): what an AI app a customer connected to her own account may read or do: the public catalog tools behind her … |
 | `services/mcp_directory.py` | The three read-only tools of the public MCP server: search the approved businesses, read one business, list the categories. … |
 | `services/mcp_orders.py` | The two read-only order tools of the public MCP server: a business's order menu (what can be ordered, sizes, prices, the free pickup and delivery slots, the … |
 | `services/mcp_owner_orders.py` | The order tools of the owner MCP server: an AI app the business owner connected can list her orders, read one, and confirm, decline or propose a change to one … |
@@ -1033,6 +1036,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/AdminAlcoholPanel.jsx` | — אין כותרת — |
 | `admin/AdminBusinessEventsPanel.jsx` | On a business's admin edit page: its events, and the owner's own EventForm to add one or edit one on the business's behalf, with the «בית העסק אישר» box on … |
 | `admin/AdminBusinessExperiencesPanel.jsx` | On a business's admin edit page: its experiences (workshops), and the owner's own ExperienceForm to add one or edit one on the business's behalf, with the … |
+| `admin/AdminCatalogPlatform.jsx` | One line above the catalog import on the admin edit page: which platform the business's catalog lives on, read from its website link, and which import path … |
 | `admin/AdminDeliveryPaymentPanel.jsx` | Lets the admin fill a business's delivery (day + minimum per city), order window and payment info — the same three editors the owner uses on … |
 | `admin/AdminDescriptionFields.jsx` | The short and the full description on the admin producer form, with the same caps and counters the owner sees in her dashboard, so a page an admin writes is a … |
 | `admin/AdminDuplicateMatches.jsx` | On the admin «new business» form, after the server answered 409 DUPLICATE_BUSINESS, list the businesses we already have that share a phone, email, Instagram, … |
@@ -1140,6 +1144,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `group-buy/GroupBuyOwnerSettings.jsx` | MEH-3592: on the owner's group-buy card — change the caps (never below what already joined, the server refuses that) and stop / reopen joins. … |
 | `group-buy/GroupBuyPickupList.jsx` | MEH-3735 — on the owner's card of a group buy that reached its goal: each participant's pickup code and quantity, and after the pickup ended a «נמסר» / «לא … |
 | `group-buy/GroupBuyPickupWindowFields.jsx` | MEH-3597: the pickup window on the create form — a day + start time, and an end time that day. … |
+| `group-buy/GroupBuyPriceTiers.jsx` | slk item 2, stage C: the price tiers on a group buy's page. Rows of «from N units in total: price» (Alibaba, Faire), the price reached so far in bold, how … |
+| `group-buy/GroupBuyPriceTiersFields.jsx` | slk item 2, stage C (MEH-4426 follow-up): up to 3 lower prices by the units the whole group ordered («מ-30 ק"ג בסך הכול: 10₪»). … |
 | `group-buy/GroupBuySafetyFields.jsx` | Two things a participant needs to collect safely (MEH-3610): the branch she picks up from, and the allergens the business declares — the same two a rescue bag … |
 | `group-buy/GroupBuyWaitlistPanel.jsx` | MEH-3592: a full group buy offers a waitlist instead of a dead end (Eventbrite: a released ticket emails the first in line). … |
 | `i18n/MergeMessagesProvider.jsx` | — אין כותרת — |

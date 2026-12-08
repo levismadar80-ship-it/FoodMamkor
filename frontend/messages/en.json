@@ -1537,6 +1537,11 @@
       "units_left": "Left in this group: {count} {unit}",
       "unit_fallback": "units",
       "line_total": "Estimated total: {qty} {unit} × {price} = {total}",
+      "tiers_title": "The price drops as more is ordered",
+      "tiers_row": "From {units} {unit} in total: {price}",
+      "tiers_next": "{n} more {unit} in the group and the price drops to {price}",
+      "tiers_final_note": "The final price is set when joining closes, and everyone pays it.",
+      "tiers_final_price": "Final price: {price}",
       "full_member": "This group is full. Your place is kept.",
       "quantity_update": "Update quantity",
       "quantity_updated_toast": "Quantity updated",
@@ -1623,6 +1628,14 @@
         "max_units_label": "Maximum quantity (optional)",
         "max_units_tooltip": "How many units you can supply in total. Once they run out nobody can join, and people can go on a waitlist. Leave empty for no limit.",
         "max_units_placeholder": "e.g. 40",
+        "tiers_toggle": "Lower price for larger quantities (optional)",
+        "tiers_help": "You can add up to 3 tiers. When the group's total orders reach the quantity you set, the price drops for everyone. Tiers are set when you open the group and can't be changed later.",
+        "tier_units_label": "When total orders reach",
+        "tier_units_placeholder": "e.g. 30",
+        "tier_price_label": "Price per unit",
+        "tier_add": "Add a tier",
+        "tier_remove": "Remove this tier",
+        "tiers_payment_note": "With tiers, participants see the payment link only after joining closes and the final price is known.",
         "pickup_window_legend": "Pickup time (optional)",
         "pickup_window_start": "Pickup starts",
         "pickup_window_end": "Until",
@@ -2547,6 +2560,32 @@
           "reverse_search_alt": "Reverse image search",
           "kashrut": "Kashrut",
           "certificate": "Certificate: {code}"
+        }
+      },
+      "catalog_platform": {
+        "line": "Catalog source from the link: {platform} · Import path: {path}",
+        "platform": {
+          "mypips": "mypips",
+          "wix": "Wix",
+          "shopify": "Shopify",
+          "woocommerce": "WooCommerce",
+          "yummi": "yummi",
+          "machine": "machine.co.il",
+          "marketeat": "marketeat",
+          "rexail": "Rexail",
+          "whatsapp": "WhatsApp link",
+          "instagram": "Instagram page",
+          "facebook": "Facebook page",
+          "own_site": "Own website",
+          "none": "No website link"
+        },
+        "path": {
+          "existing_import": "Import from an existing store, below",
+          "store_api": "WooCommerce store sync (not available yet)",
+          "shopify_feed": "Shopify store sync (not available yet)",
+          "structured_data": "Read from the website (not available yet)",
+          "menu_photo": "Menu photo or sheet",
+          "manual": "Typed by hand"
         }
       },
       "product_import": {
@@ -5282,7 +5321,7 @@
           },
           "ugc": {
             "label": "Content you create:",
-            "value": "Ratings, comments, and inquiries through contact forms."
+            "value": "Ratings, comments, and inquiries through contact forms. A review is published on the business page with your first name and the first letter of your last name."
           },
           "registrations": {
             "label": "Signing up for an event or workshop:",
@@ -5291,6 +5330,14 @@
           "orders": {
             "label": "Orders and surprise bags:",
             "value": "Name, phone, and for delivery also address and city, notes for the order and its dishes, and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer."
+          },
+          "ai_connect": {
+            "label": "Connecting an AI assistant:",
+            "value": "If you connected Claude or ChatGPT to your account, the assistant sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and products. What the assistant sees is kept by the company that runs it (Anthropic or OpenAI), under its own privacy policy. The connection ends when you change your password or sign out of all devices."
+          },
+          "payments": {
+            "label": "Payments:",
+            "value": "We do not receive or store customers' credit card or bank details. Payment goes directly to the business, through a link it sent (for example Bit or PayBox) or in person."
           },
           "messages": {
             "label": "WhatsApp and email messages:",
@@ -5327,7 +5374,7 @@
           "cloudflare": "<b>Cloudflare</b> — storage of copies of images uploaded to the site, and showing them on the site.",
           "google": "<b>Google</b> — Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its phone number, the status of its page on the site and what it is still missing. And search by meaning (Gemini API): when a search on the site finds no results by its words, the search words are sent to Google to find businesses close in meaning. No identifying detail is sent. Google may use this text to improve its services.",
           "osm": "<b>OpenStreetMap</b> — the site's maps, and address search when no other provider is available. When a map loads, your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
-          "anthropic": "<b>Anthropic</b> — artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat — to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews) — for automated content moderation before publication; (3) business-registration details — for automated risk screening and to generate a business description (if you requested it). The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models.",
+          "anthropic": "<b>Anthropic</b> — artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat — to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews) — for automated content moderation before publication; (3) business-registration details — for automated risk screening and to generate a business description (if you requested it). The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team.",
           "meta": "<b>Meta (WhatsApp Cloud API)</b> — operational WhatsApp messages (signup confirmations, status updates, notifications).",
           "resend": "<b>Resend</b> — operational email (account verification, password reset, updates).",
           "sentry": "<b>Sentry</b> — technical error monitoring for fixing issues.",
@@ -5371,7 +5418,7 @@
       },
       "retention": {
         "title": "7. Data retention and security",
-        "body": "We retain your data for as long as your account is active or as needed to provide the service, comply with the law, resolve disputes, and enforce our terms. Raw page-view data for business pages (which includes a hashed identifier of the network address) is kept for 90 days and then deleted automatically; after that only anonymous daily summaries are kept. Internal alert logs are deleted after 30 days. When an account is deleted, all identifiable data is deleted immediately. Billing records of the business, with no personal details, are kept after the account is deleted, as the law requires. One exception: if the account had no-shows for rescue-bag pickups in the last 30 days, only a hashed identifier of the email address and the no-show dates are kept, so that deleting and reopening the account does not lift the block. They are deleted automatically within 30 days. We apply reasonable security measures including encryption, secure storage, access control, and backups."
+        "body": "We retain your data for as long as your account is active or as needed to provide the service, comply with the law, resolve disputes, and enforce our terms. Raw page-view data for business pages (which includes a hashed identifier of the network address) is kept for 90 days and then deleted automatically; after that only anonymous daily summaries are kept. Internal alert logs are deleted after 30 days. When an account is deleted, all identifiable data is deleted immediately. Billing records of the business, with no personal details, are kept after the account is deleted, as the law requires. One exception: if the account had no-shows for rescue-bag pickups in the last 30 days, only a hashed identifier of the email address and the no-show dates are kept, so that deleting and reopening the account does not lift the block. They are deleted automatically within 30 days. We apply reasonable security measures including encryption, secure storage, access control, and backups. If a serious security incident happens, we will report it to the Privacy Protection Authority as the law requires, and let the people whose data was affected know."
       },
       "minors": {
         "title": "8. Minors",
@@ -6130,7 +6177,8 @@
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
           "v1_5_37": {
-            "i0": "Your business page now has a «Something not on the list?» row, where customers ask for a custom order (a cake for an event, a platter). Turn it on in the order settings, and send a price for each request for the customer to approve."
+            "i0": "Your business page now has a «Something not on the list?» row, where customers ask for a custom order (a cake for an event, a platter). Turn it on in the order settings, and send a price for each request for the customer to approve.",
+            "i1": "Insights now has a line with the number of joins to your group buys in the last 30 days, and how many units they ordered. With no joins, the line stays hidden."
           },
           "v1_5_34": {
             "i0": "A page for each handover day: what to pack, who collects at each pickup point, and deliveries in driving order. Open it from «All orders for…» under «What to prepare» in the «Orders» tab, and you can print it.",
@@ -6447,7 +6495,7 @@
         "windowed": {
           "profile_views": "Profile views",
           "profile_views_tooltip": "How many distinct visitors opened your page. A visitor who returns several times in the same day counts once.",
-          "search_appearances": "Search appearances",
+          "search_appearances": "Came from search",
           "search_appearances_tooltip": "How many distinct visitors reached your page from search results. The same visitor counts once per day. Appearances without a click are not counted.",
           "whatsapp_clicks": "WhatsApp clicks",
           "whatsapp_clicks_tooltip": "How many times the WhatsApp button was clicked. A click is not necessarily a message sent.",
@@ -6455,7 +6503,7 @@
           "contact_clicks_tooltip": "Clicks on phone, Instagram, website, or email. WhatsApp is counted separately."
         },
         "simple_cards": {
-          "followers_label": "Saved to favorites",
+          "followers_label": "Saved you to favorites",
           "followers_sub_template": "+{count} this week",
           "followers_zero_prefix": "No one yet — ",
           "followers_zero_share": "share your page",
@@ -7640,7 +7688,7 @@
     },
     "followers": {
       "back_link": "Back to dashboard",
-      "heading": "Saved to favorites",
+      "heading": "Saved you to favorites",
       "loading": "Loading…",
       "empty_title": "No one has saved you yet — and that's okay",
       "empty_description": "Copy the link to your profile and share it with customers.",
@@ -7649,7 +7697,7 @@
       "share_toast": "Link copied!",
       "share_error": "Couldn't copy the link. Please try again.",
       "share_locked": "Your share link will be available once your business is approved and published.",
-      "followers_label": "Saved to favorites",
+      "followers_label": "Saved you to favorites",
       "share_hint": "Share your profile to reach more customers."
     },
     "alert_prefs": {
@@ -8932,46 +8980,46 @@
       "name": "Passover",
       "tagline": "Find products for Passover from local sources",
       "cta": "Show businesses for Passover",
-      "dashboard_hint": "Passover is coming — do you have products for Passover? Update them now"
+      "dashboard_hint": "Passover: anything special for the holiday? Add it to your page"
     },
     "shavuot": {
       "name": "Shavuot",
       "tagline": "Quality cheese and dairy for the holiday",
       "cta": "Show cheese and dairy",
-      "dashboard_hint": "Shavuot is coming — dairy and cheese makers: add your products"
+      "dashboard_hint": "Shavuot: anything special for the holiday? Add it to your page"
     },
     "rosh_hashana": {
       "name": "Rosh Hashanah",
       "tagline": "Apples and honey, pomegranates and more — the best of local",
       "cta": "Show Rosh Hashanah products",
-      "dashboard_hint": "Rosh Hashanah is coming — apples, honey, pomegranates: update your catalog"
+      "dashboard_hint": "Rosh Hashanah: anything special for the holiday? Add it to your page"
     },
     "sukkot": {
       "name": "Sukkot",
       "tagline": "Fruit of the land and fresh seasonal produce",
       "cta": "Show Sukkot products",
-      "dashboard_hint": "Sukkot is coming — local fruit is in season: update your products"
+      "dashboard_hint": "Sukkot: anything special for the holiday? Add it to your page"
     },
     "chanuka": {
       "name": "Hanukkah",
       "shelf_heading": "This year's olive oil harvest",
       "tagline": "Extra virgin, straight from the press. Businesses we've checked for you.",
       "cta": "All olive oils",
-      "dashboard_hint": "Hanukkah is coming — do you make olive oil? The festival of oil is your moment"
+      "dashboard_hint": "Hanukkah: anything special for the holiday? Add it to your page"
     },
     "tu_bishvat": {
       "name": "Tu BiShvat",
       "shelf_heading": "Fruit for Tu BiShvat",
       "tagline": "Dried fruit and fruit of the land, from people who grow it near you.",
       "cta": "All fruit",
-      "dashboard_hint": "Tu BiShvat is coming: do you sell dried fruit? Add it now"
+      "dashboard_hint": "Tu BiShvat: anything special for the holiday? Add it to your page"
     },
     "purim": {
       "name": "Purim",
       "shelf_heading": "Mishloach manot from local businesses",
       "tagline": "Chocolate, sweets and gift boxes, from people who make them near you.",
       "cta": "All chocolate and sweets",
-      "dashboard_hint": "Purim is coming: do you make mishloach manot boxes? Add them now"
+      "dashboard_hint": "Purim: anything special for the holiday? Add it to your page"
     }
   },
   "badges": {

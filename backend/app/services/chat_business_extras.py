@@ -28,6 +28,10 @@ from typing import Any
 from sqlalchemy.orm import object_session
 from sqlalchemy.orm.exc import UnmappedInstanceError
 
+from app.services.group_buy_pricing import (
+    committed_units,
+    group_buy_unit_price,
+)  # MEH-4416
 from app.services.own_page_link import is_mehamakor_link  # MEH-4147
 from app.utils.clock import ISRAEL_TZ, israel_now, israel_today
 
@@ -225,7 +229,10 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
             {
                 "title": g.title,
                 "product": g.product_name,
-                "group_price": _money(g.price_per_unit_group),
+                # MEH-4416: the price now (tiers / frozen).
+                "group_price": _money(
+                    group_buy_unit_price(g, committed_units(g.commits))
+                ),
                 "regular_price": _money(g.price_per_unit_regular),
                 "unit": g.unit,
                 "until": _israel_date(g.deadline),

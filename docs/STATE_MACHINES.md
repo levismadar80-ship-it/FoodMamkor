@@ -33,6 +33,14 @@ when the line has moved.
   pending → confirmed (`confirm_order`), pending → declined
   (`decline_order`), pending → change_proposed (`propose_order_change`). Each needs a
   preview and a confirm token first; no new state or transition.
+  The customer MCP server (`services/mcp_customer_orders.py`,
+  `POST /mcp/customer`, MEH-2109 step 3) makes the buyer's moves through the
+  same functions as the site: it creates an order (`send_order` →
+  `create_order`, born `pending` or auto-`confirmed` as on the site),
+  cancels one (`cancel_my_order` → `buyer_cancel`) and accepts a change
+  (`accept_order_change` → `buyer_accept_change`, change_proposed →
+  confirmed). Each needs a preview and a confirm token first; no new state or
+  transition.
   One move happens off any route: when a business is taken off the site,
   `booking_cancellations.delist_business` calls
   `product_order_actions.release_unaccepted_orders`, which moves its
@@ -195,7 +203,7 @@ and every transition re-reads the row under a lock.
 
 | Transition | Who | Where | Guard |
 |---|---|---|---|
-| offer → active (created) | the business, by hand, or the hourly routine job for a day in its weekly schedule (MEH-3703) | `routers/rescue.py` `create_offer`; `services/rescue_schedule.py` `publish_due` | approved business, exact address, pilot town, paid tool open; the job skips a day that already has any offer, cancelled included, a skipped or paused day, and a window whose reserve cut-off passed |
+| offer → active (created) | the business, by hand, or the hourly routine job for a day in its weekly schedule (MEH-3703) | `routers/rescue.py` `create_offer`; `services/rescue_schedule.py` `publish_due` | approved business, exact address, pilot town, paid tool open; the job skips a day that already has any offer, cancelled included, a skipped or paused day, a window touching Shabbat or a festival when the business keeps Shabbat (MEH-4423; a bag published by hand is not checked), and a window whose reserve cut-off passed |
 | active → cancelled | the business, also when it skips a scheduled day whose bag is up (MEH-3703) | `routers/rescue.py` `cancel_offer`; `skip_my_day` (same `cancel_whole_offer`) | before `pickup_end`; holders are mailed |
 | → reserved | buyer with a verified email | `routers/rescue.py` `create_order` | offer locked; business live; offer active, today or tomorrow (MEH-3702), inside the window; per-buyer cap; stock |
 | reserved → handed | the business / admin | `routers/rescue.py` | lock + re-read; ledger row counted; 409 on a bag dated after today (MEH-3805) |
@@ -219,7 +227,8 @@ it does not, and after pickup the business may mark it `handed_at` or
 | stop / reopen joins | owner / admin | `routers/group_buy_capacity.py` `PATCH /settings` | open or funded; before the deadline. Writes `joins_closed_at`, not `status` |
 | waitlist row: waiting → offered | automatic, when a place frees (leave, smaller quantity, raised cap, reopened joins) | `services/group_buy_capacity.py::offer_freed_place` | `offered_at` stamped; offered again after 24 h if the place went to someone else; the row is deleted when she joins or leaves the list |
 | open → funded → open | automatic, on join / leave / account deletion | `routers/group_buys.py`, `services/group_buy_delist.py` | minimum reached / lost |
-| → fulfilled, → cancelled | owner / admin | `routers/group_buys.py` | transition table; cancel mails the participants |
+| → fulfilled, → cancelled | owner / admin | `routers/group_buys.py` | transition table; cancel mails the participants; fulfilled freezes a tiered group's price first (`billing_ledger.record_group_buy_fulfilled`, MEH-4416) |
+| price: tiers → frozen (`final_price_per_unit`, MEH-4416) | automatic, daily 06:00 UTC | `services/group_buy_expiry.py::freeze_tier_prices` | funded, has `price_tiers`, deadline passed, not yet frozen; stamped once, never recomputed; mails each participant. With tiers the payment link shows only after it (`group_buy_pricing.payment_open`) |
 | commit: unmarked → handed · no_show (MEH-3735) | owner / admin | `routers/group_buy_pickup.py` → `services/group_buy_no_show.py::mark` | group row lock; `mark_state(gb) == "open"`: funded or fulfilled, not delivery-only, `pickup_ends_at` set and passed less than 14 days ago; once per commit (`group_buy_commits_one_outcome_check`). A no-show mails her; two inside 30 days (groups not later cancelled) refuse her next join (403) until an admin writes `users.group_buy_block_cleared_at`. Separate from the rescue count |
 
 An **open** group buy that passes its deadline below its minimum is not closed
