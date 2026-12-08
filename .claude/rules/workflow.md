@@ -622,6 +622,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     | Task | Skills |
     |---|---|
     | New / changed page, block, component | `critique`, `design-review:design-principles`; before PR `polish` |
+    | Any feature an owner fills or a customer sees on a business page, an email or a card (MEH-4423) | `business-type-check` — walk it through the ten types of `docs/business-types.md`; PR line `Business types:` (`business-types-guard.sh`, blocking) |
     | Hebrew copy, labels, errors, emails | `hebrew-content-writer`, `clarify` (copy still needs Sapir's word-for-word OK, rule 22) |
     | Accessibility, forms, modals | `israeli-accessibility-compliance` |
     | Signup / registration / onboarding | `signup-flow-cro`, `onboarding-cro`, `form-cro` |
