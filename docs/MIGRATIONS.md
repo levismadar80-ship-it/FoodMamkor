@@ -278,6 +278,18 @@ regex עם `re.search` על `^down_revision.*=` תופס את **שורת ה-docs
 
 ---
 
+## מיגרציה על עותק של staging לפני מיזוג (MEH-4458)
+
+PR שנוגע ב-`backend/alembic/versions/` מריץ את ה-revisions החדשות, אחת אחת, על עותק טרי של ה-DB של staging (אותו תפקיד קריאה בלבד ואותן בדיקות כמו ב-Restore drill, MEH-1517). סיכום ה-job מראה לכל revision: כמה שניות לקחה, אילו טבלאות קיימות נכתבו מחדש (rewrite, למשל `ALTER TYPE`), והאם נכשלה על הנתונים האמיתיים (`NOT NULL` על שורות ריקות, `CHECK` על ערכים ישנים).
+
+* הסקריפט: `scripts/ci/migration-timing.sh` (`--self-test` מראה מקרה ירוק ושני אדומים).
+* נכשל על שגיאה, ועל revision שלוקחת יותר מ-180 שניות (ההנחיה של GitLab למיגרציה רגילה, docs.gitlab.com/development/migration_style_guide). ב-staging יש פחות שורות מבייצור, אז הזמן כאן הוא גבול תחתון.
+* טבלה שנכתבה מחדש היא אזהרה, לא כישלון: בייצור היא נעולה כל זמן השכתוב. אם היא גדולה, עדיף Expand-Contract.
+* בפריסה כל ה-revisions רצות בטרנזקציה אחת, אז נעילה של הראשונה מוחזקת עד סוף האחרונה. הזמן לכל revision כאן לא מראה את זה.
+* הלוג ציבורי: בשגיאה מודפסות רק שורות השגיאה, בלי `DETAIL` ובלי `[parameters: …]`, שבהן Postgres ו-SQLAlchemy שמים ערכי שורות.
+* ענף שמאחורי staging נכשל עם הודעה לעשות merge ל-`origin/staging`.
+* ה-workflow: `docs/ci/migration-timing.patch.md`.
+
 ## Troubleshooting
 
 ### `FAILED: Can't locate revision identified by 'xxxxxxx'`
