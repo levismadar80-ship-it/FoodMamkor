@@ -22,8 +22,10 @@
  */
 const FIELD_SIZES = {
   md: "min-h-touch px-3",
-  sm: "px-3 py-2 text-sm",
-  xs: "px-2 py-1 text-sm",
+  // MEH-4472: a phone gets the 44px touch floor, a pointer the 32px one
+  // (DESIGN.md «Interactive sizing minimums»). The drawn padding is unchanged.
+  sm: "min-h-touch md:min-h-8 px-3 py-2 text-sm",
+  xs: "min-h-touch md:min-h-8 px-2 py-1 text-sm",
 };
 
 /**

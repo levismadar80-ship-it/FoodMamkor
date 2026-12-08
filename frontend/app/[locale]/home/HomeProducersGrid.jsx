@@ -332,7 +332,7 @@ export function HomeProducersGrid({
             chrome (MEH-2850). /map is static, so a viewport prefetch fetched
             its whole RSC payload (~76 KB) on every home load — the largest
             single item over the Lighthouse byte budget. */}
-        <Link prefetch={false} {...intent(`/map${chipsToQuery(chips)}`)} href={`/map${chipsToQuery(chips)}`} data-testid="home-map-link" className="text-primary hover:underline flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <Link prefetch={false} {...intent(`/map${chipsToQuery(chips)}`)} href={`/map${chipsToQuery(chips)}`} data-testid="home-map-link" className="tap-area text-primary hover:underline flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <MapPin size={14} className="text-current" />
           {t("home.producers.map_link")}
         </Link>
