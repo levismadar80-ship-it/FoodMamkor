@@ -10006,7 +10006,13 @@
     "100g": "per 100 g",
     "bottle": "per bottle",
     "box": "per box",
-    "pack": "per pack"
+    "pack": "per pack",
+    "jar": "per jar",
+    "liter": "per liter",
+    "tray": "per tray",
+    "pan": "per pan",
+    "loaf": "per loaf",
+    "person": "per person"
   },
   "product_price": {
     "varies": "Price on request"

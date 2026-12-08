@@ -26,6 +26,8 @@ from app.models.models import RESCUE_MAX_ITEMS_PER_POINT_DAY, Product, RescueOff
 from app.schemas.rescue import RescueOfferCreate
 from app.utils.money import agorot_from_shekels
 
+_COUNTED_UNITS = (None, "unit", "bottle", "box", "pack", "jar", "liter", "tray", "pan", "loaf", "person")
+
 
 def regular_price_agorot(product: Product) -> int | None:
     """The product's regular price in agorot, or None when it has none.
@@ -40,7 +42,10 @@ def regular_price_agorot(product: Product) -> int | None:
     high: Any = product.price_max
     if low is None or (high is not None and Decimal(high) != Decimal(low)):
         return None
-    if product.price_unit not in (None, "unit", "bottle", "box", "pack"):
+    # MEH-4423: the six units added for eggs, honey, food trays, oil, bread
+    # and catering are counted like `unit`. An allow-list, so a unit added
+    # later is priced only once someone says it is counted (fail closed).
+    if product.price_unit not in _COUNTED_UNITS:
         return None
     if getattr(product, "variants", None):
         return None

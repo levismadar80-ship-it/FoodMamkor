@@ -55,6 +55,12 @@ PRICE_UNIT_HE = {
     "bottle": "לבקבוק",
     "box": "לארגז",
     "pack": "למארז",
+    "jar": "לצנצנת",
+    "liter": "לליטר",
+    "tray": "למגש",
+    "pan": "לתבנית",
+    "loaf": "לכיכר",
+    "person": "לאדם",
 }
 MAX_ACTIVITIES = 10  # per kind; a page's worth
 MAX_REVIEWS = 20  # newest with text; the page's first two pages
