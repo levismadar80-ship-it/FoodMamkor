@@ -546,7 +546,8 @@ events (
   location, city, lat float, lng float,
   image_url text,                    -- single image
   category: שוק|קטיף|טעימות|אחר,   -- MEH-1657: 6 → 4
-  price int,                         -- 0 = free
+  price int,                         -- 0 = free, unless price_on_request
+  price_on_request bool NOT NULL DEFAULT false, -- MEH-4423: «מחיר בפנייה»; CHECK events_price_on_request_check: then price NULL/0
   max_participants int,
   registration_url text,             -- external signup link
   registration_method varchar(20) NOT NULL DEFAULT 'site_form',
@@ -734,7 +735,8 @@ experiences (
 
   max_participants int, participants_count int,  -- count: host-reported, clamped to max (MEH-2663)
   min_participants int,              -- nullable; minimum to run, ≤ max or 422 (MEH-2665, migration c4d8e1f05a27)
-  price_per_person numeric(10,2),    -- NULL/0 = free
+  price_per_person numeric(10,2),    -- NULL/0 = free, unless price_on_request
+  price_on_request bool NOT NULL DEFAULT false, -- MEH-4423: «מחיר בפנייה»; CHECK experiences_price_on_request_check: then price_per_person NULL/0
   requirements text,                 -- "what to bring / prerequisites"
   registration_method varchar(20) NOT NULL DEFAULT 'site_form',  -- MEH-2763; rows before it backfilled to whatsapp
   registration_url varchar(500),     -- MEH-2763: used by external_url only
@@ -1477,6 +1479,29 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > first waitlisted visitor not yet offered, once, with the item link; the spot
 > is not held. Re-submitting the form with the same email promotes her row.
 > Service: `app/services/registration_waitlist.py`.
+>
+> **MEH-4423 — «מחיר בפנייה» on workshops and events (2026-12-08, business-types
+> audit item 4).** Migration `2bfca0f512a7` adds `experiences.price_on_request`
+> and `events.price_on_request` (BOOLEAN NOT NULL DEFAULT false) and a CHECK on
+> each: the flag implies no price (`price_per_person` NULL/0, `price` NULL/0).
+> Expand-only, no backfill, `EXPECTED_TABLES` unchanged. `EventCreate` /
+> `ExperienceCreate` take `price_on_request` (default false); with it the API
+> stores no price (event 0, workshop NULL). `EventUpdate` / `ExperienceUpdate`
+> take it nullable (null = unchanged): true clears the price; a non-zero price
+> sent without the flag turns it off (`services/price_on_request.py`). A
+> negative `price` / `price_per_person` is a 422 «מחיר לא יכול להיות שלילי» on
+> create and update. `ExperienceValidateRequest` (`POST /experiences/validate`,
+> the form's live check) takes `price_on_request` too, so the model reads
+> «מחיר בפנייה», not «חינם».
+> `EventOut` and `ExperienceListOut` / `ExperienceDetailOut` (owner, admin and
+> public) carry it. A sign-up for such an item is counted like a free one:
+> `billing_ledger.record_event_registration` /
+> `record_experience_registration` (unchanged, in the mutation set) write its
+> row with amount 0 and fee 0. The paid-sign-up gate (`capabilities.require_paid_signup`)
+> reads its price as 0, as for a free item. The MCP `search_events` row gives
+> `price_ils: null` and `price_on_request`; `search_experiences` gives
+> `price_on_request`. On a workshop the flag is a content field (re-moderation),
+> like the price.
 >
 > **MEH-4019 — a workshop «בתיאום מראש» (2026-11-29, parent MEH-4018).**
 > Migration `d7e1a3c5b9f2` adds `experiences.by_arrangement` (BOOLEAN NOT NULL

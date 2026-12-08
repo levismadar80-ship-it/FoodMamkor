@@ -61,6 +61,13 @@ const PRICE_TOKEN = `ms-auto ${PRICE_BASE}`;
 // existing client callers.
 export { toEventEntry } from "@/lib/event-entry";
 
+/** MEH-4423: «מחיר בפנייה» (the product wording) — its own component so rows
+ * with a price or free entry never ask for the translations. */
+function PriceOnRequestLabel() {
+  const t = useTranslations("product_price");
+  return t("varies");
+}
+
 /** MEH-4020: the rail of a by-arrangement workshop — its own component so
  * rows without one never ask for the translations. */
 function ByArrangementRail({ className }) {
@@ -220,7 +227,11 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
                 display numeral (Frank Ruhl bold, upright), so «כניסה חופשית»
                 reads as an offer and not as the weakest thing on the card.
                 The date-rail TIME above stays Cormorant italic (it is metadata). */}
-            {isFree ? (
+            {entry.priceOnRequest ? (
+              <span className={`${PRICE_TOKEN} ${accentText}`} data-testid="event-row-price">
+                <PriceOnRequestLabel />
+              </span>
+            ) : isFree ? (
               <span className={`${PRICE_TOKEN} ${accentText}`} data-testid="event-row-price">{freeLabel}</span>
             ) : (
               <span dir="ltr" className={`${PRICE_TOKEN} ${accentText}`} data-testid="event-row-price">
