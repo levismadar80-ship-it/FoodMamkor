@@ -29,7 +29,7 @@ import { useTranslations } from "next-intl";
 
 import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
 
-const SECTIONS = /** @type {const} */ (["orders", "products", "settings", "messages", "customers"]);
+const SECTIONS = /** @type {const} */ (["orders", "customers", "products", "settings", "messages"]);
 const PREFIX = "orders-section";
 
 /** The card ids other places link to, and the tab each lives in. */

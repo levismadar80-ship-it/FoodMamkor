@@ -65,7 +65,7 @@ const intl = (ui) => (
 );
 const panel = (name) => screen.getByTestId(`orders-panel-${name}`);
 const tab = (name) => screen.getByTestId(`orders-section-tab-${name}`);
-const shown = () => ["orders", "products", "settings", "messages", "customers"].filter((name) => !panel(name).hidden);
+const shown = () => ["orders", "customers", "products", "settings", "messages"].filter((name) => !panel(name).hidden);
 
 async function renderPage(url = "/he/producer/dashboard/orders") {
   window.history.replaceState(null, "", url);
@@ -102,7 +102,7 @@ describe("MEH-4375 — the orders page tabs", () => {
   it("five tabs in order, named as Sapir chose, the orders open", async () => {
     await renderPage();
     const names = screen.getAllByRole("tab").filter((el) => el.id.startsWith("orders-section"));
-    expect(names.map((el) => el.textContent)).toEqual([O.title, O.products.title, he.account.menu.settings, O.sections.messages, O.sections.customers]);
+    expect(names.map((el) => el.textContent)).toEqual([O.title, O.sections.customers, O.products.title, he.account.menu.settings, O.sections.messages]);
     expect(screen.getByRole("tablist", { name: O.sections.aria })).toBeInTheDocument();
     expect(shown()).toEqual(["orders"]);
     expect(tab("orders").getAttribute("aria-selected")).toBe("true");
@@ -156,10 +156,10 @@ describe("MEH-4375 — the orders page tabs", () => {
   it("arrows move between the tabs (RTL: ArrowLeft is next)", async () => {
     await renderPage();
     fireEvent.keyDown(tab("orders"), { key: "ArrowLeft" });
-    expect(shown()).toEqual(["products"]);
-    expect(document.activeElement).toBe(tab("products"));
-    fireEvent.keyDown(tab("products"), { key: "End" });
     expect(shown()).toEqual(["customers"]);
+    expect(document.activeElement).toBe(tab("customers"));
+    fireEvent.keyDown(tab("customers"), { key: "End" });
+    expect(shown()).toEqual(["messages"]);
   });
 
   it("staff see the orders and no tab row", async () => {
