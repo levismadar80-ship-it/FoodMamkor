@@ -5,7 +5,8 @@ import { ArrowLeft, CaretDown, ListChecks, PencilSimple } from "@phosphor-icons/
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
-import JoinBenefits from "@/components/join/JoinBenefits";
+import FeatureTip from "@/components/join/FeatureTip";
+import JoinBenefits, { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
 import JoinViewBeacon from "@/components/join/JoinViewBeacon";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -114,6 +115,8 @@ const SHARED_FAQ = new Set(["new_site"]);
 // (/about/for-businesses/page.js:183) — with EVERY question closed on load.
 // That page used to open its cost question; since MEH-3003 both are all-closed.
 const FAQ_OPEN = new Set();
+// MEH-4459 (Sapir 08/12): answers that end with the link to the full tool list.
+const FAQ_TOOLS_LINK = new Set(["google", "new_site"]);
 // MEH-4459 (Sapir 08/12): an answer that says Google or ChatGPT can find the
 // page carries the source that explains how, so an owner can check the claim.
 // ChatGPT: OpenAI's crawler page (prod robots.txt allows OAI-SearchBot).
@@ -128,6 +131,7 @@ export default async function JoinPage({ params }) {
   const t = await getTranslations({ locale, namespace: "join" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
   const tFullFaq = await getTranslations({ locale, namespace: "about_business.faq" });
+  const tWhatsThis = await getTranslations({ locale, namespace: "whats_this" });
   const faqQ = (key) => (SHARED_FAQ.has(key) ? tFullFaq(`${key}.q`) : t(`faq.q_${key}`));
   const pricingValues = pricingCopyValues();
   const sample = t("features.sample_label");
@@ -269,8 +273,25 @@ export default async function JoinPage({ params }) {
                 </summary>
                 {/* MEH-3166: the cost answer takes its numbers from lib/pricing.js
                     and is the one place on /join that links to the price list. */}
-                <p className="px-5 pb-5 pt-0 leading-relaxed text-text/85 whitespace-pre-line">
-                  {SHARED_FAQ.has(key) ? tFullFaq(`${key}.a`) : t(`faq.a_${key}`, pricingValues)}
+                <p className="relative px-5 pb-5 pt-0 leading-relaxed text-text/85 whitespace-pre-line">
+                  {key === "google"
+                    ? // MEH-4459: the «?» sits right after the sentence it explains.
+                      t.rich("faq.a_google", {
+                        tip: () => (
+                          <FeatureTip label={tWhatsThis("trigger")} text={tFullFaq("google_how")} />
+                        ),
+                      })
+                    : SHARED_FAQ.has(key)
+                      ? tFullFaq(`${key}.a`)
+                      : t(`faq.a_${key}`, pricingValues)}
+                  {FAQ_TOOLS_LINK.has(key) && (
+                    <>
+                      {" "}
+                      <Link href={JOIN_TOOLS_PATH} className={LINK_CLASS} data-testid={`join-faq-tools-${key}`}>
+                        {tPricing("page.tools_link")}
+                      </Link>
+                    </>
+                  )}
                   {key === "cost" && (
                     <>
                       {" "}

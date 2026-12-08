@@ -42,11 +42,12 @@ import JoinPage from "@/app/[locale]/join/page";
 const params = { params: Promise.resolve({ locale: "he" }) };
 const Q = "האתר עוד חדש. זה באמת יביא לי לקוחות?";
 const A1 =
-  "העמוד מתחיל לעבוד בשבילכם מהיום הראשון, גם לפני שהאתר גדול. יש בו את הסיפור, התמונות, המוצרים עם המחירים ואזורי המשלוח, וכפתור שפותח שיחה בוואטסאפ. עוזרת AI עונה ללקוחות על שאלות לפי מה שכתוב בעמוד, וכל לקוח בודק לבד אם יש משלוח ליישוב שלו. במקום לענות על אותן שאלות שוב ושוב, שולחים לינק אחד.";
+  "העמוד מתחיל לעבוד בשבילכם מהיום הראשון, גם לפני שהאתר גדול. יש בו את הסיפור, התמונות, המוצרים עם המחירים ואזורי המשלוח, וכפתור שפותח שיחה איתכם, בוואטסאפ, בטלפון או בערוץ שבחרתם. עוזרת AI עונה ללקוחות על שאלות לפי מה שכתוב בעמוד, וכל לקוח בודק לבד אם יש משלוח ליישוב שלו. במקום לענות על אותן שאלות שוב ושוב, שולחים לינק אחד.";
 const A2 =
   "יש גם כלים שמביאים מכירות: קבוצות רכישה, אירועים וסדנאות, ומבצעים. לקוחות ששומרים את העסק מקבלים עדכון כשעולה משהו חדש, ויש QR להדפסה וכרטיסים מוכנים לשיתוף ברשתות.";
 const A3 =
-  "ובזמן שאתם מוכרים, אנחנו עובדות להביא אליכם תנועה. אנחנו בונות איתכם את העמוד, מספרות על כל בית עסק חדש ברשתות שלנו, והעמוד פתוח לחיפוש בגוגל ובצ'אטים כמו ChatGPT. מי שמצטרף עכשיו הוא מהראשונים בתחום שלו. ובלוח הבקרה תראו כמה נכנסו לעמוד וכמה פנו אליכם, אז לא צריך להאמין לנו: רואים.";
+  "ובזמן שאתם מוכרים, אנחנו עובדות להביא אליכם תנועה. אנחנו בונות איתכם את העמוד, מספרות על כל בית עסק חדש ברשתות שלנו, והעמוד פתוח לחיפוש בגוגל ובצ'אטים כמו ChatGPT. ואם אתם מקבלים הזמנות דרך האתר, לקוחות יכולים להזמין מכם גם מתוך ChatGPT ו-Claude. מי שמצטרף עכשיו הוא מהראשונים בתחום שלו. ובלוח הבקרה תראו כמה נכנסו לעמוד וכמה פנו אליכם, אז לא צריך להאמין לנו: רואים.";
+const TOOLS = he.pricing.page.tools_link;
 const A = `${A1}
 
 ${A2}
@@ -69,7 +70,9 @@ describe("business FAQ: «will it bring me customers?» (MEH-3869)", () => {
     expect(i).toBeGreaterThan(0);
     expect(qs[i - 1]).toBe(he.about_business.faq.visibility.q);
     const paras = [...container.querySelectorAll("details")[i].querySelectorAll("p")].map((p) => p.textContent);
-    expect(paras).toEqual([A1, A2, A3]);
+    // MEH-4459: the answer ends with the link to the full tool list.
+    expect(paras).toEqual([A1, A2, A3, TOOLS]);
+    expect(container.querySelector('[data-testid="for-businesses-tools-link"]').getAttribute("href")).toBe("/join/tools");
     const ld = JSON.parse(container.querySelector('script[type="application/ld+json"]').textContent);
     expect(ld.mainEntity.find((e) => e.name === Q)?.acceptedAnswer.text).toBe(A);
   });
@@ -80,6 +83,7 @@ describe("business FAQ: «will it bring me customers?» (MEH-3869)", () => {
     const titles = items.map((d) => d.querySelector("summary h3").textContent);
     expect(titles.slice(0, 3)).toEqual([he.join.faq.q_cost, he.join.faq.q_price, Q]);
     expect(items[2].open).toBe(false);
-    expect(items[2].querySelector("p").textContent).toBe(A);
+    expect(items[2].querySelector("p").textContent).toBe(`${A} ${TOOLS}`);
+    expect(screen.getByTestId("join-faq-tools-new_site").getAttribute("href")).toBe("/join/tools");
   });
 });

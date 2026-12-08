@@ -1201,9 +1201,9 @@
         "when": "When?",
         "slot": "{day}, {from}–{until}",
         "slot_time": "{from}–{until}",
-        "no_slots": "No times are open right now. You can ask the business on WhatsApp.",
+        "no_slots": "No times are open right now. You can contact the business and ask.",
         "city_first": "Write your city to see when there is delivery to it.",
-        "no_city_slots": "There is no delivery to this city in the coming days. You can ask the business on WhatsApp.",
+        "no_city_slots": "There is no delivery to this city in the coming days. You can contact the business and ask.",
         "city": "City",
         "address": "Delivery address",
         "name": "Full name",
@@ -5099,7 +5099,7 @@
       "heading": "What businesses ask",
       "q_google": "How is this different from Google and Instagram?",
       "q_updates": "Is this one more place I need to keep updated?",
-      "a_google": "It is in addition to Google and Instagram, not instead of them. On Google, small businesses get buried under the big ones. Here people search by area and by type of food, and every page is built so Google can find it. You can put the link to your page in your Instagram bio.",
+      "a_google": "It is in addition to Google and Instagram, not instead of them. On Google, small businesses get buried under the big ones. Here people search by area and by type of food, and every business also appears on the page for its town and the page for its type of food<tip></tip>. You can put the link to your page in your Instagram bio.",
       "a_updates": "Hardly. You only update when something permanent changes, like a new product or a price. When a product runs out you mark it «Sold out for now» in one tap, and anyone who wants can get a message when it's back.",
       "q_integrations": "I already have a website or an online shop. Does this connect to it?",
       "a_integrations": "Your page here doesn't replace your website, and you can add a link to your shop on it. Your products can be moved over from your existing shop without typing everything again, and we help with that. There is no automatic sync of prices and stock between the sites yet, so when a price changes you update it here too.",
@@ -5192,27 +5192,24 @@
       },
       "analytics": {
         "q": "How will I know if this is even working for me?",
-        "a": "You get your own dashboard: how many viewed your page this week, how many tapped WhatsApp, which cities the signed-in visitors came from, and how many saved you to their favourites. No need to guess, you can see it."
+        "a": "You get your own dashboard: how many viewed your page this week, how many tapped the contact button, which cities the signed-in visitors came from, and how many saved you to their favourites. No need to guess, you can see it."
       },
       "repeat_customers": {
         "q": "What makes customers come back to me?",
         "a": "Customers who save you to their favourites can turn on alerts, and then they get an update whenever you have something new: a product, an event, a recipe or a delivery area. Like a mailing list that works for you, without you having to manage it."
       },
+      "google_how": "Every page is linked from its town page and its food-type page. It is also sent to Google in the list of all the site's pages, and that list is updated with every change.",
       "visibility": {
         "q": "How do I avoid disappearing among all the businesses on the site? Is there paid promotion?",
-        "a": "There is no paid promotion — no business buys a place above you. What sets you apart on Mehamakor is your story, and we help you write it: guides, examples and personal support during your first month. And your page also shows up in Google search — an online presence even if you don't have a site of your own."
+        "a": "There is no paid promotion — no business buys a place above you. What sets you apart on Mehamakor is your story, and there are guides, examples and a tool that helps you write it. Your page is open to Google search, so you have an online presence even without a site of your own."
       },
       "new_site": {
         "q": "The site is still new. Will it really bring me customers?",
-        "a": "Your page works for you from day one, before the site is big. It holds your story, photos, products with prices and delivery areas, with a button that opens a WhatsApp chat. An AI assistant answers customers' questions from what your page says, and every customer can check on their own whether you deliver to their town. Instead of answering the same questions again and again, you send one link.\n\nThere are also tools that bring sales: group buys, events and workshops, and offers. Customers who save your business get an update when something new goes up, and there is a printable QR code and ready-made cards to share on social media.\n\nAnd while you sell, we work to bring you traffic. We build the page with you, we share every new business on our social channels, and your page is open to Google search and to chat assistants like ChatGPT. Businesses that join now are among the first in their field. Your dashboard shows how many people visited your page and how many contacted you, so you don't have to take our word for it: you can see it."
+        "a": "Your page works for you from day one, before the site is big. It holds your story, photos, products with prices and delivery areas, with a button that opens a conversation with you, on WhatsApp, by phone or on the channel you chose. An AI assistant answers customers' questions from what your page says, and every customer can check on their own whether you deliver to their town. Instead of answering the same questions again and again, you send one link.\n\nThere are also tools that bring sales: group buys, events and workshops, and offers. Customers who save your business get an update when something new goes up, and there is a printable QR code and ready-made cards to share on social media.\n\nAnd while you sell, we work to bring you traffic. We build the page with you, we share every new business on our social channels, and your page is open to Google search and to chat assistants like ChatGPT. And if you take orders through the site, customers can also order from you inside ChatGPT and Claude. Businesses that join now are among the first in their field. Your dashboard shows how many people visited your page and how many contacted you, so you don't have to take our word for it: you can see it."
       },
       "reviews": {
         "q": "What happens if someone writes a hurtful review about me anonymously?",
         "a": "Not anonymously: writing a review requires a signed-in account, and only people who contacted the business through Mehamakor, or got a review link from it, can write one. You can reply to any review, and if something isn't right, write to us and we'll look into it."
-      },
-      "license": {
-        "q": "Why do you require a licence — and what if I'm still in the process?",
-        "a": "The licence is what protects customers' trust in every business on the site — including yours. If your licence is still in progress, you can join right now. The business appears without the \"verified\" badge, and when the licence arrives we'll check it and add the badge. And later you can strengthen that trust further: a \"verified\" badge after we have checked the licence or exemption ourselves, and a kashrut badge if you have a certificate."
       },
       "time": {
         "q": "How much time and effort does this take from me?",
@@ -6169,7 +6166,7 @@
         "b0": "The money comes straight to you",
         "b1": "Mehamakor does not collect money from customers and does not pass it on. Customers pay you, the way you choose.",
         "b2": "Step 1: write how customers pay you",
-        "b3": "In the «Edit» tab, in the «How do customers pay you?» card, tick your payment methods: Bit, PayBox, bank transfer, cash or card. Then choose when customers pay: in advance, on pickup or delivery, or a deposit. Anything else? Write it in one short line, for example «Custom cakes: 30% deposit when ordering». These details show on your page, in the questions next to the WhatsApp button.",
+        "b3": "In the «Edit» tab, in the «How do customers pay you?» card, tick your payment methods: Bit, PayBox, bank transfer, cash or card. Then choose when customers pay: in advance, on pickup or delivery, or a deposit. Anything else? Write it in one short line, for example «Custom cakes: 30% deposit when ordering». These details show on your page, in the questions next to the contact button.",
         "b4": "Step 2 (optional): a pay-ahead link",
         "b5": "When you pick «In advance» or «Deposit», you can paste in the same card a link from Bit, PayBox or your card processor. Customers see it:",
         "b6": {
@@ -6971,7 +6968,7 @@
       },
       "payment_info": {
         "heading": "How do customers pay you?",
-        "where": "Shown on your business page, in the FAQs next to the WhatsApp button",
+        "where": "Shown on your business page, in the FAQs next to the contact button",
         "select_all": "Select all",
         "methods": {
           "bit": "Bit",

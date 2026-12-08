@@ -10,6 +10,8 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { Link } from "@/i18n/navigation";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
+import FeatureTip from "@/components/join/FeatureTip";
+import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
 import { brandNameFor } from "@/lib/constants";
@@ -94,7 +96,6 @@ const CATEGORIES = [
     key: "trust",
     items: [
       { key: "reviews" },
-      { key: "license" },
     ],
   },
   {
@@ -136,13 +137,18 @@ function renderInline(text, keyBase) {
   });
 }
 
-function renderAnswer(text) {
+// `tip` (MEH-4459): a «?» after the answer's last sentence.
+function renderAnswer(text, tip = null) {
   const paragraphs = text.split("\n\n");
-  return paragraphs.map((para, i) => (
-    <p key={i} className={i === paragraphs.length - 1 ? "" : "mb-3"}>
-      {renderInline(para, `p${i}`)}
-    </p>
-  ));
+  return paragraphs.map((para, i) => {
+    const last = i === paragraphs.length - 1;
+    return (
+      <p key={i} className={last ? "relative" : "mb-3"}>
+        {renderInline(para, `p${i}`)}
+        {last ? tip : null}
+      </p>
+    );
+  });
 }
 
 // MEH-476 PR 3b2: async + setRequestLocale + getTranslations enables ● SSG.
@@ -153,6 +159,7 @@ export default async function FaqForBusinessesPage({ params }) {
   const tHome = await getTranslations({ locale, namespace: "home" });
   const tJoin = await getTranslations({ locale, namespace: "join" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
+  const tWhatsThis = await getTranslations({ locale, namespace: "whats_this" });
   const pricingValues = pricingCopyValues();
   const jsonLd = buildFaqJsonLd(t);
   return (
@@ -217,7 +224,23 @@ export default async function FaqForBusinessesPage({ params }) {
                       <div className="px-5 pb-5 pt-1 text-base leading-relaxed text-text/90">
                         {/* MEH-3166: price numbers come from lib/pricing.js; the
                             cost answer links to the full price list. */}
-                        {renderAnswer(t(`faq.${item.key}.a`, pricingValues))}
+                        {renderAnswer(
+                          t(`faq.${item.key}.a`, pricingValues),
+                          item.key === "visibility" ? (
+                            <FeatureTip label={tWhatsThis("trigger")} text={t("faq.google_how")} />
+                          ) : null,
+                        )}
+                        {item.key === "new_site" && (
+                          <p className="mt-3">
+                            <Link
+                              href={JOIN_TOOLS_PATH}
+                              className="font-semibold text-primary underline underline-offset-2 hover:no-underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                              data-testid="for-businesses-tools-link"
+                            >
+                              {tPricing("page.tools_link")}
+                            </Link>
+                          </p>
+                        )}
                         {item.key === "cost" && (
                           <p className="mt-3">
                             <Link
