@@ -111,7 +111,7 @@ This page links to those and does not repeat their numbers.
 | Rate-limit counters | backend process memory | reset on every deploy, not shared between processes |
 | Scheduler state | backend process memory | a job that was due during a restart does not run late |
 | Secrets | Railway and Vercel environment variables | none in the repo ([SECURITY.md](./SECURITY.md)) |
-| Product analytics | PostHog (EU), Clarity | consent-gated, no account data. Sign-in funnel events since MEH-3661: `login_prompt_shown`, `login_prompt_action`, `consumer_signup_submitted` (reason / method only); «להזמין שוב» since MEH-3794: `order_again_clicked` (order status / line count only); visitor journey since MEH-4094: `business_page_viewed` (the site's own `?from=` tag, else `other` / `none`; came from inside the site / another site / nowhere), `contact_clicked` (channel only), `map_pin_opened` (phone / desktop) |
+| Product analytics | PostHog (EU), Clarity | consent-gated, no account data. Sign-in funnel events since MEH-3661: `login_prompt_shown`, `login_prompt_action`, `consumer_signup_submitted` (reason / method only); «להזמין שוב» since MEH-3794: `order_again_clicked` (order status / line count only); visitor journey since MEH-4094: `business_page_viewed` (the site's own `?from=` tag, else `other` / `none`; came from inside the site / another site / nowhere), `contact_clicked` (channel only), `map_pin_opened` (phone / desktop); free presence check since MEH-4407: `presence_check_completed`, `presence_check_cta` (score and band only, no answers) |
 | Errors, traces and technical alerts (`ops_alert` tag, `services/ops_alert.py`, MEH-3705) | Sentry | the backend strips tokens from event URLs before sending (`backend/app/sentry.py`). Also the Sunday signup fill-rate warning (`services/signup_fill_digest.py`, MEH-3699): a `warning` tagged `signup_fill_zero` only when a share is 0%, read by Claude's daily morning round instead of an email to the admin |
 | Email and WhatsApp content | Resend, Meta | Postgres keeps a send ledger (`outbound_messages`), not the bodies of emails; outside production only, a WhatsApp send the guard dropped is kept with its content (`blocked_nonprod`, /admin/whatsapp/blocked) |
 | Backups | Railway volume + the backup job (each run reports to Sentry: a Crons check-in to `production-db-backup`, and an error event on failure, MEH-3533) | restore is checked by `backup-restore-verify.yml` ([BACKUPS.md](./BACKUPS.md)); a copy restored anywhere but production has its personal details replaced by `scripts/anonymize_restored_db.sql` (MEH-3406) |
@@ -181,6 +181,10 @@ inventory.
    reads cached 60 s per business. Under a crawl across many slugs these can
    hit the 120/min limit, and the reviews read its own 60/min first; the page
    then falls back to reading the lists, or the quote, in the browser.
+   The landing pages `/producers/<category>` and `/producers/region/<key>`
+   (MEH-4406) add one or two uncached middleware counts per request (the
+   category list is memoized 5 min) and about 24 sibling counts per page
+   render, cached an hour. A 429 there drops chips, never the page.
 4. **Server-rendered pages on Vercel.** Almost every public page renders on
    each request, about 140 ms of CPU each. Traffic raises cost linearly; there
    is no cache to absorb a spike. The exceptions are ISR pages such as `/` and

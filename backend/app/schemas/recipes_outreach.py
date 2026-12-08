@@ -169,6 +169,20 @@ class ProducerRecipeModerationAction(BaseModel):
 
 
 # --- MEH-22 Outreach leads ---
+class OutreachMatchingPage(BaseModel):
+    """The business page (usually a draft) that looks like this lead, found by
+    phone, Instagram or website (services/business_identity.py). Computed at
+    read time; never stored."""
+
+    id: UUID
+    name: str
+    status: str | None = None
+    # True only for an ownerless business-page draft, the one row the /v/
+    # preview link can be minted for (producer_draft_preview._ownerless_draft).
+    # A live or owned page is still shown, without the send button.
+    sendable: bool
+
+
 class OutreachLeadOut(BaseModel):
     id: UUID
     name: str
@@ -194,8 +208,24 @@ class OutreachLeadOut(BaseModel):
     suggester_thanked_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
+    # Only on GET /admin/outreach, for a lead still open (new / contacted /
+    # replied); None when no page matches or the lead is closed.
+    matching_draft: OutreachMatchingPage | None = None
 
     model_config = {"from_attributes": True}
+
+    # A row written by raw SQL carries NULL in these Python-default columns;
+    # a Pydantic default does not apply to an explicit None read off the ORM
+    # (test_business_suggestions.py test_manual_filter_includes_a_null_source_row).
+    @field_validator("source", mode="before")
+    @classmethod
+    def _null_source_is_manual(cls, v: Any) -> Any:
+        return "manual" if v is None else v
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def _null_status_is_new(cls, v: Any) -> Any:
+        return "new" if v is None else v
 
 
 # MEH-3318: the leads sheet stores websites the way people type them —
@@ -295,6 +325,12 @@ class OutreachPrefillResponse(BaseModel):
 _OUTREACH_PHONE_MAX_LEN = 20
 
 
+#: 422 text when a business asks for its own sample page without a number.
+EXTRA_LINKS_MAX = 10
+EXTRA_LINKS_TOO_MANY = "אפשר לשלוח עד 10 קישורים"
+OWN_BUSINESS_PHONE_MISSING = "צריך מספר וואטסאפ כדי שנוכל לשלוח את הקישור"
+
+
 class BusinessSuggestionCreate(BaseModel):
     """Public body for POST /business-suggestions (MEH-2633).
 
@@ -343,6 +379,38 @@ class BusinessSuggestionCreate(BaseModel):
     wants_update: bool = False
     # Honeypot — see the docstring. Capped so a bot cannot post a novel here.
     company: str | None = Field(None, max_length=200)
+    # The business itself asks for a sample page (/recommend?mine=1, from the
+    # /join draft card): the lead is stored as source `self_request` and the
+    # suggester fields are ignored. A WhatsApp number is required, because the
+    # /v/ link is sent there and its claim code goes to it (MEH-4370).
+    own_business: bool = False
+    # Own-business only: more places the business shows itself (Facebook, a
+    # second Instagram, Wolt…), one per line. Kept as the lines it was given
+    # (blank lines dropped) and stored in the lead's notes for the admin.
+    extra_links: str | None = Field(None, max_length=1000)
+    # Own-business only (the dashboard's contact fields, Sapir 07/12): kept in
+    # the lead's notes, since outreach_leads has no column for either.
+    contact_email: EmailStr | None = None
+    facebook: SanitizedUrlField | None = None
+
+    @field_validator("contact_email", mode="before")
+    @classmethod
+    def _normalize_business_email(cls, v: Any) -> Any:
+        # REUSES: _normalize_suggester_email below — same normalizer, same cap.
+        normalized = _normalize_contact_email(v)
+        if normalized is not None and len(normalized) > 254:
+            raise ValueError("כתובת מייל לא תקינה")
+        return normalized
+
+    @field_validator("extra_links")
+    @classmethod
+    def _clean_extra_links(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        lines = [line.strip() for line in v.splitlines() if line.strip()]
+        if len(lines) > EXTRA_LINKS_MAX:
+            raise ValueError(EXTRA_LINKS_TOO_MANY)
+        return "\n".join(lines) or None
 
     @field_validator("city")
     @classmethod
@@ -406,6 +474,9 @@ class BusinessSuggestionCreate(BaseModel):
 
     @model_validator(mode="after")
     def _require_one_contact(self) -> Self:
+        # Copy pending Sapir's word-for-word OK (demo-request thread, 7/12).
+        if self.own_business and not self.phone:
+            raise ValueError(OWN_BUSINESS_PHONE_MISSING)
         if not (self.instagram or self.phone or self.website):
             raise ValueError("צריך לפחות דרך אחת ליצור קשר עם בית העסק")
         return self
