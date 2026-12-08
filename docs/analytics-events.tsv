@@ -18,7 +18,7 @@ login_prompt_action	the sign-in prompt was answered (google, login or dismiss), 
 login_prompt_shown	the sign-in prompt was shown, with why
 map_pin_opened	a business pin was opened on the map (phone or desktop)
 order_again_clicked	«order again» was clicked on an order's status page
-order_change_confirmed	a customer accepted the business's change to an order
+order_change_confirmed	a customer confirmed changing her own order (the order is cancelled and its lines reopen the business menu; line count only)
 order_date_filter	the order-date filter was used on the business list
 own_page_requested	a business owner asked for a sample page of their own business (the /join funnel)
 owner_assistant_ask	a business owner asked the dashboard assistant a question

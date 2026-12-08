@@ -24,7 +24,8 @@ DIRS = ("app", "components", "lib", "hooks")
 EXT = {".js", ".jsx", ".ts", ".tsx", ".mjs"}
 DEFINITION = FRONTEND / "lib" / "analytics.js"
 
-CALL = re.compile(r"\btrackEvent\(\s*(['\"`])([^'\"`]+)\1")
+# A literal name ends the argument (`,` or `)`); "a" + x is not a literal.
+CALL = re.compile(r"\btrackEvent\(\s*(['\"`])([^'\"`$]+)\1\s*[,)]")
 ANY_CALL = re.compile(r"\btrackEvent\(\s*(?=\S)")
 ALIAS = re.compile(r"\btrackEvent\s+as\s+\w+")
 
@@ -83,6 +84,9 @@ def test_every_event_is_listed_and_every_row_is_sent() -> None:
     # Control: the scan reads real calls (an empty scan would make both
     # comparisons below vacuous).
     assert "contact_clicked" in events
+    # A floor the scan must reach (44 on 08/12): a scan that lost a directory
+    # would still find contact_clicked.
+    assert len(events) >= 40, sorted(events)
     rows = ledger()
     missing = sorted(set(events) - set(rows))
     stale = sorted(set(rows) - set(events))
@@ -103,8 +107,9 @@ def test_the_scan_sees_multiline_calls_and_refuses_what_it_cannot_read(
     f.write_text(
         'trackEvent(\n  "two_lines", { a: 1 });\n'
         "trackEvent(name);\n"
+        'trackEvent("prefix_" + kind, {});\n'
         'import { trackEvent as t } from "@/lib/analytics";\n'
     )
     events, problems = scan([f])
     assert set(events) == {"two_lines"}
-    assert len(problems) == 2
+    assert len(problems) == 3
