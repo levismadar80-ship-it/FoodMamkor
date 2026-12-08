@@ -28,6 +28,8 @@ import {
   REGION_PAGE_MIN,
   regionCities,
   regionPagePath,
+  categoryPagePath,
+  regionOnlyPagePath,
 } from "@/lib/region-pages";
 // MEH-2369: the "something happening" hubs (and /rescue, MEH-3265) are listed only with supply.
 import { HUBS, getAllHubCounts, hubBelongsInSitemap } from "@/lib/listing-supply";
@@ -303,6 +305,7 @@ async function buildSitemap() {
   // under it globally, so only surviving pairs are counted individually —
   // 25 calls plus the survivors, instead of 126.
   let regionPages = [];
+  let landingPages = [];
   try {
     const cellTotal = async (categoryId, regionKey) => {
       const cities = regionCities(regionKey)
@@ -339,6 +342,19 @@ async function buildSitemap() {
       const liveCategories = categories.filter(
         (_cat, i) => categoryTotals[i] >= REGION_PAGE_MIN,
       );
+
+      // MEH-4406: the axis totals above ARE the gates of the category page
+      // (whole country) and the region page (located in it) — same endpoint,
+      // same filter, same threshold as those routes — so they are emitted
+      // from these counts with no extra call.
+      landingPages = [
+        ...liveCategories.flatMap((category) =>
+          localizeEntry(categoryPagePath(category.slug), { priority: 0.7, changeFrequency: "weekly" }),
+        ),
+        ...liveRegions.flatMap((regionKey) =>
+          localizeEntry(regionOnlyPagePath(regionKey), { priority: 0.7, changeFrequency: "weekly" }),
+        ),
+      ];
 
       const cells = liveCategories.flatMap((category) =>
         liveRegions.map((regionKey) => ({ category, regionKey })),
@@ -447,6 +463,7 @@ async function buildSitemap() {
     ...dietPages,
     ...holidayUrls,
     ...regionPages,
+    ...landingPages,
     ...producerPages,
     ...recipePages,
     ...eventPages,

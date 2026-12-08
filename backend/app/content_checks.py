@@ -452,7 +452,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /business-suggestions": (
         d(
             "admin_review",
-            "city company instagram name reason suggester_name website",
+            "city company extra_links facebook instagram name reason suggester_name website",
             "a suggestion reaches only the admin",
         ),
     ),

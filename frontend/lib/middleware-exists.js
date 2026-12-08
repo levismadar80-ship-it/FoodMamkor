@@ -19,7 +19,7 @@
  *           /<slug>/recipes/<missing>, /producers/<cat>/<region> missing → 200.
  *           MEH-3342: a recipe under a renamed business's old slug → 301.
  */
-import { REGION_PAGE_MIN, getRegion, regionCities } from "./region-pages";
+import { REGION_PAGE_MIN, RESERVED_CATEGORY_SLUGS, getRegion, regionCitiesQuery } from "./region-pages";
 import { isSlugShaped } from "./slug";
 import { isOwnerPreview } from "./owner-preview";
 
@@ -102,24 +102,62 @@ export async function recipeExists(apiUrl, slug, recipeId, report) {
  */
 export async function regionCellExists(apiUrl, categorySlug, regionKey, report) {
   if (!getRegion(regionKey)) return false;
+  const category = await categoryBySlug(apiUrl, categorySlug, report);
+  if (category === UNKNOWN) return true;
+  if (!category) return false;
+  return listingReachesMin(apiUrl, `category=${encodeURIComponent(String(category.id))}&${regionCitiesQuery(regionKey)}`, report);
+}
+
+/**
+ * MEH-4406: /producers/<categorySlug> — the national category page. Absent
+ * for a reserved slug (diet, holiday, region: no fetch), an unknown slug, or
+ * a READ count under REGION_PAGE_MIN. Everything unanswered fails open.
+ * @param {string} apiUrl @param {string} categorySlug
+ * @param {(msg: string, err?: unknown) => void} report
+ */
+export async function categoryPageExists(apiUrl, categorySlug, report) {
+  if (RESERVED_CATEGORY_SLUGS.includes(categorySlug)) return false;
+  const category = await categoryBySlug(apiUrl, categorySlug, report);
+  if (category === UNKNOWN) return true;
+  if (!category) return false;
+  return listingReachesMin(apiUrl, `category=${encodeURIComponent(String(category.id))}`, report);
+}
+
+/**
+ * MEH-4406: /producers/region/<regionKey> — every business in a region.
+ * Absent for an unknown region (no fetch) or a READ count under the minimum.
+ * @param {string} apiUrl @param {string} regionKey
+ * @param {(msg: string, err?: unknown) => void} report
+ */
+export async function regionOnlyPageExists(apiUrl, regionKey, report) {
+  if (!getRegion(regionKey)) return false;
+  return listingReachesMin(apiUrl, regionCitiesQuery(regionKey), report);
+}
+
+const UNKNOWN = Symbol("unknown");
+
+/** The category row for a slug, null for an answered absence, UNKNOWN on any fault. */
+async function categoryBySlug(apiUrl, categorySlug, report) {
   let categories = categoriesMemo && Date.now() - categoriesMemo.at < CATEGORIES_TTL_MS
     ? categoriesMemo.rows
     : null;
   if (!categories) {
     const catRes = await get(`${apiUrl}/categories`, report);
-    if (!catRes || !catRes.ok) return true;
+    if (!catRes || !catRes.ok) return UNKNOWN;
     try {
       categories = await catRes.json();
     } catch {
-      return true;
+      return UNKNOWN;
     }
-    if (!Array.isArray(categories)) return true;
+    if (!Array.isArray(categories)) return UNKNOWN;
     categoriesMemo = { at: Date.now(), rows: categories };
   }
-  const category = categories.find((c) => c && c.slug === categorySlug);
-  if (!category) return false;
-  const cities = regionCities(regionKey).map((c) => `cities=${encodeURIComponent(c)}`).join("&");
-  const url = `${apiUrl}/producers?category=${encodeURIComponent(String(category.id))}&${cities}&limit=1&offset=0`;
+  return categories.find((c) => c && c.slug === categorySlug) ?? null;
+}
+
+/** true when the filtered listing has >= REGION_PAGE_MIN, or when unknown. */
+async function listingReachesMin(apiUrl, query, report) {
+  const url = `${apiUrl}/producers?${query}&limit=1&offset=0`;
   const res = await get(url, report);
   if (!res || !res.ok) return true;
   const raw = res.headers?.get?.("x-total-count") ?? null;
