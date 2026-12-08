@@ -74,7 +74,7 @@ export async function generateMetadata(props) {
   const cover = event?.image_url || event?.owner_image_url;
   const shareImage = cover ? [cover] : [siteOgImageUrl(locale)];
 
-  // MEH-4456: one clean line, cut on a word (the owner's text kept its line
+  // MEH-4459: one clean line, cut on a word (the owner's text kept its line
   // breaks and was cut mid-word in the snippet).
   const description = clampDescription(event?.description) || t("description_fallback");
 

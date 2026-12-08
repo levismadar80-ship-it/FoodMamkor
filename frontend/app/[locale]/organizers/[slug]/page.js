@@ -100,7 +100,7 @@ export async function generateMetadata(props) {
   // layout's site-wide default here — a page about this organizer describing
   // the whole site. The fallback names the organizer instead.
   const t = await getTranslations({ locale, namespace: "organizers.page" });
-  // MEH-4456: tagline and description together, as on a business page, cut
+  // MEH-4459: tagline and description together, as on a business page, cut
   // on a word. The tagline alone left ~90 characters.
   const ownText = [organizer.short_description, organizer.description]
     .map((s) => s?.trim())

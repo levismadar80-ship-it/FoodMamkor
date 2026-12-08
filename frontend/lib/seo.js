@@ -147,15 +147,16 @@ export function buildTitleNoBrand(producer, locale = "he") {
 }
 
 const DESCRIPTION_MAX = 160;
-// MEH-4456: list bullets and emoji that owners type into their text. They
+// MEH-4459: list bullets and emoji that owners type into their text. They
 // reached the meta description as-is (Bing's site scan, 08/12).
 const BULLET_RE = /\s*[•▪●◦]\s*/gu;
 const EMOJI_RE = /[\p{Extended_Pictographic}\uFE0F\u200D]/gu;
 
 /**
- * MEH-4456: owner text as one meta-description line. Whitespace and line
+ * MEH-4459: owner text as one meta-description line. Whitespace and line
  * breaks collapse, a bullet list becomes a comma list, emoji go, and a text
- * over `max` is cut at the last word that fits, never inside a word.
+ * over `max` is cut at the last word that fits. Only text with no space in
+ * its last 40% (a long URL) is cut inside a word.
  */
 export function clampDescription(text, max = DESCRIPTION_MAX) {
   const flat = String(text ?? "")
@@ -172,12 +173,12 @@ export function clampDescription(text, max = DESCRIPTION_MAX) {
   return cut.replace(/[\s,;:—–-]+$/u, "") + "...";
 }
 
-// MEH-4456: the product names, signature first, for a business with no text
+// MEH-4459: the product names, signature first, for a business with no text
 // of its own. Its generated sentence alone was ~45 characters.
 function productNames(producer) {
   const products = Array.isArray(producer?.products) ? producer.products : [];
   const top = producer?.top_product_id;
-  const ordered = top != null ? [...products].sort((a, b) => (b.id === top) - (a.id === top)) : products;
+  const ordered = top != null ? [...products].sort((a, b) => (String(b.id) === String(top)) - (String(a.id) === String(top))) : products;
   return [...new Set(ordered.map((p) => p?.name?.trim()).filter(Boolean))];
 }
 
@@ -192,7 +193,8 @@ export function buildDescription(producer, locale = "he") {
   // when present, joined to the description (audit MEH-2470 finding 11).
   const tagline = producer.short_description?.trim() || "";
   const text = [tagline, producer.description?.trim() || ""].filter(Boolean).join(" — ");
-  if (clampDescription(text)) return clampDescription(text);
+  const own = clampDescription(text);
+  if (own) return own;
   const category = localCategory(producer, locale);
   const city = producer.city || "";
   const shape = category && city ? "full" : city ? "city" : category ? "category" : "name";

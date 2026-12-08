@@ -73,7 +73,7 @@ describe("buildJsonLd — sameAs and foundingDate", () => {
   });
 });
 
-// MEH-4456: Bing's site scan (08/12) — owner text reached the meta description
+// MEH-4459: Bing's site scan (08/12) — owner text reached the meta description
 // with its line breaks, bullets and emoji, and was cut inside a word.
 describe("clampDescription / buildDescription — one clean line", () => {
   it("a bullet list with line breaks and an emoji becomes one comma line", () => {
