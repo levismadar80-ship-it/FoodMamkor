@@ -13,7 +13,11 @@ vi.mock("next-intl", () => ({
 }));
 
 // The chunk "never arrives": next/dynamic renders its `loading` component, as
-// it does in the server HTML and until the chunk is in.
+// it does in the server HTML and until the chunk is in. This mock stands in for
+// next/dynamic itself, so the real Suspense-fallback path and the hop from
+// MiniMapLazy's props provider to `loading` are held by the e2e spec
+// flows/68-minimap-reserves-its-box (placeholder present, map absent, before
+// the held chunk arrives), not here.
 vi.mock("next/dynamic", () => ({
   default: (_load, opts) => opts.loading,
 }));

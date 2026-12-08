@@ -58,7 +58,13 @@ test("the business page's late parts fill reserved boxes: the fine print and the
     page.evaluate((sel) => ({
       finePrint: Math.round(document.querySelector(sel)!.getBoundingClientRect().top),
       footer: Math.round(document.querySelector("footer")!.getBoundingClientRect().top),
+      // The band below the fine print: present from the first frame or never.
+      band: document.querySelectorAll('[data-testid="other-businesses"]').length,
     }), FINE_PRINT);
+  // The map must still be on its way when `before` is read, or the run proves
+  // nothing; and what holds its place must be the placeholder.
+  await expect(page.locator('[data-testid="minimap-placeholder"]'), "no placeholder holds the map's place").toBeAttached();
+  await expect(page.locator(".leaflet-container"), "the map arrived before `before` was read").toHaveCount(0);
   const before = await tops();
 
   await expect(page.locator(".leaflet-container").first(), "the map never mounted").toBeAttached({ timeout: 20_000 });
@@ -72,5 +78,6 @@ test("the business page's late parts fill reserved boxes: the fine print and the
 
   expect(held, "the Leaflet chunk was never held — this run did not test a late map").toBeGreaterThan(0);
   expect(after.finePrint, `the map's arrival moved the fine print ${after.finePrint - before.finePrint}px`).toBe(before.finePrint);
+  expect(after.band, "the «other businesses» band arrived after the paint").toBe(before.band);
   expect(after.footer, `something that arrived after the paint moved the footer ${after.footer - before.footer}px`).toBe(before.footer);
 });
