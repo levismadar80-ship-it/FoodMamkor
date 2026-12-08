@@ -202,17 +202,17 @@ def order_menu_tool(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     # set, or all full); say so instead of letting "takes_orders" read as
     # "can order now".
     can_order = bool(slots)
+    # A personal request (MEH-4390) needs no open time: a day, the hour agreed
+    # later, a price the business sends. Same gate as the business page
+    # (product_order_custom.custom_request_lead_days): ordering on, the switch on.
+    custom_days = int(row.custom_lead_days) if row.custom_requests else None
     return {
         "business": producer.name,
         "url": url,
         "takes_orders": True,
         "can_order_now": can_order,
-        "why_not": None
-        if can_order
-        else (
-            "The business has no open pickup or delivery time right now, so "
-            "no order can be sent. Suggest contacting it through its page."
-        ),
+        "why_not": None if can_order else _why_not(custom_days),
+        "custom_request_days_ahead": custom_days,
         "payment": "Paid directly to the business, not on Mehamakor.",
         "approval": "The business approves or declines each order.",
         # Shown to the buyer before ordering, as on the order sheet (§14ג).
@@ -231,6 +231,18 @@ def order_menu_tool(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
             for p in menu["pickup_points"]
         ],
     }
+
+
+def _why_not(custom_days: int | None) -> str:
+    """Why get_order_menu cannot take an order now, and what is left."""
+    why = "The business has no open pickup or delivery time right now, so no order can be sent."
+    if custom_days is None:
+        return why + " Suggest contacting it through its page."
+    return (
+        f"{why} It does take personal requests: on its page («משהו שלא ברשימה?»), "
+        f"for a day at least {custom_days} days ahead; the business sends a price "
+        "for her to approve. This connector cannot send one yet."
+    )
 
 
 def _uuid(value: Any, key: str) -> UUID:

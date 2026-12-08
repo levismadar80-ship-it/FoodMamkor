@@ -68,7 +68,7 @@ def _summary(card: ProducerListOut) -> dict[str, Any]:
         "walk_in_store": card.sells_on_site,
         "sells_on_site": card.sells_on_site,
         # 08/12: the order sheet's own answer, set on every row by search() ->
-    # build_producers_query (_attach_site_orders); get_order_menu has the menu.
+        # build_producers_query (_attach_site_orders); get_order_menu has the menu.
         "takes_orders": card.takes_site_orders,
         "rating": round(card.avg_rating, 1) if card.reviews_count else None,
         "reviews_count": card.reviews_count,

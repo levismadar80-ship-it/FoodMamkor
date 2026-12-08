@@ -10,7 +10,7 @@ that takes orders but has no open time.
 
 import pytest
 
-from app.models.product_orders import ProducerOrderWindow
+from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
 from app.services.mcp_customer_tools import CUSTOMER_SERVER
 from app.services.mcp_owner_tools import OWNER_SERVER
 from app.services.mcp_protocol import PUBLIC_SERVER
@@ -74,3 +74,27 @@ def test_menu_with_an_open_time_can_order_now(client, db, flag_on):  # noqa: F81
     assert menu["slots"]
     assert menu["can_order_now"] is True
     assert menu["why_not"] is None
+
+
+def test_menu_with_no_open_time_points_to_a_personal_request_when_taken(
+    client, db, flag_on  # noqa: F811
+):
+    producer, _ = _shop(db)
+    db.query(ProducerOrderWindow).filter_by(producer_id=producer.id).delete()
+    db.query(ProducerOrderSettings).filter_by(producer_id=producer.id).update(
+        {"custom_requests": True, "custom_lead_days": 3}
+    )
+    db.commit()
+    menu = _ok(client, "get_order_menu", {"slug": producer.slug})
+    assert menu["can_order_now"] is False
+    assert menu["custom_request_days_ahead"] == 3
+    assert "personal requests" in menu["why_not"]
+    assert "at least 3 days ahead" in menu["why_not"]
+
+
+def test_menu_says_no_personal_request_when_the_switch_is_off(
+    client, db, flag_on  # noqa: F811
+):
+    producer, _ = _shop(db)
+    menu = _ok(client, "get_order_menu", {"slug": producer.slug})
+    assert menu["custom_request_days_ahead"] is None

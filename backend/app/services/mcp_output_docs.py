@@ -95,27 +95,27 @@ _BUYER_ORDER_FIELDS: Docs = {
         "expired, no_show: closed."
     ),
     "fulfilment": "pickup or delivery.",
-    "slot_start": "When the pickup or delivery window starts (Israel time).",
-    "slot_end": "When it ends (Israel time).",
+    "slot_start": "When the pickup or delivery window starts (ISO 8601 with a UTC offset; say it in Israel time).",
+    "slot_end": "When it ends (ISO 8601 with a UTC offset; say it in Israel time).",
     "pickup_address": "Where to collect, for a pickup; null for a delivery.",
     "items": "What she ordered.",
     "items[].name": "The product.",
     "items[].variant": "The size or flavour; null when none.",
     "items[].qty": "How many.",
-    "items[].unit_price": "Price of one, in shekels.",
+    "items[].unit_price": 'Price of one, as text with a ₪ sign (e.g. "12.50 ₪").',
     "items[].price_is_estimate": (
         "True when the price depends on weight; the business sets the final price."
     ),
     "items[].note": "Her note on this item.",
-    "total": "The total in shekels: the final one once set, else the estimate.",
-    "delivery_fee": "The delivery fee in shekels; null or 0 for a pickup.",
+    "total": "The total, as text with a ₪ sign: the final one once set, else the estimate.",
+    "delivery_fee": 'The delivery fee, as text with a ₪ sign; null or "0 ₪" for a pickup.',
     "can_cancel": "True while she can still cancel (before the business's cutoff).",
     "pickup_code": "The code she shows at pickup; null until confirmed.",
     "business_note": "A note the business wrote to her.",
     "proposal": "The change the business offers; null unless change_proposed.",
-    "proposal.slot_start": "The new time it offers, start.",
-    "proposal.slot_end": "The new time it offers, end.",
-    "proposal.total": "The new total it offers, in shekels.",
+    "proposal.slot_start": "The new time it offers, start (ISO 8601 with a UTC offset; say it in Israel time).",
+    "proposal.slot_end": "The new time it offers, end (ISO 8601 with a UTC offset; say it in Israel time).",
+    "proposal.total": "The new total it offers, as text with a ₪ sign.",
     "proposal.note": "Why, in the business's words.",
     "orders_url": "Her orders page on Mehamakor.",
 }
@@ -128,32 +128,32 @@ _OWNER_ORDER_FIELDS: Docs = {
         "declined, cancelled, expired, no_show: closed."
     ),
     "fulfilment": "pickup or delivery.",
-    "slot_start": "When the window starts (Israel time).",
-    "slot_end": "When it ends (Israel time).",
+    "slot_start": "When the window starts (ISO 8601 with a UTC offset; say it in Israel time).",
+    "slot_end": "When it ends (ISO 8601 with a UTC offset; say it in Israel time).",
     "customer_name": "The customer's name.",
-    "total": "Total in shekels: final once set, else the estimate.",
+    "total": "Total, as text with a ₪ sign: final once set, else the estimate.",
     "items": "What was ordered.",
     "items[]": "One line: quantity × product.",
     "items[].name": "The product.",
     "items[].variant": "The size or flavour; null when none.",
     "items[].qty": "How many.",
-    "items[].unit_price": "Price of one, in shekels.",
+    "items[].unit_price": 'Price of one, as text with a ₪ sign (e.g. "12.50 ₪").',
     "items[].price_is_estimate": "True when the price depends on weight.",
     "items[].note": "The customer's note on this item.",
-    "estimated_total": "The total at ordering time, in shekels.",
-    "final_total": "The total you set; null until set.",
-    "delivery_fee": "Delivery fee in shekels.",
+    "estimated_total": "The total at ordering time, as text with a ₪ sign.",
+    "final_total": "The total you set, as text with a ₪ sign; null until set.",
+    "delivery_fee": "Delivery fee, as text with a ₪ sign; null for a pickup.",
     "delivery_city": "Delivery town; null for a pickup.",
     "customer_note": "The customer's note on the order.",
     "owner_note": "Your note to the customer.",
     "proposal": "The change you offered; null unless change_proposed.",
-    "proposal.slot_start": "Offered time, start.",
-    "proposal.slot_end": "Offered time, end.",
-    "proposal.total": "Offered total, in shekels.",
+    "proposal.slot_start": "Offered time, start (ISO 8601 with a UTC offset; say it in Israel time).",
+    "proposal.slot_end": "Offered time, end (ISO 8601 with a UTC offset; say it in Israel time).",
+    "proposal.total": "Offered total, as text with a ₪ sign.",
     "proposal.note": "Your reason.",
     "contact_details": "How to reach the customer, once the order is confirmed.",
-    "created_at": "When it was ordered.",
-    "expires_at": "When a pending order expires if you do nothing.",
+    "created_at": "When it was ordered (ISO 8601 with a UTC offset; say it in Israel time).",
+    "expires_at": "When a pending order expires if you do nothing (ISO 8601 with a UTC offset; say it in Israel time).",
     "dashboard_url": "The order on your Mehamakor dashboard.",
 }
 
@@ -219,10 +219,20 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "name and url follow; contact the business directly."
         ),
         "can_order_now": (
-            "True when an order can be sent now: it takes orders and has at "
-            "least one open time in slots."
+            "True when at least one pickup or delivery time is open (slots). "
+            "Stock and the minimum order are checked by quote_order. Absent "
+            "when takes_orders is false."
         ),
-        "why_not": "Why no order can be sent now; null when one can.",
+        "why_not": (
+            "Why no order can be sent now, and what she can do instead; null "
+            "when one can. Absent when takes_orders is false."
+        ),
+        "custom_request_days_ahead": (
+            "When a number: the business takes personal requests (something "
+            "not on the menu, priced by the business) on its page, for a day at "
+            "least this many days ahead, even with no open time. null: it "
+            "takes none. Absent when takes_orders is false."
+        ),
         "payment": "How she pays: directly to the business, never on Mehamakor.",
         "approval": "The business approves or declines each order.",
         "business_id_number": "The business's registration number, shown before ordering by law.",
@@ -283,7 +293,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].title": "The experience's name (Hebrew).",
         "results[].url": "Its page on Mehamakor.",
         "results[].category": "Its kind (Hebrew).",
-        "results[].date": "Its next date; null when by arrangement or recurring.",
+        "results[].date": "Date of its first occasion; null when by arrangement or when that date has passed (see recurring_schedule and upcoming_dates).",
         "results[].start_time": "Start time; null when by arrangement.",
         "results[].duration_minutes": "How long it lasts.",
         "results[].by_arrangement": "True: you book a date with the business.",
@@ -334,7 +344,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].pickup.city": "Town.",
         "results[].pickup.address": "Address.",
         "results[].typical_items": "What is usually inside, as written.",
-        "results[].allergens": "Allergens listed.",
+        "results[].allergens": "Allergens the business declared; null: not declared, []: none.",
         **_business_link("results[].business"),
     },
     "search_recipes": {

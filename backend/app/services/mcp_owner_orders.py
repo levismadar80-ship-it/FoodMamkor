@@ -28,7 +28,7 @@ changes or after CONFIRM_TTL.
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Callable
 from uuid import UUID
 
@@ -109,7 +109,13 @@ def _shekels(agorot: Any) -> str | None:
 
 
 def _iso_time(value: Any) -> str | None:
-    return value.isoformat() if value is not None else None
+    """The columns are naive UTC; say so with an offset, so an agent never
+    reads 14:00 UTC as 14:00 in Israel (08/12, mcp_output_docs)."""
+    if value is None:
+        return None
+    if getattr(value, "tzinfo", None) is None and hasattr(value, "hour"):
+        value = value.replace(tzinfo=UTC)
+    return str(value.isoformat())
 
 
 def _order_summary(order: ProductOrder) -> dict[str, Any]:
