@@ -7466,6 +7466,34 @@
           "empty": "No changes on this order yet",
           "failed": "We couldn't load the history. Try again."
         },
+        "destinations": {
+          "title": "Send orders to someone else too",
+          "intro": "Today every new order reaches you by WhatsApp and email. You can also send it to a staff member or another email. Everyone you add first gets a request to confirm, and orders are sent only once it is confirmed.",
+          "open": "Add someone",
+          "empty": "You haven't added anyone yet. Orders reach only you.",
+          "failed": "We couldn't load the list. Try refreshing the page.",
+          "status": {
+            "live": "Getting orders",
+            "waiting": "Not confirmed yet",
+            "opted_out": "Asked to stop",
+            "failing": "We couldn't send there"
+          },
+          "failing_hint": "Check the address is right, remove it and add it again.",
+          "resend": "Send the confirm request again",
+          "form": {
+            "duty": "Add only people who handle your orders: an order includes the customer's name, phone and address.",
+            "channel": "How to send",
+            "phone_label": "WhatsApp number the orders go to",
+            "email_label": "Email address the orders go to",
+            "label_label": "Name (optional)",
+            "label_placeholder": "e.g. Dana from deliveries",
+            "submit": "Send the confirm request"
+          },
+          "wa_after": "One more step: send this message to the number you added. Once they tap the link and send the message that opens, orders start arriving there.",
+          "forward_message": "Hi, we asked for our new orders from Mehamakor to reach you on WhatsApp too. To confirm, tap the link and send the message that opens: {link}",
+          "email_after": "We sent a confirm email to {address}. Orders start arriving there after the link in it is clicked.",
+          "email_not_sent": "The email wasn't sent. Try again in a few minutes."
+        },
         "customer_messages": {
           "title": "What customers receive",
           "intro": "At every step of an order we send the customer a message. You don't need to send anything yourself. Tap a step to see its message.",
