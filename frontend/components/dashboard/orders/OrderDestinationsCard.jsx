@@ -80,7 +80,7 @@ function DestinationRow({ dest, started, onStarted, onChanged }) {
           </Button>
         )}
         {status === "live" && (
-          <Button variant="outlined" size="sm" disabled={busy} aria-label={t("sample_aria", { who })} onClick={() => run(() => sendSampleOrder(dest.id).then((sent) => setSample(sent ? "sent" : "failed")))} data-testid="destinations-sample">
+          <Button variant="outlined" size="sm" disabled={busy} aria-label={t("sample_aria", { who })} onClick={() => run(() => sendSampleOrder(dest.id).then((sent) => { setSample(sent ? "sent" : "failed"); if (!sent) onChanged(); }))} data-testid="destinations-sample">
             {t("sample")}
           </Button>
         )}

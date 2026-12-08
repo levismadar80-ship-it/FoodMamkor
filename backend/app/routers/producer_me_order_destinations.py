@@ -66,6 +66,13 @@ def _destinations_key(request: Request) -> str:
     return key or get_real_client_ip(request)
 
 
+SAMPLES_PER_BUSINESS_DAILY = "10/day"
+
+
+def _sample_key(request: Request) -> str:
+    return f"destination-sample:{request.path_params.get('destination_id')}"
+
+
 def _verified_owner(
     request: Request, user: User = Depends(require_verified_producer)
 ) -> User:
@@ -152,12 +159,11 @@ def resend_my_order_destination_code(
     "/order-destinations/{destination_id}/sample",
     response_model=OrderDestinationSampleOut,
 )
-# A message to an address the owner added: a few a day, counted with the
-# codes and adds of the same business.
-@limiter.limit("10/hour")
-@limiter.shared_limit(
-    PER_BUSINESS_DAILY, scope="order-destinations-send", key_func=_destinations_key
-)
+# The holder agreed to real orders, not to tests: one sample per address per
+# 10 minutes, and a business-wide daily count of its own, so samples never
+# use up the adds and codes of the day.
+@limiter.limit("1/10 minutes", key_func=_sample_key)
+@limiter.limit(SAMPLES_PER_BUSINESS_DAILY, key_func=_destinations_key)
 def send_my_order_destination_sample(
     request: Request,
     destination_id: UUID,
@@ -166,7 +172,7 @@ def send_my_order_destination_sample(
 ) -> OrderDestinationSampleOut:
     producer = _my_business(user, db)
     dest = destinations.get_live(db, cast(UUID, producer.id), destination_id)
-    if outbox.sample_unavailable(dest) is not None:
+    if outbox.sample_unavailable(db, dest) is not None:
         raise HTTPException(status_code=409, detail=SAMPLE_UNAVAILABLE_DETAIL)
     return OrderDestinationSampleOut(
         sent=outbox.send_sample(db, producer, dest) == "sent"

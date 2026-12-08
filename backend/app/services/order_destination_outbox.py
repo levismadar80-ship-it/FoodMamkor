@@ -421,12 +421,17 @@ SAMPLE_EMAIL_BODY = (
 )
 
 
-def sample_unavailable(destination: ProducerOrderDestination) -> str | None:
-    """Why a sample cannot go to this destination now, else None."""
+def sample_unavailable(
+    db: Session, destination: ProducerOrderDestination
+) -> str | None:
+    """Why a sample cannot go to this destination now, else None. The same
+    gates a real copy passes: confirmed, not paused, staff still active."""
     if destination.verified_at is None:
         return "not_verified"
     if destination.paused_at is not None:
         return "paused"
+    if not _staff_still_active(db, destination):
+        return "staff_revoked"
     return None
 
 
@@ -472,6 +477,10 @@ def send_sample(
         )
         send = owner_lane._wa(f"+{destination.address}", template, test)
     outcome = send()
+    if outcome == whatsapp.OUTCOME_OPTED_OUT:
+        # The holder blocked us: the same final stop a real copy records.
+        _pause(db, destination, "opted_out", utc_now())
+        db.commit()
     log.info(
         "[ORDER-DESTINATIONS] sample destination_id=%s outcome=%s",
         destination.id,

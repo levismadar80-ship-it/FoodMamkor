@@ -7,7 +7,10 @@ Held by behaviour:
   with the sample named in the customer slot;
 - an unconfirmed or paused destination gets nothing (409);
 - a sample leaves no order, no delivery row, and does not touch the failure
-  counter; another business's destination is a 404.
+  counter; another business's destination is a 404;
+- one sample per address per 10 minutes; a revoked staff member's address
+  gets none; a test business's sample is sent as a test; a WhatsApp holder
+  who blocked us stops the address for good, as a real copy does.
 """
 
 import uuid
@@ -17,6 +20,7 @@ from app.models.order_destinations import (
     ProductOrderDestinationDelivery,
 )
 from app.models.product_orders import ProductOrder
+from app.rate_limit import limiter
 from app.services import order_destination_outbox as lane
 from app.services import order_destination_verify as verify
 from app.utils.clock import utc_now
@@ -126,6 +130,7 @@ def test_no_sample_before_confirmation_or_while_paused(client, db, wire):
     dest.paused_at = utc_now()
     dest.pause_reason = "failures"
     db.commit()
+    limiter._storage.reset()  # the refusals above count toward the cooldown
     res = client.post(f"{URL}/{dest_id}/sample", headers=shop.headers)
     assert res.status_code == 409
     # Control: un-paused, the same destination is accepted.
@@ -133,6 +138,7 @@ def test_no_sample_before_confirmation_or_while_paused(client, db, wire):
     dest.paused_at = None
     dest.pause_reason = None
     db.commit()
+    limiter._storage.reset()
     res = client.post(f"{URL}/{dest_id}/sample", headers=shop.headers)
     assert res.status_code == 200, res.text
 
@@ -143,3 +149,83 @@ def test_another_business_destination_is_not_found(client, db, wire):
     res = client.post(f"{URL}/{their_dest}/sample", headers=mine.headers)
     assert res.status_code == 404
     assert db.get(ProducerOrderDestination, uuid.UUID(their_dest)) is not None
+
+
+class _Result:
+    def __init__(self, outcome):
+        self.ok = outcome == "sent"
+        self.outcome = outcome
+        self.http_status = 200 if self.ok else 400
+
+
+def confirmed_whatsapp(client, db, shop):
+    body = add_whatsapp(client, shop)
+    verify.match_inbound(db, STAFF_PHONE, body["verify_code"])
+    db.commit()
+    return body["destination"]["id"]
+
+
+def test_one_sample_per_address_per_ten_minutes(client, db, wire, monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        lane.owner_lane.whatsapp,
+        "send_template_result",
+        lambda to, template, test_cause=False: calls.append(to) or _Result("sent"),
+    )
+    shop = Shop(db)
+    dest_id = confirmed_whatsapp(client, db, shop)
+    assert client.post(f"{URL}/{dest_id}/sample", headers=shop.headers).status_code == 200
+    again = client.post(f"{URL}/{dest_id}/sample", headers=shop.headers)
+    assert again.status_code == 429
+    assert len(calls) == 1
+
+
+def test_a_test_business_sends_its_sample_as_a_test(client, db, wire, monkeypatch):
+    seen = []
+    monkeypatch.setattr(
+        lane.owner_lane.whatsapp,
+        "send_template_result",
+        lambda to, template, test_cause=False: seen.append(test_cause) or _Result("sent"),
+    )
+    shop = Shop(db)
+    dest_id = confirmed_whatsapp(client, db, shop)
+    client.post(f"{URL}/{dest_id}/sample", headers=shop.headers)
+    shop.producer.is_test = True
+    db.commit()
+    limiter._storage.reset()
+    client.post(f"{URL}/{dest_id}/sample", headers=shop.headers)
+    assert seen == [False, True]
+
+
+def test_a_holder_who_blocked_us_stops_the_address(client, db, wire, monkeypatch):
+    monkeypatch.setattr(
+        lane.owner_lane.whatsapp,
+        "send_template_result",
+        lambda to, template, test_cause=False: _Result(lane.whatsapp.OUTCOME_OPTED_OUT),
+    )
+    shop = Shop(db)
+    dest_id = confirmed_whatsapp(client, db, shop)
+    res = client.post(f"{URL}/{dest_id}/sample", headers=shop.headers)
+    assert res.json() == {"sent": False}
+    assert fresh(db, dest_id).pause_reason == "opted_out"
+    assert db.query(ProductOrderDestinationDelivery).count() == 0
+
+
+def test_a_revoked_staff_members_address_gets_no_sample(client, db, wire, monkeypatch):
+    from app.models.producer_staff import ProducerStaff
+
+    shop = Shop(db)
+    dest_id = confirmed_whatsapp(client, db, shop)
+    staff = ProducerStaff(
+        producer_id=shop.producer.id,
+        invited_email=f"s{uuid.uuid4().hex[:6]}@example.com",
+        expires_at=utc_now(),
+        status="revoked",
+    )
+    db.add(staff)
+    db.flush()
+    dest = fresh(db, dest_id)
+    dest.staff_id = staff.id
+    db.commit()
+    res = client.post(f"{URL}/{dest_id}/sample", headers=shop.headers)
+    assert res.status_code == 409

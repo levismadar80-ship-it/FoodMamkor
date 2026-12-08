@@ -2081,7 +2081,7 @@ POST   /producers/me/order-destinations/{destination_id}/send-code  producer  Wh
 DELETE /producers/me/order-destinations/{destination_id}  producer  the person sends from that very number (the
        inbound webhook matches it, HMAC bound to the number, 48 h); email → a link, 7 days, one email per 10 min.
        send-code 409 once confirmed. The business comes from the token, never the path.
-POST   /producers/me/order-destinations/{destination_id}/sample     producer  one sample order to a confirmed, unpaused address → {sent}; 409 otherwise (MEH-4432)
+POST   /producers/me/order-destinations/{destination_id}/sample     producer  one sample order to a confirmed, unpaused address of active staff → {sent}; 409 otherwise; 1 per address per 10 min, 10/day per business (MEH-4432)
 POST   /order-destinations/verify   public  — MEH-4432: the email link's «מאשרים» press (token = authorization;
        400 for a bad, used or expired token).
 GET    /admin/producers/{producer_id}/locations   admin     — MEH-3333: the same CRUD for any business, mounted on
