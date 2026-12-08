@@ -5,14 +5,24 @@
  *           sampling and the environment, and the consent-gated replay. Then
  *           report the errors that happened before it loaded.
  * Does NOT: decide WHEN it loads. instrumentation-client.js imports this module
- *           only after the page has loaded (MEH-4277), so the SDK, about 100KB,
+ *           only after the page has loaded (MEH-4277), so the SDK, about 72KB gzip,
  *           is not part of the first load.
  * Related:  instrumentation-client.js (the loader and the early-error buffer),
  *           lib/claim-token.js, lib/sentry-replay-gate.js.
  * History:  MEH-2536 (init moved to instrumentation-client.js); MEH-4088 (lazy
  *           replay); MEH-4277 (moved here, loaded after the page).
  */
-import * as Sentry from "@sentry/nextjs";
+// MEH-4088: named imports, never `import * as`. A namespace object (passed to
+// attachSentry, or read by key) keeps every export of @sentry/nextjs, feedback,
+// profiling and the rest, in the chunk: 466KB raw measured on 08/12.
+import {
+  init,
+  addIntegration,
+  captureException,
+  captureMessage,
+  setTag,
+  captureRouterTransitionStart,
+} from "@sentry/nextjs";
 import { scrubClaimTokens } from "./claim-token";
 import { clientTracesSampleRate } from "./sentry-sampling";
 import { replayAllowed } from "./sentry-replay-gate";
@@ -34,7 +44,7 @@ const currentNavigator = () => (typeof navigator !== "undefined" ? navigator : u
 // visitor, although most never accept all cookies. Sentry documents this
 // lazy pattern (Session Replay → "Lazy-loading Replay").
 const makeReplay = () =>
-  import("@sentry/nextjs").then((lazy) =>
+  import("./sentry-replay").then((lazy) =>
     lazy.replayIntegration({
       maskAllText: true,
       maskAllInputs: true,
@@ -47,11 +57,11 @@ const makeReplay = () =>
  * @param {{ dsn: string, openedOn: string, early?: unknown[] }} options
  *   openedOn: the path the tab opened on; early: errors and rejection reasons
  *   caught before the SDK loaded.
- * @returns {typeof Sentry.captureRouterTransitionStart}
+ * @returns {typeof captureRouterTransitionStart}
  */
 export function startSentry({ dsn, openedOn, early = [] }) {
   const pathname = openedOn;
-  Sentry.init({
+  init({
     dsn,
     // Where the page runs, not NODE_ENV (which is "production" on staging too).
     environment:
@@ -72,6 +82,11 @@ export function startSentry({ dsn, openedOn, early = [] }) {
       // (/claim/<token>). Redact it from the URL, breadcrumbs and context.
       return scrubClaimTokens(event);
     },
+    // MEH-2324: @sentry/nextjs 11 streams spans by default
+    // (traceLifecycle "stream"), and then ignores beforeSendTransaction: a
+    // claim-token URL would reach Sentry unredacted (the SDK warns so in the
+    // console). "static" keeps the transaction path the scrub runs on.
+    traceLifecycle: "static",
     beforeSendTransaction: (event) =>
       shouldDropClientEvent(process.env.NODE_ENV, currentNavigator()) ? null : scrubClaimTokens(event),
   });
@@ -83,7 +98,7 @@ export function startSentry({ dsn, openedOn, early = [] }) {
     if (replayOn || !replayAllowed(pathname, hasFullCookieConsent())) return;
     replayOn = true;
     makeReplay().then(
-      (replay) => Sentry.addIntegration(replay),
+      (replay) => addIntegration(replay),
       () => {
         // A failed chunk load only means no replay; a later consent event retries.
         replayOn = false;
@@ -97,11 +112,11 @@ export function startSentry({ dsn, openedOn, early = [] }) {
 
   // MEH-4277: the calls the app made through lib/sentry-capture.js while the
   // SDK loaded go out now, and later ones go straight through.
-  attachSentry(Sentry);
+  attachSentry({ captureException, captureMessage, setTag });
   // What the page threw before the SDK arrived, reported now, as
   // Sentry's own Loader Script does with the errors it queues.
   for (const error of early) {
-    Sentry.captureException(error, { mechanism: { type: "onerror", handled: false } });
+    captureException(error, { mechanism: { type: "onerror", handled: false } });
   }
-  return Sentry.captureRouterTransitionStart;
+  return captureRouterTransitionStart;
 }
