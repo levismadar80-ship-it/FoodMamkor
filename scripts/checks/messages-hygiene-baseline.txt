@@ -190,6 +190,7 @@ duplicate	2	לבתי העסק
 duplicate	2	לבתי עסק
 duplicate	2	לדוגמה: תוכן לא רלוונטי לפלטפורמה
 duplicate	2	להרשמה ←
+duplicate	2	להשלמת העמוד
 duplicate	2	לוח שנה
 duplicate	2	לחם מחמצת
 duplicate	2	ליצירת קשר:
@@ -331,6 +332,7 @@ duplicate	2	שיסמכו עליכם
 duplicate	2	שיפנו אליכם
 duplicate	2	שישי
 duplicate	2	שיתוף
+duplicate	2	שיתוף העמוד
 duplicate	2	שכפול
 duplicate	2	שליחה בוואטסאפ
 duplicate	2	שליחת הודעה בוואטסאפ
@@ -403,7 +405,6 @@ duplicate	3	כניסה לחשבון
 duplicate	3	כניסה למהמקור
 duplicate	3	כשרות מאומתת
 duplicate	3	כתבו ביקורת
-duplicate	3	להשלמת העמוד
 duplicate	3	לחמים ואפייה
 duplicate	3	לכל בתי העסק
 duplicate	3	לכל הנתונים

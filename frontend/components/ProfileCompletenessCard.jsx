@@ -377,12 +377,17 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined }) {
 }
 
 /** Title + «N מתוך M» — the one heading both modes share. */
-function CardHead({ title, done, total, t }) {
+function CardHead({ title, done, total, t, embedded = false }) {
+  // MEH-4467: inside the welcome card the checklist is a sub-section (h3).
+  const Tag = embedded ? "h3" : "h2";
   return (
     <>
-      <h2 className="font-headline-lg text-xl md:text-2xl font-bold text-primary" aria-live="polite">
+      <Tag
+        className={embedded ? "text-base font-bold text-text" : "font-headline-lg text-xl md:text-2xl font-bold text-primary"}
+        aria-live="polite"
+      >
         {title}
-      </h2>
+      </Tag>
       <p className="text-sm text-fg-muted mt-1" data-testid="completeness-counter">
         {t("counter", { done, total })}
       </p>
@@ -393,7 +398,11 @@ function CardHead({ title, done, total, t }) {
 // MEH-2883: `footer` — for a business in `draft`, the dashboard passes the
 // submit action (DraftSubmitBanner variant="actions"). MEH-3659: it renders
 // only once every row is done, under «הכול מוכן».
-export default function ProfileCompletenessCard({ producer, footer = null, onPhoneVerified }) {
+// MEH-4467: `embedded` — the welcome card hosts the checklist (Sapir 9/12,
+// «כרטיס אחד»), so it drops its own card shell and its heading becomes an h3.
+/** @param {{ producer: any, footer?: import("react").ReactNode, onPhoneVerified?: () => void, embedded?: boolean }} props */
+export default function ProfileCompletenessCard({ producer, footer = null, onPhoneVerified, embedded = false }) {
+  const shell = (/** @type {string} */ own) => (embedded ? "mt-4 border-t border-border pt-4" : own);
   const t = useTranslations("dashboard.producer.completeness");
   // Rows that are also gate codes read the banner's label, so one string has
   // one key (messages-hygiene guard, MEH-3657).
@@ -409,13 +418,14 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
       <div
         data-testid="profile-completeness-card"
         data-mode="draft"
-        className="bg-background border border-border rounded-lg p-6 md:p-8 mb-8"
+        className={shell("bg-background border border-border rounded-lg p-6 md:p-8 mb-8")}
       >
         <CardHead
           title={ready ? t("draft_ready") : t("draft_headline", { count: remaining })}
           done={doneCount}
           total={rows.length}
           t={t}
+          embedded={embedded}
         />
         <Checklist
           rows={rows}
@@ -462,7 +472,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
     return (
       <div
         data-testid="profile-completeness-card"
-        className="bg-background border border-border rounded-lg px-6 py-4 mb-8"
+        className={shell("bg-background border border-border rounded-lg px-6 py-4 mb-8")}
         role="status"
       >
         <div className="flex items-center gap-3">
@@ -482,9 +492,9 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
     <div
       data-testid="profile-completeness-card"
       data-mode="improve"
-      className="bg-background border border-border rounded-lg p-6 md:p-8 mb-8"
+      className={shell("bg-background border border-border rounded-lg p-6 md:p-8 mb-8")}
     >
-      <CardHead title={t("improve_headline")} done={doneCount} total={steps.length} t={t} />
+      <CardHead title={t("improve_headline")} done={doneCount} total={steps.length} t={t} embedded={embedded} />
       <Checklist rows={steps} label={t("checklist_aria")} labelOf={(row) => t(`steps.${row.key}`)} t={t} />
       {footer && <div className="mt-6 border-t border-border pt-5">{footer}</div>}
     </div>
