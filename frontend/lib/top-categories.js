@@ -5,17 +5,16 @@
  *           descriptions that name what the site carries (MEH-4459). The list
  *           follows the catalog, so it needs no edit when farms, bakeries or
  *           shops become the majority (Sapir 08/12).
- * Touches:  Railway backend over HTTP (fetchAllProducers), cached one hour.
+ * Touches:  Railway backend over HTTP (catalogForCache), cached one hour.
  * Does NOT: write any copy of its own. Names come from `category_names` in
  *           messages/{he,en}.json, the same names the category pages use.
  * Related:  app/[locale]/page.js, app/[locale]/producers/page.jsx,
  *           app/[locale]/producers/region/[region]/page.js
  */
 import "server-only";
-import { cacheLife } from "next/cache";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
-import { fetchAllProducers } from "@/lib/all-producers";
+import { catalogForCache } from "@/lib/catalog-for-cache";
 
 const NAMES = { he: he.category_names ?? {}, en: en.category_names ?? {} };
 export const TOP_CATEGORY_COUNT = 4;
@@ -64,15 +63,6 @@ export function topCategoryList(producers, locale) {
  */
 export async function siteTopCategoryList(locale) {
   "use cache";
-  let producers = null;
-  try {
-    producers = await fetchAllProducers();
-  } catch {
-    producers = null;
-  }
-  // Same as lib/llms-text.js: a miss is kept for a minute only, so one
-  // backend blip does not leave the shorter line up for an hour.
-  if (producers) cacheLife("hours");
-  else cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
+  const producers = await catalogForCache();
   return producers ? topCategoryList(producers, locale) : "";
 }
