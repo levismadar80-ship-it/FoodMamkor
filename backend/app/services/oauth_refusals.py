@@ -46,7 +46,7 @@ _HOST_OK = re.compile(r"[a-z0-9.-]{1,253}")
 _LOCK_KEY = 2109_0812
 
 
-def _clean(raw: Any) -> str:
+def _clean_client_name(raw: Any) -> str:
     if not isinstance(raw, str):
         return ""
     return " ".join(_NAME_DROP.sub(" ", raw.replace("_", " ")).split())[:MAX_NAME]
@@ -84,7 +84,7 @@ def note_refused(db: Session, body: Any) -> None:
             # No callback at all, or only ours (two apps mixed): a broken
             # request, not a new assistant.
             return
-        name = _clean(data.get("client_name")) or "ללא שם"
+        name = _clean_client_name(data.get("client_name")) or "ללא שם"
         logger.warning("[OAUTH] refused client registration: %r → %s", name, hosts)
         line = LINE.format(name=name, hosts=hosts)
         if db.get_bind().dialect.name == "postgresql":
