@@ -373,7 +373,12 @@ def _claim(db: Session, producer_id: Any, now: datetime) -> bool:
                 Producer.weekly_summary_sent_at < cutoff,
             ),
         )
-        .values(weekly_summary_sent_at=now)
+        .values(
+            weekly_summary_sent_at=now,
+            # MEH-4455: a send stamp is not a page edit; hold updated_at
+            # (the sitemap <lastmod> and «עודכן לאחרונה»), as semantic_search.py does.
+            updated_at=Producer.updated_at,
+        )
         .returning(Producer.id)
         .execution_options(synchronize_session=False)
     )
@@ -390,7 +395,12 @@ def _unclaim(db: Session, producer_id: Any, now: datetime, previous: Any) -> Non
             Producer.id == producer_id,
             Producer.weekly_summary_sent_at == now,
         )
-        .values(weekly_summary_sent_at=previous)
+        .values(
+            weekly_summary_sent_at=previous,
+            # MEH-4455: a send stamp is not a page edit; hold updated_at
+            # (the sitemap <lastmod> and «עודכן לאחרונה»), as semantic_search.py does.
+            updated_at=Producer.updated_at,
+        )
         .execution_options(synchronize_session=False)
     )
     db.commit()

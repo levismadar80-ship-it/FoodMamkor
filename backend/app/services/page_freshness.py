@@ -312,7 +312,12 @@ def _claim(db: Session, producer_id: Any, now: datetime) -> bool:
     stmt = (
         update(Producer)
         .where(Producer.id == producer_id, _due(now))
-        .values(freshness_email_sent_at=now)
+        .values(
+            freshness_email_sent_at=now,
+            # MEH-4455: a send stamp is not a page edit; hold updated_at
+            # (the sitemap <lastmod> and «עודכן לאחרונה»), as semantic_search.py does.
+            updated_at=Producer.updated_at,
+        )
         .returning(Producer.id)
         .execution_options(synchronize_session=False)
     )
@@ -325,7 +330,12 @@ def _unclaim(db: Session, producer_id: Any, now: datetime, previous: Any) -> Non
     db.execute(
         update(Producer)
         .where(Producer.id == producer_id, Producer.freshness_email_sent_at == now)
-        .values(freshness_email_sent_at=previous)
+        .values(
+            freshness_email_sent_at=previous,
+            # MEH-4455: a send stamp is not a page edit; hold updated_at
+            # (the sitemap <lastmod> and «עודכן לאחרונה»), as semantic_search.py does.
+            updated_at=Producer.updated_at,
+        )
         .execution_options(synchronize_session=False)
     )
     db.commit()
