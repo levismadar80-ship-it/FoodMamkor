@@ -186,6 +186,23 @@ Atlassian's Flakinator quarantines and notifies the owning team.
 
 ---
 
+## vitest: a findBy* spends its 1 s on the work, not on a wall clock (MEH-4431)
+
+- **A role query on a whole page is scoped first.** `screen.findByRole` on the
+  admin edit page (447 elements) costs ~170 ms per poll, because it computes an
+  accessible name for every element; a loaded runner fitted one or two polls
+  into the 1 s budget and went red (#6003; old test red 4/6 under CPU load,
+  scoped 0/6). Find the section by test id, then `within(section).findByRole`.
+- **A real delay inside a findBy is a wall-clock budget.** To make time pass
+  inside a request, freeze `Date` (`vi.useFakeTimers({ toFake: ["Date"] })`)
+  and move it with `vi.setSystemTime`, never `setTimeout(…, 700)`.
+- No gate can hold this without flaking itself, so the measurement is a tool:
+  `npx vitest run --config scripts/slow-finds/vitest.config.mjs` (from
+  `frontend/`) logs every wait over 400 ms. Measured 08/12 on the whole suite:
+  the two above were the only default-budget waits over 600 ms.
+
+---
+
 ## A green that has two possible causes is not a signal
 
 **Check the instrument before the claim.** Before a claim rests on a tool's
