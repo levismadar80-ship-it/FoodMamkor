@@ -11286,6 +11286,61 @@
         "title": "OrderDestinationOut",
         "type": "object"
       },
+      "OrderDestinationStarted": {
+        "description": "MEH-4432: an owner's add (or a fresh code). For WhatsApp the screen\nshows `verify_code` and `verify_link` (wa.me to our number, the code in\nthe text); for email `email_sent` says the confirmation email went out\n(False: one went out less than 10 minutes ago).",
+        "properties": {
+          "destination": {
+            "$ref": "#/components/schemas/OrderDestinationOut"
+          },
+          "email_sent": {
+            "default": false,
+            "title": "Email Sent",
+            "type": "boolean"
+          },
+          "verify_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verify Code"
+          },
+          "verify_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verify Link"
+          }
+        },
+        "required": [
+          "destination"
+        ],
+        "title": "OrderDestinationStarted",
+        "type": "object"
+      },
+      "OrderDestinationVerifyIn": {
+        "properties": {
+          "token": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "OrderDestinationVerifyIn",
+        "type": "object"
+      },
       "OrderHistoryEventOut": {
         "description": "«היסטוריית ההזמנה»: one status change of one order.",
         "properties": {
@@ -41815,6 +41870,52 @@
         ]
       }
     },
+    "/order-destinations/verify": {
+      "post": {
+        "description": "The email page's «מאשרים» press. The token is the authorization.",
+        "operationId": "confirm_order_destination_order_destinations_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderDestinationVerifyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Confirm Order Destination Order Destinations Verify Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Order Destination",
+        "tags": [
+          "order-destinations"
+        ]
+      }
+    },
     "/organizers": {
       "get": {
         "description": "Slugs of every public organizer — the sitemap's source for\n/organizers/{slug} (MEH-2461: organizer pages are public, so they are\nlisted; never under /producers).",
@@ -44327,6 +44428,169 @@
         "summary": "Request Name Change",
         "tags": [
           "producer-name-requests"
+        ]
+      }
+    },
+    "/producers/me/order-destinations": {
+      "get": {
+        "operationId": "list_my_order_destinations_producers_me_order_destinations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OrderDestinationOut"
+                  },
+                  "title": "Response List My Order Destinations Producers Me Order Destinations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List My Order Destinations",
+        "tags": [
+          "order-destinations"
+        ]
+      },
+      "post": {
+        "operationId": "add_my_order_destination_producers_me_order_destinations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderDestinationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDestinationStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Add My Order Destination",
+        "tags": [
+          "order-destinations"
+        ]
+      }
+    },
+    "/producers/me/order-destinations/{destination_id}": {
+      "delete": {
+        "operationId": "remove_my_order_destination_producers_me_order_destinations__destination_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "destination_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Destination Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Remove My Order Destination",
+        "tags": [
+          "order-destinations"
+        ]
+      }
+    },
+    "/producers/me/order-destinations/{destination_id}/send-code": {
+      "post": {
+        "operationId": "resend_my_order_destination_code_producers_me_order_destinations__destination_id__send_code_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "destination_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Destination Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDestinationStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Resend My Order Destination Code",
+        "tags": [
+          "order-destinations"
         ]
       }
     },

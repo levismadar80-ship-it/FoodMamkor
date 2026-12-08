@@ -180,6 +180,7 @@ export const ROUTE_NAMESPACES = {
   "map": ["badges", "category_names", "common", "cuisine", "filter_axes", "filters", "group_buys", "kashrut", "map", "map_category_chips", "opening_hours", "process", "rescue", "search"],
   "my-orders": ["common", "home", "phone_verify", "rescue"],
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
+  "order-destinations/verify": ["order_destination_verify", "newsletter_unsubscribe"],
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],
   "order/[id]": ["common", "events", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "prepay", "product_weekdays"],
   "organizers/[slug]": ["badges", "events", "experiences", "favorites", "gallery", "group_buys", "handover_choice", "opening_hours"],

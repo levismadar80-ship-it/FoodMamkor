@@ -2075,6 +2075,14 @@ DELETE /admin/producers/{producer_id}/order-destinations/{destination_id}  admin
 POST   /admin/producers/{producer_id}/order-destinations/{destination_id}/resume  admin  owner's own address, a
        duplicate, a 6th (409 cap) and another business's pickup point (404). Delete is soft once the destination
        received an order. Resume lifts a failure pause only, 409 on an opt-out.
+GET    /producers/me/order-destinations   producer  — MEH-4432 (ADR-045 §2): the owner's own destinations.
+POST   /producers/me/order-destinations   producer    Same checks as the admin add, but verified_at stays NULL:
+POST   /producers/me/order-destinations/{destination_id}/send-code  producer  WhatsApp → a 6-digit code + wa.me link
+DELETE /producers/me/order-destinations/{destination_id}  producer  the person sends from that very number (the
+       inbound webhook matches it, HMAC bound to the number, 48 h); email → a link, 7 days, one email per 10 min.
+       send-code 409 once confirmed. The business comes from the token, never the path.
+POST   /order-destinations/verify   public  — MEH-4432: the email link's «מאשרים» press (token = authorization;
+       400 for a bad, used or expired token).
 GET    /admin/producers/{producer_id}/locations   admin     — MEH-3333: the same CRUD for any business, mounted on
 POST   /admin/producers/{producer_id}/locations   admin       the admin edit page (LocationsEditor basePath). Same
 PUT    /admin/producers/{producer_id}/locations/{location_id}  admin  invariants, imported from producer_me_locations.py

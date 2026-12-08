@@ -1,0 +1,142 @@
+"""
+Module:   producer_me_order_destinations
+Purpose:  The owner's own order destinations (ADR-045 phase 2): list, add,
+          remove, and a fresh confirmation code; plus the public POST the
+          email confirmation page sends.
+Touches:  producer_order_destinations.
+Does NOT: let an owner add a destination that receives orders at once: an
+          owner's add waits until the person on it confirms
+          (services/order_destination_verify.py). Does NOT reach another
+          business: the business is read from the caller's token, never from
+          a path or body id, and a destination id is looked up inside it.
+Related:  routers/admin_order_destinations.py (the admin twin, attested) ·
+          services/order_destinations.py (shared checks) · ADR-045 §2
+History:  MEH-4432 (creation)
+"""
+
+from typing import cast
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from sqlalchemy.orm import Session
+
+from app.api_errors import api_error_detail
+from app.auth import require_producer
+from app.database import get_db
+from app.models import Producer, User
+from app.models.order_destinations import ProducerOrderDestination
+from app.rate_limit import limiter
+from app.schemas.order_destinations import (
+    OrderDestinationCreate,
+    OrderDestinationOut,
+    OrderDestinationStarted,
+    OrderDestinationVerifyIn,
+)
+from app.services import order_destination_verify as verify
+from app.services import order_destinations as destinations
+from app.services.order_destinations import BUSINESS_NOT_FOUND_DETAIL
+from app.utils.clock import utc_now
+
+router = APIRouter(prefix="/producers/me", tags=["order-destinations"])
+public_router = APIRouter(tags=["order-destinations"])
+
+ALREADY_VERIFIED_DETAIL = api_error_detail(
+    "order_destination_already_verified", "היעד הזה כבר אושר"
+)
+# REUSES: the newsletter's code, the same sentence.
+BAD_LINK_DETAIL = api_error_detail(
+    "unsubscribe_link_invalid", "הקישור אינו תקין או שפג תוקפו."
+)
+
+
+def _own_producer(user: User, db: Session) -> Producer:
+    # REUSES: producer_me_weekly_summary._own_producer — the row comes from
+    # the caller's own token, so there is no other business to reach.
+    producer = (
+        db.query(Producer).filter(Producer.id == user.producer_id).first()
+        if user.producer_id
+        else None
+    )
+    if producer is None:
+        raise HTTPException(status_code=404, detail=BUSINESS_NOT_FOUND_DETAIL)
+    return producer
+
+
+def _started(
+    dest: ProducerOrderDestination, started: verify.Started
+) -> OrderDestinationStarted:
+    return OrderDestinationStarted(
+        destination=OrderDestinationOut.model_validate(dest),
+        verify_code=started.code,
+        verify_link=started.link,
+        email_sent=started.email_sent,
+    )
+
+
+@router.get("/order-destinations", response_model=list[OrderDestinationOut])
+@limiter.limit("120/minute")
+def list_my_order_destinations(
+    request: Request,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> list[ProducerOrderDestination]:
+    return destinations.list_live(db, cast(UUID, _own_producer(user, db).id))
+
+
+@router.post(
+    "/order-destinations", response_model=OrderDestinationStarted, status_code=201
+)
+# A confirmation email goes to an address the owner typed: few adds a day.
+@limiter.limit("20/day")
+def add_my_order_destination(
+    request: Request,
+    data: OrderDestinationCreate,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> OrderDestinationStarted:
+    producer = _own_producer(user, db)
+    dest = destinations.create(db, producer, data, verified_at=None)
+    return _started(dest, verify.start(db, producer, dest, utc_now()))
+
+
+@router.post(
+    "/order-destinations/{destination_id}/send-code",
+    response_model=OrderDestinationStarted,
+)
+@limiter.limit("10/hour")
+def resend_my_order_destination_code(
+    request: Request,
+    destination_id: UUID,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> OrderDestinationStarted:
+    producer = _own_producer(user, db)
+    dest = destinations.get_live(db, cast(UUID, producer.id), destination_id)
+    if dest.verified_at is not None:
+        raise HTTPException(status_code=409, detail=ALREADY_VERIFIED_DETAIL)
+    return _started(dest, verify.start(db, producer, dest, utc_now()))
+
+
+@router.delete("/order-destinations/{destination_id}", status_code=204)
+@limiter.limit("60/hour")
+def remove_my_order_destination(
+    request: Request,
+    destination_id: UUID,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> Response:
+    producer = _own_producer(user, db)
+    dest = destinations.get_live(db, cast(UUID, producer.id), destination_id)
+    destinations.remove(db, dest, utc_now())
+    return Response(status_code=204)
+
+
+@public_router.post(verify.VERIFY_PATH, status_code=200)
+@limiter.limit("20/hour")
+def confirm_order_destination(
+    request: Request, data: OrderDestinationVerifyIn, db: Session = Depends(get_db)
+) -> dict[str, str]:
+    """The email page's «מאשרים» press. The token is the authorization."""
+    if not verify.confirm_email(db, data.token):
+        raise HTTPException(status_code=400, detail=BAD_LINK_DETAIL)
+    return {"detail": "האישור התקבל. מעכשיו הזמנות יגיעו גם לכתובת הזאת."}

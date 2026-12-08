@@ -6890,6 +6890,13 @@ export const OauthTokenOauthTokenPostResponse = /*#__PURE__*/ zod.unknown()
 
 
 /**
+ * The email page's «מאשרים» press. The token is the authorization.
+ * @summary Confirm Order Destination
+ */
+export const ConfirmOrderDestinationOrderDestinationsVerifyPostResponse = /*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.string())
+
+
+/**
  * Slugs of every public organizer — the sitemap's source for
  * /organizers/{slug} (MEH-2461: organizer pages are public, so they are
  * listed; never under /producers).
@@ -9058,6 +9065,81 @@ export const RequestNameChangeProducersMeNameChangeRequestsPostResponse = /*#__P
   "reviewed_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "status": /*#__PURE__*/ zod.string()
 })
+
+
+/**
+ * @summary List My Order Destinations
+ */
+export const ListMyOrderDestinationsProducersMeOrderDestinationsGetResponseItem = /*#__PURE__*/ zod.object({
+  "address": /*#__PURE__*/ zod.string(),
+  "channel": /*#__PURE__*/ zod.string(),
+  "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "failures": /*#__PURE__*/ zod.int(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "label": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "pause_reason": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "paused_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
+  "pickup_location_id": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()]),
+  "step": /*#__PURE__*/ zod.int(),
+  "verified_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])
+})
+export const ListMyOrderDestinationsProducersMeOrderDestinationsGetResponse = /*#__PURE__*/ zod.array(ListMyOrderDestinationsProducersMeOrderDestinationsGetResponseItem)
+
+
+/**
+ * @summary Add My Order Destination
+ */
+export const addMyOrderDestinationProducersMeOrderDestinationsPostResponseEmailSentDefault = false;
+
+export const AddMyOrderDestinationProducersMeOrderDestinationsPostResponse = /*#__PURE__*/ zod.object({
+  "destination": /*#__PURE__*/ zod.object({
+  "address": /*#__PURE__*/ zod.string(),
+  "channel": /*#__PURE__*/ zod.string(),
+  "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "failures": /*#__PURE__*/ zod.int(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "label": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "pause_reason": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "paused_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
+  "pickup_location_id": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()]),
+  "step": /*#__PURE__*/ zod.int(),
+  "verified_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])
+}),
+  "email_sent": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), addMyOrderDestinationProducersMeOrderDestinationsPostResponseEmailSentDefault),
+  "verify_code": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "verify_link": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
+}).check(/*#__PURE__*/ zod.describe('MEH-4432: an owner\'s add (or a fresh code). For WhatsApp the screen\nshows `verify_code` and `verify_link` (wa.me to our number, the code in\nthe text); for email `email_sent` says the confirmation email went out\n(False: one went out less than 10 minutes ago).'))
+
+
+/**
+ * @summary Remove My Order Destination
+ */
+export const RemoveMyOrderDestinationProducersMeOrderDestinationsDestinationIdDeleteResponse = /*#__PURE__*/ zod.void()
+
+
+/**
+ * @summary Resend My Order Destination Code
+ */
+export const resendMyOrderDestinationCodeProducersMeOrderDestinationsDestinationIdSendCodePostResponseEmailSentDefault = false;
+
+export const ResendMyOrderDestinationCodeProducersMeOrderDestinationsDestinationIdSendCodePostResponse = /*#__PURE__*/ zod.object({
+  "destination": /*#__PURE__*/ zod.object({
+  "address": /*#__PURE__*/ zod.string(),
+  "channel": /*#__PURE__*/ zod.string(),
+  "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "failures": /*#__PURE__*/ zod.int(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "label": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "pause_reason": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
+  "paused_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]),
+  "pickup_location_id": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()]),
+  "step": /*#__PURE__*/ zod.int(),
+  "verified_at": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])
+}),
+  "email_sent": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), resendMyOrderDestinationCodeProducersMeOrderDestinationsDestinationIdSendCodePostResponseEmailSentDefault),
+  "verify_code": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "verify_link": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
+}).check(/*#__PURE__*/ zod.describe('MEH-4432: an owner\'s add (or a fresh code). For WhatsApp the screen\nshows `verify_code` and `verify_link` (wa.me to our number, the code in\nthe text); for email `email_sent` says the confirmation email went out\n(False: one went out less than 10 minutes ago).'))
 
 
 /**

@@ -1,9 +1,9 @@
 """
 Module:   schemas/order_destinations
-Purpose:  Request and response shapes of the admin order-destination routes
-          (ADR-045 phase 1).
+Purpose:  Request and response shapes of the order-destination routes, admin
+          and owner (ADR-045).
 Does NOT: validate the address itself; the router canonicalises it
-          (routers/admin_order_destinations.py `_canonical_address`).
+          (services/order_destinations.py `canonical_address`).
 History:  MEH-4424 (creation)
 """
 
@@ -36,3 +36,19 @@ class OrderDestinationOut(BaseModel):
     paused_at: datetime | None
     pause_reason: str | None
     created_at: datetime
+
+
+class OrderDestinationStarted(BaseModel):
+    """MEH-4432: an owner's add (or a fresh code). For WhatsApp the screen
+    shows `verify_code` and `verify_link` (wa.me to our number, the code in
+    the text); for email `email_sent` says the confirmation email went out
+    (False: one went out less than 10 minutes ago)."""
+
+    destination: OrderDestinationOut
+    verify_code: str | None = None
+    verify_link: str | None = None
+    email_sent: bool = False
+
+
+class OrderDestinationVerifyIn(BaseModel):
+    token: str = Field(..., min_length=1, max_length=256)

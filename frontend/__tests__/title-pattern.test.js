@@ -182,6 +182,7 @@ const ROUTES = [
   ["/newsletter/unsubscribe", () => import("@/app/[locale]/newsletter/unsubscribe/page"), p()],
   ["/delivery-waitlist/unsubscribe", () => import("@/app/[locale]/delivery-waitlist/unsubscribe/page"), p()],
   ["/unsubscribe/weekly", () => import("@/app/[locale]/unsubscribe/weekly/page"), p()],
+  ["/order-destinations/verify", () => import("@/app/[locale]/order-destinations/verify/page"), p()],
   ["/delivery-waitlist/host-confirm", () => import("@/app/[locale]/delivery-waitlist/host-confirm/page"), p()],
   ["/registration/[token]", () => import("@/app/[locale]/registration/[token]/page"), p({ token: "t" })],
   ["/about/for-businesses/guides", () => import("@/app/[locale]/about/for-businesses/guides/page"), p()],

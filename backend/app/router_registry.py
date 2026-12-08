@@ -57,6 +57,7 @@ from app.routers import (
     producer_me,
     producer_me_analytics,
     producer_me_locations,
+    producer_me_order_destinations,  # MEH-4432
     producer_me_review,
     producer_me_weekly_summary,
     producer_name_check,
@@ -111,6 +112,9 @@ def _include_producer_me(app: FastAPI) -> None:
     app.include_router(producer_me_analytics.router)
     app.include_router(producer_me_review.router)
     app.include_router(producer_me_locations.router)
+    # MEH-4432: owner adds order destinations; staff confirm (ADR-045).
+    app.include_router(producer_me_order_destinations.router)
+    app.include_router(producer_me_order_destinations.public_router)
     app.include_router(producer_me_weekly_summary.router)  # MEH-3212
     app.include_router(menu_import.router)  # MEH-3430: /producers/me/menu-import
     # MEH-3479: owner + admin «הצעת תיאור» (no /producers/me prefix on the router)
