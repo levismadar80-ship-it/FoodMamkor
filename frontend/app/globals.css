@@ -975,6 +975,54 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
   opacity: 0.45 !important;
 }
 
+/* MEH-4419 (small delight 11): the header logo glows softly on hover and on
+   keyboard focus. Hover only where a mouse can hover (no sticky glow after a
+   tap on a phone). drop-shadow follows the image's own shape, so the glow
+   hugs the seeds and the letters, not a box. */
+.logo-glow img,
+.logo-glow svg {
+  transition: filter 0.3s ease-out;
+}
+@media (hover: hover) {
+  .logo-glow:hover img,
+  .logo-glow:hover svg {
+    filter: drop-shadow(0 0 4px rgb(46 104 83 / 0.55)) drop-shadow(0 0 12px rgb(46 104 83 / 0.4));
+  }
+}
+.logo-glow:focus-visible img,
+.logo-glow:focus-visible svg {
+  filter: drop-shadow(0 0 4px rgb(46 104 83 / 0.55)) drop-shadow(0 0 12px rgb(46 104 83 / 0.4));
+}
+@media (hover: hover) {
+  :root[data-theme="dark"] .logo-glow:hover img,
+  :root[data-theme="dark"] .logo-glow:hover svg {
+    filter: drop-shadow(0 0 4px rgb(163 199 179 / 0.65)) drop-shadow(0 0 12px rgb(163 199 179 / 0.45));
+  }
+}
+:root[data-theme="dark"] .logo-glow:focus-visible img,
+:root[data-theme="dark"] .logo-glow:focus-visible svg {
+  filter: drop-shadow(0 0 4px rgb(163 199 179 / 0.65)) drop-shadow(0 0 12px rgb(163 199 179 / 0.45));
+}
+/* Automatic theme on a dark device gets the same lighter glow. */
+@media (prefers-color-scheme: dark) and (hover: hover) {
+  :root[data-theme="system"] .logo-glow:hover img,
+  :root[data-theme="system"] .logo-glow:hover svg {
+    filter: drop-shadow(0 0 4px rgb(163 199 179 / 0.65)) drop-shadow(0 0 12px rgb(163 199 179 / 0.45));
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .logo-glow:focus-visible img,
+  :root[data-theme="system"] .logo-glow:focus-visible svg {
+    filter: drop-shadow(0 0 4px rgb(163 199 179 / 0.65)) drop-shadow(0 0 12px rgb(163 199 179 / 0.45));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-glow img,
+  .logo-glow svg {
+    transition: none;
+  }
+}
+
 /* Hero scroll-hint — refined replacement for animate-bounce.
    Slow glide down + fade, ease-out-quart, 2.4s loop. Avoids the
    dated bouncy feel; honours prefers-reduced-motion. */

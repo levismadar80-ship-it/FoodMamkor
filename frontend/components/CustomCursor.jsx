@@ -12,9 +12,14 @@ const HOVERABLE_SELECTOR =
  *  reset inside the 150ms bar; the timer only exists while scaled. */
 const LIVENESS_POLL_MS = 100;
 
+/** Small delight 11 (MEH-4419): inside this the dot stays small, so the
+ *  header logo's hover glow is not covered by a scaled-up dot. */
+const PLAIN_SELECTOR = "[data-cursor-plain]";
+
 /** True when `el` is (or sits inside) something the cursor scales up for. */
 function isHoverable(el) {
-  return Boolean(el && el.closest && el.closest(HOVERABLE_SELECTOR));
+  if (!el || !el.closest) return false;
+  return Boolean(el.closest(HOVERABLE_SELECTOR)) && !el.closest(PLAIN_SELECTOR);
 }
 
 /**
