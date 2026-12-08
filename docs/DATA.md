@@ -2699,6 +2699,13 @@ POST /weekly-summary/unsubscribe/one-click?token=  public — RFC 8058 one-click
                                  List-Unsubscribe header (MEH-3212); same token and effect as above, 300/hour (shared mail-provider IPs).
 GET  /weekly-summary/unsubscribe/one-click?token=  public — changes nothing; 303 to the /unsubscribe/weekly
                                  page with the same token (a client that opens the header URL); 60/hour
+POST /order-destinations/unsubscribe public — { token } → the destination paused as `opted_out` (MEH-4429)
+                                 rate-limited 20/hour per IP; token scope `order_destination_unsubscribe`,
+                                 sub = destination id; 400 `unsubscribe_link_invalid`; idempotent 200; an opt-out
+                                 replaces a failure pause, and the admin resume refuses it
+POST /order-destinations/unsubscribe/one-click?token=  public — RFC 8058 target of the order copy email's
+                                 List-Unsubscribe header; same token and effect, 300/hour
+GET  /order-destinations/unsubscribe/one-click?token=  public — changes nothing; 303 to /unsubscribe/order-copies
 POST /page-freshness/confirm     public — { token } → producers.last_confirmed_at = now (page freshness)
                                  rate-limited 20/hour per IP; token scope `page_freshness_confirm`,
                                  sub = producer id, exp 21 days; one 404 body for every dead link

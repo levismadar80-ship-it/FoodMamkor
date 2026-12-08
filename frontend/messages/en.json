@@ -4600,6 +4600,15 @@
     "success_title": "You're signed up.",
     "success_body": "We'll write when there's something worth telling."
   },
+  "order_copies_unsubscribe": {
+    "meta_title": "Stop order emails",
+    "loading": "Updating…",
+    "success_title": "No more orders will be sent here",
+    "success_body": "This address will no longer receive orders from the business. Orders still reach the business itself.",
+    "error_title": "This link isn't valid",
+    "error_body": "The link may have opened only in part. Try again from the email, or contact us.",
+    "cta_home": "Back to the home page"
+  },
   "weekly_summary_unsubscribe": {
     "meta_title": "Stop the weekly summary",
     "loading": "Updating…",

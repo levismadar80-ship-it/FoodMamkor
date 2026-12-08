@@ -77,6 +77,7 @@ left in v1" vs "what's planned for v2".
 | `/newsletter/unsubscribe` | Newsletter unsubscribe |
 | `/delivery-waitlist/unsubscribe` | Leave a delivery-area waitlist |
 | `/unsubscribe/weekly` | Stop the weekly owner summary email (MEH-3079) |
+| `/unsubscribe/order-copies` | Stop a business's order copies to this inbox (MEH-4429) |
 | `/freshness/confirm` | «כן, הכול נכון» landing from the monthly owner freshness email (MEH-3393) |
 | `/draft-preview/[token]` | Token link: an owner previews her draft business page and consents to publish (MEH-3377) |
 | `/v/[token]` | Short token link (`mehamakor.co.il/v/<12 characters>`) to the same draft preview; the new form of `/draft-preview/[token]` (MEH-3896) |

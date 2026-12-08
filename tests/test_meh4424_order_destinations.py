@@ -576,3 +576,80 @@ def test_a_non_admin_cannot_write(client, db):
         client.post(url(shop, f"/{dest.id}/resume"), headers=shop.headers).status_code
         == 403
     )
+
+
+# --- the copy email's unsubscribe link (MEH-4429) ------------------------------
+
+UNSUB = "/order-destinations/unsubscribe"
+
+
+def mailed_token(wire):
+    import re
+
+    found = re.search(r"/unsubscribe/order-copies\?token=(\S+)", wire.mail[-1][2])
+    assert found, "the copy email carries no unsubscribe link"
+    return found.group(1)
+
+
+def test_a_copy_email_carries_an_unsubscribe_link_and_one_click_headers(
+    db, monkeypatch
+):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    dest = add_destination(db, shop)
+    owe_now(db, stored_order(db, shop), dest)
+    lane.dispatch_copies_due(db)
+    token = mailed_token(wire)
+    assert lane.destination_from_token(token) == dest.id
+    headers = wire.headers[-1]
+    assert lane.ONE_CLICK_PATH in headers["List-Unsubscribe"]
+    assert headers["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
+
+
+def test_the_link_stops_the_destination_for_good_and_twice_is_calm(
+    client, db, monkeypatch
+):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    dest = add_destination(db, shop, failures=3)
+    owe_now(db, stored_order(db, shop), dest)
+    lane.dispatch_copies_due(db)
+    token = mailed_token(wire)
+    for _ in range(2):
+        assert client.post(UNSUB, json={"token": token}).status_code == 200
+    got = fresh(db, ProducerOrderDestination, dest.id)
+    assert got.pause_reason == "opted_out" and got.paused_at is not None
+
+
+def test_an_opt_out_overrides_a_failure_pause(client, db):
+    shop = Shop(db)
+    dest = add_destination(
+        db, shop, paused_at=utc_now(), pause_reason="failures", failures=3
+    )
+    token = lane.unsubscribe_token(dest.id)
+    assert client.post(UNSUB, json={"token": token}).status_code == 200
+    assert fresh(db, ProducerOrderDestination, dest.id).pause_reason == "opted_out"
+
+
+def test_a_token_of_another_list_or_a_broken_one_is_refused(client, db):
+    from app.services.weekly_owner_summary import create_unsubscribe_token
+
+    shop = Shop(db)
+    dest = add_destination(db, shop)
+    other_scope = create_unsubscribe_token(dest.id)
+    for token in (other_scope, "not-a-token"):
+        assert client.post(UNSUB, json={"token": token}).status_code == 400
+    assert fresh(db, ProducerOrderDestination, dest.id).paused_at is None
+
+
+def test_one_click_post_stops_and_a_get_only_redirects(client, db):
+    shop = Shop(db)
+    dest = add_destination(db, shop)
+    token = lane.unsubscribe_token(dest.id)
+    path = lane.ONE_CLICK_PATH
+    got = client.get(path, params={"token": token}, follow_redirects=False)
+    assert got.status_code == 303
+    assert "/unsubscribe/order-copies?token=" in got.headers["location"]
+    assert fresh(db, ProducerOrderDestination, dest.id).paused_at is None
+    assert client.post(path, params={"token": token}).status_code == 200
+    assert fresh(db, ProducerOrderDestination, dest.id).pause_reason == "opted_out"

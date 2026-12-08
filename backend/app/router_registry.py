@@ -51,6 +51,7 @@ from app.routers import (
     mcp_owner,
     newsletter_one_click,
     oauth,
+    order_destination_unsubscribe,
     organizers,
     producer_claim,
     producer_draft_preview,
@@ -146,6 +147,8 @@ def _include_owner_links(app: FastAPI) -> None:
     app.include_router(producer_owner_detach.router)  # MEH-3256 (D9)
     # MEH-3212: the List-Unsubscribe one-click target of the weekly summary.
     app.include_router(producer_me_weekly_summary.one_click_router)
+    # MEH-4429: the way out of a business's order copies, by email link.
+    app.include_router(order_destination_unsubscribe.router)
     # Page freshness: the «כן, הכול נכון» link in the monthly owner email.
     app.include_router(page_freshness.router)
 
