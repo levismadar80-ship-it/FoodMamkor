@@ -123,7 +123,9 @@ def send_mails(mails: list[Mail]) -> None:
 def _gb_agorot(gb: GroupBuy, c: GroupBuyCommit, group_units: int) -> int:
     # slk item 2: the unit price comes from group_buy_pricing (frozen price,
     # else tiers); a group without tiers reads price_per_unit_group as before.
-    return agorot_from_shekels(group_buy_unit_price(gb, group_units)) * int(c.quantity or 1)
+    return agorot_from_shekels(group_buy_unit_price(gb, group_units)) * int(
+        c.quantity or 1
+    )
 
 
 def _gb_could_be_paid(gb: GroupBuy) -> bool:
