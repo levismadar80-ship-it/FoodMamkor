@@ -59,7 +59,7 @@
 2	currency-sign	frontend/components/DeliveryChecker.jsx
 2	currency-sign	frontend/components/DeliveryTerms.jsx
 1	currency-sign	frontend/components/EventEntryRow.jsx
-1	tz	frontend/components/HomeWhatsOn.jsx
+4	tz	frontend/components/HomeWhatsOn.jsx
 1	currency-sign	frontend/components/MenuReviewRow.jsx
 1	currency-sign	frontend/components/OfferBadge.jsx
 6	currency-sign	frontend/components/PricingCalculator.jsx
