@@ -38,6 +38,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import _jwt_key
 from app.config import settings
+from app.market import MARKET
 from app.models import Producer, User
 from app.services.email import send_email
 from app.services import freshness_month_numbers as monthly
@@ -52,7 +53,9 @@ logger = logging.getLogger(__name__)
 FRESHNESS_WINDOW = timedelta(days=30)
 # Friday and Saturday (date.weekday()): the email waits for Sunday morning,
 # like the weekly summary (Shabbat-aware, MEH-3194).
-NO_SEND_WEEKDAYS = (4, 5)
+# MEH-4443: the market's weekend, turned from Sunday = 0 into weekday()'s
+# Monday = 0 — (4, 5) in Israel.
+NO_SEND_WEEKDAYS = tuple(sorted((d - 1) % 7 for d in MARKET.weekend_days))
 # Sends only in the first days of the month (the 1st, or the Sunday after a
 # weekend 1st, or a catch-up after a failed run). Turned on mid-month, or
 # missed for a week, the email waits for the next 1st instead of landing on

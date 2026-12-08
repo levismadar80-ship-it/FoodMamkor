@@ -7,7 +7,8 @@
 **קבצים מרכזיים**
 * `backend/app/market.py` — `MARKETS`, ‏`MARKET_CODE`, ‏`MARKET`. ‏`backend/app/config.py` (`BUSINESS_HOURS_TIMEZONE`), ‏`backend/app/utils/clock.py` (`ISRAEL_TZ`), קבועי הקרון ב-`backend/app/services/job_heartbeat.py` והמטבע ב-`backend/app/services/mcp_directory.py` / `backend/app/services/mcp_activities.py` קוראים ממנו.
 * `frontend/lib/site-region.js` — `REGIONS`, ‏`SITE_REGION`, ‏`MARKET`, ‏`MARKET_TIME_ZONE`. אותם ערכים כמו בשרת.
-* `scripts/checks/market-hardcode-guard.sh` + `scripts/checks/market-hardcode-baseline.txt` — ratchet: מספר הערכים הקשיחים (`Asia/Jerusalem`, ‏`"ILS"`, ‏₪, ‏`countrycodes=` / `regionCode`) בכל קובץ רק יורד.
+* סוף שבוע, מרכז המפה וכתובת האתר (MEH-4443, חלק B3): `MARKET.weekend` / `weekend_days` (ראשון = 0) נקרא ב-`backend/app/utils/clock.py` (ימי עסקים), ב-`backend/app/services/page_freshness.py` (ימים שלא שולחים בהם) וב-`frontend/lib/event-date-filter.js` («סוף השבוע»); `MARKET.map` ב-`frontend/components/MapComponent.jsx`, ב-`frontend/app/[locale]/map/MapClient.jsx` וב-`frontend/components/HomepageMiniMap.jsx`; `MARKET.siteDomain` ב-`frontend/lib/env.client.js` (ברירת המחדל של `SITE_URL`).
+* `scripts/checks/market-hardcode-guard.sh` + `scripts/checks/market-hardcode-baseline.txt` — ratchet: מספר הערכים הקשיחים (`Asia/Jerusalem`, ‏`"ILS"`, ‏₪, ‏`countrycodes=` / `regionCode`, ‏`mehamakor.co.il`) בכל קובץ רק יורד.
 
 **איך מוסיפים מדינה**
 1. שורה ב-`MARKETS` (שרת) ושורה זהה ב-`REGIONS` (פרונט). הטסט משווה ביניהן.
@@ -17,5 +18,6 @@
 **Flags.** אין. קבוע בקוד, לא משתנה סביבה (משתנה סביבה חדש מחכה לאישור).
 
 **טסטים**
-* `tests/test_meh4444_market.py` — כל קבוע שעון של הקרונים הוא אזור הזמן של השוק; מטבע במחבר ה-AI הולך אחרי השוק; הטבלה בפרונט זהה לשרת.
+* `tests/test_meh4444_market.py` — כל קבוע שעון של הקרונים הוא אזור הזמן של השוק; ימי עסקים והימים בלי שליחה הולכים אחרי סוף השבוע של השוק; מטבע במחבר ה-AI הולך אחרי השוק; הטבלה בפרונט זהה לשרת.
+* `frontend/__tests__/MarketWeekend.test.js` — «סוף השבוע» בשוק שבת–ראשון.
 * `frontend/__tests__/MarketSettings.test.js` — `MARKET` הוא השורה של `SITE_REGION`; חיפוש כתובות מוגבל למדינת השוק.

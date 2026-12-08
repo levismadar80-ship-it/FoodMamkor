@@ -35,6 +35,7 @@ import { useFirstVisitHints } from "./state/useFirstVisitHints";
 import { sortProducers, useMapFilters } from "./state/useMapFilters";
 import { useMapSync } from "./state/useMapSync";
 import { useProducersFeed } from "./state/useProducersFeed";
+import { MARKET } from "@/lib/site-region";
 
 // MEH-970 chunk 2-lite — "קרוב אליי" near-me pill tuning.
 // Distance filter runs CLIENT-SIDE over the already-loaded producer set:
@@ -43,8 +44,9 @@ import { useProducersFeed } from "./state/useProducersFeed";
 // producer-band default ([32.4, 34.95] zoom 8, MapComponent.jsx:297-306) so
 // a "no businesses near you" result still shows ALL producers, never a blank.
 const NEAR_ME_RADIUS_KM = 25;
-const NEAR_ME_DEFAULT_CENTER = [32.4, 34.95];
-const NEAR_ME_DEFAULT_ZOOM = 8;
+// MEH-4443: the market table's /map default (Israel: [32.4, 34.95], zoom 8).
+const NEAR_ME_DEFAULT_CENTER = MARKET.map.center;
+const NEAR_ME_DEFAULT_ZOOM = MARKET.map.zoom;
 // MEH-2843: wait for the bottom sheet (and, since MEH-3119, the picked card
 // riding its edge) to settle (--map-sheet-anim is 300ms) before measuring
 // whether the tapped marker sits under it.

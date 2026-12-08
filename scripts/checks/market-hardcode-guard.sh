@@ -51,6 +51,9 @@ PATTERNS = {
     "currency-code": re.compile(r"""["']ILS["']"""),
     "currency-sign": re.compile("₪"),
     "geocode-country": re.compile(r"countrycodes=[a-zA-Z]|[Rr]egionCodes?[\"']?\s*:\s*\[?[\"'][a-zA-Z]{2}[\"']"),
+    # MEH-4443: the production host is MARKET.siteDomain; links, emails and
+    # SEO should build it from there (or SITE_URL / settings.frontend_url).
+    "site-domain": re.compile(r"mehamakor\.co\.il"),
 }
 ROOTS = [
     "backend/app",
