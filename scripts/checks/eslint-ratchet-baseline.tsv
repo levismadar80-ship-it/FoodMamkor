@@ -23,7 +23,6 @@ frontend/app/[locale]/admin/category-requests/page.js	no-restricted-syntax	3
 frontend/app/[locale]/admin/content/page.js	design-system/no-html-button	4
 frontend/app/[locale]/admin/content/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/admin/content/page.js	design-system/no-html-radio	1
-frontend/app/[locale]/admin/content/page.js	design-system/no-html-textarea	1
 frontend/app/[locale]/admin/content/page.js	design-system/no-placeholder-as-label	3
 frontend/app/[locale]/admin/content/page.js	design-system/no-readonly-or-disabled-inputs	1
 frontend/app/[locale]/admin/content/page.js	react-hooks/immutability	1
@@ -44,19 +43,16 @@ frontend/app/[locale]/admin/help/page.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/admin/kashrut/page.js	design-system/no-html-anchor	2
 frontend/app/[locale]/admin/kashrut/page.js	design-system/no-html-button	9
 frontend/app/[locale]/admin/kashrut/page.js	design-system/no-html-heading	5
-frontend/app/[locale]/admin/kashrut/page.js	design-system/no-html-textarea	2
 frontend/app/[locale]/admin/kashrut/page.js	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/admin/name-change-requests/page.js	design-system/no-html-button	1
 frontend/app/[locale]/admin/name-change-requests/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/admin/outreach/page.jsx	design-system/no-html-anchor	3
 frontend/app/[locale]/admin/outreach/page.jsx	design-system/no-html-button	11
 frontend/app/[locale]/admin/outreach/page.jsx	design-system/no-html-heading	5
-frontend/app/[locale]/admin/outreach/page.jsx	design-system/no-html-textarea	1
 frontend/app/[locale]/admin/outreach/page.jsx	design-system/no-placeholder-as-label	1
 frontend/app/[locale]/admin/outreach/page.jsx	react-hooks/set-state-in-effect	2
 frontend/app/[locale]/admin/page.js	design-system/no-html-heading	3
 frontend/app/[locale]/admin/producers/AdminDraftClaimActions.jsx	design-system/no-html-button	1
-frontend/app/[locale]/admin/producers/AdminDraftClaimActions.jsx	design-system/no-html-textarea	1
 frontend/app/[locale]/admin/producers/AdminDraftClaimActions.jsx	design-system/no-readonly-or-disabled-inputs	1
 frontend/app/[locale]/admin/producers/AdminDraftClaimActions.jsx	no-restricted-syntax	1
 frontend/app/[locale]/admin/producers/AdminProducersTable.jsx	design-system/no-html-anchor	1
@@ -69,7 +65,6 @@ frontend/app/[locale]/admin/producers/GooglePlaceLink.jsx	design-system/no-html-
 frontend/app/[locale]/admin/producers/ProducerDecisionModal.jsx	design-system/no-html-button	4
 frontend/app/[locale]/admin/producers/ProducerDecisionModal.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/admin/producers/ProducerDecisionModal.jsx	design-system/no-html-radio	1
-frontend/app/[locale]/admin/producers/ProducerDecisionModal.jsx	design-system/no-html-textarea	1
 frontend/app/[locale]/admin/producers/QueueSlaSummary.jsx	no-restricted-syntax	1
 frontend/app/[locale]/admin/producers/ReviewEvidence.jsx	@next/next/no-img-element	1
 frontend/app/[locale]/admin/producers/ReviewEvidence.jsx	design-system/no-html-anchor	2
@@ -113,7 +108,6 @@ frontend/app/[locale]/claim/ClaimClient.jsx	react-hooks/set-state-in-effect	2
 frontend/app/[locale]/contact/ContactClient.jsx	design-system/no-html-anchor	3
 frontend/app/[locale]/contact/ContactClient.jsx	design-system/no-html-button	1
 frontend/app/[locale]/contact/ContactClient.jsx	design-system/no-html-heading	1
-frontend/app/[locale]/contact/ContactClient.jsx	design-system/no-html-textarea	1
 frontend/app/[locale]/contact/ContactClient.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/contact/ContactClient.jsx	sonarjs/super-linear-regex	1
 frontend/app/[locale]/dev/components/page.jsx	design-system/no-readonly-or-disabled-inputs	1
@@ -303,7 +297,6 @@ frontend/app/[locale]/register/producer/steps/DetailsStep.jsx	design-system/no-h
 frontend/app/[locale]/register/producer/steps/DetailsStep.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/register/producer/steps/StoryStep.jsx	design-system/no-html-button	2
 frontend/app/[locale]/register/producer/steps/StoryStep.jsx	design-system/no-html-heading	1
-frontend/app/[locale]/register/producer/steps/StoryStep.jsx	design-system/no-html-textarea	1
 frontend/app/[locale]/registration/[token]/CancelRegistrationClient.jsx	design-system/no-html-button	1
 frontend/app/[locale]/registration/[token]/CancelRegistrationClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/rescue/[offerId]/RescueOfferPage.jsx	design-system/no-html-heading	2
@@ -371,10 +364,9 @@ frontend/components/EmailTypoHint.jsx	design-system/no-html-button	1
 frontend/components/EventEntryRow.jsx	design-system/no-html-heading	1
 frontend/components/EventForm.jsx	design-system/no-html-button	1
 frontend/components/EventForm.jsx	design-system/no-html-radio	2
-frontend/components/EventForm.jsx	design-system/no-html-textarea	1
 frontend/components/EventForm.jsx	design-system/no-placeholder-as-label	1
 frontend/components/ExperienceForm.jsx	design-system/no-html-button	2
-frontend/components/ExperienceForm.jsx	design-system/no-html-textarea	2
+frontend/components/ExperienceForm.jsx	design-system/no-html-textarea	1
 frontend/components/ExperienceForm.jsx	design-system/no-placeholder-as-label	2
 frontend/components/ExperienceForm.jsx	eqeqeq	1
 frontend/components/ExperienceSessionsField.jsx	design-system/no-html-button	2
@@ -501,7 +493,6 @@ frontend/components/RegistrationsList.jsx	design-system/no-html-button	1
 frontend/components/RemountWhenShown.jsx	react-hooks/set-state-in-effect	1
 frontend/components/ReportButton.jsx	design-system/no-html-button	3
 frontend/components/ReportButton.jsx	design-system/no-html-heading	1
-frontend/components/ReportButton.jsx	design-system/no-html-textarea	1
 frontend/components/ReportButton.jsx	design-system/no-placeholder-as-label	1
 frontend/components/ReportInfoModal.jsx	design-system/no-html-button	1
 frontend/components/ReportInfoModal.jsx	design-system/no-html-heading	1
@@ -513,7 +504,6 @@ frontend/components/ReviewReportMenu.jsx	design-system/no-html-heading	1
 frontend/components/ReviewReportMenu.jsx	design-system/no-html-radio	1
 frontend/components/ReviewsSection.jsx	design-system/no-html-button	5
 frontend/components/ReviewsSection.jsx	design-system/no-html-heading	1
-frontend/components/ReviewsSection.jsx	design-system/no-html-textarea	2
 frontend/components/ReviewsSection.jsx	react-hooks/refs	1
 frontend/components/ReviewsSection.jsx	react-hooks/set-state-in-effect	3
 frontend/components/SaveButton.jsx	design-system/no-html-button	1
@@ -548,7 +538,6 @@ frontend/components/admin/AdminAlcoholPanel.jsx	design-system/no-html-heading	1
 frontend/components/admin/AdminDeliveryPaymentPanel.jsx	design-system/no-html-heading	1
 frontend/components/admin/AdminFeedbackModal.jsx	design-system/no-html-button	2
 frontend/components/admin/AdminFeedbackModal.jsx	design-system/no-html-heading	1
-frontend/components/admin/AdminFeedbackModal.jsx	design-system/no-html-textarea	1
 frontend/components/admin/AdminFeedbackModal.jsx	design-system/no-placeholder-as-label	1
 frontend/components/admin/AdminKashrutPanel.jsx	design-system/no-html-heading	1
 frontend/components/admin/AdminLicenceExpiry.jsx	design-system/no-html-heading	1
@@ -581,7 +570,6 @@ frontend/components/admin/PublishWithConsentPanel.jsx	design-system/no-html-head
 frontend/components/admin/WhatsappBlockedSection.jsx	design-system/no-html-heading	1
 frontend/components/auth/AuthSplitLayout.jsx	design-system/no-html-heading	1
 frontend/components/dashboard/ProductMoreFields.jsx	design-system/no-html-button	2
-frontend/components/dashboard/ProductMoreFields.jsx	design-system/no-html-textarea	2
 frontend/components/dashboard/RescueScheduleForm.jsx	design-system/no-html-button	1
 frontend/components/dashboard/RescueTab.jsx	design-system/no-html-anchor	1
 frontend/components/dashboard/RescueTab.jsx	design-system/no-html-button	4

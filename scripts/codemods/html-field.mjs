@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // @ts-check
 /**
- * html-select — move a hand-written <select> to ui/Select (MEH-4483).
+ * html-field — move a hand-written <select> / <textarea> to ui/Select /
+ * ui/Textarea (MEH-4467).
  *
- * Module:   scripts/codemods/html-select.mjs
+ * Module:   scripts/codemods/html-field.mjs
  * Purpose:  The codemod half of «a component replacement ships a lint rule +
- *           a codemod» for `design-system/no-html-select`. It rewrites
+ *           a codemod» for `design-system/no-html-select` and
+ *           `no-html-textarea`. It rewrites
  *           `<select className="…">…</select>` to
  *           `<Select inline size="sm|xs" className="…">…</Select>`, drops the
  *           classes ui/Select already draws (border, radius, padding, fill,
@@ -13,12 +15,15 @@
  *           (width, flex, margins, truncate), then adds the import.
  * Does NOT: touch a <select> whose className is not a plain string literal
  *           (`className={inputClass}`): it prints it as skipped, for a hand
- *           edit. It does not move a label into the `label` prop — a
+ *           edit. A <textarea> with no `rows` gets `rows={2}` (the HTML
+ *           default; ui/Textarea defaults to 3). It does not move a label
+ *           into the `label` prop — a
  *           surrounding <label> keeps working with `inline`.
- * Usage:    node scripts/codemods/html-select.mjs <file>…   (prints a summary;
- *           `--dry` prints without writing)
- * Related:  frontend/eslint-rules/design-system.mjs (`no-html-select`),
- *           frontend/components/ui/Select.jsx, ui/field.jsx (the look).
+ * Usage:    node scripts/codemods/html-field.mjs [--tag textarea] <file>…
+ *           (default tag select; `--dry` prints without writing)
+ * Related:  frontend/eslint-rules/design-system.mjs (`no-html-select`,
+ *           `no-html-textarea`), frontend/components/ui/Select.jsx,
+ *           ui/Textarea.jsx, ui/field.jsx (the look).
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -29,7 +34,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(path.join(here, "../../frontend/package.json"));
 const { parse } = require("@babel/parser");
 
-/** Classes ui/Select draws itself (field.jsx fieldClasses). */
+/** Classes ui/Select and ui/Textarea draw themselves (field.jsx fieldClasses). */
 const LOOK = [
   /^border(-[a-z-]+)?$/, /^rounded(-[a-z0-9]+)?$/, /^p[xy]?-[0-9.]+$/, /^bg-surface(-card)?$/,
   /^bg-background$/, /^text-(sm|xs|base|text)$/, /^focus(-ring|:.*|-visible:.*)$/,
@@ -56,8 +61,11 @@ function walk(node, fn) {
   }
 }
 
-/** @param {string} src @returns {{ out: string, moved: number, skipped: number[] }} */
-export function transform(src) {
+const COMPONENTS = { select: "Select", textarea: "Textarea" };
+
+/** @param {string} src @param {"select"|"textarea"} [tag] @returns {{ out: string, moved: number, skipped: number[] }} */
+export function transform(src, tag = "select") {
+  const Comp = COMPONENTS[tag];
   const ast = parse(src, { sourceType: "module", plugins: ["jsx"] });
   /** @type {{start:number,end:number,text:string}[]} */
   const edits = [];
@@ -65,7 +73,7 @@ export function transform(src) {
   /** @type {number[]} */
   const skipped = [];
   walk(ast, (n) => {
-    if (n.type !== "JSXElement" || n.openingElement.name.name !== "select") return;
+    if (n.type !== "JSXElement" || n.openingElement.name.name !== tag) return;
     const open = n.openingElement;
     const cn = open.attributes.find((a) => a.type === "JSXAttribute" && a.name.name === "className");
     if (cn && !(cn.value && cn.value.type === "StringLiteral")) {
@@ -73,14 +81,17 @@ export function transform(src) {
       return;
     }
     const { keep, size } = splitClasses(cn ? cn.value.value : "");
-    edits.push({ start: open.name.start, end: open.name.end, text: `Select inline size="${size}"` });
+    edits.push({ start: open.name.start, end: open.name.end, text: `${Comp} inline size="${size}"` });
+    if (tag === "textarea" && !open.attributes.some((a) => a.type === "JSXAttribute" && a.name.name === "rows")) {
+      edits.push({ start: open.name.end, end: open.name.end, text: " rows={2}" });
+    }
     if (cn) {
       edits.push(keep
         ? { start: cn.value.start, end: cn.value.end, text: JSON.stringify(keep) }
         // drop the attribute (the loop below also takes the whitespace before it)
         : { start: cn.start, end: cn.end, text: "" });
     }
-    if (n.closingElement) edits.push({ start: n.closingElement.name.start, end: n.closingElement.name.end, text: "Select" });
+    if (n.closingElement) edits.push({ start: n.closingElement.name.start, end: n.closingElement.name.end, text: Comp });
     moved++;
   });
   if (!moved) return { out: src, moved, skipped };
@@ -94,10 +105,10 @@ export function transform(src) {
   edits.sort((a, b) => b.start - a.start);
   let out = src;
   for (const e of edits) out = out.slice(0, e.start) + e.text + out.slice(e.end);
-  if (!/from ["']@\/components\/ui\/Select["']/.test(out)) {
+  if (!new RegExp(`from ["']@/components/ui/${Comp}["']`).test(out)) {
     const imports = [...out.matchAll(/^import[^;]*;[ \t]*$/gm)];
     const last = imports[imports.length - 1];
-    const line = 'import Select from "@/components/ui/Select";\n';
+    const line = `import ${Comp} from "@/components/ui/${Comp}";\n`;
     out = last ? out.slice(0, last.index + last[0].length) + "\n" + line.trimEnd() + out.slice(last.index + last[0].length) : line + out;
   }
   return { out, moved, skipped };
@@ -106,9 +117,14 @@ export function transform(src) {
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const dry = process.argv.includes("--dry");
-  for (const f of process.argv.slice(2).filter((a) => a !== "--dry")) {
+  const args = process.argv.slice(2);
+  const ti = args.indexOf("--tag");
+  const tag = ti >= 0 ? args[ti + 1] : "select";
+  if (!(tag in COMPONENTS)) throw new Error(`--tag must be one of ${Object.keys(COMPONENTS).join(", ")}`);
+  const files = args.filter((a, i) => a !== "--dry" && a !== "--tag" && i !== ti + 1);
+  for (const f of files) {
     const src = readFileSync(f, "utf8");
-    const { out, moved, skipped } = transform(src);
+    const { out, moved, skipped } = transform(src, /** @type {any} */ (tag));
     if (!dry && out !== src) writeFileSync(f, out);
     console.log(`${f}: moved ${moved}${skipped.length ? `, skipped (non-literal className) at line ${skipped.join(", ")}` : ""}`);
   }

@@ -1,9 +1,10 @@
 /**
- * CodemodHtmlSelect — the `no-html-select` codemod rewrites a raw <select>
- * to ui/Select and keeps only the layout classes (MEH-4483).
+ * CodemodHtmlField — the `no-html-select` / `no-html-textarea` codemod
+ * rewrites a raw field to its ui/ component, keeping only layout classes
+ * (MEH-4467).
  */
 import { describe, it, expect } from "vitest";
-import { transform, splitClasses } from "../../scripts/codemods/html-select.mjs";
+import { transform, splitClasses } from "../../scripts/codemods/html-field.mjs";
 
 const SRC = `import React from "react";
 
@@ -20,7 +21,7 @@ export default function F() {
 }
 `;
 
-describe("html-select codemod", () => {
+describe("html-field codemod", () => {
   it("moves the element, keeps layout classes and adds one import", () => {
     const { out, moved } = transform(SRC);
     expect(moved).toBe(1);
@@ -48,5 +49,15 @@ describe("html-select codemod", () => {
     expect(moved).toBe(0);
     expect(skipped).toEqual([5]);
     expect(out).toContain("<select");
+  });
+
+  it("moves a textarea and keeps the HTML default of 2 rows", () => {
+    const src = 'import React from "react";\n\nconst a = <textarea value={v} className="w-full border rounded-sm px-3 py-2 resize-y" />;\nconst b = <textarea rows={5} className="border" />;\n';
+    const { out, moved } = transform(src, "textarea");
+    expect(moved).toBe(2);
+    expect(out).toContain('<Textarea inline size="sm" rows={2} value={v} className="w-full resize-y" />');
+    expect(out).toContain('<Textarea inline size="sm" rows={5} />');
+    expect(out).toContain('import Textarea from "@/components/ui/Textarea";');
+    expect(out).not.toContain("ui/Select");
   });
 });
