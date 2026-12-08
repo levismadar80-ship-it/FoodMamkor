@@ -175,8 +175,11 @@ def set_availability_state(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
+    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
+    if not producer:
+        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
     # REUSES: services/owner_page_writes.py — the owner MCP tool saves the same way.
-    return set_owner_availability(db, user, data)
+    return set_owner_availability(db, producer, data)
 
 
 def _confirmed_iso(producer: Producer) -> str | None:

@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_orders import ORDER_HANDLERS, ORDER_TOOLS
-from app.services.mcp_owner_page import PAGE_HANDLERS, PAGE_TOOLS
+from app.services.mcp_owner_page import PAGE_HANDLERS, PAGE_TOOLS, _require
 from app.services.mcp_owner_page_writes import PAGE_WRITE_HANDLERS, PAGE_WRITE_TOOLS
 from app.services.mcp_protocol import McpServer
 from app.services.oauth_server import OwnerSession
@@ -58,13 +58,6 @@ INSTRUCTIONS = (
 class OwnerContext:
     db: Session
     session: OwnerSession
-
-
-def _require(ctx: OwnerContext, scope: str) -> None:
-    if not ctx.session.has_scope(scope):
-        raise ToolInputError(
-            f"This connection was not given '{scope}'. Ask the owner to connect again."
-        )
 
 
 def get_my_business(ctx: OwnerContext, arguments: dict[str, Any]) -> dict[str, Any]:

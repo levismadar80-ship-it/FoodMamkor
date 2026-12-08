@@ -47,10 +47,11 @@ from app.schemas.site import AvailabilityStateUpdate
 from app.services import mcp_confirm_token as confirm_token
 from app.services import product_restock
 from app.services.mcp_directory import ToolInputError, site_url
+from app.services.mcp_owner_orders import _orders_enabled
 from app.services.mcp_owner_page import (
     _order_window,
     _payment,
-    _product,
+    _product_view,
     _special_hours,
 )
 from app.services.owner_page_writes import (
@@ -118,7 +119,7 @@ def _require_write(ctx: Any) -> None:
         )
 
 
-def _known(arguments: dict[str, Any], allowed: set[str]) -> None:
+def _known_page_args(arguments: dict[str, Any], allowed: set[str]) -> None:
     extra = set(arguments) - allowed - {"confirm", "confirm_token"}
     if extra:
         raise ToolInputError(f"Unknown argument(s): {', '.join(sorted(extra))}")
@@ -144,7 +145,7 @@ def _clear_list(arguments: dict[str, Any], allowed: tuple[str, ...]) -> list[str
     return sorted(set(raw))
 
 
-def _validated(model: type[BaseModel], data: dict[str, Any]) -> Any:
+def _page_validated(model: type[BaseModel], data: dict[str, Any]) -> Any:
     try:
         return model.model_validate(data)
     except ValidationError as exc:
@@ -193,11 +194,11 @@ def _run_after_commit(tasks: BackgroundTasks) -> None:
             logger.exception("owner MCP after-save task failed: %s", task.func)
 
 
-def _token(ctx: Any, tool: str, args: dict[str, Any], before: Any) -> str:
+def _page_token(ctx: Any, tool: str, args: dict[str, Any], before: Any) -> str:
     return confirm_token.issue(_PURPOSE, ctx.session.grant.id, [tool, args, before])
 
 
-def _token_ok(
+def _page_token_ok(
     ctx: Any, tool: str, args: dict[str, Any], before: Any, token: Any
 ) -> bool:
     return confirm_token.valid(
@@ -205,7 +206,7 @@ def _token_ok(
     )
 
 
-def _preview(  # noqa: PLR0913 — a preview's whole shape
+def _page_preview(  # noqa: PLR0913 — a preview's whole shape
     ctx: Any,
     tool: str,
     action: str,
@@ -220,7 +221,7 @@ def _preview(  # noqa: PLR0913 — a preview's whole shape
         "will_apply": args,
         "before": before,
         "after": after,
-        "confirm_token": _token(ctx, tool, args, before),
+        "confirm_token": _page_token(ctx, tool, args, before),
         "next_step": (
             "Show the owner what will change on her page (before and after) "
             "in her language. Only if she says yes, call this tool again with "
@@ -313,14 +314,14 @@ def _page_update(arguments: dict[str, Any], clear: list[str]) -> dict[str, Any]:
 
 
 def tool_update_page_details(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    _known(arguments, set(PAGE_FIELDS) | {"clear"})
+    _known_page_args(arguments, set(PAGE_FIELDS) | {"clear"})
     _require_write(ctx)
     clear = _clear_list(arguments, tuple(PAGE_FIELDS))
     data = _page_update(arguments, clear)
     if not data:
         raise ToolInputError("Nothing to change: give at least one field or clear.")
     # Validate now, so the owner never approves what the save would refuse.
-    validated: ProducerUpdate = _validated(ProducerUpdate, data)
+    validated: ProducerUpdate = _page_validated(ProducerUpdate, data)
     clean = validated.model_dump(exclude_unset=True)
     args = {arg: clean[field] for arg, field in PAGE_FIELDS.items() if field in clean}
     if "special_hours" in args:
@@ -336,13 +337,13 @@ def tool_update_page_details(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
     action = "Change the page's " + ", ".join(keys)
     if not _confirm_flag(arguments):
         before = _page_snapshot(producer, keys)
-        return _preview(ctx, tool, action, args, before, args)
+        return _page_preview(ctx, tool, action, args, before, args)
     # The save's own lock, taken first: nothing changes these fields between
     # the token check and the save (a transaction-scoped lock, re-entrant).
     _lock_producer_updates(db, producer.id)
     db.refresh(producer)
     before = _page_snapshot(producer, keys)
-    if not _token_ok(ctx, tool, args, before, arguments.get("confirm_token")):
+    if not _page_token_ok(ctx, tool, args, before, arguments.get("confirm_token")):
         db.rollback()
         raise _stale()
     user = ctx.session.user
@@ -360,14 +361,14 @@ def tool_update_page_details(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
 
 
 def tool_set_availability(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    _known(arguments, {"state", "vacation_until"})
+    _known_page_args(arguments, {"state", "vacation_until"})
     _require_write(ctx)
     state = arguments.get("state")
     if state not in WRITABLE_AVAILABILITY_STATES:
         raise ToolInputError(
             f"state must be one of {', '.join(WRITABLE_AVAILABILITY_STATES)}"
         )
-    data: AvailabilityStateUpdate = _validated(
+    data: AvailabilityStateUpdate = _page_validated(
         AvailabilityStateUpdate,
         {"state": state, "vacation_until": arguments.get("vacation_until")},
     )
@@ -398,14 +399,13 @@ def tool_set_availability(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         else "Take orders again"
     )
     if not _confirm_flag(arguments):
-        return _preview(ctx, tool, action, args, snapshot(), args)
+        return _page_preview(ctx, tool, action, args, snapshot(), args)
     _lock_producer_updates(db, producer.id)
     db.refresh(producer)
-    if not _token_ok(ctx, tool, args, snapshot(), arguments.get("confirm_token")):
+    if not _page_token_ok(ctx, tool, args, snapshot(), arguments.get("confirm_token")):
         db.rollback()
         raise _stale()
-    user = ctx.session.user
-    _apply(ctx, lambda _tasks: set_owner_availability(db, user, data))
+    _apply(ctx, lambda _tasks: set_owner_availability(db, producer, data))
     db.refresh(producer)
     return {
         "preview": False,
@@ -418,7 +418,7 @@ def tool_set_availability(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
 # ------------------------------------------------------ products
 
 
-def _price(arg: str, value: Any) -> str:
+def _shekels_arg(arg: str, value: Any) -> str:
     if isinstance(value, bool) or not isinstance(value, (int, float, str)):
         raise ToolInputError(f"{arg} must be a number of shekels")
     try:
@@ -439,7 +439,7 @@ def _product_data(arguments: dict[str, Any], clear: list[str]) -> dict[str, Any]
             data[field] = None
         elif arg in arguments:
             value = arguments[arg]
-            data[field] = _price(arg, value) if arg in _PRICE_ARGS else value
+            data[field] = _shekels_arg(arg, value) if arg in _PRICE_ARGS else value
     return data
 
 
@@ -465,12 +465,6 @@ def _mirror_single_price(product: Product, data: dict[str, Any]) -> None:
         and product.price_max == product.price_min
     ):
         data["price_max"] = data["price_min"]
-
-
-def _orders_enabled() -> bool:
-    from app.routers.product_orders import product_orders_enabled
-
-    return product_orders_enabled()
 
 
 def _stock_arg(arguments: dict[str, Any]) -> bool | None:
@@ -506,7 +500,7 @@ def _product_id(arguments: dict[str, Any]) -> UUID:
 
 
 def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    _known(arguments, set(PRODUCT_FIELDS) | {"product_id", "clear"})
+    _known_page_args(arguments, set(PRODUCT_FIELDS) | {"product_id", "clear"})
     _require_write(ctx)
     db: Session = ctx.db
     producer = ctx.session.producer
@@ -520,7 +514,7 @@ def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     if not data and stock is None:
         raise ToolInputError("Nothing to change: give at least one field or clear.")
     _mirror_single_price(product, data)
-    validated: ProductUpdate = _validated(ProductUpdate, data)
+    validated: ProductUpdate = _page_validated(ProductUpdate, data)
     args = {
         "product_id": str(product.id),
         **_product_args(validated.model_dump(exclude_unset=True)),
@@ -532,14 +526,14 @@ def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     action = f"Change product «{product.name}»: " + ", ".join(keys)
 
     def snapshot() -> dict[str, Any]:
-        current = _product(product)
+        current = _product_view(product)
         return {key: current.get(key) for key in keys}
 
     if not _confirm_flag(arguments):
-        return _preview(ctx, tool, action, args, snapshot(), args)
+        return _page_preview(ctx, tool, action, args, snapshot(), args)
     # The save's own row lock, taken first (update_owner_product re-takes it).
     db.refresh(product, with_for_update=True)
-    if not _token_ok(ctx, tool, args, snapshot(), arguments.get("confirm_token")):
+    if not _page_token_ok(ctx, tool, args, snapshot(), arguments.get("confirm_token")):
         db.rollback()
         raise _stale()
     user = ctx.session.user
@@ -558,18 +552,18 @@ def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         "preview": False,
         "applied": True,
         "action": action,
-        "product": _product(saved),
+        "product": _product_view(saved),
         "dashboard_url": site_url(_EDIT_URL),
     }
 
 
 def tool_create_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    _known(arguments, set(PRODUCT_FIELDS) - {"in_stock"})
+    _known_page_args(arguments, set(PRODUCT_FIELDS) - {"in_stock"})
     _require_write(ctx)
     if "name" not in arguments:
         raise ToolInputError("name is required")
     data = _product_data(arguments, [])
-    validated: ProductCreate = _validated(ProductCreate, data)
+    validated: ProductCreate = _page_validated(ProductCreate, data)
     sent = {PRODUCT_FIELDS[arg] for arg in arguments if arg in PRODUCT_FIELDS}
     args = _product_args({k: v for k, v in validated.model_dump().items() if k in sent})
     db: Session = ctx.db
@@ -583,9 +577,9 @@ def tool_create_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         return int(db.query(Product).filter(Product.producer_id == producer.id).count())
 
     if not _confirm_flag(arguments):
-        return _preview(ctx, tool, action, args, {"products": count()}, args)
+        return _page_preview(ctx, tool, action, args, {"products": count()}, args)
     _lock_producer_updates(db, producer.id)
-    if not _token_ok(
+    if not _page_token_ok(
         ctx, tool, args, {"products": count()}, arguments.get("confirm_token")
     ):
         db.rollback()
@@ -596,7 +590,7 @@ def tool_create_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         "preview": False,
         "applied": True,
         "action": action,
-        "product": _product(saved),
+        "product": _product_view(saved),
         "dashboard_url": site_url(_EDIT_URL),
         "photo_hint": "Add a photo in the dashboard: products without one look empty on the page.",
     }

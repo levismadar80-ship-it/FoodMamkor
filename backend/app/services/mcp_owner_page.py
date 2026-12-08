@@ -3,7 +3,7 @@
 Module:   mcp_owner_page
 Purpose:  The page tools of the owner MCP server (/api/mcp/owner): what an AI
           app the owner connected may read about HER page and products.
-          Step 1 (this file today) is read-only: get_my_page, list_my_products.
+          Step 1 (this file today) is read-only: get_my_page, tool_list_my_products.
 Touches:  reads the connected producer row and its non-draft products.
 Does NOT: write anything, check the token or the owner
           (services/oauth_server.owner_session_for_token runs first), or
@@ -41,7 +41,7 @@ def _require(ctx: Any, scope: str) -> None:
         )
 
 
-def _ranges(value: Any) -> list[dict[str, str]]:
+def _day_ranges(value: Any) -> list[dict[str, str]]:
     """One day's ranges, in the canonical list shape (legacy dict accepted)."""
     items = [value] if isinstance(value, dict) else (value or [])
     return [
@@ -54,7 +54,7 @@ def _ranges(value: Any) -> list[dict[str, str]]:
 def _order_window(raw: Any) -> dict[str, list[dict[str, str]]] | None:
     if not isinstance(raw, dict):
         return None
-    return {day: _ranges(raw[day]) for day in _DAYS if day in raw}
+    return {day: _day_ranges(raw[day]) for day in _DAYS if day in raw}
 
 
 def _special_hours(raw: Any) -> list[dict[str, Any]]:
@@ -66,7 +66,7 @@ def _special_hours(raw: Any) -> list[dict[str, Any]]:
         out.append(
             {
                 "date": day,
-                "ranges": _ranges(entry.get("ranges")),
+                "ranges": _day_ranges(entry.get("ranges")),
                 "note": entry.get("note"),
             }
         )
@@ -105,20 +105,20 @@ def get_my_page(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _money(value: Any) -> str | None:
+def _ils_text(value: Any) -> str | None:
     if value is None:
         return None
     # format "f": normalize() alone turns 110.00 into "1.1E+2".
     return format(Decimal(value).normalize(), "f")
 
 
-def _product(product: Product) -> dict[str, Any]:
+def _product_view(product: Product) -> dict[str, Any]:
     return {
         "id": str(product.id),
         "name": product.name,
         "description": product.description,
-        "price_min_ils": _money(product.price_min),
-        "price_max_ils": _money(product.price_max),
+        "price_min_ils": _ils_text(product.price_min),
+        "price_max_ils": _ils_text(product.price_max),
         "price_unit": product.price_unit,
         "in_stock": bool(product.in_stock),
         "ingredients": product.ingredients,
@@ -129,7 +129,7 @@ def _product(product: Product) -> dict[str, Any]:
     }
 
 
-def list_my_products(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+def tool_list_my_products(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     unknown = set(arguments) - {"limit", "offset"}
     if unknown:
         raise ToolInputError(f"Unknown argument: {sorted(unknown)[0]}")
@@ -156,7 +156,7 @@ def list_my_products(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         .all()
     )
     return {
-        "products": [_product(row) for row in rows],
+        "products": [_product_view(row) for row in rows],
         "total": total,
         "shown": len(rows),
         "next_offset": next_offset(offset, len(rows), total),
@@ -208,5 +208,5 @@ PAGE_TOOLS: list[dict[str, Any]] = [
 
 PAGE_HANDLERS: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]] = {
     "get_my_page": get_my_page,
-    "list_my_products": list_my_products,
+    "list_my_products": tool_list_my_products,
 }

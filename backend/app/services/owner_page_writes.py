@@ -127,9 +127,9 @@ def update_owner_product(
 
 
 def set_owner_availability(
-    db: Session, user: User, data: AvailabilityStateUpdate
+    db: Session, producer: Producer, data: AvailabilityStateUpdate
 ) -> dict[str, Any]:
-    """POST /producers/me/availability-state, end to end (commits)."""
+    """POST /producers/me/availability-state after the producer lookup (commits)."""
     # Value membership stays a 400 before the DB hit (preserves existing
     # contract); the transition + return-date guards run against the
     # producer's current state below (AUD-039/040).
@@ -144,10 +144,6 @@ def set_owner_availability(
                 "params": {"allowed": list(WRITABLE_AVAILABILITY_STATES)},
             },
         )
-
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
 
     try:
         validate_transition(producer.availability_state, data.state)  # type: ignore[arg-type]

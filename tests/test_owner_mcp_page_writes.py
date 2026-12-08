@@ -312,6 +312,8 @@ def test_product_tool_cannot_set_a_photo(client, db):
             },
         )
     )
+    db.expire_all()
+    assert db.get(Product, shop.bread.id).image_url is None
 
 
 def test_product_change_runs_the_dashboard_ai_check(client, db, monkeypatch):
