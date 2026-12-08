@@ -415,8 +415,11 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (MEH-4440)** and settles the mechanical conflicts itself: message JSON by
     key (`scripts/git-json-merge.mjs`), and generated files (`CODE_INDEX.md`,
     `openapi.json`, `lib/generated/`) by regenerating them after the merge.
-    A real conflict still stops it. GitHub's merge button and Mergify ignore
-    merge drivers, so this only helps where the thread merges locally.
+    A real conflict still stops it with git's own markers. If it cannot
+    regenerate (no backend venv or orval), it says so and the branch is not
+    pushed until it is: CI catches a stale `CODE_INDEX.md`, not an
+    `openapi.json` that is stale against the backend. GitHub's merge button and
+    Mergify ignore merge drivers, so this helps where the thread merges locally.
 26. **Verify PR scope before migration or close-without-merge.** List the files
     (`gh pr view N --json files`); anything beyond `*.md`/`docs/` is a code
     change — surface every non-docs file before proceeding.
