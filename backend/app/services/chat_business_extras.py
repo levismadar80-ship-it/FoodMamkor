@@ -211,7 +211,10 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
                 "date": e.event_date.isoformat(),
                 "time": e.event_time.strftime("%H:%M") if e.event_time else None,
                 "city": e.city,
-                "price": _money(e.price) or "חינם",
+                # MEH-4423: «מחיר בפנייה» — never «חינם».
+                "price": (
+                    "מחיר בפנייה" if e.price_on_request else _money(e.price) or "חינם"
+                ),
             }
             for e in events
         ],
@@ -221,7 +224,11 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
                 "date": None if x.is_recurring else x.event_date.isoformat(),
                 "recurring": x.recurring_schedule if x.is_recurring else None,
                 "city": x.city,
-                "price_per_person": _money(x.price_per_person) or "חינם",
+                "price_per_person": (
+                    "מחיר בפנייה"
+                    if x.price_on_request
+                    else _money(x.price_per_person) or "חינם"
+                ),
             }
             for x in experiences
         ],
