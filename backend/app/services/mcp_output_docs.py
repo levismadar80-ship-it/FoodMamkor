@@ -441,6 +441,72 @@ OUTPUT_DOCS: dict[str, Docs] = {
 }
 
 
+# Owner page tools (services/mcp_owner_page.py, 08/12/2026).
+_DAYS = ("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
+_RANGE: Docs = {"open": "Opens, HH:MM 24h, Israel time.", "close": "Closes, HH:MM 24h."}
+_ORDER_WINDOW: Docs = {
+    "order_window": (
+        "When she takes orders, per weekday. A day missing = no orders that "
+        "day; null = not stated."
+    ),
+    **{f"order_window.{d}": f"{d.capitalize()}'s time ranges." for d in _DAYS},
+    **{
+        f"order_window.{d}[].{k}": text
+        for d in _DAYS
+        for k, text in _RANGE.items()
+    },
+}
+_PRODUCT_FIELDS: Docs = {
+    "id": "The product's id, for update_product.",
+    "name": "Its name (Hebrew).",
+    "description": "Its description (Hebrew).",
+    "price_min_ils": "Price in shekels (or the low end of a range). Null = not stated.",
+    "price_max_ils": "The high end of a price range; null when one price.",
+    "price_unit": "What the price is for (unit, kg, 100g, jar, ...).",
+    "in_stock": "False = shown as out of stock.",
+    "ingredients": "Ingredients as she wrote them (Hebrew).",
+    "allergens": "Allergen codes it contains.",
+    "may_contain": "Allergen codes it may contain (cross-contact).",
+    "no_allergens": "True = she stated it has none of the listed allergens.",
+    "storage_info": "Storage and shelf life (Hebrew).",
+}
+OWNER_PAGE_DOCS: dict[str, Docs] = {
+    "get_my_page": {
+        "name": "Your business's name.",
+        "availability_state": (
+            "accepting_orders, or a pause/vacation state shown on the page."
+        ),
+        "vacation_until": "Date she is back (YYYY-MM-DD); null when none.",
+        "opening_hours": "Store hours as free text (Hebrew).",
+        **_ORDER_WINDOW,
+        "special_hours": "Dates whose order hours differ (holidays). Empty = none.",
+        "special_hours[].date": "The date, YYYY-MM-DD.",
+        "special_hours[].ranges": "Order hours that date; empty = closed.",
+        **{f"special_hours[].ranges[].{k}": t for k, t in _RANGE.items()},
+        "special_hours[].note": "Her note for that date (Hebrew).",
+        "payment": "How customers pay; null = not stated.",
+        "payment.methods": "bit, paybox, bank_transfer, cash, credit_card.",
+        "payment.timing": "advance, on_pickup or deposit; null = not stated.",
+        "payment.note": "Her note on payment (Hebrew).",
+        "payment.link": "Her own prepay link, when one.",
+        "offers_delivery": "True when she delivers.",
+        "delivery_fee_ils": "Delivery fee, whole shekels. 0 = free; null = not stated.",
+        "free_delivery_above_ils": "Free delivery from this order total; null = none.",
+        "delivery_min_order_ils": "Minimum order for delivery; null = none.",
+        "dashboard_url": "Where she edits the page herself.",
+    },
+    "list_my_products": {
+        "products": "Her products, in the order shown on the page.",
+        **_under("products[].", _PRODUCT_FIELDS),
+        "total": "How many in all.",
+        "shown": "How many are in this answer.",
+        "next_offset": NEXT_OFFSET_DOC,
+        "dashboard_url": "Where she edits products herself.",
+    },
+}
+OUTPUT_DOCS.update(OWNER_PAGE_DOCS)
+
+
 def _node(tree: dict[str, Any], parts: list[str]) -> dict[str, Any]:
     node = tree
     for part in parts:

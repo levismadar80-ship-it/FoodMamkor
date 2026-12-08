@@ -376,6 +376,8 @@ def test_tools_list_and_initialize_are_the_owner_server(client, db):
     ).json()["result"]["tools"]
     assert [t["name"] for t in tools] == [
         "get_my_business",
+        "get_my_page",
+        "list_my_products",
         "list_orders",
         "get_order",
         "confirm_order",
