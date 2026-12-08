@@ -8,7 +8,7 @@ Split out of schemas/schemas.py (MEH-3270); the code is moved verbatim and
 every name is still importable from app.schemas.schemas.
 """
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from typing import Any, ClassVar, Literal, Self
 from uuid import UUID
 from pydantic import (
@@ -19,8 +19,8 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-from app.utils.clock import israel_today, utc_now
-from app.services.kashrut_status import kashrut_status  # MEH-4476
+from app.utils.clock import israel_today
+from app.services.kashrut_status import kashrut_current, kashrut_status  # MEH-4476
 from app.schemas.catalog import (
     CategoryOut,
     DeliveryAreaOut,
@@ -390,14 +390,8 @@ class ProducerListOut(BaseModel):
         # no expiry or an expiry still ahead (naive UTC, like the columns).
         if self._KASHRUT_DAIRY_RAW:
             return self
-        expires = self.kashrut_expires_at
-        if expires is not None and expires.tzinfo is not None:
-            # An aware value is converted to UTC, not just stripped.
-            expires = expires.astimezone(timezone.utc).replace(tzinfo=None)
-        verified = self.kashrut_verified_at is not None and (
-            expires is None or expires > utc_now()
-        )
-        if not verified:
+        # MEH-4476: the one Python copy of the rule (kashrut_status.py).
+        if not kashrut_current(self.kashrut_verified_at, self.kashrut_expires_at):
             self.kashrut_dairy = None
         return self
 

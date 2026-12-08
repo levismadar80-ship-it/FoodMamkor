@@ -7075,6 +7075,7 @@
         "approved_heading": "תגי הכשרות של העסק",
         "select_label": "סוג הכשרות",
         "select_placeholder": "בחרו סוג כשרות",
+        "none_helper": "לא מופיע בעמוד העסק. משמש רק לסינון באתר ולתשובות של ChatGPT ושל Claude.",
         "upload_label": "צילום התעודה (JPG/PNG, עד 4MB)",
         "upload_cta": "העלאת צילום",
         "upload_replace_cta": "החלפת הצילום",
@@ -9306,6 +9307,9 @@
     },
     "kosher": {
       "label": "כשרות מאומתת"
+    },
+    "no_kashrut_certificate": {
+      "label": "בלי תעודת כשרות"
     },
     "kosher_mehadrin": {
       "label": "מהדרין ומעלה"

@@ -330,6 +330,8 @@ export const ProducerListSchema = z.object({
   // the site flag and the business's switch). MEH-4000: the list carries it
   // too, to gate the «הזמנה במהמקור» chip. Optional: older payloads lack it.
   takes_site_orders: z.boolean().optional(),
+  // MEH-4476: gates the «בלי תעודת כשרות» chip (services/kashrut_status.py).
+  no_kashrut_certificate: z.boolean().optional(),
   products_count: z.number().nullable().optional(),          // → products
   // MEH-1719: the SEVENTH recurrence, and the first one that is not about
   // badges at all. MEH-1704 declared what `badges.js::earnsBadge` reads and

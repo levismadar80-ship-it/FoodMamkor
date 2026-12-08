@@ -309,6 +309,19 @@ export const FILTER_AXES = {
   // both to verified, unexpired kashrut (services/kashrut_filters.py), so a
   // business's own dairy declaration never makes an unverified one match.
   // No gate: they are offered exactly when their parent is.
+  // MEH-4476 (Sapir 08/12): «בלי תעודת כשרות» — the OWNER said she has no
+  // certificate (backend services/kashrut_status.py); a current certificate
+  // always wins. Never a tag on the page. Not a refinement of «כשרות מאומתת»
+  // (it is its opposite), so no `parent`; gated at one business.
+  no_kashrut_certificate: {
+    scope: "business",
+    evidence: "self-declared",
+    hasSubtext: false,
+    group: "quality",
+    surfaces: ["home", "producers", "map"],
+    gate: "count",
+    gateMin: 1,
+  },
   kosher_mehadrin: {
     scope: "business",
     evidence: "admin-verified",
@@ -516,6 +529,7 @@ export const MAP_CHIP_ORDER = [
   "kashrut_dairy",
   "kashrut_meat",
   "kashrut_parve",
+  "no_kashrut_certificate", // MEH-4476
   "grass_fed",
   "vegan",
   "vegetarian",
@@ -544,6 +558,7 @@ export const LISTING_CHIP_ORDER = [
   "kashrut_dairy",
   "kashrut_meat",
   "kashrut_parve",
+  "no_kashrut_certificate", // MEH-4476
   "grass_fed", // MEH-2767: beside kosher, its quality-group twin (same as /map)
   "vegan",
   "vegetarian",

@@ -47,12 +47,13 @@ _BUSINESS_CARD: Docs = {
     "description": "What it says about itself, in Hebrew.",
     "categories": "Its categories on the site (Hebrew).",
     "kosher_certificates": (
-        "Kashrut certificates on file. Empty means none on file, not 'not kosher'."
+        "Current kashrut certificates on file. Empty means none on file, not 'not kosher'."
     ),
     "kashrut_certificate": (
         "yes: a kashrut certificate we checked. no: the owner said the business "
-        "has no certificate. unknown: the owner never said. Never call a "
-        "business kosher or not kosher from anything else."
+        "has no kashrut certificate; this does not say the food is not kosher. "
+        "unknown: the owner never said. Never call a business kosher from "
+        "anything but yes."
     ),
     "delivers": (
         "The business says it delivers. Arranged with the business; not an "

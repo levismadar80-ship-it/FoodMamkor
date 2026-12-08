@@ -1334,7 +1334,7 @@
 | `kashrut_verified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `kashrut_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `kashrut_dairy` | `VARCHAR(5)` | yes |  |  | business |
-| `kashrut_none_declared_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | — missing — |
+| `kashrut_none_declared_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `cuisine_styles` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
 | `custom_questions` | `TEXT[]` | yes |  |  | business |
 | `rejection_reason` | `TEXT` | yes |  |  | business |

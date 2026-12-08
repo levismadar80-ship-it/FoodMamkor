@@ -57,6 +57,7 @@ describe("MEH-1934 — diet chip data gate", () => {
         "kosher", // MEH-4237: gated at 1, on kashrut_verified_at
         "lactose_free",
         "no_added_sugar",
+        "no_kashrut_certificate", // MEH-4476: owner statement, gated at 1
         "rescue_today",
         "site_orders", // MEH-4000: gated at 1, on takes_site_orders
         "vegan",

@@ -9752,7 +9752,7 @@
         "type": "object"
       },
       "KashrutNoneIn": {
-        "description": "MEH-4476: the owner's «בלי תעודת כשרות» switch.",
+        "description": "Strict: \"yes\" or 1 is a 422, not a statement.",
         "properties": {
           "declared": {
             "title": "Declared",

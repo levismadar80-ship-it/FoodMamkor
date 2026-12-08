@@ -302,6 +302,7 @@ producers (
   price_range,  -- MEH-1855 chunk 2 dropped the legacy alias (9849fab1637a)
   grass_fed bool, organic_certified bool, kosher,
   kashrut_dairy varchar(5) nullable CHECK IN ('dairy','meat','parve'),  -- MEH-4367 owner-declared «חלבי · בשרי · פרווה»; shown/filtered beside verified kashrut only (c4e8a2f6b1d9)
+  kashrut_none_declared_at timestamp nullable,  -- MEH-4476 «בלי תעודת כשרות»: the OWNER said she has no certificate (PUT /producers/me/kashrut-none only; cleared on certificate approval, kashrut request, owner detach). Never sent out; derived ProducerListOut.no_kashrut_certificate (e1c7a3f9b5d2)
   cuisine_styles text[] NOT NULL DEFAULT '{}' CHECK cardinality <= 3,  -- MEH-4368 «סגנון מטבח»: codes from app/cuisine_styles.py, no CHECK on values; ?cuisine= (d5b9e3f7a2c4)
   reservist_owned bool NOT NULL default false,  -- owner-declared «עסק של מילואימניקים»; badge only, never ranking (f1c7a2b9d4e6)
   has_delivery bool, pickup_points bool,
@@ -1884,6 +1885,7 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                Producer.kosher column (which no longer serializes on public ProducerListOut/
                                                DetailOut — kept only on ProducerAdminOut/OwnerOut).
                                                MEH-4372 (MEH-4367): ?kosher_level=mehadrin («מהדרין ומעלה») and ?kashrut_dairy=dairy|meat|parve
+                                               MEH-4476: ?no_kashrut_certificate=true («בלי תעודת כשרות») = kashrut_none_declared_at set AND no current certificate (services/kashrut_status.py). Only true filters.
                                                narrow VERIFIED, unexpired kashrut only: the level reads admin-granted kashrut_badges ∩
                                                trust_tier.MEHADRIN_AND_ABOVE {mehadrin, badatz}; the dairy mark is the owner's own
                                                producers.kashrut_dairy. Any other value → 422.
@@ -3500,3 +3502,5 @@ environment: [DEPLOYMENT.md](./DEPLOYMENT.md) §1.
   cascaded — they belong to the producer record.
 - `POST /auth/apple` — identity token verification + user create/link.
 - `apple_id` column on `users` (unique when set).
+
+> **MEH-4476 (2026-12-08) — «בלי תעודת כשרות»:** `PUT /producers/me/kashrut-none` `{declared: StrictBool}` → `{no_kashrut_certificate}` (owner only, 30/hour). Writes `producers.kashrut_none_declared_at` (first date kept), not while a certificate is current. Cleared by a certificate approval (`kashrut_grant.apply_badge`), a new kashrut request, an owner detach, and a draft merge onto a certified page. Never a tag on the page. Public outputs carry only the derived `no_kashrut_certificate`; MCP `search_businesses` takes `no_kashrut_certificate` and returns `kashrut_certificate` yes / no / unknown, and `kosher_certificates` now lists current certificates only.

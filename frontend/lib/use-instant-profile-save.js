@@ -18,8 +18,13 @@ import { detailToMessage } from "@/lib/errors";
 /**
  * @param {(patch: object) => void} onSave  the page's profile merge.
  * @param {string} fallbackError  shown when the server sends no message.
+ * @param {(payload: object) => Promise<unknown>} [send]  the write. MEH-4476:
+ *   a one-field route (PUT /producers/me/kashrut-none) passes its own call, as
+ *   a literal `api.put("/path")` so the route-contract scan sees the caller.
  */
-export function useInstantProfileSave(onSave, fallbackError) {
+const putProfile = (/** @type {object} */ payload) => api.put("/producers/me", payload);
+
+export function useInstantProfileSave(onSave, fallbackError, send = putProfile) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [errorMsg, setErrorMsg] = useState(/** @type {string | null} */ (null));
@@ -33,7 +38,7 @@ export function useInstantProfileSave(onSave, fallbackError) {
     setSaved(false);
     setErrorMsg(null);
     try {
-      await api.put("/producers/me", payload);
+      await send(payload);
       onSave(payload);
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);

@@ -12,7 +12,6 @@ Related:  services/producer_listing.py:126 (is_business — the one "live
 History:  MEH-2109 (creation).
 """
 
-from app.services.kashrut_status import kashrut_current  # MEH-4476
 from typing import Any
 
 from fastapi import HTTPException
@@ -28,6 +27,7 @@ from app.services.producer_detail import detail_payload, producer_by_slug_or_rai
 from app.services.producer_listing import is_business_row
 from app.services.producer_images import first_image
 from app.services.search_service import SearchFilters, search  # MEH-4366
+from app.services.kashrut_status import kashrut_current  # MEH-4476
 
 SEARCH_DEFAULT_LIMIT = 10
 SEARCH_MAX_LIMIT = 20
@@ -52,8 +52,15 @@ def _clip(text: str | None, limit: int = TEXT_MAX_CHARS) -> str | None:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
+def _kashrut_answer(certified: bool, none_said: bool) -> str:
+    if certified:
+        return "yes"
+    return "no" if none_said else "unknown"
+
+
 def _summary(card: ProducerListOut) -> dict[str, Any]:
     """The fields an agent needs to pick a business and send the user to it."""
+    certified = kashrut_current(card.kashrut_verified_at, card.kashrut_expires_at)
     return {
         "name": card.name,
         "slug": card.slug,
@@ -62,14 +69,11 @@ def _summary(card: ProducerListOut) -> dict[str, Any]:
         "city": card.city,
         "description": _clip(card.short_description or card.description, 300),
         "categories": [c.name for c in card.categories],
-        "kosher_certificates": list(card.kashrut_badges),
+        # MEH-4476: an expired certificate is not on file any more.
+        "kosher_certificates": list(card.kashrut_badges) if certified else [],
         # MEH-4476: yes = a verified certificate; no = the owner said she has
         # none; unknown = she never said. Never guess kashrut from anything else.
-        "kashrut_certificate": (
-            "yes"
-            if kashrut_current(card.kashrut_verified_at, card.kashrut_expires_at)
-            else "no" if card.no_kashrut_certificate else "unknown"
-        ),
+        "kashrut_certificate": _kashrut_answer(certified, card.no_kashrut_certificate),
         "delivers": card.delivers,
         "offers_pickup": card.offers_pickup,
         # A walk-in store with opening hours — not ordering on the site.

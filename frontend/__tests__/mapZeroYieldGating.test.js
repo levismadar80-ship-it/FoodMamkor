@@ -42,6 +42,7 @@ describe("MEH-2170 — visibleMapToggleChips", () => {
       "lactose_free",
       "no_added_sugar",
       "grass_fed", // MEH-2767: one rule on every surface
+      "no_kashrut_certificate", // MEH-4476: owner statement, gated at 1
       // MEH-3824: the four offer switches, gated at 1 (gateMin)
       "rescue_today",
       "group_buy",
