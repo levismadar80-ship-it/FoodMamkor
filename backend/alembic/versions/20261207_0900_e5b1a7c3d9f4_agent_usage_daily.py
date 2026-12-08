@@ -1,7 +1,7 @@
 """agent_usage_daily: how often AI assistants call the MCP servers
 
 Revision ID: e5b1a7c3d9f4
-Revises: d2f6a8c4e1b7
+Revises: 46f93af4b4ae
 Create Date: 2026-12-07 09:00:00.000000+00:00
 
 Refs MEH-2109 (Sapir chose «טבלה חדשה + מסך במנהל», 07/12/2026). One count
@@ -22,7 +22,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "e5b1a7c3d9f4"
-down_revision: Union[str, None] = "d2f6a8c4e1b7"
+down_revision: Union[str, None] = "46f93af4b4ae"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
