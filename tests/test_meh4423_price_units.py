@@ -4,7 +4,7 @@ The business-types audit (docs/audits/2026-12-business-types-features.md §3)
 found eggs, honey, cooked food, oil, bread and catering could not say what
 their price is per. One vocabulary (PRODUCT_PRICE_UNITS) feeds the model
 CHECKs, the schema Literal, the frontend list, both message files and
-revision a9c3e5f7b1d2; these tests pin them together and show the new units
+revision 9ac559e2a63a; these tests pin them together and show the new units
 are counted, not weighed.
 """
 
@@ -30,7 +30,7 @@ from tests.conftest import auth_header, make_producer, make_user
 
 REPO = Path(__file__).resolve().parents[1]
 REVISION = (
-    REPO / "backend/alembic/versions/20261208_1000_a9c3e5f7b1d2_meh4423_price_units.py"
+    REPO / "backend/alembic/versions/20261208_1000_9ac559e2a63a_meh4423_price_units.py"
 )
 NEW = ("jar", "liter", "tray", "pan", "loaf", "person")
 

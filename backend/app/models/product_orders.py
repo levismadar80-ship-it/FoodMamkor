@@ -60,7 +60,7 @@ from app.utils.clock import utc_now
 # only the weighed units make a price an estimate (WEIGHED_PRICE_UNITS).
 # MEH-3474: pack («למארז») added (revision e4b8d2f6a1c3), counted like `unit`.
 # MEH-4423: jar / liter / tray / pan / loaf / person added (revision
-# a9c3e5f7b1d2), all counted like `unit`.
+# 9ac559e2a63a), all counted like `unit`.
 PRODUCT_PRICE_UNITS = ("unit", "kg", "100g", "bottle", "box", "pack", "jar", "liter", "tray", "pan", "loaf", "person")
 WEIGHED_PRICE_UNITS = ("kg", "100g")
 PRODUCT_ORDER_STATUSES = (

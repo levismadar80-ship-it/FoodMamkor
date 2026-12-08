@@ -530,6 +530,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     user: User | None,
     repeat_id: Any = None,
     owner: Actor | None = None,
+    via_app: str | None = None,
 ) -> Created:
     """Write the order and return it with the buyer's status token.
 
@@ -542,7 +543,10 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     own-business refusal, no phone code, no phone standing, no minimum order:
     the business decided to take it. The slot, the places, the products and
     the day's stock are checked as for any order. It is born confirmed, with
-    no account (`user_id` NULL) and `source` "owner"."""
+    no account (`user_id` NULL) and `source` "owner".
+
+    MEH-2109: `via_app` is the AI app a buyer sent it from (the customer MCP
+    server), written in the same transaction; every check runs as for her."""
     if owner is None:
         # Checked first, so a refused owner spends no phone code.
         _refuse_own_business(body, user)
@@ -619,6 +623,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
         items=lines,
         repeat_id=repeat_id,
         source="owner" if owner else "site",
+        via_app=via_app,
     )
     db.add(order)
     try:

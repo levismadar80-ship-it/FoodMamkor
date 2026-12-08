@@ -41,7 +41,7 @@ def test_pack_is_in_the_vocabulary_and_counted_not_weighed():
 def test_every_copy_of_the_vocabulary_is_the_model_tuple():
     assert typing.get_args(PriceUnit) == PRODUCT_PRICE_UNITS
     found = re.search(r'^_UNITS = "(.*?)"', REVISION.read_text(encoding="utf-8"), re.M)
-    # MEH-4423 widened again (revision a9c3e5f7b1d2, pinned to the whole tuple
+    # MEH-4423 widened again (revision 9ac559e2a63a, pinned to the whole tuple
     # by tests/test_meh4423_price_units.py): this revision is the first six.
     assert found and _quoted(found.group(1)) == PRODUCT_PRICE_UNITS[:6]
     for model in (Product, ProductOrderItem):

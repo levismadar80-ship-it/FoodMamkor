@@ -337,7 +337,7 @@ Checked on every call, so a stolen token dies with its cause:
 The retention purge deletes rows whose refresh token expired or whose code was
 never exchanged.
 
-## The customer server (MEH-2109, being built)
+## The customer server (MEH-2109)
 
 `https://mehamakor.co.il/api/mcp/customer` is for a customer, to order from the
 businesses inside the chat. It uses the same authorization server as the owner
@@ -347,12 +347,46 @@ no business.
 
 | | |
 |---|---|
-| Switch | env `MCP_CUSTOMER_ENABLED`, off unless set. Off: 404 on the routes, a customer `resource` is `invalid_target`, existing customer tokens are refused, and a customer connection is deleted when its app next refreshes or exchanges a code (one not touched while off works again when the switch returns). The consent page has its customer variant (step 4: `/oauth/authorize` words a customer audience as her orders and lets an account with no business approve, `frontend/__tests__/OAuthAuthorizePage.test.jsx`). Stays off until her order tools (step 3) ship, and those tools must hold what the page promises: nothing is sent, cancelled or answered before she confirms in the chat (preview, then confirm, as on the owner server) |
+| Switch | env `MCP_CUSTOMER_ENABLED`, off unless set. Off: 404 on the routes, a customer `resource` is `invalid_target`, existing customer tokens are refused, and a customer connection is deleted when its app next refreshes or exchanges a code (one not touched while off works again when the switch returns). The consent page has its customer variant (step 4: `/oauth/authorize` words a customer audience as her orders and lets an account with no business approve, `frontend/__tests__/OAuthAuthorizePage.test.jsx`). Her order tools (step 3) hold what the page promises: nothing is sent, cancelled or answered before she confirms in the chat (preview, then confirm, as on the owner server) |
 | Scopes | `orders:read`, `orders:write` (owner scopes are refused here, and the reverse) |
 | Who may connect | any signed-in account. A verified phone is asked for when an order is sent, not at connect |
 | Connections | one per customer × app, at most 10 per customer (least recently used goes) |
 | Crossing | an owner's token answers 401 here and a customer's token answers 401 on `/mcp/owner`, also for a customer who owns a business (`tests/test_meh2109_customer_server.py`) |
-| Tools today | the public catalog tools; her order tools come next (MEH-2109 step 3) |
+| Tools | the public catalog tools, and her order tools (below) |
+
+Her order tools (`backend/app/services/mcp_customer_orders.py`,
+`tests/test_meh2109_customer_order_tools.py`). The customer is the
+connection's account; no tool takes a user, a name or a phone.
+
+| Tool | Scope | Does |
+|---|---|---|
+| `list_my_orders` | `orders:read` | her orders, newest first: the rows «ההזמנות שלי» lists (`listed_clause`) |
+| `get_my_order` | `orders:read` | one of them; someone else's order and no order give the same answer |
+| `send_order` | `orders:write` | sends an order through `create_order`, every check the site runs; name and phone from her account |
+| `cancel_my_order` | `orders:write` | `buyer_cancel`, the site's cancel and its cutoff |
+| `accept_order_change` | `orders:write` | `buyer_accept_change`; to refuse a change she cancels |
+
+- **Preview, then confirm.** A write without `confirm` changes nothing and
+  returns a `confirm_token` (`services/mcp_confirm_token.py`, shared with the
+  owner server): an HMAC (purpose prefix `mcp-customer-confirm:`, so an
+  owner's token never passes here) over the connection and the canonical
+  arguments; for a send also the price she was shown (re-quoted at confirm,
+  so a price changed since the preview makes it stale), for a cancel or an
+  answer the order, its status and its last update. It lives 15 minutes.
+  The preview prices the cart; the slot, the minimum order and stock are
+  checked again when it is sent.
+- **One order per confirm.** The order's idempotency key is a UUIDv5 of the
+  connection and the token, so a confirm retried after a lost answer replays
+  the same order (`_replayed`) instead of sending a second.
+- **Only a verified phone.** The chat cannot take a WhatsApp code, so only an
+  account whose phone is verified can send (MEH-3680's codeless path); the
+  others are sent to `/settings`. From the 4th order to her phone in an hour
+  the site asks for a code again, and the tool sends her to the business page.
+- **The app is recorded.** `product_orders.via_app` gets the grant's client
+  name; `source` stays `site`, so the order lands in the same queue the
+  business approves today.
+- **What the app does not get:** her masked phone and the seller's id number
+  (both on the site).
 | Ends | the same as an owner connection except the business check: revoke, block, password change, sign out everywhere; the switch suspends it (see Switch) |
 
 ## Decisions and why

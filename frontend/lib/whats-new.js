@@ -42,8 +42,9 @@ export const WHATS_NEW_RELEASES = [
   // line, approved by Sapir word for word 07/12 21:28 UTC), «סגנון מטבח»
   // (MEH-4368), home category tiles and sticky bar (MEH-3080), agent discovery
   // files and MCP Apps cards (MEH-2109), the monthly email comparison
-  // (MEH-4404), and more.
-  { version: "1.5.37", key: "v1_5_37", date: "2026-12-07", items: 1 },
+  // (MEH-4404), and more. Line i1 (night train 8/12): group-buy joins in
+  // «תובנות» (MEH-4413), written under Sapir's night rule 8/12 00:45.
+  { version: "1.5.37", key: "v1_5_37", date: "2026-12-08", items: 2 },
   // 1.5.36 (06/12): merge train 7 (#5944): the owner orders page in four tabs
   // (MEH-4375), the «התאמה אישית» quiz and allergen-free filter (MEH-4360),
   // the appearance picker (MEH-4358), a misspelt search word corrected

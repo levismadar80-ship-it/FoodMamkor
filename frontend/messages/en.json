@@ -1537,6 +1537,11 @@
       "units_left": "Left in this group: {count} {unit}",
       "unit_fallback": "units",
       "line_total": "Estimated total: {qty} {unit} × {price} = {total}",
+      "tiers_title": "The price drops as more is ordered",
+      "tiers_row": "From {units} {unit} in total: {price}",
+      "tiers_next": "{n} more {unit} in the group and the price drops to {price}",
+      "tiers_final_note": "The final price is set when joining closes, and everyone pays it.",
+      "tiers_final_price": "Final price: {price}",
       "full_member": "This group is full. Your place is kept.",
       "quantity_update": "Update quantity",
       "quantity_updated_toast": "Quantity updated",
@@ -1623,6 +1628,14 @@
         "max_units_label": "Maximum quantity (optional)",
         "max_units_tooltip": "How many units you can supply in total. Once they run out nobody can join, and people can go on a waitlist. Leave empty for no limit.",
         "max_units_placeholder": "e.g. 40",
+        "tiers_toggle": "Lower price for larger quantities (optional)",
+        "tiers_help": "You can add up to 3 tiers. When the group's total orders reach the quantity you set, the price drops for everyone. Tiers are set when you open the group and can't be changed later.",
+        "tier_units_label": "When total orders reach",
+        "tier_units_placeholder": "e.g. 30",
+        "tier_price_label": "Price per unit",
+        "tier_add": "Add a tier",
+        "tier_remove": "Remove this tier",
+        "tiers_payment_note": "With tiers, participants see the payment link only after joining closes and the final price is known.",
         "pickup_window_legend": "Pickup time (optional)",
         "pickup_window_start": "Pickup starts",
         "pickup_window_end": "Until",
@@ -2547,6 +2560,32 @@
           "reverse_search_alt": "Reverse image search",
           "kashrut": "Kashrut",
           "certificate": "Certificate: {code}"
+        }
+      },
+      "catalog_platform": {
+        "line": "Catalog source from the link: {platform} · Import path: {path}",
+        "platform": {
+          "mypips": "mypips",
+          "wix": "Wix",
+          "shopify": "Shopify",
+          "woocommerce": "WooCommerce",
+          "yummi": "yummi",
+          "machine": "machine.co.il",
+          "marketeat": "marketeat",
+          "rexail": "Rexail",
+          "whatsapp": "WhatsApp link",
+          "instagram": "Instagram page",
+          "facebook": "Facebook page",
+          "own_site": "Own website",
+          "none": "No website link"
+        },
+        "path": {
+          "existing_import": "Import from an existing store, below",
+          "store_api": "WooCommerce store sync (not available yet)",
+          "shopify_feed": "Shopify store sync (not available yet)",
+          "structured_data": "Read from the website (not available yet)",
+          "menu_photo": "Menu photo or sheet",
+          "manual": "Typed by hand"
         }
       },
       "product_import": {
@@ -6130,7 +6169,8 @@
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
           "v1_5_37": {
-            "i0": "Your business page now has a «Something not on the list?» row, where customers ask for a custom order (a cake for an event, a platter). Turn it on in the order settings, and send a price for each request for the customer to approve."
+            "i0": "Your business page now has a «Something not on the list?» row, where customers ask for a custom order (a cake for an event, a platter). Turn it on in the order settings, and send a price for each request for the customer to approve.",
+            "i1": "Insights now has a line with the number of joins to your group buys in the last 30 days, and how many units they ordered. With no joins, the line stays hidden."
           },
           "v1_5_34": {
             "i0": "A page for each handover day: what to pack, who collects at each pickup point, and deliveries in driving order. Open it from «All orders for…» under «What to prepare» in the «Orders» tab, and you can print it.",

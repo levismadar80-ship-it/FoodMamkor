@@ -1,6 +1,6 @@
 """meh4423_price_units
 
-Revision ID: a9c3e5f7b1d2
+Revision ID: 9ac559e2a63a
 Revises: e8a4c2f6b1d9
 Create Date: 2026-12-08 10:00:00.000000+00:00
 
@@ -26,7 +26,7 @@ from typing import Sequence, Union
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "a9c3e5f7b1d2"
+revision: str = "9ac559e2a63a"
 down_revision: Union[str, None] = "e8a4c2f6b1d9"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
