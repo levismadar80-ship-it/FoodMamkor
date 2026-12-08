@@ -26,9 +26,9 @@ if (existsSync(join(root, "scripts/build-copy-screens.mjs"))) {
 
 const spec = join(root, "../backend/openapi.json");
 const orval = join(root, "node_modules/orval/dist/bin/orval.mjs");
-// On Vercel or CI a missing input is an error, not a warning: the build would
+// On Vercel (VERCEL_ENV is set in every Vercel build) or CI a missing input is an error, not a warning: the build would
 // fail later on a confusing «module not found» for @/lib/generated/api.zod.
-const strict = Boolean(process.env.CI || process.env.VERCEL);
+const strict = Boolean(process.env.CI || process.env.VERCEL_ENV);
 const skip = (why) => {
   const msg = `postinstall: ${why}, so lib/generated/ was not made (MEH-4440)`;
   if (strict) {
