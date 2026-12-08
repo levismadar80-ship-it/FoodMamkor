@@ -71,6 +71,7 @@ import useImageLoads from "@/lib/use-image-loads";
 import Avatar from "@/components/ui/Avatar";
 import useNearViewport from "@/hooks/useNearViewport";
 import { WHATS_ON_FEEDS, WHATS_ON_MAX_CARDS } from "@/lib/whats-on-feeds";
+import { MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 
 export { WHATS_ON_MAX_CARDS };
 
@@ -129,7 +130,7 @@ function ddmm(at, locale) {
     day: "2-digit",
     month: "2-digit",
     // guard-ok: a timeZone option on the shared formatter, not a private one.
-    timeZone: "Asia/Jerusalem",
+    timeZone: MARKET_TIME_ZONE,
   });
 }
 
@@ -497,7 +498,7 @@ function DateTile({ at, locale }) {
     formatEventDate(at.toISOString(), locale, {
       ...options,
       // guard-ok: a timeZone option on the shared formatter, not a private one.
-      timeZone: "Asia/Jerusalem",
+      timeZone: MARKET_TIME_ZONE,
     });
   return (
     <div
@@ -746,7 +747,7 @@ export default function HomeWhatsOn({ initialSeed = null }) {
     formatEventDate(entry.at.toISOString(), locale, {
       weekday: "long",
       // guard-ok: a timeZone option on the shared formatter, not a private one.
-      timeZone: "Asia/Jerusalem",
+      timeZone: MARKET_TIME_ZONE,
     });
   const withTime = (day, time) => (
     <>

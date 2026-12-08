@@ -25,6 +25,7 @@ from typing import Any
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Query, Session, joinedload, selectinload
 
+from app.market import MARKET  # MEH-4444
 from app.models import Event, Producer
 from app.models.events import GroupBuy
 from app.models.recipes import ProducerRecipe
@@ -260,7 +261,7 @@ def _group_buy_row(gb: Any) -> dict[str, Any]:
             "regular": _amount(gb.price_per_unit_regular),
             # MEH-4416: the price now (tiers / frozen), not the base group price.
             "group": _amount(data["current_unit_price"]),
-            "currency": "ILS",
+            "currency": MARKET.currency,
         },
         "participants": {
             "joined": data["commits_count"],
@@ -321,12 +322,12 @@ def _bag_row(row: dict[str, Any]) -> dict[str, Any]:
         value = {
             "min": row["value_min_agorot"] / 100,
             "max": (row["value_max_agorot"] or row["value_min_agorot"]) / 100,
-            "currency": "ILS",
+            "currency": MARKET.currency,
         }
     return {
         "url": site_url(f"rescue/{row['id']}"),
         "date": row["date"].isoformat(),
-        "price": {"amount": row["price_agorot"] / 100, "currency": "ILS"},
+        "price": {"amount": row["price_agorot"] / 100, "currency": MARKET.currency},
         "worth": value,
         "bags_left": row["qty_left"],
         "pickup": {

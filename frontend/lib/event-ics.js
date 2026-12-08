@@ -15,8 +15,9 @@
  */
 
 import { addressLine } from "./address-line";
+import { MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 
-const ISRAEL_TZ = "Asia/Jerusalem";
+const ISRAEL_TZ = MARKET_TIME_ZONE;
 
 /** RFC 5545 §3.3.11: escape backslash, semicolon, comma; newlines → \n. */
 export function escapeIcsText(value) {
