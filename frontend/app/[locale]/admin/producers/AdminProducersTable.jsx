@@ -315,6 +315,9 @@ function ReferralSource({ producer }) {
     "auth.register.producer.fields.referral_source.options",
   );
   const key = producer.referral_source;
+  // MEH-4451: no answer → no line. «מאיפה שמעו: —» on every empty row was
+  // noise (25 of them on one staging page).
+  if (!key) return null;
   let value = "—";
   if (key === "other") {
     const other = (producer.referral_source_other || "").trim();

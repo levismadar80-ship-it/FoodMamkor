@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { distinctFrom } from "@/lib/distinct-text";
 import SeedBurst from "@/components/brand/SeedBurst";
 import { useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
@@ -607,7 +608,8 @@ export default function GroupBuyDetailClient({ id }) {
               <p className="text-sm text-fg-muted">{gb.city}</p>
               <h1 className="font-headline-lg text-3xl md:text-4xl font-black text-text mt-1 leading-tight">{gb.title}</h1>
               {/* MEH-2472: the product being bought. */}
-              {gb.product_name && (
+              {/* MEH-4451: hidden when it only repeats the title. */}
+              {distinctFrom(gb.product_name, gb.title) && (
                 <p className="text-base font-medium text-text mt-2" data-testid="group-buy-product-name">{gb.product_name}</p>
               )}
               {/* MEH-3610: the pickup time right under the title, as on the bag

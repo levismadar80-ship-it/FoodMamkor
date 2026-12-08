@@ -539,8 +539,10 @@ test.describe("dashboard shell — KPI strip", () => {
       await expect(cards.nth(i), `KPI ${i} must be «${label}»`).toContainText(label);
     }
 
-    // Uniform window label on the three counters; rating carries its own sub.
-    await expect(strip.getByText("7 הימים האחרונים")).toHaveCount(3);
+    // MEH-4451: the window label is said once, above the strip, never under
+    // each counter; rating carries its own sub.
+    await expect(page.getByTestId("overview-kpi-window")).toHaveText("7 הימים האחרונים");
+    await expect(strip.getByText("7 הימים האחרונים")).toHaveCount(0);
     await expect(cards.nth(2)).toContainText("8 ביקורות");
 
     // No trend arrows/deltas anywhere in the strip — the AC's "labeled deltas"

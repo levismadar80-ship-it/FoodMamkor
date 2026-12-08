@@ -44,7 +44,7 @@ const DECLARED = "לפי הצהרת בית העסק";
 // MEH-1508 (Sapir 09/11): the vegan one adds the milk/egg allergy sentence;
 // the vegetarian one does not (vegetarian food includes milk and eggs).
 const DECLARED_TOOLTIP = {
-  vegan_all: `${DECLARED}. אם יש אלרגיה לחלב או לביצים, כדאי לוודא ישירות מול בית העסק.`,
+  vegan_all: `${DECLARED}. אם יש אלרגיה לחלב או לביצים, כדאי לשאול אותם ישירות.`,
   vegetarian_all: DECLARED,
 };
 // MEH-2748: chip words come from messages — read them as a renderer does.

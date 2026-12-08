@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { distinctFrom } from "@/lib/distinct-text";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
@@ -754,7 +755,10 @@ export default function ProducerGroupBuysPage() {
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div>
                     <h2 className="font-semibold text-text">{gb.title}</h2>
-                    <p className="text-xs text-fg-muted mt-0.5">{gb.product_name}</p>
+                    {/* MEH-4451: hidden when it only repeats the title. */}
+                    {distinctFrom(gb.product_name, gb.title) && (
+                      <p className="text-xs text-fg-muted mt-0.5">{gb.product_name}</p>
+                    )}
                   </div>
                   <span className={`text-xs border px-2 py-0.5 rounded-full whitespace-nowrap ${cls}`}>
                     {deadlinePassed ? t("status_deadline_passed") : statusLabel(gb.status)}

@@ -1001,10 +1001,12 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
   // DOM order == locked RTL order; the dir="rtl" page lays the 2-col grid out
   // right->left, so kpis[0] renders top-right and reading flows as locked.
   const kpis = [
-    { key: "whatsapp_leads", value: whatsapp_clicks?.last_7d ?? 0, sub: t("kpi.window_7d") },
-    { key: "contact_clicks", value: contact_clicks?.last_7d ?? 0, sub: t("kpi.window_7d") },
+    // MEH-4451: the 7-day window is said once, above the strip, not under
+    // each counter. Rating is not windowed, so it keeps its own sub.
+    { key: "whatsapp_leads", value: whatsapp_clicks?.last_7d ?? 0 },
+    { key: "contact_clicks", value: contact_clicks?.last_7d ?? 0 },
     { key: "rating", value: average_rating ? average_rating.toFixed(1) : "—", sub: t("kpi.rating_sub", { count: total_reviews ?? 0 }) },
-    { key: "views", value: profile_views?.last_7d ?? 0, sub: t("kpi.window_7d") },
+    { key: "views", value: profile_views?.last_7d ?? 0 },
   ];
 
   return (
@@ -1012,12 +1014,13 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
       {/* 2x2 KPI strip — identical mobile + desktop, uniform window label,
           no deltas/arrows (data reality; see header). */}
       <WeekWhatsappNudge count={whatsapp_clicks?.last_7d ?? 0} />
+      <p data-testid="overview-kpi-window" className="text-xs text-fg-muted">{t("kpi.window_7d")}</p>
       <div data-testid="overview-kpi-strip" className="grid grid-cols-2 gap-3">
         {kpis.map((kpi) => (
           <div key={kpi.key} className="bg-surface border border-border rounded-lg p-4 text-center">
             <p className="text-xs text-fg-muted mb-1">{t(`kpi.${kpi.key}`)}</p>
             <p className="font-headline-lg text-3xl font-bold text-primary">{kpi.value}</p>
-            <p className="text-xs text-fg-muted mt-1">{kpi.sub}</p>
+            {kpi.sub && <p className="text-xs text-fg-muted mt-1">{kpi.sub}</p>}
           </div>
         ))}
       </div>
