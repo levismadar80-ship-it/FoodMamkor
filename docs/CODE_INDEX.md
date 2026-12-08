@@ -184,6 +184,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `schemas/holiday_campaigns.py` | Request and response shapes for the admin holiday-campaign routes (MEH-4210). |
 | `schemas/identity_check.py` | Body and answer of POST /producer-identity-check — the sign-up form asks whether the business being registered already has a page (MEH-3884). |
 | `schemas/leads_sync.py` | The exact shape GET /internal/leads-sync may answer with, so a new field (an email, an owner's name) cannot leak to the leads sheet by being added to a dict … |
+| `schemas/market_stands.py` | The «דוכן בשוק» rows a business enters at registration (MEH-4423, business type T9): the market's name, its city and, optionally, the days and hours («שישי … |
 | `schemas/menu_import.py` | The menu reader's rows (what the owner reviews) and the publish body (what the owner approved). MEH-3430. |
 | `schemas/my_orders_any.py` | The answer of GET /users/me/orders/any (MEH-3698): whether «ההזמנות שלי» has anything to show the caller. |
 | `schemas/oauth.py` | The bodies our own consent page sends: the authorize request it read from its address (check and approve), and what the check answers. |
@@ -1454,6 +1455,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/register/producer/steps/ConfirmUpgradedStep.jsx` | ConfirmUpgradedStep — one frame of the business registration wizard. MEH-3294: moved verbatim out of RegisterProducerClient.jsx; … |
 | `[locale]/register/producer/steps/ConsentSubmit.jsx` | ConsentSubmit — the consent checkboxes, the collection notice and the «הצטרפו» button that end the business registration wizard. … |
 | `[locale]/register/producer/steps/DetailsStep.jsx` | guard-ok: moved verbatim out of RegisterProducerClient.jsx (MEH-3294), which was never type-checked; … |
+| `[locale]/register/producer/steps/MarketStandsField.jsx` | The «דוכן בשוק» rows of registration step 2 (MEH-4423, business type T9): per stand, the market's name, its town (CitySearch, the same picker as the business … |
 | `[locale]/register/producer/steps/ReferralSourceField.jsx` | ReferralSourceField — «מאיפה שמעתם עלינו?» (MEH-1471), optional since MEH-2183. Moved verbatim out of StoryStep.jsx (MEH-3697) so the business path, which … |
 | `[locale]/register/producer/steps/StoryStep.jsx` | StoryStep — one frame of the business registration wizard. MEH-3294: moved verbatim out of RegisterProducerClient.jsx; … |
 | `[locale]/registration/[token]/CancelRegistrationClient.jsx` | MEH-2768 — «ביטול הרשמה ל-"{title}"». Loads what the token points at (GET /registrations/{token}) and cancels on one explicit tap (POST … |
