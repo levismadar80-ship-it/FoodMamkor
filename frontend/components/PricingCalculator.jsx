@@ -22,6 +22,7 @@
  *           «ספרו במילים» (pricing/PricingAiFill.jsx) fills the steps and opens
  *           the ones whose numbers the text left out.
  */
+import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { useState } from "react";
 import { createTranslator, useLocale } from "next-intl";
 import Heading from "@/components/ui/Heading";
@@ -40,13 +41,13 @@ const VAT_PCT = Math.round(VAT_RATE * 100);
 
 /** Field → the text at its start (₪ or %), and whether it has a helper line. */
 const FIELD = {
-  ingredients: { adorn: "₪", helper: true },
+  ingredients: { adorn: MARKET.currencySymbol, helper: true },
   units: { adorn: "", helper: true },
   wastePct: { adorn: "%", helper: true },
   minutes: { adorn: "", helper: false },
-  hourlyRate: { adorn: "₪", helper: true },
-  packaging: { adorn: "₪", helper: true },
-  delivery: { adorn: "₪", helper: true },
+  hourlyRate: { adorn: MARKET.currencySymbol, helper: true },
+  packaging: { adorn: MARKET.currencySymbol, helper: true },
+  delivery: { adorn: MARKET.currencySymbol, helper: true },
   quantity: { adorn: "", helper: true },
   overheadPct: { adorn: "%", helper: true },
   profitPct: { adorn: "%", helper: true },

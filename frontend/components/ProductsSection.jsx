@@ -18,6 +18,7 @@
  */
 "use client";
 
+import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { useEffect, useRef, useState } from "react";
 // MEH-2491: focus trap + return for the two confirm dialogs below.
 import useDialogFocus from "@/hooks/useDialogFocus";
@@ -1097,7 +1098,7 @@ function PriceField({ id, label, optionalSuffix, value, onChange, placeholder, r
       value={value}
       onChange={onChange}
       placeholder={placeholder}
-      startAdornment="₪"
+      startAdornment={MARKET.currencySymbol}
       error={error}
     />
   );

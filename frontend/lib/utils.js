@@ -5,6 +5,7 @@
  * for form validators, `cloudinary.js` for image URL builders, etc).
  */
 import { internationalDigits } from "@/lib/phone";  // MEH-4465
+import { MARKET } from "@/lib/site-region";  // MEH-4468
 
 /**
  * Build a WhatsApp direct-message URL for a normalised phone number.
@@ -177,8 +178,9 @@ export function formatPrice(amount, { from = false, unit = null } = {}) {
   if (amount == null || amount === "") return null;
   const n = Number(amount);
   if (Number.isNaN(n)) return null;
-  const digits = n.toLocaleString("he-IL", { maximumFractionDigits: 2 });
-  const base = `${from ? "מ-" : ""}${digits}₪`;
+  // MEH-4468: the market's grouping and sign (Israel: «1,234.5₪»).
+  const digits = n.toLocaleString(MARKET.locale, { maximumFractionDigits: 2 });
+  const base = `${from ? "מ-" : ""}${digits}${MARKET.currencySymbol}`;
   return unit ? `${base} / ${unit}` : base;
 }
 
