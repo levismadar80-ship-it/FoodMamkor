@@ -603,7 +603,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   <SectionHeading size="content" className="leading-none">
                     {group.monthLabel}
                   </SectionHeading>
-                  <span dir="ltr" className="font-english italic text-base font-medium text-accent numeric">
+                  <span dir="ltr" className="font-headline-display text-base font-semibold text-accent numeric">
                     {group.yearLabel}
                   </span>
                   <span className="flex-1 h-px bg-border" />
