@@ -8545,8 +8545,8 @@
       "description": "Mehamakor rescue bags — today's surplus from local businesses at a reduced price."
     },
     "home": {
-      "title": "Left today",
-      "title_city": "Left today in {city}",
+      "title": "Freed up today",
+      "title_city": "Freed up today in {city}",
       "all": "All bags",
       "all_count": "All {count} bags →",
       "lead": "Bags of what didn't sell today, at a reduced price. Self pickup."
