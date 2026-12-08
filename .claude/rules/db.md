@@ -44,7 +44,9 @@ or `backend/app/auth.py`:
    `/health` returns 200 and `/producers` works.
 
 Model↔migration drift is caught by `alembic check` (MEH-836).
-`EXPECTED_TABLES` still bumps when a migration adds/drops a table. CC may write
+A new or dropped table needs no workflow edit: the CI step compares the
+migrated table set with `Base.metadata` (`scripts/ci/schema_tables.py`,
+MEH-4428; `EXPECTED_TABLES` is retired). CC may write
 revision files under `backend/alembic/versions/**`; apply is automatic on boot,
 and a revision waits for Sapir's OK (workflow rule 38).
 
