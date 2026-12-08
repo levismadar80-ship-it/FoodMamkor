@@ -35,6 +35,9 @@ export default function useLinkedCard(param, drawn) {
     done.current = true;
     card.scrollIntoView({ block: "start" });
     card.focus({ preventScroll: true });
+    // A group buy's codes sit behind «קודי איסוף»: the link came for them.
+    const codes = card.querySelector('[data-testid="group-buy-pickups-toggle"][aria-expanded="false"]');
+    if (codes instanceof HTMLElement) codes.click();
   }, [drawn, linked]);
   return linked;
 }
