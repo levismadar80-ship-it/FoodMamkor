@@ -22,6 +22,11 @@ vi.mock("@sentry/nextjs", () => ({
   addIntegration: (...args) => addIntegration(...args),
   replayIntegration: (...args) => replayIntegration(...args),
   captureRouterTransitionStart: () => {},
+  // sentry-browser.js imports these by name (MEH-4088), and vitest throws on a
+  // named import that the mock does not define.
+  captureException: () => {},
+  captureMessage: () => {},
+  setTag: () => {},
 }));
 
 let speedInsightsProps;
