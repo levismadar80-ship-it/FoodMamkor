@@ -953,7 +953,11 @@ export function buildEventJsonLd(event, locale = "he") {
 
   // offers — price is a required int on EventOut (0 = free); emit the real
   // value. registration_url when present, else the event page.
-  if (event.price != null) {
+  // MEH-4423: «מחיר בפנייה» has no price — the Offer says where to ask and
+  // carries no price (a 0 would tell a parser it is free).
+  if (event.price_on_request) {
+    ev.offers = { "@type": "Offer", url: event.registration_url || eventUrl };
+  } else if (event.price != null) {
     ev.offers = {
       "@type": "Offer",
       price: String(event.price),
@@ -1074,13 +1078,16 @@ export function buildExperienceJsonLd(experience, locale = "he") {
   // MEH-3348: endDate = start + duration, only with a start time.
   const end = time ? experienceEnd(date, time, experience.duration_minutes) : null;
   if (end) ev.endDate = end;
-  // price_per_person NULL means free (ExperienceCreate), so it is a real 0.
-  ev.offers = {
-    "@type": "Offer",
-    price: toPrice(experience.price_per_person) ?? "0",
-    priceCurrency: MARKET.currency,
-    url: experience.registration_url || url,
-  };
+  // price_per_person NULL means free (ExperienceCreate), so it is a real 0 —
+  // unless it is «מחיר בפנייה» (MEH-4423): then no price at all.
+  ev.offers = experience.price_on_request
+    ? { "@type": "Offer", url: experience.registration_url || url }
+    : {
+        "@type": "Offer",
+        price: toPrice(experience.price_per_person) ?? "0",
+        priceCurrency: MARKET.currency,
+        url: experience.registration_url || url,
+      };
   applyEventCapacity(ev, experience);
 
   return { "@context": "https://schema.org", "@graph": [ev, breadcrumb] };

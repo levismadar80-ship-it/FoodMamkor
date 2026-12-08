@@ -71,6 +71,12 @@ of project memory (03/12/2026) and read by any session on any account.
   back. Green PRs go into a merge train / release train run by one thread,
   not merged one by one (no GitHub merge queue on her plan). Open PRs as
   drafts with the full body and labels, mark ready once (workflow rule 46).
+- **Merge queue (08/12, MEH-4440):** a PR that is done (gates green,
+  reviewer run, evidence lines in the body) gets the label `merge-queue`, set
+  with the others before it is marked ready. Mergify (`.mergify.yml`) merges
+  it into staging when its required checks are green, one PR at a time. It
+  does not fix conflicts: a PR that conflicts leaves the queue, and its own
+  thread merges staging in and pushes once. Releases to main stay manual.
 
 ## Messages to businesses
 

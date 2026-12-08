@@ -231,6 +231,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
   // reactivate a host-cancelled experience, so the admin sees it first.
   const tHost = useTranslations("dashboard.producer.manage_experiences");
   const tWhen = useTranslations("experiences.new"); // MEH-4020
+  const tPrice = useTranslations("product_price"); // MEH-4423
   const modBadge =
     ex.moderation_status === "FLAGGED"
       ? "bg-warning-100 text-warning-800"
@@ -315,7 +316,14 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
                   {ex.address}
                 </p>
               )}
-              {ex.price_per_person != null && (
+              {/* MEH-4423: «מחיר בפנייה» — the reviewer sees what the page will say. */}
+              {ex.price_on_request && (
+                <p className="text-fg-muted inline-flex items-center gap-1" data-testid="admin-experience-price-on-request">
+                  <CurrencyCircleDollar size={14} className="text-primary" aria-hidden="true" />
+                  {tPrice("varies")}
+                </p>
+              )}
+              {!ex.price_on_request && ex.price_per_person != null && (
                 <p className="text-fg-muted inline-flex items-center gap-1">
                   <CurrencyCircleDollar size={14} className="text-primary" aria-hidden="true" />
                   {Number(ex.price_per_person) === 0
