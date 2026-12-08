@@ -542,7 +542,6 @@ unused	about.consumer.contact.email_direct
 unused	admin.common.no_data
 unused	admin.reports.flagged.default_reason
 unused	admin.reports.flagged.removing
-unused	admin.reports.hidden.restore
 unused	admin.reports.remove_reason_prompt
 unused	admin.reports.tabs.flagged
 unused	auth.register.producer.preflight.after_link

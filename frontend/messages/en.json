@@ -6594,19 +6594,34 @@
         "group_buy_joins": "{people, plural, one {1 person} other {# people}} joined your group buys in the last 30 days ({units, plural, one {1 unit} other {# units}})"
       },
       "questions": {
-        "title": "Questions customers ask",
-        "sub": "When the answer is on your page, you don't have to give it to each customer again.",
-        "not_relevant": "Not relevant to us",
+        "title": "Questions customers ask businesses like yours",
+        "sub": "Worth having the answer on your page: answer once, and everyone who visits sees it without you answering again.",
+        "reason_ask": "Why? (optional)",
+        "reasons": {
+          "dont_have": "We don't have this",
+          "not_asked": "Our customers don't ask this",
+          "already_answered": "The answer is already on the page"
+        },
+        "answer": "Add an answer",
+        "not_relevant": "Not relevant to our business",
+        "hidden": "Hidden. This question won't show again, not in the email either.",
+        "row_hidden": "Hidden. This item won't show again.",
+        "restore": "Bring back what you hid",
         "items": {
           "kosher": {
-            "q": "Is it kosher?"
+            "q": "Is it kosher?",
+            "hint": "Your page doesn't say yet whether you have a kashrut certificate"
           },
           "prices": {
             "q": "How much does it cost?",
             "hint": "Some products have no price"
           },
           "delivery_fee": {
-            "q": "How much is delivery?"
+            "q": "How much is delivery?",
+            "hint": "Your page doesn't say yet how much delivery costs"
+          },
+          "payment": {
+            "hint": "Your page doesn't say yet how customers can pay"
           },
           "allergens": {
             "q": "Does it contain gluten or nuts?",

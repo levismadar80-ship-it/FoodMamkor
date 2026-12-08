@@ -277,6 +277,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/delivery_zones.py` | Write a business's named delivery zones and copy each zone's days, minimum, fee and free-delivery threshold onto the delivery_areas rows of its cities. |
 | `services/description_writer.py` | Suggest a short Hebrew description for one product from what the owner already typed (name, group, price, current description). … |
 | `services/dietary_scope_conflict.py` | MEH-3982 — name the categories that contradict a business's «טבעוני / צמחוני: כן» answer (honey, dairy, eggs, meat, fish are animal products) or «אין גלוטן … |
+| `services/dismissed_hints.py` | Dashboard tips an owner marked «לא רלוונטי לעסק שלנו» (MEH-4463). |
 | `services/draft_merge_emails.py` | The two emails of the draft-twin flow (MEH-3865): the admin hears that a business sent for review looks like a draft she prepared, and the owner hears that … |
 | `services/draft_merge_policy.py` | What survives when an admin-prepared draft is moved to the owner who registered the same business herself (MEH-3865): column by column of 'producers', and … |
 | `services/draft_preview.py` | The signed token behind a draft business's read-only preview link (MEH-3377): decode only. Since MEH-3896 the app sends short codes and mints no JWT; … |
@@ -829,6 +830,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | קובץ | מה הוא עושה (מהכותרת) |
 |---|---|
 | `useDialogFocus.js` | The focus half of a modal dialog's contract, in one place: focus moves into the dialog when it opens, Tab and Shift+Tab stay inside it, and focus returns to … |
+| `useDismissedHints.js` | The dashboard tips an owner marked «לא רלוונטי לעסק שלנו» — the questions customers ask (CustomerQuestions.jsx) and the recommended «לשפר את העמוד» rows … |
 | `useFirstMoment.js` | The «רגע ראשון» due on the dashboard home right now, if any (MEH-3200 part 2). Wraps lib/first-moments.js with storage. |
 | `useMyProducts.js` | The signed-in business's own products (GET /producers/me/products, drafts already left out by the route), for a picker that fills a form from one of them. … |
 | `useNearViewport.js` | True once an element comes within 'margin' of the viewport, and true from then on — so a below-the-fold section sends its request only when the reader is … |

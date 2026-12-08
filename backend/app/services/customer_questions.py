@@ -167,9 +167,10 @@ QUESTION_TEXT_HE: dict[str, str] = {
     "storage": "איך מאחסנים, ועד מתי זה טוב?",
 }
 
-# Kosher is left out of the email: a business that is not kosher answers
-# «לא רלוונטי לנו» in the dashboard, and that answer is kept in its browser,
-# which the email cannot read.
+# Kosher is left out of the email: a business with no kashrut certificate
+# can only answer it with «לא רלוונטי לעסק שלנו», a tap in the dashboard, and
+# an email cannot offer that tap. A question the owner marked «לא רלוונטי» is
+# already out of missing_questions.
 EMAIL_SKIP = frozenset({"kosher"})
 
 
@@ -179,6 +180,11 @@ def email_question(producer: Any) -> str | None:
         if qid not in EMAIL_SKIP:
             return QUESTION_TEXT_HE[qid]
     return None
+
+
+def hint_key(question_id: str) -> str:
+    """The key a dismissed question is stored under in Producer.dismissed_hints."""
+    return f"question:{question_id}"
 
 
 def _category_slugs(producer: Any) -> set[str]:
@@ -207,10 +213,13 @@ def missing_questions(producer: Any) -> list[str]:
         return []
     slugs = _category_slugs(producer)
     has_products = bool(_product_list(producer))
+    dismissed = set(getattr(producer, "dismissed_hints", None) or [])
     return [
         q.id
         for q in QUESTIONS
-        if _applies(q, producer, slugs, has_products) and not _ANSWERED[q.id](producer)
+        if hint_key(q.id) not in dismissed
+        and _applies(q, producer, slugs, has_products)
+        and not _ANSWERED[q.id](producer)
     ]
 
 

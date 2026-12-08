@@ -151,7 +151,7 @@ def test_build_email_carries_the_line_only_with_a_question():
 
     _, with_q = pf.build_email("מאפייה", "https://c", "https://d", question="איך משלמים?")
     _, without = pf.build_email("מאפייה", "https://c", "https://d")
-    line = "שאלה שלקוחות שואלים, ועוד אין עליה תשובה בעמוד שלכם: איך משלמים?"
+    line = "שאלה שלקוחות שואלים הרבה פעמים עסקים כמו שלכם, ועוד אין עליה תשובה בעמוד: איך משלמים?"
     assert line in with_q
     assert "שאלה שלקוחות שואלים" not in without
 
@@ -169,7 +169,7 @@ def test_monthly_email_names_the_question_end_to_end(db, monkeypatch):
     monkeypatch.setattr(pf, "freshness_enabled", lambda: True)
     _business(db)
     assert pf.send_freshness_emails(db, now=NOW)["sent"] == 1
-    assert "שאלה שלקוחות שואלים, ועוד אין עליה תשובה בעמוד שלכם: איך משלמים?" in calls[0]
+    assert "שאלה שלקוחות שואלים הרבה פעמים עסקים כמו שלכם, ועוד אין עליה תשובה בעמוד: איך משלמים?" in calls[0]
 
 
 def test_hebrew_question_text_matches_he_json():
@@ -179,7 +179,7 @@ def test_hebrew_question_text_matches_he_json():
     from app.services.customer_questions import QUESTION_TEXT_HE
 
     he = json.loads((Path(__file__).parents[1] / "frontend/messages/he.json").read_text())
-    items = {k: v["q"] for k, v in he["dashboard"]["producer"]["questions"]["items"].items()}
+    items = {k: v["q"] for k, v in he["dashboard"]["producer"]["questions"]["items"].items() if "q" in v}
     items["payment"] = he["whatsapp"]["question_chips"]["payment_q"]
     assert items == QUESTION_TEXT_HE
 
@@ -191,3 +191,64 @@ def test_allergens_follow_the_page_rule():
     for allergens, may, expect_missing in (([], None, True), (["xyz"], None, True), (None, ["tree_nuts"], False)):
         b = business(products=[product(allergens=allergens, may_contain=may)], **ok)
         assert ("allergens" in missing_questions(b)) is expect_missing, (allergens, may)
+
+
+def test_dismissed_question_is_left_out_of_card_and_email():
+    from app.services.customer_questions import email_question
+
+    b = business(dismissed_hints=["question:payment"])
+    assert missing_questions(b) == ["kosher"]
+    assert email_question(b) is None
+    # A checklist key does not hide a question.
+    assert missing_questions(business(dismissed_hints=["checklist:hours"])) == ["kosher", "payment"]
+
+
+def test_set_dismissed_refuses_unknown_and_required_keys():
+    import pytest
+    from app.services.dismissed_hints import ALLOWED_HINTS, MAX_DISMISSED, set_dismissed
+
+    b = business(dismissed_hints=[])
+    for bad in ("question:nope", "checklist:image", "checklist:contact", ""):
+        with pytest.raises(ValueError):
+            set_dismissed(b, bad, True)
+    assert set_dismissed(b, "question:kosher", True) == ["question:kosher"]
+    assert set_dismissed(b, "question:kosher", True) == ["question:kosher"]  # idempotent
+    assert set_dismissed(b, "question:kosher", False) == []
+    # A retired key still stored is dropped on the next write.
+    b.dismissed_hints = ["question:retired"]
+    assert set_dismissed(b, "checklist:hours", True) == ["checklist:hours"]
+    assert len(ALLOWED_HINTS) <= MAX_DISMISSED
+
+
+def test_dismiss_endpoint_round_trip(client, db):
+    from tests.conftest import auth_header, make_submit_ready_producer
+
+    producer, user = make_submit_ready_producer(db)
+    h = auth_header(user)
+    assert "payment" in client.get("/producers/me", headers=h).json()["customer_questions_missing"]
+
+    res = client.put("/producers/me/dismissed-hints", json={"key": "question:payment", "dismissed": True}, headers=h)
+    assert res.status_code == 200, res.text
+    assert res.json()["dismissed_hints"] == ["question:payment"]
+    assert "payment" not in res.json()["customer_questions_missing"]
+    body = client.get("/producers/me", headers=h).json()
+    assert body["dismissed_hints"] == ["question:payment"]
+    assert "payment" not in body["customer_questions_missing"]
+
+    res = client.put("/producers/me/dismissed-hints", json={"key": "question:payment", "dismissed": False}, headers=h)
+    assert res.status_code == 200
+    assert "payment" in res.json()["customer_questions_missing"]
+
+    res = client.put("/producers/me/dismissed-hints", json={"key": "checklist:image", "dismissed": True}, headers=h)
+    assert res.status_code == 422
+    db.refresh(producer)
+    assert producer.dismissed_hints == []
+
+
+def test_dismiss_endpoint_needs_a_business_owner(client, db):
+    from tests.conftest import auth_header, make_user
+
+    consumer = make_user(db, role="consumer")
+    res = client.put("/producers/me/dismissed-hints", json={"key": "question:payment", "dismissed": True},
+                     headers=auth_header(consumer))
+    assert res.status_code in (401, 403)

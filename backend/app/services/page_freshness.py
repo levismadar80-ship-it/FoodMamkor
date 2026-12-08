@@ -111,7 +111,7 @@ class MonthLead:
 
 
 # MEH-4463: one customer question the page does not answer yet.
-QUESTION_LINE = "שאלה שלקוחות שואלים, ועוד אין עליה תשובה בעמוד שלכם: {question}\n\n"
+QUESTION_LINE = "שאלה שלקוחות שואלים הרבה פעמים עסקים כמו שלכם, ועוד אין עליה תשובה בעמוד: {question}\n\n"
 
 
 def build_email(

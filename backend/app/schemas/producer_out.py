@@ -861,3 +861,6 @@ class ProducerOwnerOut(_ZonesOut, ProducerDetailOut):
     # important first (services/customer_questions.py). Filled by GET/PUT
     # /producers/me; empty on every other serializer path.
     customer_questions_missing: list[str] = []
+    # MEH-4463: tips the owner marked «לא רלוונטי לעסק שלנו»
+    # (services/dismissed_hints.py). Owner-only.
+    dismissed_hints: list[str] = []

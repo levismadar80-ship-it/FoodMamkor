@@ -9,6 +9,7 @@ import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import { useResendVerification } from "@/lib/use-resend-verification";
 import InlineMessage from "@/components/ui/InlineMessage";
 import CustomerQuestions from "@/components/CustomerQuestions";
+import useDismissedHints from "@/hooks/useDismissedHints";
 import {
   MISSING_CATEGORY,
   MISSING_EMAIL_VERIFIED,
@@ -203,6 +204,9 @@ function buildSteps(producer, missingLabels) {
       done: has("hours"),
       required: false,
       href: `${EDIT_HUB}#hours`,
+      // MEH-4463: a market stand or a by-appointment workshop has no fixed
+      // hours — «לא רלוונטי לעסק שלנו» takes the row out of the count.
+      dismissKey: "checklist:hours",
     },
     // MEH-3032: the owner's own photo — the face on the public OwnerCard
     // (Airbnb «meet your host», Etsy «meet the owner»). Recommended, and
@@ -214,6 +218,7 @@ function buildSteps(producer, missingLabels) {
       done: !!producer.owner_photo_url?.trim(),
       required: false,
       href: `${EDIT_HUB}#owner-story`,
+      dismissKey: "checklist:owner_photo",
     },
   ];
 }
@@ -310,7 +315,23 @@ const SHARED_GATE_LABELS = new Set(["phone_verified", "email_verified"]);
  * a plain label link. One open row at a time is the Shopify setup-guide shape; the
  * WhatsApp code row is the exception and stays open while undone (MEH-3886).
  */
-function Checklist({ rows, label, labelOf, t, openContent = undefined }) {
+/** «לא רלוונטי לעסק שלנו» under a recommended row (MEH-4463). */
+function DismissRow({ row, onDismiss, t }) {
+  if (!onDismiss || !row.dismissKey || row.done) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => onDismiss(row.dismissKey)}
+      data-testid={`completeness-dismiss-${row.key}`}
+      className="min-h-touch ms-6 text-xs text-fg-muted underline underline-offset-2 focus-ring rounded"
+    >
+      {t("not_relevant")}
+    </button>
+  );
+}
+
+function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss = undefined }) {
+  const tQ = useTranslations("dashboard.producer.questions");
   const openKey = rows.find((r) => !r.done)?.key;
   return (
     <ul className="mt-4 space-y-1" aria-label={label} data-testid="completeness-list">
@@ -345,6 +366,7 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined }) {
                   </Link>
                 )}
               </div>
+              <DismissRow row={r} onDismiss={onDismiss} t={tQ} />
             </li>
           );
         }
@@ -370,6 +392,7 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined }) {
                 />
               </Link>
             )}
+            <DismissRow row={r} onDismiss={onDismiss} t={tQ} />
           </li>
         );
       })}
@@ -399,6 +422,12 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
   // Rows that are also gate codes read the banner's label, so one string has
   // one key (messages-hygiene guard, MEH-3657).
   const tMissing = useTranslations("dashboard.producer.draft.missing");
+  const tQ = useTranslations("dashboard.producer.questions");
+  // MEH-4463: tips she marked «לא רלוונטי לעסק שלנו», kept on the server.
+  const dh = useDismissedHints(producer);
+  // Shared words, one key each (messages-hygiene): «ביטול» and the save error.
+  const tUndo = useTranslations("rescue.dashboard");
+  const tSave = useTranslations("settings.profile");
   if (!producer) return null;
 
   if (producer.status === "draft") {
@@ -454,7 +483,38 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
   }
 
   const { missing } = producerCompleteness(producer);
-  const steps = buildSteps(producer, new Set(missing));
+  // A dismissed recommended row leaves the list and the count. A required
+  // row has no dismissKey, so it can never leave.
+  const steps = buildSteps(producer, new Set(missing)).filter(
+    (s) => !(s.dismissKey && !s.done && dh.isDismissed(s.dismissKey)),
+  );
+  const rowHidden = dh.lastHidden?.startsWith("checklist:") ? dh.lastHidden : null;
+  const extras = (
+    <>
+      {rowHidden && (
+        <p role="status" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-text" data-testid="completeness-row-hidden">
+          {tQ("row_hidden")}
+          <button type="button" onClick={dh.undo} className="min-h-touch px-1 text-primary underline underline-offset-2 focus-ring rounded">
+            {tUndo("leftover_undo")}
+          </button>
+        </p>
+      )}
+      <CustomerQuestions producer={producer} dh={dh} />
+      {dh.failed && (
+        <InlineMessage data-testid="dismissed-hints-error">{tSave("save_error_fallback")}</InlineMessage>
+      )}
+      {dh.hints.length > 0 && (
+        <button
+          type="button"
+          onClick={dh.restoreAll}
+          data-testid="dismissed-hints-restore"
+          className="mt-4 min-h-touch text-sm text-primary underline underline-offset-2 focus-ring rounded"
+        >
+          {tQ("restore")}
+        </button>
+      )}
+    </>
+  );
   const doneCount = steps.filter((s) => s.done).length;
 
   // Complete → collapse to a single confirmation line (the card never fully
@@ -473,7 +533,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
           </p>
         </div>
         {/* MEH-4463: what customers ask and the page does not answer yet. */}
-        <CustomerQuestions producer={producer} />
+        {extras}
         {footer && <div className="mt-4">{footer}</div>}
       </div>
     );
@@ -488,8 +548,14 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
       className="bg-background border border-border rounded-lg p-6 md:p-8 mb-8"
     >
       <CardHead title={t("improve_headline")} done={doneCount} total={steps.length} t={t} />
-      <Checklist rows={steps} label={t("checklist_aria")} labelOf={(row) => t(`steps.${row.key}`)} t={t} />
-      <CustomerQuestions producer={producer} />
+      <Checklist
+        rows={steps}
+        label={t("checklist_aria")}
+        labelOf={(row) => t(`steps.${row.key}`)}
+        t={t}
+        onDismiss={dh.hide}
+      />
+      {extras}
       {footer && <div className="mt-6 border-t border-border pt-5">{footer}</div>}
     </div>
   );
