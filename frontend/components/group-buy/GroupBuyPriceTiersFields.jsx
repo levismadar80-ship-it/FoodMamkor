@@ -16,11 +16,11 @@ import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 
-export const PRICE_TIERS_MAX = 3;
+const PRICE_TIERS_MAX = 3;
 
 let nextRowId = 0;
 /** @returns {{ id: number, units: string, price: string }} */
-export const emptyTierRow = () => ({ id: (nextRowId += 1), units: "", price: "" });
+const emptyTierRow = () => ({ id: (nextRowId += 1), units: "", price: "" });
 
 /**
  * The rows the business filled, in the shape the API takes. A row with one
