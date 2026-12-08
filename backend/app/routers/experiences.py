@@ -205,6 +205,10 @@ def _serialize_detail(ex: Experience, registered: int | None = None) -> dict[str
 # ---------- Real-time validate (no auth, no persistence) ----------
 
 
+# MEH-4457: this route's share of the daily "fast" ceiling (3,000).
+VALIDATE_DAILY_SHARE = 500
+
+
 @router.post("/validate", response_model=ExperienceValidateResult)
 @limiter.limit("30/hour")
 def validate_endpoint(
@@ -218,10 +222,14 @@ def validate_endpoint(
     """
     # MEH-4457: every call also spends the site-wide daily "fast" AI ceiling.
     # This is not a save, so the save moderation's exemption (MEH-3498) does
-    # not cover it. Over the ceiling the form gets no hint, the same answer as
+    # not cover it. Its own share is checked first, so a flood stops at
+    # VALIDATE_DAILY_SHARE and leaves the rest of the tier to the chat and
+    # the owner tools. Over either, the form gets no hint, the same answer as
     # a missing API key; the save still runs its own moderation and an admin
     # reviews every experience.
-    if not ai_budget.allow("fast"):
+    if not ai_budget.allow_share(
+        "experiences_validate", VALIDATE_DAILY_SHARE
+    ) or not ai_budget.allow("fast"):
         return ExperienceValidateResult(status="APPROVED")
     result = validate_experience(data.model_dump(mode="json"))
     return ExperienceValidateResult(**result)

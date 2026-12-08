@@ -126,31 +126,13 @@ def _info(mod: str):
 def _reaches_generation(mod: str, func: str, seen: set) -> bool:
     """True when `mod.func` calls the model from a GENERATION module,
     following names, module attributes and same-module helpers."""
-    if (mod, func) in seen or mod not in SRC:
-        return False
-    seen.add((mod, func))
-    names, mods, funcs = _info(mod)
-    node = funcs.get(func)
-    if node is None:
-        return False
-    if mod in GENERATION and CALLS_AI.search(
-        ast.get_source_segment(SRC[mod], node) or ""
-    ):
-        return True
-    for n in ast.walk(node):
-        if (
-            isinstance(n, ast.Attribute)
-            and isinstance(n.value, ast.Name)
-            and n.value.id in mods
-        ):
-            if _reaches_generation(mods[n.value.id], n.attr, seen):
-                return True
-        elif isinstance(n, ast.Name):
-            if n.id in funcs and n.id != func and _reaches_generation(mod, n.id, seen):
-                return True
-            if n.id in names and _reaches_generation(*names[n.id], seen):
-                return True
-    return False
+    return _reaches(
+        mod,
+        func,
+        lambda m, node: m in GENERATION
+        and bool(CALLS_AI.search(ast.get_source_segment(SRC[m], node) or "")),
+        seen,
+    )
 
 
 def _has_business_daily_cap(mod: str, func: str) -> bool:
@@ -191,9 +173,7 @@ def test_every_business_ai_generation_route_has_a_daily_cap():
     found = _generation_routes()
     paths = {r.path for r, _ in found}
     # CONTROL: the known capped route is found, and passes the check.
-    assert CONTROL_CAPPED in paths, (
-        f"walker lost the control route; found {sorted(paths)}"
-    )
+    assert CONTROL_CAPPED in paths, f"walker lost the control route; found {sorted(paths)}"
     ctl = next((r, m) for r, m in found if r.path == CONTROL_CAPPED)
     assert _has_business_daily_cap(ctl[1], ctl[0].func)
     owner = [(r, m) for r, m in found if "require_admin" not in r.deps]
@@ -352,7 +332,8 @@ OPEN_AI_EXEMPT: dict[str, str] = {
 
 def _reaches(mod: str, func: str, pred, seen: set) -> bool:
     """True when `mod.func`, or anything it calls (names, module attributes,
-    same-module helpers), has a body for which `pred(mod, body)` holds."""
+    same-module helpers), is a function node for which `pred(mod, node)`
+    holds. Same walk as `_reaches_generation` above, with the test passed in."""
     if (mod, func) in seen or mod not in SRC:
         return False
     seen.add((mod, func))
@@ -360,53 +341,66 @@ def _reaches(mod: str, func: str, pred, seen: set) -> bool:
     node = funcs.get(func)
     if node is None:
         return False
-    if pred(mod, ast.get_source_segment(SRC[mod], node) or ""):
+    if pred(mod, node):
         return True
     for n in ast.walk(node):
-        if (
-            isinstance(n, ast.Attribute)
-            and isinstance(n.value, ast.Name)
-            and n.value.id in mods
-        ):
+        if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in mods:
             if _reaches(mods[n.value.id], n.attr, pred, seen):
                 return True
-        elif isinstance(n, ast.Name):
-            if n.id in funcs and n.id != func and _reaches(mod, n.id, pred, seen):
-                return True
-            if n.id in names and _reaches(*names[n.id], pred, seen):
-                return True
+        elif isinstance(n, ast.Name) and (
+            (n.id in funcs and n.id != func and _reaches(mod, n.id, pred, seen))
+            or (n.id in names and _reaches(*names[n.id], pred, seen))
+        ):
+            return True
     return False
 
 
-def _calls_model(mod: str, body: str) -> bool:
-    return mod in AI_MODULES and bool(CALLS_AI.search(body))
+def _calls_model(mod: str, node) -> bool:
+    return mod in AI_MODULES and bool(
+        CALLS_AI.search(ast.get_source_segment(SRC[mod], node) or "")
+    )
 
 
-def _spends_budget(mod: str, body: str) -> bool:
-    return "ai_budget.allow(" in body
+def _spends_budget(mod: str, node) -> bool:
+    """A real call `ai_budget.allow(...)` / `allow_share(...)` in the body:
+    an AST Call, so a comment or a string naming it does not count."""
+    return any(
+        isinstance(n, ast.Call)
+        and isinstance(n.func, ast.Attribute)
+        and n.func.attr in ("allow", "allow_share")
+        and isinstance(n.func.value, ast.Name)
+        and n.func.value.id == "ai_budget"
+        for n in ast.walk(node)
+    )
 
 
 def _open_ai_routes():
-    out = []
+    out, unseen = [], []
     for r in am.collect_routes(am.load_app()):
         mod = "app.routers." + r.module
-        if (
-            mod in SRC
-            and not (set(r.deps) & SIGN_IN)
-            and _reaches(mod, r.func, _calls_model, set())
-        ):
+        if set(r.deps) & SIGN_IN:
+            continue
+        if mod not in SRC:
+            unseen.append(f"{r.path} ({r.module})")
+        elif _reaches(mod, r.func, _calls_model, set()):
             out.append((r, mod))
-    return out
+    return out, unseen
 
 
 def test_every_open_route_that_reaches_the_model_spends_the_site_ceiling():
-    found = _open_ai_routes()
+    found, unseen = _open_ai_routes()
+    # An open route outside app/routers/ would not be walked at all.
+    assert not unseen, f"open routes the walker cannot read: {unseen}"
     paths = {r.path for r, _ in found}
-    # CONTROL: the visitor chat is open, reaches the model and spends the
-    # ceiling; if the walker loses it, every pass below is void.
+    # CONTROLS, each of which voids every pass below if it fails:
+    # the visitor chat is open, reaches the model and spends the ceiling;
     assert "/chat" in paths, f"walker lost /chat; found {sorted(paths)}"
     chat = next((r, m) for r, m in found if r.path == "/chat")
     assert _reaches(chat[1], chat[0].func, _spends_budget, set())
+    # the save moderation helper reaches the model and spends nothing, so the
+    # spend predicate can say no (red half of the instrument).
+    assert _reaches("app.services.moderation_common", "run_fast_verdict", _calls_model, set())
+    assert not _reaches("app.services.moderation_common", "run_fast_verdict", _spends_budget, set())
     missing = sorted(
         f"{','.join(sorted(r.methods))} {r.path}"
         for r, m in found
