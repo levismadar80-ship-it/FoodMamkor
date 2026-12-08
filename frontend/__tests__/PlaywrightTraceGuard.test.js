@@ -9,6 +9,7 @@
  *           the retry; register-producer.spec.ts:142 failed on PR #6070 with a
  *           20 s hang and no trace of the failing attempt.
  */
+import { describe, it, expect } from "vitest";
 import config from "../playwright.config";
 
 /** Modes that record the first attempt and keep it when it fails. */
@@ -31,9 +32,9 @@ describe("Playwright trace (MEH-4450)", () => {
   // Forward guard: no project sets `trace` today (MEH-4450).
   it("no project overrides the trace back to a retry-only mode", () => {
     const overridden = (config.projects ?? [])
-      .filter((p) => p.use && "trace" in p.use)
-      .filter((p) => !KEEPS_FIRST_FAILURE.includes(modeOf(p.use.trace)))
-      .map((p) => p.name);
+      .filter((project) => project.use && "trace" in project.use)
+      .filter((project) => !KEEPS_FIRST_FAILURE.includes(modeOf(project.use.trace)))
+      .map((project) => project.name);
     expect(overridden).toEqual([]);
   });
 });
