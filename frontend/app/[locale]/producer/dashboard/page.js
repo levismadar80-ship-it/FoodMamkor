@@ -1021,7 +1021,7 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
         <p data-testid="overview-kpi-window" className="text-xs text-fg-muted">{t("kpi.window_7d")}</p>
         <div className="grid grid-cols-3 gap-2">
           {kpis.map((kpi) => (
-            <div key={kpi.key} className="bg-surface border border-border rounded-lg p-3 text-center">
+            <div key={kpi.key} className="bg-surface border border-border rounded-lg p-3 text-center flex flex-col justify-between">
               <p className="text-xs text-fg-muted mb-1">{t(`kpi.${kpi.key}`)}</p>
               <p className="font-headline-lg text-3xl font-bold text-primary">{kpi.value}</p>
             </div>
