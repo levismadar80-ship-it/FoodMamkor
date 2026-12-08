@@ -26,12 +26,22 @@ if (existsSync(join(root, "scripts/build-copy-screens.mjs"))) {
 
 const spec = join(root, "../backend/openapi.json");
 const orval = join(root, "node_modules/orval/dist/bin/orval.mjs");
+// On Vercel or CI a missing input is an error, not a warning: the build would
+// fail later on a confusing «module not found» for @/lib/generated/api.zod.
+const strict = Boolean(process.env.CI || process.env.VERCEL);
+const skip = (why) => {
+  const msg = `postinstall: ${why}, so lib/generated/ was not made (MEH-4440)`;
+  if (strict) {
+    console.error(msg);
+    process.exit(1);
+  }
+  console.warn(msg);
+};
 if (!existsSync(spec)) {
-  // A build context without the backend folder (the old docker-compose image)
-  // cannot make lib/generated/, and the build will say which import is missing.
-  console.warn("postinstall: ../backend/openapi.json not found, lib/generated/ not made");
+  // e.g. the docker-compose image, whose build context is frontend/ alone.
+  skip("../backend/openapi.json is not in this checkout");
 } else if (!existsSync(orval)) {
-  console.warn("postinstall: orval is not installed, lib/generated/ not made");
+  skip("orval is not installed");
 } else {
   run([orval, "--config", "orval.config.js"]);
 }
