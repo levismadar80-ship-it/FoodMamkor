@@ -85,7 +85,7 @@ def create_owner_product(
         "new_product",
         AlertContent(
             title=f"מוצר חדש מ{producer_name}",
-            body=product.name,  # type: ignore[arg-type]
+            body=product.name,
             url=f"/producer/{user.producer_id}",
         ),
     )

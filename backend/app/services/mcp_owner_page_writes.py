@@ -1,0 +1,847 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (owner page tools PR)
+"""
+Module:   mcp_owner_page_writes
+Purpose:  The page write tools of the owner MCP server: order hours, special
+          dates, payment and delivery costs; a pause or vacation; a product's
+          price, stock, ingredients, allergens and storage; a new product.
+          Every one is preview, then confirm, like the order tools.
+Touches:  producers, products, product_tags — only through the dashboard's
+          own saves (producer_owner_update.update_owner_producer and
+          owner_page_writes), so the same validation, AI review, admin pings
+          and alerts run · the rate-limit store (a write budget per business).
+Does NOT: check the token or the owner (oauth_server, before any tool), take
+          a producer_id (the business comes from the connection), touch the
+          name, phone, address, photos or categories of the page, or delete
+          anything.
+Related:  services/mcp_owner_page.py (the read tools) ·
+          services/mcp_owner_orders.py `_run` (the same preview/confirm) ·
+          services/mcp_confirm_token.py · docs/MCP.md «Owner tools».
+History:  owner page tools (08/12/2026, refs MEH-2109).
+
+The confirm token binds the connection, the tool, the exact arguments and
+the values they replace as they stood at the preview. A confirm runs only if
+nothing changed in between (checked under the same lock the save takes), so
+an app cannot apply what the owner did not see, and a token cannot be
+replayed once the page moved on.
+"""
+
+from __future__ import annotations
+
+import logging
+from decimal import Decimal, InvalidOperation
+from typing import Any, Callable, get_args
+from uuid import UUID
+
+import anyio
+from fastapi import BackgroundTasks, HTTPException
+from limits import parse as parse_limit
+from pydantic import BaseModel, ValidationError
+from sqlalchemy.orm import Session
+
+from app.models import Product
+from app.rate_limit import limiter
+from app.schemas.catalog import ProductCreate, ProductUpdate
+from app.schemas.product_order_offer import PriceUnit
+from app.schemas.producer import ProducerUpdate, WRITABLE_AVAILABILITY_STATES
+from app.schemas.site import AvailabilityStateUpdate
+from app.services import mcp_confirm_token as confirm_token
+from app.services import product_restock
+from app.services.mcp_directory import ToolInputError, site_url
+from app.services.mcp_owner_page import (
+    _order_window,
+    _payment,
+    _product,
+    _special_hours,
+)
+from app.services.owner_page_writes import (
+    create_owner_product,
+    set_owner_availability,
+    update_owner_product,
+)
+from app.services.owner_products import own_product_or_404
+from app.services.producer_me_writes import _lock_producer_updates
+from app.services.producer_owner_update import update_owner_producer
+
+logger = logging.getLogger(__name__)
+
+_PURPOSE = b"mcp-owner-page-confirm:"
+# The dashboard allows 30 page saves and 60 product saves an hour; an app
+# gets one budget for every applied write of one business (not per app), so
+# ten connected apps cannot multiply it.
+WRITE_BUDGET = "60/hour"
+_BUDGET_NAMESPACE = "mcp-owner-page-write"
+_EDIT_URL = "producer/dashboard/edit"
+
+# MCP argument → ProducerUpdate field, for update_page_details.
+PAGE_FIELDS = {
+    "order_window": "order_window",
+    "special_hours": "special_hours",
+    "payment": "payment_info",
+    "delivery_fee_ils": "delivery_fee",
+    "free_delivery_above_ils": "free_delivery_above",
+    "delivery_min_order_ils": "delivery_min_order",
+}
+# MCP argument → Product column, for update_product / create_product.
+PRODUCT_FIELDS = {
+    "name": "name",
+    "description": "description",
+    "price_min_ils": "price_min",
+    "price_max_ils": "price_max",
+    "price_unit": "price_unit",
+    "in_stock": "in_stock",
+    "ingredients": "ingredients",
+    "allergens": "allergens",
+    "may_contain": "may_contain",
+    "no_allergens": "no_allergens",
+    "storage_info": "storage_info",
+}
+_PRICE_ARGS = ("price_min_ils", "price_max_ils")
+# Optional product fields an app may clear (send their name in `clear`).
+_PRODUCT_CLEARABLE = (
+    "description",
+    "price_min_ils",
+    "price_max_ils",
+    "ingredients",
+    "allergens",
+    "may_contain",
+    "storage_info",
+)
+
+
+# ---------------------------------------------------------------- helpers
+
+
+def _require_write(ctx: Any) -> None:
+    if not ctx.session.has_scope("business:write"):
+        raise ToolInputError(
+            "This connection was not given 'business:write'. Ask the owner to connect again."
+        )
+
+
+def _known(arguments: dict[str, Any], allowed: set[str]) -> None:
+    extra = set(arguments) - allowed - {"confirm", "confirm_token"}
+    if extra:
+        raise ToolInputError(f"Unknown argument(s): {', '.join(sorted(extra))}")
+
+
+def _confirm_flag(arguments: dict[str, Any]) -> bool:
+    confirm = arguments.get("confirm", False)
+    if not isinstance(confirm, bool):
+        raise ToolInputError("confirm must be true or false")
+    return confirm
+
+
+def _clear_list(arguments: dict[str, Any], allowed: tuple[str, ...]) -> list[str]:
+    raw = arguments.get("clear", [])
+    if not isinstance(raw, list) or not all(isinstance(x, str) for x in raw):
+        raise ToolInputError("clear must be a list of argument names")
+    unknown = [x for x in raw if x not in allowed]
+    if unknown:
+        raise ToolInputError(f"clear: {unknown[0]} cannot be cleared here")
+    both = [x for x in raw if x in arguments]
+    if both:
+        raise ToolInputError(f"{both[0]}: give a value or clear it, not both")
+    return sorted(set(raw))
+
+
+def _validated(model: type[BaseModel], data: dict[str, Any]) -> Any:
+    try:
+        return model.model_validate(data)
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        field = ".".join(str(p) for p in first.get("loc", ())) or "arguments"
+        message = str(first.get("msg", "")).removeprefix("Value error, ")
+        raise ToolInputError(f"{field}: {message}") from None
+
+
+def _http_message(exc: HTTPException) -> str:
+    detail = exc.detail
+    if isinstance(detail, dict):
+        return str(detail.get("message") or detail.get("detail") or detail)
+    return str(detail)
+
+
+def _budget_ok(producer_id: Any) -> bool:
+    """One write budget per business. A broken counter must not switch the
+    tools off (REUSES: routers/chat_owner.py `_heavy_allowed`)."""
+    try:
+        item = parse_limit(WRITE_BUDGET)
+        return bool(limiter._limiter.hit(item, _BUDGET_NAMESPACE, str(producer_id)))
+    except Exception as e:  # noqa: BLE001 — best-effort ceiling, logged
+        logger.warning("owner MCP write budget unavailable: %s", e)
+        return True
+
+
+def _async_call(task: Any) -> Callable[[], Any]:
+    async def call() -> Any:
+        return await task.func(*task.args, **task.kwargs)
+
+    return call
+
+
+def _run_after_commit(tasks: BackgroundTasks) -> None:
+    """Run what the save queued for after its response (admin pings, alerts):
+    a tool has no response object, so they run here, after the commit, each
+    on its own, a failure logged and never undoing the save."""
+    for task in tasks.tasks:
+        try:
+            if task.is_async:
+                anyio.from_thread.run(_async_call(task))
+            else:
+                task.func(*task.args, **task.kwargs)
+        except Exception:  # noqa: BLE001 — the save already committed
+            logger.exception("owner MCP after-save task failed: %s", task.func)
+
+
+def _token(ctx: Any, tool: str, args: dict[str, Any], before: Any) -> str:
+    return confirm_token.issue(_PURPOSE, ctx.session.grant.id, [tool, args, before])
+
+
+def _token_ok(
+    ctx: Any, tool: str, args: dict[str, Any], before: Any, token: Any
+) -> bool:
+    return confirm_token.valid(
+        _PURPOSE, ctx.session.grant.id, [tool, args, before], token
+    )
+
+
+def _preview(  # noqa: PLR0913 — a preview's whole shape
+    ctx: Any,
+    tool: str,
+    action: str,
+    args: dict[str, Any],
+    before: Any,
+    after: Any,
+) -> dict[str, Any]:
+    return {
+        "preview": True,
+        "applied": False,
+        "action": action,
+        "will_apply": args,
+        "before": before,
+        "after": after,
+        "confirm_token": _token(ctx, tool, args, before),
+        "next_step": (
+            "Show the owner what will change on her page (before and after) "
+            "in her language. Only if she says yes, call this tool again with "
+            "the same arguments, confirm=true and this confirm_token. It goes "
+            "live on her page as soon as it is applied."
+        ),
+    }
+
+
+def _stale() -> ToolInputError:
+    return ToolInputError(
+        "This confirmation does not match a current preview (the page "
+        "changed, the arguments differ, or it is older than 15 minutes). Call "
+        "again without confirm to get a new preview."
+    )
+
+
+def _apply(ctx: Any, save: Callable[[BackgroundTasks], Any]) -> Any:
+    """Run one dashboard save, its errors as tool errors, then its pings."""
+    db: Session = ctx.db
+    if not _budget_ok(ctx.session.producer.id):
+        db.rollback()
+        raise ToolInputError(
+            "Too many changes from AI apps in the last hour. Try again later, "
+            "or make it in the dashboard."
+        )
+    tasks = BackgroundTasks()
+    try:
+        result = save(tasks)
+    except HTTPException as exc:
+        db.rollback()
+        raise ToolInputError(_http_message(exc)) from None
+    except Exception:
+        db.rollback()
+        logger.exception("owner MCP page write failed")
+        raise ToolInputError(
+            "The change could not be saved, and nothing was changed. Try "
+            "again, or make it in the dashboard."
+        ) from None
+    _run_after_commit(tasks)
+    return result
+
+
+# ------------------------------------------------------ update_page_details
+
+
+def _page_snapshot(producer: Any, keys: list[str]) -> dict[str, Any]:
+    full = {
+        "order_window": _order_window(producer.order_window),
+        "special_hours": _special_hours(producer.special_hours),
+        "payment": _payment(producer.payment_info),
+        "delivery_fee_ils": producer.delivery_fee,
+        "free_delivery_above_ils": producer.free_delivery_above,
+        "delivery_min_order_ils": producer.delivery_min_order,
+    }
+    return {key: full[key] for key in keys}
+
+
+def _special_hours_to_stored(value: Any) -> dict[str, Any]:
+    if not isinstance(value, list):
+        raise ToolInputError("special_hours must be a list of dates")
+    stored: dict[str, Any] = {}
+    for entry in value:
+        if not isinstance(entry, dict) or not isinstance(entry.get("date"), str):
+            raise ToolInputError("special_hours: every entry needs a date")
+        if entry["date"] in stored:
+            raise ToolInputError(f"special_hours: {entry['date']} appears twice")
+        day: dict[str, Any] = {"ranges": entry.get("ranges", [])}
+        if entry.get("note"):
+            day["note"] = entry["note"]
+        stored[entry["date"]] = day
+    return stored
+
+
+def _page_update(arguments: dict[str, Any], clear: list[str]) -> dict[str, Any]:
+    data: dict[str, Any] = {}
+    for arg, field in PAGE_FIELDS.items():
+        if arg in clear:
+            data[field] = None
+        elif arg in arguments:
+            value = arguments[arg]
+            if arg == "special_hours":
+                value = _special_hours_to_stored(value)
+            if arg.endswith("_ils") and (
+                isinstance(value, bool) or not isinstance(value, int)
+            ):
+                raise ToolInputError(f"{arg} must be a whole number of shekels")
+            data[field] = value
+    return data
+
+
+def tool_update_page_details(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    _known(arguments, set(PAGE_FIELDS) | {"clear"})
+    _require_write(ctx)
+    clear = _clear_list(arguments, tuple(PAGE_FIELDS))
+    data = _page_update(arguments, clear)
+    if not data:
+        raise ToolInputError("Nothing to change: give at least one field or clear.")
+    # Validate now, so the owner never approves what the save would refuse.
+    validated: ProducerUpdate = _validated(ProducerUpdate, data)
+    clean = validated.model_dump(exclude_unset=True)
+    args = {arg: clean[field] for arg, field in PAGE_FIELDS.items() if field in clean}
+    if "special_hours" in args:
+        args["special_hours"] = _special_hours(args["special_hours"])
+    if "payment" in args:
+        args["payment"] = _payment(args["payment"])
+    if "order_window" in args:
+        args["order_window"] = _order_window(args["order_window"])
+    keys = sorted(args)
+    db: Session = ctx.db
+    producer = ctx.session.producer
+    tool = "update_page_details"
+    action = "Change the page's " + ", ".join(keys)
+    if not _confirm_flag(arguments):
+        before = _page_snapshot(producer, keys)
+        return _preview(ctx, tool, action, args, before, args)
+    # The save's own lock, taken first: nothing changes these fields between
+    # the token check and the save (a transaction-scoped lock, re-entrant).
+    _lock_producer_updates(db, producer.id)
+    db.refresh(producer)
+    before = _page_snapshot(producer, keys)
+    if not _token_ok(ctx, tool, args, before, arguments.get("confirm_token")):
+        db.rollback()
+        raise _stale()
+    user = ctx.session.user
+    saved = _apply(ctx, lambda tasks: update_owner_producer(db, user, validated, tasks))
+    return {
+        "preview": False,
+        "applied": True,
+        "action": action,
+        "page": _page_snapshot(saved, keys),
+        "dashboard_url": site_url(_EDIT_URL),
+    }
+
+
+# ------------------------------------------------------ set_availability
+
+
+def tool_set_availability(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    _known(arguments, {"state", "vacation_until"})
+    _require_write(ctx)
+    state = arguments.get("state")
+    if state not in WRITABLE_AVAILABILITY_STATES:
+        raise ToolInputError(
+            f"state must be one of {', '.join(WRITABLE_AVAILABILITY_STATES)}"
+        )
+    data: AvailabilityStateUpdate = _validated(
+        AvailabilityStateUpdate,
+        {"state": state, "vacation_until": arguments.get("vacation_until")},
+    )
+    if state == "on_vacation" and data.vacation_until is None:
+        raise ToolInputError("vacation_until: the date she is back is required")
+    if state != "on_vacation" and data.vacation_until is not None:
+        raise ToolInputError("vacation_until is only for state=on_vacation")
+    args = {
+        "state": state,
+        "vacation_until": data.vacation_until.isoformat()
+        if data.vacation_until
+        else None,
+    }
+    db: Session = ctx.db
+    producer = ctx.session.producer
+
+    def snapshot() -> dict[str, Any]:
+        until = producer.vacation_until
+        return {
+            "state": producer.availability_state,
+            "vacation_until": until.isoformat() if until else None,
+        }
+
+    tool = "set_availability"
+    action = (
+        "Pause orders and show a break until the return date"
+        if state == "on_vacation"
+        else "Take orders again"
+    )
+    if not _confirm_flag(arguments):
+        return _preview(ctx, tool, action, args, snapshot(), args)
+    _lock_producer_updates(db, producer.id)
+    db.refresh(producer)
+    if not _token_ok(ctx, tool, args, snapshot(), arguments.get("confirm_token")):
+        db.rollback()
+        raise _stale()
+    user = ctx.session.user
+    _apply(ctx, lambda _tasks: set_owner_availability(db, user, data))
+    db.refresh(producer)
+    return {
+        "preview": False,
+        "applied": True,
+        "action": action,
+        "availability": snapshot(),
+    }
+
+
+# ------------------------------------------------------ products
+
+
+def _price(arg: str, value: Any) -> str:
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        raise ToolInputError(f"{arg} must be a number of shekels")
+    try:
+        amount = Decimal(str(value))
+    except InvalidOperation:
+        raise ToolInputError(f"{arg} must be a number of shekels") from None
+    if not amount.is_finite():
+        raise ToolInputError(f"{arg} must be a number of shekels")
+    return str(amount)
+
+
+def _product_data(arguments: dict[str, Any], clear: list[str]) -> dict[str, Any]:
+    data: dict[str, Any] = {}
+    for arg, field in PRODUCT_FIELDS.items():
+        if arg == "in_stock":
+            continue  # not a product-card field: see _set_stock
+        if arg in clear:
+            data[field] = None
+        elif arg in arguments:
+            value = arguments[arg]
+            data[field] = _price(arg, value) if arg in _PRICE_ARGS else value
+    return data
+
+
+def _product_args(product_like: dict[str, Any]) -> dict[str, Any]:
+    """The validated values, in the argument names the app sent."""
+    out: dict[str, Any] = {}
+    for arg, field in PRODUCT_FIELDS.items():
+        if field in product_like:
+            value = product_like[field]
+            if isinstance(value, Decimal):
+                value = format(value.normalize(), "f")
+            out[arg] = value
+    return out
+
+
+def _mirror_single_price(product: Product, data: dict[str, Any]) -> None:
+    """A single price is stored as min == max: moving it moves both, as the
+    dashboard's one price box does."""
+    if (
+        "price_min" in data
+        and "price_max" not in data
+        and product.price_max is not None
+        and product.price_max == product.price_min
+    ):
+        data["price_max"] = data["price_min"]
+
+
+def _orders_enabled() -> bool:
+    from app.routers.product_orders import product_orders_enabled
+
+    return product_orders_enabled()
+
+
+def _stock_arg(arguments: dict[str, Any]) -> bool | None:
+    if "in_stock" not in arguments:
+        return None
+    value = arguments["in_stock"]
+    if not isinstance(value, bool):
+        raise ToolInputError("in_stock must be true or false")
+    if not _orders_enabled():
+        raise ToolInputError(
+            "in_stock is part of ordering on Mehamakor, which is not open yet."
+        )
+    return value
+
+
+def _set_stock(db: Session, product: Product, in_stock: bool) -> None:
+    """REUSES: routers/product_order_offer.py put_product_ordering — the
+    dashboard's stock switch: set, commit, then tell the buyers who asked to
+    hear when it is back (MEH-4000)."""
+    product.in_stock = in_stock  # type: ignore[assignment]
+    db.commit()
+    db.refresh(product)
+    product_restock.take_due(db, product)
+
+
+def _product_id(arguments: dict[str, Any]) -> UUID:
+    try:
+        return UUID(str(arguments.get("product_id")))
+    except ValueError:
+        raise ToolInputError(
+            "product_id must be a product id from list_my_products"
+        ) from None
+
+
+def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    _known(arguments, set(PRODUCT_FIELDS) | {"product_id", "clear"})
+    _require_write(ctx)
+    db: Session = ctx.db
+    producer = ctx.session.producer
+    try:
+        product = own_product_or_404(db, producer.id, _product_id(arguments))
+    except HTTPException:
+        raise ToolInputError("No product with that id on this page.") from None
+    clear = _clear_list(arguments, _PRODUCT_CLEARABLE)
+    data = _product_data(arguments, clear)
+    stock = _stock_arg(arguments)
+    if not data and stock is None:
+        raise ToolInputError("Nothing to change: give at least one field or clear.")
+    _mirror_single_price(product, data)
+    validated: ProductUpdate = _validated(ProductUpdate, data)
+    args = {
+        "product_id": str(product.id),
+        **_product_args(validated.model_dump(exclude_unset=True)),
+    }
+    if stock is not None:
+        args["in_stock"] = stock
+    keys = [k for k in args if k != "product_id"]
+    tool = "update_product"
+    action = f"Change product «{product.name}»: " + ", ".join(keys)
+
+    def snapshot() -> dict[str, Any]:
+        current = _product(product)
+        return {key: current.get(key) for key in keys}
+
+    if not _confirm_flag(arguments):
+        return _preview(ctx, tool, action, args, snapshot(), args)
+    # The save's own row lock, taken first (update_owner_product re-takes it).
+    db.refresh(product, with_for_update=True)
+    if not _token_ok(ctx, tool, args, snapshot(), arguments.get("confirm_token")):
+        db.rollback()
+        raise _stale()
+    user = ctx.session.user
+
+    def save(tasks: BackgroundTasks) -> Product:
+        saved = product
+        if data:
+            saved = update_owner_product(db, user, product, validated, tasks)
+        if stock is not None:
+            _set_stock(db, saved, stock)
+        return saved
+
+    saved = _apply(ctx, save)
+
+    return {
+        "preview": False,
+        "applied": True,
+        "action": action,
+        "product": _product(saved),
+        "dashboard_url": site_url(_EDIT_URL),
+    }
+
+
+def tool_create_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    _known(arguments, set(PRODUCT_FIELDS) - {"in_stock"})
+    _require_write(ctx)
+    if "name" not in arguments:
+        raise ToolInputError("name is required")
+    data = _product_data(arguments, [])
+    validated: ProductCreate = _validated(ProductCreate, data)
+    sent = {PRODUCT_FIELDS[arg] for arg in arguments if arg in PRODUCT_FIELDS}
+    args = _product_args({k: v for k, v in validated.model_dump().items() if k in sent})
+    db: Session = ctx.db
+    producer = ctx.session.producer
+    tool = "create_product"
+    action = f"Add a new product «{validated.name}» to the page (no photo yet)"
+
+    def count() -> int:
+        # Binding the count makes a token single-use: once the product is
+        # added, the count moved and the same token no longer matches.
+        return int(db.query(Product).filter(Product.producer_id == producer.id).count())
+
+    if not _confirm_flag(arguments):
+        return _preview(ctx, tool, action, args, {"products": count()}, args)
+    _lock_producer_updates(db, producer.id)
+    if not _token_ok(
+        ctx, tool, args, {"products": count()}, arguments.get("confirm_token")
+    ):
+        db.rollback()
+        raise _stale()
+    user = ctx.session.user
+    saved = _apply(ctx, lambda tasks: create_owner_product(db, user, validated, tasks))
+    return {
+        "preview": False,
+        "applied": True,
+        "action": action,
+        "product": _product(saved),
+        "dashboard_url": site_url(_EDIT_URL),
+        "photo_hint": "Add a photo in the dashboard: products without one look empty on the page.",
+    }
+
+
+# ------------------------------------------------------ tool list
+
+_WRITE = {
+    "readOnlyHint": False,
+    "destructiveHint": False,
+    "openWorldHint": False,
+    "idempotentHint": False,
+}
+_CONFIRM = {
+    "confirm": {
+        "type": "boolean",
+        "description": "Only after the owner saw the preview and said yes.",
+    },
+    "confirm_token": {
+        "type": "string",
+        "maxLength": confirm_token.TOKEN_MAX,
+        "description": "From the preview.",
+    },
+}
+_RANGES = {
+    "type": "array",
+    "maxItems": 3,
+    "items": {
+        "type": "object",
+        "properties": {
+            "open": {
+                "type": "string",
+                "maxLength": 5,
+                "pattern": "^[0-2][0-9]:[0-5][0-9]$",
+            },
+            "close": {
+                "type": "string",
+                "maxLength": 5,
+                "pattern": "^[0-2][0-9]:[0-5][0-9]$",
+            },
+        },
+        "required": ["open", "close"],
+        "additionalProperties": False,
+    },
+}
+_DAYS = ("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
+_SHEKELS = {"type": "integer", "minimum": 0, "maximum": 100000}
+_PRICE = {"type": "number", "minimum": 1, "maximum": 10000}
+_ALLERGENS = {
+    "type": "array",
+    "maxItems": 50,
+    "items": {"type": "string", "maxLength": 40},
+    "description": "Allergen codes, as list_my_products shows them.",
+}
+
+
+def _product_props() -> dict[str, Any]:
+    return {
+        "name": {"type": "string", "minLength": 1, "maxLength": 200},
+        "description": {"type": "string", "maxLength": 2000},
+        "price_min_ils": {
+            **_PRICE,
+            "description": "Price in shekels (or the low end of a range).",
+        },
+        "price_max_ils": {
+            **_PRICE,
+            "description": "High end of a range; omit for one price.",
+        },
+        "price_unit": {
+            "type": "string",
+            "enum": list(get_args(PriceUnit)),
+            "description": "What the price is for.",
+        },
+        "in_stock": {
+            "type": "boolean",
+            "description": "false = shown as out of stock.",
+        },
+        "ingredients": {"type": "string", "maxLength": 2000},
+        "allergens": _ALLERGENS,
+        "may_contain": {
+            **_ALLERGENS,
+            "description": "May contain (cross-contact) codes.",
+        },
+        "no_allergens": {
+            "type": "boolean",
+            "description": "She states none of the listed allergens.",
+        },
+        "storage_info": {"type": "string", "maxLength": 300},
+    }
+
+
+PAGE_WRITE_TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "update_page_details",
+        "title": "Change hours, payment or delivery costs",
+        "description": (
+            "Change order hours per weekday, special dates (holidays), how "
+            "customers pay, and delivery fee / free-delivery threshold / "
+            "minimum order. order_window and special_hours replace the whole "
+            "week or the whole date list: read get_my_page first and send the "
+            "full new value. To remove a value, name it in clear. Preview "
+            "first, then confirm with the token."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "order_window": {
+                    "type": "object",
+                    "properties": {day: _RANGES for day in _DAYS},
+                    "additionalProperties": False,
+                    "description": "Days she takes orders; a day left out = no orders that day.",
+                },
+                "special_hours": {
+                    "type": "array",
+                    "maxItems": 60,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "date": {
+                                "type": "string",
+                                "format": "date",
+                                "maxLength": 10,
+                            },
+                            "ranges": {
+                                **_RANGES,
+                                "description": "Empty = closed that date.",
+                            },
+                            "note": {"type": "string", "maxLength": 60},
+                        },
+                        "required": ["date", "ranges"],
+                        "additionalProperties": False,
+                    },
+                },
+                "payment": {
+                    "type": "object",
+                    "properties": {
+                        "methods": {
+                            "type": "array",
+                            "maxItems": 5,
+                            "items": {
+                                "type": "string",
+                                "enum": [
+                                    "bit",
+                                    "paybox",
+                                    "bank_transfer",
+                                    "cash",
+                                    "credit_card",
+                                ],
+                            },
+                        },
+                        "timing": {
+                            "type": "string",
+                            "enum": ["advance", "on_pickup", "deposit"],
+                        },
+                        "note": {"type": "string", "maxLength": 80},
+                        "link": {"type": "string", "maxLength": 500},
+                    },
+                    "additionalProperties": False,
+                },
+                "delivery_fee_ils": {**_SHEKELS, "description": "0 = free delivery."},
+                "free_delivery_above_ils": _SHEKELS,
+                "delivery_min_order_ils": _SHEKELS,
+                "clear": {
+                    "type": "array",
+                    "maxItems": len(PAGE_FIELDS),
+                    "items": {"type": "string", "enum": list(PAGE_FIELDS)},
+                },
+                **_CONFIRM,
+            },
+            "additionalProperties": False,
+        },
+        "annotations": _WRITE,
+    },
+    {
+        "name": "set_availability",
+        "title": "Pause orders or take orders again",
+        "description": (
+            "Put the page on a break (state=on_vacation with the date she is "
+            "back, shown to customers) or take orders again "
+            "(state=accepting_orders). Preview first, then confirm."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "state": {"type": "string", "enum": list(WRITABLE_AVAILABILITY_STATES)},
+                "vacation_until": {"type": "string", "format": "date", "maxLength": 10},
+                **_CONFIRM,
+            },
+            "required": ["state"],
+            "additionalProperties": False,
+        },
+        "annotations": {**_WRITE, "idempotentHint": True},
+    },
+    {
+        "name": "update_product",
+        "title": "Change a product",
+        "description": (
+            "Change one product (product_id from list_my_products): name, "
+            "description, price, unit, stock, ingredients, allergens, "
+            "storage. Send only what changes; to remove a value, name it in "
+            "clear. A single price moves both ends. in_stock works only when "
+            "ordering is open. Allergen lists replace the whole list. Preview first, "
+            "then confirm with the token."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "product_id": {"type": "string", "format": "uuid", "maxLength": 36},
+                **_product_props(),
+                "clear": {
+                    "type": "array",
+                    "maxItems": len(_PRODUCT_CLEARABLE),
+                    "items": {"type": "string", "enum": list(_PRODUCT_CLEARABLE)},
+                },
+                **_CONFIRM,
+            },
+            "required": ["product_id"],
+            "additionalProperties": False,
+        },
+        "annotations": _WRITE,
+    },
+    {
+        "name": "create_product",
+        "title": "Add a product",
+        "description": (
+            "Add a new product to the page, without a photo (she adds one in "
+            "the dashboard). Write the name and description in Hebrew as she "
+            "wants them shown. Preview first, then confirm with the token."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                **{k: v for k, v in _product_props().items() if k != "in_stock"},
+                **_CONFIRM,
+            },
+            "required": ["name"],
+            "additionalProperties": False,
+        },
+        "annotations": _WRITE,
+    },
+]
+
+PAGE_WRITE_HANDLERS: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]] = {
+    "update_page_details": tool_update_page_details,
+    "set_availability": tool_set_availability,
+    "update_product": tool_update_product,
+    "create_product": tool_create_product,
+}

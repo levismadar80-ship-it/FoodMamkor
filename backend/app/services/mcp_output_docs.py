@@ -473,7 +473,6 @@ OWNER_PAGE_DOCS: dict[str, Docs] = {
             "accepting_orders, or a pause/vacation state shown on the page."
         ),
         "vacation_until": "Date she is back (YYYY-MM-DD); null when none.",
-        "opening_hours": "Store hours as free text (Hebrew).",
         **_ORDER_WINDOW,
         "special_hours": "Dates whose order hours differ (holidays). Empty = none.",
         "special_hours[].date": "The date, YYYY-MM-DD.",
@@ -500,6 +499,74 @@ OWNER_PAGE_DOCS: dict[str, Docs] = {
         "dashboard_url": "Where she edits products herself.",
     },
 }
+_PAGE_WRITE_ENVELOPE: Docs = {k: v for k, v in _WRITE_ENVELOPE.items() if k != "order"}
+_PAGE_STATE: Docs = {
+    k: v
+    for k, v in OWNER_PAGE_DOCS["get_my_page"].items()
+    if k.split(".")[0].split("[")[0]
+    in {
+        "order_window",
+        "special_hours",
+        "payment",
+        "delivery_fee_ils",
+        "free_delivery_above_ils",
+        "delivery_min_order_ils",
+    }
+}
+_AVAILABILITY: Docs = {
+    "state": "accepting_orders, or on_vacation (a break shown on the page).",
+    "vacation_until": "Date she is back (YYYY-MM-DD); null when none.",
+}
+
+
+def _states(prefixes: tuple[str, ...], fields: Docs) -> Docs:
+    out: Docs = {}
+    for prefix in prefixes:
+        out[prefix] = {
+            "will_apply": "Exactly what confirm=true will save.",
+            "before": "These values on the page now.",
+            "after": "These values once saved.",
+        }.get(prefix, "")
+        out.update(_under(f"{prefix}.", fields))
+    return out
+
+
+_PRODUCT_STATE: Docs = {"product_id": "The product."} | {
+    k: v for k, v in _PRODUCT_FIELDS.items() if k != "id"
+}
+OWNER_PAGE_DOCS.update(
+    {
+        "update_page_details": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(("will_apply", "before", "after"), _PAGE_STATE),
+            "page": "The changed values as saved.",
+            **_under("page.", _PAGE_STATE),
+            "dashboard_url": "Where she edits the page herself.",
+        },
+        "set_availability": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(("will_apply", "before", "after"), _AVAILABILITY),
+            "availability": "Her availability as saved.",
+            **_under("availability.", _AVAILABILITY),
+        },
+        "update_product": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(("will_apply", "before", "after"), _PRODUCT_STATE),
+            "product": "The product as saved.",
+            **_under("product.", _PRODUCT_FIELDS),
+            "dashboard_url": "Where she edits products herself.",
+        },
+        "create_product": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(("will_apply", "before", "after"), _PRODUCT_STATE),
+            "before.products": "How many products the page has now.",
+            "product": "The new product as saved.",
+            **_under("product.", _PRODUCT_FIELDS),
+            "dashboard_url": "Where she adds the photo.",
+            "photo_hint": "A reminder to add a photo.",
+        },
+    }
+)
 OUTPUT_DOCS.update(OWNER_PAGE_DOCS)
 
 

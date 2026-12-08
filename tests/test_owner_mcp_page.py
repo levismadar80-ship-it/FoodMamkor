@@ -21,18 +21,16 @@ def _token(client, db):
 def test_get_my_page_returns_hours_payment_and_delivery(client, db):
     shop, token = _token(client, db)
     p = shop.producer
-    p.opening_hours = "א-ה 8:00-14:00"
     p.order_window = {"sunday": [{"open": "09:00", "close": "13:00"}]}
     p.special_hours = {"2026-12-14": {"ranges": [], "note": "חנוכה"}}
     p.payment_info = {"methods": ["bit", "cash"], "timing": "on_pickup", "note": None}
     p.offers_delivery = True
     p.delivery_fee = 20
     p.free_delivery_above = 200
-    p.availability_state = "vacation"
+    p.availability_state = "on_vacation"
     p.vacation_until = date(2026, 12, 20)
     db.commit()
     body = _ok(_call(client, token, "get_my_page"))
-    assert body["opening_hours"] == "א-ה 8:00-14:00"
     assert body["order_window"] == {"sunday": [{"open": "09:00", "close": "13:00"}]}
     assert body["special_hours"] == [
         {"date": "2026-12-14", "ranges": [], "note": "חנוכה"}
@@ -40,7 +38,7 @@ def test_get_my_page_returns_hours_payment_and_delivery(client, db):
     assert body["payment"]["methods"] == ["bit", "cash"]
     assert body["delivery_fee_ils"] == 20
     assert body["free_delivery_above_ils"] == 200
-    assert body["availability_state"] == "vacation"
+    assert body["availability_state"] == "on_vacation"
     assert body["vacation_until"] == "2026-12-20"
 
 
@@ -70,11 +68,15 @@ def test_list_my_products_shows_hers_without_drafts_or_another_business(client, 
     assert "טיוטה" not in names
     own = {
         p.name
-        for p in db.query(Product).filter_by(producer_id=shop.producer.id, is_draft=False)
+        for p in db.query(Product).filter_by(
+            producer_id=shop.producer.id, is_draft=False
+        )
     }
     assert names == own
     assert body["total"] == len(own)
-    theirs = {p.name for p in db.query(Product).filter_by(producer_id=other.producer.id)}
+    theirs = {
+        p.name for p in db.query(Product).filter_by(producer_id=other.producer.id)
+    }
     ids = {p["id"] for p in body["products"]}
     assert not ids & {
         str(p.id) for p in db.query(Product).filter_by(producer_id=other.producer.id)
@@ -88,9 +90,7 @@ def test_list_my_products_pages(client, db):
     assert total >= 2
     first = _ok(_call(client, token, "list_my_products", {"limit": 1}))
     assert first["shown"] == 1 and first["next_offset"] == 1
-    rest = _ok(
-        _call(client, token, "list_my_products", {"limit": 50, "offset": 1})
-    )
+    rest = _ok(_call(client, token, "list_my_products", {"limit": 50, "offset": 1}))
     assert rest["shown"] == total - 1
     assert rest["next_offset"] is None
 

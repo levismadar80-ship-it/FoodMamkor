@@ -94,7 +94,6 @@ def get_my_page(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         "name": p.name,
         "availability_state": p.availability_state,
         "vacation_until": vacation.isoformat() if vacation else None,
-        "opening_hours": p.opening_hours,
         "order_window": _order_window(p.order_window),
         "special_hours": _special_hours(p.special_hours),
         "payment": _payment(p.payment_info),
