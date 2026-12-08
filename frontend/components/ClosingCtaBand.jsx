@@ -72,6 +72,7 @@ export default function ClosingCtaBand({
   meta,
   contact = false,
   ctaTestId,
+  ctaPlacement,
   className = "",
   ...rest
 }) {
@@ -104,7 +105,7 @@ export default function ClosingCtaBand({
           </p>
         ))}
         <div className="mt-7">
-          <BusinessCtaLink href={ctaHref} data-testid={ctaTestId} className={CTA_CLASS}>
+          <BusinessCtaLink href={ctaHref} data-testid={ctaTestId} trackPlacement={ctaPlacement} className={CTA_CLASS}>
             {ctaLabel}
           </BusinessCtaLink>
         </div>

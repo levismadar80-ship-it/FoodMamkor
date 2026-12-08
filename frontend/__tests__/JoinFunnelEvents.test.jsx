@@ -64,3 +64,19 @@ describe("join_viewed", () => {
     expect(trackEvent.mock.calls[0][1].from).toBe("other");
   });
 });
+
+describe("wired call sites", () => {
+  it("the closing band forwards its placement", async () => {
+    const { default: ClosingCtaBand } = await import("@/components/ClosingCtaBand");
+    render(<ClosingCtaBand title="t" body="b" ctaHref="/register/producer" ctaLabel="go" ctaTestId="closing-cta" ctaPlacement="join-closing" />);
+    fireEvent.click(screen.getByTestId("closing-cta"));
+    expect(trackEvent).toHaveBeenCalledWith("join_cta_clicked", { placement: "join-closing" });
+  });
+  it("a caller's own onClick still runs next to the tracking", () => {
+    const own = vi.fn();
+    render(<BusinessCtaLink href="/x" trackPlacement="join-hero" onClick={own} data-testid="cta">go</BusinessCtaLink>);
+    fireEvent.click(screen.getByTestId("cta"));
+    expect(own).toHaveBeenCalledTimes(1);
+    expect(trackEvent).toHaveBeenCalledWith("join_cta_clicked", { placement: "join-hero" });
+  });
+});

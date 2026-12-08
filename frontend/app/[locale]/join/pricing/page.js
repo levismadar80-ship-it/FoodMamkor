@@ -274,6 +274,7 @@ export default async function PricingPage({ params }) {
         ctaHref="/register/producer"
         ctaLabel={tJoin("cta")}
         ctaTestId="pricing-closing-cta"
+        ctaPlacement="join-pricing-closing"
         contact
       />
     </div>

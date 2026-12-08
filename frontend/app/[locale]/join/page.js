@@ -291,6 +291,7 @@ export default async function JoinPage({ params }) {
         body={t("closing.line")}
         ctaHref="/register/producer"
         ctaLabel={t("cta")}
+        ctaPlacement="join-closing"
         ctaTestId="join-closing-cta"
         meta={t("meta_line")}
         contact

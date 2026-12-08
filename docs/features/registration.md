@@ -57,8 +57,8 @@
 
 הגדרה שנקבעה בלי ספיר ב-08/12 (לפי המקובל בתעשייה), ומחכה לתיקון שלה מול ההגדרה בחשבון השני:
 
-1. `join_viewed` — כניסה ל-/join (`frontend/components/join/JoinViewBeacon.jsx`; ‏`from` = תג ‎`?from=`‎ של האתר או `other`/`none`, ‏`entry` = internal/external/none).
-2. `join_cta_clicked` — לחיצה על «מצטרפים» (`frontend/components/BusinessCtaLink.jsx`, ‏`placement`: ‏join-hero · join-sticky · join-tools · join-pricing).
+1. `join_viewed` — כל טעינה של הרכיב ב-/join (גם חזרה בתוך האתר נספרת שוב) (`frontend/components/join/JoinViewBeacon.jsx`; ‏`from` = תג ‎`?from=`‎ של האתר או `other`/`none`, ‏`entry` = internal/external/none).
+2. `join_cta_clicked` — לחיצה על «מצטרפים» (`frontend/components/BusinessCtaLink.jsx`, ‏`placement`: ‏join-hero · join-sticky · join-closing · join-tools · join-pricing · join-pricing-closing). נשלח רק לאורחת: בעלת עסק מחוברת ומנהלת רואות כפתור אחר. כפתורים אחרים לאשף (‏/join/orders, מדריכי הכלים, תוצאת בדיקת הנוכחות, ‏/about/for-businesses) לא מסומנים; כל כניסה לאשף נספרת בכל זאת בשלב 3.
 3. `producer_register_step_viewed` — כל שלב באשף (`step`), כבר קיים מאז MEH-435.
 4. `producer_register_submitted` / `producer_register_error` — שליחה.
 5. יציאה שנייה: `own_page_requested` — בקשת עמוד לדוגמה (`/recommend?mine=1`, ‏MEH-4399).
