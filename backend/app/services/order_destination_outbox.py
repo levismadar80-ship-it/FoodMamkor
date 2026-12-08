@@ -410,7 +410,7 @@ def opt_out_by_token(db: Session, token: str) -> bool:
 # what its people will get. WhatsApp reuses the approved new-order template
 # (no new Meta template): the customer slot says it is a sample. No order row,
 # no delivery row, and it never counts toward a pause.
-# Copy: awaiting Sapir's word-for-word OK (rule 22), listed in the PR body.
+# Copy: approved by Sapir 08/12 (rule 22), listed in the PR body.
 SAMPLE_CUSTOMER = "הזמנה לדוגמה, לא אמיתית"
 SAMPLE_SUBJECT = "הזמנה לדוגמה"
 SAMPLE_EMAIL_BODY = (
