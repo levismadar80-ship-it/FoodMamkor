@@ -616,6 +616,7 @@ files = [
     "app/services/delivery_waitlist_requests.py",  # MEH-3537
     "app/services/content_publish.py",  # MEH-4150
     "app/services/price_on_request.py",  # MEH-4423
+    "app/services/prep_other_tools.py",  # MEH-4462
     "app/routers/admin_order_on_behalf.py",  # MEH-4022
     "app/schemas/admin_on_behalf.py",  # MEH-4022
 ]
