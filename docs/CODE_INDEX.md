@@ -1435,6 +1435,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/producer/dashboard/edit/cards/ImagesCard.jsx` | Owner-facing gallery images editor (upload, remove, the gallery cap of GALLERY_MAX). |
 | `[locale]/producer/dashboard/edit/cards/KashrutCard.jsx` | Kashrut certificate requests: approved badges, own requests, request form. |
 | `[locale]/producer/dashboard/edit/cards/KashrutKitchenField.jsx` | The owner's «המטבח שלכם» choice (dairy / meat / parve), saved on change. |
+| `[locale]/producer/dashboard/edit/cards/KashrutNoneSwitch.jsx` | «בלי תעודת כשרות» — the owner says her business has no kashrut certificate. Saves on toggle (PUT /producers/me/kashrut-none). |
 | `[locale]/producer/dashboard/edit/cards/LicenseCard.jsx` | Owner-facing producer licence number editor. |
 | `[locale]/producer/dashboard/edit/cards/LogoCard.jsx` | The business's logo (MEH-3611): upload, replace, remove. It shows beside the business name on the business page and the bag page. |
 | `[locale]/producer/dashboard/edit/cards/OffersCard.jsx` | Owner-facing offer (deal) editor. |
