@@ -17,31 +17,52 @@ from app import pricing
 
 ROOT = Path(__file__).resolve().parents[1]
 BLOCKER = "launch-copy-still-promises-launch"
-LAUNCH_RE = re.compile(r"בתקופת ההשקה|(?i:during the launch)")
-SCANNED = (
-    "frontend/messages/he.json",
-    "frontend/messages/en.json",
-    "backend/app/routers/chat.py",
-    "backend/app/services/chat_site_knowledge.py",
-)
+LAUNCH_RE = re.compile(r"תקופת ההשקה|בהשקה|(?i:during (the )?launch|launch period)")
+# Product copy only: messages, backend code, frontend code. Comments in code
+# can match too; a match there still holds the switch, which errs safe.
+SCAN_DIRS = ("frontend/messages", "frontend/app", "frontend/components", "frontend/lib", "backend/app")
+SUFFIXES = {".json", ".js", ".jsx", ".py", ".html"}
 
 
-def _files_with_launch_copy(paths=SCANNED, root=ROOT) -> list[str]:
+def _scanned(root=ROOT) -> list[str]:
+    return sorted(
+        str(f.relative_to(root))
+        for d in SCAN_DIRS
+        if (root / d).is_dir()
+        for f in (root / d).rglob("*")
+        if f.suffix in SUFFIXES and "node_modules" not in f.parts and f.is_file()
+    )
+
+
+# Reads source text on purpose (testing.md MEH-3531): nothing runs this copy.
+def _files_with_launch_copy(paths=None, root=ROOT) -> list[str]:
+    paths = _scanned(root) if paths is None else paths
     return [p for p in paths if LAUNCH_RE.search((root / p).read_text(encoding="utf-8"))]
 
 
 def test_the_scan_sees_a_known_launch_sentence():
     """Control: the scan finds the phrase in a file that is known to hold it,
     so an empty result below means "none left", not "the scan never ran"."""
-    assert "backend/app/routers/chat.py" in _files_with_launch_copy()
+    assert "frontend/messages/he.json" in _files_with_launch_copy()
 
 
-def test_the_scan_finds_nothing_in_a_file_without_it(tmp_path):
-    (tmp_path / "x.json").write_text('{"a": "בלי הבטחה"}', encoding="utf-8")
-    assert _files_with_launch_copy(("x.json",), tmp_path) == []
+def test_the_pattern_covers_each_phrasing_and_skips_plain_text(tmp_path):
+    cases = {
+        "a.json": "בתקופת ההשקה הכלים חינם",
+        "b.json": "לאחר תום תקופת ההשקה",
+        "c.json": "כרגע, בהשקה, הכול בחינם",
+        "d.json": "For now, during launch, businesses are not charged",
+        "e.json": "after the launch period ends",
+    }
+    for name, text in cases.items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    (tmp_path / "plain.json").write_text('{"a": "בלי הבטחה"}', encoding="utf-8")
+    assert _files_with_launch_copy([*cases, "plain.json"], tmp_path) == sorted(cases)
 
 
 def test_launch_copy_holds_the_billing_switch():
+    """The id must be listed; the phase gate itself is
+    test_meh3180_billing_state.py::test_the_switch_stays_off_while_a_known_hole_is_open."""
     found = _files_with_launch_copy()
     if found:
         assert BLOCKER in pricing.SWITCH_ON_BLOCKERS, (
