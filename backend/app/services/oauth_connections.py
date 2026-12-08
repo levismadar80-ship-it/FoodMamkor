@@ -42,7 +42,7 @@ def _live(user_id: Any) -> list[ColumnElement[bool]]:
     ]
 
 
-def list_connections(db: Session, user: User) -> list[ConnectionOut]:
+def list_for_user(db: Session, user: User) -> list[ConnectionOut]:
     rows = (
         db.query(OAuthGrant, Producer.name)
         .outerjoin(Producer, Producer.id == OAuthGrant.producer_id)
@@ -64,7 +64,7 @@ def list_connections(db: Session, user: User) -> list[ConnectionOut]:
     ]
 
 
-def disconnect(db: Session, user: User, grant_id: uuid.UUID) -> bool:
+def revoke_for_user(db: Session, user: User, grant_id: uuid.UUID) -> bool:
     """Delete her own connection. False when it is not hers (or not there),
     so the route answers 404 without telling which."""
     query = db.query(OAuthGrant).filter(OAuthGrant.id == grant_id)

@@ -247,7 +247,7 @@ def list_connections(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[ConnectionOut]:
-    return oauth_connections.list_connections(db, current_user)
+    return oauth_connections.list_for_user(db, current_user)
 
 
 @router.delete("/oauth/connections/{grant_id}", status_code=204, response_model=None)
@@ -258,6 +258,9 @@ def disconnect(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Response:
-    if not oauth_connections.disconnect(db, current_user, grant_id):
-        raise HTTPException(status_code=404, detail="החיבור לא נמצא")
+    if not oauth_connections.revoke_for_user(db, current_user, grant_id):
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("oauth_connection_not_found", "החיבור לא נמצא"),
+        )
     return Response(status_code=204)
