@@ -434,7 +434,7 @@ def _classification_drift() -> list[str]:
 
     This is the half that makes a NEW model red the PR: adding a table without
     deciding whether the demo seeds it lands here, exactly as a new table
-    without an EXPECTED_TABLES bump reds the schema gate.
+    without a revision reds the schema-tables gate (scripts/ci/schema_tables.py).
     """
     classified = {s["table"] for s in SEEDED_SURFACES} | set(EXEMPT_TABLES)
     return sorted(set(Base.metadata.tables) - classified)

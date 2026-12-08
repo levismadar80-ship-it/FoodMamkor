@@ -1,0 +1,222 @@
+# Code markers of outside services (MEH-4435). One row per backend setting, env var read
+# in code, runtime dependency (backend/pyproject.toml, frontend/package.json) and
+# outside host written in code (https://<host>):
+# <marker>\t<recipient id from recipients.tsv, or none>\t<what it is for>
+# none = nothing personal leaves Mehamakor through it. tests/test_privacy_recipients.py
+# fails on a marker with no row, so a new service cannot ship without naming its recipient.
+env:ACCESS_TOKEN_EXPIRE_MINUTES	none	session length
+env:ADMIN_EMAIL	none	admin account address, used inside the site
+env:ADMIN_PASSWORD	none	admin seed password
+env:ADMIN_WHATSAPP_TO	meta	the admin's own number for WhatsApp alerts
+env:ALGORITHM	none	JWT algorithm
+env:ANTHROPIC_API_KEY	anthropic	Claude API key
+env:ANTHROPIC_MODEL	anthropic	which Claude model the chat and moderation use
+env:APPLE_CLIENT_ID	apple	Sign in with Apple
+env:APP_VERSION	none	version label
+env:BACKEND_SENTRY_DSN	sentry	backend error reports
+env:BACKEND_URL	none	our own backend address
+env:CI	none	test runner flag
+env:CLOUDINARY_API_KEY	cloudinary	photo uploads
+env:CLOUDINARY_API_SECRET	cloudinary	photo uploads
+env:CLOUDINARY_CLOUD_NAME	cloudinary	photo uploads
+env:CONTACT_EMAIL	none	our contact address shown on the site
+env:CORS_ORIGINS	none	which of our origins may call the API
+env:DATABASE_URL	infra	the database on Railway
+env:DATABASE_URL_PRODUCTION	infra	the production database on Railway
+env:DATABASE_URL_STAGING	infra	the staging database on Railway
+env:EDGE_PROXY_SECRET	none	shared secret between our own frontend and backend
+env:EMAIL_FROM_ADDRESS	resend	sender address of emails sent through Resend
+env:ENV	none	environment name
+env:FRONTEND_URL	none	our own site address
+env:GEMINI_API_KEY	google	search-by-meaning: business text and unmatched search words go to Gemini
+env:GOOGLE_CLIENT_ID	google	Google sign-in
+env:GOOGLE_CLIENT_SECRET	google	Google sign-in
+env:GOOGLE_PLACES_API_KEY	google	Places lookups (business ratings, address)
+env:JWT_SECRET_KEY	none	JWT signing secret
+env:LEADS_SYNC_TOKEN	google	the leads Google Sheet pushes to /leads-sync
+env:LOG_FORMAT	none	log format
+env:LOG_LEVEL	none	log level
+env:MCP_CUSTOMER_ENABLED	ai_clients	switches the customer MCP server on
+env:MIGRATION_DATABASE_URL	infra	the database on Railway, for migrations
+env:NEXT_PHASE	none	build phase
+env:NEXT_PUBLIC_API_URL	none	our own backend address
+env:NEXT_PUBLIC_APPLE_CLIENT_ID	apple	Sign in with Apple button
+env:NEXT_PUBLIC_APPLE_REDIRECT_URI	apple	Sign in with Apple return address
+env:NEXT_PUBLIC_CLARITY_PROJECT_ID	clarity	Clarity script, consent-gated
+env:NEXT_PUBLIC_CONTACT_EMAIL	none	our contact address shown on the site
+env:NEXT_PUBLIC_GOOGLE_CLIENT_ID	google	Google sign-in button
+env:NEXT_PUBLIC_GOOGLE_MAPS_API_KEY	google	address search in forms (Places)
+env:NEXT_PUBLIC_POSTHOG_HOST	posthog	PostHog endpoint
+env:NEXT_PUBLIC_POSTHOG_KEY	posthog	PostHog project key
+env:NEXT_PUBLIC_RESCUE_BAGS_ENABLED	none	feature switch
+env:NEXT_PUBLIC_SENTRY_DSN	sentry	browser error reports
+env:NEXT_PUBLIC_SENTRY_ENV	sentry	environment tag on error reports
+env:NEXT_PUBLIC_SITE_URL	none	our own site address
+env:NEXT_PUBLIC_SUPPORT_PHONE	none	our support number shown on the site
+env:NEXT_RUNTIME	none	runtime name
+env:NODE_ENV	none	environment name
+env:OTP_TEST_CODE	none	test-only login code
+env:OTP_TEST_NUMBERS	none	test-only phone numbers
+env:OUTBOX_EXTERNAL_WORKER	none	job runner switch
+env:PAGE_FRESHNESS_ENABLED	none	feature switch
+env:PLAYWRIGHT_BASE_URL	none	test runner address
+env:PORT	none	server port
+env:PRODUCT_ORDERS_ENABLED	none	feature switch
+env:PW_WEBKIT	none	test runner flag
+env:R2_ACCOUNT_ID	cloudflare	photo copies in R2
+env:R2_IMAGES_ACCESS_KEY_ID	cloudflare	photo copies in R2
+env:R2_IMAGES_BUCKET	cloudflare	photo copies in R2
+env:R2_IMAGES_SECRET_ACCESS_KEY	cloudflare	photo copies in R2
+env:RAILWAY_ENVIRONMENT	none	environment name
+env:RAILWAY_GIT_COMMIT_SHA	none	version label
+env:REFRESH_TOKEN_EXPIRE_DAYS	none	session length
+env:RESCUE_BAGS_CITIES	none	feature setting
+env:RESCUE_BAGS_ENABLED	none	feature switch
+env:RESCUE_DIGEST_ENABLED	none	feature switch
+env:RESEND_API_KEY	resend	sending email
+env:RESEND_WEBHOOK_SECRET	resend	delivery events from Resend
+env:SECRET_KEY	none	JWT signing secret
+env:SENTRY_DSN	sentry	server-side Next.js error reports
+env:SENTRY_ENV	sentry	environment tag on error reports
+env:SENTRY_ORG	sentry	source-map upload at build
+env:SENTRY_PROJECT	sentry	source-map upload at build
+env:SKIP_ENV_VALIDATION	none	build flag
+env:SUPER_ADMIN_EMAIL	none	protects one account from demotion
+env:TEST_URL	none	test runner address
+env:TRUSTED_PROXY	none	which proxy IP header to trust
+env:VAPID_PRIVATE_KEY	push	signs web push messages
+env:VAPID_PUBLIC_KEY	push	web push subscription
+env:VAPID_SUBJECT	push	web push contact
+env:VERCEL_AUTOMATION_BYPASS_SECRET	none	test access to protected previews
+env:VERCEL_BYPASS_SECRET	none	test access to protected previews
+env:VERCEL_ENV	none	environment name
+env:VERCEL_GIT_COMMIT_REF	none	branch name
+env:WATCHDOG_ENABLED	none	feature switch
+env:WEBAUTHN_ORIGIN	none	passkeys are checked on our own server
+env:WEBAUTHN_RP_ID	none	passkeys are checked on our own server
+env:WEEKLY_OWNER_SUMMARY_ENABLED	none	feature switch
+env:WHATSAPP_ACCESS_TOKEN	meta	WhatsApp Cloud API
+env:WHATSAPP_API_VERSION	meta	WhatsApp Cloud API
+env:WHATSAPP_APP_SECRET	meta	WhatsApp webhook signature
+env:WHATSAPP_BUSINESS_ID	meta	WhatsApp Cloud API
+env:WHATSAPP_COMMUNITY_INVITE_URL	none	a link shown on the site, nothing sent
+env:WHATSAPP_PHONE_NUMBER_ID	meta	WhatsApp Cloud API
+env:WHATSAPP_VERIFY_TOKEN	meta	WhatsApp webhook
+host:accounts.google.com	google	Google sign-in
+host:api.indexnow.org	none	tells search engines a public page changed; public URLs only
+host:api.pwnedpasswords.com	hibp	leaked-password check, 5-character hash prefix
+host:api.resend.com	resend	sending email
+host:appleid.apple.com	apple	Sign in with Apple
+host:appleid.cdn-apple.com	apple	Sign in with Apple script
+host:bread.jpg	none	example file name in a field description
+host:business.google.com	none	a link to a business's Google profile
+host:c.bing.com	clarity	Clarity's collector, consent-gated
+host:chat.openai.com	ai_clients	an AI assistant the user connects (OAuth redirect)
+host:chat.whatsapp.com	none	a community invite link
+host:chatgpt.com	ai_clients	an AI assistant the user connects (OAuth redirect)
+host:claude.ai	ai_clients	an AI assistant the user connects (OAuth redirect)
+host:claude.com	none	a link
+host:collectivecrop.com	none	a source link on an article
+host:data.gov.il	none	public business registry lookup (a business's licence, not a person)
+host:developer.chrome.com	none	docs link in a comment
+host:developers.facebook.com	none	a docs link
+host:docs.svix.com	none	a docs link in a comment (Resend webhooks)
+host:eu-assets.i.posthog.com	posthog	PostHog script, consent-gated
+host:eu.i.posthog.com	posthog	PostHog, consent-gated
+host:evil.com	none	an attacker example in a redirect check
+host:evil.example	none	an attacker example in a validation comment
+host:faq.whatsapp.com	none	links
+host:fb.watch	none	video link pattern
+host:generativelanguage.googleapis.com	google	search-by-meaning (Gemini)
+host:github.com	none	links
+host:graph.facebook.com	meta	WhatsApp Cloud API
+host:images.unsplash.com	none	stock photos on the home page; the browser's request carries nothing of ours
+host:img.mehamakor.co.il	cloudflare	photo copies on R2 under our domain
+host:instagram.com	none	links
+host:lens.google.com	none	admin link to Google Lens for a photo check
+host:mehamakor.co.il	none	our own site
+host:modelcontextprotocol.io	none	protocol docs link
+host:nextjs.org	none	docs link in a comment
+host:nominatim.openstreetmap.org	osm	address search when no other provider answers
+host:oauth2.googleapis.com	google	Google sign-in token check
+host:orders.co.il	none	example of an ordering-site address in a pattern
+host:places.googleapis.com	google	address search and business ratings
+host:pusher.com	none	CSP allowance for the Vercel preview toolbar
+host:py.sdk.modelcontextprotocol.io	none	docs link
+host:registries.health.gov.il	none	link to the public health registry
+host:res.cloudinary.com	cloudinary	photos
+host:schema.org	none	structured-data vocabulary, no request
+host:staging.mehamakor.co.il	none	our own staging site
+host:tile.openstreetmap.org	osm	map tiles
+host:unpkg.com	none	CSP allowance for a static asset host; nothing of ours sent
+host:validator.schema.org	none	docs link
+host:vercel.com	none	links and comments
+host:vercel.live	infra	Vercel preview toolbar (previews only)
+host:wa.me	none	a WhatsApp link the user opens; the message goes from her own app
+host:waze.com	none	navigation links opened by the user
+host:whatsapp.com	none	links
+host:whatsappbusiness.com	none	links
+host:www.clarity.ms	clarity	Clarity script, consent-gated
+host:www.facebook.com	none	links
+host:www.google.com	none	links to Google Maps / search, opened by the user
+host:www.gov.il	none	links
+host:www.instagram.com	none	links
+host:www.mehamakor.co.il	none	our own site
+host:www.openstreetmap.org	none	attribution link
+host:www.sustainweb.org	none	a source link on an article
+host:www.tiktok.com	none	links
+host:www.w3.org	none	XML / SVG namespace, no request
+host:www.x.co.il	none	placeholder example
+host:www.youtube-nocookie.com	youtube	business video after a tap
+host:www.youtube.com	none	a link to a business's YouTube, opened by the user
+host:x.com	none	links
+npm:@phosphor-icons/react	none	icons, bundled
+npm:@sentry/nextjs	sentry	Sentry SDK in the browser and Next.js server
+npm:@swc/helpers	none	compiler helpers
+npm:@t3-oss/env-nextjs	none	env validation
+npm:@vercel/speed-insights	infra	page speed metrics to Vercel
+npm:axios	none	HTTP client to our own API
+npm:framer-motion	none	animation
+npm:leaflet	osm	map tiles from OpenStreetMap
+npm:leaflet-defaulticon-compatibility	osm	map marker icons (no network of its own)
+npm:leaflet.markercluster	osm	map marker clustering (no network of its own)
+npm:lenis	none	scrolling
+npm:next	none	framework
+npm:next-intl	none	translations
+npm:posthog-js	posthog	PostHog SDK, consent-gated
+npm:qrcode	none	draws QR codes in the browser
+npm:react	none	framework
+npm:react-dom	none	framework
+npm:react-leaflet	osm	map tiles from OpenStreetMap
+npm:server-only	none	build marker
+npm:swr	none	data fetching from our own API
+npm:zod	none	validation
+pip:alembic	none	migrations
+pip:anthropic	anthropic	Claude SDK
+pip:apscheduler	none	scheduled jobs
+pip:asgi-correlation-id	none	request ids
+pip:bcrypt	none	password hashing
+pip:bleach	none	HTML cleaning
+pip:boto3	cloudflare	S3 client used only for R2
+pip:cloudinary	cloudinary	Cloudinary SDK
+pip:fastapi	none	framework
+pip:google-auth	google	verifies Google sign-in tokens
+pip:httpx	none	generic HTTP client; each outside host it calls has its own host: row
+pip:joserfc	none	tokens
+pip:jsonschema-rs	none	validation
+pip:mcp	ai_clients	MCP servers that connected AI assistants call
+pip:pillow	none	image processing on our server
+pip:psycopg2-binary	none	database driver
+pip:pydantic	none	validation
+pip:pydantic-settings	none	settings
+pip:pyjwt	none	tokens
+pip:python-multipart	none	form parsing
+pip:pywebpush	push	sends web push messages
+pip:requests	none	generic HTTP client; each outside host it calls has its own host: row
+pip:resend	resend	Resend SDK
+pip:sentry-sdk	sentry	Sentry SDK in the backend
+pip:slowapi	none	rate limits
+pip:sqlalchemy	none	database
+pip:structlog	none	logs
+pip:uvicorn	none	server
+pip:webauthn	none	passkeys, checked on our server

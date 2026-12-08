@@ -42,6 +42,8 @@ export function toEventEntry(row, tab, t) {
     // the row chip shows the Hebrew value the other rows carry.
     category: isExp ? findExperienceCategory(row.category)?.key ?? row.category : row.category,
     price: isExp ? row.price_per_person : row.price,
+    // MEH-4423: «מחיר בפנייה» — the row says so instead of the free label.
+    priceOnRequest: Boolean(row.price_on_request),
     description: row.description,
     accent: isExp ? "gold" : "green",
     href: isExp ? `/experiences/${row.id}` : `/events/${row.id}`,
