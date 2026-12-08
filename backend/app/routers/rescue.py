@@ -58,7 +58,6 @@ from fastapi import (
 )
 from sqlalchemy.orm import Session
 
-from app.services.image_ownership import assert_own_new_images  # MEH-3247 · MEH-4421
 from app.api_errors import api_error_detail  # MEH-1943
 from app.auth import (
     get_current_user,
