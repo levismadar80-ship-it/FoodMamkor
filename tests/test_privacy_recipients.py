@@ -94,10 +94,12 @@ def recipient_problems(recipients: list[list[str]], page: str) -> tuple[list[str
                         f"{rid}: «{name}» is not in the privacy texts (frontend/messages/he.json → privacy). "
                         f"Name it on /privacy (copy approved by Sapir), or mark the row pending:<card>"
                     )
-        elif re.fullmatch(r"pending:MEH-\d+", status):
+        elif re.fullmatch(r"(pending|off):MEH-\d+", status):
+            # off = the code exists but production does not run it (Sapir 08/12: Apple
+            # sign-in is not offered). Counted with pending, so the ceiling never loosens.
             pending += 1
         else:
-            problems.append(f"{rid}: status {status!r} is neither 'named' nor 'pending:MEH-<n>'")
+            problems.append(f"{rid}: status {status!r} is not 'named', 'pending:MEH-<n>' or 'off:MEH-<n>'")
     return problems, ids, pending
 
 
@@ -165,10 +167,14 @@ def test_every_name_of_a_recipient_must_appear():
 
 def test_a_pending_recipient_needs_a_card_and_is_counted():
     got, ids, pending = recipient_problems(
-        [["apple", "pending:MEH-1", "Apple", "sign-in"], ["x", "pending", "X", "y"]], PAGE
+        [["apple", "off:MEH-1", "Apple", "sign-in"], ["yt", "pending:MEH-2", "YouTube", "embeds"],
+         ["x", "pending", "X", "y"], ["z", "off", "Z", "y"]], PAGE
     )
-    assert pending == 1 and ids == {"apple", "x"}
-    assert got == ["x: status 'pending' is neither 'named' nor 'pending:MEH-<n>'"]
+    assert pending == 2 and ids == {"apple", "yt", "x", "z"}
+    assert got == [
+        "x: status 'pending' is not 'named', 'pending:MEH-<n>' or 'off:MEH-<n>'",
+        "z: status 'off' is not 'named', 'pending:MEH-<n>' or 'off:MEH-<n>'",
+    ]
 
 
 def test_the_real_page_text_is_read():
