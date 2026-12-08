@@ -56,6 +56,7 @@
 **Flags.** `PRODUCT_ORDERS_ENABLED` (צד שרת) — מדליק את לשונית «הזמנות» ואת השורה שלה בכרטיס «מה ממתין לטיפול».
 
 **טסטים**
+* `frontend/components/ui/DashboardPage.jsx` — תבנית הדף של לוח הבקרה (MEH-4480): רוחב לפי סוג הדף (רשימה, טופס, הגדרות, עבודת היום, סקירה), ריווח אחיד, ו-PageHeader בראש. כלל ה-lint `design-system/dashboard-page-template` וסקריפט ההמרה `scripts/codemods/dashboard-page.mjs`.
 * `frontend/components/ui/PageHeader.jsx` — הראש המשותף של כל דף בלוח (MEH-4469): קישור חזרה, כותרת (`frontend/components/ui/PageTitle.jsx`, בגודל של דף כלי) עם פעולה אחת לידה, שורת הסבר וקישורים. `frontend/__tests__/PageTitleRatchet.test.js` לא נותן לאף קובץ להוסיף h1 בגודל שנכתב ביד.
 * `frontend/__tests__/DashboardPlacementGuard.test.js` — **השומר**: כל עמוד בלוח חייב מקום ברישום, קישור נכנס, ולכל היותר שתי הקשות מהבית.
 * `frontend/__tests__/BusinessFeaturesRegistry.test.js` — **השומר ההפוך** (MEH-3416): כל קובץ עורך תחת `frontend/app/[locale]/producer/dashboard/edit/` רשום ב-`codeRef` של כלי, או ב-`EDITOR_FILES_WITHOUT_TOOL` עם סיבה.

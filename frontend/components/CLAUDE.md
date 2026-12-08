@@ -54,6 +54,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Person's photo or initial — the signed-in person, and an owner's / host's initial on public pages (`tone="soft"`); `decorative` inside a control already named for the person | `ui/Avatar.jsx` | `AvatarGuard` |
 | A page's h1, sized by kind (`tool` / `page` / `hero`) — never `<Heading level={1}>` or a hand-sized h1 | `ui/PageTitle.jsx` | `PageTitleRatchet` |
 | Top of a dashboard page: back link → title + one action → description → links | `ui/PageHeader.jsx` | `PageTitleRatchet` |
+| Whole shell of a dashboard page: width by template (list · form · settings · day · overview) + PageHeader | `ui/DashboardPage.jsx` | ESLint `design-system/dashboard-page-template` |
 | "Back to X" link (dashboard) | `ui/BackLink.jsx` | `BackLinkGuard` |
 | 44×44 hit area on a small control without moving the layout (`::before`) | `.tap-area` in `app/globals.css` | `TapArea44` |
 | «הצגת עוד» on a list that grows in place | `ui/ShowMore.jsx` | `ShowMoreGuard` |

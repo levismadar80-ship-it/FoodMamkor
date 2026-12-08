@@ -26,7 +26,7 @@ import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
 import { OffersCard } from "../edit/cards/OffersCard";
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
-import PageHeader from "@/components/ui/PageHeader";
+import DashboardPage from "@/components/ui/DashboardPage";
 
 /** The owner profile, with a retry. `null` while loading. */
 function useProfile() {
@@ -70,8 +70,7 @@ export default function ProducerDashboardOfferPage() {
   if (authLoading || !user || user.role !== "producer") return null;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10" data-testid="offer-page">
-      <PageHeader back={{ href: "/producer/dashboard/tools", label: tEvents("back_to_tools") }} title={tOffer("card_title")} />
+    <DashboardPage template="settings" data-testid="offer-page" back={{ href: "/producer/dashboard/tools", label: tEvents("back_to_tools") }} title={tOffer("card_title")}>
       {error && (
         <div role="alert" data-testid="offer-page-error" className="bg-surface border border-border rounded-lg p-5 text-center">
           <p className="text-fg-muted mb-3">{t("section_errors.profile")}</p>
@@ -90,6 +89,6 @@ export default function ProducerDashboardOfferPage() {
           />
         </div>
       )}
-    </div>
+    </DashboardPage>
   );
 }

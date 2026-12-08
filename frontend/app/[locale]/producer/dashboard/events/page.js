@@ -22,7 +22,7 @@ import { detailToMessage } from "@/lib/errors";
 // the recipes manage list (recipes/page.js:25).
 import EmptyState from "@/components/ui/EmptyState";
 // MEH-999: shared back link — one owner for target + arrow direction.
-import PageHeader from "@/components/ui/PageHeader";
+import DashboardPage from "@/components/ui/DashboardPage";
 // MEH-1640: shared status colours across the four tools spokes.
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import useIsraelToday from "@/lib/use-israel-today";
@@ -90,27 +90,27 @@ export default function ManageEventsPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10">
+    <DashboardPage
+      template="list"
+      back={{ href: "/producer/dashboard/tools", label: t("back_to_tools") }}
+      title={user?.producer_kind === "organizer" ? t("organizer_heading") : t("heading")}
+      action={
+        /* MEH-999 / MEH-1655: the create button hides while the list is
+           empty (the EmptyState carries it) or loading; PageHeader keeps the
+           row's height so the h1 does not move. */
+        Array.isArray(items) && items.length > 0 ? (
+          <Link
+            href="/producer/dashboard/events/new"
+            className="inline-flex items-center gap-1.5 bg-primary text-white px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-primary-dark transition"
+          >
+            <CalendarPlus size={18} weight="bold" aria-hidden="true" />
+            {t("create_cta")}
+          </Link>
+        ) : null
+      }
+    >
       {/* MEH-999: the list pages had NO back link at all — entered from the
           Tools tab (tools/page.js:72), so back goes to Tools. */}
-      <PageHeader
-        back={{ href: "/producer/dashboard/tools", label: t("back_to_tools") }}
-        title={user?.producer_kind === "organizer" ? t("organizer_heading") : t("heading")}
-        action={
-          /* MEH-999 / MEH-1655: the create button hides while the list is
-             empty (the EmptyState carries it) or loading; PageHeader keeps the
-             row's height so the h1 does not move. */
-          Array.isArray(items) && items.length > 0 ? (
-            <Link
-              href="/producer/dashboard/events/new"
-              className="inline-flex items-center gap-1.5 bg-primary text-white px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-primary-dark transition"
-            >
-              <CalendarPlus size={18} weight="bold" aria-hidden="true" />
-              {t("create_cta")}
-            </Link>
-          ) : null
-        }
-      />
 
       {/* MEH-2784: events of an unapproved business are hidden from the public
           (events.py:241), and nothing here said so. */}
@@ -226,6 +226,6 @@ export default function ManageEventsPage() {
           })}
         </ul>
       )}
-    </div>
+    </DashboardPage>
   );
 }

@@ -10,7 +10,7 @@ import EventForm from "@/components/EventForm";
 import useDuplicateSource from "@/lib/use-duplicate-source";
 import { SkeletonForm } from "@/components/Skeleton";
 import PageTitle from "@/components/ui/PageTitle";
-import PageHeader from "@/components/ui/PageHeader";
+import DashboardPage from "@/components/ui/DashboardPage";
 
 export default function NewEventPage() {
   const router = useRouter();
@@ -90,13 +90,13 @@ export default function NewEventPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-12">
+    <DashboardPage
+      template="form"
+      back={{ href: "/producer/dashboard/events", label: t("crumb_dashboard") }}
+      title={t("heading")}
+      description={t("subtitle")}
+    >
       {/* MEH-4469: the shared dashboard header (was a › breadcrumb + a 36px h1). */}
-      <PageHeader
-        back={{ href: "/producer/dashboard/events", label: t("crumb_dashboard") }}
-        title={t("heading")}
-        description={t("subtitle")}
-      />
 
       <p className="text-sm text-fg-muted bg-green-50 rounded-md px-4 py-3 mb-6 leading-relaxed">
         {t("info_paragraph")}
@@ -112,6 +112,6 @@ export default function NewEventPage() {
       ) : (
         <EventForm mode="create" initial={dup.source} onSuccess={handleSuccess} cancelHref="/producer/dashboard/events" emailUnverified={user?.email_verified === false} />
       )}
-    </div>
+    </DashboardPage>
   );
 }

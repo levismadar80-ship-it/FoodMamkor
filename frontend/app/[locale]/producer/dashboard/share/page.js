@@ -30,7 +30,7 @@ import HandoverWeekShareCard from "@/components/producer/HandoverWeekShareCard";
 import VanityLinkCard from "@/components/producer/VanityLinkCard";
 import { LockSimple } from "@phosphor-icons/react";
 import { producerCompleteness } from "@/lib/producer-completeness";
-import PageHeader from "@/components/ui/PageHeader";
+import DashboardPage from "@/components/ui/DashboardPage";
 
 /**
  * Profile + status for the page; `error` is a failed load, kept apart from
@@ -98,8 +98,7 @@ export default function ProducerDashboardSharePage() {
   if (authLoading || !user || user.role !== "producer") return null;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-10" data-testid="share-page">
-      <PageHeader back={{ href: "/producer/dashboard/tools", label: tEvents("back_to_tools") }} title={tShare("quiet_label")} />
+    <DashboardPage template="overview" data-testid="share-page" back={{ href: "/producer/dashboard/tools", label: tEvents("back_to_tools") }} title={tShare("quiet_label")}>
       {error && (
         <div role="alert" data-testid="share-page-error" className="bg-surface border border-border rounded-lg p-5 text-center">
           <p className="text-fg-muted mb-3">{t("section_errors.profile")}</p>
@@ -128,6 +127,6 @@ export default function ProducerDashboardSharePage() {
           <ShareKitSection profile={profile} />
         </div>
       )}
-    </div>
+    </DashboardPage>
   );
 }

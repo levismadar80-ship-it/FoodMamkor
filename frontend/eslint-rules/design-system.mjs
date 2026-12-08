@@ -21,6 +21,7 @@
  * Related:  frontend/components/CLAUDE.md «Shared components» (the owner table
  *           each message points at); eslint.config.mjs (wiring + ui/ exemption).
  * History:  MEH-3829 (creation, parent MEH-3826). MEH-3955: `no-html-time`.
+ *           MEH-4480: `dashboard-page-template`.
  */
 
 /** Read a JSX attribute by name, or undefined. */
@@ -165,6 +166,32 @@ const HEADINGS = new Set(["h1", "h2", "h3"]);
 const CLOCK_TYPES = new Set(["time", "datetime-local"]);
 const isClockField = (node) => ["input", "Input"].includes(tagName(node) || "") && CLOCK_TYPES.has((literal(attr(node, "type")) || "").toLowerCase());
 
+// MEH-4480: a dashboard page builds its shell from ui/DashboardPage (one of
+// four templates), not from PageHeader plus a hand-picked width. Codemod:
+// scripts/codemods/dashboard-page.mjs. Only page files under
+// app/[locale]/producer/dashboard/ are checked; a component may still use
+// PageHeader (DashboardPage itself does).
+const DASHBOARD_PAGE = /app\/\[locale\]\/producer\/dashboard\/(?:.*\/)?page\.jsx?$/;
+const dashboardPageTemplate = {
+  meta: {
+    type: "suggestion",
+    schema: [],
+    messages: {
+      template:
+        "A dashboard page builds its shell from ui/DashboardPage (template list | form | settings | day | overview), not from PageHeader and its own width. Run scripts/codemods/dashboard-page.mjs <template> <file>.",
+    },
+  },
+  create(context) {
+    const file = (context.filename ?? context.getFilename()).replace(/\\/g, "/");
+    if (!DASHBOARD_PAGE.test(file)) return {};
+    return {
+      ImportDeclaration(node) {
+        if (node.source.value === "@/components/ui/PageHeader") context.report({ node, messageId: "template" });
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: { name: "design-system" },
   rules: {
@@ -178,6 +205,7 @@ const plugin = {
     "no-html-time": elementRule("A native time field (type=\"time\" or \"datetime-local\"), which shows AM/PM on an English phone", "ui/TimeOfDaySelect, or ui/DateTimeField for a date and a time", isClockField),
     "no-placeholder-as-label": noPlaceholderAsLabel,
     "no-readonly-or-disabled-inputs": noReadonlyOrDisabledInputs,
+    "dashboard-page-template": dashboardPageTemplate,
   },
 };
 

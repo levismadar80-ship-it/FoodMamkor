@@ -30,7 +30,7 @@ import RecipeStatusBadge from "@/components/RecipeStatusBadge";
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
-import PageHeader from "@/components/ui/PageHeader";
+import DashboardPage from "@/components/ui/DashboardPage";
 
 export default function ProducerRecipesPage() {
   const t = useTranslations("recipes.dashboard");
@@ -72,25 +72,25 @@ export default function ProducerRecipesPage() {
   if (authLoading || !user || user.role !== "producer") return null;
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10">
+    <DashboardPage
+      template="list"
+      back={{ href: "/producer/dashboard/tools", label: t("back") }}
+      title={t("heading")}
+      action={
+        /* MEH-1097 F14: hide the top toggle in the empty state — the
+           EmptyState CTA is the single "publish" button there. It returns
+           once recipes exist, or while the create form is open (rendering
+           as "close"). MEH-1655: also hidden while loading. */
+        items !== null && !(items.length === 0 && !showForm) ? (
+          <Button onClick={() => setShowForm((v) => !v)} variant="primary" size="sm">
+            {showForm ? t("btn_close_form") : t("btn_open_form")}
+          </Button>
+        ) : null
+      }
+    >
       {/* MEH-1655: PageHeader keeps the title row at CTA height when the
           button unmounts. */}
       {/* MEH-999: entered from the Tools tab, so back goes to Tools. */}
-      <PageHeader
-        back={{ href: "/producer/dashboard/tools", label: t("back") }}
-        title={t("heading")}
-        action={
-          /* MEH-1097 F14: hide the top toggle in the empty state — the
-             EmptyState CTA is the single "publish" button there. It returns
-             once recipes exist, or while the create form is open (rendering
-             as "close"). MEH-1655: also hidden while loading. */
-          items !== null && !(items.length === 0 && !showForm) ? (
-            <Button onClick={() => setShowForm((v) => !v)} variant="primary" size="sm">
-              {showForm ? t("btn_close_form") : t("btn_open_form")}
-            </Button>
-          ) : null
-        }
-      />
 
       {showForm && (
         <div className="mb-8">
@@ -196,6 +196,6 @@ export default function ProducerRecipesPage() {
           ))}
         </div>
       )}
-    </div>
+    </DashboardPage>
   );
 }

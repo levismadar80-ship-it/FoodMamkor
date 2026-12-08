@@ -96,6 +96,24 @@ tester.run("no-readonly-or-disabled-inputs", rule("no-readonly-or-disabled-input
   ],
 });
 
+// MEH-4480: the rule reads the file name, so it is run with one.
+describe("dashboard-page-template", () => {
+  const run = (code, filename) =>
+    linter
+      .verify(code, [{ files: ["**/*.{js,jsx}"], languageOptions: LANG, plugins: { ds: { rules: { r: rule("dashboard-page-template") } } }, rules: { "ds/r": "error" } }], filename)
+      .map((m) => m.messageId || `fatal: ${m.message}`);
+  const IMPORT_HEADER = 'import PageHeader from "@/components/ui/PageHeader";';
+  it("reports PageHeader imported by a dashboard page", () => {
+    expect(run(IMPORT_HEADER, "app/[locale]/producer/dashboard/events/page.js")).toEqual(["template"]);
+    expect(run(IMPORT_HEADER, "app/[locale]/producer/dashboard/page.js")).toEqual(["template"]);
+  });
+  it("leaves alone DashboardPage, and PageHeader outside dashboard pages", () => {
+    expect(run('import DashboardPage from "@/components/ui/DashboardPage";', "app/[locale]/producer/dashboard/events/page.js")).toEqual([]);
+    expect(run(IMPORT_HEADER, "components/ui/DashboardPage.jsx")).toEqual([]);
+    expect(run(IMPORT_HEADER, "app/[locale]/admin/page.js")).toEqual([]);
+  });
+});
+
 describe("wired through the repo's eslint.config.mjs", () => {
   const eslint = new ESLint({ cwd: path.resolve(__dirname, "..") });
   const rulesIn = async (rel) => {

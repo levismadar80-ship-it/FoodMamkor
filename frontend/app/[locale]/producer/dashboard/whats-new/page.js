@@ -21,7 +21,7 @@ import { ReleaseLines } from "@/components/producer/WhatsNewCard";
 import { markAllSeen } from "@/hooks/useWhatsNew";
 import { formatDate } from "@/lib/format-date";
 import { visibleReleases } from "@/lib/whats-new";
-import PageHeader from "@/components/ui/PageHeader";
+import DashboardPage from "@/components/ui/DashboardPage";
 
 export default function ProducerDashboardWhatsNewPage() {
   const t = useTranslations("dashboard.producer.whats_new");
@@ -34,12 +34,13 @@ export default function ProducerDashboardWhatsNewPage() {
   }, []);
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10" data-testid="whats-new-page">
-      <PageHeader
-        back={{ href: "/producer/dashboard", label: tQr("back") }}
-        title={t("page_title")}
-        description={t("page_subtitle")}
-      />
+    <DashboardPage
+      template="list"
+      data-testid="whats-new-page"
+      back={{ href: "/producer/dashboard", label: tQr("back") }}
+      title={t("page_title")}
+      description={t("page_subtitle")}
+    >
       {releases.length === 0 ? (
         <p data-testid="whats-new-empty" className="text-sm text-fg-muted">{t("empty")}</p>
       ) : (
@@ -64,6 +65,6 @@ export default function ProducerDashboardWhatsNewPage() {
           ))}
         </ol>
       )}
-    </div>
+    </DashboardPage>
   );
 }
