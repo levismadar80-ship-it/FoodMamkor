@@ -102,7 +102,10 @@ DECLARATION_VERSION: str = "2026-11-v4"
 #   v3 ("2026-11-v3") — MEH-3026: section 2 no longer says the business holds
 #      every required licence; it says the business is responsible for finding
 #      out what it needs, and that a business without «מאומת» was not checked.
-TERMS_VERSION: str = "2026-11-v3"
+#   v4 ("2026-12-v4") — MEH-4432: section 4 adds that a business which sends
+#      its orders to extra addresses answers for who receives them and how
+#      the customer details are kept there (ADR-045).
+TERMS_VERSION: str = "2026-12-v4"
 
 # MEH-759 Chunk C (ADR-022 gate 2): the agricultural categories that add the
 # conditional GROWER line to the licensing declaration («תוצרת שגידלתי בחלקתי
