@@ -64,6 +64,8 @@ def _summary(card: ProducerListOut) -> dict[str, Any]:
         "delivers": card.delivers,
         "offers_pickup": card.offers_pickup,
         # A walk-in store with opening hours — not ordering on the site.
+        # 08/12: the name says it; sells_on_site stays for connected clients.
+        "walk_in_store": card.sells_on_site,
         "sells_on_site": card.sells_on_site,
         # 08/12: the order sheet's own answer, set on every row by search() ->
     # build_producers_query (_attach_site_orders); get_order_menu has the menu.
@@ -199,6 +201,7 @@ def _delivery_summary(detail: Any) -> dict[str, Any]:
         "nationwide": detail.delivery_nationwide,
         "areas": sorted({a.city for a in detail.delivery_areas})[:50],
         "offers_pickup": detail.offers_pickup,
+        "walk_in_store": detail.sells_on_site,
         "sells_on_site": detail.sells_on_site,
     }
 

@@ -26,7 +26,7 @@ business page already shows. Card: MEH-2109.
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `delivery_day` (Hebrew weekday), `limit` (≤ 20) — all optional | `total`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates, delivers / pickup / on site (a walk-in store) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), rating, verification) |
+| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `delivery_day` (Hebrew weekday), `limit` (≤ 20) — all optional | `total`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates, delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), rating, verification) |
 | `get_business` | `slug` | the same summary plus opening hours, delivery areas, contact links (phone, website, Instagram — what the page shows), up to 30 products with price and allergens |
 | `list_categories` | — | every category's name and slug |
 | `search_events` | `query`, `city`, `category` (שוק / קטיף / טעימות / אחר), `from_date`, `to_date` (`YYYY-MM-DD`), `limit` | upcoming public events, soonest first: title, **url**, date, times, city, place, price, places left, the business and its page |
@@ -34,7 +34,7 @@ business page already shows. Card: MEH-2109.
 | `search_group_buys` | `query`, `city`, `limit` | open group buys before their deadline: title, **url**, product, unit, regular and group price, joined / needed, units left, deadline (Israel time), the business |
 | `search_rescue_bags` | `city` (the pickup town), `limit` | today's and tomorrow's bags with stock in the pilot towns: **url**, price, worth, bags left, pickup window (Israel time) and place, typical items, allergens (`null` = not declared), the business. `available: false` while the feature is off |
 | `search_recipes` | `query` (title, description, ingredients), `business` (a slug), `limit` | published, approved recipes of a live business: title, **url**, description, ingredients, times, servings, the business |
-| `get_order_menu` | `slug` | `takes_orders` (false = the business takes no orders on the site; nothing else is shown). When true: products with **id**, price in shekels (range and unit), sizes (variants, each with its id and price), stock, lead days; the next free pickup and delivery slots (≤ 40, Israel time, with the pickup point or delivery zone); pickup points; minimum order; cancel cutoff. The same menu the order sheet on the business page reads (`services/product_order_menu_view.py`) |
+| `get_order_menu` | `slug` | `takes_orders` (false = the business takes no orders on the site; nothing else is shown). When true: products with **id**, price in shekels (range and unit), sizes (variants, each with its id and price), stock, lead days; the next free pickup and delivery slots (≤ 40, Israel time, with the pickup point or delivery zone); pickup points; minimum order; cancel cutoff; **can_order_now** (false when no pickup or delivery time is open) and **why_not** (the reason, for the agent to tell the customer). The same menu the order sheet on the business page reads (`services/product_order_menu_view.py`) |
 | `quote_order` | `slug`, `items[]` (`product_id`, optional `variant_id`, `qty`), `fulfilment` (`pickup` / `delivery`), `delivery_city` (required for delivery) | goods, delivery fee and total in shekels, and whether the total is an estimate (a weighed product). Refuses in Hebrew what the order route would refuse: a product gone or out of stock, below the minimum, a city outside the delivery zones (`services/product_order_quote.py`, the same function `POST /product-orders/quote` runs) |
 
 Every search answers `total`, `returned`, `results[]` and `more_results_url`
@@ -136,7 +136,14 @@ without it; added at the edge in `backend/app/services/mcp_sdk.py`,
 `tests/test_meh4362_mcp_annotation_titles.py`, MEH-4362), and
 all of `readOnlyHint` / `destructiveHint` / `openWorldHint` set explicitly
 (`tests/test_meh2109_mcp_activities.py` holds it); tool descriptions with no
-instructions to the model; errors the model can act on. Anthropic's traffic
+instructions to the model; errors the model can act on.
+Every tool also lists an `outputSchema` that says what each field of its
+result means (`backend/app/services/mcp_output_docs.py`, descriptions only, no
+types, so a result can never fail it). Added 08/12 after a misread: an agent
+took `sells_on_site` (a walk-in store) for "takes orders". A fixture in
+`tests/conftest.py` checks every MCP call any test makes, and fails on a field
+the result returns that has no description there; a new field is described in
+the same PR. Anthropic's traffic
 comes from `160.79.104.0/21`; nothing here filters by IP.
 
 ## Code

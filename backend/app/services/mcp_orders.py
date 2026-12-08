@@ -198,10 +198,21 @@ def order_menu_tool(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
                 "delivery_zone": slot["zone_name"],
             }
         )
+    # 08/12: a business can take orders and still offer no open time (none
+    # set, or all full); say so instead of letting "takes_orders" read as
+    # "can order now".
+    can_order = bool(slots)
     return {
         "business": producer.name,
         "url": url,
         "takes_orders": True,
+        "can_order_now": can_order,
+        "why_not": None
+        if can_order
+        else (
+            "The business has no open pickup or delivery time right now, so "
+            "no order can be sent. Suggest contacting it through its page."
+        ),
         "payment": "Paid directly to the business, not on Mehamakor.",
         "approval": "The business approves or declines each order.",
         # Shown to the buyer before ordering, as on the order sheet (§14ג).
