@@ -2718,6 +2718,20 @@ POST /business-suggestions       public — { name, city, instagram|phone|websit
                                  account's, only if email_verified and only with
                                  wants_update; otherwise no address and
                                  wants_update=false.
+                                 own_business=true (07/12/2026, /recommend?mine=1
+                                 from the /join draft card): the business asks for
+                                 a sample page of its own. phone is REQUIRED (422
+                                 «צריך מספר וואטסאפ…»); the suggester fields are
+                                 ignored; source="self_request". extra_links? (≤10
+                                 non-blank lines, ≤1000 chars), contact_email?
+                                 and facebook? (the dashboard's contact fields,
+                                 components/ContactChannelFields.jsx) are stored
+                                 in notes: the lead has no column for them.
+                                 A duplicate lead moves to self_request (declined →
+                                 new) and gets a contact it lacked; an existing
+                                 phone is never overwritten (a different one goes
+                                 into notes), since the dedupe key is public.
+                                 Same {"ok": true} on every path.
 ```
 
 `outreach_leads` gains five columns (revision `d7a511246b14`, no new table):
@@ -2738,8 +2752,17 @@ pre-release DB backup is the way back.
 
 ```
 GET  /admin/outreach?source=     admin — new optional filter, exact, validated
-                                 against {manual, community} (400 otherwise).
-                                 COALESCEs a NULL source to "manual".
+                                 against {manual, community, self_request} (400
+                                 otherwise). COALESCEs a NULL source to "manual".
+                                 Each row carries matching_draft {id, name,
+                                 status, sendable} | null: an identity match
+                                 (phone, Instagram, site — services/
+                                 business_identity.identity_matches_many, one read
+                                 for the whole page) among existing businesses,
+                                 for open leads (new/contacted/replied) only.
+                                 An ownerless business-page draft is preferred
+                                 and is the only one with sendable=true (the
+                                 rows a /v/ preview link can be minted for).
 POST /admin/outreach/{id}/thank-suggester
                                  admin — emails the suggester that the business
                                  joined; stamps suggester_thanked_at, which is the
@@ -2751,6 +2774,7 @@ POST /admin/outreach/{id}/thank-suggester
 GET  /admin/outreach/metrics/summary
                                  admin — gains "community" (a SOURCE count, not a
                                  status); still ONE grouped SELECT (MEH-2553).
+                                 Also "self_request" (07/12/2026), same query.
 ```
 
 ### Search (`app/routers/search.py` — MEH-99)

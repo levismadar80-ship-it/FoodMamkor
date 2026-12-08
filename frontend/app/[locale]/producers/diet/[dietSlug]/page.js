@@ -20,8 +20,8 @@ import ProducerCard from "@/components/ProducerCard";
 import Breadcrumb from "@/components/Breadcrumb";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transient-retry
-import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
-import { brandNameFor } from "@/lib/constants";
+import { urlForLocalePath } from "@/lib/i18n-seo";
+import { landingMetadata } from "@/lib/landing-listing";
 import { buildDietPageJsonLd, serializeJsonLd } from "@/lib/seo";
 import {
   BACKED_DIET_PAGES,
@@ -33,7 +33,6 @@ import {
 } from "@/lib/diet-pages";
 import SectionHeading from "@/components/ui/SectionHeading";
 import BackLink from "@/components/ui/BackLink";
-import { siteOgImageUrl } from "@/lib/og-site-image";
 import { producerPath } from "@/lib/producer-path";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
@@ -171,31 +170,9 @@ export async function generateMetadata({ params }) {
   const label = dietPageLabel(entry, tRoot);
   const path = dietPagePath(entry.slug);
   const title = t("meta_title", { label });
-  // og/twitter get no template from Next.js, so they carry the brand themselves.
-  const socialTitle = buildEntityTitle(title, locale);
   const description = t(`pages.${entry.attribute}.meta_description`);
-
-  return {
-    // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
-    title,
-    description,
-    openGraph: {
-      title: socialTitle,
-      description,
-      type: "website",
-      url: urlForLocalePath(path, locale),
-      siteName: brandNameFor(locale),
-      locale: OG_LOCALE[locale],
-      images: [siteOgImageUrl(locale)],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: socialTitle,
-      description,
-      images: [siteOgImageUrl(locale)],
-    },
-    alternates: buildAlternates(path, locale),
-  };
+  // MEH-4406: the metadata shape is shared with the category and region pages.
+  return landingMetadata({ title, description, path, locale });
 }
 
 export default async function DietLandingPage({ params }) {

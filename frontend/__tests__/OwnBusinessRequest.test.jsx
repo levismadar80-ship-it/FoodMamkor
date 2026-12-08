@@ -1,0 +1,127 @@
+/**
+ * /recommend?mine=1 — a business asks for a sample page of its own
+ * (app/[locale]/recommend/OwnBusinessRequestClient.jsx), and page.js picks
+ * that form from the query on the server.
+ */
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import OwnBusinessRequestClient from "@/app/[locale]/recommend/OwnBusinessRequestClient";
+import RecommendPage from "@/app/[locale]/recommend/page";
+import api from "@/lib/api";
+
+vi.mock("@/lib/api", () => ({
+  default: { post: vi.fn(() => Promise.resolve({ data: { ok: true } })) },
+}));
+vi.mock("@/app/[locale]/recommend/RecommendClient", () => ({
+  default: () => <div data-testid="community-form" />,
+}));
+vi.mock("@/components/CitySearch", () => ({
+  default: ({ id, label, value, onChange }) => (
+    <input
+      data-testid="own-city-search"
+      id={id}
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value, { known: true })}
+    />
+  ),
+}));
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ children, href, ...props }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+vi.mock("next-intl/server", () => ({ getTranslations: vi.fn() }));
+vi.mock("next-intl", () => ({
+  useTranslations: (scope) => {
+    const t = (key) => `${scope}.${key}`;
+    t.rich = (key) => `${scope}.${key}`;
+    return t;
+  },
+}));
+
+function fill() {
+  fireEvent.change(screen.getByLabelText(/recommend\.field_name_label/), {
+    target: { value: "המאפייה של רותי" },
+  });
+  fireEvent.change(screen.getByTestId("own-city-search"), { target: { value: "חיפה" } });
+  fireEvent.change(screen.getByLabelText(/recommend\.own\.field_phone_label/), {
+    target: { value: "0521234567" },
+  });
+}
+
+describe("OwnBusinessRequestClient", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("posts own_business with the links and shows the success text", async () => {
+    render(<OwnBusinessRequestClient />);
+    fill();
+    fireEvent.change(screen.getByLabelText(/recommend\.own\.field_more_links_label/), {
+      target: { value: "https://facebook.com/ruti\nhttps://wolt.com/ruti" },
+    });
+    fireEvent.click(screen.getByTestId("own-request-submit"));
+    await screen.findByTestId("own-request-success");
+    expect(screen.getByRole("status")).toHaveTextContent("recommend.own.success");
+    expect(api.post).toHaveBeenCalledWith(
+      "/business-suggestions",
+      expect.objectContaining({
+        name: "המאפייה של רותי",
+        city: "חיפה",
+        phone: "0521234567",
+        extra_links: "https://facebook.com/ruti\nhttps://wolt.com/ruti",
+        own_business: true,
+      }),
+    );
+  });
+
+  it("asks for the dashboard's contact fields, none of them required, without their helpers", async () => {
+    render(<OwnBusinessRequestClient />);
+    const labels = ["field_instagram", "field_website", "field_email", "field_facebook"];
+    for (const key of labels) {
+      expect(screen.getByLabelText(new RegExp(`contact_fields\\.${key}`))).not.toBeRequired();
+    }
+    // The helpers speak to a business that already has a page.
+    expect(screen.queryByText("contact_fields.website_helper")).toBeNull();
+    fill();
+    fireEvent.change(screen.getByLabelText(/contact_fields\.field_email/), {
+      target: { value: "ruti@example.co.il" },
+    });
+    fireEvent.change(screen.getByLabelText(/contact_fields\.field_facebook/), {
+      target: { value: "https://facebook.com/ruti" },
+    });
+    fireEvent.click(screen.getByTestId("own-request-submit"));
+    await screen.findByTestId("own-request-success");
+    expect(api.post).toHaveBeenCalledWith(
+      "/business-suggestions",
+      expect.objectContaining({ contact_email: "ruti@example.co.il", facebook: "https://facebook.com/ruti" }),
+    );
+  });
+
+  it("the WhatsApp number is a required field", () => {
+    render(<OwnBusinessRequestClient />);
+    expect(screen.getByLabelText(/recommend\.own\.field_phone_label/)).toBeRequired();
+  });
+
+  it("a failed post keeps the form and shows the error", async () => {
+    api.post.mockRejectedValueOnce({ response: { status: 422 } });
+    render(<OwnBusinessRequestClient />);
+    fill();
+    fireEvent.click(screen.getByTestId("own-request-submit"));
+    await waitFor(() => expect(screen.getByTestId("own-request-error")).toBeInTheDocument());
+    expect(screen.getByTestId("own-request-form")).toBeInTheDocument();
+  });
+});
+
+describe("RecommendPage picks the form from ?mine", () => {
+  it("?mine=1 → the business's own request form", async () => {
+    render(await RecommendPage({ searchParams: Promise.resolve({ mine: "1" }) }));
+    expect(screen.getByTestId("own-request-form")).toBeInTheDocument();
+  });
+
+  it("no query → the community recommendation form", async () => {
+    render(await RecommendPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByTestId("community-form")).toBeInTheDocument();
+  });
+});
