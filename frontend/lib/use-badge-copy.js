@@ -12,6 +12,7 @@
 import { useCallback } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDate } from "@/lib/format-date";
+import { isKashrutCurrent } from "@/lib/badges";
 
 /** next-intl's `t.has` (use-intl 4); a key-echo test mock has none → false. */
 export function hasKey(t, key) {
@@ -48,7 +49,8 @@ export function useBadgeCopy() {
  * the claim carries its own evidence. Null → the undated tooltip.
  */
 function datedTooltip(t, badge, producer, locale) {
-  if (badge.key !== "kosher" || !producer?.kashrut_verified_at) return null;
+  // An expired certificate earns no badge (MEH-1260); never date a lapsed claim.
+  if (badge.key !== "kosher" || !isKashrutCurrent(producer)) return null;
   const date = formatDate(producer.kashrut_verified_at, locale);
   return date ? t("kosher.tooltip_dated", { date }) : null;
 }

@@ -34,8 +34,13 @@ describe("kosher badge: the date the certificate was checked (MEH-4459)", () => 
     );
   });
 
-  it("keeps the undated tooltip without a stamp, and on the plain .map(withCopy) path", () => {
+  it("keeps the undated tooltip without a stamp", () => {
     renderHe(<KosherProbe producer={{ kashrut_verified_at: null }} />);
+    expect(screen.getByTestId("probe").textContent).toBe(he.badges.kosher.tooltip);
+  });
+
+  it("never dates an expired certificate", () => {
+    renderHe(<KosherProbe producer={{ kashrut_verified_at: "2025-01-01T10:00:00Z", kashrut_expires_at: "2025-06-01T00:00:00" }} />);
     expect(screen.getByTestId("probe").textContent).toBe(he.badges.kosher.tooltip);
   });
 
