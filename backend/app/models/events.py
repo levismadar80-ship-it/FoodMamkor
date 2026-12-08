@@ -397,7 +397,9 @@ class GroupBuy(Base):
     # slk item 2 (revision 46f93af4b4ae): up to 3 lower prices by committed
     # units, [{"min_units", "price"}], validated by the stage-B writer.
     # NULL = no tiers. Read only through services/group_buy_pricing.py.
-    price_tiers = Column(JSONB, nullable=True)
+    # none_as_null: a Python None is SQL NULL, not the JSON value null, which
+    # the CHECK below refuses (jsonb_typeof = 'null').
+    price_tiers = Column(JSONB(none_as_null=True), nullable=True)
     # The price per unit frozen once at the deadline; NULL until then (and for
     # every group without tiers). Never recomputed after it is set.
     final_price_per_unit = Column(Numeric(10, 2), nullable=True)

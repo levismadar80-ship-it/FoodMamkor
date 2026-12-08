@@ -1068,6 +1068,11 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     ): (1, CON, "wrapper param ← gb.producer.is_test (MEH-3287)"),
     (
         "services/group_buy_notifications.py",
+        "notify_participant_final_price",
+        "_send_email",
+    ): (1, CON, "wrapper param ← producer.is_test (MEH-4426)"),
+    (
+        "services/group_buy_notifications.py",
         "notify_producer_late_joiner",
         "_send_email",
     ): (1, OWN, "wrapper param ← gb.producer.is_test (MEH-3592)"),

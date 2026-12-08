@@ -1265,3 +1265,15 @@ class ProductDraftApproveRequest(BaseModel):
 
 class ProductDraftApproveResult(BaseModel):
     approved: int
+
+
+class CatalogPlatformOut(BaseModel):
+    """MEH-4415: which platform a business's catalog lives on (admin only).
+
+    Read from its website link alone (services/catalog_platform.py).
+    """
+
+    website: str | None = None
+    platform: str
+    source_key: str | None = None
+    import_path: str
