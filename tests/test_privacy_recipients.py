@@ -4,7 +4,8 @@ Two ledgers in docs/privacy/:
 - recipients.tsv: who receives personal data, and the names that must appear in
   the «privacy» texts of frontend/messages/he.json.
 - code-markers.tsv: every backend setting, every env var the code reads, and
-  every runtime dependency, mapped to a recipient id or `none`.
+  every runtime dependency and every outside host written in code (https://...),
+  mapped to a recipient id or `none`.
 
 Why: the column ledger (test_privacy_column_ledger.py, MEH-3643) asks what kind
 of data a column holds. It passed the AI connector (#5760, #5768): its columns
@@ -29,13 +30,16 @@ HE_JSON = ROOT / "frontend/messages/he.json"
 NONE = "none"
 # Rows still waiting for approved copy on /privacy. Only shrinks: lower it when a
 # pending recipient is named on the page; raising it hides a new gap.
-PENDING_CEILING = 2
+PENDING_CEILING = 4
 
 _PY_ENV = re.compile(
     r"os\.(?:getenv|environ\.get)\(\s*[\"']([A-Z][A-Z0-9_]+)[\"']|os\.environ\[\s*[\"']([A-Z][A-Z0-9_]+)[\"']"
 )
 _JS_ENV = re.compile(r"process\.env\.([A-Z][A-Z0-9_]+)|process\.env\[\s*[\"']([A-Z][A-Z0-9_]+)[\"']")
 _JS_EXT = {".js", ".jsx", ".ts", ".tsx", ".mjs"}
+# An outside host written in code: a service called with no key or SDK
+# (api.pwnedpasswords.com, nominatim) is invisible to the env and dependency scan.
+_HOST = re.compile(r"https?://([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})")
 
 
 def _rows(path: Path) -> list[list[str]]:
@@ -47,22 +51,27 @@ def privacy_text() -> str:
     return json.dumps(json.loads(HE_JSON.read_text(encoding="utf-8"))["privacy"], ensure_ascii=False)
 
 
+def _source_files() -> list[tuple[Path, str]]:
+    """Backend app code and frontend product code, tests excluded: (path, kind)."""
+    out = [(p, "py") for p in (ROOT / "backend/app").rglob("*.py")]
+    fe = ROOT / "frontend"
+    js = [p for d in ("app", "components", "lib", "hooks") for p in (fe / d).rglob("*") if p.suffix in _JS_EXT]
+    js += [p for p in fe.glob("*") if p.suffix in _JS_EXT]
+    out += [(p, "js") for p in js if "__tests__" not in p.parts and ".test." not in p.name]
+    return out
+
+
 def code_markers() -> set[str]:
     found = {f"env:{name.upper()}" for name in Settings.model_fields}
-    for p in (ROOT / "backend/app").rglob("*.py"):
-        for m in _PY_ENV.finditer(p.read_text(encoding="utf-8")):
+    for p, kind in _source_files():
+        text = p.read_text(encoding="utf-8")
+        for m in (_PY_ENV if kind == "py" else _JS_ENV).finditer(text):
             found.add("env:" + (m.group(1) or m.group(2)))
-    fe = ROOT / "frontend"
-    files = [p for d in ("app", "components", "lib", "hooks") for p in (fe / d).rglob("*") if p.suffix in _JS_EXT]
-    files += [p for p in fe.glob("*") if p.suffix in _JS_EXT]
-    for p in files:
-        if "__tests__" in p.parts or ".test." in p.name:
-            continue
-        for m in _JS_ENV.finditer(p.read_text(encoding="utf-8")):
-            found.add("env:" + (m.group(1) or m.group(2)))
+        found |= {"host:" + h for h in _HOST.findall(text)}
     deps = tomllib.loads((ROOT / "backend/pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
     found |= {"pip:" + re.split(r"[\[=<>~!; ]", d)[0].lower() for d in deps}
-    found |= {"npm:" + d for d in json.loads((fe / "package.json").read_text(encoding="utf-8"))["dependencies"]}
+    pkg = json.loads((ROOT / "frontend/package.json").read_text(encoding="utf-8"))
+    found |= {"npm:" + d for d in pkg["dependencies"]}
     return found
 
 
@@ -107,7 +116,7 @@ def marker_problems(markers: set[str], rows: list[list[str]], ids: set[str]) -> 
             problems.append(f"{marker}: recipient {rid!r} has no row in recipients.tsv")
     for m in sorted(markers - seen):
         problems.append(
-            f"{m}: new setting, env var or dependency with no row in docs/privacy/code-markers.tsv — "
+            f"{m}: new setting, env var, dependency or outside host with no row in docs/privacy/code-markers.tsv — "
             f"add '{m}\\t<recipient id or {NONE}>\\t<what it is for>'. If it sends personal data to a "
             f"new party, add that party to recipients.tsv and name it on /privacy"
         )
@@ -127,6 +136,11 @@ def test_a_new_service_key_without_a_row_fails():
 def test_a_new_sdk_without_a_row_fails():
     got = marker_problems({"npm:openai", "pip:fastapi"}, [["pip:fastapi", NONE, "framework"]], set())
     assert len(got) == 1 and got[0].startswith("npm:openai: new setting")
+
+
+def test_a_hard_coded_outside_host_without_a_row_fails():
+    got = marker_problems({"host:api.stripe.com"}, [], set())
+    assert len(got) == 1 and got[0].startswith("host:api.stripe.com: new setting")
 
 
 def test_a_marker_pointing_at_an_unknown_recipient_fails():
@@ -165,8 +179,13 @@ def test_the_real_page_text_is_read():
 
 def test_the_real_markers_are_found():
     # Anchored: a broken scan would report nothing and pass the ledger check.
+    # One marker from each source: a Settings field, a backend os.getenv, a frontend
+    # process.env, a pip and an npm dependency, and a host written in code.
     found = code_markers()
-    assert {"env:RESEND_API_KEY", "env:NEXT_PUBLIC_POSTHOG_KEY", "pip:anthropic", "npm:posthog-js"} <= found
+    assert {
+        "env:GEMINI_API_KEY", "env:RAILWAY_GIT_COMMIT_SHA", "env:NEXT_PUBLIC_POSTHOG_KEY",
+        "pip:anthropic", "npm:posthog-js", "host:api.pwnedpasswords.com",
+    } <= found
 
 
 def test_the_real_ledgers_hold():

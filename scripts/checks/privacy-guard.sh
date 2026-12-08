@@ -64,7 +64,10 @@ changed_files() {
 
 # is_privacy_relevant — where a change can collect, keep, send out or show
 # personal data: the schema, service keys and SDKs, the AI connector and
-# sign-in, email / WhatsApp / push senders, what the API returns, the page itself.
+# sign-in, email / WhatsApp / push senders, the callers of Anthropic, Gemini,
+# Google and HIBP, uploads and the leads sync, the CSP hosts (next.config.js),
+# what the API returns (schemas), the page itself. A router that returns data
+# without a schema is not seen here: the rule-5a reviewer asks the question.
 is_privacy_relevant() {
   case "$1" in
     *.test.*|*.spec.*|*/__tests__/*|frontend/e2e/*|tests/*) return 1 ;;
@@ -72,8 +75,12 @@ is_privacy_relevant() {
     backend/pyproject.toml|frontend/package.json|backend/app/config.py|frontend/lib/env.client.js|frontend/lib/env.server.js) return 0 ;;
     backend/app/schemas/*) return 0 ;;
     backend/app/routers/mcp*|backend/app/services/mcp*|backend/app/routers/oauth*|backend/app/services/oauth*) return 0 ;;
-    backend/app/services/*email*|backend/app/services/whatsapp*|backend/app/services/push.py) return 0 ;;
-    frontend/lib/analytics*|frontend/components/*Script.jsx|frontend/components/Cookie*) return 0 ;;
+    backend/app/services/*email*|backend/app/services/*notif*|backend/app/services/whatsapp*|backend/app/services/push.py) return 0 ;;
+    backend/app/services/*moderation*|backend/app/services/chat*|backend/app/services/semantic_search.py|backend/app/services/kashrut_cert_*) return 0 ;;
+    backend/app/services/google_*|backend/app/services/password_policy.py) return 0 ;;
+    backend/app/routers/auth*|backend/app/routers/chat*|backend/app/routers/upload.py|backend/app/routers/leads_sync.py) return 0 ;;
+    frontend/lib/analytics*|frontend/lib/cookie-consent.js|frontend/lib/places.js|frontend/lib/locate-city.js|frontend/next.config.js) return 0 ;;
+    frontend/components/*Script.jsx|frontend/components/Cookie*) return 0 ;;
     frontend/app/*/privacy/*|docs/privacy/*) return 0 ;;
   esac
   return 1
@@ -150,6 +157,10 @@ self_test() {
   run_case "AI connector tool, no line"         FAIL  7000 "backend/app/services/mcp_owner_tools.py" ''
   run_case "email sender, no line"              FAIL  7000 "backend/app/services/rescue_emails.py" ''
   run_case "API output schema, no line"         FAIL  7000 "backend/app/schemas/review.py" ''
+  run_case "notification sender, no line"       FAIL  7000 "backend/app/services/rescue_notify.py" ''
+  run_case "AI moderation, no line"             FAIL  7000 "backend/app/services/moderation_prompt.py" ''
+  run_case "CSP hosts, no line"                 FAIL  7000 "frontend/next.config.js" ''
+  run_case "sign-in router, no line"            FAIL  7000 "backend/app/routers/auth_google_code.py" ''
   run_case "analytics, no line"                 FAIL  7000 "frontend/lib/analytics.js" ''
   run_case "the policy page itself, no line"    FAIL  7000 "frontend/app/[locale]/privacy/page.js" ''
   run_case "PR number unknown, no line"         FAIL  ""   "backend/app/config.py" ''

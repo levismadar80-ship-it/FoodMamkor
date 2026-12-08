@@ -8,7 +8,7 @@ remember:
 | What can drift | Held by | When it runs |
 |---|---|---|
 | A new database column (what data is kept) | `columns.tsv` + `tests/test_privacy_column_ledger.py` | every PR (pytest) |
-| A new outside service: env var, setting or SDK (who receives data) | `recipients.tsv` + `code-markers.tsv` + `tests/test_privacy_recipients.py` | every PR (pytest) |
+| A new outside service: env var, setting, SDK, or an outside host written in code (who receives data) | `recipients.tsv` + `code-markers.tsv` + `tests/test_privacy_recipients.py` | every PR (pytest) |
 | Anything else a change does with personal data: a new use, a new thing shown publicly, a new email | `Privacy:` line in the PR body, `scripts/checks/privacy-guard.sh`; the rule-5a reviewer reads it against the diff | every PR that touches models, migrations, deps, settings, schemas, the AI connector, sign-in, email / WhatsApp / push, analytics or the page |
 | Clauses the industry carries and we never wrote | quarterly scheduled comparison with Wolt, Etsy, Airbnb and the Privacy Protection Authority's guidance, which opens a PR with proposals | every 3 months |
 
@@ -28,4 +28,5 @@ If any answer is new, `/privacy` gets a line in the same PR (Hebrew copy through
 ## Known gaps
 
 Rows marked `pending:<card>` in `recipients.tsv` are recipients the page does not
-name yet (Apple sign-in and web push, MEH-4214). Their number only goes down.
+name yet (Apple sign-in, web push, YouTube video embeds and the Have I Been Pwned
+password check, MEH-4214). Their number only goes down.
