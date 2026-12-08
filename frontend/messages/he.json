@@ -8705,8 +8705,8 @@
         "price_free_typed": "לפריט שלא מהרשימה לא מופיע מחיר מחוק.",
         "qty": "כמה יחידות",
         "price": "מחיר ליחידה (₪)",
-        "publish_today": "{n, plural, one {לפרסם להיום · יחידה אחת · {price} ₪} other {לפרסם להיום · # יחידות · {price} ₪ ליחידה}}",
-        "publish_tomorrow": "{n, plural, one {לפרסם למחר · יחידה אחת · {price} ₪} other {לפרסם למחר · # יחידות · {price} ₪ ליחידה}}",
+        "publish_today": "{n, plural, one {לפרסם להיום · יחידה אחת · {price} ₪} two {לפרסם להיום · שתי יחידות · {price} ₪ ליחידה} other {לפרסם להיום · # יחידות · {price} ₪ ליחידה}}",
+        "publish_tomorrow": "{n, plural, one {לפרסם למחר · יחידה אחת · {price} ₪} two {לפרסם למחר · שתי יחידות · {price} ₪ ליחידה} other {לפרסם למחר · # יחידות · {price} ₪ ליחידה}}",
         "published": "הפריט פורסם."
       },
       "items_title": "מה בדרך כלל בסל",
