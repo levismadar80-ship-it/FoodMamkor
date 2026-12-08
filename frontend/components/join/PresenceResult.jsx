@@ -1,6 +1,17 @@
 // @ts-check
 "use client";
 
+/**
+ * Module:   PresenceResult
+ * Purpose:  The result screen of the presence check (MEH-4407): the score in
+ *           a ring, a bar per part, a card per gap («חסר» → what Mehamakor
+ *           already has, free), what already works, and the way to signup.
+ * Does NOT: score (lib/presence-check.js) or promise numbers we do not have
+ *           (no «you will earn X», no Google ranking claim — Sapir 7/12).
+ * Related:  components/join/PresenceCheck.jsx (the quiz that renders this).
+ * History:  MEH-4407 (creation).
+ */
+
 import { useTranslations } from "next-intl";
 import {
   ArrowCounterClockwise,
@@ -22,17 +33,6 @@ import { trackEvent } from "@/lib/analytics";
 import { getWhatsAppHref } from "@/lib/utils";
 import { CATEGORIES, scorePresence } from "@/lib/presence-check";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
-
-/**
- * Module:   PresenceResult
- * Purpose:  The result screen of the presence check (MEH-4407): the score in
- *           a ring, a bar per part, a card per gap («חסר» → what Mehamakor
- *           already has, free), what already works, and the way to signup.
- * Does NOT: score (lib/presence-check.js) or promise numbers we do not have
- *           (no «you will earn X», no Google ranking claim — Sapir 7/12).
- * Related:  components/join/PresenceCheck.jsx (the quiz that renders this).
- * History:  MEH-4407 (creation).
- */
 
 const REGISTER = "/register/producer";
 const RING_R = 52;

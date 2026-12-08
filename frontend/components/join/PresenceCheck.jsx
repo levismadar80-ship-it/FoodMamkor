@@ -1,15 +1,6 @@
 // @ts-check
 "use client";
 
-import { useRef, useState } from "react";
-import { useTranslations } from "next-intl";
-import { ArrowRight } from "@phosphor-icons/react";
-import Button from "@/components/ui/Button";
-import Heading from "@/components/ui/Heading";
-import PresenceResult from "@/components/join/PresenceResult";
-import { trackEvent } from "@/lib/analytics";
-import { QUESTIONS, scorePresence } from "@/lib/presence-check";
-
 /**
  * Module:   PresenceCheck
  * Purpose:  The free presence check on /join/check (MEH-4407): an intro, then
@@ -23,6 +14,15 @@ import { QUESTIONS, scorePresence } from "@/lib/presence-check";
  *           docs/features/presence-check.md.
  * History:  MEH-4407 (creation).
  */
+
+import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { ArrowRight } from "@phosphor-icons/react";
+import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
+import PresenceResult from "@/components/join/PresenceResult";
+import { trackEvent } from "@/lib/analytics";
+import { QUESTIONS, scorePresence } from "@/lib/presence-check";
 
 const INTRO = -1;
 
