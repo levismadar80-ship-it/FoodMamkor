@@ -21,7 +21,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from sqlalchemy import ColumnElement, func, or_
+from sqlalchemy import and_, ColumnElement, func, or_
 
 from app.models import Producer
 from app.models.catalog import ProducerLocation
@@ -38,10 +38,10 @@ from app.models.catalog import ProducerLocation
 # runs one corpus through both). That is why there is no \s (Python matches a
 # no-break space with it, Postgres does not) and no lookbehind (Postgres has
 # none): the gap is spelled out, NBSP included.
-_GAP = "[ \t\u00a0:.\\-–]*"
+_GAP = "[ \t\u00a0:.,/\\-–]*"
 _FRIDAY_EVE = "ערב[ \t\u00a0]*שבת"
-_SAT_EN_PY = r"\bsat(?:urday)?\b"
-_SAT_EN_SQL = r"\msat(urday)?\M"
+_SAT_EN_PY = r"\bsat(?:urdays?)?\b"
+_SAT_EN_SQL = r"\msat(urdays?)?\M"
 _SAT_HE = "שבת|(^|[^א-ת])ש['׳’]"
 _SAT_PY = re.compile(f"(?:{_SAT_EN_PY}|{_SAT_HE}){_GAP}[0-9]", re.IGNORECASE)
 _SAT_SQL = f"({_SAT_EN_SQL}|{_SAT_HE}){_GAP}[0-9]"
@@ -58,7 +58,9 @@ def opens_on_saturday(producer: Any) -> bool:
     if hours_open_saturday(getattr(producer, "opening_hours", None)):
         return True
     window = getattr(producer, "order_window", None)
-    if isinstance(window, dict) and window.get("saturday"):
+    # Open only on a non-empty list of windows, as the SQL side reads it.
+    day = window.get("saturday") if isinstance(window, dict) else None
+    if isinstance(day, list) and day:
         return True
     # Called from ProducerListOut's validator: `locations` is the validated
     # list (the list query selectinloads it), never a lazy ORM attribute.
@@ -76,14 +78,22 @@ def open_saturday_condition() -> ColumnElement[bool]:
     would mix businesses that close with ones that never said."""
     cond: ColumnElement[bool] = or_(
         _sql_hours_open_saturday(Producer.opening_hours),
-        # An empty day («saturday": []) is closed, as `opens_on_saturday` reads it.
-        Producer.order_window["saturday"].astext.notin_(["[]", "{}"]),
-        Producer.locations.any(_sql_hours_open_saturday(ProducerLocation.opening_hours)),
+        # Open only on a non-empty array of windows, as `opens_on_saturday`
+        # reads it; `[]`, `{}`, `false` or a string are closed.
+        and_(
+            func.jsonb_typeof(Producer.order_window["saturday"]) == "array",
+            func.jsonb_array_length(Producer.order_window["saturday"]) > 0,
+        ),
+        Producer.locations.any(
+            _sql_hours_open_saturday(ProducerLocation.opening_hours)
+        ),
     )
     return cond
 
 
-def apply_open_saturday(q: Any, count_q: Any, filters: dict[str, Any]) -> tuple[Any, Any]:
+def apply_open_saturday(
+    q: Any, count_q: Any, filters: dict[str, Any]
+) -> tuple[Any, Any]:
     """Both queries unchanged unless ?open_saturday=true."""
     if not filters.get("open_saturday"):
         return q, count_q

@@ -36,6 +36,9 @@ CORPUS = [
     # (hours text, open on Saturday?)
     ("Sun-Thu 09:00-18:00, Sat 10:00-14:00", True),  # the editor's own format
     ("Sun-Sat 08:00-16:00", True),  # a range ending on Saturday
+    ("Saturdays 10:00-13:00", True),  # the plural (review 8/12)
+    ("Sat,10:00-13:00", True),  # a comma as the gap
+    ("Sat/ 10:00", True),  # a slash as the gap
     ("Fri-Sat 09:00-13:00", True),
     ("Saturday: 20:00-23:00", True),
     ("Sat. 10:00-12:00", True),
@@ -95,7 +98,11 @@ class TestFilter:
 
     def test_keeps_only_saturday_businesses(self, client, db):
         _biz(db, "שעות בשבת", hours="Sun-Sat 08:00-16:00")
-        _biz(db, "הזמנות בשבת", window={"saturday": [{"open": "20:00", "close": "23:00"}]})
+        _biz(
+            db,
+            "הזמנות בשבת",
+            window={"saturday": [{"open": "20:00", "close": "23:00"}]},
+        )
         _biz(db, "סגור בשבת", hours="Sun-Fri 07:30-14:00")
         _biz(db, "חלון ריק", window={"saturday": []})
         _biz(db, "בלי שעות")
@@ -138,7 +145,11 @@ class TestRowFlag:
         assert rows == {"שבת": True, "חול": False}
 
     def test_order_window_and_location_set_it_too(self, client, db):
-        _biz(db, "הזמנות בשבת", window={"saturday": [{"open": "20:00", "close": "23:00"}]})
+        _biz(
+            db,
+            "הזמנות בשבת",
+            window={"saturday": [{"open": "20:00", "close": "23:00"}]},
+        )
         p = _biz(db, "דוכן בשוק")
         db.add(
             ProducerLocation(
@@ -154,8 +165,19 @@ class TestRowFlag:
         )
         db.commit()
         _biz(db, "חלון ריק", window={"saturday": []})
+        # Not a list of windows: closed on both sides (review 8/12).
+        _biz(db, "שקר", window={"saturday": False})
+        _biz(db, "מחרוזת", window={"saturday": "0"})
         rows = {p["name"]: p["open_saturday"] for p in client.get("/producers").json()}
-        assert rows == {"הזמנות בשבת": True, "דוכן בשוק": True, "חלון ריק": False}
+        assert rows == {
+            "הזמנות בשבת": True,
+            "דוכן בשוק": True,
+            "חלון ריק": False,
+            "שקר": False,
+            "מחרוזת": False,
+        }
+        names, _ = _names(client, open_saturday="true")
+        assert names == ["דוכן בשוק", "הזמנות בשבת"]
 
 
 class TestMcp:
