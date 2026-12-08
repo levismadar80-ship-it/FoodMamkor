@@ -1417,6 +1417,8 @@ from app.models.rescue import (  # noqa: E402
     RESCUE_MAX_QTY_PER_ORDER as RESCUE_MAX_QTY_PER_ORDER,
     RESCUE_OFFER_STATUSES as RESCUE_OFFER_STATUSES,
     RESCUE_ORDER_STATUSES as RESCUE_ORDER_STATUSES,
+    RESCUE_REASONS as RESCUE_REASONS,
+    RESCUE_MAX_ITEMS_PER_POINT_DAY as RESCUE_MAX_ITEMS_PER_POINT_DAY,
     RescueNoShowTombstone as RescueNoShowTombstone,
     RescueOffer as RescueOffer,
     RescueOrder as RescueOrder,

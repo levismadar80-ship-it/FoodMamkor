@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-77 tables, 963 columns.
+77 tables, 968 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -85,7 +85,7 @@
 | `registrations` | 17 | events, experiences |
 | `reports` | 14 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 4 | — |
-| `rescue_offers` | 15 | producer_locations |
+| `rescue_offers` | 20 | producer_locations, products |
 | `rescue_orders` | 12 | rescue_offers, users |
 | `rescue_reviews` | 8 | rescue_orders |
 | `rescue_typical_items` | 6 | producers |
@@ -1807,19 +1807,27 @@
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 | `qty_donated` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
 | `codes_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `product_id` | `UUID` | yes |  | FK → `products.id` ON DELETE SET NULL | business |
+| `item_name` | `VARCHAR(120)` | yes |  |  | business |
+| `item_description` | `VARCHAR(200)` | yes |  |  | business |
+| `item_image_url` | `TEXT` | yes |  |  | business |
+| `reason` | `VARCHAR(20)` | yes |  |  | business |
 
 **CHECK**
 
+- `rescue_offers_item_product_check`: `product_id IS NULL OR item_name IS NOT NULL`
 - `rescue_offers_pickup_window_check`: `pickup_end > pickup_start`
 - `rescue_offers_price_check`: `price_agorot >= 0`
 - `rescue_offers_qty_donated_check`: `qty_donated >= 0 AND qty_donated <= qty_total`
 - `rescue_offers_qty_left_check`: `qty_left >= 0 AND qty_left <= qty_total`
 - `rescue_offers_qty_total_check`: `qty_total >= 1 AND qty_total <= 20`
+- `rescue_offers_reason_check`: `reason IS NULL OR reason IN ('cancelled_order', 'leftover', 'made_extra')`
 - `rescue_offers_status_check`: `status IN ('active', 'cancelled')`
 
 **Indexes**
 
 - `ix_rescue_offers_location_date` (producer_location_id, date)
+- `ix_rescue_offers_product_id` (product_id) WHERE `product_id IS NOT NULL`
 
 ### `rescue_orders`
 
