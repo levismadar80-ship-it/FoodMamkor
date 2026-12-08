@@ -4062,7 +4062,7 @@
     }
   },
   "about": {
-    "updated_at": "Updated: November 2026",
+    "updated_at": "Updated: {date}",
     "img": {
       "story_caption": "A farmers' market. Where it all began.",
       "story_alt": "Colourful produce in baskets at a farmers' market",
@@ -5026,7 +5026,7 @@
     "meta_description": "Mehamakor's accessibility statement — we are committed to making the site usable for all users, including people with disabilities.",
     "heading": "Accessibility Statement",
     "date_label": "We tested the site in November 2026 with automated tools, at phone and desktop screen sizes. A formal audit by an external certified accessibility examiner has not yet been performed.",
-    "statement_date": "Statement last updated: November 2026",
+    "statement_date": "Statement last updated: {date}",
     "sections": {
       "commitment": {
         "title": "Accessibility commitment",
@@ -5271,7 +5271,7 @@
     "meta_title": "Privacy Policy",
     "meta_description": "Mehamakor's privacy policy — what data we collect, how we use it, and your rights under the Protection of Privacy Law (Amendment 13, 2025).",
     "heading": "Privacy Policy",
-    "date_label": "Last updated: December 2026 · Aligned with the Protection of Privacy Law, 1981 and Amendment 13 (2025)",
+    "date_label": "Last updated: {date} · Aligned with the Protection of Privacy Law, 1981 and Amendment 13 (2025)",
     "collection_notice": {
       "chat": "What you write here is sent to Anthropic to draft the reply.",
       "password_reset": "Your email is used only to send the reset link.",
@@ -5449,7 +5449,7 @@
     "meta_title": "Terms of Use",
     "meta_description": "Terms of use for Mehamakor — local food businesses from across Israel, in one place.",
     "heading": "Terms of Use",
-    "date_label": "Last updated: December 2026",
+    "date_label": "Last updated: {date}",
     "sections": {
       "operator": {
         "title": "Site operator details",
