@@ -77,7 +77,9 @@ def test_menu_with_an_open_time_can_order_now(client, db, flag_on):  # noqa: F81
 
 
 def test_menu_with_no_open_time_points_to_a_personal_request_when_taken(
-    client, db, flag_on  # noqa: F811
+    client,
+    db,
+    flag_on,  # noqa: F811
 ):
     producer, _ = _shop(db)
     db.query(ProducerOrderWindow).filter_by(producer_id=producer.id).delete()
@@ -93,7 +95,9 @@ def test_menu_with_no_open_time_points_to_a_personal_request_when_taken(
 
 
 def test_menu_says_no_personal_request_when_the_switch_is_off(
-    client, db, flag_on  # noqa: F811
+    client,
+    db,
+    flag_on,  # noqa: F811
 ):
     producer, _ = _shop(db)
     menu = _ok(client, "get_order_menu", {"slug": producer.slug})
