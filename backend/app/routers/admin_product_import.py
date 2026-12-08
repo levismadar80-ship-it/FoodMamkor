@@ -66,9 +66,10 @@ def admin_catalog_platform(
     db: Session = Depends(get_db),
 ) -> CatalogPlatformOut:
     producer = _require_producer_row(db, producer_id)
-    guess = detect_platform(producer.website)
+    website = str(producer.website) if producer.website else None
+    guess = detect_platform(website)
     return CatalogPlatformOut(
-        website=producer.website,
+        website=website,
         platform=guess.platform,
         source_key=guess.source_key,
         import_path=guess.import_path,
