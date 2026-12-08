@@ -21,6 +21,13 @@ describe("sameText", () => {
   });
 });
 
+describe("sameText — numbers", () => {
+  it("keeps a decimal point: 5.5 is not 55", () => {
+    expect(sameText("ארגז 5.5 ק\"ג", "ארגז 55 ק\"ג")).toBe(false);
+    expect(sameText("ארגז 5.5 ק\"ג", "ארגז 5.5 ק״ג")).toBe(true);
+  });
+});
+
 describe("distinctFrom", () => {
   it("keeps a value that adds words", () => {
     expect(distinctFrom("קמח כוסמין מלא, טחינת אבן", "שק קמח כוסמין")).toBe("קמח כוסמין מלא, טחינת אבן");

@@ -14,6 +14,8 @@ function key(value) {
   return String(value ?? "")
     .normalize("NFC")
     .toLowerCase()
+    // A dot between digits is a number («5.5»), not punctuation.
+    .replace(/(\d)\.(?=\d)/g, "$1\u0000")
     .replace(/[׳״"'`״׳.,;:!?·•—–\-()[\]«»]/g, "")
     .replace(/\s+/g, " ")
     .trim();

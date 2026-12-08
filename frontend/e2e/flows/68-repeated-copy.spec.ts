@@ -164,6 +164,9 @@ for (const role of Object.keys(PAGES) as (keyof typeof PAGES)[]) {
     for (const route of PAGES[role]) {
       test(route, async ({ page }) => {
         await open(page, route);
+        // The error boundary also has a heading, so open() alone would pass on
+        // a crashed page and measure nothing.
+        await expect(page.getByText(he.errors.boundary.heading), `${route} crashed`).toHaveCount(0);
         expect(repeats(await blockCounts(page)), `our text repeated on ${route}`).toEqual([]);
       });
     }
