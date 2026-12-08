@@ -8500,8 +8500,10 @@
     "honesty": "Marked according to the business's own declaration about products in its catalog.",
     "pages": {
       "vegan": {
-        "meta_description": "Local businesses that marked vegan products in their catalog — plant-based cheeses, baked goods, spreads and desserts. Marked by the business itself.",
-        "intro": "Almond cheeses, baked goods without butter or eggs, spreads and desserts that are entirely plant-based. Every business here marked at least one product in its catalog as vegan — some work fully vegan, others keep a vegan line alongside the rest.",
+        "meta_description": "Local businesses that marked vegan products in their catalog. Marked by the business itself.",
+        "meta_description_types": "Local businesses that marked vegan products in their catalog: {types} and more. Marked by the business itself.",
+        "intro": "Every business on this page marked at least one product in its catalog as vegan. Some work fully vegan, others keep a vegan line alongside the rest.",
+        "intro_types": "The businesses on this page offer {types} and more. Each of them marked at least one product in its catalog as vegan. Some work fully vegan, others keep a vegan line alongside the rest.",
         "faq": [
           {
             "question": "Are all products at these businesses vegan?",
@@ -8514,8 +8516,10 @@
         ]
       },
       "vegetarian": {
-        "meta_description": "Local businesses that marked vegetarian products in their catalog — cheeses, baked goods, spreads and dishes without meat or fish. Marked by the business itself.",
-        "intro": "Cheeses, baked goods, spreads and dishes without meat or fish. Every business here marked at least one product in its catalog as vegetarian — and a vegan product counts as vegetarian too, so vegan businesses appear in this list as well.",
+        "meta_description": "Local businesses that marked vegetarian products in their catalog. Marked by the business itself.",
+        "meta_description_types": "Local businesses that marked vegetarian products in their catalog: {types} and more. Marked by the business itself.",
+        "intro": "Every business on this page marked at least one product in its catalog as vegetarian, meaning without meat or fish. A vegan product counts as vegetarian too, so vegan businesses appear in this list as well.",
+        "intro_types": "The businesses on this page offer {types} and more. Each of them marked at least one product in its catalog as vegetarian, meaning without meat or fish. A vegan product counts as vegetarian too, so vegan businesses appear in this list as well.",
         "faq": [
           {
             "question": "What is the difference between vegetarian and vegan here?",
@@ -8528,8 +8532,10 @@
         ]
       },
       "gluten_free": {
-        "meta_description": "Local businesses that marked gluten-free products in their catalog — breads from alternative flours, cakes and spreads. Marked by the business itself.",
-        "intro": "Breads from alternative flours, cakes based on almonds or buckwheat, and spreads and sauces without wheat flour. Every business here marked at least one product in its catalog as gluten-free.",
+        "meta_description": "Local businesses that marked gluten-free products in their catalog. Marked by the business itself.",
+        "meta_description_types": "Local businesses that marked gluten-free products in their catalog: {types} and more. Marked by the business itself.",
+        "intro": "Every business on this page marked at least one product in its catalog as gluten-free.",
+        "intro_types": "The businesses on this page offer {types} and more. Each of them marked at least one product in its catalog as gluten-free.",
         "faq": [
           {
             "question": "Is the kitchen completely gluten-free?",
@@ -8542,8 +8548,10 @@
         ]
       },
       "lactose_free": {
-        "meta_description": "Local businesses that marked lactose-free products in their catalog — aged cheeses, plant-based desserts and spreads. Marked by the business itself.",
-        "intro": "Sheep's or goat's milk cheeses that have been aged, plant-based desserts, and spreads without cow's milk. Every business here marked at least one product in its catalog as lactose-free.",
+        "meta_description": "Local businesses that marked lactose-free products in their catalog. Marked by the business itself.",
+        "meta_description_types": "Local businesses that marked lactose-free products in their catalog: {types} and more. Marked by the business itself.",
+        "intro": "Every business on this page marked at least one product in its catalog as lactose-free.",
+        "intro_types": "The businesses on this page offer {types} and more. Each of them marked at least one product in its catalog as lactose-free.",
         "faq": [
           {
             "question": "What counts as lactose-free?",
