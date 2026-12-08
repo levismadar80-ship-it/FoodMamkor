@@ -9298,6 +9298,9 @@
     "verified": {
       "label": "מאומת"
     },
+    "open_saturday": {
+      "label": "פתוח בשבת"
+    },
     "open_for_orders_now": {
       "label": "פתוחים להזמנות עכשיו",
       "subtext": "עסקים שחלון ההזמנות שהגדירו פתוח ברגע זה"
