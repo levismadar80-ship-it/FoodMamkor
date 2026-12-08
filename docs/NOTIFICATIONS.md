@@ -10,7 +10,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-100 send sites · 97 on a single channel.
+101 send sites · 98 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -76,6 +76,7 @@
 | `services/group_buy_notifications.py` | `notify_participant_cancelled` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `notify_participant_cancelled_delisted` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `notify_participant_expired` | מייל | לקוחה |
+| `services/group_buy_notifications.py` | `notify_participant_final_price` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `notify_participant_funded` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `notify_participant_joined` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `notify_pickup_changed` | מייל | לקוחה |
