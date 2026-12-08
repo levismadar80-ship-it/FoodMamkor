@@ -10,7 +10,7 @@
  * `tooltip` to a copy of the entry — the shape the renderers already read.
  */
 import { useCallback } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { formatDate } from "@/lib/format-date";
 import { isKashrutCurrent } from "@/lib/badges";
 
@@ -21,7 +21,6 @@ export function hasKey(t, key) {
 
 export function useBadgeCopy() {
   const t = useTranslations("badges");
-  const locale = useLocale();
   // Stable per locale, so it is safe in a dependency array.
   // `opts.producer` is optional; `.map(withCopy)` passes an index there,
   // which has no `.producer`, so the plain path stays unchanged.
@@ -31,7 +30,7 @@ export function useBadgeCopy() {
         ? {
             ...badge,
             label: t(`${badge.key}.label`),
-            tooltip: datedTooltip(t, badge, opts?.producer, locale) ?? t(`${badge.key}.tooltip`),
+            tooltip: datedTooltip(t, badge, opts?.producer) ?? t(`${badge.key}.tooltip`),
             // MEH-4339: a label too long for one line on a phone card has a
             // `badges.<key>.short_label`; the card shows that, the business
             // page and the tap note keep the full label. BadgeCardLabelFit
@@ -39,7 +38,7 @@ export function useBadgeCopy() {
             ...(hasKey(t, `${badge.key}.short_label`) ? { cardLabel: t(`${badge.key}.short_label`) } : {}),
           }
         : badge,
-    [t, locale],
+    [t],
   );
 }
 
@@ -48,9 +47,13 @@ export function useBadgeCopy() {
  * certificate (`kashrut_verified_at`, stamped by the admin approve flow), so
  * the claim carries its own evidence. Null → the undated tooltip.
  */
-function datedTooltip(t, badge, producer, locale) {
+// The locale comes from the badges messages (`kosher.date_locale`), not from
+// useLocale: this hook renders inside ~25 test files whose next-intl mock has
+// no useLocale, and a hook every card calls should not need one.
+function datedTooltip(t, badge, producer) {
   // An expired certificate earns no badge (MEH-1260); never date a lapsed claim.
   if (badge.key !== "kosher" || !isKashrutCurrent(producer)) return null;
-  const date = formatDate(producer.kashrut_verified_at, locale);
+  const lang = t("kosher.date_locale");
+  const date = formatDate(producer.kashrut_verified_at, lang === "en" ? "en" : "he");
   return date ? t("kosher.tooltip_dated", { date }) : null;
 }

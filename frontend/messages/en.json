@@ -9143,7 +9143,8 @@
       "label": "Verified kosher",
       "short_label": "Cert. kosher",
       "tooltip": "The products are under kosher supervision.",
-      "tooltip_dated": "The products are under kosher supervision. The Mehamakor team checked the certificate on {date}."
+      "tooltip_dated": "The products are under kosher supervision. The Mehamakor team checked the certificate on {date}.",
+      "date_locale": "en"
     },
     "delivery": {
       "label": "Delivery",
