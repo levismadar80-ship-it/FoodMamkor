@@ -101,6 +101,8 @@ EXEMPT: dict[str, str] = {
     "experiences.moderation_reason": "moderation verdict about a listing",
     "experiences.rejection_reason": "admin text about a listing",
     "home_products.moderation_reason": "moderation verdict about a listing",
+    "rescue_offers.item_name": "public listing text, the name of an item a business offers (MEH-4421)",
+    "rescue_offers.reason": "public listing text, why the business has the item today (MEH-4421)",
 }
 # Accepted risk, stated in docs/SECURITY.md §17b-1: "public" above means what
 # the row's owner submitted FOR publication. A pending or rejected business

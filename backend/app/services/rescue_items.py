@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.models.models import RESCUE_MAX_ITEMS_PER_POINT_DAY, Product, RescueOffer
 from app.schemas.rescue import RescueOfferCreate
+from app.utils.money import agorot_from_shekels
 
 
 def regular_price_agorot(product: Product) -> int | None:
@@ -44,7 +45,7 @@ def regular_price_agorot(product: Product) -> int | None:
     if getattr(product, "variants", None):
         return None
     # Exact: Decimal shekels → integer agorot, no float, no rounding to ₪.
-    return int((Decimal(low) * 100).to_integral_value())
+    return agorot_from_shekels(Decimal(low))
 
 
 def item_fields(
