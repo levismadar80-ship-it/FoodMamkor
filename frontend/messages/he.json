@@ -2549,6 +2549,32 @@
           "certificate": "תעודה: {code}"
         }
       },
+      "catalog_platform": {
+        "line": "מקור הקטלוג לפי הקישור: {platform} · דרך ייבוא: {path}",
+        "platform": {
+          "mypips": "mypips",
+          "wix": "Wix",
+          "shopify": "Shopify",
+          "woocommerce": "WooCommerce",
+          "yummi": "yummi",
+          "machine": "machine.co.il",
+          "marketeat": "marketeat",
+          "rexail": "Rexail",
+          "whatsapp": "קישור לוואטסאפ",
+          "instagram": "עמוד אינסטגרם",
+          "facebook": "עמוד פייסבוק",
+          "own_site": "אתר עצמאי",
+          "none": "אין קישור לאתר"
+        },
+        "path": {
+          "existing_import": "ייבוא מחנות קיימת, כאן למטה",
+          "store_api": "סנכרון מחנות WooCommerce (עוד לא זמין)",
+          "shopify_feed": "סנכרון מחנות Shopify (עוד לא זמין)",
+          "structured_data": "קריאה מהאתר (עוד לא זמינה)",
+          "menu_photo": "צילום תפריט או גיליון",
+          "manual": "הקלדה ידנית"
+        }
+      },
       "product_import": {
         "title": "ייבוא מוצרים מחנות קיימת",
         "intro": "המוצרים נשמרים כטיוטות ולא מופיעים באתר עד שמאשרים אותם. שם שכבר קיים לבית העסק מדולג, ותמונות לא מיובאות.",

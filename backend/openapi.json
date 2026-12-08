@@ -3555,6 +3555,47 @@
         "title": "BuyerRefIn",
         "type": "object"
       },
+      "CatalogPlatformOut": {
+        "description": "MEH-4415: which platform a business's catalog lives on (admin only).\n\nRead from its website link alone (services/catalog_platform.py).",
+        "properties": {
+          "import_path": {
+            "title": "Import Path",
+            "type": "string"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "source_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Key"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          }
+        },
+        "required": [
+          "platform",
+          "import_path"
+        ],
+        "title": "CatalogPlatformOut",
+        "type": "object"
+      },
       "CategoryCreate": {
         "description": "MEH-3255 (D10): a NEW category must answer «דורשת רישיון?» — no\ndefault, so a create without an explicit choice is a 422, not a silent\n«no». PUT keeps CategoryIn: the flag is not editable through rename.",
         "properties": {
@@ -32962,6 +33003,54 @@
         "summary": "Approve Producer",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/catalog-platform": {
+      "get": {
+        "operationId": "admin_catalog_platform_admin_producers__producer_id__catalog_platform_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogPlatformOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Catalog Platform",
+        "tags": [
+          "admin-product-import"
         ]
       }
     },

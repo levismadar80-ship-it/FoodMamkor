@@ -2549,6 +2549,32 @@
           "certificate": "Certificate: {code}"
         }
       },
+      "catalog_platform": {
+        "line": "Catalog source from the link: {platform} · Import path: {path}",
+        "platform": {
+          "mypips": "mypips",
+          "wix": "Wix",
+          "shopify": "Shopify",
+          "woocommerce": "WooCommerce",
+          "yummi": "yummi",
+          "machine": "machine.co.il",
+          "marketeat": "marketeat",
+          "rexail": "Rexail",
+          "whatsapp": "WhatsApp link",
+          "instagram": "Instagram page",
+          "facebook": "Facebook page",
+          "own_site": "Own website",
+          "none": "No website link"
+        },
+        "path": {
+          "existing_import": "Import from an existing store, below",
+          "store_api": "WooCommerce store sync (not available yet)",
+          "shopify_feed": "Shopify store sync (not available yet)",
+          "structured_data": "Read from the website (not available yet)",
+          "menu_photo": "Menu photo or sheet",
+          "manual": "Typed by hand"
+        }
+      },
       "product_import": {
         "title": "Import products from an existing store",
         "intro": "Products are saved as drafts and are not on the site until approved. A name the business already has is skipped; images are not imported.",
