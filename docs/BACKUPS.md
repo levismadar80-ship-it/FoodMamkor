@@ -88,9 +88,10 @@ PGCLIENTENCODING=UTF8 psql "$DRILL_URL" -X --single-transaction -v ON_ERROR_STOP
 # 3. שאילתות אימות — הן ה-Definition of Done של ה-drill.
 ```
 
-**אימות א' — ספירת טבלאות.** חייבת להתאים ל-`EXPECTED_TABLES` שב-CI gate
-(`.github/workflows/pr-checks.yml`, job "Verify alembic schema"). **נכון ל-03/09/2026: 42** (נמדד מ-`pr-checks.yml:360`; היה 40 ב-14/08 ו-38 ב-22/07 — שלוש מדידות, שלושה ערכים, ולכן הסקריפט ב-§3א קורא את הערך בזמן ריצה ולא מעתיק אותו). ה-CI gate הוא ה-source of truth — אם הוא עודכן (נוספה/נמחקה
-טבלה), עדכני את המספר כאן לפי הערך שם, לא להיפך.
+**אימות א' — ספירת טבלאות.** חייבת להתאים למספר הטבלאות שהמודלים מגדירים
+(`backend/.venv/bin/python scripts/ci/schema_tables.py --count`; מאז MEH-4428 אין
+מספר ידני ב-`pr-checks.yml`). המספר זז כל שבוע, ולכן הסקריפט ב-§3א סופר בזמן
+ריצה ולא מעתיק אותו.
 
 ```bash
 psql "$DRILL_URL" -tAc \
@@ -98,7 +99,7 @@ psql "$DRILL_URL" -tAc \
    WHERE table_schema='public'
      AND table_type='BASE TABLE'
      AND table_name <> 'alembic_version';"
-# מצופה: 42 (או הערך הנוכחי של EXPECTED_TABLES ב-pr-checks.yml)
+# מצופה: הפלט של scripts/ci/schema_tables.py --count
 ```
 
 **אימות ב' — data אמיתי קיים.** הטבלאות המרכזיות חייבות להחזיר count > 0
@@ -117,14 +118,14 @@ unset DRILL_URL
 ```
 
 **ה-drill נחשב מוצלח רק אם:** `pg_restore` הסתיים ללא שגיאות, ספירת הטבלאות =
-`EXPECTED_TABLES`, ושלוש הספירות > 0. תעדי תוצאה + תאריך ב-Chunk 2 של
+מספר טבלאות המודלים, ושלוש הספירות > 0. תעדי תוצאה + תאריך ב-Chunk 2 של
 [MEH-1442](https://linear.app/mehamakor/issue/MEH-1442).
 
 ### 3א · אותו drill כסקריפט (MEH-1517) — ידני נשאר ה-fallback
 
 `scripts/ci/backup-restore-verify.sh` מריץ את §3 בדיוק — `pg_dump -Fc` →
 `pg_restore --no-owner --no-acl` ל-DB **ריק** → אימות א' (`--expect-table-count auto`
-קורא את `EXPECTED_TABLES` מ-`pr-checks.yml` בזמן ריצה) ואימות ב'
+סופר את טבלאות המודלים בזמן ריצה) ואימות ב'
 (`--expect-nonempty producers,users,producer_reviews`) — ומוסיף השוואת ספירת שורות
 לכל טבלה שה-models מגדירים (נגזר מ-`models.py`, לא מוקלד). `--self-test` מוכיח
 שהוא מאדים על טבלה שנמחקה מהעותק ועל שורות שאבדו, וירוק על עותק נאמן — גם כשכותבים
@@ -183,7 +184,7 @@ drill שלא תועד = drill שלא קרה. רשמי תאריך + תוצאה כ
 
 ## קישורים
 
-- [docs/MIGRATIONS.md](./MIGRATIONS.md) — Alembic, rollback, ה-CI drift gate + `EXPECTED_TABLES`
+- [docs/MIGRATIONS.md](./MIGRATIONS.md) — Alembic, rollback, ה-CI drift gate + ספירת הטבלאות הנגזרת
 - [MEH-265](https://linear.app/mehamakor/issue/MEH-265) — post-mortem schema/data drift (הרציונל)
 - [MEH-1263](https://linear.app/mehamakor/issue/MEH-1263) / [MEH-1349](https://linear.app/mehamakor/issue/MEH-1349) — data drift ב-staging (ה-evidence)
 

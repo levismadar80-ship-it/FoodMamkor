@@ -335,6 +335,34 @@ def notify_participant_expired(
     _send_email(participant_email, subject, body, test_cause=test_cause)
 
 
+def notify_participant_final_price(  # noqa: PLR0913 — plain data from the daily job
+    participant_email: str,
+    title: str,
+    producer_name: str,
+    group_buy_id: str,
+    final_price: str,
+    group_price: str,
+    test_cause: bool = False,
+) -> None:
+    """slk item 2 (MEH-4416): joining closed and a tiered group's price is now
+    final. Payment opens only after this (group_buy_pricing.payment_open), so
+    this mail is what tells her she can pay. Prices come formatted («80₪»).
+    No contact details (PRIVACY CONTRACT); the group page has the rest.
+    Wording decided 8/12/2026 under Sapir's night rule (hebrew-content-writer
+    + clarify), PR body «Copy».
+    """
+    lower = f" (במקום {group_price})" if final_price != group_price else ""
+    subject = f'מהמקור — המחיר הסופי בקבוצה "{title}"'
+    body = (
+        f"שלום,\n\n"
+        f'ההצטרפות לקבוצה "{title}" של {producer_name} נסגרה.\n'
+        f"המחיר הסופי ליחידה: {final_price}{lower}.\n\n"
+        f"לפרטי התשלום וההזמנה: {_group_buy_url(group_buy_id)}\n\n"
+        f"בברכה,\nצוות מהמקור"
+    )
+    _send_email(participant_email, subject, body, test_cause=test_cause)
+
+
 # --- MEH-3592: a late joiner (to the business) and a freed place (waitlist) ---
 
 

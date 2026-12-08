@@ -244,6 +244,10 @@ async function stubAdmin(page: Page, opts: StubOpts = {}): Promise<{ items: () =
   // load. Unstubbed, it reached the real backend with the fake token, drew a
   // 401, and api.js ended the session mid-test — the form detached.
   await page.route((u) => /\/api\/admin\/producers\/[^/]+\/product-groups\/?$/.test(u.pathname), (r) => json(r, []));
+  // MEH-4415: the platform line above the import reads this on load. Same
+  // failure as MEH-3472 when unstubbed (401 → session ended, form detached).
+  await page.route((u) => /\/api\/admin\/producers\/[^/]+\/catalog-platform\/?$/.test(u.pathname), (r) =>
+    json(r, { platform: "none", import_path: "manual" }));
   // /admin/reports + its two actions; /admin/users + block.
   await page.route((u) => /\/api\/admin\/reports\/?$/.test(u.pathname), (r) => json(r, reports));
   await page.route("**/admin/reports/*/dismiss", async (r) => { rec(r, writes); await sleep(postDelayMs); return json(r, { detail: "Report closed", status: "dismissed" }); });

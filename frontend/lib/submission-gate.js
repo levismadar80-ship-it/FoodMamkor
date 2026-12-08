@@ -151,7 +151,10 @@ export function submissionMissingItems(producer) {
   const productCount = Array.isArray(producer.products)
     ? producer.products.length
     : (producer.products_count ?? 0);
-  if (productCount < 1) missing.push(MISSING_PRODUCT);
+  // MEH-4423: a workshop host's offering is her workshops; one that is not
+  // rejected counts like a product (server: owner_experiences_count).
+  const workshopCount = Number(producer.owner_experiences_count) || 0;
+  if (productCount < 1 && workshopCount < 1) missing.push(MISSING_PRODUCT);
 
   if ((producer.categories || []).length === 0) missing.push(MISSING_CATEGORY);
 

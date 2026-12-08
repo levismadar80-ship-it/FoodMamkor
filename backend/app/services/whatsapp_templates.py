@@ -441,6 +441,24 @@ class ProductOrderReadyV1(WhatsAppTemplate):
     link: str
 
 
+class ProductOrderCustomV1(WhatsAppTemplate):
+    """To the business: a custom request («משהו שלא ברשימה?») waits for a price.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    Sent only once Meta approves it: product_order_outbox.CUSTOM_NEW_WHATSAPP
+    (8/12/2026, owner cold read; until then a request reached the business by
+    email only). Refs MEH-4423.
+    """
+
+    name: ClassVar[str] = "product_order_custom_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # submitted as UTILITY 8/12/2026
+    customer_name: str
+    guests: str
+    fulfilment: str
+    day: str
+    link: str
+
+
 class ProductOrderTomorrowV1(WhatsAppTemplate):
     """To the buyer, the day before.
 

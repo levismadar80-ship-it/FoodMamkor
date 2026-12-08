@@ -853,3 +853,7 @@ class ProducerOwnerOut(_ZonesOut, ProducerDetailOut):
     # gate's last requirement. Filled by GET/PUT /producers/me; False for every
     # other serializer path (fail-closed, like the gate).
     owner_email_verified: bool = False
+    # MEH-4423: workshops (not rejected) hosted by an owner of this business;
+    # the submit gate counts one as the offering when there is no product.
+    # Filled by GET/PUT /producers/me; 0 elsewhere (fail-closed).
+    owner_experiences_count: int = 0
