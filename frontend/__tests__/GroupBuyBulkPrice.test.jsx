@@ -78,7 +78,11 @@ describe("GroupBuyBulkOffer (group page)", () => {
     wrap(<GroupBuyBulkOffer gb={gb} joinable />);
     const line = screen.getByTestId("group-buy-bulk-offer").textContent;
     expect(line).toContain("מזמינים 10 ק\"ג או יותר בהזמנה אחת?");
-    expect(line).toContain("9");
+    expect(line).toContain(" 9₪ ליחידה.");
+  });
+  it("a tier already at or below the discount: nothing (no empty promise)", () => {
+    const { container } = wrap(<GroupBuyBulkOffer gb={{ ...gb, current_unit_price: "9.00" }} joinable />);
+    expect(container.textContent).toBe("");
   });
   it("joining closed: nothing", () => {
     const { container } = wrap(<GroupBuyBulkOffer gb={gb} joinable={false} />);

@@ -17,7 +17,10 @@ export default function GroupBuyBulkOffer({ gb, joinable }) {
   const t = useTranslations("group_buys.detail");
   const units = Number(gb.bulk_min_units);
   const price = Number(gb.bulk_price_per_unit);
-  if (!joinable || !(units >= 2) || !(price > 0)) return null;
+  // The price a buyer pays now (frozen, else the tier reached, else the group
+  // price): a discount at or above it promises nothing (participant_unit_price).
+  const now = Number(gb.final_price_per_unit ?? gb.current_unit_price ?? gb.price_per_unit_group);
+  if (!joinable || !(units >= 2) || !(price > 0) || !(price < now)) return null;
   return (
     <p className="mt-2 text-sm font-semibold text-gold-deep" data-testid="group-buy-bulk-offer">
       {t("bulk_offer", { units, unit: gb.unit || t("unit_fallback"), price: formatPrice(price) })}
