@@ -16,7 +16,7 @@
  *           mirrors, MEH-102 and MEH-1146 chunk C).
  * History:  MEH-4452 (creation).
  */
-import * as Sentry from "@sentry/nextjs";
+import { captureException } from "@/lib/sentry-capture";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch";
 
@@ -59,7 +59,7 @@ export async function getOtherBusinesses(producer) {
     // A 429 is the per-IP limit on the server's one egress address
     // (SYSTEM_MAP «What gives first» 3) — expected under a crawl.
     if (/** @type {{ status?: number }} */ (err)?.status !== 429) {
-      Sentry.captureException(err, { level: "warning", extra: { producerId: producer.id } });
+      captureException(err, { level: "warning", extra: { producerId: producer.id } });
     }
     return null;
   }
