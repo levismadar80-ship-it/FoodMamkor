@@ -276,3 +276,36 @@ def test_live_check_hands_the_flag_to_the_model(client, monkeypatch):
     assert seen[0]["price_on_request"] is True
     prompt = "\n".join(mod._build_prompt(seen[0]))
     assert "מחיר בפנייה" in prompt and "חינם" not in prompt
+
+
+def test_mcp_experience_on_request_says_so(client, db):
+    """A workshop priced on request: the agent gets the flag, not a free price."""
+    from test_meh2109_mcp_activities import _business, _experience, _host, _ok
+
+    host = _host(db, _business(db, "מטבח הגליל", "galil-kitchen"), "h1@example.com")
+    from datetime import timedelta
+
+    from app.models.events import Experience
+    from app.utils.clock import israel_today
+
+    db.add(
+        Experience(
+            host_user_id=host.id,
+            title="סדנה בפנייה",
+            description="סדנה בבית העסק",
+            category="בישול",
+            status="approved",
+            city="חיפה",
+            event_date=israel_today() + timedelta(days=5),
+            is_active=True,
+            price_per_person=None,
+            price_on_request=True,
+        )
+    )
+    db.commit()
+    _experience(db, host, "סדנת פסטה")
+    rows = {
+        e["title"]: (e["price_per_person_ils"], e["price_on_request"])
+        for e in _ok(client, "search_experiences")["results"]
+    }
+    assert rows == {"סדנה בפנייה": (None, True), "סדנת פסטה": (120.0, False)}
