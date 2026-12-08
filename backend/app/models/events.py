@@ -403,6 +403,12 @@ class GroupBuy(Base):
     # The price per unit frozen once at the deadline; NULL until then (and for
     # every group without tiers). Never recomputed after it is set.
     final_price_per_unit = Column(Numeric(10, 2), nullable=True)
+    # slk item 2b (MEH-4439, revision b3d5f7a9c1e4): a participant whose own
+    # order is at least bulk_min_units pays the lower of the group price and
+    # bulk_price_per_unit. Both NULL = none. Read only through
+    # services/group_buy_pricing.py (participant_unit_price).
+    bulk_min_units = Column(Integer, nullable=True)
+    bulk_price_per_unit = Column(Numeric(10, 2), nullable=True)
     created_at = Column(DateTime, default=utc_now, nullable=False)
 
     # Mirrors of the CHECKs in revision 46f93af4b4ae, so create_all (tests)
@@ -415,6 +421,14 @@ class GroupBuy(Base):
         CheckConstraint(
             "final_price_per_unit IS NULL OR final_price_per_unit > 0",
             name="group_buys_final_price_check",
+        ),
+        # Mirror of revision b3d5f7a9c1e4.
+        CheckConstraint(
+            "(bulk_min_units IS NULL AND bulk_price_per_unit IS NULL) OR "
+            "(bulk_min_units IS NOT NULL AND bulk_price_per_unit IS NOT NULL "
+            "AND bulk_min_units >= 2 AND bulk_price_per_unit > 0 "
+            "AND bulk_price_per_unit < price_per_unit_group)",
+            name="group_buys_bulk_price_check",
         ),
     )
 

@@ -7885,6 +7885,32 @@
             ],
             "title": "Allergens"
           },
+          "bulk_min_units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bulk Min Units"
+          },
+          "bulk_price_per_unit": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bulk Price Per Unit"
+          },
           "city": {
             "anyOf": [
               {
@@ -8106,6 +8132,28 @@
               }
             ],
             "title": "Allergens"
+          },
+          "bulk_min_units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bulk Min Units"
+          },
+          "bulk_price_per_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bulk Price Per Unit"
           },
           "city": {
             "anyOf": [
@@ -8429,6 +8477,28 @@
               }
             ],
             "title": "Allergens"
+          },
+          "bulk_min_units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bulk Min Units"
+          },
+          "bulk_price_per_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bulk Price Per Unit"
           },
           "city": {
             "anyOf": [
@@ -8832,6 +8902,17 @@
           "quantity": {
             "title": "Quantity",
             "type": "integer"
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price"
           }
         },
         "required": [

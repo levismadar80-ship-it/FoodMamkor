@@ -262,6 +262,13 @@ def _group_buy_row(gb: Any) -> dict[str, Any]:
             "group": _amount(data["current_unit_price"]),
             "currency": "ILS",
         },
+        # MEH-4439: a lower price for one order of at least min_units, or None.
+        "bulk_price": {
+            "min_units": data["bulk_min_units"],
+            "per_unit": _amount(data["bulk_price_per_unit"]),
+        }
+        if data.get("bulk_min_units")
+        else None,
         "participants": {
             "joined": data["commits_count"],
             "needed": gb.min_participants,

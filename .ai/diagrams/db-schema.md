@@ -1033,6 +1033,12 @@ erDiagram
 > (MEH-4416): tiers are written on `POST /group-buys` only; the daily
 > group-buy job (or marking fulfilled) stamps `final_price_per_unit` once.
 
+> **slk item 2b — big-buyer price (MEH-4439, 08/12/2026):** `group_buys` gains
+> `bulk_min_units` (INTEGER, NULL) and `bulk_price_per_unit` (NUMERIC(10,2),
+> NULL), CHECK `group_buys_bulk_price_check` (both NULL, or both set, min ≥ 2,
+> price > 0 and below `price_per_unit_group`). `EXPECTED_TABLES` unchanged.
+> Migration `b3d5f7a9c1e4`.
+
 > **MEH-3735 — group-buy no-show (24/11/2026):** `group_buy_commits` gains
 > `pickup_code` (4 digits, UNIQUE per group, backfilled for existing commits),
 > `handed_at` and `no_show_at` (CHECK: at most one is set); `users` gains

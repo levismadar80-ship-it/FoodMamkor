@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-77 tables, 968 columns.
+77 tables, 970 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -43,7 +43,7 @@
 | `favorites` | 3 | producers, users |
 | `group_buy_commits` | 10 | group_buys, users |
 | `group_buy_waitlist` | 6 | group_buys, users |
-| `group_buys` | 29 | producer_locations, producers |
+| `group_buys` | 31 | producer_locations, producers |
 | `holiday_campaigns` | 12 | users |
 | `home_product_ratings` | 7 | home_product_whatsapp_clicks, home_products, users |
 | `home_product_whatsapp_clicks` | 7 | home_products, users |
@@ -591,10 +591,13 @@
 | `refunded_notified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `price_tiers` | `JSONB` | yes |  |  | business |
 | `final_price_per_unit` | `NUMERIC(10, 2)` | yes |  |  | business |
+| `bulk_min_units` | `INTEGER` | yes |  |  | business |
+| `bulk_price_per_unit` | `NUMERIC(10, 2)` | yes |  |  | business |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
 
 **CHECK**
 
+- `group_buys_bulk_price_check`: `(bulk_min_units IS NULL AND bulk_price_per_unit IS NULL) OR (bulk_min_units IS NOT NULL AND bulk_price_per_unit IS NOT NULL AND bulk_min_units >= 2 AND bulk_price_per_unit > 0 AND bulk_price_per_unit < price_per_unit_group)`
 - `group_buys_final_price_check`: `final_price_per_unit IS NULL OR final_price_per_unit > 0`
 - `group_buys_price_tiers_check`: `price_tiers IS NULL OR jsonb_typeof(price_tiers) = 'array'`
 

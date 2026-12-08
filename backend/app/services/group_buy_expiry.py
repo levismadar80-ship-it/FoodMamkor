@@ -20,6 +20,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.models.models import GroupBuy, GroupBuyCommit, Producer, User
@@ -27,8 +28,11 @@ from app.services.group_buy_notifications import (
     notify_participant_expired,
     notify_participant_final_price,
 )
-from app.services.group_buy_goal_flap import participant_emails
-from app.services.group_buy_pricing import committed_units, freeze_final_price
+from app.services.group_buy_pricing import (
+    committed_units,
+    freeze_final_price,
+    participant_unit_price,
+)
 from app.services.prepay_refunds import Mail, group_buy_cancel_mails, send_mails
 from app.utils.clock import utc_now
 
@@ -82,7 +86,8 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
 
 def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
     """slk item 2 (MEH-4416): stamp the final price of every funded group with
-    tiers whose deadline passed, and mail each participant that price.
+    tiers (or a big-buyer price, MEH-4439) whose deadline passed, and mail
+    each participant her own price.
 
     The stamp is the only marker (`final_price_per_unit IS NULL` selects), so a
     second run selects nothing; a run that crashes before its commit is redone
@@ -101,7 +106,8 @@ def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
             GroupBuy.status == "funded",
             GroupBuy.deadline < cutoff,
             GroupBuy.final_price_per_unit.is_(None),
-            GroupBuy.price_tiers.isnot(None),
+            # MEH-4439: a big-buyer price is priced at close like tiers.
+            or_(GroupBuy.price_tiers.isnot(None), GroupBuy.bulk_min_units.isnot(None)),
         )
         .with_for_update(skip_locked=True)
         .all()
@@ -112,15 +118,24 @@ def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
         price = freeze_final_price(gb, committed_units(gb.commits))
         if price is None:  # a JSON null / empty / all-malformed tiers list
             continue
+        units = committed_units(gb.commits)
         stamped += 1
         producer = db.get(Producer, gb.producer_id)
         name = str(producer.name) if producer else ""
         test_cause = bool(producer and producer.is_test)
-        final = format_price(price)
         group = format_price(gb.price_per_unit_group)  # type: ignore[arg-type]
-        for email in participant_emails(db, gb):
+        # MEH-4439: each participant is told her own price (a big buyer pays
+        # the bulk price), so the mail never states more than she owes.
+        rows = (
+            db.query(User.email, GroupBuyCommit.quantity)
+            .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
+            .filter(GroupBuyCommit.group_buy_id == gb.id)
+            .all()
+        )
+        for email, quantity in sorted({(str(e), q or 1) for e, q in rows if e}):
+            own = format_price(participant_unit_price(gb, units, quantity))
             outbox.append(
-                (email, str(gb.title), name, str(gb.id), final, group, test_cause)
+                (email, str(gb.title), name, str(gb.id), own, group, test_cause)
             )
     db.commit()
     for email, title, name, gb_id, final, group, test_cause in outbox:

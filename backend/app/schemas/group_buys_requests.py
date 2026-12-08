@@ -68,6 +68,13 @@ TIERS_UNITS_ORDER = "בכל מדרגה הכמות צריכה להיות גדול
 TIERS_PRICE_ORDER = "בכל מדרגה המחיר צריך להיות נמוך מהמחיר הקבוצתי ומהמדרגה שלפניה"
 TIERS_OVER_MAX_UNITS = "הכמות במדרגה לא יכולה להיות גדולה מהכמות המרבית בקבוצה"
 TIERS_TOO_MANY = "אפשר להגדיר עד 3 מדרגות מחיר"
+# MEH-4439: the big-buyer price (one quantity + one price, or neither).
+BULK_MAX_UNITS = 100  # = the per-order cap of GroupBuyCommitCreate.quantity
+BULK_PAIR = "למחיר לקונה גדול צריך גם כמות וגם מחיר"
+BULK_UNITS_RANGE = (
+    "הכמות לקונה גדול צריכה להיות בין 2 ל-100 יחידות, ולא יותר מהכמות המרבית בקבוצה"
+)
+BULK_PRICE_ORDER = "המחיר לקונה גדול צריך להיות נמוך מהמחיר הקבוצתי"
 # A tier at or below the minimum is always reached once the group is funded,
 # so the group price would never apply (plan item 4).
 TIERS_FIRST_ABOVE_MIN = "הכמות במדרגה הראשונה צריכה להיות גדולה ממספר המשתתפים המינימלי"
@@ -127,6 +134,10 @@ class GroupBuyOut(BaseModel):
     # on a group that has not reached its minimum yet.
     price_tiers: list[PriceTierOut] | None = None
     final_price_per_unit: Decimal | None = None
+    # MEH-4439: the big-buyer price; hidden (None) when the group's unit cap
+    # was lowered below its minimum, since no order can reach it then.
+    bulk_min_units: int | None = None
+    bulk_price_per_unit: Decimal | None = None
     current_unit_price: Decimal | None = None
     next_tier: NextTierOut | None = None
     payment_open: bool = False
@@ -184,6 +195,12 @@ class GroupBuyCreate(BaseModel):
     # The count is checked in _price_tiers_in_order (Hebrew 422); the bound
     # here only stops a huge list before validation.
     price_tiers: list[PriceTierIn] | None = Field(None, max_length=20)
+    # MEH-4439: a lower price for one order of at least bulk_min_units. Set on
+    # create only, like the tiers. Checked in _bulk_price_whole (Hebrew 422).
+    bulk_min_units: int | None = None
+    bulk_price_per_unit: Decimal | None = Field(
+        None, gt=0, max_digits=10, decimal_places=2
+    )
 
     @field_validator("allergens")
     @classmethod
@@ -214,6 +231,24 @@ class GroupBuyCreate(BaseModel):
             if self.max_units is not None and t.min_units > self.max_units:
                 raise ValueError(TIERS_OVER_MAX_UNITS)
             prev_units, prev_price = t.min_units, t.price
+        return self
+
+    @model_validator(mode="after")
+    def _bulk_price_whole(self) -> Self:
+        units, price = self.bulk_min_units, self.bulk_price_per_unit
+        if units is None and price is None:
+            return self
+        if units is None or price is None:
+            raise ValueError(BULK_PAIR)
+        cap = (
+            BULK_MAX_UNITS
+            if self.max_units is None
+            else min(BULK_MAX_UNITS, self.max_units)
+        )
+        if units < 2 or units > cap:
+            raise ValueError(BULK_UNITS_RANGE)
+        if price >= self.price_per_unit_group:
+            raise ValueError(BULK_PRICE_ORDER)
         return self
 
     @model_validator(mode="after")
