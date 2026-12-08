@@ -28,35 +28,62 @@ def _names(client, **params):
     return sorted(p["name"] for p in r.json()), r
 
 
-class TestHoursText:
-    @pytest.mark.parametrize(
-        "hours",
-        [
-            "Sun-Thu 09:00-18:00, Sat 10:00-14:00",  # the editor's own format
-            "Sun-Sat 08:00-16:00",  # a range ending on Saturday
-            "Fri-Sat 09:00-13:00",
-            "Saturday: 20:00-23:00",
-            "ראשון-שבת 09:00-18:00",  # older Hebrew rows
-            "שבת: 21:00-23:30",
-        ],
-    )
-    def test_saturday_with_a_time_is_open(self, hours):
-        assert hours_open_saturday(hours)
+# One corpus, run through the Python rule (the card's flag) AND the SQL rule
+# (the filter): the two must agree on every line, or the chip would count a
+# business the filter then drops (review of MEH-4475).
+NBSP = "\u00a0"
+CORPUS = [
+    # (hours text, open on Saturday?)
+    ("Sun-Thu 09:00-18:00, Sat 10:00-14:00", True),  # the editor's own format
+    ("Sun-Sat 08:00-16:00", True),  # a range ending on Saturday
+    ("Fri-Sat 09:00-13:00", True),
+    ("Saturday: 20:00-23:00", True),
+    ("Sat. 10:00-12:00", True),
+    (f"Sat{NBSP}10:00-14:00", True),  # a no-break space, as pasted text has
+    ("ראשון-שבת 09:00-18:00", True),  # older Hebrew rows
+    ("שבת: 21:00-23:30", True),
+    (f"שבת{NBSP}10:00", True),
+    ("בשבת 10:00-13:00", True),
+    ("ו' 06:30-13:00, ש' 09:00-12:00", True),  # day letters, as hours.js reads them
+    ("א'-ש' 07:00-14:00", True),
+    ("מוצאי שבת 20:00-23:00", True),  # Saturday evening
+    ("שישי-שבת 9-14", True),
+    ("", False),
+    ("Sun-Thu 08:00-16:00, Fri 08:00-14:00", False),  # ohad-nursery, prod 08/12
+    ("Sun-Fri 07:30-14:00", False),  # pitputim, prod 08/12
+    ("שבת סגור", False),
+    ("שבת: סגור", False),
+    ("Sat closed", False),
+    ("Sat: closed", False),
+    ("Saturday closed", False),
+    ("ראשון-חמישי 09:00-17:00, בשבת סגור", False),
+    ("ערב שבת 10:00-14:00", False),  # Friday
+    ("Satay 2 for 1", False),
+    ("ראש 10:00", False),  # ש inside a word is not a day letter
+]
 
-    @pytest.mark.parametrize(
-        "hours",
-        [
-            None,
-            "",
-            "Sun-Thu 08:00-16:00, Fri 08:00-14:00",  # ohad-nursery, prod 08/12
-            "Sun-Fri 07:30-14:00",  # pitputim, prod 08/12
-            "שבת סגור",
-            "Sat closed",
-            "ראשון-חמישי 09:00-17:00, בשבת סגור",
-        ],
-    )
-    def test_no_saturday_time_is_not_open(self, hours):
-        assert not hours_open_saturday(hours)
+
+class TestHoursText:
+    @pytest.mark.parametrize(("hours", "expected"), CORPUS)
+    def test_python_rule(self, hours, expected):
+        assert hours_open_saturday(hours) is expected
+
+    def test_none_is_not_open(self):
+        assert not hours_open_saturday(None)
+
+
+class TestSqlAgreesWithPython:
+    def test_every_corpus_line_gives_the_same_answer(self, client, db):
+        for i, (hours, _) in enumerate(CORPUS):
+            _biz(db, f"עסק {i:02d}", hours=hours)
+        rows = client.get("/producers", params={"limit": 100}).json()
+        assert len(rows) == len(CORPUS)  # control: every line is in the list
+        flag = {p["name"]: p["open_saturday"] for p in rows}
+        kept, _ = _names(client, open_saturday="true", limit=100)
+        for i, (hours, expected) in enumerate(CORPUS):
+            name = f"עסק {i:02d}"
+            assert flag[name] is expected, f"card flag: {hours!r}"
+            assert (name in kept) is expected, f"filter: {hours!r}"
 
 
 class TestFilter:
@@ -109,6 +136,26 @@ class TestRowFlag:
         _biz(db, "חול", hours="Sun 10:00-14:00")
         rows = {p["name"]: p["open_saturday"] for p in client.get("/producers").json()}
         assert rows == {"שבת": True, "חול": False}
+
+    def test_order_window_and_location_set_it_too(self, client, db):
+        _biz(db, "הזמנות בשבת", window={"saturday": [{"open": "20:00", "close": "23:00"}]})
+        p = _biz(db, "דוכן בשוק")
+        db.add(
+            ProducerLocation(
+                producer_id=p.id,
+                kind="market_stand",
+                is_primary=False,
+                city="תל אביב",
+                lat=32.08,
+                lng=34.78,
+                location_precision="exact",
+                opening_hours="Sat 09:00-13:00",
+            )
+        )
+        db.commit()
+        _biz(db, "חלון ריק", window={"saturday": []})
+        rows = {p["name"]: p["open_saturday"] for p in client.get("/producers").json()}
+        assert rows == {"הזמנות בשבת": True, "דוכן בשוק": True, "חלון ריק": False}
 
 
 class TestMcp:

@@ -21,22 +21,36 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from sqlalchemy import ColumnElement, or_
+from sqlalchemy import ColumnElement, func, or_
 
 from app.models import Producer
 from app.models.catalog import ProducerLocation
 
 # The hours editor writes «Sun-Thu 09:00-18:00, Sat 10:00-14:00»; older rows
-# are Hebrew («ראשון-שבת 09:00-18:00»). A range never wraps (the parser refuses
-# «Fri-Sun»), so Saturday is open exactly when a Saturday token is followed by
-# a time. Two spellings of one pattern: Python `re` and PostgreSQL ARE.
-_SAT_PY = re.compile(r"\bsat[a-z]*\s*:?\s*[0-9]|שבת\s*:?\s*[0-9]", re.IGNORECASE)
-_SAT_SQL = r"\msat[a-z]*\s*:?\s*[0-9]|שבת\s*:?\s*[0-9]"
+# are Hebrew: whole words («ראשון-שבת 09:00-18:00», «בשבת 10:00») or single
+# letters as frontend/lib/hours.js reads them («ו' 06:30-13:00, ש' 09:00»).
+# A range never wraps (the parser refuses «Fri-Sun»), so Saturday is open
+# exactly when a Saturday token is followed by a time. «ערב שבת» is Friday and
+# is removed first; «מוצאי שבת 20:00» is Saturday evening and counts.
+#
+# The SAME pattern text runs in Python `re` and PostgreSQL ARE, so the card's
+# flag and the filter cannot disagree (tests/test_meh4475_open_saturday.py
+# runs one corpus through both). That is why there is no \s (Python matches a
+# no-break space with it, Postgres does not) and no lookbehind (Postgres has
+# none): the gap is spelled out, NBSP included.
+_GAP = "[ \t\u00a0:.\\-–]*"
+_FRIDAY_EVE = "ערב[ \t\u00a0]*שבת"
+_SAT_EN_PY = r"\bsat(?:urday)?\b"
+_SAT_EN_SQL = r"\msat(urday)?\M"
+_SAT_HE = "שבת|(^|[^א-ת])ש['׳’]"
+_SAT_PY = re.compile(f"(?:{_SAT_EN_PY}|{_SAT_HE}){_GAP}[0-9]", re.IGNORECASE)
+_SAT_SQL = f"({_SAT_EN_SQL}|{_SAT_HE}){_GAP}[0-9]"
+_FRIDAY_EVE_PY = re.compile(_FRIDAY_EVE)
 
 
 def hours_open_saturday(hours: str | None) -> bool:
     """Whether a free-text hours string gives a time on Saturday."""
-    return bool(hours and _SAT_PY.search(hours))
+    return bool(hours and _SAT_PY.search(_FRIDAY_EVE_PY.sub("", hours)))
 
 
 def opens_on_saturday(producer: Any) -> bool:
@@ -46,18 +60,25 @@ def opens_on_saturday(producer: Any) -> bool:
     window = getattr(producer, "order_window", None)
     if isinstance(window, dict) and window.get("saturday"):
         return True
-    locations = producer.__dict__.get("locations")  # never lazy-load in a list
+    # Called from ProducerListOut's validator: `locations` is the validated
+    # list (the list query selectinloads it), never a lazy ORM attribute.
+    locations = getattr(producer, "locations", None)
     return any(hours_open_saturday(loc.opening_hours) for loc in locations or [])
+
+
+def _sql_hours_open_saturday(column: Any) -> ColumnElement[bool]:
+    without_friday_eve = func.regexp_replace(column, _FRIDAY_EVE, "", "g")
+    return without_friday_eve.op("~*")(_SAT_SQL)
 
 
 def open_saturday_condition() -> ColumnElement[bool]:
     """?open_saturday=true. Only `true` is offered: «not open on Saturday»
     would mix businesses that close with ones that never said."""
     cond: ColumnElement[bool] = or_(
-        Producer.opening_hours.op("~*")(_SAT_SQL),
+        _sql_hours_open_saturday(Producer.opening_hours),
         # An empty day («saturday": []) is closed, as `opens_on_saturday` reads it.
         Producer.order_window["saturday"].astext.notin_(["[]", "{}"]),
-        Producer.locations.any(ProducerLocation.opening_hours.op("~*")(_SAT_SQL)),
+        Producer.locations.any(_sql_hours_open_saturday(ProducerLocation.opening_hours)),
     )
     return cond
 
