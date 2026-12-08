@@ -332,6 +332,17 @@ def pickup_place(db: Session, order: ProductOrder) -> str | None:
     return one_line(pickup_address(db, order))
 
 
+def business_pickup_place(order: ProductOrder) -> str | None:
+    """MEH-4157: the pickup point or stall the buyer chose, for the business's
+    «new order» (order_places wrote its text into place_label when the order
+    was made). None for a pickup at the business's own address, which she
+    knows. Not gated on status like pickup_place: the place is her own, so the
+    buyer-side privacy rule does not apply."""
+    if order.fulfilment != "pickup" or not order.place_label:
+        return None
+    return one_line(str(order.place_label))
+
+
 def one_line(place: str | None) -> str | None:
     """One line, not capped here: _fulfilment_text caps the whole parameter once."""
     return " ".join(place.split()) if place else None
@@ -467,7 +478,7 @@ def sold_out_line(db: Session, order: ProductOrder) -> str:
 
 
 def _business_text(
-    kind: str, order: ProductOrder, now: datetime
+    kind: str, order: ProductOrder, now: datetime, place: str | None = None
 ) -> tuple[wt.WhatsAppTemplate, str, str]:
     count = sum(int(line.qty) for line in order.items)
     link = business_link()
@@ -492,7 +503,8 @@ def _business_text(
             customer_name=customer,
             count=str(count),
             total=shekels_text(_to_pay(order)),
-            fulfilment=_FULFILMENT[str(order.fulfilment)],
+            # MEH-4157: which of her pickup places, as confirmed/ready do.
+            fulfilment=_fulfilment_text(order, place),
             day=_when_day(order),
             starts=_hhmm(_starts(order)),
             ends=_hhmm(_ends(order)),
@@ -500,7 +512,7 @@ def _business_text(
         )
         body = (
             f"הזמנה חדשה ממהמקור: {customer}, {count} פריטים, "
-            f"{shekels_text(_to_pay(order))} ₪, {_FULFILMENT[str(order.fulfilment)]} "
+            f"{shekels_text(_to_pay(order))} ₪, {_fulfilment_text(order, place)} "
             f"ב{_day(order.slot_start)} {_hours_text(order)}. "
             f"לאישור: {link}"
         )
@@ -852,7 +864,8 @@ def _compose(
         }.get(str(row.kind), _confirmed_email)
         return writer(db, order, producer, buyer, test)
     if row.kind in _BUSINESS_KINDS:
-        template, subject, body = _business_text(str(row.kind), order, now)
+        place = business_pickup_place(order) if row.kind == "new_order" else None
+        template, subject, body = _business_text(str(row.kind), order, now, place)
         if row.channel == "email":
             address = owner.email if owner is not None else None
             if row.kind == "new_order":
