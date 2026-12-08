@@ -114,3 +114,48 @@ def test_the_business_preview_shows_her_address(db):
     assert "אופן קבלה: איסוף מהכתובת הרצל 12, רחובות" in rows["ready"]
     assert "אופן קבלה: איסוף מהכתובת הרצל 12, רחובות" in rows["confirmed"]
     assert "מהכתובת" not in rows["day_before"]
+
+
+def test_the_new_order_whatsapp_tells_the_business_which_place(db, monkeypatch):
+    """MEH-4157: a business with several pickup places sees which one."""
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    shop.producer.phone = "0501234567"
+    _primary(db, shop)
+    order = due_order(db, shop, "pending", fulfilment="pickup")
+    order.place_label = "שוק האיכרים, נמל תל אביב"
+    db.commit()
+    row = owe_now(db, order, "new_order", "whatsapp")
+    outbox.dispatch_due(db)
+    assert outcome_of(db, row) == ("sent", None, 0)
+    ((_, template, _),) = wire.wa
+    assert isinstance(template, wt.ProductOrderNewV1)
+    assert template.fulfilment == "איסוף מהכתובת שוק האיכרים, נמל תל אביב"
+
+
+def test_the_new_order_at_her_own_address_keeps_the_bare_word(db, monkeypatch):
+    """No point chosen: the business knows her own address."""
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    shop.producer.phone = "0501234567"
+    _primary(db, shop)
+    order = due_order(db, shop, "pending", fulfilment="pickup")
+    row = owe_now(db, order, "new_order", "whatsapp")
+    outbox.dispatch_due(db)
+    assert outcome_of(db, row) == ("sent", None, 0)
+    ((_, template, _),) = wire.wa
+    assert template.fulfilment == "איסוף"
+
+
+def test_the_new_order_email_names_the_point_too(db, monkeypatch):
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    _primary(db, shop)
+    order = due_order(db, shop, "pending", fulfilment="pickup")
+    order.place_label = "שוק האיכרים, נמל תל אביב"
+    db.commit()
+    row = owe_now(db, order, "new_order", "email")
+    outbox.dispatch_due(db)
+    assert outcome_of(db, row) == ("sent", None, 0)
+    ((_, _, body, _),) = wire.mail
+    assert "איסוף מהכתובת שוק האיכרים, נמל תל אביב" in body

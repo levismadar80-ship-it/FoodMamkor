@@ -36,12 +36,16 @@ import { detailToMessage } from "@/lib/errors";
 import { isolate } from "@/lib/bidi";
 import { formatDate } from "@/lib/format-date";
 import { newOrderKey, sameIlPhone } from "@/lib/order-sheet";
-import { CUSTOM_MAX_GUESTS, CUSTOM_TEXT_MAX, customDayBounds, customRequestBody, sendCustomRequest } from "@/lib/custom-request";
+import { CUSTOM_MAX_GUESTS, CUSTOM_REQUEST_INTENT, CUSTOM_TEXT_MAX, customDayBounds, customRequestBody, customRequestDraft, sendCustomRequest } from "@/lib/custom-request";
+import { setPendingAction } from "@/lib/pending-action";
+import { loginLinkBackHere } from "@/lib/safe-redirect";
 
 const UNPROCESSABLE = 422;
 
-/** @param {any} me @param {string[]} ways */
-function blankForm(me, ways) {
+/** @param {any} me @param {string[]} ways @param {any} [draft] */
+function blankForm(me, ways, draft = null) {
+  const kept = customRequestDraft(draft ?? {});
+  if (kept.fulfilment && !ways.includes(kept.fulfilment)) delete kept.fulfilment;
   return {
     day: "", guests: "", text: "", imageUrl: "",
     fulfilment: /** @type {"pickup" | "delivery"} */ (ways[0] ?? "pickup"),
@@ -49,12 +53,10 @@ function blankForm(me, ways) {
     name: me?.name ?? "",
     phone: me?.phone_verified ? (me.phone ?? "") : "",
     code: "",
+    ...kept,
   };
 }
 
-/**
- * @param {{ producer: any, leadDays: number, ways: string[], onClose: () => void }} props
- */
 /**
  * One numbered part of the form (MEH-4389). A real fieldset, so a screen
  * reader names the group before its fields.
@@ -74,13 +76,17 @@ function FormPart({ n, title, testId, children }) {
   );
 }
 
-export default function CustomRequestSheet({ producer, leadDays, ways, onClose }) {
+/**
+ * @param {{ producer: any, leadDays: number, ways: string[], draft?: any, onClose: () => void }} props
+ *   draft: what a guest had written before she left to sign in for a photo.
+ */
+export default function CustomRequestSheet({ producer, leadDays, ways, draft = null, onClose }) {
   const t = useTranslations("producer.detail.custom_request");
   const ts = useTranslations("producer.detail.order_sheet");
   const router = useRouter();
   const locale = useLocale();
   const me = /** @type {any} */ (useOptionalAuth())?.user ?? null;
-  const [form, setForm] = useState(() => blankForm(me, ways));
+  const [form, setForm] = useState(() => blankForm(me, ways, draft));
   const [key] = useState(newOrderKey);
   const [codeAsked, setCodeAsked] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -90,6 +96,13 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
   const set = (change) => setForm((old) => ({ ...old, ...change }));
   const verified = !codeAsked && Boolean(me?.phone_verified) && sameIlPhone(form.phone, me?.phone);
   const delivery = form.fulfilment === "delivery";
+
+  // A guest taps «צירוף תמונה»: keep what she wrote, sign in, come back to
+  // the form open (CustomRequestRow consumes the intent).
+  const signInForPhoto = () => {
+    setPendingAction(CUSTOM_REQUEST_INTENT, producer.id, customRequestDraft(form));
+    window.location.assign(loginLinkBackHere());
+  };
 
   const submit = async (/** @type {any} */ e) => {
     e.preventDefault();
@@ -120,7 +133,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, onClose }
         <FormPart n={1} title={t("section_what")} testId="custom-request-section-what">
           <Textarea label={t("text")} required rows={4} maxLength={CUSTOM_TEXT_MAX} value={form.text} placeholder={t("text_placeholder")} onChange={(e) => set({ text: e.target.value })} data-testid="custom-request-text" />
           <Input type="number" inputMode="numeric" label={t("guests")} required min={1} max={CUSTOM_MAX_GUESTS} value={form.guests} onChange={(e) => set({ guests: e.target.value })} className="max-w-40" data-testid="custom-request-guests" />
-          <CustomRequestPhoto signedIn={Boolean(me)} value={form.imageUrl} onChange={(imageUrl) => set({ imageUrl })} />
+          <CustomRequestPhoto signedIn={Boolean(me)} value={form.imageUrl} onChange={(imageUrl) => set({ imageUrl })} onSignIn={signInForPhoto} />
         </FormPart>
         <FormPart n={2} title={t("section_when")} testId="custom-request-section-when">
           <Input type="date" label={t("day")} required value={form.day} min={bounds.min} max={bounds.max} onChange={(e) => set({ day: e.target.value })}

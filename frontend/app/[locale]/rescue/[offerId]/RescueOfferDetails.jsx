@@ -29,10 +29,11 @@ const PREPAY_STEPS = {
   deposit: ["how_1_deposit", "how_2", "how_3_deposit"],
 };
 
-/** @param {any} producer @returns {string[]} */
-function rescueHowSteps(producer) {
-  if (!producer?.prepay_link) return HOW_STEPS;
-  return PREPAY_STEPS[producer.prepay_timing] ?? HOW_STEPS;
+/** @param {any} producer @param {boolean} [isItem] @returns {string[]} */
+function rescueHowSteps(producer, isItem = false) {
+  const steps = !producer?.prepay_link ? HOW_STEPS : PREPAY_STEPS[producer.prepay_timing] ?? HOW_STEPS;
+  // MEH-4421: a single item is taken, not «הסל» — only the last step names it.
+  return isItem ? steps.map((key) => (key.startsWith("how_3") ? `${key}_item` : key)) : steps;
 }
 
 /**
@@ -59,6 +60,8 @@ export default function RescueOfferDetails({ offer }) {
   const hasCoords = offer.lat !== null && offer.lat !== undefined && offer.lng !== null && offer.lng !== undefined;
   const nav = hasCoords ? null : addressNavLinks(p.location_address, p.location_city);
   const items = (offer.typical_items || []).filter(Boolean);
+  // MEH-4421: a single item is not a surprise; it has its own description.
+  const isItem = Boolean(offer.item_name);
 
   return (
     // One white card, sections split by hairlines (Airbnb / Wolt item page):
@@ -88,6 +91,21 @@ export default function RescueOfferDetails({ offer }) {
         {nav && <AddressNavLinks links={nav} testId="rescue-offer-nav" />}
       </section>
 
+      {isItem ? (
+        (offer.item_description || offer.reason) && (
+          <section aria-labelledby="rescue-inside">
+            <SectionHeading size="content" id="rescue-inside" className="mb-3">{t("offer_page.item_title")}</SectionHeading>
+            {offer.reason && (
+              <p className="text-sm font-semibold text-gold-deep mb-1" data-testid="rescue-offer-reason">
+                {t(`reason.${offer.reason}`)}
+              </p>
+            )}
+            {offer.item_description && (
+              <p className="text-base text-text" data-testid="rescue-offer-item-description">{offer.item_description}</p>
+            )}
+          </section>
+        )
+      ) : (
       <section aria-labelledby="rescue-inside">
         <SectionHeading size="content" id="rescue-inside" className="mb-3">{t("offer_page.inside_title")}</SectionHeading>
         <p className="text-base text-text">{t("offer_page.inside_body")}</p>
@@ -105,6 +123,7 @@ export default function RescueOfferDetails({ offer }) {
           </div>
         )}
       </section>
+      )}
 
       {/* MEH-2752: null = not declared; a list = what THIS business declared.
           The block is shared with the group buy (MEH-3610). */}
@@ -113,7 +132,7 @@ export default function RescueOfferDetails({ offer }) {
       <section aria-labelledby="rescue-how">
         <SectionHeading size="content" id="rescue-how" className="mb-3">{t("offer_page.how_title")}</SectionHeading>
         <ol className="grid gap-3">
-          {rescueHowSteps(p).map((key, i) => (
+          {rescueHowSteps(p, isItem).map((key, i) => (
             <li key={key} className="flex items-start gap-3 text-base text-text">
               <span aria-hidden="true" className="w-7 h-7 rounded-full bg-green-50 text-primary font-bold grid place-items-center shrink-0 numeric">
                 {i + 1}
@@ -133,7 +152,7 @@ export default function RescueOfferDetails({ offer }) {
       </section>
 
       {/* MEH-3949: the rest of the questions live on the hub page. */}
-      <HubFaqLink hub="rescue" variant="detail" className="px-5 py-4" />
+      <HubFaqLink hub="rescue" variant="detail" item={isItem} className="px-5 py-4" />
     </div>
   );
 }

@@ -1,0 +1,127 @@
+"""
+Module:   rescue_items
+Purpose:  The single-item half of publishing a rescue offer (MEH-4421): who
+          may name which product, what the struck regular price is, and how
+          many offers one pickup point may carry on one day.
+Touches:  reads products and rescue_offers; writes nothing.
+Does NOT: insert the offer — services/rescue_writes.py::publish_offer does,
+          with the fields this module returns.
+Related:  app/models/rescue.py (RESCUE_REASONS, the item columns),
+          app/schemas/rescue.py::RescueOfferCreate
+History:  MEH-4421 (creation; plan checked by Fable 08/12)
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+from typing import Any
+
+from fastapi import HTTPException, status
+
+from app.api_errors import api_error_detail
+from sqlalchemy.orm import Session
+
+from app.models.models import RESCUE_MAX_ITEMS_PER_POINT_DAY, Product, RescueOffer
+from app.schemas.rescue import RescueOfferCreate
+from app.utils.money import agorot_from_shekels
+
+
+def regular_price_agorot(product: Product) -> int | None:
+    """The product's regular price in agorot, or None when it has none.
+
+    Only an exact per-unit price counts: a range is settled at confirmation,
+    a price per kg or 100g is not the price of the item on offer, and a
+    product with variants has a price per variant. A struck price must be the
+    price the item is usually sold at (Supreme Court, 6.2.23), so in every
+    unclear case there is none rather than a guess.
+    """
+    low: Any = product.price_min
+    high: Any = product.price_max
+    if low is None or (high is not None and Decimal(high) != Decimal(low)):
+        return None
+    if product.price_unit not in (None, "unit", "bottle", "box", "pack"):
+        return None
+    if getattr(product, "variants", None):
+        return None
+    # Exact: Decimal shekels → integer agorot, no float, no rounding to ₪.
+    return agorot_from_shekels(Decimal(low))
+
+
+def item_fields(
+    db: Session, *, producer_id: Any, body: RescueOfferCreate
+) -> dict[str, Any]:
+    """The item columns of a new offer, and the worth the server allows.
+
+    A bag passes its worth through untouched. For an item the client's worth
+    is ignored: a product's regular price is copied from the product, and a
+    free-typed item gets none (Sapir, 08/12).
+    """
+    fields: dict[str, Any] = {
+        "product_id": None,
+        "item_name": body.item_name,
+        "item_description": body.item_description,
+        "item_image_url": body.item_image_url,
+        "reason": body.reason,
+        "value_min_agorot": body.value_min_agorot,
+        "value_max_agorot": body.value_max_agorot,
+    }
+    if body.product_id is None and body.item_name is None:
+        return fields  # a bag
+    fields["value_min_agorot"] = fields["value_max_agorot"] = None
+    if body.product_id is None:
+        return fields  # free-typed item: no struck price
+    product = db.query(Product).filter(Product.id == body.product_id).first()
+    # Compared with the business that owns the pickup point, not with the
+    # caller, so an admin acting for the business stays correct. 404, like
+    # another business's pickup point (rescue_writes.publish_offer).
+    # A draft product is not public yet: its name, text and photo must not
+    # reach the bag list through an item (same filter as producer_me).
+    if product is None or product.producer_id != producer_id or product.is_draft:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=api_error_detail("rescue_item_product_not_found", "המוצר לא נמצא"),
+        )
+    fields["product_id"] = product.id
+    fields["item_name"] = body.item_name or product.name[:120]
+    regular = regular_price_agorot(product)
+    if regular is not None and regular > body.price_agorot:
+        fields["value_min_agorot"] = fields["value_max_agorot"] = regular
+        # The struck price is THIS product's regular price, so the item is
+        # named by the product: «חצי עוגה» beside the whole cake's price would
+        # be a false struck price (review, MEH-4421). A typed name stays only
+        # where there is no struck price («2 ק״ג עגבניות» of a per-kg product).
+        fields["item_name"] = product.name[:120]
+    return fields
+
+
+def check_point_day_room(
+    db: Session, *, location_id: Any, day: date, is_item: bool
+) -> None:
+    """One active bag per point per day, plus up to
+    RESCUE_MAX_ITEMS_PER_POINT_DAY active items. Called under the publish
+    advisory lock, so two taps cannot both pass the count."""
+    base = db.query(RescueOffer.id).filter(
+        RescueOffer.producer_location_id == location_id,
+        RescueOffer.date == day,
+        RescueOffer.status == "active",
+    )
+    if not is_item:
+        # `qty_left` is per OFFER, so a second bag the same evening would show
+        # the business twice with two stock counts and two codes per buyer.
+        if base.filter(RescueOffer.item_name.is_(None)).first():
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="יש כבר סל פעיל בנקודה הזאת בתאריך הזה",
+            )
+        return
+    items = base.filter(RescueOffer.item_name.isnot(None)).count()
+    if items >= RESCUE_MAX_ITEMS_PER_POINT_DAY:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=api_error_detail(
+                "rescue_items_cap",
+                "אפשר לפרסם עד {max} פריטים בנקודה ביום",
+                max=RESCUE_MAX_ITEMS_PER_POINT_DAY,
+            ),
+        )

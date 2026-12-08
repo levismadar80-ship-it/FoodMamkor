@@ -1,7 +1,7 @@
 """catalog sync: catalog_connections, catalog_sync_runs, products source columns
 
 Revision ID: fc48a0f70c23
-Revises: d2f6a8c4e1b7
+Revises: e8a4c2f6b1d9
 Create Date: 2026-12-08 01:00:00.000000+00:00
 
 MEH-4422 (ADR-044 §7, phase 2; Sapir 08/12/2026 00:19 «תתחיל לממש את כל
@@ -27,7 +27,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "fc48a0f70c23"
-down_revision: Union[str, None] = "d2f6a8c4e1b7"
+down_revision: Union[str, None] = "e8a4c2f6b1d9"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
