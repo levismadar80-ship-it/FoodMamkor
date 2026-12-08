@@ -5,7 +5,7 @@
  * EventDetailOrganizer.test.jsx. "Today" is pinned to 29/10/2026.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import api from "@/lib/api";
 import EventDetailClient from "@/app/[locale]/events/[id]/EventDetailClient";
 import { PRICE_BASE } from "@/components/EventEntryRow";
@@ -248,6 +248,14 @@ describe("MEH-2804 — the price is the event row's token (ADR-039)", () => {
     await renderEvent(extra);
     const classes = screen.getByTestId("event-detail-price").className.split(/\s+/);
     for (const cls of PRICE_BASE.split(" ")) expect(classes, cls).toContain(cls);
+  });
+
+  it("MEH-4423: on request → «מחיר בפנייה»; control: free → the free label", async () => {
+    await renderEvent({ price: 0, price_on_request: true });
+    expect(screen.getByTestId("event-detail-price").textContent).toBe("product_price.varies");
+    cleanup();
+    await renderEvent({ price: 0 });
+    expect(screen.getByTestId("event-detail-price").textContent).toBe("events.detail.free");
   });
 });
 
