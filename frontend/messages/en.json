@@ -8202,9 +8202,8 @@
       },
       "connected_apps": {
         "heading": "Connected AI assistants",
-        "body": "AI assistants such as Claude or ChatGPT that you connected to your account. You can disconnect any of them at any time, and then it can no longer act for you on Mehamakor.",
-        "scope_customer": "What it can do: search, order and see your orders",
-        "scope_owner": "What it can do: manage {business}",
+        "body": "These are the assistants you connected to your account. Each of them can search, order and see your orders. Once disconnected, it can no longer act for you on Mehamakor.",
+        "scope_owner": "Manages {business}",
         "connected_on": "Connected on {date}",
         "last_used": "last used on {date}",
         "never_used": "not used yet",

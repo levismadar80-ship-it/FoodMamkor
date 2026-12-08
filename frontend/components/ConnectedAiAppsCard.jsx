@@ -61,16 +61,16 @@ function ConnectionRow({ row, onGone }) {
   const used = row.last_used_at
     ? t("last_used", { date: formatDate(row.last_used_at, locale) })
     : t("never_used");
-  const scope = row.business_name
-    ? t("scope_owner", { business: row.business_name })
-    : t("scope_customer");
+  // What a customer connection can do is said once, in the card's body; only an
+  // owner connection, which does something else, gets a line of its own.
+  const scope = row.business_name ? t("scope_owner", { business: row.business_name }) : null;
 
   return (
     <li className="py-4 first:pt-0 last:pb-0" data-testid="connected-app-row">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-medium text-text break-words">{row.app_name}</p>
-          <p className="text-sm text-fg-muted">{scope}</p>
+          {scope && <p className="text-sm text-fg-muted">{scope}</p>}
           <p className="text-xs text-fg-muted mt-1">
             {connected} · {used}
           </p>

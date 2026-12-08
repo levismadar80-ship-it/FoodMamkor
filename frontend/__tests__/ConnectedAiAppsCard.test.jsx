@@ -57,12 +57,14 @@ describe("ConnectedAiAppsCard", () => {
     expect(screen.queryAllByTestId("connected-app-row")).toHaveLength(0);
   });
 
-  it("1 customer row, never used: customer scope and «עוד לא היה בשימוש»", async () => {
+  it("1 customer row, never used: no scope line of its own, «עוד לא היה בשימוש»", async () => {
     api.get.mockResolvedValue({ data: [row("Claude", { last_used_at: null })] });
     renderCard();
     const r = await screen.findByTestId("connected-app-row");
     expect(within(r).getByText("Claude")).toBeTruthy();
-    expect(within(r).getByText(C.scope_customer)).toBeTruthy();
+    // what a customer connection can do is said once, in the body, not on the row
+    expect(r.textContent).not.toContain("לחפש, להזמין");
+    expect(screen.getByText(C.body)).toBeTruthy();
     expect(r.textContent).toContain(C.never_used);
     expect(r.textContent).toContain(tpl(C.connected_on, { date: "01.12.2026" }));
     expect(screen.queryByText(C.empty, { exact: false })).toBeNull();
