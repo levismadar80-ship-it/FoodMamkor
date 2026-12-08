@@ -58,5 +58,6 @@
 * `tests/test_owner_mcp_orders.py` — כלי ההזמנות: רק הזמנות של העסק, אסימון האישור, בלי טלפון וכתובת.
 * `frontend/__tests__/OAuthAuthorizePage.test.jsx` — מסך ההסכמה.
 * `tests/test_meh2109_mcp_orders.py` — כלי ההזמנה: עסק שלא מקבל הזמנות עונה רק `takes_orders: false`, מחירים בשקלים, הצעת מחיר זהה ל-route, סירוב בעברית.
+* `tests/test_meh2109_mcp_output_docs.py` + הבדיקה ב-`tests/conftest.py` — לכל שדה שכלי MCP מחזיר יש תיאור ב-`backend/app/services/mcp_output_docs.py` (ה-outputSchema), ושדה חדש בלי תיאור מפיל את הטסט שקרא לו. ‏`can_order_now` / `why_not` בתפריט. כל כלי רשימה מדפדף (`offset` / `next_offset`, `backend/app/services/mcp_paging.py`), וכל שדה כן/לא חדש צריך שאלה ב-`scripts/mcp/agent_questions.py`.
 * `tests/test_meh2109_mcp_activities.py` — כלי הפעילות: רק מה שהרשימה הציבורית מראה, כתובות הדפים, ארגומנט לא מוכר נדחה.
 * `tests/test_meh2109_mcp_contract.py` — חוזה אחד על כל כלי בכל שרת MCP באתר (השרתים נמצאים לבד, כך ששרת חדש נכנס בלי שורה כאן): שם snake_case, כלי ↔ handler, כותרת ותיאור, ארבעת רמזי ה-annotations, סכמה שדוחה מפתח לא מוכר ומגבילה כל מחרוזת ורשימה; ובשרת הציבורי, ארגומנט לא מוכר מחזיר שגיאת כלי ולא קריסה.
