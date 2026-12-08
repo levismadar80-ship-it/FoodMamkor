@@ -10399,7 +10399,7 @@
   },
   "mcp_docs": {
     "meta_title": "Mehamakor for AI assistants (MCP)",
-    "meta_description": "How to connect Claude, ChatGPT or any MCP client to search Mehamakor's local food businesses. Read-only, no login.",
+    "meta_description": "How to connect Claude, ChatGPT or any MCP client to Mehamakor. Search local food businesses with no login, and order or manage a business page by signing in to your account.",
     "heading": "Mehamakor for AI assistants",
     "date_label": "Public MCP server, read-only",
     "sections": {
@@ -10419,7 +10419,7 @@
       },
       "tools": {
         "title": "What you can search",
-        "intro": "The server has ten tools, all read-only:",
+        "intro": "The public server has ten tools, all read-only:",
         "item_search_businesses": "search businesses by keyword, category, city, region, kashrut or delivery day",
         "item_get_business": "one business: hours, delivery areas, contact links and products",
         "item_list_categories": "every category on the site",
@@ -10433,7 +10433,7 @@
       },
       "data": {
         "title": "What it shows, and what it doesn't",
-        "body": "The server is read-only: nothing can be ordered, booked or changed through it. It shows only what the site's public pages already show: approved businesses and organizers and their activities. The assistant sends the server only the search terms it chooses, not the conversation, and the server asks for no personal details. Search terms are logged like searches on the site. See the <privacy>privacy policy</privacy>."
+        "body": "The public server is read-only: nothing can be ordered, booked or changed through it. To order or to manage a business page there is a separate connection, with sign-in to your account (see further down the page). It shows only what the site's public pages already show: approved businesses and organizers and their activities. The assistant sends the server only the search terms it chooses, not the conversation, and the server asks for no personal details. Search terms are logged like searches on the site. See the <privacy>privacy policy</privacy>."
       },
       "limits": {
         "title": "Limits",
