@@ -47,7 +47,18 @@ from app.services import mcp_confirm_token as confirm_token
 from app.services import product_order_actions as actions
 from app.services import product_order_phone as phone_codes
 from app.services.mcp_directory import ToolInputError, business_by_slug, site_url
-from app.services.mcp_owner_orders import _iso_time, _known, _shekels
+from app.services.mcp_orders import _hebrew
+
+# MEH-2109: the owner server's helpers and tool annotations, shared (a write
+# tells the other side and cannot be taken back by the tool).
+from app.services.mcp_owner_orders import (
+    _READ,
+    _WRITE,
+    _iso_time,
+    _known,
+    _orders_enabled,
+    _shekels,
+)
 from app.services.product_order_buyer_scope import (
     listed_clause,
     own_orders_clause,
@@ -91,12 +102,6 @@ _SEND_KEYS = frozenset(
 _CONFIRM_KEYS = frozenset({"confirm", "confirm_token"})
 
 
-def _orders_enabled() -> bool:
-    from app.routers.product_orders import product_orders_enabled
-
-    return product_orders_enabled()
-
-
 def _need(ctx: Any, scope: str) -> None:
     if not ctx.session.has_scope(scope):
         raise ToolInputError(
@@ -104,13 +109,6 @@ def _need(ctx: Any, scope: str) -> None:
         )
     if not _orders_enabled():
         raise ToolInputError("Ordering is not switched on for Mehamakor yet.")
-
-
-def _hebrew(exc: HTTPException) -> str:
-    detail = exc.detail
-    if isinstance(detail, dict):
-        return str(detail.get("message") or detail.get("code") or "ההזמנה לא נשלחה")
-    return str(detail)
 
 
 # --- what she sees of an order ------------------------------------------------
@@ -160,7 +158,7 @@ def _order_out(db: Session, order: ProductOrder) -> dict[str, Any]:
     }
 
 
-def _order_id(arguments: dict[str, Any]) -> uuid.UUID:
+def _her_order_id(arguments: dict[str, Any]) -> uuid.UUID:
     try:
         return uuid.UUID(str(arguments.get("order_id")))
     except ValueError:
@@ -187,7 +185,7 @@ def _her_order(ctx: Any, order_id: uuid.UUID) -> ProductOrder:
 # --- read tools ---------------------------------------------------------------
 
 
-def list_my_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+def tool_list_my_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known(arguments, {"limit"})
     _need(ctx, "orders:read")
     limit = arguments.get("limit", 10)
@@ -216,20 +214,20 @@ def list_my_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def get_my_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+def tool_get_my_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known(arguments, {"order_id"})
     _need(ctx, "orders:read")
-    return _order_out(ctx.db, _her_order(ctx, _order_id(arguments)))
+    return _order_out(ctx.db, _her_order(ctx, _her_order_id(arguments)))
 
 
 # --- the confirm token --------------------------------------------------------
 
 
-def _token(ctx: Any, subject: list[Any]) -> str:
+def _customer_token(ctx: Any, subject: list[Any]) -> str:
     return confirm_token.issue(_PURPOSE, ctx.session.grant.id, subject)
 
 
-def _token_ok(ctx: Any, subject: list[Any], token: Any) -> bool:
+def _customer_token_ok(ctx: Any, subject: list[Any], token: Any) -> bool:
     return confirm_token.valid(_PURPOSE, ctx.session.grant.id, subject, token)
 
 
@@ -250,7 +248,7 @@ def _confirming(arguments: dict[str, Any]) -> bool:
 # --- send_order ---------------------------------------------------------------
 
 
-def _text(arguments: dict[str, Any], key: str) -> str | None:
+def _cart_text(arguments: dict[str, Any], key: str) -> str | None:
     value = arguments.get(key)
     if value is None:
         return None
@@ -266,7 +264,7 @@ def _no_nul(value: str, key: str) -> str:
     return value
 
 
-def _line(item: Any) -> dict[str, Any]:
+def _cart_line(item: Any) -> dict[str, Any]:
     if not isinstance(item, dict):
         raise ToolInputError("each item must be an object")
     extra = set(item) - _LINE_KEYS
@@ -284,7 +282,7 @@ def _line(item: Any) -> dict[str, Any]:
     return line
 
 
-def _slot(arguments: dict[str, Any]) -> str:
+def _cart_slot(arguments: dict[str, Any]) -> str:
     """A slot without a UTC offset would be read as UTC, two or three hours
     off the slot she picked."""
     value = arguments.get("slot_start")
@@ -314,19 +312,19 @@ def _cart(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     return {
         "producer_id": str(producer.id),
         "business": producer.name,
-        "items": [_line(item) for item in items],
+        "items": [_cart_line(item) for item in items],
         "fulfilment": arguments.get("fulfilment"),
-        "slot_start": _slot(arguments),
-        "pickup_location_id": _text(arguments, "pickup_location_id"),
-        "delivery_zone_name": _text(arguments, "delivery_zone_name"),
-        "delivery_city": _text(arguments, "delivery_city"),
-        "delivery_address": _text(arguments, "delivery_address"),
-        "note": _text(arguments, "note"),
+        "slot_start": _cart_slot(arguments),
+        "pickup_location_id": _cart_text(arguments, "pickup_location_id"),
+        "delivery_zone_name": _cart_text(arguments, "delivery_zone_name"),
+        "delivery_city": _cart_text(arguments, "delivery_city"),
+        "delivery_address": _cart_text(arguments, "delivery_address"),
+        "note": _cart_text(arguments, "note"),
         "age_declared": age,
     }
 
 
-def _body(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> OrderCreateIn:
+def _create_body(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> OrderCreateIn:
     user = ctx.session.user
     fields = {k: v for k, v in cart.items() if k != "business" and v is not None}
     try:
@@ -354,7 +352,7 @@ def _verified_phone(ctx: Any) -> None:
 
 
 def _quote(ctx: Any, cart: dict[str, Any]) -> Any:
-    body = _body(ctx, cart, uuid.uuid4())  # schema check only, never sent
+    body = _create_body(ctx, cart, uuid.uuid4())  # schema check only, never sent
     try:
         return quote_order(
             ctx.db,
@@ -375,7 +373,7 @@ def _send_subject(cart: dict[str, Any], quote: Any) -> list[Any]:
     return ["send", cart, quote.total_agorot, quote.has_estimate]
 
 
-def _preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
+def _send_preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
     quote = _quote(ctx, cart)
     return {
         "preview": True,
@@ -389,7 +387,7 @@ def _preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
         "total_ils": quote.total_agorot / 100,
         "total_is_estimate": quote.has_estimate,
         "will_send": cart,
-        "confirm_token": _token(ctx, _send_subject(cart, quote)),
+        "confirm_token": _customer_token(ctx, _send_subject(cart, quote)),
         "next_step": (
             "Show her this order in her language: the business, every item, "
             "the slot, the total, and that the business calls her on her "
@@ -407,7 +405,7 @@ def _create(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> ProductOrder:
     try:
         created = create_order(
             db,
-            _body(ctx, cart, key),
+            _create_body(ctx, cart, key),
             ctx.session.user,
             # MEH-2109: which app sent it, in the order's own transaction.
             via_app=ctx.session.grant.client_name,
@@ -435,16 +433,16 @@ def _create(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> ProductOrder:
     return created.order
 
 
-def send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+def tool_send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known(arguments, set(_SEND_KEYS | _CONFIRM_KEYS))
     _need(ctx, "orders:write")
     _verified_phone(ctx)
     cart = _cart(ctx, arguments)
     if not _confirming(arguments):
-        return _preview(ctx, cart)
+        return _send_preview(ctx, cart)
     token = arguments.get("confirm_token")
     # Re-quoted now: a token covers the price she saw, not today's price.
-    if not _token_ok(ctx, _send_subject(cart, _quote(ctx, cart)), token):
+    if not _customer_token_ok(ctx, _send_subject(cart, _quote(ctx, cart)), token):
         raise ToolInputError(_STALE)
     # The same token gives the same key: a retried confirm replays the order
     # (product_order_create._replayed) instead of sending a second one.
@@ -470,7 +468,7 @@ def send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 # --- cancel and accept a change -----------------------------------------------
 
 
-def _move(  # noqa: PLR0913 — a write tool's whole shape
+def _order_move(  # noqa: PLR0913 — a write tool's whole shape
     ctx: Any,
     arguments: dict[str, Any],
     move: str,
@@ -480,7 +478,7 @@ def _move(  # noqa: PLR0913 — a write tool's whole shape
     _known(arguments, {"order_id"} | _CONFIRM_KEYS)
     _need(ctx, "orders:write")
     db: Session = ctx.db
-    order = _her_order(ctx, _order_id(arguments))
+    order = _her_order(ctx, _her_order_id(arguments))
 
     def subject(o: ProductOrder) -> list[Any]:
         return [move, str(o.id), str(o.status), _iso_time(o.updated_at)]
@@ -491,7 +489,7 @@ def _move(  # noqa: PLR0913 — a write tool's whole shape
             "applied": False,
             "action": describe,
             "order": _order_out(db, order),
-            "confirm_token": _token(ctx, subject(order)),
+            "confirm_token": _customer_token(ctx, subject(order)),
             "next_step": (
                 "Show her the order and this action in her language. Only if "
                 "she says yes, call again with the same order_id, "
@@ -504,7 +502,7 @@ def _move(  # noqa: PLR0913 — a write tool's whole shape
     try:
         actions.lock_business(db, order.producer_id)
         order = actions.lock_order(db, order.id)
-        if not _token_ok(ctx, subject(order), arguments.get("confirm_token")):
+        if not _customer_token_ok(ctx, subject(order), arguments.get("confirm_token")):
             db.rollback()
             raise ToolInputError(_STALE)
         # The site's actor is order.user_id; here it is the account that
@@ -533,8 +531,8 @@ def _move(  # noqa: PLR0913 — a write tool's whole shape
     }
 
 
-def cancel_my_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    return _move(
+def tool_cancel_my_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    return _order_move(
         ctx,
         arguments,
         "cancel",
@@ -543,8 +541,8 @@ def cancel_my_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     )
 
 
-def accept_order_change(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    return _move(
+def tool_accept_order_change(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    return _order_move(
         ctx,
         arguments,
         "accept",
@@ -570,19 +568,6 @@ _CONFIRM = {
         "maxLength": _TOKEN_MAX,
         "description": "The confirm_token the preview returned.",
     },
-}
-_READ = {
-    "readOnlyHint": True,
-    "destructiveHint": False,
-    "openWorldHint": False,
-    "idempotentHint": True,
-}
-# Sending or cancelling tells the business and cannot be taken back here.
-_WRITE = {
-    "readOnlyHint": False,
-    "destructiveHint": True,
-    "openWorldHint": True,
-    "idempotentHint": False,
 }
 _ID = {"type": "string", "maxLength": 36}
 
@@ -710,9 +695,9 @@ ORDER_TOOLS: list[dict[str, Any]] = [
 ]
 
 ORDER_HANDLERS: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]] = {
-    "list_my_orders": list_my_orders,
-    "get_my_order": get_my_order,
-    "send_order": send_order,
-    "cancel_my_order": cancel_my_order,
-    "accept_order_change": accept_order_change,
+    "list_my_orders": tool_list_my_orders,
+    "get_my_order": tool_get_my_order,
+    "send_order": tool_send_order,
+    "cancel_my_order": tool_cancel_my_order,
+    "accept_order_change": tool_accept_order_change,
 }

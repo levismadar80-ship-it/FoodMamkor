@@ -216,13 +216,13 @@ def get_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 _PURPOSE = b"mcp-owner-confirm:"
 
 
-def _subject(order: ProductOrder, move: str, args: dict[str, Any]) -> list[Any]:
+def _move_subject(order: ProductOrder, move: str, args: dict[str, Any]) -> list[Any]:
     return [str(order.id), move, args, str(order.status), _iso_time(order.updated_at)]
 
 
 def _token(ctx: Any, order: ProductOrder, move: str, args: dict[str, Any]) -> str:
     return confirm_token.issue(
-        _PURPOSE, ctx.session.grant.id, _subject(order, move, args)
+        _PURPOSE, ctx.session.grant.id, _move_subject(order, move, args)
     )
 
 
@@ -230,7 +230,7 @@ def _token_ok(  # noqa: PLR0913 — the token binds every one of these
     ctx: Any, order: ProductOrder, move: str, args: dict[str, Any], token: Any
 ) -> bool:
     return confirm_token.valid(
-        _PURPOSE, ctx.session.grant.id, _subject(order, move, args), token
+        _PURPOSE, ctx.session.grant.id, _move_subject(order, move, args), token
     )
 
 
