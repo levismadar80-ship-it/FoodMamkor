@@ -19,7 +19,7 @@
 
 const KEY = "pending_action";
 /** An intent older than this is dropped: she gave up on the sign-in. */
-export const PENDING_TTL_MS = 30 * 60 * 1000;
+const PENDING_TTL_MS = 30 * 60 * 1000;
 
 /**
  * Store a guest's intended action before the login hand-off.
