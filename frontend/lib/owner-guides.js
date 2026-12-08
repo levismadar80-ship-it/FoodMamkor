@@ -38,7 +38,39 @@ export const BUSINESS_GUIDES = Object.freeze([
   // how customers pay the business directly (Wolt / Etsy seller help covers both).
   { slug: "events-workshops", nsKey: "events_workshops", readMinutes: 3, cardKey: "events_workshops.preview" },
   { slug: "getting-paid", nsKey: "getting_paid", readMinutes: 2, cardKey: "getting_paid.preview" },
+  // 8/12/2026 (Sapir approved the text): the free checks a local-marketing
+  // audit runs (Google, same details everywhere, reviews, AI answers, links).
+  { slug: "self-check", nsKey: "self_check", readMinutes: 3, cardKey: "self_check.preview" },
 ]);
+
+/**
+ * The four groups of guides, in order, shared by the public index and the
+ * dashboard card (Sapir 8/12/2026: «לסדר ולמיין»; Etsy's Seller Handbook and
+ * Shopify Help group by topic too). A key is an article's `nsKey` or one of
+ * the dashboard-only /join explainers (orders, rescue, group_buys). Headings:
+ * `dashboard.producer.guides.groups.<key>` (one key, read by both pages).
+ */
+export const GUIDE_GROUPS = Object.freeze([
+  { key: "your_page", items: ["business_story", "product_photography", "product_pricing"] },
+  { key: "new_customers", items: ["getting_found", "self_check", "asking_for_reviews", "seasonal_calendar"] },
+  {
+    key: "orders_payment",
+    items: ["orders", "customer_messages", "whatsapp_replies", "delivery_days", "getting_paid"],
+  },
+  { key: "more_ways", items: ["events_workshops", "group_buys", "rescue"] },
+]);
+
+/**
+ * The public index's groups: articles only, each with its BUSINESS_GUIDES entry.
+ * @returns {{ key: string, guides: typeof BUSINESS_GUIDES[number][] }[]}
+ */
+export function indexGuideGroups() {
+  const byKey = Object.fromEntries(BUSINESS_GUIDES.map((g) => [g.nsKey, g]));
+  return GUIDE_GROUPS.map((group) => ({
+    key: group.key,
+    guides: group.items.filter((k) => byKey[k]).map((k) => byKey[k]),
+  })).filter((group) => group.guides.length > 0);
+}
 
 /** @param {string} slug */
 export const guidePath = (slug) => `${GUIDES_INDEX_PATH}/${slug}`;
@@ -46,44 +78,47 @@ export const guidePath = (slug) => `${GUIDES_INDEX_PATH}/${slug}`;
 export const PHOTO_GUIDE_PATH = guidePath("product-photography");
 export const REVIEWS_GUIDE_PATH = guidePath("asking-for-reviews");
 
+/** Guides an organizer does not get: tools it lacks (no orders, products,
+ * share / Google tiles or holiday reminder; 1/12/2026, MEH-4203, MEH-4423). */
+const NOT_FOR_ORGANIZERS = new Set([
+  "orders", "delivery_days", "rescue", "group_buys", "getting_paid",
+  "product_pricing", "getting_found", "self_check", "seasonal_calendar",
+]);
+
 /**
- * The rows of the dashboard «מדריכים» group, in the order an owner meets the
- * tasks: photos, story, orders, pickup points and delivery days (MEH-4203),
- * getting paid (MEH-4423), workshops and events (MEH-4423), messages, WhatsApp ready-made replies (MEH-4405), reviews, then pricing, getting
- * found and the holiday calendar (1/12/2026; not for organizers). The orders guide is a
- * /join page, not an article, and organizers take no orders.
+ * The dashboard «מדריכים» card, by group (GUIDE_GROUPS). The orders, rescue and
+ * group-buys guides are /join pages, not articles; the rescue one only while
+ * bags are live. An empty group is left out.
+ * @param {{ isOrganizer?: boolean }} [opts]
+ * @returns {{ key: string, rows: { key: string, href: string, readMinutes: number }[] }[]}
+ */
+export function dashboardGuideGroups({ isOrganizer = false } = {}) {
+  const byKey = Object.fromEntries(BUSINESS_GUIDES.map((g) => [g.nsKey, g]));
+  /** @type {Record<string, { href: string, readMinutes: number } | null>} */
+  const explainers = {
+    orders: { href: ORDERS_GUIDE_PATH, readMinutes: 3 },
+    group_buys: { href: GROUP_BUYS_GUIDE_PATH, readMinutes: 2 },
+    rescue: rescueGuideLive() ? { href: RESCUE_GUIDE_PATH, readMinutes: 2 } : null,
+  };
+  /** @param {string} k */
+  const row = (k) => {
+    if (isOrganizer && NOT_FOR_ORGANIZERS.has(k)) return null;
+    if (byKey[k]) return { key: k, href: guidePath(byKey[k].slug), readMinutes: byKey[k].readMinutes };
+    const e = explainers[k];
+    return e ? { key: k, ...e } : null;
+  };
+  return GUIDE_GROUPS.map((group) => ({
+    key: group.key,
+    rows: /** @type {{ key: string, href: string, readMinutes: number }[]} */ (
+      group.items.map(row).filter(Boolean)
+    ),
+  })).filter((group) => group.rows.length > 0);
+}
+
+/**
+ * Every dashboard guide row, in group order.
  * @param {{ isOrganizer?: boolean }} [opts]
  */
-export function dashboardGuideRows({ isOrganizer = false } = {}) {
-  const byKey = Object.fromEntries(BUSINESS_GUIDES.map((g) => [g.nsKey, g]));
-  const article = (/** @type {string} */ k) => ({
-    key: k,
-    href: guidePath(byKey[k].slug),
-    readMinutes: byKey[k].readMinutes,
-  });
-  return [
-    article("product_photography"),
-    article("business_story"),
-    ...(isOrganizer
-      ? []
-      : [
-          { key: "orders", href: ORDERS_GUIDE_PATH, readMinutes: 3 },
-          // MEH-4203: right after the orders guide it builds on; organizers take no orders.
-          article("delivery_days"),
-          // MEH-4316: the two other /join explainer pages, after the orders pair.
-          ...(rescueGuideLive() ? [{ key: "rescue", href: RESCUE_GUIDE_PATH, readMinutes: 2 }] : []),
-          { key: "group_buys", href: GROUP_BUYS_GUIDE_PATH, readMinutes: 2 },
-          // MEH-4423: after the tools that take money; organizers take none.
-          article("getting_paid"),
-        ]),
-    // MEH-4423: workshops and events are open to every business, organizers included.
-    article("events_workshops"),
-    article("customer_messages"),
-    // MEH-4405: setting up what the messages guide teaches; organizers answer on WhatsApp too.
-    article("whatsapp_replies"),
-    article("asking_for_reviews"),
-    // An organizer sells no products and has neither the «שיתוף» / Google
-    // tiles nor the holiday reminder these three point to (1/12/2026).
-    ...(isOrganizer ? [] : [article("product_pricing"), article("getting_found"), article("seasonal_calendar")]),
-  ];
+export function dashboardGuideRows(opts = {}) {
+  return dashboardGuideGroups(opts).flatMap((group) => group.rows);
 }

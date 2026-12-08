@@ -6002,7 +6002,8 @@
           "i2": "A week that went up? Check what you did differently: a post, a new product, a share in a group. And do it again."
         },
         "b8": "Most important: a complete page",
-        "b9": "A customer who arrives from Google or a link decides by the photos, the story, the products and the reviews. Each of them has a short guide here."
+        "b9": "A customer who arrives from Google or a link decides by the photos, the story, the products and the reviews. Each of them has a short guide here.",
+        "b10": "Want to check where your business shows up today? There's a short guide for that: \"Self-check: where your business shows up\"."
       }
     },
     "seasonal_calendar": {
@@ -6180,6 +6181,28 @@
         "b9": "In the «Orders» tab you can mark each order as «Paid». If a payment hasn't arrived, there's a ready reminder to send on WhatsApp, with the amount and the payment link.",
         "b10": "What about fees?",
         "b11": "Joining the site and your page are free. Some tools, such as orders through the site, carry a fee per the price list. For now, during launch, businesses are not charged, and we will tell you in writing before that changes. All the details are in the terms and on the pricing page."
+      }
+    },
+    "self_check": {
+      "title": "Self-check: where your business shows up",
+      "subtitle": "What marketing agencies check for a fee, you can check yourself in half an hour, for free.",
+      "preview": "Search on Google and Maps, the same details everywhere, reviews, and one question to ChatGPT.",
+      "body": {
+        "b0": "1. Search for yourselves",
+        "b1": "Search Google and Google Maps for your business name. Then search for what you sell together with your city, for example \"sourdough bread Haifa\". Check whether you appear, and where.",
+        "b2": "2. The same details everywhere",
+        "b3": "Your name, phone, address and opening hours should be the same on Google, Instagram, Facebook, Mehamakor and every directory you appear in, for example B144 or Dapei Zahav. A customer who finds different hours in each place doesn't know when to come. Google and ChatGPT also check whether the details match.",
+        "b4": "3. A complete Google profile",
+        "b5": "Open your Google profile and check every field is filled in: category, a short description of what you sell, products or menu, opening hours (and special hours for holidays), a link to your page, delivery or pickup, and photos from recent months. Also check the profile is verified. According to Google, verification makes it more likely your business shows up in search. How to connect the profile to your Mehamakor page is in the guide \"How customers find you\".",
+        "b6": "4. Reviews",
+        "b7": "Check how many reviews you have, when the latest was written, and whether you answered them. A short answer to every review, negative ones included, shows the next customers that someone answers. How to ask for reviews is in the guide \"How to ask customers for reviews\".",
+        "b8": "5. One question to ChatGPT",
+        "b9": "Ask ChatGPT or Claude: \"Where can I buy [what you sell] in [city]?\". If your business doesn't appear, it doesn't mean something is wrong. Their answers are based on what is written about you online. A complete Mehamakor page and the same details everywhere help them find you.",
+        "b10": "6. Links to you",
+        "b11": "Google also takes into account how well known you are online. Every place that links to your page helps: your website, your Instagram bio, an article, or the site of a market you sell at.",
+        "b12": "7. Once a month",
+        "b13": "Repeat the check once a month, and especially after a change in your hours, phone or address.",
+        "b14": "More: Google's tips to improve your local ranking"
       }
     }
   },
@@ -7655,9 +7678,16 @@
           "delivery_days": "How to set up pickup points and delivery",
           "whatsapp_replies": "Ready-made WhatsApp replies",
           "events_workshops": "How to publish a workshop or event",
-          "getting_paid": "How to get paid"
+          "getting_paid": "How to get paid",
+          "self_check": "Where you show up"
         },
-        "minutes": "About {minutes} min read"
+        "minutes": "About {minutes} min read",
+        "groups": {
+          "your_page": "Your page",
+          "new_customers": "New customers",
+          "orders_payment": "Orders and payment",
+          "more_ways": "More ways to sell"
+        }
       },
       "search": {
         "label": "What would you like to do?",

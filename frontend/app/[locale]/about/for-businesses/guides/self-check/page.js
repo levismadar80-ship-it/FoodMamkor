@@ -1,0 +1,71 @@
+// @ts-check
+/**
+ * Module:   guide-self-check
+ * Purpose:  /about/for-businesses/guides/self-check — seven free checks of
+ *           where a business shows up: Google search and Maps, the same
+ *           details everywhere, a complete Google profile, reviews, one
+ *           question to ChatGPT, links, and a monthly repeat. The checks a
+ *           local-marketing audit runs, in the owner's own hands.
+ * Touches:  none.
+ * Does NOT: render layout — that lives in GuideArticle. Does not promise a
+ *           ranking: Google says nobody can buy or request one.
+ * Related:  frontend/lib/owner-guides.js (the guide list, shared with the
+ *           dashboard's «מדריכים» card).
+ * History:  8/12/2026 (creation; Sapir approved the text). Refs MEH-3429.
+ */
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import GuideArticle from "@/components/GuideArticle";
+import { buildGuideMetadata } from "@/lib/guide-metadata";
+import { buildGuideBlocks } from "@/lib/guide-blocks";
+import { BUSINESS_GUIDES, guidePath } from "@/lib/owner-guides";
+
+// @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
+// Remove this opt-out after verifying the segment passes validation without it.
+// See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
+export const instant = false;
+
+export async function generateMetadata({ params }) {
+  const { locale } = await params;
+  return buildGuideMetadata(locale, {
+    namespace: "guides.self_check",
+    path: guidePath("self-check"),
+  });
+}
+
+// Google's own page on local ranking, in Hebrew (Sapir 8/12: link it as the source).
+const GOOGLE_LOCAL_RANKING = "https://support.google.com/business/answer/7091?hl=iw";
+
+const BLOCKS_STRUCTURE = [
+  { type: "h3", key: "b0" },
+  { type: "p", key: "b1" },
+  { type: "h3", key: "b2" },
+  { type: "p", key: "b3" },
+  { type: "h3", key: "b4" },
+  { type: "p", key: "b5" },
+  { type: "h3", key: "b6" },
+  { type: "p", key: "b7" },
+  { type: "h3", key: "b8" },
+  { type: "p", key: "b9" },
+  { type: "h3", key: "b10" },
+  { type: "p", key: "b11" },
+  { type: "h3", key: "b12" },
+  { type: "p", key: "b13" },
+  { type: "link", key: "b14", href: GOOGLE_LOCAL_RANKING },
+];
+
+const READ_MINUTES = BUSINESS_GUIDES.find((g) => g.slug === "self-check")?.readMinutes;
+
+export default async function SelfCheckGuidePage({ params }) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const t = await getTranslations({ locale, namespace: "guides.self_check" });
+  return (
+    <GuideArticle
+      title={t("title")}
+      subtitle={t("subtitle")}
+      readMinutes={READ_MINUTES}
+      blocks={buildGuideBlocks(BLOCKS_STRUCTURE, t)}
+      slug="self-check"
+    />
+  );
+}
