@@ -634,6 +634,7 @@ erDiagram
         time event_time
         time end_time "MEH-2469, nullable"
         numeric price
+        boolean price_on_request "MEH-4423 «מחיר בפנייה»: then price 0 (CHECK)"
         int capacity
         string city
         string status "pending|approved|rejected"
@@ -696,6 +697,7 @@ erDiagram
         int duration_minutes
         numeric price
         int capacity
+        boolean price_on_request "MEH-4423 «מחיר בפנייה»: then no price (CHECK)"
         int participants_count "host-reported sign-ups (MEH-2663)"
         string registration_method "MEH-2763; legacy rows backfilled whatsapp"
         string registration_url "MEH-2763 external_url only"

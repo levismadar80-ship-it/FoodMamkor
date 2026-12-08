@@ -35,6 +35,7 @@ from app.models import Event, Producer, User
 from app.rate_limit import limiter
 from app.services import billing_ledger  # MEH-3179
 from app.services import capabilities  # MEH-3180
+from app.services import price_on_request  # MEH-4423
 from app.schemas.schemas import (
     EventCreate,
     EventFilters,
@@ -131,6 +132,7 @@ def _serialize(event: Event, registered: int | None = None) -> EventOut:
         image_url=event.image_url,
         category=event.category,
         price=int(event.price or 0),
+        price_on_request=bool(event.price_on_request),  # MEH-4423
         max_participants=event.max_participants,
         registration_url=event.registration_url,
         registration_method=event.registration_method or "site_form",
@@ -413,6 +415,7 @@ def _new_event_row(producer_id: UUID, data: EventCreate, day: date) -> Event:
         image_url=data.image_url,
         category=data.category,
         price=data.price or 0,
+        price_on_request=data.price_on_request,  # MEH-4423
         max_participants=data.max_participants,
         registration_url=data.registration_url,
         registration_method=data.registration_method,
@@ -449,6 +452,8 @@ def create_event_for(
     # new-event alert to every follower.
     refuse_past_date(data.event_date)
     assert_own_new_images(actor, data.image_url)  # MEH-3247
+    if data.price_on_request:  # MEH-4423: «מחיר בפנייה» holds no price
+        data.price = 0
     dates = _repeat_dates(data)  # MEH-4082
     _enforce_upcoming_cap(db, producer_id, len(dates))
     # MEH-2763: the method's prerequisite (mobile / phone / URL).
@@ -571,6 +576,7 @@ def update_event_row(
     PUT /events/{id} and the admin's PUT /admin/events/{id} both land here.
     The caller has already decided that `actor` may edit this event."""
     changes = data.model_dump(exclude_unset=True)
+    price_on_request.reconcile(changes, "price", 0)  # MEH-4423
     # MEH-3224 (D6): moving an event INTO the past is refused; an edit that
     # leaves the stored date alone is not.
     refuse_past_date(changes.get("event_date"), event.event_date)  # type: ignore[arg-type]

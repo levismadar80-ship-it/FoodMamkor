@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-79 tables, 1001 columns.
+79 tables, 1003 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -39,8 +39,8 @@
 | `delivery_waitlist` | 11 | producers, users |
 | `email_events` | 9 | users |
 | `email_outbox` | 13 | — |
-| `events` | 19 | producers |
-| `experiences` | 35 | users |
+| `events` | 20 | producers |
+| `experiences` | 36 | users |
 | `favorite_alerts` | 13 | producers, users |
 | `favorites` | 3 | producers, users |
 | `group_buy_commits` | 10 | group_buys, users |
@@ -495,11 +495,16 @@
 | `image_url` | `TEXT` | yes |  |  | business |
 | `category` | `VARCHAR(30)` | NOT NULL |  |  | business |
 | `price` | `INTEGER` | yes | app: `0` |  | business |
+| `price_on_request` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `max_participants` | `INTEGER` | yes |  |  | business |
 | `registration_url` | `VARCHAR(500)` | yes |  |  | business |
 | `registration_method` | `VARCHAR(20)` | NOT NULL | server: `'site_form'`<br>app: `'site_form'` |  | business |
 | `is_active` | `BOOLEAN` | yes | app: `True` |  | business |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | business |
+
+**CHECK**
+
+- `events_price_on_request_check`: `NOT price_on_request OR COALESCE(price, 0) = 0`
 
 ### `experiences`
 
@@ -528,6 +533,7 @@
 | `min_participants` | `INTEGER` | yes |  |  | business |
 | `participants_count` | `INTEGER` | yes | app: `0` |  | business |
 | `price_per_person` | `NUMERIC(10, 2)` | yes |  |  | business |
+| `price_on_request` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `requirements` | `TEXT` | yes |  |  | business |
 | `registration_method` | `VARCHAR(20)` | NOT NULL | server: `'site_form'`<br>app: `'site_form'` |  | business |
 | `registration_url` | `VARCHAR(500)` | yes |  |  | business |
@@ -540,6 +546,10 @@
 | `is_active` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | business |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()`<br>on update: `utc_now()` |  | business |
+
+**CHECK**
+
+- `experiences_price_on_request_check`: `NOT price_on_request OR COALESCE(price_per_person, 0) = 0`
 
 ### `favorite_alerts`
 
