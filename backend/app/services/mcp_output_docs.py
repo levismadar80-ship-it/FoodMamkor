@@ -304,7 +304,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].recurring_schedule": "When it repeats, as written; null when one-off.",
         "results[].upcoming_dates": "Next dates (at most 6).",
         "results[].city": "Town.",
-        "results[].price_per_person_ils": "Price per person in shekels.",
+        "results[].price_per_person_ils": "Price per person in shekels; null or 0 when free or when the price is given on request (price_on_request tells which).",
         "results[].price_on_request": "True when the business gives the price only when asked; send the customer to the business, never say it is free.",
         "results[].spots_left": "Places left; null when there is no limit.",
         "results[].description": "Description, shortened.",
