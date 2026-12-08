@@ -108,6 +108,7 @@ def build() -> dict[str, object]:
                 delivery_validation.EXCLUDED_REQUIRES_NATIONWIDE_DETAIL,
                 delivery_validation.NATIONWIDE_REQUIRES_DELIVERY_DETAIL,
                 delivery_validation.LOCATION_MODE_DETAIL,
+                delivery_validation.MARKET_STAND_REQUIRED_DETAIL,  # MEH-4423
             )
         },
         # Contact-form topics, in picker order.

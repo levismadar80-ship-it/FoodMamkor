@@ -91,18 +91,51 @@ export function fulfilmentBooleans(value) {
   };
 }
 
-/** MEH-4423: one empty «דוכן בשוק» row (the market's name, town, days and hours). */
-export const EMPTY_MARKET_STAND = { label: "", city: "", opening_hours: "" };
+/**
+ * MEH-4423: one empty «דוכן בשוק» row (the market's name, town, days and
+ * hours). `city_known` is CitySearch's verdict on the town, as `city_known` is
+ * for the business's own town; never sent (marketStandsForPayload).
+ */
+export const EMPTY_MARKET_STAND = { label: "", city: "", city_known: false, opening_hours: "" };
 
 const LETTER = /[א-תa-zA-Z]/g;
+
+/** @param {{ label?: string, city?: string }} stand */
+function marketStandStarted(stand) {
+  return Boolean((stand?.label || "").trim() || (stand?.city || "").trim());
+}
 
 /**
  * MEH-4423: a stand row the server will take — a name with at least three
  * letters (backend/app/schemas/market_stands.py) and a town.
  * @param {{ label?: string, city?: string }} stand
  */
-export function marketStandComplete(stand) {
+function marketStandComplete(stand) {
   return ((stand?.label || "").trim().match(LETTER) || []).length >= 3 && !!(stand?.city || "").trim();
+}
+
+/**
+ * MEH-4423 (review F3, F7): what stops «הבא» on the stand rows, and which rows
+ * it points at. A town CitySearch cannot vouch for has no centre on the map
+ * (the server answers 422), so it is held here like the business's own town.
+ * @param {Array<{ label?: string, city?: string, city_known?: boolean }>} stands
+ * @returns {{ messageKey: string, badRows: number[], badField: "label" | "city" } | null}
+ */
+export function marketStandsProblem(stands) {
+  const rows = stands && stands.length > 0 ? stands : [EMPTY_MARKET_STAND];
+  const started = rows.map((s, i) => [s, i]).filter(([s]) => marketStandStarted(s));
+  if (started.length === 0) {
+    return { messageKey: "market_stands.required_none", badRows: [0], badField: "label" };
+  }
+  const half = started.filter(([s]) => !marketStandComplete(s)).map(([, i]) => i);
+  if (half.length > 0) {
+    return { messageKey: "market_stands.required_row", badRows: half, badField: "label" };
+  }
+  const unknown = started.filter(([s]) => s.city_known !== true).map(([, i]) => i);
+  if (unknown.length > 0) {
+    return { messageKey: "auth.register.producer.validation.city_pick_from_list", badRows: unknown, badField: "city" };
+  }
+  return null;
 }
 
 /**
@@ -112,7 +145,7 @@ export function marketStandComplete(stand) {
  */
 export function marketStandsForPayload(stands) {
   return (stands || [])
-    .filter((s) => (s?.label || "").trim() || (s?.city || "").trim())
+    .filter(marketStandStarted)
     .map((s) => ({
       label: (s.label || "").trim(),
       city: (s.city || "").trim(),

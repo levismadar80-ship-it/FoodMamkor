@@ -68,6 +68,7 @@ from app.services.producer_queries import (
     create_primary_branch_location,
     persist_registration_delivery_areas,
     create_market_stand_locations,
+    market_stand_centroids,
 )
 from app.services.password_policy import validate_password
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
@@ -232,6 +233,9 @@ async def register_producer(
     farmer_stamp = farmer_declaration_stamp(
         db, data.category_ids, data.farmer_declaration_accepted
     )
+    # MEH-4423 (review F3): a stand in a town with no known centre would have
+    # no point on the map — refused here, before any row is written.
+    market_stand_centroids(db, data.market_stands)
 
     if upgrade_path:
         # ---- UPGRADE PATH (UNCHANGED in MEH-328) -----------------------

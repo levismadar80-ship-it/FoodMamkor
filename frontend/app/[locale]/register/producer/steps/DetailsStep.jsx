@@ -14,7 +14,7 @@ import { validateIsraeliPhone } from "@/lib/validators";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
 import PlaceWhenField from "@/components/PlaceWhenField";
-import { CROSS_STEP_REQUIRED, STEP, fulfilmentHasAxis, fulfilmentHasPlace, marketStandComplete, toggleFulfilmentPlace, toggleFulfilmentAxis } from "../registerProducerShared";
+import { CROSS_STEP_REQUIRED, STEP, fulfilmentHasAxis, fulfilmentHasPlace, marketStandsProblem, toggleFulfilmentPlace, toggleFulfilmentAxis } from "../registerProducerShared";
 import MarketStandsField from "./MarketStandsField"; // MEH-4423
 
 /** @param {Record<string, any>} props */
@@ -202,6 +202,9 @@ export default function DetailsStep({ accountRequester, clearFieldError, fieldEr
               {fulfilmentHasAxis(fulfilment, "market") && (
                 <MarketStandsField
                   stands={form.market_stands || []}
+                  // Review F9: the message is tied to the rows it is about.
+                  problem={fulfilmentError ? marketStandsProblem(form.market_stands) : null}
+                  errorId="register-fulfilment-error"
                   onChange={(next) => {
                     setFulfilmentError("");
                     setAndSave((prev) => ({ ...prev, market_stands: next }));
@@ -210,7 +213,7 @@ export default function DetailsStep({ accountRequester, clearFieldError, fieldEr
                 />
               )}
               {fulfilmentError && (
-                <p className="text-xs text-error" data-testid="register-fulfilment-error">
+                <p id="register-fulfilment-error" className="text-xs text-error" data-testid="register-fulfilment-error">
                   {fulfilmentError}
                 </p>
               )}
@@ -259,9 +262,9 @@ export default function DetailsStep({ accountRequester, clearFieldError, fieldEr
                   // row she started needs a name and a town (the server
                   // refuses a half row; the empty row the box opens is fine).
                   if (fulfilmentHasAxis(form.fulfilment, "market")) {
-                    const started = (form.market_stands || []).filter((st) => (st.label || "").trim() || (st.city || "").trim());
-                    if (started.length === 0 || !started.every(marketStandComplete)) {
-                      setFulfilmentError(t("market_stands.required"));
+                    const problem = marketStandsProblem(form.market_stands);
+                    if (problem) {
+                      setFulfilmentError(t(problem.messageKey));
                       return;
                     }
                   }

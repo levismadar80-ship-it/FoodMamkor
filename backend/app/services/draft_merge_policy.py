@@ -155,9 +155,10 @@ VIDEO_COLUMNS = (
     "video_status",
     "video_checked_at",
 )
+MARKET_STAND = "market_stand"  # producer_locations.kind (MEH-4423)
 # Set by _merge_images / _copy_fields / the router, not by a rule above.
-# MEH-4423: sells_at_markets is OR-ed (_copy_partner_stores): a stand on
-# either row is a stand on the merged one.
+# MEH-4423: sells_at_markets follows the surviving stand rows
+# (_copy_partner_stores, stands_survive).
 SPECIAL = (
     "images",
     "phone_verified",
@@ -295,14 +296,18 @@ def _copy_group(draft: Producer, target: Producer, names: tuple[str, ...]) -> No
 
 
 def _copy_partner_stores(
-    draft: Producer, target: Producer, *, draft_physical: bool
+    draft: Producer, target: Producer, *, draft_physical: bool, stands: bool
 ) -> None:
     """Her stores win when she has any; never leave the row with no way to buy."""
     for name in PARTNER_STORES_IF_HERS:
         if getattr(target, name):
             setattr(draft, name, getattr(target, name))
-    # MEH-4423: her «דוכן בשוק» is kept; a draft's own stays too.
-    draft.sells_at_markets = bool(draft.sells_at_markets or target.sells_at_markets)  # type: ignore[assignment]
+    # MEH-4423 (review F1): «דוכן בשוק» follows the stand rows that survive the
+    # merge (`stands`, from stands_survive), not an OR of two flags: a flag
+    # with no stand row would be a stand-only page with no market.
+    draft.sells_at_markets = bool(  # type: ignore[assignment]
+        stands and (draft.sells_at_markets or target.sells_at_markets)
+    )
     # MEH-3977: the two groups move independently, so her «no place» can land
     # beside the draft's «no delivery» with no store either — CHECK
     # producer_location_mode would 500 the merge. Keep the draft's place then.
@@ -316,7 +321,12 @@ def _copy_partner_stores(
 
 
 def copy_fields(
-    draft: Producer, target: Producer, *, her_delivery: bool, her_pickup: bool
+    draft: Producer,
+    target: Producer,
+    *,
+    her_delivery: bool,
+    her_pickup: bool,
+    stands: bool,
 ) -> None:
     for name in OWNER_WINS:
         if not _blank(getattr(target, name)):
@@ -329,7 +339,7 @@ def copy_fields(
         _copy_group(draft, target, DELIVERY_COLUMNS)
     if her_pickup:
         _copy_group(draft, target, PICKUP_COLUMNS)
-    _copy_partner_stores(draft, target, draft_physical=draft_physical)
+    _copy_partner_stores(draft, target, draft_physical=draft_physical, stands=stands)
     if target.video_provider or target.video_pending_provider:
         _copy_group(draft, target, VIDEO_COLUMNS)
     # Verified by code only if the number the page now shows is hers, verified.
@@ -356,11 +366,45 @@ def her_delivery(db: Session, target: Producer) -> bool:
 
 
 def her_pickup(db: Session, target: Producer) -> bool:
-    """She has pickup points of her own (a flag alone does not wipe the draft's)."""
+    """She has pickup points of her own (a flag alone does not wipe the draft's).
+
+    MEH-4423 (review F5): a market stand is not one. Stands are appended
+    (move_locations), so her stand alone must not delete the draft's branch.
+    """
     has_rows = db.query(ProducerLocation.id).filter(
-        ProducerLocation.producer_id == target.id
+        ProducerLocation.producer_id == target.id,
+        ProducerLocation.kind != MARKET_STAND,
     )
     return has_rows.first() is not None
+
+
+def stands_survive(db: Session, a: Producer, b: Producer) -> bool:
+    """MEH-4423: a market_stand row on either page — both pages' stands are
+    kept by move_locations, so this is the merged page's answer."""
+    has_rows = db.query(ProducerLocation.id).filter(
+        ProducerLocation.producer_id.in_([a.id, b.id]),
+        ProducerLocation.kind == MARKET_STAND,
+    )
+    return has_rows.first() is not None
+
+
+def move_locations(db: Session, keep_id: Any, other_id: Any, *, pickup: bool) -> None:
+    """MEH-4423 (review F5): the other page's pickup points replace the kept
+    page's when `pickup`; its market stands are always appended."""
+    rows = db.query(ProducerLocation)
+    if pickup:
+        rows.filter(
+            ProducerLocation.producer_id == keep_id,
+            ProducerLocation.kind != MARKET_STAND,
+        ).delete(synchronize_session=False)
+        rows.filter(
+            ProducerLocation.producer_id == other_id,
+            ProducerLocation.kind != MARKET_STAND,
+        ).update({"producer_id": keep_id}, synchronize_session=False)
+    rows.filter(
+        ProducerLocation.producer_id == other_id,
+        ProducerLocation.kind == MARKET_STAND,
+    ).update({"producer_id": keep_id}, synchronize_session=False)
 
 
 def duplicate_draft_products(
@@ -425,8 +469,7 @@ def move_rows(
     d_id, t_id = draft.id, target.id
     if delivery:
         _replace(db, DeliveryArea.producer_id, d_id, t_id, force=True)  # type: ignore[arg-type]
-    if pickup:
-        _replace(db, ProducerLocation.producer_id, d_id, t_id, force=True)  # type: ignore[arg-type]
+    move_locations(db, d_id, t_id, pickup=pickup)  # MEH-4423: stands append
     for name, col in producer_child_tables().items():
         if name in APPEND_TABLES:
             _repoint(db, col, t_id, d_id)  # type: ignore[arg-type]

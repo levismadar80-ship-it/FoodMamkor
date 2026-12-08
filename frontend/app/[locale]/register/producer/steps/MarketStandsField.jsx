@@ -7,7 +7,8 @@
  *           Add and remove, at most SHARED.max_market_stands.
  * Does NOT: hold state (RegisterProducerClient.jsx via `setAndSave`) or
  *           validate names (backend/app/schemas/market_stands.py; the step's
- *           «הבא» gate mirrors it with marketStandComplete).
+ *           «הבא» gate mirrors it with marketStandsProblem, whose answer this
+ *           field only marks on the rows: aria-invalid + aria-describedby).
  * Related:  backend/app/services/producer_queries.create_market_stand_locations
  *           (each row becomes a producer_locations market_stand).
  */
@@ -25,13 +26,18 @@ const MAX_STANDS = SHARED.max_market_stands;
  * One stand: name, town, days and hours, and «remove» when there is more than one.
  * @param {{
  *   index: number,
- *   stand: { label: string, city: string, opening_hours: string },
- *   onEdit: (patch: Record<string, string>) => void,
+ *   stand: { label: string, city: string, city_known?: boolean, opening_hours: string },
+ *   onEdit: (patch: Record<string, string | boolean>) => void,
  *   onRemove: (() => void) | null,
+ *   invalidField: "label" | "city" | null,
+ *   errorId: string | undefined,
  *   t: (key: string, values?: Record<string, any>) => string,
  * }} props
  */
-function StandRow({ index, stand, onEdit, onRemove, t }) {
+function StandRow({ index, stand, onEdit, onRemove, invalidField, errorId, t }) {
+  /** @param {"label" | "city"} field */
+  const errorProps = (field) =>
+    invalidField === field ? { "aria-invalid": true, "aria-describedby": errorId } : {};
   return (
     <div
       role="group"
@@ -50,6 +56,7 @@ function StandRow({ index, stand, onEdit, onRemove, t }) {
             maxLength={120}
             required
             dir="rtl"
+            {...errorProps("label")}
           />
         </div>
         {onRemove && (
@@ -63,6 +70,8 @@ function StandRow({ index, stand, onEdit, onRemove, t }) {
           </IconButton>
         )}
       </div>
+      {/* The wrapper is the e2e scope for pickCity (flows/_pick-city.ts). */}
+      <div data-testid={`register-market-stand-city-field-${index}`}>
       <CitySearch
         id={`register-market-stand-city-${index}`}
         labelVisible
@@ -70,8 +79,15 @@ function StandRow({ index, stand, onEdit, onRemove, t }) {
         label={t("market_stands.city")}
         placeholder={t("auth.register.producer.fields.city")}
         value={stand.city}
-        onChange={(city) => onEdit({ city })}
+        // Review F3: the same «is this a town we know» verdict as the
+        // business's own town (DetailsStep, MEH-2241) — sync and async halves.
+        onChange={(city, meta) => onEdit({ city, city_known: Boolean(meta?.known) })}
+        onKnownChange={(known) => {
+          if (known !== stand.city_known) onEdit({ city_known: known });
+        }}
+        {...errorProps("city")}
       />
+      </div>
       <Input
         id={`register-market-stand-hours-${index}`}
         data-testid={`register-market-stand-hours-${index}`}
@@ -88,12 +104,14 @@ function StandRow({ index, stand, onEdit, onRemove, t }) {
 
 /**
  * @param {{
- *   stands: Array<{ label: string, city: string, opening_hours: string }>,
- *   onChange: (next: Array<{ label: string, city: string, opening_hours: string }>) => void,
+ *   stands: Array<{ label: string, city: string, city_known?: boolean, opening_hours: string }>,
+ *   onChange: (next: Array<{ label: string, city: string, city_known?: boolean, opening_hours: string }>) => void,
+ *   problem?: { badRows: number[], badField: "label" | "city" } | null,
+ *   errorId?: string,
  *   t: (key: string, values?: Record<string, any>) => string,
  * }} props
  */
-export default function MarketStandsField({ stands, onChange, t }) {
+export default function MarketStandsField({ stands, onChange, problem = null, errorId, t }) {
   const rows = stands.length > 0 ? stands : [EMPTY_MARKET_STAND];
   return (
     <div className="space-y-3 ps-7" data-testid="register-market-stands">
@@ -106,10 +124,17 @@ export default function MarketStandsField({ stands, onChange, t }) {
           stand={stand}
           onEdit={(patch) => onChange(rows.map((row, at) => (at === index ? { ...row, ...patch } : row)))}
           onRemove={rows.length > 1 ? () => onChange(rows.filter((_, at) => at !== index)) : null}
+          invalidField={problem?.badRows.includes(index) ? problem.badField : null}
+          errorId={errorId}
           t={t}
         />
       ))}
-      {rows.length < MAX_STANDS && (
+      {rows.length >= MAX_STANDS ? (
+        // Review F9: at the cap the button gives way to a line that says why.
+        <p className="text-xs text-fg-muted" data-testid="register-market-stand-cap">
+          {t("market_stands.cap", { max: MAX_STANDS })}
+        </p>
+      ) : (
         <Button
           type="button"
           variant="secondary"

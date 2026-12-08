@@ -809,7 +809,10 @@ class ProducerUpdate(BaseModel):
             and od is False
             and "partner_stores" in self.model_fields_set
             and not self.partner_stores
-            and self.sells_at_markets is not True  # MEH-4423
+            # MEH-4423 (review F8): only a flag sent false here; when it is
+            # absent the stored value decides (ensure_location_mode).
+            and "sells_at_markets" in self.model_fields_set
+            and self.sells_at_markets is not True
         ):
             raise ValueError(LOCATION_MODE_MESSAGE)
         # MEH-4423: explicit null would hit the NOT NULL column as a 500.

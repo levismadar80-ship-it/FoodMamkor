@@ -697,6 +697,31 @@ def upsert_primary_branch_location(
     return existing
 
 
+MARKET_STAND_UNKNOWN_TOWN_MESSAGE = (
+    "לא מצאנו את העיר «{city}» ברשימת הערים. בחרו את העיר של השוק מהרשימה"
+)
+
+
+def market_stand_centroids(db: Session, stands: list[Any]) -> list[tuple[float, float]]:
+    """MEH-4423 (review F3): each stand's town centre, or a 422 naming the town.
+
+    A stand is a point on the map at its town's centre (approximate): the
+    signup form asks for the town, not the address. A town the centroid table
+    and the bundled file do not know would leave a stand with no point, so it
+    is refused before the first write, like the business's own town (MEH-213).
+    """
+    points = []
+    for stand in stands:
+        centroid = city_centroid(db, stand.city)
+        if centroid is None:
+            raise HTTPException(
+                status_code=422,
+                detail=MARKET_STAND_UNKNOWN_TOWN_MESSAGE.format(city=stand.city),
+            )
+        points.append(centroid)
+    return points
+
+
 def create_market_stand_locations(
     db: Session, producer: Producer, stands: list[Any]
 ) -> None:
@@ -707,11 +732,11 @@ def create_market_stand_locations(
     market's town, not its address, so the point is the town's seeded centre
     stamped `approximate` — what the dashboard's locations editor does for an
     unpinned point (producer_me_locations._fill_centroid_when_unpinned,
-    MEH-2480). An unknown town leaves lat/lng NULL. Does NOT commit; callers
-    must have flushed (`producer.id` is read here).
+    MEH-2480). The router calls market_stand_centroids first, so an unknown
+    town never gets here. Does NOT commit; callers must have flushed
+    (`producer.id` is read here).
     """
-    for stand in stands:
-        centroid = city_centroid(db, stand.city)
+    for stand, (lat, lng) in zip(stands, market_stand_centroids(db, stands)):
         db.add(
             ProducerLocation(
                 producer_id=producer.id,
@@ -720,8 +745,8 @@ def create_market_stand_locations(
                 label=stand.label,
                 city=stand.city,
                 opening_hours=stand.opening_hours,
-                lat=centroid[0] if centroid else None,
-                lng=centroid[1] if centroid else None,
-                location_precision="approximate" if centroid else "exact",
+                lat=lat,
+                lng=lng,
+                location_precision="approximate",
             )
         )

@@ -79,7 +79,7 @@ def _get_owned_location(
 # settings.locations.errors.last_market_stand; `message` is the fallback.
 LAST_MARKET_STAND_DETAIL = {
     "code": "last_market_stand",
-    "message": "זה הדוכן היחיד של העסק. כדי למחוק אותו, הוסיפו קודם דרך אחרת להגיע אליכם",
+    "message": "זה הדוכן היחיד של העסק. סמנו קודם ב«משלוחים ואיסוף» דרך נוספת לקנות מכם",
     "params": {},
 }
 

@@ -13,8 +13,8 @@ Does NOT: Hold the invariants. Same-city label, branch-only primary, single
           "sensitive edit" admin ping — the actor IS the admin.
 Related:  routers/producer_me_locations.py:136 (_reject_same_city_without_label),
           :186 (_clear_other_primaries), :193 (_sync_producer_city_from_primary),
-          :110 (_fill_centroid_when_unpinned).
-History:  MEH-3333 (creation).
+          :110 (_fill_centroid_when_unpinned), _reject_last_market_stand.
+History:  MEH-3333 (creation); MEH-4423 (the last market stand guard).
 """
 
 from uuid import UUID
@@ -38,6 +38,7 @@ from app.routers.producer_me import (
 from app.routers.producer_me_locations import (
     _clear_other_primaries,
     _fill_centroid_when_unpinned,
+    _reject_last_market_stand,  # MEH-4423
     _reject_same_city_without_label,
     _sync_producer_city_from_primary,
 )
@@ -159,6 +160,10 @@ def admin_update_location(  # noqa: PLR0913 — all 6 args are FastAPI-injected 
             patch.get("label", loc.label),
             exclude_id=loc.id,  # type: ignore[arg-type]
         )
+    # MEH-4423 (review F2): re-kinding the last stand away is the same loss as
+    # deleting it — the owner route's rule, not a copy of it.
+    if patch.get("kind", loc.kind) != "market_stand":
+        _reject_last_market_stand(db, producer_id, loc)
     want_primary = patch.pop("is_primary", None)
     for field, value in patch.items():
         setattr(loc, field, value)
@@ -194,6 +199,7 @@ def admin_delete_location(
     # REUSES: producer_me_locations.py delete_my_location — the primary can
     # only go when it is the last row; otherwise promote another first.
     loc = _get_location_of(db, producer_id, location_id)
+    _reject_last_market_stand(db, producer_id, loc)  # MEH-4423 (review F2)
     if loc.is_primary:
         others_remain = (
             db.query(ProducerLocation.id)

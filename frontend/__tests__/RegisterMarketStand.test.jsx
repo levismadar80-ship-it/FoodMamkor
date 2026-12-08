@@ -69,14 +69,25 @@ vi.mock("@/lib/auth-context", () => ({
 
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 
+const UNKNOWN_TOWN = "כפר שאינו ברשימה";
+
 vi.mock("@/components/CitySearch", () => ({
   // MEH-2241 chunk B: the wizard gates DETAILS→CATEGORY on CitySearch's
   // `{ known }` verdict (chunk A contract), so a one-argument emit now reads
   // as an unknown town and blocks the advance. This file's subject is not
   // the city gate — every town it types is vouched for.
   // MEH-4423: one CitySearch per stand row too, so the testid follows the id.
-  default: ({ value, onChange, id }) => (
-    <input data-testid={id === "producer-city" ? "city" : id} id={id} value={value || ""} onChange={(e) => onChange(e.target.value, { known: true })} />
+  // Review F3: a stand's town is gated on the same verdict — UNKNOWN_TOWN is
+  // the one value this stub reports as not on the list.
+  default: ({ value, onChange, id, ...rest }) => (
+    <input
+      data-testid={id === "producer-city" ? "city" : id}
+      id={id}
+      aria-invalid={rest["aria-invalid"]}
+      aria-describedby={rest["aria-describedby"]}
+      value={value || ""}
+      onChange={(e) => onChange(e.target.value, { known: e.target.value !== UNKNOWN_TOWN })}
+    />
   ),
 }));
 
@@ -187,8 +198,38 @@ describe("MEH-4423 — «דוכן בשוק» on step 2", () => {
     fireEvent.click(nextBtn());
     expect(screen.queryByTestId("register-frame-category")).toBeNull();
     expect(screen.getByTestId("register-fulfilment-error")).toHaveTextContent(
-      "market_stands.required",
+      "market_stands.required_none",
     );
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("a half-filled row: its own message, tied to the row's fields", async () => {
+    await toDetails();
+    fireEvent.click(screen.getByTestId("register-fulfilment-market"));
+    fillStand(0, { label: "שוק האיכרים", city: "חיפה" });
+    fireEvent.click(screen.getByTestId("register-market-stand-add"));
+    fillStand(1, { label: "שוק", city: "" });
+    fireEvent.click(nextBtn());
+    expect(screen.queryByTestId("register-frame-category")).toBeNull();
+    const error = screen.getByTestId("register-fulfilment-error");
+    expect(error).toHaveTextContent("market_stands.required_row");
+    const bad = screen.getByTestId("register-market-stand-label-1");
+    expect(bad).toHaveAttribute("aria-invalid", "true");
+    expect(bad).toHaveAttribute("aria-describedby", error.id);
+    expect(error.id).toBeTruthy();
+    expect(screen.getByTestId("register-market-stand-label-0")).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("a town that is not on the list blocks the advance, like the business's town", async () => {
+    await toDetails();
+    fireEvent.click(screen.getByTestId("register-fulfilment-market"));
+    fillStand(0, { label: "שוק האיכרים", city: UNKNOWN_TOWN });
+    fireEvent.click(nextBtn());
+    expect(screen.queryByTestId("register-frame-category")).toBeNull();
+    expect(screen.getByTestId("register-fulfilment-error")).toHaveTextContent(
+      `${K}.validation.city_pick_from_list`,
+    );
+    expect(screen.getByTestId("register-market-stand-city-0")).toHaveAttribute("aria-invalid", "true");
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -221,14 +262,18 @@ describe("MEH-4423 — «דוכן בשוק» on step 2", () => {
     ]);
   });
 
-  it("at the cap the add button goes away", async () => {
+  it("at the cap the add button gives way to a line that says why", async () => {
     await toDetails();
     fireEvent.click(screen.getByTestId("register-fulfilment-market"));
+    expect(screen.queryByTestId("register-market-stand-cap")).toBeNull();
     for (let i = 1; i < SHARED.max_market_stands; i++) {
       fireEvent.click(screen.getByTestId("register-market-stand-add"));
     }
     expect(screen.getByTestId(`register-market-stand-label-${SHARED.max_market_stands - 1}`)).toBeInTheDocument();
     expect(screen.queryByTestId("register-market-stand-add")).toBeNull();
+    expect(screen.getByTestId("register-market-stand-cap")).toHaveTextContent(
+      `market_stands.cap ${SHARED.max_market_stands}`,
+    );
   });
 
   it("a stand beside a place keeps the place, and an unticked box sends no stands", async () => {
@@ -243,10 +288,17 @@ describe("MEH-4423 — «דוכן בשוק» on step 2", () => {
   });
 
   it("every new key exists in he.json and en.json", () => {
-    const keys = ["field_label", "row_label", "label", "label_placeholder", "city", "hours", "hours_placeholder", "add", "remove", "required"];
+    const keys = ["field_label", "field_hint", "row_label", "label", "label_placeholder", "city", "hours", "hours_placeholder", "add", "remove", "required_none", "required_row", "cap"];
     for (const msgs of [he, en]) {
       for (const k of keys) expect(msgs.market_stands[k], k).toBeTruthy();
+      expect(msgs.market_stands.required, "split into required_none / required_row").toBeUndefined();
       expect(msgs.settings.locations.errors.last_market_stand).toBeTruthy();
+      expect(msgs.dashboard.producer.delivery.errors.market_stand_required).toBeTruthy();
     }
+    // The approved wording names the dashboard card and the location kind by
+    // their real labels (Sapir's table, review F7).
+    expect(he.settings.locations.errors.last_market_stand).toContain(`«${he.dashboard.producer.delivery.heading}»`);
+    expect(he.market_stands.field_hint).toContain(`«${he.settings.locations.section_heading}»`);
+    expect(he.market_stands.field_hint).toContain(`«${he.settings.locations.kind.market_stand}»`);
   });
 });

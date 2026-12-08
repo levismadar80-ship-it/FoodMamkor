@@ -36,7 +36,7 @@ from app.limits import (
     MAX_RECIPES,
     MAX_UPCOMING_EVENTS,
 )
-from app.models import DeliveryArea, Producer, ProducerLocation, Product
+from app.models import DeliveryArea, Producer, Product
 from app.services import draft_merge_policy as base
 
 # --- producers columns ---------------------------------------------------------
@@ -100,6 +100,8 @@ def fills(keep: Producer) -> bool:
 # REUSES: services/draft_merge_policy.py — the same blank test and re-point.
 _blank = base._blank
 _repoint = base._repoint
+# MEH-4423: a market_stand row on either page (both pages' stands are kept).
+stands_survive = base.stands_survive
 
 
 def _fill_group(keep: Producer, other: Producer, names: tuple[str, ...]) -> None:
@@ -123,7 +125,12 @@ def _merge_owned_images(keep: Producer, other: Producer) -> None:
 
 
 def copy_owned_fields(
-    keep: Producer, other: Producer, *, delivery: bool, pickup: bool
+    keep: Producer,
+    other: Producer,
+    *,
+    delivery: bool,
+    pickup: bool,
+    stands: bool,
 ) -> None:
     """Fill the kept page's blanks from the other page. Never overwrites."""
     before_phone = not _blank(keep.phone)
@@ -140,9 +147,12 @@ def copy_owned_fields(
         for name in base.PICKUP_COLUMNS:
             setattr(keep, name, getattr(other, name))
     _fill_lists(keep, other)
-    # MEH-4423: a market stand on either page is a stand on the merged one
-    # (the stand rows themselves move with the pickup points).
-    keep.sells_at_markets = bool(keep.sells_at_markets or other.sells_at_markets)  # type: ignore[assignment]
+    # MEH-4423 (review F1): «דוכן בשוק» follows the stand rows that survive
+    # (`stands`, base.stands_survive; move_owned_rows appends the other page's
+    # stands), never a flag with no market behind it.
+    keep.sells_at_markets = bool(  # type: ignore[assignment]
+        stands and (keep.sells_at_markets or other.sells_at_markets)
+    )
     # CHECK producer_location_mode: never leave the row with no way to buy
     # (draft_merge_policy._copy_partner_stores, MEH-3977; MEH-4423 stands).
     if not (
@@ -263,8 +273,7 @@ def move_owned_rows(
     k_id, o_id = keep.id, other.id
     if delivery:
         _replace_table(db, DeliveryArea.producer_id, k_id, o_id)  # type: ignore[arg-type]
-    if pickup:
-        _replace_table(db, ProducerLocation.producer_id, k_id, o_id)  # type: ignore[arg-type]
+    base.move_locations(db, k_id, o_id, pickup=pickup)  # MEH-4423: stands append
     for name, col in base.producer_child_tables().items():
         if name in APPEND_MOVED:
             _repoint(db, col, o_id, k_id)  # type: ignore[arg-type]
