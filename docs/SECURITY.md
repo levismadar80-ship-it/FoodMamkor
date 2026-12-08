@@ -628,6 +628,14 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
   customer connection as they end an owner's. The consent page words a
   customer request as her orders and does not ask for a business (step 4);
   the server's approve re-checks the audience either way.
+- Her order tools (MEH-2109 step 3, `services/mcp_customer_orders.py`): the
+  customer is the connection's account, never an argument, and an order she
+  does not own answers as no order. Every write is preview-then-confirm with
+  an HMAC token of its own purpose prefix (`mcp-customer-confirm:`), bound to
+  the connection and the arguments (and the order's status and last update),
+  15 minutes; the idempotency key derives from it, so a retry sends nothing
+  twice. Only an account with a verified phone can send, since the chat cannot
+  prove a phone; the site's caps and checks all run (`create_order`).
 
 Details: [MCP.md «The owner server»](./MCP.md).
 
