@@ -19,7 +19,23 @@ import sys
 import tomllib
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parents[1]
+
+
+def _child_env() -> dict[str, str]:
+    # The child must not think it is this xdist worker: conftest drops the
+    # worker's database at session end, which took every table from under
+    # the parent run (CI, 08/12). It only collects, so it gets no database.
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(("PYTEST_", "TEST_DATABASE_URL"))
+    }
+    env["PYTHONPATH"] = str(REPO)
+    env["TEST_DATABASE_URL"] = "postgresql://invalid:invalid@127.0.0.1:1/none"
+    return env
 
 
 def _selection() -> list[str]:
@@ -40,6 +56,7 @@ def test_every_selected_test_file_resolves_from_the_mutants_dir() -> None:
         assert (REPO / rel).is_file(), f"{entry} does not exist"
 
 
+@pytest.mark.timeout(300)  # a child pytest imports the app: slow on a loaded runner
 def test_collected_ids_from_the_mutants_dir_name_their_file(tmp_path: Path) -> None:
     mutants = tmp_path / "mutants"
     mutants.mkdir()
@@ -62,7 +79,7 @@ def test_collected_ids_from_the_mutants_dir_name_their_file(tmp_path: Path) -> N
         capture_output=True,
         text=True,
         timeout=300,
-        env={**os.environ, "PYTHONPATH": str(REPO)},
+        env=_child_env(),
     )
     ids = [line for line in out.stdout.splitlines() if "::" in line]
     assert ids, out.stdout[-2000:] + out.stderr[-2000:]

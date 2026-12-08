@@ -41,6 +41,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy.orm import Session, selectinload
 
+from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models.product_orders import ProductOrder
 from app.schemas.product_order_buy import ORDER_NOTE_MAX, OrderCreateIn, OrderQuoteIn
 from app.services import mcp_confirm_token as confirm_token
@@ -186,7 +187,7 @@ def _her_order(ctx: Any, order_id: uuid.UUID) -> ProductOrder:
 
 
 def tool_list_my_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    _known(arguments, {"limit"})
+    _known(arguments, {"limit", "offset"})
     _need(ctx, "orders:read")
     limit = arguments.get("limit", 10)
     if (
@@ -195,6 +196,7 @@ def tool_list_my_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         or not 1 <= limit <= LIST_MAX
     ):
         raise ToolInputError(f"limit must be a whole number from 1 to {LIST_MAX}")
+    offset = offset_of(arguments)
     # REUSES: routers/product_order_buyer.py list_own_orders — the same rows.
     query = ctx.db.query(ProductOrder).filter(
         listed_clause(ctx.session.user, utc_now() - BUYER_VIEW_AFTER_CLOSE)
@@ -203,6 +205,7 @@ def tool_list_my_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     orders = (
         query.options(selectinload(ProductOrder.items))
         .order_by(ProductOrder.created_at.desc())
+        .offset(offset)
         .limit(limit)
         .all()
     )
@@ -210,6 +213,7 @@ def tool_list_my_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         "orders": [_order_out(ctx.db, order) for order in orders],
         "total": total,
         "shown": len(orders),
+        "next_offset": next_offset(offset, len(orders), total),
         "orders_url": site_url(_MY_ORDERS),
     }
 
@@ -584,7 +588,8 @@ ORDER_TOOLS: list[dict[str, Any]] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "limit": {"type": "integer", "minimum": 1, "maximum": LIST_MAX}
+                "limit": {"type": "integer", "minimum": 1, "maximum": LIST_MAX},
+                "offset": OFFSET_SCHEMA,
             },
             "additionalProperties": False,
         },
