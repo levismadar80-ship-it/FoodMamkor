@@ -165,7 +165,8 @@ QUESTIONS: list[Question] = [
         "organic",
         "Which Mehamakor businesses have an organic certificate?",
         "get_business",
-        "organic_certified",
+        "certificates",
+        "organic-certified",
     ),
     Question(
         "grass_fed",

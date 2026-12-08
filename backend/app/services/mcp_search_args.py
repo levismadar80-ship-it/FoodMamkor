@@ -93,13 +93,16 @@ ARG_SCHEMAS: dict[str, dict[str, Any]] = {
     "service": _codes(
         tuple(SERVICE_AXES),
         "How the user gets the food; businesses offering ANY of these. "
-        "walk_in_store = a store with opening hours.",
+        "walk_in_store = a store with opening hours; pickup also counts "
+        "walk-in stores (you can collect there), as on the site.",
     ),
     "delivers_to": {
         "type": "string",
         "maxLength": 100,
-        "description": "Hebrew city name. Only businesses that deliver there "
-        "(stricter than city, which also counts businesses located there).",
+        "description": "Hebrew city name: businesses that deliver there "
+        "(stricter than city, which also counts businesses located there). "
+        "Joins the service group: with service it means delivers there OR "
+        "offers one of those services, as on the site.",
     },
     "takes_orders": {
         "type": "boolean",

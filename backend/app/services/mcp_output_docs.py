@@ -86,10 +86,10 @@ _BUSINESS_CARD: Docs = {
         "vegan / vegetarian when the business declares its WHOLE range so."
     ),
     "kashrut_type": "dairy, meat or parve, per its checked kashrut; null when not stated.",
-    "certificates": "Other certificates Mehamakor holds and are current, e.g. organic.",
-    "organic_certified": (
-        "True only with an organic certificate on file. False does not mean "
-        "not organic, only that no certificate is on file."
+    "certificates": (
+        "Non-kashrut certificates Mehamakor checked and that are current: "
+        "organic-certified, olive-oil-lab, olive-oil-board. Empty: none on file. "
+        "Only organic-certified supports calling it organic."
     ),
     "cuisine": "Cooking styles of its prepared food (codes, e.g. mizrahi).",
     "offers": (
@@ -100,10 +100,14 @@ _BUSINESS_CARD: Docs = {
         "Date (YYYY-MM-DD) it returns from a break; null when not on a break. "
         "On a break it takes no orders."
     ),
-    "in_season": "The category slug Mehamakor marks in season for it today; null otherwise.",
-    "grass_fed": "True when the business declares grass-fed animals.",
-    "reservist_owned": "True when the business is owned by a reservist (a site badge).",
-    "price_range": "Its price level as shown on the site (₪ to ₪₪₪); null when not set.",
+    "in_season": (
+        "The category slug in season this month for what it sells (e.g. "
+        "honey), from the calendar; null otherwise. Not the in_season search "
+        "filter, which is an editor's mark."
+    ),
+    "grass_fed": "True when the business declares grass-fed animals (its declaration).",
+    "reservist_owned": "True when the business declares it is owned by a reservist (a site badge).",
+    "price_range": "Its starting price as free text (Hebrew, e.g. «מ-₪65/ק״ג»); null when not set.",
 }
 
 _PRODUCT: Docs = {
@@ -267,6 +271,8 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "delivery.area_details[].free_above": "Free from this total there in shekels; null: none.",
         "delivery.area_details[].order_by_day": "Hebrew weekday by which to order; null: none.",
         "delivery.area_details[].order_by_time": "HH:MM (Israel time) on order_by_day; null: none.",
+        "delivery.area_details[].days_min": "Fewest days to deliver there; null: not stated.",
+        "delivery.area_details[].days_max": "Most days to deliver there; null: not stated.",
         "gluten_free_kitchen": (
             "dedicated: the business declares no gluten in its kitchen; shared: "
             "gluten is handled there too; unknown: not stated. Its declaration."
@@ -286,8 +292,9 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "deposit), a Hebrew note, and its own payment link. Mehamakor takes "
             "no payment. null: not stated."
         ),
-        "places": "Its places: store, pickup point or market stand (at most 20).",
-        "places[].kind": "What the place is (e.g. store, pickup, market_stand).",
+        "places": "Its places: branch (a store or site), pickup point or market stand (at most 20).",
+        "places[].kind": "branch, pickup or market_stand.",
+        "places[].main": "True for its main place.",
         "places[].label": "Its name (Hebrew); null when none.",
         "places[].city": "Its town (Hebrew).",
         "places[].opening_hours": "Hours there as written (Hebrew); null when none.",

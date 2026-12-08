@@ -58,7 +58,6 @@ def summary_extra(card: Any) -> dict[str, Any]:
         "whole_range": whole_range(card),
         "kashrut_type": card.kashrut_dairy,
         "certificates": list(card.cert_badges),
-        "organic_certified": card.organic_certified,
         "cuisine": list(card.cuisine_styles),
         "offers": offers_now(card),
         "on_break_until": card.vacation_until.isoformat()
@@ -81,6 +80,8 @@ def _area(a: Any) -> dict[str, Any]:
         "free_above": a.free_delivery_above,
         "order_by_day": a.order_cutoff_day,
         "order_by_time": a.order_cutoff_time,
+        "days_min": a.delivery_days_min,
+        "days_max": a.delivery_days_max,
     }
 
 
@@ -100,6 +101,7 @@ def _place(loc: Any) -> dict[str, Any]:
     return {
         "kind": loc.kind,
         "label": loc.label,
+        "main": loc.is_primary,
         "city": loc.city,
         "opening_hours": loc.opening_hours,
         "pickup_days": loc.pickup_days,
@@ -205,7 +207,6 @@ BUSINESS_FIELDS_SHOWN: frozenset[str] = frozenset(
         "vegetarian_scope",
         "kashrut_dairy",
         "cert_badges",
-        "organic_certified",
         "cuisine_styles",
         "rescue_today",
         "has_open_group_buy",
@@ -274,7 +275,11 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "lng": "Same as lat.",
     "distance_km": "Only set with the page's GPS sort.",
     "has_low_carb_products": "Withdrawn as a claim (MEH-2047).",
-    "kashrut_certs": "Certificate files; kosher_certificates names them.",
+    "kashrut_certs": "Certificate file references; kosher_certificates names the current ones.",
+    "organic_certified": (
+        "Self-declared, not tied to a document; an organic claim needs a "
+        "certificate (חוק תוצרת אורגנית), so the agent reads certificates."
+    ),
     "kashrut_expires_at": "kosher_certificates holds only current certificates.",
     "kashrut_verified_at": "Same as kashrut_expires_at.",
     "verified_at": "verification is the current answer.",
@@ -298,7 +303,7 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "products_count": "products_total counts them.",
     "product_groups": "Menu sections; each product is listed on its own.",
     "custom_questions": "Questions asked at order time; the site order form shows them.",
-    "by_arrangement": "Covered by order_hours and the menu's can_order_now.",
+    "by_arrangement": "A card label; order_hours and get_order_menu say when it takes orders.",
 }
 
 PRODUCT_FIELDS_SHOWN: frozenset[str] = frozenset(
@@ -335,4 +340,31 @@ PRODUCT_FIELDS_NOT_SHOWN: dict[str, str] = {
     "price_range": "price min/max carry it.",
     "image_url": "A picture; the agent sends the user to the page.",
     "is_low_carb": "Withdrawn as a claim (MEH-2047).",
+}
+
+AREA_FIELDS_SHOWN: frozenset[str] = frozenset(
+    {
+        "city", "zone_name", "delivery_days", "delivery_day", "delivery_fee",
+        "min_order", "free_delivery_above", "order_cutoff_day",
+        "order_cutoff_time", "delivery_days_min", "delivery_days_max",
+    }
+)  # fmt: skip
+AREA_FIELDS_NOT_SHOWN: dict[str, str] = {
+    "id": "A row id; the town names the area.",
+    "upcoming": "Next handover dates; get_order_menu gives order times.",
+}
+
+PLACE_FIELDS_SHOWN: frozenset[str] = frozenset(
+    {
+        "kind", "label", "is_primary", "city", "opening_hours", "pickup_days",
+        "order_cutoff_day", "order_cutoff_time", "pickup_note",
+    }
+)  # fmt: skip
+PLACE_FIELDS_NOT_SHOWN: dict[str, str] = {
+    "lat": "The page URL, not coordinates, sends the user there.",
+    "lng": "Same as lat.",
+    "location_precision": "How exact lat/lng are; lat/lng are not shown.",
+    "phone": "A per-place line; contact.phone reaches the business.",
+    "pickup_group_url": "A group invite link, not a contact channel for one order.",
+    "upcoming": "Next handover dates; get_order_menu gives order times.",
 }

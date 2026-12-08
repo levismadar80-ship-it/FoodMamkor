@@ -156,3 +156,55 @@ def test_product_shows_its_diet_ingredients_and_tells_unknown_allergens_from_non
     assert plain["קציצות בשר"]["allergens"] == []  # declared none
     assert plain["עוגה"]["allergens"] is None  # not declared
     assert plain["עוגה"]["diet"] == []
+
+
+def test_delivery_area_and_place_fields_are_shown_or_have_a_reason():
+    from app.schemas.catalog import DeliveryAreaOut, ProducerLocationOut
+
+    _check(
+        set(DeliveryAreaOut.model_fields),
+        out.AREA_FIELDS_SHOWN,
+        out.AREA_FIELDS_NOT_SHOWN,
+        "Delivery area",
+    )
+    _check(
+        set(ProducerLocationOut.model_fields),
+        out.PLACE_FIELDS_SHOWN,
+        out.PLACE_FIELDS_NOT_SHOWN,
+        "Place",
+    )
+
+
+# One valid value per argument; each parser must set only the axes it declares.
+SAMPLES = {
+    "diet": ["vegan", "gluten_free"],
+    "fully": ["vegetarian"],
+    "allergen_free": ["sesame"],
+    "kosher_level": "mehadrin",
+    "kashrut_type": "parve",
+    "cuisine": ["mizrahi"],
+    "service": ["pickup", "walk_in_store"],
+    "delivers_to": "חיפה",
+    "takes_orders": True,
+    "order_hours_open_now": True,
+    "offers": ["group_buy"],
+    "verified": True,
+    "in_season": True,
+    "grass_fed": True,
+    "sort": "rating",
+}
+
+
+def test_every_parser_sets_exactly_the_axes_it_declares():
+    from app.utils.clock import israel_today
+
+    samples = {**SAMPLES, "order_date": israel_today().isoformat()}
+    assert set(samples) == set(args.PARSERS)
+    for key, value in samples.items():
+        parser, axes = args.PARSERS[key]
+        got = parser({key: value})
+        assert got, key
+        assert set(got) <= axes, (key, got)
+    assert args.parse({"kashrut_type": "parve"}) == {"kashrut_dairy": "parve"}
+    assert args.parse({"service": ["pickup"]}) == {"pickup_points": True}
+    assert args.parse({"takes_orders": False}) == {}  # false = don't filter
