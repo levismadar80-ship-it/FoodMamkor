@@ -45,7 +45,10 @@ from app.schemas.schemas import (
 from app.services import approved_edit_moderation as approved_edit  # MEH-3261
 from app.services.owner_attention import owner_attention  # MEH-3108
 from app.services.product_order_menu import attach_takes_site_orders  # MEH-3999
-from app.services.customer_questions import attach_customer_questions, missing_questions  # MEH-4463
+from app.services.customer_questions import (
+    attach_customer_questions,
+    missing_questions,
+)  # MEH-4463
 from app.services.dismissed_hints import ALLOWED_HINTS, set_dismissed  # MEH-4463
 from app.services.image_ownership import (
     assert_own_new_images,

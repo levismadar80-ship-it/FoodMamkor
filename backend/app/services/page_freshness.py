@@ -260,7 +260,11 @@ def _question(db: Session, producer_id: Any) -> str | None:
         return email_question(producer) if producer is not None else None
     except Exception:  # noqa: BLE001 — the line is optional
         db.rollback()
-        logger.warning("[PAGE-FRESHNESS] producer_id=%s question failed", producer_id, exc_info=True)
+        logger.warning(
+            "[PAGE-FRESHNESS] producer_id=%s question failed",
+            producer_id,
+            exc_info=True,
+        )
         return None
 
 

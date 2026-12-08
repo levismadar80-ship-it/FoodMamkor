@@ -48,7 +48,10 @@ def _has_price(product: Any) -> bool:
         return True
     if (getattr(product, "price_range", None) or "").strip():
         return True
-    return any(getattr(v, "price_agorot", None) is not None for v in getattr(product, "variants", None) or [])
+    return any(
+        getattr(v, "price_agorot", None) is not None
+        for v in getattr(product, "variants", None) or []
+    )
 
 
 def _answered_kosher(p: Any) -> bool:
@@ -72,14 +75,18 @@ def _answered_prices(p: Any) -> bool:
 
 
 def _answered_delivery_fee(p: Any) -> bool:
-    if getattr(p, "delivery_fee", None) is not None or getattr(p, "free_delivery_above", None) is not None:
+    if (
+        getattr(p, "delivery_fee", None) is not None
+        or getattr(p, "free_delivery_above", None) is not None
+    ):
         return True
     zones = getattr(p, "delivery_zones", None) or []
     if any(isinstance(z, dict) and z.get("delivery_fee") is not None for z in zones):
         return True
     # A fee or threshold set per city shows on the page as well.
     return any(
-        getattr(a, "delivery_fee", None) is not None or getattr(a, "free_delivery_above", None) is not None
+        getattr(a, "delivery_fee", None) is not None
+        or getattr(a, "free_delivery_above", None) is not None
         for a in getattr(p, "delivery_areas", None) or []
     )
 
@@ -109,11 +116,15 @@ def _answered_allergens(p: Any) -> bool:
 
 
 def _answered_ingredients(p: Any) -> bool:
-    return all((getattr(x, "ingredients", None) or "").strip() for x in _product_list(p))
+    return all(
+        (getattr(x, "ingredients", None) or "").strip() for x in _product_list(p)
+    )
 
 
 def _answered_storage(p: Any) -> bool:
-    return all((getattr(x, "storage_info", None) or "").strip() for x in _product_list(p))
+    return all(
+        (getattr(x, "storage_info", None) or "").strip() for x in _product_list(p)
+    )
 
 
 # Order = importance: the first unanswered ones are shown first.
@@ -125,7 +136,9 @@ QUESTIONS: tuple[Question, ...] = (
     Question("payment", None, False),
     Question(
         "allergens",
-        frozenset({"bread", "cakes-desserts", "chocolate", "prepared", "cooked-to-order"}),
+        frozenset(
+            {"bread", "cakes-desserts", "chocolate", "prepared", "cooked-to-order"}
+        ),
         True,
     ),
     Question(
@@ -188,11 +201,15 @@ def hint_key(question_id: str) -> str:
 
 
 def _category_slugs(producer: Any) -> set[str]:
-    slugs = (getattr(c, "slug", None) for c in getattr(producer, "categories", None) or [])
+    slugs = (
+        getattr(c, "slug", None) for c in getattr(producer, "categories", None) or []
+    )
     return {s for s in slugs if isinstance(s, str)}
 
 
-def _applies(q: Question, producer: Any, slugs: Iterable[str], has_products: bool) -> bool:
+def _applies(
+    q: Question, producer: Any, slugs: Iterable[str], has_products: bool
+) -> bool:
     slugs = set(slugs)
     if q.needs_products and not has_products:
         return False
