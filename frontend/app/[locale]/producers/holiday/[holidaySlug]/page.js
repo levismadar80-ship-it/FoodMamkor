@@ -24,7 +24,6 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import ProducerCard from "@/components/ProducerCard";
 import Breadcrumb from "@/components/Breadcrumb";
-import Heading from "@/components/ui/Heading";
 import BackLink from "@/components/ui/BackLink";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transient-retry
@@ -37,6 +36,7 @@ import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
 import HolidayOffers, { loadHolidayOffers } from "./HolidayOffers";
 import { HOLIDAY_PAGE_MIN, getHolidayPage, holidayPagePath, nextHolidayDay } from "@/lib/holiday-pages";
+import PageTitle from "@/components/ui/PageTitle";
 
 // Same opt-out as the diet and region pages (Cache Components adoption).
 export const instant = false;
@@ -177,7 +177,7 @@ export default async function HolidayLandingPage({ params }) {
         className="mb-4"
         items={[{ href: "/producers", label: tP("breadcrumb_producers") }, { label: heading }]}
       />
-      <Heading level={1} variant="editorial">{heading}</Heading>
+      <PageTitle kind="page">{heading}</PageTitle>
       <p className="mt-3 max-w-3xl text-base leading-relaxed text-fg-muted">{tagline}</p>
       {dateLine && <p className="mt-1 text-sm text-fg-muted" data-testid="holiday-date-line">{dateLine}</p>}
 

@@ -61,6 +61,7 @@ import ButtonSpinner from "@/components/ButtonSpinner";
 import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
+import PageTitle from "@/components/ui/PageTitle";
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -935,7 +936,7 @@ export default function ProducersClient({
           (producersToMapQuery); search text stays behind — /map has no
           free-text search. */}
       <div className="flex items-center justify-between gap-3 mb-6">
-        <h1 className="font-headline-lg text-3xl font-bold text-text">
+        <PageTitle kind="page">
           {searchQ ? (
             <>
               {t("title.search_results")}{" "}
@@ -944,7 +945,7 @@ export default function ProducersClient({
           ) : (
             t("title.all")
           )}
-        </h1>
+        </PageTitle>
         {/* MEH-4088: prefetching /map on sight cost ~110 KB of the map's RSC and JS
             on every /producers load (measured 02/12); load it on intent instead. */}
         <Link

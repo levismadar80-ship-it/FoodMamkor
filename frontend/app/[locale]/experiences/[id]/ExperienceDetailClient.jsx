@@ -48,6 +48,7 @@ import { findExperienceCategory, OTHER_CATEGORY } from "@/lib/event-categories";
 import RegistrationCta from "@/components/RegistrationCta";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Avatar from "@/components/ui/Avatar";
+import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-1404: reuse the producer-detail static map + Waze/Gmaps block on
 // experiences with coords. ssr:false — leaflet touches window at module eval.
@@ -321,9 +322,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             </Link>
           )}
 
-          <h1 className="font-headline-display text-4xl md:text-5xl font-bold text-text mb-3">
+          <PageTitle kind="page" className="mb-3">
             {ex.title}
-          </h1>
+          </PageTitle>
 
           {/* MEH-2549: the host right under the title, as on the event page. */}
           {hostName && (

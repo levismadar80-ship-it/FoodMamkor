@@ -23,6 +23,7 @@ import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, pricingCopyKey, pricingCopyValues } from "@/lib/pricing";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
+import PageTitle from "@/components/ui/PageTitle";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -135,9 +136,9 @@ export default async function PricingPage({ params }) {
         <header className="mb-8 text-center sm:mb-10">
           <SeedMark size={56} className="mx-auto mb-4" />
           <p className="mb-3 text-sm font-medium text-accent">{t("eyebrow")}</p>
-          <h1 className="mb-5 font-headline-lg text-[clamp(30px,6.5vw,48px)] font-black leading-[1.15] text-primary-dark text-balance">
+          <PageTitle kind="hero" tone="primary" className="mb-5 text-balance">
             {t("h1")}
-          </h1>
+          </PageTitle>
           <p className="mx-auto max-w-xl leading-relaxed text-text/85">{t("lead")}</p>
           <p className="mt-6">
             <BusinessCtaLink

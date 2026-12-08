@@ -47,6 +47,7 @@ import { buildOrganizerJsonLd, serializeJsonLd } from "@/lib/seo"; // MEH-3348
 // Remove this opt-out after verifying the segment passes validation without it.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
+import PageTitle from "@/components/ui/PageTitle";
 
 const ROUTE = "/[locale]/organizers/[slug]";
 
@@ -219,7 +220,7 @@ export default async function OrganizerPage(props) {
               event and workshop pages put it — under the cover, above the
               name. Renders nothing on a direct arrival, so no reserved row. */}
           <HistoryBackLink className="-mb-2" />
-          <h1 className="font-headline-lg text-3xl md:text-4xl font-bold text-text">{organizer.name}</h1>
+          <PageTitle kind="page">{organizer.name}</PageTitle>
           {(organizer.city || organizer.established_year) && (
             <p className="text-sm text-fg-muted">
               {organizer.city}

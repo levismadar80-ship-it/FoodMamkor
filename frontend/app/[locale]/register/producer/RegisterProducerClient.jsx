@@ -51,6 +51,7 @@ import { FARMER_DECLARATION_CATEGORIES } from "@/lib/farmer-declaration";
 import BrandLoader from "@/components/BrandLoader";
 import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
+import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-3294: wizard constants and pure helpers live in ./registerProducerShared.
 
@@ -795,7 +796,7 @@ function RegisterProducerPageBody({ routeKind }) {
           <div className="mb-4 flex justify-center">
             <CheckCircle size={64} weight="fill" className="text-primary" aria-hidden="true" />
           </div>
-          <h1 className="font-headline-lg text-3xl font-black text-text mb-2">{t("auth.register.producer.gate.producer_heading")}</h1>
+          <PageTitle kind="page" className="mb-2">{t("auth.register.producer.gate.producer_heading")}</PageTitle>
           <p className="text-fg-muted mb-6">{t("auth.register.producer.gate.producer_body")}</p>
           {/* CTA reuses the account-menu dashboard label (single owner, no new key). */}
           <button
@@ -814,7 +815,7 @@ function RegisterProducerPageBody({ routeKind }) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-12">
         <div className="bg-surface rounded-md p-8 text-center" data-testid="register-producer-gate-admin">
-          <h1 className="font-headline-lg text-3xl font-black text-text mb-2">{t("auth.register.producer.gate.admin_heading")}</h1>
+          <PageTitle kind="page" className="mb-2">{t("auth.register.producer.gate.admin_heading")}</PageTitle>
           <p className="text-fg-muted">{t("auth.register.producer.gate.admin_body")}</p>
         </div>
       </div>
@@ -834,9 +835,9 @@ function RegisterProducerPageBody({ routeKind }) {
             {/* MEH-2773: the organizer route has its own heading and line
                 (copy approved by Sapir 06/11); the subtitle reuses the
                 already-approved organizer_hint sentence. */}
-            <h1 data-testid="register-hero-heading" className="font-headline-lg text-3xl font-black text-text mb-2 text-center">
+            <PageTitle kind="page" data-testid="register-hero-heading" className="mb-2 text-center">
               {t(routeIsOrganizer ? "auth.register.producer.organizer_heading" : "auth.register.producer.heading")}
-            </h1>
+            </PageTitle>
             <p className="text-fg-muted text-center mb-4">
               {t(routeIsOrganizer ? "auth.register.producer.fields.organizer_hint" : "auth.register.producer.subtitle")}
             </p>

@@ -26,6 +26,7 @@
 import ListingHubTabs from "@/components/ListingHubTabs";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import { cssUrl } from "@/lib/css-url";
+import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-788: license-clean Pexels market-produce photo, smart-cropped (g_auto)
 // to a wide 16:9 band; w_1920 never upscales the 2400px original.
@@ -103,9 +104,9 @@ export default function HubShell({ active, eyebrow, title, subtitle, image, onSe
         <div className="relative px-4 pt-8 pb-3.5 md:px-14 md:pt-10 md:pb-6 text-background">
           <div className="max-w-5xl mx-auto">
             <p className="text-xs font-semibold text-green-100">{eyebrow}</p>
-            <h1 className="font-headline-display font-black text-2xl md:text-4xl leading-tight text-background mt-1 md:mt-2">
+            <PageTitle kind="hero" tone="onDark" className="mt-1 md:mt-2">
               {title}
-            </h1>
+            </PageTitle>
             <p className="text-sm md:text-lg text-background/85 mt-1 md:mt-1.5 leading-snug">{subtitle}</p>
           </div>
         </div>

@@ -43,6 +43,7 @@ import RegistrationCta from "@/components/RegistrationCta";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Avatar from "@/components/ui/Avatar";
 import { SkeletonEventDetail } from "@/components/Skeleton";
+import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-1404: reuse the producer-detail static map + Waze/Gmaps block on events
 // that carry coords. ssr:false — leaflet touches window at module eval.
@@ -244,9 +245,9 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
               {event.category}
             </span>
           ))}
-          <h1 className="font-headline-display text-4xl md:text-5xl font-black text-text mb-3">
+          <PageTitle kind="page" className="mb-3">
             {event.title}
-          </h1>
+          </PageTitle>
           {/* MEH-2548: who runs it, right under the title (Eventbrite / Luma
               byline) — since MEH-2989 the only owner link on the page. */}
           {event.producer_name && (

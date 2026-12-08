@@ -34,6 +34,7 @@ import {
 import SectionHeading from "@/components/ui/SectionHeading";
 import BackLink from "@/components/ui/BackLink";
 import { producerPath } from "@/lib/producer-path";
+import PageTitle from "@/components/ui/PageTitle";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -247,7 +248,7 @@ export default async function DietLandingPage({ params }) {
         ]}
       />
 
-      <h1 className="text-2xl font-bold text-fg md:text-3xl">{label}</h1>
+      <PageTitle kind="page">{label}</PageTitle>
       <p className="mt-3 max-w-3xl text-base leading-relaxed text-fg-muted">
         {intro}
       </p>

@@ -29,55 +29,17 @@ const ROOT = path.resolve(__dirname, "..");
 
 // file → hand-written h1s still allowed (08/12/2026). Only shrinks.
 const ALLOWED = {
-  "app/[locale]/about/AboutClient.jsx": 1,
-  "app/[locale]/about/badges/BadgesExplainer.jsx": 1,
-  "app/[locale]/about/for-businesses/guides/page.js": 1,
-  "app/[locale]/about/for-businesses/page.js": 1,
-  "app/[locale]/about/process/AboutProcessClient.jsx": 1,
-  "app/[locale]/about/why-local/page.js": 1,
-  "app/[locale]/claim/ClaimClient.jsx": 1,
-  "app/[locale]/contact/ContactClient.jsx": 1,
-  "app/[locale]/dev/components/page.jsx": 1,
-  "app/[locale]/error.js": 1,
-  "app/[locale]/events/[id]/EventDetailClient.jsx": 1,
-  "app/[locale]/experiences/[id]/ExperienceDetailClient.jsx": 1,
-  "app/[locale]/favorites/FavoritesClient.jsx": 1,
-  "app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx": 1,
-  "app/[locale]/join/orders/page.js": 1,
-  "app/[locale]/join/page.js": 1,
-  "app/[locale]/join/pricing/page.js": 1,
-  "app/[locale]/login/LoginClient.jsx": 1,
-  "app/[locale]/map/MapClient.jsx": 1,
-  "app/[locale]/organizers/[slug]/page.js": 1,
-  "app/[locale]/owner-invite/OwnerInviteClient.jsx": 1,
-  "app/[locale]/producer/[id]/components/ProducerHeader.jsx": 1,
+  "app/[locale]/dev/components/page.jsx": 1, // dev-only component catalog
+  "app/[locale]/map/MapClient.jsx": 1, // central component: its own PR with the rule-20 review
   "app/[locale]/producer/dashboard/group-buys/page.js": 1, // orders thread (MEH-4461) edits it now; migrates after
   "app/[locale]/producer/dashboard/orders/day/DaySheetClient.jsx": 1, // orders thread (MEH-4462); migrates after
   "app/[locale]/producer/dashboard/orders/page.js": 1, // orders thread (MEH-4464); migrates after
   "app/[locale]/producer/dashboard/page.js": 1, // dashboard home, step B of MEH-4467
   "app/[locale]/producer/dashboard/rescue/counter-card/page.js": 1, // the printed till card: its title is part of the print design
   "app/[locale]/producer/dashboard/tools/page.js": 1, // orders thread PR C touches it; migrates after
-  "app/[locale]/producers/[category]/[region]/page.js": 1,
-  "app/[locale]/producers/diet/[dietSlug]/page.js": 1,
-  "app/[locale]/producers/holiday/[holidaySlug]/page.js": 1,
-  "app/[locale]/recommend/RecommendFormParts.jsx": 1,
-  "app/[locale]/register/RegisterClient.jsx": 2,
-  "app/[locale]/register/producer/RegisterProducerClient.jsx": 3,
-  "app/[locale]/rescue/[offerId]/RescueOfferPage.jsx": 2,
-  "app/[locale]/stories/[slug]/page.js": 1,
-  "app/global-error.js": 1,
-  "components/GuideArticle.jsx": 1,
-  "components/HubShell.jsx": 1,
-  "components/ImageGallery.jsx": 1,
-  "components/ProducersClient.jsx": 1,
-  "components/StatusPage.jsx": 1,
-  "components/auth/AuthSplitLayout.jsx": 1,
-  "components/join/PresenceCheck.jsx": 1,
-  "components/join/PresenceResult.jsx": 1,
-  "components/join/ToolGuide.jsx": 1,
-  "components/legal/LegalPage.jsx": 1,
-  "components/producer/print-kit/PrintKitLayouts.jsx": 3,
-  "components/public/RecipeDetail.jsx": 1,
+  "app/[locale]/rescue/[offerId]/RescueOfferPage.jsx": 1, // sr-only h1 of the sold-out state
+  "app/global-error.js": 1, // renders without the root layout (no fonts, no tokens loaded)
+  "components/producer/print-kit/PrintKitLayouts.jsx": 3, // printed sheets: sized for paper
 };
 
 function handWrittenH1s(src) {
