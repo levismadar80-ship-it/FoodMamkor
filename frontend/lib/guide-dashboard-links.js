@@ -85,7 +85,7 @@ export const GUIDE_DASHBOARD_LINKS = Object.freeze({
   ],
   // MEH-4423: the block that says where events live.
   "events-workshops": [{ after: "b2", place: "events" }],
-  "getting-paid": [{ after: "b5", place: "payment_info" }],
+  "getting-paid": [{ after: "b7", place: "payment_info" }],
 });
 
 /**
