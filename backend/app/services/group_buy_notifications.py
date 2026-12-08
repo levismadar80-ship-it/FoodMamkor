@@ -57,6 +57,12 @@ def _group_buy_url(group_buy_id: str) -> str:
     return f"{settings.frontend_url}/group-buys/{group_buy_id}"
 
 
+def _owner_group_buy_url(group_buy_id: str) -> str:
+    # MEH-4466: the business's own card on the dashboard (pickup codes, how
+    # much to prepare). The public page is a buyer's and shows neither.
+    return f"{settings.frontend_url}/producer/dashboard/group-buys?gb={group_buy_id}"
+
+
 def _producer_url(producer_id: str) -> str:
     # The UUID route, not the slug: it always resolves, and the email has no
     # DB access to read a slug (see the module header).
@@ -83,7 +89,7 @@ def notify_producer_funded(
         f'קבוצת הרכישה "{title}" הגיעה ליעד.\n'
         f"מספר הצטרפויות: {participant_count}\n\n"
         f"נשלחה הודעה לכל מי שהצטרף, ופניות לתיאום ההזמנה יגיעו ישירות לעסק.\n\n"
-        f"לצפייה בקבוצה: {_group_buy_url(group_buy_id)}\n\n"
+        f"כמה להכין וקודי האיסוף, בלוח הבקרה: {_owner_group_buy_url(group_buy_id)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     _send_email(
@@ -383,7 +389,7 @@ def notify_producer_late_joiner(  # noqa: PLR0913 — plain data for a Backgroun
         f'יש הצטרפות נוספת לקבוצת הרכישה "{title}", שכבר הגיעה ליעד.\n'
         f"מספר הצטרפויות עכשיו: {participant_count}\n"
         f"סך הכמות שהוזמנה: {units_total}\n\n"
-        f"לצפייה בקבוצה: {_group_buy_url(group_buy_id)}\n\n"
+        f"כמה להכין וקודי האיסוף, בלוח הבקרה: {_owner_group_buy_url(group_buy_id)}\n\n"
         f"בברכה,\nצוות מהמקור"
     )
     _send_email(
