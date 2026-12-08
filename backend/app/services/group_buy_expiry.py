@@ -57,7 +57,7 @@ def expire_unfunded_group_buys(db: Session, now: datetime | None = None) -> int:
         # MEH-3897: a group that was funded and fell back may hold payments.
         refunds += group_buy_cancel_mails(db, gb, "expired")
         producer = db.get(Producer, gb.producer_id)
-        name = producer.name if producer else ""
+        name = str(producer.name) if producer else ""
         test_cause = bool(producer and producer.is_test)  # MEH-2952
         for (email,) in (
             db.query(User.email)
@@ -114,7 +114,7 @@ def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
             continue
         stamped += 1
         producer = db.get(Producer, gb.producer_id)
-        name = producer.name if producer else ""
+        name = str(producer.name) if producer else ""
         test_cause = bool(producer and producer.is_test)
         final = format_price(price)
         group = format_price(gb.price_per_unit_group)  # type: ignore[arg-type]
