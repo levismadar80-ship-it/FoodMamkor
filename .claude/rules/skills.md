@@ -35,11 +35,13 @@ it to the harness via symlinks under `.claude/skills/`.
 
 | Path | Role | Git mode | Count |
 |---|---|---|---|
-| `.agents/skills/<name>/SKILL.md` | Canonical content (source of truth) | `100644` (real file) | **84** |
-| `.claude/skills/<name>` | Harness mount point | `120000` (symlink → `../../.agents/skills/<name>`) | **84** |
+| `.agents/skills/<name>/SKILL.md` | Canonical content (source of truth) | `100644` (real file) | **85** |
+| `.claude/skills/<name>` | Harness mount point | `120000` (symlink → `../../.agents/skills/<name>`) | **85** |
 | `.claude/skills/<name>` | Real directory, or a symlink anywhere but `../../.agents/skills/<name>` — **fails Repo guards** (`[NOT-CANONICAL]`, MEH-1055) | — | **0** |
 
-_Counts re-measured 2026-11-24 (MEH-3816, `screenshot-review` added): 84 / 84
+_Counts re-measured 2026-12-08 (MEH-4423, `business-type-check` added): 85 / 85
+/ 0, and `skills-lock.json` locks **85**. They read 84 / 84 / 0 on
+2026-11-24 (MEH-3816, `screenshot-review` added): 84 / 84
 / 0, and `skills-lock.json` locks **84**, exactly the `.agents/skills/` set.
 They read 83 / 83 / 0 earlier on 2026-11-24 (MEH-3747, the six outreach /
 social skills), 77 / 77 / 0 on 2026-11-23 (MEH-3730), and
