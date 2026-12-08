@@ -36,6 +36,15 @@ frontend/lib/places.js	privacy	Privacy	frontend/messages/he.json → privacy
 frontend/lib/locate-city.js	privacy	Privacy	frontend/messages/he.json → privacy
 frontend/app/*/privacy/*	privacy	Privacy	frontend/messages/he.json → privacy
 docs/privacy/*	privacy	Privacy	frontend/messages/he.json → privacy
+frontend/lib/cookie-consent.js	privacy	Privacy	frontend/messages/he.json → privacy
+frontend/components/*Script.jsx	privacy	Privacy	frontend/messages/he.json → privacy
+frontend/components/Cookie*	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/constants.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/routers/billing.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/services/billing_*	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/services/verification_status.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/services/cert_badges.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/routers/reports.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
 frontend/lib/cookie-consent.js	cookies	Cookies	frontend/messages/he.json → privacy.sections.cookies
 frontend/components/*Script.jsx	cookies	Cookies	frontend/messages/he.json → privacy.sections.cookies
 frontend/components/Cookie*	cookies	Cookies	frontend/messages/he.json → privacy.sections.cookies

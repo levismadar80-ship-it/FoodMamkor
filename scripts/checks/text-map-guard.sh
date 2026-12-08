@@ -164,6 +164,9 @@ self_test() {
   run_case "terms: group buys, line"             CLEAN 7000 "backend/app/routers/group_buys.py" "$T"
   run_case "terms: before its rule"              WARN  "$(( FIRST_PR_OTHER - 1 ))" "backend/app/routers/group_buys.py" ''
   run_case "cookies: consent, only Privacy line" FAIL  7000 "frontend/lib/cookie-consent.js" "$P"
+  run_case "cookies: consent, only Cookies line" FAIL  7000 "frontend/lib/cookie-consent.js" "$C"
+  run_case "cookies: consent, both lines"        CLEAN 7000 "frontend/lib/cookie-consent.js" "$P$C"
+  run_case "terms: badge text, no line"          FAIL  7000 "backend/app/services/cert_badges.py" "$P"
   run_case "cookies: analytics needs both"       FAIL  7000 "frontend/lib/analytics.js" "$C"
   run_case "cookies: analytics, both lines"      CLEAN 7000 "frontend/lib/analytics.js" "$P$C"
   run_case "outreach: pricing needs terms too"   FAIL  7000 "backend/app/pricing.py" "$O"
@@ -181,6 +184,7 @@ self_test() {
   # renamed directory would silently drop a surface.
   local g t n=0 dead="" tracked found
   tracked="$(git ls-files 2>/dev/null)"
+  [ -r "$MAP" ] || { echo "  [XX] map file $MAP is missing"; return 1; }
   while IFS=$'\t' read -r g _; do
     case "$g" in ''|'#'*) continue ;; esac
     n=$(( n + 1 )); found=0
