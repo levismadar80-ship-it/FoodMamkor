@@ -231,7 +231,7 @@ def _offers(a: dict[str, Any]) -> dict[str, Any]:
     return {k: True for k in _list_arg(a, "offers", OFFER_KEYS)}
 
 
-def _text(key: str, axis: str) -> Parser:
+def _text_filter(key: str, axis: str) -> Parser:
     def parse(a: dict[str, Any]) -> dict[str, Any]:
         from app.services.mcp_directory import _optional_text  # noqa: PLC0415 — cycle
 
@@ -288,7 +288,7 @@ PARSERS: dict[str, tuple[Parser, frozenset[str]]] = {
     "cuisine": (_cuisine, frozenset({"cuisine"})),
     "service": (_service, frozenset(SERVICE_AXES.values())),
     "delivers_to": (
-        _text("delivers_to", "delivery_city"),
+        _text_filter("delivers_to", "delivery_city"),
         frozenset({"delivery_city"}),
     ),
     "takes_orders": (_flag("takes_orders", "site_orders"), frozenset({"site_orders"})),

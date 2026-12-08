@@ -135,13 +135,13 @@ def product_diet(p: Any) -> list[str]:
     return [t.code for t in DIET_TAGS if getattr(p, t.column, False)]
 
 
-def _days(mask: int | None) -> list[str] | None:
+def _weekday_names(mask: int | None) -> list[str] | None:
     """Hebrew weekday names, or None when it is made every day."""
     days = days_of(mask)
     return None if len(days) == DAYS_IN_WEEK else [DELIVERY_DAYS[d] for d in days]
 
 
-def _allergens(p: Any) -> list[str] | None:
+def _product_allergens(p: Any) -> list[str] | None:
     if p.allergens:
         return list(p.allergens)
     return [] if p.no_allergens else None
@@ -150,13 +150,13 @@ def _allergens(p: Any) -> list[str] | None:
 def product_extra(p: Any) -> dict[str, Any]:
     return {
         "diet": product_diet(p),
-        "allergens": _allergens(p),
+        "allergens": _product_allergens(p),
         "may_contain": p.may_contain,
         "gluten_detail": p.gluten_detail,
         "nuts_detail": p.nuts_detail,
         "ingredients": p.ingredients,
         "storage": p.storage_info,
-        "available_days": _days(p.available_weekdays),
+        "available_days": _weekday_names(p.available_weekdays),
         "lead_days": p.lead_days,
         "variants": [
             {
