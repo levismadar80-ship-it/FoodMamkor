@@ -15,7 +15,7 @@ import { useBadgeCopy } from "@/lib/use-badge-copy";
 
 function KosherProbe({ producer, viaMap = false }) {
   const withCopy = useBadgeCopy();
-  const b = viaMap ? [BADGE_CONFIG.kosher].map(withCopy)[0] : withCopy(BADGE_CONFIG.kosher, { producer });
+  const b = viaMap ? [BADGE_CONFIG.kosher].map(withCopy)[0] : withCopy(BADGE_CONFIG.kosher, { producer, now: new Date() });
   return <p data-testid="probe">{b.tooltip}</p>;
 }
 
