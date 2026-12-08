@@ -1118,7 +1118,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `dashboard/orders/OrderActions.jsx` | The buttons an order's status offers the business, and the one dialog a button opens. … |
 | `dashboard/orders/OrderCard.jsx` | One on-site order as the business sees it: who, what, when, how much, and the actions its status allows. |
 | `dashboard/orders/OrderCustomerMessagesCard.jsx` | «מה הלקוחות מקבלים» in the «הזמנות» tab: a closed card that, when opened, shows the order as a timeline: one step per moment, its channels as chips; … |
-| `dashboard/orders/OrderCustomersCard.jsx` | «הלקוחות שלכם» in the «הזמנות» tab: who ordered through the site, how many times and when last, «לקוח חוזר» from two orders, and a CSV download so the … |
+| `dashboard/orders/OrderCustomersCard.jsx` | «הלקוחות שלכם» in the «לקוחות» tab of orders: who ordered through the site, how many times and when last, «לקוח חוזר» from two orders, and a CSV download so … |
 | `dashboard/orders/OrderDayRow.jsx` | One order on the day sheet: who, when, what to hand over, and for a delivery where to drive, with a call button and Waze / Google. |
 | `dashboard/orders/OrderDaySheet.jsx` | One order day on one page, to pack from and to drive with: what to pack (the day's confirmed counts), the pickups by place, and the deliveries in driving … |
 | `dashboard/orders/OrderDialogs.jsx` | The four forms an order action may need: a final price after weighing, a decline reason, a proposed change, a hand-over code, and a cancel note. … |
