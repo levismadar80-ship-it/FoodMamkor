@@ -860,6 +860,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `ClarityScript.jsx` | — אין כותרת — |
 | `ClosingCtaBand.jsx` | The one full-green band that ends every page closing on a business call to action: inverted mark, cream heading, a line or three, the cream join button, an … |
 | `CollectionNotice.jsx` | One short line at the point of input telling a person what happens to what they are about to type, plus a link to the privacy page. … |
+| `ContactChannelFields.jsx` | The value fields of a business's contact channels (Instagram, site, WhatsApp updates, email, Facebook, order form), one look and one set of labels for every … |
 | `ContactCtaVariants.jsx` | — אין כותרת — |
 | `CookieBanner.jsx` | — אין כותרת — |
 | `CookieSettingsButton.jsx` | — אין כותרת — |
@@ -1057,6 +1058,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/DraftProductsPanel.jsx` | — אין כותרת — |
 | `admin/ExtensionPhotoPicker.jsx` | On the admin «בית עסק חדש» form opened by the «הוסף למהמקור» extension: the photos it brought from Instagram / Maps, to tick and send to the gallery (at most … |
 | `admin/KashrutCertReading.jsx` | KashrutCertReading — what the AI read on a certificate, inside the admin's «אישור תג כשרות» dialog (MEH-4238, Sapir 03/12/2026). |
+| `admin/OutreachDemoRequest.jsx` | On /admin/outreach, the pieces of the "sample page on request" flow: the «ביקשו עמוד» badge on a lead the business sent itself, and, on an open lead, the … |
 | `admin/OwnerDetachControl.jsx` | — אין כותרת — |
 | `admin/OwnerInvitePanel.jsx` | — אין כותרת — |
 | `admin/ProducerForm.jsx` | — אין כותרת — |
@@ -1416,7 +1418,9 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/producer/dashboard/orders/day/DaySheetClient.jsx` | The day sheet's screen: reads the accepted orders and the week's pack counts, picks the day from '?d=', and lets the owner switch between days that have … |
 | `[locale]/producer/dashboard/orders/preview/OrderPreviewClient.jsx` | The owner's business page inside the dashboard, in preview mode, with her own order menu: she picks products and opens the order form to see what a buyer sees. |
 | `[locale]/producer/dashboard/preview/PreviewClient.jsx` | — אין כותרת — |
+| `[locale]/recommend/OwnBusinessRequestClient.jsx` | The form a business owner uses to ask for a sample page of her own business (/recommend?mine=1, linked from the /join draft card). … |
 | `[locale]/recommend/RecommendClient.jsx` | The public form a visitor uses to recommend a business that is not on Mehamakor yet. … |
+| `[locale]/recommend/RecommendFormParts.jsx` | The pieces the two /recommend forms share (the community recommendation and the business's own «הכינו לי עמוד» request): the page title, the honeypot field … |
 | `[locale]/register/RegisterClient.jsx` | — אין כותרת — |
 | `[locale]/register/producer/RegisterProducerClient.jsx` | — אין כותרת — |
 | `[locale]/register/producer/registerProducerShared.js` | Constants and pure helpers of the business registration wizard. MEH-3294: moved verbatim out of RegisterProducerClient.jsx so the wizard and its step files … |

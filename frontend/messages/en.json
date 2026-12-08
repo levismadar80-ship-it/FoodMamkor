@@ -2914,6 +2914,13 @@
         "no_update_request": "No update was requested",
         "already_sent": "Thanks sent on {date}",
         "not_registered": "Thanks can be sent once the business has registered"
+      },
+      "demo": {
+        "badge": "Asked for a page",
+        "matching": "Matching draft",
+        "no_draft": "No draft yet",
+        "send": "Send the page on WhatsApp",
+        "wa_message": "Hi, this is Sapir from Mehamakor. I made the page you asked for: {link} Please take a look, and if anything is off, write to me and I will fix it. When it is all right, tap «Connect the page to my account» on the page."
       }
     },
     "kashrut": {
@@ -4638,7 +4645,15 @@
     "success_wants_update": "Thank you! We got your recommendation. If the business joins, we'll email you.",
     "error_contact_missing": "We need at least one way to contact the business",
     "error_rate_limited": "We've already had a few recommendations from you. Try again in an hour.",
-    "error_generic": "Something went wrong. Try again in a moment."
+    "error_generic": "Something went wrong. Try again in a moment.",
+    "own": {
+      "title": "We'll make you a sample page",
+      "subtitle": "Send a link to your Instagram, Google Maps or website. We'll build a draft of the page and send you a link on WhatsApp, usually within a working day. The page doesn't go live without your approval.",
+      "field_more_links_label": "More links, one per line (optional)",
+      "field_phone_label": "WhatsApp, where we'll send the link",
+      "submit": "Make me a page",
+      "success": "Got it. We'll make a draft and send you a link on WhatsApp, usually within a working day."
+    }
   },
   "search": {
     "hero": {
@@ -5032,8 +5047,9 @@
     },
     "draft": {
       "title": "No time for forms? We'll prepare a draft for you",
-      "body": "Send us a link to your Instagram or a few photos. We build a draft of your page with your products, and you get a personal link to review, fix and approve it. The page does not go live without your approval.",
-      "cta": "Write to us"
+      "body": "Send us a link to your Instagram, Google Maps or website. We build a draft of your page with your products, and you get a personal link to review, fix and approve it. The page does not go live without your approval.",
+      "cta": "Write to us",
+      "cta_own": "Send a link"
     },
     "video": {
       "eyebrow": "A short video",
@@ -6548,18 +6564,6 @@
         "subtitle": "Choose which channels to show, and which is primary — it appears as the big button on your business page.",
         "field_phone": "Phone",
         "phone_field_helper": "This number is used for both WhatsApp and calls",
-        "field_instagram": "Instagram (username)",
-        "field_website": "Your own website (outside Mehamakor)",
-        "field_whatsapp_group": "WhatsApp updates",
-        "whatsapp_group_helper": "We recommend a WhatsApp channel: customers can't see each other's numbers, and there's no limit on how many can join.",
-        "field_email": "Email",
-        "field_facebook": "Facebook (link)",
-        "field_external_order": "Your online shop or order form (link)",
-        "instagram_placeholder": "your_business",
-        "website_placeholder": "https://example.co.il",
-        "whatsapp_group_placeholder": "https://whatsapp.com/channel/…",
-        "email_placeholder": "hello@example.co.il",
-        "facebook_placeholder": "https://facebook.com/hasade",
         "primary_legend": "Where do customers go when they tap the big button?",
         "primary_instagram": "Instagram",
         "primary_email": "Email",
@@ -6576,7 +6580,6 @@
         "field_secondary_phone_label": "What is this number for? (e.g. orders)",
         "secondary_phone_placeholder": "050-1234567",
         "secondary_phone_where": "Shown on your business page",
-        "website_helper": "No website? Leave it empty. Your Mehamakor business page already exists, no need to link to it.",
         "preview_heading": "This is how it will look on your business page",
         "preview_live": "Updates live",
         "preview_note": "The big button is your primary channel. The small circles are the other channels you filled in.",
@@ -8994,6 +8997,21 @@
       "label": "In season",
       "tooltip": "It is honey season now. Ask the business what it has right now."
     }
+  },
+  "contact_fields": {
+    "field_instagram": "Instagram (username)",
+    "instagram_placeholder": "your_business",
+    "field_website": "Your own website (outside Mehamakor)",
+    "website_placeholder": "https://example.co.il",
+    "website_helper": "No website? Leave it empty. Your Mehamakor business page already exists, no need to link to it.",
+    "field_whatsapp_group": "WhatsApp updates",
+    "whatsapp_group_helper": "We recommend a WhatsApp channel: customers can't see each other's numbers, and there's no limit on how many can join.",
+    "whatsapp_group_placeholder": "https://whatsapp.com/channel/…",
+    "field_email": "Email",
+    "email_placeholder": "hello@example.co.il",
+    "field_facebook": "Facebook (link)",
+    "facebook_placeholder": "https://facebook.com/hasade",
+    "field_external_order": "Your online shop or order form (link)"
   },
   "contact_cta": {
     "whatsapp": "Message on WhatsApp",

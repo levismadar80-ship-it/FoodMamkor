@@ -2914,6 +2914,13 @@
         "no_update_request": "לא ביקשו עדכון",
         "already_sent": "התודה נשלחה ב-{date}",
         "not_registered": "אפשר לשלוח תודה אחרי שבית העסק נרשם"
+      },
+      "demo": {
+        "badge": "ביקשו עמוד",
+        "matching": "טיוטה מתאימה",
+        "no_draft": "אין עדיין טיוטה",
+        "send": "שליחת העמוד בוואטסאפ",
+        "wa_message": "היי, כאן ספיר ממהמקור. הכנתי את העמוד שביקשתם: {link} אפשר לבדוק אותו, ואם משהו לא מדויק תכתבו לי ואתקן. כשהכול נכון, לוחצים בעמוד על «חיבור העמוד לחשבון»."
       }
     },
     "kashrut": {
@@ -4635,7 +4642,15 @@
     "success_wants_update": "תודה! קיבלנו את ההמלצה. אם בית העסק יצטרף, נעדכן אתכם במייל.",
     "error_contact_missing": "צריך לפחות דרך אחת ליצור קשר עם בית העסק",
     "error_rate_limited": "קיבלנו כבר כמה המלצות מכם. אפשר לנסות שוב בעוד שעה.",
-    "error_generic": "משהו השתבש. נסו שוב בעוד רגע."
+    "error_generic": "משהו השתבש. נסו שוב בעוד רגע.",
+    "own": {
+      "title": "נכין לכם עמוד לדוגמה",
+      "subtitle": "שלחו קישור לאינסטגרם, לגוגל מפות או לאתר שלכם. נבנה טיוטה של העמוד ונשלח לכם קישור בוואטסאפ, בדרך כלל תוך יום עבודה. העמוד לא עולה לאתר בלי האישור שלכם.",
+      "field_more_links_label": "עוד קישורים, אחד בכל שורה (לא חובה)",
+      "field_phone_label": "וואטסאפ, לשם נשלח את הקישור",
+      "submit": "הכינו לי עמוד",
+      "success": "קיבלנו. נכין טיוטה ונשלח לכם קישור בוואטסאפ, בדרך כלל תוך יום עבודה."
+    }
   },
   "search": {
     "hero": {
@@ -5025,8 +5040,9 @@
     },
     "draft": {
       "title": "אין זמן למלא טפסים? נכין לכם טיוטה",
-      "body": "שלחו לנו קישור לאינסטגרם או כמה תמונות. אנחנו בונים טיוטה של העמוד עם המוצרים, ואתם מקבלים קישור אישי לבדוק, לתקן ולאשר. העמוד לא עולה בלי האישור שלכם.",
-      "cta": "כתבו לנו"
+      "body": "שלחו לנו קישור לאינסטגרם, לגוגל מפות או לאתר שלכם. אנחנו בונים טיוטה של העמוד עם המוצרים, ואתם מקבלים קישור אישי לבדוק, לתקן ולאשר. העמוד לא עולה בלי האישור שלכם.",
+      "cta": "כתבו לנו",
+      "cta_own": "שלחו קישור"
     },
     "video": {
       "eyebrow": "סרטון קצר",
@@ -6541,18 +6557,6 @@
         "subtitle": "בחרו אילו ערוצים להציג, ומה יהיה הערוץ הראשי — הוא מופיע ככפתור הגדול בעמוד העסק שלכם.",
         "field_phone": "טלפון",
         "phone_field_helper": "המספר הזה משמש גם לוואטסאפ וגם לשיחות",
-        "field_instagram": "אינסטגרם (שם משתמש)",
-        "field_website": "אתר משלכם (מחוץ למהמקור)",
-        "field_whatsapp_group": "עדכונים בוואטסאפ",
-        "whatsapp_group_helper": "מומלץ ערוץ וואטסאפ: הלקוחות לא רואים זה את המספר של זה, ואין הגבלה על מספר המצטרפים.",
-        "field_email": "מייל",
-        "field_facebook": "פייסבוק (קישור)",
-        "field_external_order": "חנות או טופס הזמנות באתר שלכם (קישור)",
-        "instagram_placeholder": "your_business",
-        "website_placeholder": "https://example.co.il",
-        "whatsapp_group_placeholder": "https://whatsapp.com/channel/…",
-        "email_placeholder": "hello@example.co.il",
-        "facebook_placeholder": "https://facebook.com/hasade",
         "primary_legend": "לאן הלקוחות יגיעו כשילחצו על הכפתור הגדול?",
         "primary_instagram": "אינסטגרם",
         "primary_email": "מייל",
@@ -6569,7 +6573,6 @@
         "field_secondary_phone_label": "למה המספר הזה? (למשל: להזמנות)",
         "secondary_phone_placeholder": "050-1234567",
         "secondary_phone_where": "מופיע בעמוד העסק",
-        "website_helper": "אם אין לכם אתר, השאירו ריק. עמוד העסק במהמקור כבר קיים, לא צריך לקשר אליו.",
         "preview_heading": "ככה זה ייראה בעמוד העסק שלכם",
         "preview_live": "מתעדכן בזמן אמת",
         "preview_note": "הכפתור הגדול הוא הערוץ הראשי. העיגולים הקטנים הם שאר הערוצים שמילאתם.",
@@ -8983,6 +8986,21 @@
       "label": "בעונה",
       "tooltip": "עכשיו העונה של דבש. כדאי לשאול את בית העסק מה יש כרגע."
     }
+  },
+  "contact_fields": {
+    "field_instagram": "אינסטגרם (שם משתמש)",
+    "instagram_placeholder": "your_business",
+    "field_website": "אתר משלכם (מחוץ למהמקור)",
+    "website_placeholder": "https://example.co.il",
+    "website_helper": "אם אין לכם אתר, השאירו ריק. עמוד העסק במהמקור כבר קיים, לא צריך לקשר אליו.",
+    "field_whatsapp_group": "עדכונים בוואטסאפ",
+    "whatsapp_group_helper": "מומלץ ערוץ וואטסאפ: הלקוחות לא רואים זה את המספר של זה, ואין הגבלה על מספר המצטרפים.",
+    "whatsapp_group_placeholder": "https://whatsapp.com/channel/…",
+    "field_email": "מייל",
+    "email_placeholder": "hello@example.co.il",
+    "field_facebook": "פייסבוק (קישור)",
+    "facebook_placeholder": "https://facebook.com/hasade",
+    "field_external_order": "חנות או טופס הזמנות באתר שלכם (קישור)"
   },
   "contact_cta": {
     "whatsapp": "שליחת הודעה בוואטסאפ",
