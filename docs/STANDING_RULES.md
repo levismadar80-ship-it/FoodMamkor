@@ -29,6 +29,13 @@ of project memory (03/12/2026) and read by any session on any account.
   products, reviews and replies, recipes, experiences, events, group buys,
   rescue items, every photo upload, profile photos) with covered / not
   covered, before the plan.
+- **Check every feature against every kind of business (08/12).** Before
+  code and in review, walk the feature through the ten types in
+  `docs/business-types.md` with their real values (a tray of eggs, a cake
+  «from 250 ₪», a Friday pickup from home, a workshop per participant, a
+  market stand). Skill `business-type-check`; the PR carries a
+  `Business types:` line (`business-types-guard.sh`). First run over the
+  existing features: `docs/audits/2026-12-business-types-features.md`.
 - **Fix at the root (25/11).** Check whether the same problem appears in more
   than one place; prefer one shared fix plus a guard test.
 - **Flaky tests are fixed at once, unasked (06/12).** Any session that sees a

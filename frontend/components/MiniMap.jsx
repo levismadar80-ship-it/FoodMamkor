@@ -418,6 +418,16 @@ function MapSurface({ box = null, interactive, onExpand, mapKey, center, points,
 }
 
 /**
+ * MEH-4423: is the navigation target the business's own approximate point?
+ * @param {{ lat?: number|string, lng?: number|string, precision?: string } | null} primary
+ * @param {{ lat: number, lng: number }} center
+ */
+function isApproximateTarget(primary, center) {
+  if (!primary || (primary.precision ?? "exact") === "exact") return false;
+  return Number(primary.lat) === center.lat && Number(primary.lng) === center.lng;
+}
+
+/**
  * Static mini map + Waze / Google navigation buttons.
  *
  * MEH-1334 chunk 3: no longer renders its own <section>/heading — it lives
@@ -560,6 +570,9 @@ export default function MiniMap({
   if (!centerPoint) return null;
   // MEH-2994: one builder for nav links (lib/nav-links.js).
   const { waze: wazeUrl, google: gmapsUrl } = coordsNavLinks(centerPoint.lat, centerPoint.lng) ?? {};
+  // MEH-4423: when the target is the business's own «משוער» point (a home),
+  // its pin is a ~1 km area: no Waze / Google buttons to a door that isn't it.
+  const centerIsApproximate = isApproximateTarget(primaryPoint, centerPoint);
 
   const surfaceProps = {
     center: centerPoint,
@@ -655,7 +668,7 @@ export default function MiniMap({
           "open in …" purpose via aria-label (WCAG 2.4.6).
           MEH-1808: `showNavigation` defaults to true, so every pre-existing
           consumer renders this block unchanged. */}
-      {showNavigation && (
+      {showNavigation && !centerIsApproximate && (
       <div className="flex gap-3 mt-3">
         <a
           href={wazeUrl}

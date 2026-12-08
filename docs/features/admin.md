@@ -47,6 +47,7 @@
 * `frontend/app/[locale]/admin/reports/page.js` — «השהה עסק» סוגר את הדיווחים הפתוחים כ«טופל» (`POST /admin/reports/{id}/resolve`, MEH-3524), רק כשהדף באמת הוסתר. מ-MEH-4182 כל דיווח על מתכון, חוויה, אירוע או קבוצת רכישה מציג שורה «{סוג}: {כותרת}» עם קישור לפריט (או «(הפריט נמחק)»); הסימון האדום סופר אנשים שונים שדיווחו, לא שורות, ולכן מבקרת אחת עם ארבעה דיווחים לא מסמנת את העסק. השומר: `tests/test_meh4182_item_reports.py`.
 * `frontend/components/admin/AdminLicenceExpiry.jsx` — «רישיונות שפגים בקרוב» בעמוד הבית של האדמין (`GET /admin/license-expiry-reminders`, MEH-3524). כשאין — לא מוצג כלום.
 * `frontend/components/admin/AdminRescueMetrics.jsx` — מספרי פיילוט סלי ההצלה ב-`/admin/analytics` (MEH-3524).
+* `frontend/components/admin/AdminAgentUsage.jsx` — «סוכני AI באתר» ב-`/admin/analytics`: פניות עוזרי AI לשרתי ה-MCP ב-30 הימים האחרונים, לפי עוזר ולפי כלי (`agent_usage` ב-`GET /admin/analytics`, `backend/app/services/agent_usage.py`, 07/12, MEH-2109).
 * `frontend/components/admin/AdminSearchMisses.jsx` — «חיפושים שלא מצאו כלום» ב-`/admin/analytics`: חיפושים מדף התוצאות שלא החזירו אף עסק ב-30 הימים האחרונים, לפי מספר הפעמים (`search_misses` ב-`GET /admin/analytics`, MEH-4098).
 * `frontend/components/admin/BlockUserConfirm.jsx` — אישור לפני חסימת משתמשת (MEH-3375): אם החסימה תסתיר בית עסק, החלון מציג את שמו וכמה הזמנות פתוחות של לקוחות יבוטלו. קריאה: `GET /admin/users/{id}/block-impact` ב-`backend/app/routers/admin_extra.py`, הספירה ב-`backend/app/services/booking_cancellations.py` (אותם מסננים כמו הביטול).
 

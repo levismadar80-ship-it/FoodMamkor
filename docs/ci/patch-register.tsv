@@ -102,6 +102,8 @@ meh-4210-expected-tables-75	applied	.github/workflows/pr-checks.yml	MEH-4210: ho
 meh-4237-expected-tables-76	applied	.github/workflows/pr-checks.yml	MEH-4237: product_tags	2026-12-04	committed 04/12 via the web editor (Claude in Chrome), 9038d9db1, sha256 matched the prepared file
 meh-4371-e2e-burn-in	applied	.github/workflows/e2e.yml	MEH-4371 — E2E BURN-IN	2026-12-06	committed 06/12 via the web editor (Claude in Chrome), 9da2548a6, sha256 matched the prepared file
 meh-4374-flaky-to-linear	applied	.github/workflows/e2e.yml	MEH-4374 — off pull requests a flaky test opens a Linear card	2026-12-06	applied 06/12 in ff8d4d5ab (web editor), sha256 020b3fd4 checked
+meh-2109-expected-tables-77	applied	.github/workflows/pr-checks.yml	MEH-2109: agent_usage_daily	2026-12-07	committed 07/12 via the web editor (Claude in Chrome), bd9f78ae9, sha256 matched the prepared file
+scheduled-failure-alert	applied	.github/workflows/scheduled-failure-alert.yml	scripts/ci/scheduled-failure-alert.sh --self-test	-	applied 2026-12-07 by the Chrome keeper, sha256 checked
 npm-ignore-scripts	applied	.github/workflows/pr-checks.yml	npm ci --ignore-scripts && npm run postinstall	-	applied 2026-12-07 by the Chrome keeper, sha256 checked
 meh-4226-ci-waste-e2e	applied	.github/workflows/e2e.yml	ready_for_review]	2026-12-03	committed 03/12 via the web editor (Claude in Chrome), f1ab0a288, sha256 matched the prepared file
 meh-4226-ci-waste	applied	.github/workflows/pr-checks.yml	wait_and_relookup()	2026-12-03	committed 03/12 via the web editor (Claude in Chrome), 07759f01a, sha256 matched the prepared file

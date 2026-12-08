@@ -430,6 +430,31 @@ def identity_matches(
     )
 
 
+def identity_matches_many(
+    db: Session, candidates: dict[Any, Identity]
+) -> dict[Any, list[IdentityMatch]]:
+    """`identity_matches` for many candidates with ONE read of the businesses.
+
+    For the admin outreach list, which shows the page that matches each open
+    lead: one scan of every business per lead would grow with the list. The
+    candidates are compared with real businesses only (not test ones), and do
+    not count toward a platform host among themselves: a lead is a question,
+    not a business.
+    """
+    if not candidates:
+        return {}
+    existing = _existing(db)
+    pool = [(bool(r.is_test), i) for r, i, _ in existing.values()]
+    platforms = _platform_hosts(pool)
+    for world, ident in pool:
+        _as_tenant(ident, world, platforms)
+    out: dict[Any, list[IdentityMatch]] = {}
+    for key, candidate in candidates.items():
+        _as_tenant(candidate, False, platforms)
+        out[key] = _match(existing, candidate, (None, False))
+    return out
+
+
 def signup_match(
     db: Session, phone: str | None, user: User | None
 ) -> IdentityMatch | None:

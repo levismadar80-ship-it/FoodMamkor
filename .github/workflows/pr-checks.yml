@@ -646,7 +646,8 @@ jobs:
           # Owner MCP: oauth_grants (an owner's connection of an AI app) — 73 -> 74.
           # MEH-4210: holiday_campaigns (holiday emails to subscribers) — 74 -> 75.
           # MEH-4237: product_tags (who set each diet tag) — 75 -> 76.
-          EXPECTED_TABLES=76
+          # MEH-2109: agent_usage_daily (AI assistants calling the MCP servers) — 76 -> 77.
+          EXPECTED_TABLES=77
 
           TABLE_COUNT=$(psql -h localhost -U postgres -d mehamakor_test -tAc \
             "SELECT COUNT(*) FROM information_schema.tables

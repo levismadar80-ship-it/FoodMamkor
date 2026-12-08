@@ -52,6 +52,7 @@ from app.schemas.rescue import (
 from app.services import billing_ledger  # MEH-3179
 from app.services import own_business  # MEH-3691
 from app.services.rescue_emails import israel_date, israel_hhmm
+from app.services.rescue_items import check_point_day_room, item_fields  # MEH-4421
 from app.services.rescue_no_show import NO_SHOW_BLOCK_AT, active_no_show_counts
 from app.services.rescue_reads import (
     RESERVE_CLOSES_BEFORE_END,
@@ -265,23 +266,10 @@ def publish_offer(
     _check_offer_day(body, today)
 
     lock_offer_publishing(db)
-    # One active bag per point per day: `qty_left` is per OFFER, so a second
-    # row for the same evening would show the same business twice with two
-    # separate stock counts and two codes per buyer.
-    existing = (
-        db.query(RescueOffer.id)
-        .filter(
-            RescueOffer.producer_location_id == location.id,
-            RescueOffer.date == body.date,
-            RescueOffer.status == "active",
-        )
-        .first()
-    )
-    if existing:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="יש כבר סל פעיל בנקודה הזאת בתאריך הזה",
-        )
+    # MEH-4421: one bag plus up to ten items per point per day.
+    is_item = body.product_id is not None or body.item_name is not None
+    check_point_day_room(db, location_id=location.id, day=body.date, is_item=is_item)
+    item = item_fields(db, producer_id=producer.id, body=body)
 
     offer = RescueOffer(
         producer_location_id=location.id,
@@ -291,12 +279,11 @@ def publish_offer(
         # half sold is not a thing the business can publish.
         qty_left=body.qty_total,
         price_agorot=body.price_agorot,
-        value_min_agorot=body.value_min_agorot,
-        value_max_agorot=body.value_max_agorot,
         pickup_start=body.pickup_start,
         pickup_end=body.pickup_end,
         cancel_until=body.cancel_until,
         status="active",
+        **item,
     )
     db.add(offer)
     db.commit()
