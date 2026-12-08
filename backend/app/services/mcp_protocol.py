@@ -77,7 +77,9 @@ TOOLS: list[dict[str, Any]] = [
         "description": (
             "Find approved local food businesses in Israel. All filters are "
             "optional and combine with AND. Returns at most 20, each with its "
-            "page URL. Text is Hebrew."
+            "page URL. Text is Hebrew. takes_orders=true means the business "
+            "takes orders on Mehamakor (see get_order_menu); sells_on_site "
+            "means a walk-in store with opening hours."
         ),
         "inputSchema": {
             "type": "object",
