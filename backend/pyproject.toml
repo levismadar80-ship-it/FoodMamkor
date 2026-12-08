@@ -214,6 +214,7 @@ files = [
     "app/services/mcp_confirm_token.py",
     "app/services/mcp_output_docs.py",  # MEH-2109 every MCP output field described
     "app/services/mcp_paging.py",  # MEH-2109 one paging for every MCP list tool
+    "app/services/kashrut_status.py",  # MEH-4476 «בלי תעודת כשרות»
     "app/routers/mcp_customer.py",  # MEH-2109 customer MCP
     "app/services/mcp_activities.py",  # MEH-2109
     "app/services/mcp_orders.py",  # MEH-2109

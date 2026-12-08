@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-77 tables, 970 columns.
+77 tables, 971 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -71,7 +71,7 @@
 | `producer_reviews` | 13 | producers, users |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 138 | products, users |
+| `producers` | 139 | products, users |
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 12 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
@@ -1334,6 +1334,7 @@
 | `kashrut_verified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `kashrut_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `kashrut_dairy` | `VARCHAR(5)` | yes |  |  | business |
+| `kashrut_none_declared_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | — missing — |
 | `cuisine_styles` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
 | `custom_questions` | `TEXT[]` | yes |  |  | business |
 | `rejection_reason` | `TEXT` | yes |  |  | business |

@@ -12,6 +12,7 @@ moved to services/claim_phone_code.py, shared with the claim page.
 
 from datetime import datetime, timezone
 from typing import Any
+from pydantic import BaseModel
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from app.api_errors import api_error_detail
@@ -44,6 +45,7 @@ from app.services.business_identity import (  # MEH-3884
 )
 from app.services.submission_gate import submission_missing_items
 from app.services.trust_tier import REQUESTABLE_BADGE_CODES
+from app.services.kashrut_status import kashrut_status, set_no_certificate  # MEH-4476
 from app.services.review_invite import review_invite_url
 from app.routers.producer_me import (
     OTP_NOT_SENT,
@@ -335,6 +337,40 @@ def request_kashrut_badge(
     out = KashrutRequestOut.model_validate(req)
     out.producer_name = producer.name  # type: ignore[assignment]
     return out
+
+
+class KashrutNoneIn(BaseModel):
+    """MEH-4476: the owner's «בלי תעודת כשרות» switch."""
+
+    declared: bool
+
+
+class KashrutNoneOut(BaseModel):
+    no_kashrut_certificate: bool
+
+
+@router.put("/kashrut-none", response_model=KashrutNoneOut)
+@limiter.limit("30/hour")
+def set_kashrut_none(
+    request: Request,
+    body: KashrutNoneIn,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> KashrutNoneOut:
+    """MEH-4476: «בלי תעודת כשרות». Only the owner says it (require_producer,
+    her own business); it is never a tag on the page. A verified certificate
+    wins over it, so the answer is the derived yes/no, not the switch."""
+    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
+    if not producer:
+        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
+    set_no_certificate(producer, body.declared)
+    db.commit()
+    status = kashrut_status(
+        producer.kashrut_none_declared_at,  # type: ignore[arg-type]
+        producer.kashrut_verified_at,  # type: ignore[arg-type]
+        producer.kashrut_expires_at,  # type: ignore[arg-type]
+    )
+    return KashrutNoneOut(no_kashrut_certificate=status == "no_certificate")
 
 
 @router.get("/kashrut-requests", response_model=list[KashrutRequestOut])

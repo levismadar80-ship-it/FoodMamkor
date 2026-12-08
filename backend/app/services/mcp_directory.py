@@ -12,6 +12,7 @@ Related:  services/producer_listing.py:126 (is_business — the one "live
 History:  MEH-2109 (creation).
 """
 
+from app.services.kashrut_status import kashrut_current  # MEH-4476
 from typing import Any
 
 from fastapi import HTTPException
@@ -62,6 +63,13 @@ def _summary(card: ProducerListOut) -> dict[str, Any]:
         "description": _clip(card.short_description or card.description, 300),
         "categories": [c.name for c in card.categories],
         "kosher_certificates": list(card.kashrut_badges),
+        # MEH-4476: yes = a verified certificate; no = the owner said she has
+        # none; unknown = she never said. Never guess kashrut from anything else.
+        "kashrut_certificate": (
+            "yes"
+            if kashrut_current(card.kashrut_verified_at, card.kashrut_expires_at)
+            else "no" if card.no_kashrut_certificate else "unknown"
+        ),
         "delivers": card.delivers,
         "offers_pickup": card.offers_pickup,
         # A walk-in store with opening hours — not ordering on the site.
@@ -118,7 +126,17 @@ def _limit(arguments: dict[str, Any]) -> int:
 
 
 SEARCH_ARGS = frozenset(
-    {"query", "category", "city", "region", "kosher", "delivery_day", "limit", "offset"}
+    {
+        "query",
+        "category",
+        "city",
+        "region",
+        "kosher",
+        "no_kashrut_certificate",  # MEH-4476
+        "delivery_day",
+        "limit",
+        "offset",
+    }
 )
 
 
@@ -160,6 +178,13 @@ def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         raise ToolInputError("kosher must be true or false.")
     if kosher:
         filters["kosher"] = True
+    none_said = arguments.get("no_kashrut_certificate")
+    if none_said is not None and not isinstance(none_said, bool):
+        raise ToolInputError("no_kashrut_certificate must be true or false.")
+    if none_said and kosher:
+        raise ToolInputError("kosher and no_kashrut_certificate cannot both be true.")
+    if none_said:
+        filters["no_kashrut_certificate"] = True
     day = _optional_text(arguments, "delivery_day")
     if day:
         if day not in DELIVERY_DAYS:

@@ -635,6 +635,13 @@ class Producer(Base):
     # and filtered only next to verified kashrut. NULL = not said. Values:
     # dairy | meat | parve; CHECK below + revision c4e8a2f6b1d9.
     kashrut_dairy = Column(String(5), nullable=True)
+    # MEH-4476: «בלי תעודת כשרות» — when the OWNER said she has no kashrut
+    # certificate (PUT /producers/me/kashrut-none only; never admin, drafts or
+    # imports). NULL = not said. Never a tag on the page: it feeds the
+    # ?no_kashrut_certificate filter and the chat / MCP answer, and a verified
+    # certificate always wins over it (services/kashrut_status.py).
+    # Revision e1c7a3f9b5d2.
+    kashrut_none_declared_at = Column(DateTime, nullable=True)
     # MEH-4368: «סגנון מטבח» — up to MAX_CUISINE_STYLES codes from the closed
     # list in app/cuisine_styles.py (no CHECK on values; cap CHECK below +
     # revision d5b9e3f7a2c4). Empty = not said. Filtered by ?cuisine=.

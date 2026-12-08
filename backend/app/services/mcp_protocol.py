@@ -109,6 +109,10 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "boolean",
                     "description": "Only businesses with a kashrut certificate on file.",
                 },
+                "no_kashrut_certificate": {
+                    "type": "boolean",
+                    "description": "Only businesses whose owner said they have no kashrut certificate. Businesses that said nothing are left out.",
+                },
                 "delivery_day": {
                     "type": "string",
                     "enum": list(DELIVERY_DAYS),

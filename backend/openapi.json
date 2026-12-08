@@ -9751,6 +9751,33 @@
         "title": "KashrutExpiryReminderRow",
         "type": "object"
       },
+      "KashrutNoneIn": {
+        "description": "MEH-4476: the owner's «בלי תעודת כשרות» switch.",
+        "properties": {
+          "declared": {
+            "title": "Declared",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "declared"
+        ],
+        "title": "KashrutNoneIn",
+        "type": "object"
+      },
+      "KashrutNoneOut": {
+        "properties": {
+          "no_kashrut_certificate": {
+            "title": "No Kashrut Certificate",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "no_kashrut_certificate"
+        ],
+        "title": "KashrutNoneOut",
+        "type": "object"
+      },
       "KashrutRejectIn": {
         "properties": {
           "notes": {
@@ -16124,6 +16151,11 @@
             "title": "Name",
             "type": "string"
           },
+          "no_kashrut_certificate": {
+            "default": false,
+            "title": "No Kashrut Certificate",
+            "type": "boolean"
+          },
           "noindex": {
             "default": false,
             "title": "Noindex",
@@ -18329,6 +18361,11 @@
             "title": "Name",
             "type": "string"
           },
+          "no_kashrut_certificate": {
+            "default": false,
+            "title": "No Kashrut Certificate",
+            "type": "boolean"
+          },
           "noindex": {
             "default": false,
             "title": "Noindex",
@@ -19256,6 +19293,11 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "no_kashrut_certificate": {
+            "default": false,
+            "title": "No Kashrut Certificate",
+            "type": "boolean"
           },
           "offers_delivery": {
             "default": false,
@@ -21339,6 +21381,11 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "no_kashrut_certificate": {
+            "default": false,
+            "title": "No Kashrut Certificate",
+            "type": "boolean"
           },
           "noindex": {
             "default": false,
@@ -42795,6 +42842,22 @@
           },
           {
             "in": "query",
+            "name": "no_kashrut_certificate",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "No Kashrut Certificate"
+            }
+          },
+          {
+            "in": "query",
             "name": "open_for_orders_now",
             "required": false,
             "schema": {
@@ -43908,6 +43971,53 @@
         "summary": "List Pickups",
         "tags": [
           "group-buys"
+        ]
+      }
+    },
+    "/producers/me/kashrut-none": {
+      "put": {
+        "description": "MEH-4476: «בלי תעודת כשרות». Only the owner says it (require_producer,\nher own business); it is never a tag on the page. A verified certificate\nwins over it, so the answer is the derived yes/no, not the switch.",
+        "operationId": "set_kashrut_none_producers_me_kashrut_none_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KashrutNoneIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KashrutNoneOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Set Kashrut None",
+        "tags": [
+          "producer-management"
         ]
       }
     },

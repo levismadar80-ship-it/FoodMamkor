@@ -15,10 +15,12 @@ from pydantic import (
     ModelWrapValidatorHandler,
     BaseModel,
     EmailStr,
+    Field,
     field_validator,
     model_validator,
 )
 from app.utils.clock import israel_today, utc_now
+from app.services.kashrut_status import kashrut_status  # MEH-4476
 from app.schemas.catalog import (
     CategoryOut,
     DeliveryAreaOut,
@@ -225,6 +227,11 @@ class ProducerListOut(BaseModel):
     # owner and admin outputs keep the raw value (_KASHRUT_DAIRY_RAW).
     kashrut_dairy: str | None = None
     _KASHRUT_DAIRY_RAW: ClassVar[bool] = False
+    # MEH-4476: «בלי תעודת כשרות». The owner's date is read in (never sent:
+    # exclude) and only the derived yes/no goes out, for the filter's chip
+    # count and the owner's switch. Never a tag on the page (Sapir 08/12).
+    kashrut_none_declared_at: datetime | None = Field(default=None, exclude=True)
+    no_kashrut_certificate: bool = False
     # MEH-4368: «סגנון מטבח», codes from app/cuisine_styles.py; [] = not said.
     cuisine_styles: list[str] = []
     # MEH-1672: which badges have a servable certificate photo. Carries the
@@ -362,6 +369,17 @@ class ProducerListOut(BaseModel):
             )
             self.availability_state = "accepting_orders"
             self.vacation_until = None
+        return self
+
+    @model_validator(mode="after")
+    def _derive_no_kashrut_certificate(self) -> Self:
+        # MEH-4476: same rule as ?no_kashrut_certificate (kashrut_status.py).
+        status = kashrut_status(
+            self.kashrut_none_declared_at,
+            self.kashrut_verified_at,
+            self.kashrut_expires_at,
+        )
+        self.no_kashrut_certificate = status == "no_certificate"
         return self
 
     @model_validator(mode="after")

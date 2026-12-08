@@ -49,6 +49,11 @@ _BUSINESS_CARD: Docs = {
     "kosher_certificates": (
         "Kashrut certificates on file. Empty means none on file, not 'not kosher'."
     ),
+    "kashrut_certificate": (
+        "yes: a kashrut certificate we checked. no: the owner said the business "
+        "has no certificate. unknown: the owner never said. Never call a "
+        "business kosher or not kosher from anything else."
+    ),
     "delivers": (
         "The business says it delivers. Arranged with the business; not an "
         "order on Mehamakor (see takes_orders)."
