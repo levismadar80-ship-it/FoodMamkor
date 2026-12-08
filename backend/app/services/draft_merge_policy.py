@@ -224,6 +224,7 @@ REPLACE_TABLES = frozenset(
         "producer_staff",
         "producer_order_settings",
         "producer_order_windows",
+        "producer_order_destinations",  # MEH-4424: where her orders go
         "business_billing",
         "producer_review_checks",
         "product_orders",
