@@ -1,5 +1,7 @@
 # MEH-4422: `EXPECTED_TABLES` 76 to 78
 
+**Status: superseded, not to be applied (08/12).** The CI thread replaces the hand-kept `EXPECTED_TABLES` number with a check of the migrated table set against `Base.metadata`, so this PR needs no `.github` change.
+
 The catalog sync branch (`feature/meh-4422-catalog-sync-migration`, revision
 `fc48a0f70c23`) adds two tables: `catalog_connections` (where a business's
 catalog syncs from, with its consent) and `catalog_sync_runs` (one row per

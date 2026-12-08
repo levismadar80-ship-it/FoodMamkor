@@ -227,6 +227,7 @@ group_buys.created_at	business	a group buy a business publishes
 group_buys.deadline	business	a group buy a business publishes
 group_buys.delivery_note	business	a group buy a business publishes
 group_buys.description	business	a group buy a business publishes
+group_buys.final_price_per_unit	business	a group buy a business publishes
 group_buys.fulfillment_note	business	a group buy a business publishes
 group_buys.funded_notified_at	business	a group buy a business publishes
 group_buys.id	business	a group buy a business publishes
@@ -241,6 +242,7 @@ group_buys.pickup_reminder_sent_at	business	a group buy a business publishes
 group_buys.pickup_starts_at	business	a group buy a business publishes
 group_buys.price_per_unit_group	business	a group buy a business publishes
 group_buys.price_per_unit_regular	business	a group buy a business publishes
+group_buys.price_tiers	business	a group buy a business publishes
 group_buys.producer_id	business	a group buy a business publishes
 group_buys.product_name	business	a group buy a business publishes
 group_buys.refunded_notified_at	business	a group buy a business publishes
@@ -794,13 +796,18 @@ rescue_offers.codes_sent_at	business	a surprise bag a business publishes
 rescue_offers.created_at	business	a surprise bag a business publishes
 rescue_offers.date	business	a surprise bag a business publishes
 rescue_offers.id	business	a surprise bag a business publishes
+rescue_offers.item_description	business	a single item a business publishes (MEH-4421)
+rescue_offers.item_image_url	business	a single item a business publishes (MEH-4421)
+rescue_offers.item_name	business	a single item a business publishes (MEH-4421)
 rescue_offers.pickup_end	business	a surprise bag a business publishes
 rescue_offers.pickup_start	business	a surprise bag a business publishes
 rescue_offers.price_agorot	business	a surprise bag a business publishes
 rescue_offers.producer_location_id	business	a surprise bag a business publishes
+rescue_offers.product_id	business	a single item a business publishes (MEH-4421)
 rescue_offers.qty_donated	business	a surprise bag a business publishes
 rescue_offers.qty_left	business	a surprise bag a business publishes
 rescue_offers.qty_total	business	a surprise bag a business publishes
+rescue_offers.reason	business	a single item a business publishes (MEH-4421)
 rescue_offers.status	business	a surprise bag a business publishes
 rescue_offers.value_max_agorot	business	a surprise bag a business publishes
 rescue_offers.value_min_agorot	business	a surprise bag a business publishes
@@ -995,3 +1002,8 @@ products.source_hash	business	a product a business lists: where it was synced fr
 products.owner_edited_fields	business	a product a business lists: where it was synced from (MEH-4422)
 products.source_seen_at	business	a product a business lists: where it was synced from (MEH-4422)
 product_variants.external_id	business	a product a business lists: where it was synced from (MEH-4422)
+agent_usage_daily.day	not-personal	daily count of AI assistant calls, no person or request data
+agent_usage_daily.server	not-personal	daily count of AI assistant calls, no person or request data
+agent_usage_daily.kind	not-personal	daily count of AI assistant calls, no person or request data
+agent_usage_daily.name	not-personal	daily count of AI assistant calls, no person or request data
+agent_usage_daily.calls	not-personal	daily count of AI assistant calls, no person or request data

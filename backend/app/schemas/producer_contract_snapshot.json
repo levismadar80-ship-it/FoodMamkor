@@ -303,6 +303,7 @@
       "variants"
     ],
     "ProducerDetailOut.rescue_today": [
+      "item_name",
       "location_id",
       "offer_id",
       "pickup_end",
@@ -371,6 +372,7 @@
       "upcoming"
     ],
     "ProducerListOut.rescue_today": [
+      "item_name",
       "location_id",
       "offer_id",
       "pickup_end",

@@ -400,6 +400,19 @@ class ProductOrderChangeV1(WhatsAppTemplate):
     link: str
 
 
+class ProductOrderChangeV2(WhatsAppTemplate):
+    """To the buyer, as UTILITY (MEH-4157); v1 was categorised MARKETING.
+
+    Not sent until Meta approves it; the outbox still sends v1 until then.
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    """
+
+    name: ClassVar[str] = "product_order_change_v2"
+    meta_category: ClassVar[str] = "UTILITY"
+    business_name: str
+    link: str
+
+
 class ProductOrderClosedV1(WhatsAppTemplate):
     """To the buyer: declined, cancelled by the business, or expired.
 

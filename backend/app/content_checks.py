@@ -409,6 +409,19 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "PUT /reviews/{review_id}/reply": (
         d("ai_text", "reply", "the business's public reply", REPLY_CHECK),
     ),
+    "POST /rescue/offers": (
+        d(
+            "ai_text",
+            "item_name item_description",
+            "a single item's name and text, public (MEH-4421)",
+            ITEM_CHECK,
+        ),
+        d(
+            "not_content",
+            "item_image_url",
+            "the item's image URL, the caller's own upload",
+        ),
+    ),
     "POST /rescue/orders/{order_id}/review": (
         d(
             "private",
@@ -439,7 +452,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /business-suggestions": (
         d(
             "admin_review",
-            "city company instagram name reason suggester_name website",
+            "city company extra_links facebook instagram name reason suggester_name website",
             "a suggestion reaches only the admin",
         ),
     ),

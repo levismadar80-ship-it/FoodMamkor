@@ -342,7 +342,9 @@ export function labelNamesCity(label, city) {
 function PickupRow({ loc, t, tMap, producer = null }) {
   // MEH-2592 C: Google Maps beside Waze. MEH-2994: both from lib/nav-links.js,
   // the builder MiniMap uses — null when the point is missing.
-  const nav = coordsNavLinks(loc.lat, loc.lng);
+  // MEH-4423: an «משוער» point's pin is a ~1 km area, not a door — no
+  // turn-by-turn link to it (MapPickupPointPanel.jsx does the same).
+  const nav = (loc.precision ?? "exact") === "exact" ? coordsNavLinks(loc.lat, loc.lng) : null;
   const wazeUrl = nav?.waze ?? null;
   const gmapsUrl = nav?.google ?? null;
   const heading = loc.label || loc.city;

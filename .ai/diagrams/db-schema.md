@@ -852,6 +852,14 @@ erDiagram
         timestamp created_at
     }
 
+    agent_usage_daily {
+        date day PK "Israel day — refs MEH-2109, 07/12/2026"
+        string server PK "MCP server name"
+        string kind PK "client|tool"
+        string name PK "assistant family (fixed list) or tool name"
+        int calls
+    }
+
     contact_messages {
         uuid id PK
         string name
@@ -931,6 +939,7 @@ erDiagram
 
     producer_locations ||--o{ rescue_offers : "today's and tomorrow's bags (MEH-2644, MEH-3702); rescue_schedule JSONB = the weekly routine the hourly job publishes from (MEH-3703)"
     rescue_offers ||--o{ rescue_orders : "reservations"
+    products |o--o{ rescue_offers : "a single item from the product list (MEH-4421), SET NULL"
     rescue_orders ||--o| rescue_reviews : "one review each"
     users ||--o{ rescue_orders : "reserves"
     producers ||--o| rescue_typical_items : "usual contents"
@@ -972,6 +981,11 @@ erDiagram
         timestamp created_at
         int qty_donated "MEH-2703 · default 0 · CHECK 0..qty_total · owner-reported «נמסרו בחינם»"
         timestamp codes_sent_at "MEH-2756 · timestamptz NULL · digest sent to the business; NULL = not sent"
+        uuid product_id FK "MEH-4421 · NULL · SET NULL · a single item from the product list"
+        string item_name "MEH-4421 · NULL = a bag; set = one item"
+        string item_description "MEH-4421 · NULL · ≤200"
+        string item_image_url "MEH-4421 · NULL"
+        string reason "MEH-4421 · NULL|cancelled_order|leftover|made_extra (CHECK)"
     }
 
     rescue_orders {
@@ -1040,6 +1054,10 @@ erDiagram
 > `pickup_end` is AFTER this stamp — so one write releases a buyer and the
 > no-show rows stay in the history for the chunk-5 metrics. Adds no table →
 > `EXPECTED_TABLES` unchanged. Migration `b2e6d4a17c93`.
+
+> **slk item 2 — group-buy price tiers (08/12/2026):** `group_buys` gains
+> `price_tiers` (JSONB array, NULL) and `final_price_per_unit` (NUMERIC(10,2),
+> NULL). `EXPECTED_TABLES` unchanged. Migration `46f93af4b4ae`.
 
 > **MEH-3735 — group-buy no-show (24/11/2026):** `group_buy_commits` gains
 > `pickup_code` (4 digits, UNIQUE per group, backfilled for existing commits),

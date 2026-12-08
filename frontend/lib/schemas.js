@@ -282,6 +282,7 @@ export const ProducerListSchema = z.object({
       pickup_start: z.string(),
       pickup_end: z.string(),
       qty_left: z.number().nullable().optional(),
+      item_name: z.string().nullable().optional(), // MEH-4421: a single item
     })
     .nullable()
     .optional()

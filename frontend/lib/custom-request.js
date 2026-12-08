@@ -26,6 +26,22 @@ export const CUSTOM_MAX_GUESTS = serverConstants.custom_request_max_guests;
 /** The request text shares the order note's limit (CustomRequestIn.text). */
 export const CUSTOM_TEXT_MAX = serverConstants.order_note_max;
 
+/** The pending-action type of a guest who left the form to sign in for a photo. */
+export const CUSTOM_REQUEST_INTENT = "custom_request";
+
+/** The form fields kept across that sign-in. Never the WhatsApp code. */
+const DRAFT_FIELDS = ["day", "guests", "text", "fulfilment", "city", "address", "name", "phone"];
+
+/**
+ * What of the form to keep while she signs in.
+ * @param {Record<string, any>} form
+ */
+export function customRequestDraft(form) {
+  return Object.fromEntries(
+    Object.entries(form).filter(([name, value]) => DRAFT_FIELDS.includes(name) && typeof value === "string" && value !== ""),
+  );
+}
+
 const SentRequest = z.object({ id: z.uuid(), status_token: z.string().min(20) });
 
 /**

@@ -4,7 +4,7 @@
 import { useState, useEffect } from "react";
 import { CheckCircle, Leaf, Envelope, Timer, WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { PrivacyNotice } from "@/app/[locale]/recommend/RecommendFormParts";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import CollectionNotice from "@/components/CollectionNotice";
@@ -275,15 +275,7 @@ export default function ContactClient() {
                 {status === "loading" ? t("submit_loading") : t("submit")}
               </Button>
 
-              <p className="text-xs text-fg-muted text-center">
-                {t.rich("privacy_notice", {
-                  link: (chunks) => (
-                    <Link href="/privacy" className="text-primary underline">
-                      {chunks}
-                    </Link>
-                  ),
-                })}
-              </p>
+              <PrivacyNotice className="text-xs text-fg-muted text-center" />
             </form>
           )}
         </div>

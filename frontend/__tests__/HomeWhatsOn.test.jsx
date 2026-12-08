@@ -35,7 +35,7 @@ vi.mock("next-intl", () => ({
       "events.experience_categories.workshop": "סדנה",
       "group_buys.list.hero_title": "קבוצות רכישה",
       "group_buys.list.hero_subtitle": "קנו ביחד וחסכו — מוצרים מקומיים במחיר קבוצתי",
-      "rescue.home.title": "מה נשאר היום",
+      "rescue.home.title": "התפנה היום",
       "rescue.home.lead": "סלים של מה שלא נמכר היום, במחיר מוזל. איסוף עצמי.",
       "rescue.home.all": "לכל הסלים",
       "producer.detail.sections.group_buys.show_all": "הצגת כל קבוצות הרכישה",
@@ -260,7 +260,7 @@ describe("HomeWhatsOn — three rows, each only when it has something (MEH-2962)
     // are not a page that rendered no headings at all.
     expect(screen.getByRole("heading", { name: "קבוצות רכישה" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "מה קורה אצל בתי העסק" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "מה נשאר היום" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "התפנה היום" })).toBeNull();
     expect(screen.queryByText("סלים של מה שלא נמכר היום, במחיר מוזל. איסוף עצמי.")).toBeNull();
     expect(screen.queryByRole("link", { name: "לכל מה שקורה" })).toBeNull();
     expect(screen.queryByRole("link", { name: "לכל הסלים" })).toBeNull();
@@ -281,7 +281,7 @@ describe("HomeWhatsOn — three rows, each only when it has something (MEH-2962)
     expect(group("go").querySelector("p"), "events need no explanation").toBeNull();
     expect(group("groupBuy").querySelector("h2").textContent).toBe("קבוצות רכישה");
     expect(group("groupBuy").querySelector("p").textContent).toBe("קנו ביחד וחסכו — מוצרים מקומיים במחיר קבוצתי");
-    expect(group("rescue").querySelector("h2").textContent).toBe("מה נשאר היום");
+    expect(group("rescue").querySelector("h2").textContent).toBe("התפנה היום");
     expect(screen.getByTestId("home-whats-on").querySelector("h3"), "no row is nested under another").toBeNull();
     expect(group("rescue").querySelector("p").textContent).toBe("סלים של מה שלא נמכר היום, במחיר מוזל. איסוף עצמי.");
     // MEH-2962: the two unfamiliar rows carry a glyph, hidden from assistive
