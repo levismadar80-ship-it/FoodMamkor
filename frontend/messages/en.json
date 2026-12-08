@@ -5108,7 +5108,9 @@
       "q_home": "Working from home. Will my address show on the site?",
       "a_home": "Only if you choose to. Your page shows only the town, and on the map you can choose an approximate location. A full address appears only if you set a pickup point with an exact location.",
       "q_branches": "We have several branches",
-      "a_branches": "One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard."
+      "a_branches": "One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard.",
+      "source_google": "How Google explains finding pages",
+      "source_chatgpt": "How OpenAI explains ChatGPT finding sites"
     },
     "draft": {
       "title": "No time for forms? We'll prepare a draft for you",
@@ -6557,7 +6559,7 @@
         },
         "windowed": {
           "profile_views": "Profile views",
-          "profile_views_tooltip": "How many distinct visitors opened your page. A visitor who returns several times in the same day counts once.",
+          "profile_views_tooltip": "How many distinct visitors opened your page. A visitor who returns several times in the same day counts once. Visits by you while signed in, by the Mehamakor team and by automated programs are not counted.",
           "search_appearances": "Came from search",
           "search_appearances_tooltip": "How many distinct visitors reached your page from search results. The same visitor counts once per day. Appearances without a click are not counted.",
           "whatsapp_clicks": "WhatsApp clicks",
@@ -6578,6 +6580,8 @@
         "views_chart_aria": "Views over the last 30 days chart",
         "views_chart_empty": "No data yet",
         "top_cities_title": "Top cities",
+        "top_cities_tooltip_title": "How are cities counted?",
+        "top_cities_tooltip": "The city comes from the account of the person who opened the page. Visitors who are not signed in, or have no city in their account, are not counted here. That is why these numbers are lower than total views.",
         "top_cities_empty": "No city data yet — customers who aren't signed in don't report a city.",
         "coverage_requests": {
           "title": "Demand from new areas",
@@ -9136,7 +9140,8 @@
     "kosher": {
       "label": "Verified kosher",
       "short_label": "Cert. kosher",
-      "tooltip": "The products are under kosher supervision."
+      "tooltip": "The products are under kosher supervision.",
+      "tooltip_dated": "The products are under kosher supervision. The Mehamakor team checked the certificate on {date}."
     },
     "delivery": {
       "label": "Delivery",

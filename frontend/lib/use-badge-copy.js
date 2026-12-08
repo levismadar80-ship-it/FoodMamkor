@@ -10,7 +10,8 @@
  * `tooltip` to a copy of the entry — the shape the renderers already read.
  */
 import { useCallback } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDate } from "@/lib/format-date";
 
 /** next-intl's `t.has` (use-intl 4); a key-echo test mock has none → false. */
 export function hasKey(t, key) {
@@ -19,14 +20,17 @@ export function hasKey(t, key) {
 
 export function useBadgeCopy() {
   const t = useTranslations("badges");
+  const locale = useLocale();
   // Stable per locale, so it is safe in a dependency array.
+  // `opts.producer` is optional; `.map(withCopy)` passes an index there,
+  // which has no `.producer`, so the plain path stays unchanged.
   return useCallback(
-    (badge) =>
+    (badge, opts) =>
       badge
         ? {
             ...badge,
             label: t(`${badge.key}.label`),
-            tooltip: t(`${badge.key}.tooltip`),
+            tooltip: datedTooltip(t, badge, opts?.producer, locale) ?? t(`${badge.key}.tooltip`),
             // MEH-4339: a label too long for one line on a phone card has a
             // `badges.<key>.short_label`; the card shows that, the business
             // page and the tap note keep the full label. BadgeCardLabelFit
@@ -34,6 +38,17 @@ export function useBadgeCopy() {
             ...(hasKey(t, `${badge.key}.short_label`) ? { cardLabel: t(`${badge.key}.short_label`) } : {}),
           }
         : badge,
-    [t],
+    [t, locale],
   );
+}
+
+/**
+ * MEH-4459 (Sapir 08/12): the kosher badge says when our team checked the
+ * certificate (`kashrut_verified_at`, stamped by the admin approve flow), so
+ * the claim carries its own evidence. Null → the undated tooltip.
+ */
+function datedTooltip(t, badge, producer, locale) {
+  if (badge.key !== "kosher" || !producer?.kashrut_verified_at) return null;
+  const date = formatDate(producer.kashrut_verified_at, locale);
+  return date ? t("kosher.tooltip_dated", { date }) : null;
 }
