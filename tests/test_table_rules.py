@@ -15,17 +15,23 @@ is fixed fails too, so the list only shrinks (step C of MEH-4443 fixes them).
 from __future__ import annotations
 
 import importlib
+import re
 import pkgutil
 from pathlib import Path
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Column,
     ForeignKey,
-    ForeignKeyConstraint,
+    Index,
     Integer,
     MetaData,
+    PrimaryKeyConstraint,
     Table,
+    UniqueConstraint,
+    func,
+    text,
 )
 
 import app.models as models_pkg
@@ -62,6 +68,32 @@ def _retention_tables() -> set[str]:
     return {row[0] for row in rows[1:]}
 
 
+def _leading_columns(table: Table) -> set[str]:
+    """Columns that lead something Postgres can search an FK by: a full index
+    whose first element is a plain column, the PK, or a unique constraint.
+    A partial index misses the rows outside it (unless its only condition is
+    that the FK IS NOT NULL), an expression index
+    starts with the expression, and a CHECK is no index at all."""
+    leads: set[str] = set()
+    for ix in table.indexes:
+        first = ix.expressions[0] if ix.expressions else None
+        if not isinstance(first, Column):
+            continue
+        where = ix.dialect_options["postgresql"].get("where")
+        # `WHERE fk IS NOT NULL` still covers every row an FK lookup can match.
+        if where is not None and not re.fullmatch(
+            rf"\(?{first.name} IS NOT NULL\)?", str(where).strip(), re.IGNORECASE
+        ):
+            continue
+        leads.add(first.name)
+    for con in table.constraints:
+        if isinstance(con, (PrimaryKeyConstraint, UniqueConstraint)) and len(
+            con.columns
+        ):
+            leads.add(con.columns.values()[0].name)
+    return leads
+
+
 def gaps(metadata: MetaData, retention: set[str]) -> set[tuple[str, str]]:
     """Every (rule, subject) the metadata breaks. subject = table or table.column."""
     found: set[tuple[str, str]] = set()
@@ -69,15 +101,9 @@ def gaps(metadata: MetaData, retention: set[str]) -> set[tuple[str, str]]:
         cols = table.c
         if "created_at" not in cols or "updated_at" not in cols:
             found.add(("timestamps", name))
-        leads = {ix.columns.values()[0].name for ix in table.indexes if len(ix.columns)}
-        for con in table.constraints:
-            if isinstance(con, ForeignKeyConstraint):
-                continue
-            con_cols = list(getattr(con, "columns", []))
-            if con_cols:
-                leads.add(con_cols[0].name)
+        leads = _leading_columns(table)
         for fk in table.foreign_key_constraints:
-            first = fk.column_keys[0]
+            first = fk.elements[0].parent.name
             if first not in leads:
                 found.add(("fk_index", f"{name}.{first}"))
         for col in cols:
@@ -93,8 +119,15 @@ def _exempt() -> set[tuple[str, str]]:
     for line in EXEMPT_FILE.read_text(encoding="utf-8").splitlines():
         if not line.strip() or line.startswith("#"):
             continue
-        rule, subject = line.split("\t")
+        parts = line.split("\t")
+        assert len(parts) == 2, (
+            f"{EXEMPT_FILE.name}: expected rule<TAB>subject, got {line!r}"
+        )
+        rule, subject = parts
         assert rule in FIX, f"unknown rule {rule!r} in {EXEMPT_FILE.name}"
+        assert (rule, subject) not in out, (
+            f"{EXEMPT_FILE.name}: duplicate line {line!r}"
+        )
         out.add((rule, subject))
     return out
 
@@ -155,3 +188,38 @@ def test_each_rule_catches_its_own_gap() -> None:
     assert gaps(build(fk_index=True), full) == {("fk_index", "child.parent_id")}
     assert gaps(build(bool_null=True), full) == {("bool_null", "child.flag")}
     assert gaps(build(), {"parent"}) == {("retention", "child")}
+
+
+def _fk_gap(*extra: object, pk_first: bool = False) -> set[tuple[str, str]]:
+    """fk_index gaps of a child table whose only extra structure is `extra`."""
+    md = MetaData()
+    Table("parent", md, Column("id", Integer, primary_key=True))
+    Table(
+        "child",
+        md,
+        Column("parent_id", Integer, ForeignKey("parent.id"), primary_key=pk_first),
+        Column("other", Integer, primary_key=not pk_first),
+        *extra,
+    )
+    return {g for g in gaps(md, {"parent", "child"}) if g[0] == "fk_index"}
+
+
+def test_fk_index_shapes() -> None:
+    """Control: which structures count as indexing the FK, and which do not."""
+    missing = {("fk_index", "child.parent_id")}
+    assert _fk_gap() == missing
+    assert _fk_gap(pk_first=True) == set()
+    assert _fk_gap(Index("ix_c", "parent_id", "other")) == set()
+    assert _fk_gap(UniqueConstraint("parent_id", "other")) == set()
+    assert _fk_gap(Index("ix_c", "other", "parent_id")) == missing
+    assert _fk_gap(UniqueConstraint("other", "parent_id")) == missing
+    assert (
+        _fk_gap(Index("ix_c", "parent_id", postgresql_where=text("other > 0")))
+        == missing
+    )
+    not_null = text("parent_id IS NOT NULL")
+    assert (
+        _fk_gap(Index("ix_c", "parent_id", "other", postgresql_where=not_null)) == set()
+    )
+    assert _fk_gap(CheckConstraint("parent_id > 0")) == missing
+    assert _fk_gap(Index("ix_c", func.abs(text("other")), "parent_id")) == missing
