@@ -88,7 +88,7 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/freshness/confirm": _FLOW,
     "/join/orders": "a guide page for businesses, linked from /join; the assistant points to /join",
     "/join/tools": "the full tool list for businesses, linked from /join (MEH-4024); the assistant points to /join",
-    "/join/check": "the free business presence check, a tool page linked from /join (MEH-4407); the assistant points to /join",
+    "/join/check": "the free business presence check (MEH-4407): noindex, reached only from outreach links until it is linked from /join; the assistant points to /join",
     "/join/rescue": "a guide page for businesses on surprise bags, linked from the dashboard (MEH-4316); the assistant points to /join",
     "/join/group-buys": "a guide page for businesses on group buys, linked from the dashboard (MEH-4316); the assistant points to /join",
     "/messages": "the signed-in visitor's own inbox, reached from the header",
