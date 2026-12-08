@@ -111,23 +111,25 @@ export async function generateMetadata({ params }) {
   const resolved = await resolveHolidayPage(holidaySlug);
   if (!resolved) notFound();
   const { tP, name, heading, tagline } = await pageWords(resolved.entry.key, locale);
+  // MEH-4459: the tagline alone was 28–53 characters.
+  const description = tP("meta_description", { tagline, name });
   const path = holidayPagePath(resolved.entry.slug);
   // «ט״ו בשבט: פירות לט״ו בשבט» would say the name twice.
   const title = heading.includes(name) ? heading : tP("meta_title", { name, heading });
   const socialTitle = buildEntityTitle(title, locale);
   return {
     title,
-    description: tagline,
+    description,
     openGraph: {
       title: socialTitle,
-      description: tagline,
+      description,
       type: "website",
       url: urlForLocalePath(path, locale),
       siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       images: [siteOgImageUrl(locale)],
     },
-    twitter: { card: "summary_large_image", title: socialTitle, description: tagline, images: [siteOgImageUrl(locale)] },
+    twitter: { card: "summary_large_image", title: socialTitle, description, images: [siteOgImageUrl(locale)] },
     alternates: buildAlternates(path, locale),
     // A thin page stays out of Google (MEH-1935) but keeps passing its links.
     ...(resolved.total < HOLIDAY_PAGE_MIN ? { robots: { index: false, follow: true } } : {}),
