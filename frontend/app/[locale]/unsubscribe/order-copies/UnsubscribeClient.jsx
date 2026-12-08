@@ -12,7 +12,7 @@ import EmailLinkUnsubscribe from "@/components/EmailLinkUnsubscribe";
  *
  * @param {{ token: string }} props
  */
-export default function UnsubscribeClient({ token }) {
+export default function OrderCopiesUnsubscribe({ token }) {
   const t = useTranslations("order_copies_unsubscribe");
   return (
     <EmailLinkUnsubscribe

@@ -352,12 +352,12 @@ UNSUBSCRIBE_LINE = (
 
 
 def unsubscribe_token(destination_id: object) -> str:
-    return email_link_token.create(UNSUBSCRIBE_SCOPE, str(destination_id))
+    return email_link_token.sign_link(UNSUBSCRIBE_SCOPE, str(destination_id))
 
 
 def destination_from_token(token: str) -> UUID | None:
     """The destination a valid token names, else None. Never raises."""
-    sub = email_link_token.read(UNSUBSCRIBE_SCOPE, token)
+    sub = email_link_token.read_link(UNSUBSCRIBE_SCOPE, token)
     if sub is None:
         return None
     try:

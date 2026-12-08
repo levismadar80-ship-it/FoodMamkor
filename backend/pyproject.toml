@@ -206,6 +206,8 @@ files = [
     "app/services/order_destination_outbox.py",  # MEH-4424
     "app/routers/admin_order_destinations.py",  # MEH-4424
     "app/schemas/order_destinations.py",  # MEH-4424
+    "app/services/email_link_token.py",  # MEH-4429
+    "app/routers/order_destination_unsubscribe.py",  # MEH-4429
     "app/schemas/oauth.py",  # MEH-2109 owner MCP
     "app/services/oauth_clients.py",  # MEH-2109 owner MCP
     "app/services/oauth_server.py",  # MEH-2109 owner MCP

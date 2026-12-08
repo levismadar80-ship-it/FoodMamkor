@@ -21,22 +21,22 @@ from joserfc.jwk import OctKey
 from app.config import settings
 
 
-def _key() -> OctKey:
+def _link_key() -> OctKey:
     return OctKey.import_key(settings.secret_key.encode())
 
 
-def create(scope: str, subject: str) -> str:
+def sign_link(scope: str, subject: str) -> str:
     """A token that names `subject` inside `scope`."""
     payload = {"sub": subject, "scope": scope}
-    token: str = jose_jwt.encode({"alg": settings.algorithm}, payload, _key())
+    token: str = jose_jwt.encode({"alg": settings.algorithm}, payload, _link_key())
     return token
 
 
-def read(scope: str, token: str) -> str | None:
+def read_link(scope: str, token: str) -> str | None:
     """The subject of a valid token of `scope`, else None. Never raises."""
     try:
         claims: Any = jose_jwt.decode(
-            token, _key(), algorithms=[settings.algorithm]
+            token, _link_key(), algorithms=[settings.algorithm]
         ).claims
     except (JoseError, ValueError):
         return None

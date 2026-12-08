@@ -35,7 +35,7 @@ _MAX_TOKEN = 2048  # = UnsubscribeIn.token max_length
 _DONE = "הזמנות לא יישלחו עוד לכתובת הזאת."
 
 
-def _stop(db: Session, token: str) -> dict[str, str]:
+def _opt_out(db: Session, token: str) -> dict[str, str]:
     if not opt_out_by_token(db, token):
         # Reuses the newsletter's code: the same sentence, the same key.
         raise HTTPException(
@@ -53,7 +53,7 @@ def unsubscribe_order_copies(
     request: Request, data: UnsubscribeIn, db: Session = Depends(get_db)
 ) -> dict[str, str]:
     """The page's POST. The token is the authorization; idempotent."""
-    return _stop(db, data.token)
+    return _opt_out(db, data.token)
 
 
 @router.post(ONE_CLICK_PATH, status_code=200)
@@ -66,7 +66,7 @@ def one_click_unsubscribe_order_copies(
     db: Session = Depends(get_db),
 ) -> dict[str, str]:
     """RFC 8058: only a POST changes anything; a scanner's GET does not."""
-    return _stop(db, token)
+    return _opt_out(db, token)
 
 
 @router.get(ONE_CLICK_PATH, status_code=303)
