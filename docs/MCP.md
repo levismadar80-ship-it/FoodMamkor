@@ -143,7 +143,21 @@ types, so a result can never fail it). Added 08/12 after a misread: an agent
 took `sells_on_site` (a walk-in store) for "takes orders". A fixture in
 `tests/conftest.py` checks every MCP call any test makes, and fails on a field
 the result returns that has no description there; a new field is described in
-the same PR. Anthropic's traffic
+the same PR.
+
+Every list tool pages the same way (`backend/app/services/mcp_paging.py`): it
+takes `offset` and answers `next_offset` (null on the last page). Added 08/12:
+search returned 20 of 29 businesses with no next page, so an agent never saw
+nine a visitor sees. A tool with a `limit` and no `offset` fails
+`tests/test_meh2109_mcp_output_docs.py`.
+
+**Agent questions** (`scripts/mcp/agent_questions.py`, run by hand; it spends
+Claude API tokens): asks Claude a customer's yes/no questions through the
+public server (who takes orders, who can take one now, who takes a personal
+request, walk-in store, delivery, pickup, nationwide) and grades each answer
+against what the tools return when called directly. A new yes/no field in
+`get_business` or `get_order_menu` fails the same test file until it gets a
+question there or a reason in its `NOT_ASKED`. Anthropic's traffic
 comes from `160.79.104.0/21`; nothing here filters by IP.
 
 ## Code

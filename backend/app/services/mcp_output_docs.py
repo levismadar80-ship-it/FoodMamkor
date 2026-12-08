@@ -17,6 +17,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.services.mcp_paging import NEXT_OFFSET_DOC
+
 # A path is "field", "field.sub" or "list[].field".
 Docs = dict[str, str]
 
@@ -24,6 +26,7 @@ _ENVELOPE: Docs = {
     "total": "How many match in all.",
     "returned": "How many are in this answer (at most the limit).",
     "results": "The matches.",
+    "next_offset": NEXT_OFFSET_DOC,
     "more_results_url": "The site page with every match.",
 }
 
@@ -364,6 +367,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         **_under("orders[].", _BUYER_ORDER_FIELDS),
         "total": "How many orders she has in all.",
         "shown": "How many are in this answer.",
+        "next_offset": NEXT_OFFSET_DOC,
         "orders_url": "Her orders page on Mehamakor.",
     },
     "get_my_order": dict(_BUYER_ORDER_FIELDS),
@@ -406,10 +410,11 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "dashboard_url": "Your dashboard.",
     },
     "list_orders": {
-        "orders": "Orders, newest first.",
+        "orders": "Orders, soonest pickup or delivery time first.",
         **_under("orders[].", _OWNER_ORDER_FIELDS),
         "total": "How many in all.",
         "shown": "How many are in this answer.",
+        "next_offset": NEXT_OFFSET_DOC,
         "dashboard_url": "Your orders on the dashboard.",
     },
     "get_order": dict(_OWNER_ORDER_FIELDS),

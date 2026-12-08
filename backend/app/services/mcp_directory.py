@@ -18,6 +18,7 @@ from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.services.mcp_paging import next_offset, offset_of
 from app.config import settings
 from app.data.regions import REGION_WORDS, REGIONS, region_cities
 from app.models import Category
@@ -117,7 +118,7 @@ def _limit(arguments: dict[str, Any]) -> int:
 
 
 SEARCH_ARGS = frozenset(
-    {"query", "category", "city", "region", "kosher", "delivery_day", "limit"}
+    {"query", "category", "city", "region", "kosher", "delivery_day", "limit", "offset"}
 )
 
 
@@ -145,7 +146,7 @@ def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         "search_q": _optional_text(arguments, "query"),
         "near_city": _optional_text(arguments, "city"),
         "limit": _limit(arguments),
-        "offset": 0,
+        "offset": offset_of(arguments),
     }
     region = _optional_text(arguments, "region")
     if region:
@@ -177,6 +178,7 @@ def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     return {
         "total": total,
         "returned": len(results),
+        "next_offset": next_offset(filters["offset"], len(results), total),
         "results": results,
         "more_results_url": site_url("producers"),
     }
