@@ -575,6 +575,16 @@
       "title": "Real Food, Straight From the Source",
       "subtitle": "Straight from the source. Businesses we've already vetted for you.",
       "friday_subtitle": "Shabbat is almost here. What's on your table?",
+      "greeting": {
+        "morning": "Good morning.",
+        "afternoon": "Good afternoon.",
+        "evening": "Good evening.",
+        "shana_tova": "Shana tova.",
+        "chag": "Happy holiday.",
+        "chanuka": "Happy Hanukkah.",
+        "purim": "Happy Purim.",
+        "tu_bishvat": "Happy Tu BiShvat."
+      },
       "main_label": "Home — discover local businesses",
       "search_area_label": "Search businesses",
       "near_me": "Near me",
@@ -729,6 +739,12 @@
     "cakes-desserts": "Cakes & desserts"
   },
   "seo": {
+    "presence_check": {
+      "title": "Free online presence check for food businesses",
+      "description": "8 questions, one minute: how easy it is for customers to find you, trust you and order from you, and what you can fill in for free.",
+      "og_title": "How easy is your business to find?",
+      "og_description": "8 questions, one minute, no signup. A score, and what is missing for customers to order from you."
+    },
     "home": {
       "description": "Mehamakor is where you find food from local businesses near you, all in one place."
     },
@@ -918,7 +934,7 @@
     },
     "oauth_authorize": {
       "title": "Connect an AI assistant",
-      "description": "Approve a Claude or ChatGPT connection to your business page on Mehamakor."
+      "description": "Approve a Claude or ChatGPT connection to your business page or your orders on Mehamakor."
     }
   },
   "producer": {
@@ -2914,6 +2930,13 @@
         "no_update_request": "No update was requested",
         "already_sent": "Thanks sent on {date}",
         "not_registered": "Thanks can be sent once the business has registered"
+      },
+      "demo": {
+        "badge": "Asked for a page",
+        "matching": "Matching draft",
+        "no_draft": "No draft yet",
+        "send": "Send the page on WhatsApp",
+        "wa_message": "Hi, this is Sapir from Mehamakor. I made the page you asked for: {link} Please take a look, and if anything is off, write to me and I will fix it. When it is all right, tap «Connect the page to my account» on the page."
       }
     },
     "kashrut": {
@@ -4638,7 +4661,15 @@
     "success_wants_update": "Thank you! We got your recommendation. If the business joins, we'll email you.",
     "error_contact_missing": "We need at least one way to contact the business",
     "error_rate_limited": "We've already had a few recommendations from you. Try again in an hour.",
-    "error_generic": "Something went wrong. Try again in a moment."
+    "error_generic": "Something went wrong. Try again in a moment.",
+    "own": {
+      "title": "We'll make you a sample page",
+      "subtitle": "Send a link to your Instagram, Google Maps or website. We'll build a draft of the page and send you a link on WhatsApp, usually within a working day. The page doesn't go live without your approval.",
+      "field_more_links_label": "More links, one per line (optional)",
+      "field_phone_label": "WhatsApp, where we'll send the link",
+      "submit": "Make me a page",
+      "success": "Got it. We'll make a draft and send you a link on WhatsApp, usually within a working day."
+    }
   },
   "search": {
     "hero": {
@@ -5032,8 +5063,9 @@
     },
     "draft": {
       "title": "No time for forms? We'll prepare a draft for you",
-      "body": "Send us a link to your Instagram or a few photos. We build a draft of your page with your products, and you get a personal link to review, fix and approve it. The page does not go live without your approval.",
-      "cta": "Write to us"
+      "body": "Send us a link to your Instagram, Google Maps or website. We build a draft of your page with your products, and you get a personal link to review, fix and approve it. The page does not go live without your approval.",
+      "cta": "Write to us",
+      "cta_own": "Send a link"
     },
     "video": {
       "eyebrow": "A short video",
@@ -6548,18 +6580,6 @@
         "subtitle": "Choose which channels to show, and which is primary — it appears as the big button on your business page.",
         "field_phone": "Phone",
         "phone_field_helper": "This number is used for both WhatsApp and calls",
-        "field_instagram": "Instagram (username)",
-        "field_website": "Your own website (outside Mehamakor)",
-        "field_whatsapp_group": "WhatsApp updates",
-        "whatsapp_group_helper": "We recommend a WhatsApp channel: customers can't see each other's numbers, and there's no limit on how many can join.",
-        "field_email": "Email",
-        "field_facebook": "Facebook (link)",
-        "field_external_order": "Your online shop or order form (link)",
-        "instagram_placeholder": "your_business",
-        "website_placeholder": "https://example.co.il",
-        "whatsapp_group_placeholder": "https://whatsapp.com/channel/…",
-        "email_placeholder": "hello@example.co.il",
-        "facebook_placeholder": "https://facebook.com/hasade",
         "primary_legend": "Where do customers go when they tap the big button?",
         "primary_instagram": "Instagram",
         "primary_email": "Email",
@@ -6576,7 +6596,6 @@
         "field_secondary_phone_label": "What is this number for? (e.g. orders)",
         "secondary_phone_placeholder": "050-1234567",
         "secondary_phone_where": "Shown on your business page",
-        "website_helper": "No website? Leave it empty. Your Mehamakor business page already exists, no need to link to it.",
         "preview_heading": "This is how it will look on your business page",
         "preview_live": "Updates live",
         "preview_note": "The big button is your primary channel. The small circles are the other channels you filled in.",
@@ -8526,8 +8545,8 @@
       "description": "Mehamakor rescue bags — today's surplus from local businesses at a reduced price."
     },
     "home": {
-      "title": "Left today",
-      "title_city": "Left today in {city}",
+      "title": "Freed up today",
+      "title_city": "Freed up today in {city}",
       "all": "All bags",
       "all_count": "All {count} bags →",
       "lead": "Bags of what didn't sell today, at a reduced price. Self pickup."
@@ -8995,6 +9014,21 @@
       "tooltip": "It is honey season now. Ask the business what it has right now."
     }
   },
+  "contact_fields": {
+    "field_instagram": "Instagram (username)",
+    "instagram_placeholder": "your_business",
+    "field_website": "Your own website (outside Mehamakor)",
+    "website_placeholder": "https://example.co.il",
+    "website_helper": "No website? Leave it empty. Your Mehamakor business page already exists, no need to link to it.",
+    "field_whatsapp_group": "WhatsApp updates",
+    "whatsapp_group_helper": "We recommend a WhatsApp channel: customers can't see each other's numbers, and there's no limit on how many can join.",
+    "whatsapp_group_placeholder": "https://whatsapp.com/channel/…",
+    "field_email": "Email",
+    "email_placeholder": "hello@example.co.il",
+    "field_facebook": "Facebook (link)",
+    "facebook_placeholder": "https://facebook.com/hasade",
+    "field_external_order": "Your online shop or order form (link)"
+  },
   "contact_cta": {
     "whatsapp": "Message on WhatsApp",
     "phone": "Call",
@@ -9165,6 +9199,18 @@
     "bread": "Bakery & desserts",
     "pantry": "Pantry",
     "care": "Care & home"
+  },
+  "category_pages": {
+    "meta_description": "{count} local {category} businesses across Israel. Every business is checked before going live, and you contact it directly.",
+    "h1": "{category} from local businesses",
+    "chips_regions": "{category} by region",
+    "chips_categories": "More categories"
+  },
+  "region_only_pages": {
+    "meta_description": "{count} local businesses in {region_in}. Every business is checked before going live, and you contact it directly.",
+    "h1": "Local businesses in {region_in}",
+    "chips_categories": "By category in {region_in}",
+    "chips_regions": "More regions"
   },
   "region_pages": {
     "meta_title": "{category} in {region_in} — local businesses",
@@ -10253,7 +10299,12 @@
     "not_owner_title": "This connection is for business owners",
     "not_owner_body": "The account {email} is not linked to a business on Mehamakor.",
     "switch_account": "Sign in with another account",
-    "error_generic": "We couldn't approve the connection. Try again."
+    "error_generic": "We couldn't approve the connection. Try again.",
+    "customer_title": "{app} wants to connect to your Mehamakor account",
+    "customer_login_body": "To approve, sign in to your Mehamakor account.",
+    "customer_scope_read": "See your orders and their status",
+    "customer_scope_write": "Prepare an order for you, cancel it, or answer a business about a change. Nothing is sent until you approve it in the chat.",
+    "customer_business_note": "The order reaches the business like an order from the site, and the business approves it."
   }
 ,
   "appearance": {
@@ -10261,5 +10312,146 @@
     "light": "Light",
     "dark": "Dark",
     "system": "Auto"
+  },
+  "presence_check": {
+    "eyebrow": "A free check for food businesses",
+    "h1": "How easy is it for customers to find you and order from you?",
+    "lead": "8 short questions, about a minute. No signup, no email. At the end you get a score and see what to improve.",
+    "start": "Start the check",
+    "progress": "Question {current} of {total}",
+    "back": "Previous question",
+    "restart": "Check again",
+    "q": {
+      "type": {
+        "title": "What kind of business do you have?",
+        "a": {
+          "bakery": "Bakery or pastry",
+          "dairy": "Cheese, farm or dairy",
+          "cooking": "Cooking, catering or ready meals",
+          "produce": "Vegetables, fruit, oil or honey",
+          "other": "Something else"
+        }
+      },
+      "maps": {
+        "title": "When people search for your business on Google Maps, does it show up?",
+        "a": {
+          "yes_reviews": "Yes, with reviews",
+          "yes_no_reviews": "Yes, but no reviews",
+          "unsure": "Not sure",
+          "no": "No"
+        }
+      },
+      "website": {
+        "title": "Does the business have its own website?",
+        "a": {
+          "yes": "Yes",
+          "social_only": "Only Instagram or Facebook",
+          "no": "No"
+        }
+      },
+      "ai": {
+        "title": "If someone asks ChatGPT “{example}”, does your business show up?",
+        "a": {
+          "yes": "Yes",
+          "unknown": "I don't know, never checked",
+          "no": "No"
+        },
+        "example": {
+          "bakery": "where is a good bakery near me",
+          "dairy": "where can I buy farm cheese near me",
+          "cooking": "who makes ready Shabbat meals near me",
+          "produce": "where can I buy vegetables straight from the farmer near me",
+          "other": "where can I buy local food near me"
+        }
+      },
+      "products": {
+        "title": "Are your products listed anywhere online?",
+        "a": {
+          "with_prices": "Yes, with prices",
+          "no_prices": "Yes, but without prices",
+          "no": "No"
+        }
+      },
+      "ordering": {
+        "title": "How do people order from you today?",
+        "a": {
+          "online": "A form or a website",
+          "whatsapp": "WhatsApp messages",
+          "phone": "A phone call",
+          "none": "No advance orders"
+        }
+      },
+      "hours": {
+        "title": "Are your hours, pickup days and delivery areas written in one easy-to-find place?",
+        "a": {
+          "yes": "Yes",
+          "partly": "Some of them",
+          "no": "No"
+        }
+      },
+      "reviews": {
+        "title": "Do customers leave you reviews online?",
+        "a": {
+          "many": "Yes, many",
+          "few": "A few",
+          "almost_none": "Hardly any"
+        }
+      }
+    },
+    "result": {
+      "label": "Your score",
+      "out_of": "out of 100",
+      "band": {
+        "strong": "Your presence is strong. A few small things are left.",
+        "partial": "A good base, but customers still miss you.",
+        "weak": "A few important things are missing, so customers looking for a business like yours may not find you."
+      },
+      "gaps_count": "{count, plural, =0 {Nothing to improve} one {We found one thing worth improving} other {We found # things worth improving}}",
+      "part": {
+        "found": "Found",
+        "order": "Ordered from",
+        "trust": "Trusted"
+      },
+      "part_score": "{score} of {max}",
+      "gaps_heading": "What is missing, and what Mehamakor fills in for free",
+      "missing_label": "Missing",
+      "fill_label": "On Mehamakor, free",
+      "gap": {
+        "maps": "Customers can't find you on maps, or see no reviews",
+        "website": "No single page with everything customers need to know",
+        "ai": "AI assistants can't tell people about you",
+        "products": "Customers can't see what you sell and for how much",
+        "ordering": "No clear way to order from you in advance",
+        "hours": "Customers don't know when and how they get their order",
+        "reviews": "Not enough reviews to help new customers decide"
+      },
+      "fill": {
+        "maps": "A spot on Mehamakor's map, and a dashboard tool that links your page to your Google profile and checks it",
+        "page": "A business page of your own with photos, story, products and hours, and a short link to share",
+        "ai": "The page is built so ChatGPT, Claude and search engines can read it: who you are, where, when and what you sell",
+        "products": "A product list with prices and photos. Upload a photo of your menu and get a ready list to check and publish",
+        "orders": "Customers order on your page, you approve each order, and payment goes straight to you",
+        "hours": "Opening hours, pickup days and delivery areas, and a check that tells customers if you deliver to them",
+        "reviews": "Reviews on your page, and a review-request link you send to customers"
+      },
+      "strengths_heading": "What already works for you",
+      "works": {
+        "maps": "You show up on Google Maps",
+        "website": "You have a website",
+        "ai": "You show up in AI answers",
+        "products": "Your products and prices are online",
+        "ordering": "People can order from you online",
+        "hours": "Hours and delivery are in one place",
+        "reviews": "You have many reviews"
+      },
+      "no_gaps": "Your presence is complete. A Mehamakor page is one more place where people looking for local food can find you.",
+      "cta_heading": "Everything missing is ready here, for free",
+      "cta_body": "Open a page in a few minutes, and we approve every business by hand. Once approved, you can turn on orders on the site.",
+      "cta": "Open a free page",
+      "cta_orders": "How orders work",
+      "share": "Send the result to myself on WhatsApp",
+      "share_text": "My score in Mehamakor's presence check: {score} out of 100. The check:",
+      "note": "The score comes only from your answers. We did not look your business up online and did not save your answers."
+    }
   }
 }

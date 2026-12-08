@@ -3057,6 +3057,42 @@
             ],
             "title": "Company"
           },
+          "contact_email": {
+            "anyOf": [
+              {
+                "format": "email",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email"
+          },
+          "extra_links": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Links"
+          },
+          "facebook": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facebook"
+          },
           "instagram": {
             "anyOf": [
               {
@@ -3074,6 +3110,11 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "own_business": {
+            "default": false,
+            "title": "Own Business",
+            "type": "boolean"
           },
           "phone": {
             "anyOf": [
@@ -12473,6 +12514,16 @@
             ],
             "title": "Instagram"
           },
+          "matching_draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutreachMatchingPage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -12703,6 +12754,42 @@
           }
         },
         "title": "OutreachLeadUpdate",
+        "type": "object"
+      },
+      "OutreachMatchingPage": {
+        "description": "The business page (usually a draft) that looks like this lead, found by\nphone, Instagram or website (services/business_identity.py). Computed at\nread time; never stored.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sendable": {
+            "title": "Sendable",
+            "type": "boolean"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sendable"
+        ],
+        "title": "OutreachMatchingPage",
         "type": "object"
       },
       "OutreachPrefillResponse": {
@@ -31620,7 +31707,7 @@
     },
     "/admin/outreach/metrics/summary": {
       "get": {
-        "description": "Counters for the admin outreach page header.\n\nNaming maps to the spec wording:\n  total      = all leads\n  contacted  = פניתי\n  replied    = ענו\n  registered = נרשמו\n  community  = המלצות קהילה (source, not status — MEH-2633)",
+        "description": "Counters for the admin outreach page header.\n\nNaming maps to the spec wording:\n  total      = all leads\n  contacted  = פניתי\n  replied    = ענו\n  registered = נרשמו\n  community  = המלצות קהילה (source, not status — MEH-2633)\n  self_request = ביקשו עמוד (source: the business asked for a sample page)",
         "operationId": "metrics_summary_admin_outreach_metrics_summary_get",
         "responses": {
           "200": {
