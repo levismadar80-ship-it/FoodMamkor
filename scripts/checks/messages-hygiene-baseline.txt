@@ -231,6 +231,7 @@ duplicate	2	מוצר ראשון בקטלוג
 duplicate	2	מוצרים מוכנים
 duplicate	2	מותססים וכבושים
 duplicate	2	מזומן
+duplicate	2	מחיר ליחידה
 duplicate	2	מחפשת…
 duplicate	2	מחקו
 duplicate	2	מחקי
