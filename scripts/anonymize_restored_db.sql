@@ -196,3 +196,8 @@ DELETE FROM email_events;
 -- MEH-3526: order staff hold an invited address and a live invite hash, and
 -- an active row lets an account into another business's orders.
 DELETE FROM producer_staff;
+-- MEH-4424: where a business sends its orders (a staff phone, an extra
+-- email). A restored copy must never send an order to a real person, and an
+-- address has no safe fake. Deliveries first: they point at a destination.
+DELETE FROM product_order_destination_deliveries;
+DELETE FROM producer_order_destinations;

@@ -39,9 +39,11 @@ of project memory (03/12/2026) and read by any session on any account.
 - **The privacy page follows the code (08/12).** A new column, a new outside
   service (env var, SDK) or a new use of personal data updates /privacy in the
   same PR. Held by `tests/test_privacy_column_ledger.py`,
-  `tests/test_privacy_recipients.py` and the PR's `Privacy:` line
-  (`privacy-guard.sh`); a quarterly comparison with Wolt, Etsy and Airbnb
-  catches clauses nobody wrote. How: `docs/privacy/README.md`.
+  `tests/test_privacy_recipients.py` and the PR's `Privacy:` line; a quarterly
+  comparison with Wolt, Etsy and Airbnb catches clauses nobody wrote. How:
+  `docs/privacy/README.md`. The same holds for every text that describes how
+  the site works (terms, cookies, owner guides, the outreach facts sheet): one
+  map, `docs/text-map.tsv`, and one PR line per text (`text-map-guard.sh`).
 - **Fix at the root (25/11).** Check whether the same problem appears in more
   than one place; prefer one shared fix plus a guard test.
 - **Flaky tests are fixed at once, unasked (06/12).** Any session that sees a
@@ -71,6 +73,12 @@ of project memory (03/12/2026) and read by any session on any account.
   back. Green PRs go into a merge train / release train run by one thread,
   not merged one by one (no GitHub merge queue on her plan). Open PRs as
   drafts with the full body and labels, mark ready once (workflow rule 46).
+- **Merge queue (08/12, MEH-4440):** a PR that is done (gates green,
+  reviewer run, evidence lines in the body) gets the label `merge-queue`, set
+  with the others before it is marked ready. Mergify (`.mergify.yml`) merges
+  it into staging when its required checks are green, one PR at a time. It
+  does not fix conflicts: a PR that conflicts leaves the queue, and its own
+  thread merges staging in and pushes once. Releases to main stay manual.
 
 ## Messages to businesses
 
