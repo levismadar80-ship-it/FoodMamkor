@@ -6479,7 +6479,8 @@
           "title": "Willing to host a pickup point",
           "sub": "People who ticked “happy to host” when they signed up for updates. You can reach them by email."
         },
-        "share_visits": "{count, plural, one {1 visit} other {# visits}} from your shares in the last 30 days"
+        "share_visits": "{count, plural, one {1 visit} other {# visits}} from your shares in the last 30 days",
+        "group_buy_joins": "{people, plural, one {1 person} other {# people}} joined your group buys in the last 30 days ({units, plural, one {1 unit} other {# units}})"
       },
       "completeness": {
         "red_headline": "A few key details left before you're live",
@@ -8371,7 +8372,8 @@
     "empty": "No businesses here for {name} yet. In the meantime, see all the businesses on the site.",
     "showing": "Showing {shown} of {total} businesses",
     "breadcrumb_producers": "Businesses",
-    "back_to_hub": "All businesses"
+    "back_to_hub": "All businesses",
+    "offers_heading": "Ahead of {name}: events and group buys"
   },
   "diet_pages": {
     "meta_title": "{label} — local food businesses",
