@@ -307,7 +307,7 @@ def test_the_business_page_carries_the_lead_days_only_while_the_switch_is_on(
 # --- the messages ---------------------------------------------------------------
 
 
-def test_the_business_hears_of_a_request_by_email_only_in_request_words(
+def test_the_business_hears_of_a_request_by_email_and_whatsapp_in_request_words(
     client, db, flag_on, sent
 ):
     shop = _shop(db)
@@ -317,8 +317,8 @@ def test_the_business_hears_of_a_request_by_email_only_in_request_words(
         for row in db.query(ProductOrderNotification).filter_by(order_id=created["id"])
     }
     assert ("new_order", "email") in owed
-    # Until Meta approves product_order_custom_v1 (CUSTOM_NEW_WHATSAPP).
-    assert ("new_order", "whatsapp") not in owed
+    # 8/12/2026: product_order_custom_v1 approved, so WhatsApp is owed too.
+    assert ("new_order", "whatsapp") in owed
     # 8/12/2026: the reminder goes by WhatsApp too, on the approved template.
     assert ("business_reminder", "whatsapp") in owed
 
@@ -512,15 +512,3 @@ def test_a_request_first_message_has_its_own_template(client, db, flag_on, sent)
     assert template.guests == "30"
     assert template.fulfilment in ("איסוף", "משלוח")
     assert template.link
-
-
-def test_once_approved_a_request_is_owed_on_whatsapp(client, db, flag_on, sent, monkeypatch):
-    monkeypatch.setattr(outbox, "CUSTOM_NEW_WHATSAPP", True)
-    shop = _shop(db)
-    created = _send(client, shop, sent).json()
-    owed = {
-        (row.kind, row.channel)
-        for row in db.query(ProductOrderNotification).filter_by(order_id=created["id"])
-    }
-    assert ("new_order", "whatsapp") in owed
-    assert ("new_order", "email") in owed
