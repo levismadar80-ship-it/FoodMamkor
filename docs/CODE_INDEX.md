@@ -347,6 +347,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/next_handover.py` | The coming pickup or delivery dates of one pickup point or one delivery area, each with the moment it stops taking orders, so the business page, the WhatsApp … |
 | `services/nightly_reported.py` | What a nightly admin scan shares: one advisory lock so two processes never queue the same digest lines, and the list of cases already reported, kept as a JSON … |
 | `services/oauth_clients.py` | Who may ask a business owner for a connection: the AI apps (Claude, ChatGPT) that reach the owner MCP server. … |
+| `services/oauth_connections.py` | The AI apps connected to a person's account, for her settings page, and disconnecting one there (deletes the grant, so its tokens stop on the next call, the … |
 | `services/oauth_server.py` | The OAuth 2.1 authorization server behind the owner MCP server, as the MCP authorization spec (2025-11-25) asks: the two metadata documents (RFC 9728, RFC … |
 | `services/oauth_verifiers.py` | OAuth provider verification + Google avatar re-host. |
 | `services/offer_supply.py` | Which businesses have something on today besides their products: a surprise bag today, an open group buy, an upcoming event, a listed experience (MEH-3824). … |
@@ -870,6 +871,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `ClarityScript.jsx` | — אין כותרת — |
 | `ClosingCtaBand.jsx` | The one full-green band that ends every page closing on a business call to action: inverted mark, cream heading, a line or three, the cream join button, an … |
 | `CollectionNotice.jsx` | One short line at the point of input telling a person what happens to what they are about to type, plus a link to the privacy page. … |
+| `ConnectedAiAppsCard.jsx` | The «עוזרי AI מחוברים» card on /settings → security (MEH-2109). Lists the AI assistants (Claude, ChatGPT) connected to her account and lets her disconnect … |
 | `ContactChannelFields.jsx` | The value fields of a business's contact channels (Instagram, site, WhatsApp updates, email, Facebook, order form), one look and one set of labels for every … |
 | `ContactCtaVariants.jsx` | — אין כותרת — |
 | `CookieBanner.jsx` | — אין כותרת — |
