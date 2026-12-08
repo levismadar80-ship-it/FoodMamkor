@@ -10,13 +10,20 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.services.group_buy_pricing import committed_units, next_tier, payment_open, tiers_of
+from app.services.group_buy_pricing import (
+    committed_units,
+    next_tier,
+    payment_open,
+    tiers_of,
+)
 
 
 def _gb(*, max_units=None, status="funded", tiers=None, final=None):
     return SimpleNamespace(
         price_per_unit_group=Decimal("12.00"),
-        price_tiers=tiers if tiers is not None else [{"min_units": 30, "price": "10.00"}],
+        price_tiers=tiers
+        if tiers is not None
+        else [{"min_units": 30, "price": "10.00"}],
         final_price_per_unit=final,
         max_units=max_units,
         status=status,
@@ -26,12 +33,18 @@ def _gb(*, max_units=None, status="funded", tiers=None, final=None):
 def test_a_tier_above_the_unit_cap_is_never_promised():
     # Kills `cap = None`, `getattr(None, …)` and a wrong attribute name.
     assert next_tier(_gb(max_units=20), 5) is None
-    assert next_tier(_gb(max_units=None), 5) == {"units_needed": 25, "price": Decimal("10.00")}
+    assert next_tier(_gb(max_units=None), 5) == {
+        "units_needed": 25,
+        "price": Decimal("10.00"),
+    }
 
 
 def test_a_tier_exactly_at_the_unit_cap_is_still_promised():
     # Kills `units > cap → units >= cap`.
-    assert next_tier(_gb(max_units=30), 5) == {"units_needed": 25, "price": Decimal("10.00")}
+    assert next_tier(_gb(max_units=30), 5) == {
+        "units_needed": 25,
+        "price": Decimal("10.00"),
+    }
 
 
 @pytest.mark.parametrize(("quantity", "want"), [(None, 1), (0, 1), (1, 1), (4, 4)])

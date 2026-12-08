@@ -140,8 +140,11 @@ def test_a_product_order_with_a_zero_total_counts_zero(db):
     # Kills `max(…, 0) → max(…, 1)` in record_product_order_handed.
     producer = make_producer(db)
     order = SimpleNamespace(
-        source="site", final_total_agorot=None, estimated_total_agorot=0,
-        producer_id=producer.id, id=uuid4(),
+        source="site",
+        final_total_agorot=None,
+        estimated_total_agorot=0,
+        producer_id=producer.id,
+        id=uuid4(),
     )
     billing_ledger.record_product_order_handed(db, order)
     db.commit()
@@ -153,9 +156,13 @@ def test_a_product_order_with_a_zero_total_counts_zero(db):
 
 def test_a_rescue_order_whose_offer_is_gone_counts_nothing_and_does_not_crash(db):
     # Kills `offer is not None → or True` and `location is not None → or True`.
-    billing_ledger.count_bag_and_commit(db, SimpleNamespace(offer=None, qty=2, id=uuid4()))
+    billing_ledger.count_bag_and_commit(
+        db, SimpleNamespace(offer=None, qty=2, id=uuid4())
+    )
     no_location = SimpleNamespace(location=None, price_agorot=1000)
-    billing_ledger.count_bag_and_commit(db, SimpleNamespace(offer=no_location, qty=2, id=uuid4()))
+    billing_ledger.count_bag_and_commit(
+        db, SimpleNamespace(offer=no_location, qty=2, id=uuid4())
+    )
     assert db.query(BillableEvent).count() == 0
 
 
@@ -167,8 +174,12 @@ def test_a_rescue_order_counts_its_bags_and_value(db, qty, price, want_qty, want
     # Kills `qty or 1 → or 2`, `max(…, 1) → max(…, 2)`, and the price
     # fallbacks `or 0 → or 1` and `max(…, 0) → max(…, 1)`.
     producer = make_producer(db)
-    offer = SimpleNamespace(location=SimpleNamespace(producer_id=producer.id), price_agorot=price)
-    billing_ledger.count_bag_and_commit(db, SimpleNamespace(offer=offer, qty=qty, id=uuid4()))
+    offer = SimpleNamespace(
+        location=SimpleNamespace(producer_id=producer.id), price_agorot=price
+    )
+    billing_ledger.count_bag_and_commit(
+        db, SimpleNamespace(offer=offer, qty=qty, id=uuid4())
+    )
     row = db.query(BillableEvent).one()
     assert (row.quantity, row.base_amount_agorot) == (want_qty, want_base)
 
@@ -216,10 +227,18 @@ def test_a_failed_void_is_reported_with_the_error_and_its_task(db, monkeypatch):
 
 def _signed_up(client, db, item, path, n):
     for i in range(n):
-        r = client.post(f"/{path}/{item.id}/registrations", json=_signup(email=f"v{i}@example.com", phone=f"052-765432{i}"))
+        r = client.post(
+            f"/{path}/{item.id}/registrations",
+            json=_signup(email=f"v{i}@example.com", phone=f"052-765432{i}"),
+        )
         assert r.status_code == 201, r.text
     col = Registration.event_id if path == "events" else Registration.experience_id
-    return db.query(Registration).filter(col == item.id).order_by(Registration.created_at).all()
+    return (
+        db.query(Registration)
+        .filter(col == item.id)
+        .order_by(Registration.created_at)
+        .all()
+    )
 
 
 def _row_of(db, reg, kind):
@@ -232,7 +251,9 @@ def test_upcoming_item_voids_by_each_signups_own_date(client, db):
     # the status values and keys of the update, and the kind filter.
     # (A listed date exists only on an experience: ck_registrations_session_experience.)
     host = _owner(db)
-    ex = _experience(db, host, price_per_person=120, event_date=israel_today() + timedelta(days=5))
+    ex = _experience(
+        db, host, price_per_person=120, event_date=israel_today() + timedelta(days=5)
+    )
     plain, today, past = _signed_up(client, db, ex, "experiences", 3)
     today.session_date = israel_today()
     past.session_date = israel_today() - timedelta(days=1)
@@ -263,7 +284,9 @@ def test_an_event_on_today_is_upcoming(client, db):
 
 def test_a_past_item_keeps_undated_signups_and_voids_a_later_date(client, db):
     host = _owner(db)
-    ex = _experience(db, host, price_per_person=120, event_date=israel_today() + timedelta(days=5))
+    ex = _experience(
+        db, host, price_per_person=120, event_date=israel_today() + timedelta(days=5)
+    )
     kept, later = _signed_up(client, db, ex, "experiences", 2)
     ex.event_date = israel_today() - timedelta(days=1)
     later.session_date = israel_today() + timedelta(days=3)
@@ -301,7 +324,9 @@ def test_an_already_voided_row_keeps_its_void_date(client, db):
     assert _row_of(db, reg, EVENT).voided_at == old
 
 
-def test_a_failed_item_void_is_reported_with_the_error_and_its_task(client, db, monkeypatch):
+def test_a_failed_item_void_is_reported_with_the_error_and_its_task(
+    client, db, monkeypatch
+):
     owner = _owner(db)
     ev = _event(db, owner, price=200, event_date=israel_today() + timedelta(days=5))
     _signed_up(client, db, ev, "events", 1)

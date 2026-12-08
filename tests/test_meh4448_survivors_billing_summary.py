@@ -5,7 +5,7 @@ infers anyway, a default no row can reach) are explained in
 backend/mutation-survivors.txt.
 """
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 from uuid import uuid4
 
 import pytest
@@ -58,8 +58,12 @@ def test_parse_names_the_input_when_the_year_is_out_of_range():
 
 def test_parse_accepts_the_first_and_last_allowed_years():
     # Kills `MIN_YEAR <= → <` and `<= MAX_YEAR → <`.
-    assert Month.parse(f"{billing_summary.MIN_YEAR}-01") == Month(billing_summary.MIN_YEAR, 1)
-    assert Month.parse(f"{billing_summary.MAX_YEAR}-12") == Month(billing_summary.MAX_YEAR, 12)
+    assert Month.parse(f"{billing_summary.MIN_YEAR}-01") == Month(
+        billing_summary.MIN_YEAR, 1
+    )
+    assert Month.parse(f"{billing_summary.MAX_YEAR}-12") == Month(
+        billing_summary.MAX_YEAR, 12
+    )
 
 
 # ── the month edges, to the instant ─────────────────────────────────────────
@@ -72,7 +76,9 @@ def test_a_row_at_the_first_instant_counts_and_one_at_the_next_month_does_not(db
     _row(db, producer, NOV.next().start(), base=7000)
     s = billing_summary.summarize(db, producer.id, NOV)
     assert (s["bookings"], s["value_agorot"]) == (1, 20000)
-    assert billing_summary.summarize(db, producer.id, NOV.next())["value_agorot"] == 7000
+    assert (
+        billing_summary.summarize(db, producer.id, NOV.next())["value_agorot"] == 7000
+    )
 
 
 # ── the threshold, reached at exactly its value ─────────────────────────────
@@ -129,7 +135,9 @@ def test_year_to_date_adds_every_month_from_january(db):
     producer = make_producer(db)
     for m in (Month(2026, 1), Month(2026, 10), NOV):
         _row(db, producer, m.start() + timedelta(days=2), base=THRESHOLD, fee=300)
-    _row(db, producer, Month(2026, 12).start() + timedelta(days=2), base=THRESHOLD, fee=7)
+    _row(
+        db, producer, Month(2026, 12).start() + timedelta(days=2), base=THRESHOLD, fee=7
+    )
     y = billing_summary.year_to_date(db, NOV)
     assert y["income_agorot"] == 900
     assert y["alert_percent"] == 0  # kills `else 0 → else 1`

@@ -55,13 +55,21 @@ def test_lapsed_claim_link_at_exactly_the_window_edge_is_accepted(monkeypatch):
     edge = frozen - timedelta(days=auth.PRODUCER_CLAIM_RENEW_GRACE_DAYS)
     token = jose_jwt.encode(
         {"alg": settings.algorithm},
-        {"producer_id": str(pid), "exp": int(edge.timestamp()), "scope": "producer_claim"},
+        {
+            "producer_id": str(pid),
+            "exp": int(edge.timestamp()),
+            "scope": "producer_claim",
+        },
         auth._jwt_key(),
     )
     assert auth.decode_lapsed_producer_claim_token(token) == pid
     late = jose_jwt.encode(
         {"alg": settings.algorithm},
-        {"producer_id": str(pid), "exp": int(edge.timestamp()) - 1, "scope": "producer_claim"},
+        {
+            "producer_id": str(pid),
+            "exp": int(edge.timestamp()) - 1,
+            "scope": "producer_claim",
+        },
         auth._jwt_key(),
     )
     assert auth.decode_lapsed_producer_claim_token(late) is None
@@ -83,7 +91,9 @@ def test_fingerprint_is_100_hex_characters():
 def _fingerprinted_token(user):
     fp = auth.generate_fingerprint()
     token = auth.create_access_token(
-        user.id, token_version=user.token_version or 1, fingerprint_hash=auth.hash_fingerprint(fp)
+        user.id,
+        token_version=user.token_version or 1,
+        fingerprint_hash=auth.hash_fingerprint(fp),
     )
     return token, fp
 
@@ -94,7 +104,10 @@ def test_optional_auth_checks_the_fingerprint_cookie_of_this_request(db):
     user = make_user(db)
     token, fp = _fingerprinted_token(user)
     got = auth.get_current_user_optional(
-        request=_request({"__Secure-Fgp": fp}), token=token, db=db, background_tasks=None
+        request=_request({"__Secure-Fgp": fp}),
+        token=token,
+        db=db,
+        background_tasks=None,
     )
     assert got is not None and got.id == user.id
     with pytest.raises(HTTPException) as e:
@@ -108,7 +121,9 @@ def test_optional_auth_passes_the_background_tasks_on(db, monkeypatch):
     # Kills `background_tasks=background_tasks → None` (or dropped): an admin
     # request through optional auth must still be audited.
     calls = []
-    monkeypatch.setattr(auth.admin_audit, "schedule", lambda req, bt, user: calls.append(bt))
+    monkeypatch.setattr(
+        auth.admin_audit, "schedule", lambda req, bt, user: calls.append(bt)
+    )
     admin = make_user(db, role="admin")
     token, fp = _fingerprinted_token(admin)
     tasks = BackgroundTasks()
@@ -125,7 +140,9 @@ def test_lenient_auth_checks_the_fingerprint_cookie_of_this_request(db):
     # Kills `request=request → request=None` in get_current_user_lenient.
     user = make_user(db)
     token, fp = _fingerprinted_token(user)
-    got = auth.get_current_user_lenient(request=_request({"__Secure-Fgp": fp}), token=token, db=db)
+    got = auth.get_current_user_lenient(
+        request=_request({"__Secure-Fgp": fp}), token=token, db=db
+    )
     assert got is not None and got.id == user.id
 
 
