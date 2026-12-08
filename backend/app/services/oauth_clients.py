@@ -243,7 +243,9 @@ def _dcr_client(client_id: str) -> Client:
         raise ClientError("invalid_client", "unknown client_id")
     try:
         if payload.startswith(_ZIP):
-            raw = zlib.decompressobj().decompress(_unb64(payload[len(_ZIP) :]), 64 * 1024)
+            raw = zlib.decompressobj().decompress(
+                _unb64(payload[len(_ZIP) :]), 64 * 1024
+            )
         else:  # ids issued before 08/12: plain JSON
             raw = _unb64(payload)
         data = json.loads(raw)
@@ -335,7 +337,11 @@ def _cimd_client(url: str) -> Client:
 def resolve_client(client_id: Any) -> Client:
     """The client behind a client_id, or ClientError(invalid_client)."""
     # A DCR client_id carries its redirect URIs, compressed (Gemini's six).
-    if not isinstance(client_id, str) or not client_id or len(client_id) > MAX_CLIENT_ID:
+    if (
+        not isinstance(client_id, str)
+        or not client_id
+        or len(client_id) > MAX_CLIENT_ID
+    ):
         raise ClientError("invalid_client", "client_id is required")
     if client_id.startswith("https://"):
         return _cimd_client(client_id)

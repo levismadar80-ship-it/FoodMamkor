@@ -122,7 +122,9 @@ def test_real_length_gemini_ids_fit_the_consent_step(client):
         for kind in ("r", "a"):
             prefix = "user_bound_custom-mcp-" if kind == "r" else ""
             uid = "a" + "".join(secrets.choice(alphabet) for _ in range(63))
-            redirects.append(f"https://{host}.googleusercontent.com/{kind}/{prefix}{uid}")
+            redirects.append(
+                f"https://{host}.googleusercontent.com/{kind}/{prefix}{uid}"
+            )
     r = _register(client, redirects, "עוזר " * 20)
     assert r.status_code == 201, r.json()
     client_id = r.json()["client_id"]
