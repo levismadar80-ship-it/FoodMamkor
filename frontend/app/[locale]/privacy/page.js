@@ -48,7 +48,7 @@ const SECTION_IDS = [
 // page did not name, found when every column was classified in
 // docs/privacy/columns.tsv (tests/test_privacy_column_ledger.py). The neighbour
 // listings (home_products) are NOT here: that router is unmounted since MEH-1406.
-const DATA_ITEMS = ["identity", "business", "outreach", "technical", "location", "cookies", "ugc", "registrations", "orders", "messages"];
+const DATA_ITEMS = ["identity", "business", "outreach", "technical", "location", "cookies", "ugc", "registrations", "orders", "ai_connect", "payments", "messages"];
 const WHY_ITEMS = ["service", "analytics", "notifications", "compliance"];
 // MEH-1058 (Amendment 13 disclosure duty): full live sub-processor list —
 // twilio was STALE (WhatsApp ships via Meta Cloud API, services/whatsapp.py);
