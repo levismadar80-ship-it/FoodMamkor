@@ -8,6 +8,7 @@ import { producerCompleteness, COMPLETENESS_FIELDS } from "@/lib/producer-comple
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import { useResendVerification } from "@/lib/use-resend-verification";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Heading from "@/components/ui/Heading";
 import {
   MISSING_CATEGORY,
   MISSING_EMAIL_VERIFIED,
@@ -379,15 +380,18 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined }) {
 /** Title + «N מתוך M» — the one heading both modes share. */
 function CardHead({ title, done, total, t, embedded = false }) {
   // MEH-4467: inside the welcome card the checklist is a sub-section (h3).
-  const Tag = embedded ? "h3" : "h2";
+  // The stand-alone h2 stays literal so the MEH-3020 heading ratchet sees it.
   return (
     <>
-      <Tag
-        className={embedded ? "text-base font-bold text-text" : "font-headline-lg text-xl md:text-2xl font-bold text-primary"}
-        aria-live="polite"
-      >
-        {title}
-      </Tag>
+      {embedded ? (
+        <Heading level={3} variant="sans" aria-live="polite">
+          {title}
+        </Heading>
+      ) : (
+        <h2 className="font-headline-lg text-xl md:text-2xl font-bold text-primary" aria-live="polite">
+          {title}
+        </h2>
+      )}
       <p className="text-sm text-fg-muted mt-1" data-testid="completeness-counter">
         {t("counter", { done, total })}
       </p>
