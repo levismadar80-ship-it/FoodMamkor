@@ -5,7 +5,7 @@
  *           sampling and the environment, and the consent-gated replay. Then
  *           report the errors that happened before it loaded.
  * Does NOT: decide WHEN it loads. instrumentation-client.js imports this module
- *           only after the page has loaded (MEH-4277), so the SDK, about 100KB,
+ *           only after the page has loaded (MEH-4277), so the SDK, about 72KB gzip,
  *           is not part of the first load.
  * Related:  instrumentation-client.js (the loader and the early-error buffer),
  *           lib/claim-token.js, lib/sentry-replay-gate.js.

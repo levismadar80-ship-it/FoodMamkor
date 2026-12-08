@@ -3,8 +3,8 @@
  * Module:   sentry-capture
  * Purpose:  The calls the app makes into Sentry (captureException,
  *           captureMessage, setTag), without importing the SDK. In the browser
- *           a call made before the SDK has loaded is queued and asks it to load
- *           now; once lib/sentry-browser.js has started the SDK it hands it
+ *           a call made before the SDK has loaded is queued; a report asks it
+ *           to load now, a tag only waits (MEH-4088). Once lib/sentry-browser.js has started the SDK it hands it
  *           here and the queue is replayed.
  * Does NOT: start Sentry or decide when it loads (instrumentation-client.js),
  *           or configure it (lib/sentry-browser.js). Server code may call it
@@ -61,13 +61,14 @@ export const captureMessage = (...args) => call("captureMessage", args);
 export const setTag = (...args) => call("setTag", args);
 
 /**
- * The loader in instrumentation-client.js: called on the first queued call.
+ * The loader in instrumentation-client.js: called on the first queued report
+ * (captureException or captureMessage); a queued tag alone does not call it.
  * Never set without a DSN, so with no DSN every call stays a quiet no-op.
  * @param {() => void} load
  */
 export function onFirstCapture(load) {
   requestLoad = load;
-  if (queue.length) load();
+  if (queue.some(([method]) => method !== "setTag")) load();
 }
 
 /**
