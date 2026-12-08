@@ -356,7 +356,7 @@ export default function AdminOutreachPage() {
                       <select
                         value={lead.status}
                         onChange={(e) => handleStatusChange(lead.id, e.target.value)}
-                        className="text-xs border border-border rounded-sm px-2 py-1 bg-surface focus-ring"
+                        className="min-h-touch md:min-h-8 text-xs border border-border rounded-sm px-2 py-1 bg-surface focus-ring"
                         aria-label={t("outreach.columns.status")}
                         data-testid={`status-select-${lead.id}`}
                       >

@@ -380,7 +380,7 @@ export default function AboutPage() {
               href="/about/for-businesses"
               data-testid="about-biz-strip"
               aria-labelledby="about-biz-lead about-biz-cta"
-              className="inline-flex items-center gap-1 font-body-md font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="tap-area inline-flex items-center gap-1 font-body-md font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <span id="about-biz-cta">{tAbout("biz_strip")}</span>
               <ArrowLeft size={16} aria-hidden="true" />

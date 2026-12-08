@@ -686,6 +686,17 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
 .leaflet-top.leaflet-right {
   z-index: var(--z-map-controls) !important;
 }
+/* MEH-4482: Leaflet draws its zoom buttons 30×30 on touch screens
+   (leaflet.css `.leaflet-touch .leaflet-bar a`); a phone gets the 44px
+   floor. One class more specific than Leaflet's rule, so no !important;
+   Leaflet writes no inline size on these links. Desktop keeps 30px. */
+@media (max-width: 767.98px) {
+  .leaflet-container.leaflet-touch .leaflet-bar a {
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
+  }
+}
 /* MEH-15 + MEH-30 #2/#3: Leaflet attribution (© OpenStreetMap) is
    legally required to be VISIBLE. Earlier pass pinned it to z-index:1
    to keep it below the sticky header — which worked when the map was

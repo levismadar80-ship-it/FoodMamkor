@@ -113,7 +113,7 @@ export default function BusinessQrCard({ producer, isComplete, isApproved, isOrg
             onClick={downloadSvg}
             disabled={!svg}
             data-testid="business-qr-download-svg"
-            className="text-sm border border-border rounded-sm px-3 py-1.5 hover:border-primary transition disabled:opacity-50 disabled:hover:border-border"
+            className="min-h-touch md:min-h-8 text-sm border border-border rounded-sm px-3 py-1.5 hover:border-primary transition disabled:opacity-50 disabled:hover:border-border"
           >
             {t("download_svg")}
           </button>
@@ -122,7 +122,7 @@ export default function BusinessQrCard({ producer, isComplete, isApproved, isOrg
             onClick={downloadPng}
             disabled={!svg}
             data-testid="business-qr-download-png"
-            className="text-sm border border-border rounded-sm px-3 py-1.5 hover:border-primary transition disabled:opacity-50 disabled:hover:border-border"
+            className="min-h-touch md:min-h-8 text-sm border border-border rounded-sm px-3 py-1.5 hover:border-primary transition disabled:opacity-50 disabled:hover:border-border"
           >
             {t("download_png")}
           </button>

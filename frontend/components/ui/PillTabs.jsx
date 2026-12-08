@@ -58,7 +58,7 @@ export default function PillTabs({ label, tabs, value, onChange, idPrefix, class
             aria-selected={active}
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(tab.value)}
-            className={`flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition whitespace-nowrap focus-ring ${
+            className={`flex-none inline-flex items-center justify-center gap-2 min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm font-medium transition whitespace-nowrap focus-ring ${
               active ? "bg-primary text-white" : "text-fg-muted hover:text-text"
             }`}
           >
