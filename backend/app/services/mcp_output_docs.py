@@ -17,7 +17,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.market import MARKET  # MEH-4444
 from app.services.mcp_paging import NEXT_OFFSET_DOC
+
+# MEH-4444: the currency sign of the market, not a literal.
+_CUR = MARKET.currency_symbol
 
 # A path is "field", "field.sub" or "list[].field".
 Docs = dict[str, str]
@@ -105,20 +109,20 @@ _BUYER_ORDER_FIELDS: Docs = {
     "items[].name": "The product.",
     "items[].variant": "The size or flavour; null when none.",
     "items[].qty": "How many.",
-    "items[].unit_price": 'Price of one, as text with a ₪ sign (e.g. "12.50 ₪").',
+    "items[].unit_price": f'Price of one, as text with a {_CUR} sign (e.g. "12.50 {_CUR}").',
     "items[].price_is_estimate": (
         "True when the price depends on weight; the business sets the final price."
     ),
     "items[].note": "Her note on this item.",
-    "total": "The total, as text with a ₪ sign: the final one once set, else the estimate.",
-    "delivery_fee": 'The delivery fee, as text with a ₪ sign; null or "0 ₪" for a pickup.',
+    "total": f"The total, as text with a {_CUR} sign: the final one once set, else the estimate.",
+    "delivery_fee": f'The delivery fee, as text with a {_CUR} sign; null or "0 {_CUR}" for a pickup.',
     "can_cancel": "True while she can still cancel (before the business's cutoff).",
     "pickup_code": "The code she shows at pickup; null until confirmed.",
     "business_note": "A note the business wrote to her.",
     "proposal": "The change the business offers; null unless change_proposed.",
     "proposal.slot_start": "The new time it offers, start (ISO 8601 with a UTC offset; say it in Israel time).",
     "proposal.slot_end": "The new time it offers, end (ISO 8601 with a UTC offset; say it in Israel time).",
-    "proposal.total": "The new total it offers, as text with a ₪ sign.",
+    "proposal.total": f"The new total it offers, as text with a {_CUR} sign.",
     "proposal.note": "Why, in the business's words.",
     "orders_url": "Her orders page on Mehamakor.",
 }
@@ -134,25 +138,25 @@ _OWNER_ORDER_FIELDS: Docs = {
     "slot_start": "When the window starts (ISO 8601 with a UTC offset; say it in Israel time).",
     "slot_end": "When it ends (ISO 8601 with a UTC offset; say it in Israel time).",
     "customer_name": "The customer's name.",
-    "total": "Total, as text with a ₪ sign: final once set, else the estimate.",
+    "total": f"Total, as text with a {_CUR} sign: final once set, else the estimate.",
     "items": "What was ordered.",
     "items[]": "One line: quantity × product.",
     "items[].name": "The product.",
     "items[].variant": "The size or flavour; null when none.",
     "items[].qty": "How many.",
-    "items[].unit_price": 'Price of one, as text with a ₪ sign (e.g. "12.50 ₪").',
+    "items[].unit_price": f'Price of one, as text with a {_CUR} sign (e.g. "12.50 {_CUR}").',
     "items[].price_is_estimate": "True when the price depends on weight.",
     "items[].note": "The customer's note on this item.",
-    "estimated_total": "The total at ordering time, as text with a ₪ sign.",
-    "final_total": "The total you set, as text with a ₪ sign; null until set.",
-    "delivery_fee": "Delivery fee, as text with a ₪ sign; null for a pickup.",
+    "estimated_total": f"The total at ordering time, as text with a {_CUR} sign.",
+    "final_total": f"The total you set, as text with a {_CUR} sign; null until set.",
+    "delivery_fee": f"Delivery fee, as text with a {_CUR} sign; null for a pickup.",
     "delivery_city": "Delivery town; null for a pickup.",
     "customer_note": "The customer's note on the order.",
     "owner_note": "Your note to the customer.",
     "proposal": "The change you offered; null unless change_proposed.",
     "proposal.slot_start": "Offered time, start (ISO 8601 with a UTC offset; say it in Israel time).",
     "proposal.slot_end": "Offered time, end (ISO 8601 with a UTC offset; say it in Israel time).",
-    "proposal.total": "Offered total, as text with a ₪ sign.",
+    "proposal.total": f"Offered total, as text with a {_CUR} sign.",
     "proposal.note": "Your reason.",
     "contact_details": "How to reach the customer, once the order is confirmed.",
     "created_at": "When it was ordered (ISO 8601 with a UTC offset; say it in Israel time).",
