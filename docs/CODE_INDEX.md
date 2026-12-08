@@ -904,6 +904,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `GuideArticle.jsx` | Shared shell for MEH-539 onboarding guide pages under /about/for-businesses/guides/{slug}. … |
 | `GuideCard.jsx` | One business guide as a card: read time, title, preview, «לקריאה». The guides index lists them; a guide's «מדריכים נוספים» shows 2–3. |
 | `GuideDashboardLink.jsx` | Inside a business guide: a screenshot of the dashboard place the text is talking about, and a link that opens that exact place. |
+| `GuideHelpLine.jsx` | One line at the end of every business guide: stuck? write to the team on WhatsApp (Sapir 7/12/2026, «שאם צריכים עזרה יכולים לפנות אליי»). … |
 | `HandoverChooser.jsx` | «איסוף או משלוח?» — for a business whose contact button opens WhatsApp and that has two or more pickup points or delivery zones, the buyer picks one before … |
 | `Header.jsx` | Header — the site's top bar: the logo, the main navigation, search and the account menu (with the appearance picker). … |
 | `HeroSearch.jsx` | — אין כותרת — |
@@ -1356,6 +1357,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/owner-invite/useFreshGoogleCredential.js` | — אין כותרת — |
 | `[locale]/producer/[id]/ProducerDetail.jsx` | — אין כותרת — |
 | `[locale]/producer/[id]/components/BusinessChatPrompt.jsx` | — אין כותרת — |
+| `[locale]/producer/[id]/components/BusinessQuestions.jsx` | The business page's one question block: «שאלות נפוצות», then the AI assistant's box right under it, right after «מוצרים». |
 | `[locale]/producer/[id]/components/ContactCard.jsx` | — אין כותרת — |
 | `[locale]/producer/[id]/components/ContactSidebar.jsx` | — אין כותרת — |
 | `[locale]/producer/[id]/components/OrderWindowStrip.jsx` | The headed, contained Info block that lists WHEN this business accepts orders — days and hours, read from 'order_window'. |
