@@ -8200,6 +8200,21 @@
         "submit_cta": "Update password",
         "submit_saving": "Saving…"
       },
+      "connected_apps": {
+        "heading": "Connected AI assistants",
+        "body": "AI assistants such as Claude or ChatGPT that you connected to your account. You can disconnect any of them at any time, and then it can no longer act for you on Mehamakor.",
+        "scope_customer": "What it can do: search, order and see your orders",
+        "scope_owner": "What it can do: manage {business}",
+        "connected_on": "Connected on {date}",
+        "last_used": "last used on {date}",
+        "never_used": "not used yet",
+        "disconnect": "Disconnect",
+        "confirm_prompt": "Disconnect {app}? To connect it again, you will need to approve it again from the assistant.",
+        "confirm_submit": "Yes, disconnect",
+        "disconnected": "{app} disconnected",
+        "empty": "No AI assistants are connected to your account.",
+        "empty_link": "How do I connect an AI assistant?"
+      },
       "logout_all": {
         "heading": "Log out of all devices",
         "body": "Revokes all active sessions and reissues the token — including the current device.",

@@ -1,0 +1,158 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   ConnectedAiAppsCard
+ * Purpose:  The «עוזרי AI מחוברים» card on /settings → security (MEH-2109).
+ *           Lists the AI assistants (Claude, ChatGPT) connected to her account
+ *           and lets her disconnect each one on Mehamakor itself.
+ * Touches:  GET /oauth/connections (useUserApi, parsed with the generated
+ *           schema) · DELETE /oauth/connections/{id}.
+ * Does NOT: decide whose connection it is — the server lists and deletes only
+ *           her own rows (services/oauth_connections.py).
+ * States:   loading (reserved height, no text) · load error · 0 → empty line
+ *           + link to /mcp · 1 or many → one row each · a row closed / open
+ *           (confirm) · after a disconnect → «{app} נותק» line.
+ * Copy:     approved word for word by Sapir, 08/12/2026.
+ */
+
+import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import api from "@/lib/api";
+import { useUserApi } from "@/lib/use-api";
+import { OAuthConnectionsSchema } from "@/lib/api-responses";
+import { formatDate } from "@/lib/format-date";
+import { SkeletonBlock } from "@/components/Skeleton";
+import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
+import InlineMessage from "@/components/ui/InlineMessage";
+
+const NOT_FOUND = 404;
+
+/** @typedef {{ id: string, app_name: string, audience: string, business_name?: string | null, created_at: string, last_used_at?: string | null }} Connection */
+
+/** @param {{ row: Connection, onGone: (row: Connection) => void }} props */
+function ConnectionRow({ row, onGone }) {
+  const t = useTranslations("settings.security.connected_apps");
+  const tCommon = useTranslations("settings.security.common");
+  const locale = useLocale();
+  const [confirming, setConfirming] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(/** @type {string | null} */ (null));
+
+  const disconnect = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      await api.delete(`/oauth/connections/${row.id}`);
+      onGone(row);
+    } catch (/** @type {any} */ err) {
+      // 404 = already gone (disconnected from the assistant, or another tab).
+      if (err?.response?.status === NOT_FOUND) onGone(row);
+      else {
+        setError(tCommon("error_retry"));
+        setLoading(false);
+      }
+    }
+  };
+
+  const connected = t("connected_on", { date: formatDate(row.created_at, locale) });
+  const used = row.last_used_at
+    ? t("last_used", { date: formatDate(row.last_used_at, locale) })
+    : t("never_used");
+  const scope = row.business_name
+    ? t("scope_owner", { business: row.business_name })
+    : t("scope_customer");
+
+  return (
+    <li className="py-4 first:pt-0 last:pb-0" data-testid="connected-app-row">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-medium text-text break-words">{row.app_name}</p>
+          <p className="text-sm text-fg-muted">{scope}</p>
+          <p className="text-xs text-fg-muted mt-1">
+            {connected} · {used}
+          </p>
+        </div>
+        {!confirming && (
+          <Button variant="outlined" size="sm" className="shrink-0" onClick={() => setConfirming(true)}>
+            {t("disconnect")}
+          </Button>
+        )}
+      </div>
+      {confirming && (
+        <div className="mt-3 rounded-md bg-warning-50 border border-warning-200 p-4 space-y-3">
+          <p className="text-sm text-warning-800 font-medium">
+            {t("confirm_prompt", { app: row.app_name })}
+          </p>
+          <div className="flex gap-2">
+            <Button variant="danger" size="sm" onClick={disconnect} loading={loading}>
+              {t("confirm_submit")}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setConfirming(false)} disabled={loading}>
+              {tCommon("cancel")}
+            </Button>
+          </div>
+          {error && <InlineMessage size="xs">{error}</InlineMessage>}
+        </div>
+      )}
+    </li>
+  );
+}
+
+export default function ConnectedAiAppsCard() {
+  const t = useTranslations("settings.security.connected_apps");
+  const tCommon = useTranslations("settings.security.common");
+  const { data, error, mutate } = useUserApi("/oauth/connections", {
+    view: "parsed",
+    transform: (/** @type {unknown} */ raw) => OAuthConnectionsSchema.parse(raw),
+  });
+  const rows = /** @type {Connection[] | undefined} */ (data);
+  const failed = Boolean(error);
+  const [gone, setGone] = useState(/** @type {string | null} */ (null));
+
+  /** @param {Connection} row */
+  const onGone = (row) => {
+    mutate((prev) => (prev || []).filter((/** @type {Connection} */ r) => r.id !== row.id), { revalidate: false });
+    setGone(row.app_name);
+  };
+
+  return (
+    <section className="bg-surface border border-border rounded-lg p-6" data-testid="connected-apps-card">
+      <Heading level={2} size={4} variant="sans" className="mb-1">
+        {t("heading")}
+      </Heading>
+      <p className="text-sm text-fg-muted mb-4">{t("body")}</p>
+
+      {gone && (
+        <InlineMessage tone="success" className="mb-3">
+          {t("disconnected", { app: gone })}
+        </InlineMessage>
+      )}
+
+      {failed && <InlineMessage>{tCommon("error_retry")}</InlineMessage>}
+
+      {!failed && rows === undefined && (
+        <SkeletonBlock className="h-16 rounded-md" />
+      )}
+
+      {rows && rows.length === 0 && (
+        <p className="text-sm text-fg-muted" data-testid="connected-apps-empty">
+          {t("empty")}{" "}
+          <Link href="/mcp" className="text-primary underline underline-offset-[5px]">
+            {t("empty_link")}
+          </Link>
+        </p>
+      )}
+
+      {rows && rows.length > 0 && (
+        <ul className="divide-y divide-border">
+          {rows.map((row) => (
+            <ConnectionRow key={row.id} row={row} onGone={onGone} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

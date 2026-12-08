@@ -6858,6 +6858,26 @@ export const AuthorizeDenyOauthAuthorizeDenyPostResponse = /*#__PURE__*/ zod.obj
 
 
 /**
+ * @summary List Connections
+ */
+export const ListConnectionsOauthConnectionsGetResponseItem = /*#__PURE__*/ zod.object({
+  "app_name": /*#__PURE__*/ zod.string(),
+  "audience": /*#__PURE__*/ zod.string(),
+  "business_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "last_used_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]))
+}).check(/*#__PURE__*/ zod.describe('MEH-2109 (08/12): one AI app connected to her account, as her\nsettings page lists it. No token, hash, client id or redirect.'))
+export const ListConnectionsOauthConnectionsGetResponse = /*#__PURE__*/ zod.array(ListConnectionsOauthConnectionsGetResponseItem)
+
+
+/**
+ * @summary Disconnect
+ */
+export const DisconnectOauthConnectionsGrantIdDeleteResponse = /*#__PURE__*/ zod.void()
+
+
+/**
  * @summary Oauth Register
  */
 export const OauthRegisterOauthRegisterPostResponse = /*#__PURE__*/ zod.unknown()

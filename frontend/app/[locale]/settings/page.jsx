@@ -30,6 +30,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Avatar from "@/components/ui/Avatar";
 import { SkeletonBlock } from "@/components/Skeleton";
 import AccountDeleteCard from "@/components/AccountDeleteCard"; // MEH-3248
+import ConnectedAiAppsCard from "@/components/ConnectedAiAppsCard"; // MEH-2109
 import ButtonSpinner from "@/components/ButtonSpinner";
 
 function SettingsLoadingFallback() {
@@ -405,6 +406,7 @@ function SecurityTab() {
   return (
     <div className="space-y-6">
       <PasswordChangeCard isOAuth={isOAuth} />
+      <ConnectedAiAppsCard />
       <LogoutAllDevicesCard />
       <AccountDeleteCard />
     </div>
