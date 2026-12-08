@@ -15,9 +15,10 @@
  * History:  MEH-4421 (creation).
  */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import useMyProducts from "@/hooks/useMyProducts";
 import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import Input from "@/components/ui/Input";
@@ -57,24 +58,13 @@ export function itemPayload(item) {
 export default function RescueItemFields({ value, onChange }) {
   const t = useTranslations("rescue.dashboard.item");
   const tReason = useTranslations("rescue.reason");
-  const [products, setProducts] = useState(/** @type {any[]} */ ([]));
+  // Shared strings, not copies (messages-hygiene-guard): the same words
+  // already live under these keys.
+  const tShared = useTranslations();
+  const products = useMyProducts(); // drafts already left out by the route
   const [uploading, setUploading] = useState(false);
   const set = (/** @type {Partial<RescueItem>} */ patch) => onChange({ ...value, ...patch });
 
-  useEffect(() => {
-    let alive = true;
-    api
-      .get("/producers/me/products")
-      .then((r) => {
-        // Drafts are already left out by this route (producer_me, MEH-2312);
-        // the publish refuses one with 404 too (MEH-4421).
-        if (alive && Array.isArray(r.data)) setProducts(r.data);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const upload = async (/** @type {import("react").ChangeEvent<HTMLInputElement>} */ e) => {
     const file = e.target.files?.[0];
@@ -104,7 +94,7 @@ export default function RescueItemFields({ value, onChange }) {
         onChange={(e) => set({ kind: e.target.value === "item" ? "item" : "bag" })}
         data-testid="rescue-publish-kind"
       >
-        <option value="bag">{t("kind_bag")}</option>
+        <option value="bag">{tShared("rescue.section.title")}</option>
         <option value="item">{t("kind_item")}</option>
       </Select>
       {isItem && products.length > 0 && (
@@ -138,7 +128,7 @@ export default function RescueItemFields({ value, onChange }) {
             {fromList ? t("price_from_product") : t("price_free_typed")}
           </p>
           <Input
-            label={t("description")}
+            label={tShared("recipes.form.description_label")}
             placeholder={t("description_placeholder")}
             value={value.description}
             maxLength={200}
@@ -152,13 +142,13 @@ export default function RescueItemFields({ value, onChange }) {
                 {/* eslint-disable-next-line @next/next/no-img-element -- upload preview, as RecipeForm */}
                 <img src={value.imageUrl} alt={t("image")} className="w-16 h-16 object-cover rounded-sm border border-border" />
                 <Button type="button" variant="outlined" size="sm" onClick={() => set({ imageUrl: "" })}>
-                  {t("image_remove")}
+                  {tShared("producer.detail.custom_request.photo_remove")}
                 </Button>
               </div>
             ) : (
               <label className="inline-flex items-center mt-1 text-sm border border-dashed border-border rounded-sm px-4 py-3 cursor-pointer focus-within:ring-2 focus-within:ring-primary">
                 <input type="file" accept="image/*" className="sr-only" disabled={uploading} onChange={upload} data-testid="rescue-publish-item-image" />
-                {uploading ? t("image_uploading") : t("image_upload")}
+                {uploading ? tShared("dashboard.producer.kashrut.uploading") : t("image_upload")}
               </label>
             )}
           </div>

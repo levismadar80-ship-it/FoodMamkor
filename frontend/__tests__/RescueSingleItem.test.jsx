@@ -132,6 +132,6 @@ describe("HubFaqLink on a single-item page", () => {
     wrap(<HubFaqLink hub="rescue" variant="detail" item />);
     const text = screen.getByTestId("hub-faq-link-detail").textContent;
     expect(text).not.toContain("מה בסל");
-    expect(text).toBe(he.hub_faq.detail_rescue_item);
+    expect(text).toBe(he.hub_faq.detail_groupBuys);
   });
 });

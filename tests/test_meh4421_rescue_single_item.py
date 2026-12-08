@@ -101,7 +101,7 @@ class TestItemFromTheProductList:
         foreign = _product(db, other)
         r = _post(client, shop, product_id=str(foreign.id))
         assert r.status_code == 404
-        assert r.json()["detail"] == "המוצר לא נמצא"
+        assert r.json()["detail"]["code"] == "rescue_item_product_not_found"
 
     def test_the_product_photo_and_allergens_stand_in(self, client, db, shop, rescue_on):
         loaf = _product(
@@ -163,7 +163,9 @@ class TestOnePointOneDay:
             assert _post(client, shop, item_name=f"פריט מספר {i}").status_code == 201
         r = _post(client, shop, item_name="פריט אחד יותר")
         assert r.status_code == 409
-        assert str(RESCUE_MAX_ITEMS_PER_POINT_DAY) in r.json()["detail"]
+        detail = r.json()["detail"]
+        assert detail["code"] == "rescue_items_cap"
+        assert str(RESCUE_MAX_ITEMS_PER_POINT_DAY) in detail["message"]
 
 
 def test_reason_check_literal_matches_the_model_and_schema():

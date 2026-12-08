@@ -528,6 +528,8 @@
       "rescue_paid_mark_wrong_status": "A payment can be marked only on an active reservation or a handed-over bag",
       "role_producer_by_hand_refused": "A user can't be made a business owner by hand. A business signs up through the signup form only.",
       "order_slot_not_for_city": "There is no delivery to this city at the chosen time. Please pick another time",
+      "rescue_item_product_not_found": "Product not found",
+      "rescue_items_cap": "You can post up to {max} items per pickup point per day",
       "custom_request_too_soon": "This business takes custom requests at least {days} days ahead. Please pick a later day",
       "custom_request_too_far": "You can ask up to {days} days ahead",
       "custom_request_closed_day": "The business is closed on this day. Please pick another day",
@@ -8569,7 +8571,6 @@
     "section": {
       "title": "Rescue bag",
       "cta": "Reserve the bag · pay the business",
-      "cta_item": "Reserve · pay the business",
       "title_items": "Freed up today",
       "saving": "Save {pct}%",
       "pickup_today": "Pickup today {from}–{until}",
@@ -8696,18 +8697,14 @@
       },
       "item": {
         "kind_label": "What are you posting",
-        "kind_bag": "Surprise bag",
         "kind_item": "One item",
         "product": "Which item",
         "product_other": "Another item",
         "name": "Item name",
         "name_placeholder": "For example: a whole cheesecake",
-        "description": "Short description",
         "description_placeholder": "For example: chocolate cake, 22 cm, with an inscription",
         "image": "Photo of the item",
         "image_upload": "Upload a photo",
-        "image_uploading": "Uploading…",
-        "image_remove": "Remove the photo",
         "image_failed": "We couldn't upload the photo. Try again.",
         "reason": "Why it's available",
         "reason_none": "No reason",
@@ -10184,8 +10181,7 @@
   "hub_faq": {
     "list_link": "Frequently asked questions",
     "detail_groupBuys": "More questions: cancelling, pickup, payment",
-    "detail_rescue": "More questions: what's inside, cancelling, pickup",
-    "detail_rescue_item": "More questions: cancelling, pickup, payment"
+    "detail_rescue": "More questions: what's inside, cancelling, pickup"
   },
   "time_of_day": {
     "hour": "hour",

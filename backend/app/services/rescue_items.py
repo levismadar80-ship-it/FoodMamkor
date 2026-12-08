@@ -18,6 +18,8 @@ from decimal import Decimal
 from typing import Any
 
 from fastapi import HTTPException, status
+
+from app.api_errors import api_error_detail
 from sqlalchemy.orm import Session
 
 from app.models.models import RESCUE_MAX_ITEMS_PER_POINT_DAY, Product, RescueOffer
@@ -76,7 +78,8 @@ def item_fields(
     # reach the bag list through an item (same filter as producer_me).
     if product is None or product.producer_id != producer_id or product.is_draft:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="המוצר לא נמצא"
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=api_error_detail("rescue_item_product_not_found", "המוצר לא נמצא"),
         )
     fields["product_id"] = product.id
     fields["item_name"] = body.item_name or product.name[:120]
@@ -115,5 +118,9 @@ def check_point_day_room(
     if items >= RESCUE_MAX_ITEMS_PER_POINT_DAY:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=f"אפשר לפרסם עד {RESCUE_MAX_ITEMS_PER_POINT_DAY} פריטים בנקודה ביום",
+            detail=api_error_detail(
+                "rescue_items_cap",
+                "אפשר לפרסם עד {max} פריטים בנקודה ביום",
+                max=RESCUE_MAX_ITEMS_PER_POINT_DAY,
+            ),
         )

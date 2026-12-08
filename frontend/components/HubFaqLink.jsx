@@ -24,8 +24,9 @@ export default function HubFaqLink({ hub, variant, item = false, className = "" 
   const { path } = hub === "rescue" ? HUB_FAQ.rescue : HUB_FAQ.groupBuys;
   // One href for both: on the hub page itself Next scrolls to the hash with
   // no fetch, and from an offer page it opens the hub at the questions.
-  // MEH-4421: a single-item page has no «מה בסל» to ask about.
-  const detailKey = hub === "rescue" ? (item ? "detail_rescue_item" : "detail_rescue") : "detail_groupBuys";
+  // MEH-4421: a single-item page has no «מה בסל» to ask about; its line is
+  // word for word the group-buy one, so it reads that key (no copied string).
+  const detailKey = hub === "rescue" && !item ? "detail_rescue" : "detail_groupBuys";
   // Own key, not diet_pages.faq_heading: that namespace is server-only and
   // never reaches the client (lib/client-messages.js).
   const label = tLink(variant === "list" ? "list_link" : detailKey);

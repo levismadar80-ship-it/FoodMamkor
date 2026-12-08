@@ -135,7 +135,7 @@ export default function RescueOfferAction({ offer, reservation }) {
       ) : available ? (
         <>
           <RescueErrorLine errorKey={errorKey} />
-          <div ref={buttonRef}>{button(t(isItem ? "section.cta_item" : "section.cta"), "rescue-reserve")}</div>
+          <div ref={buttonRef}>{button(t(isItem ? "offer_page.item_bar_cta" : "section.cta"), "rescue-reserve")}</div>
           <NotAPartyLine name={offer.producer?.name} testId="rescue-not-a-party" />
           <p className="font-body-sm text-sm text-fg-muted text-center" data-testid="rescue-section-terms">
             {cutoffPassed ? t("section.no_cancel") : t("section.cancel_until", { time: cancelUntil })}

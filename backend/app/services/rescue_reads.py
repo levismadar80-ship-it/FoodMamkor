@@ -229,17 +229,17 @@ def _public_row(
         "item_description": offer.item_description
         # Capped like item_description (≤200): products.description is Text.
         or (
-            (_product(offer).description or "")[:200] or None
-            if _product(offer)
+            (_item_product(offer).description or "")[:200] or None
+            if _item_product(offer)
             else None
         ),
         "item_image_url": offer.item_image_url
-        or (_product(offer).image_url if _product(offer) else None),
+        or (_item_product(offer).image_url if _item_product(offer) else None),
         "reason": offer.reason,
     }
 
 
-def _product(offer: RescueOffer) -> Any:
+def _item_product(offer: RescueOffer) -> Any:
     """The item's product, or None (a bag, a free-typed item, a deleted one)."""
     return offer.product if offer.product_id else None
 
@@ -250,7 +250,7 @@ def _allergens(offer: RescueOffer, typical: tuple[Any, Any]) -> Any:
     (None = «לא צוין», never «none»)."""
     if not offer.item_name:
         return typical[1]
-    product = _product(offer)
+    product = _item_product(offer)
     return product.allergens if product is not None else None
 
 

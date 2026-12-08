@@ -106,6 +106,7 @@
 5 backend/app/services/product_order_repeat.py
 7 backend/app/services/product_organize.py
 1 backend/app/services/registrations.py
+1 backend/app/services/rescue_items.py
 4 backend/app/services/rescue_routine_writes.py
-38 backend/app/services/rescue_writes.py
+37 backend/app/services/rescue_writes.py
 1 backend/app/services/resend_verify_cap.py

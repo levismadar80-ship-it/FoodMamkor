@@ -528,6 +528,8 @@
       "rescue_paid_mark_wrong_status": "אפשר לסמן תשלום רק על שריון פעיל או על סל שנמסר",
       "role_producer_by_hand_refused": "לא ניתן להפוך משתמשת ל'בעלת עסק' ידנית — הרשמת עסק מתבצעת דרך טופס ההרשמה בלבד.",
       "order_slot_not_for_city": "במועד שנבחר אין משלוח לעיר הזו. צריך לבחור מועד אחר",
+      "rescue_item_product_not_found": "המוצר לא נמצא",
+      "rescue_items_cap": "אפשר לפרסם עד {max} פריטים בנקודה ביום",
       "custom_request_too_soon": "בית העסק מקבל בקשות אישיות לפחות {days} ימים מראש. צריך לבחור יום מאוחר יותר",
       "custom_request_too_far": "אפשר לבקש עד {days} ימים קדימה",
       "custom_request_closed_day": "בית העסק סגור ביום הזה. צריך לבחור יום אחר",
@@ -8562,7 +8564,6 @@
     "section": {
       "title": "סל הפתעה",
       "cta": "לשריין סל · משלמים לבית העסק",
-      "cta_item": "לשריין · משלמים לבית העסק",
       "title_items": "התפנה היום",
       "saving": "חיסכון של {pct}%",
       "pickup_today": "איסוף היום {from}–{until}",
@@ -8689,18 +8690,14 @@
       },
       "item": {
         "kind_label": "מה מפרסמים",
-        "kind_bag": "סל הפתעה",
         "kind_item": "פריט אחד",
         "product": "איזה פריט",
         "product_other": "פריט אחר",
         "name": "שם הפריט",
         "name_placeholder": "לדוגמה: עוגת גבינה שלמה",
-        "description": "תיאור קצר",
         "description_placeholder": "לדוגמה: עוגת שוקולד, קוטר 22 ס״מ, עם כיתוב",
         "image": "תמונה של הפריט",
         "image_upload": "להעלות תמונה",
-        "image_uploading": "מעלים…",
-        "image_remove": "להסיר את התמונה",
         "image_failed": "לא הצלחנו להעלות את התמונה. נסו שוב.",
         "reason": "למה הפריט פנוי",
         "reason_none": "בלי סיבה",
@@ -10173,8 +10170,7 @@
   "hub_faq": {
     "list_link": "שאלות נפוצות",
     "detail_groupBuys": "עוד שאלות: ביטול, איסוף, תשלום",
-    "detail_rescue": "עוד שאלות: מה בסל, ביטול, איסוף",
-    "detail_rescue_item": "עוד שאלות: ביטול, איסוף, תשלום"
+    "detail_rescue": "עוד שאלות: מה בסל, ביטול, איסוף"
   },
   "time_of_day": {
     "hour": "שעה",
