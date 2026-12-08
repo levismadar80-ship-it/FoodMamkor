@@ -657,7 +657,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               <span className="flex flex-col gap-2" role="list">
                 {cardBadges(producer, now)
                   .slice(shownBadges)
-                  .map((b) => withBadgeCopy(b, { producer }))
+                  .map((b) => withBadgeCopy(b, { producer, now }))
                   .map((b) => {
                     const icon = badgeIcon(b.key);
                     return (

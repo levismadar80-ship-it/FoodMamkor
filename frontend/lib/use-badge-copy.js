@@ -30,7 +30,7 @@ export function useBadgeCopy() {
         ? {
             ...badge,
             label: t(`${badge.key}.label`),
-            tooltip: datedTooltip(t, badge, opts?.producer) ?? t(`${badge.key}.tooltip`),
+            tooltip: datedTooltip(t, badge, opts?.producer, opts?.now) ?? t(`${badge.key}.tooltip`),
             // MEH-4339: a label too long for one line on a phone card has a
             // `badges.<key>.short_label`; the card shows that, the business
             // page and the tap note keep the full label. BadgeCardLabelFit
@@ -50,9 +50,12 @@ export function useBadgeCopy() {
 // The locale comes from the badges messages (`kosher.date_locale`), not from
 // useLocale: this hook renders inside ~25 test files whose next-intl mock has
 // no useLocale, and a hook every card calls should not need one.
-function datedTooltip(t, badge, producer) {
+// `now` comes from the caller's useNow(): calling isKashrutCurrent without
+// it reads new Date() during the static render, which makes Next bail out of
+// prerendering the page (/about/badges, cacheComponents).
+function datedTooltip(t, badge, producer, now) {
   // An expired certificate earns no badge (MEH-1260); never date a lapsed claim.
-  if (badge.key !== "kosher" || !isKashrutCurrent(producer)) return null;
+  if (badge.key !== "kosher" || !producer?.kashrut_verified_at || !now || !isKashrutCurrent(producer, now)) return null;
   const lang = t("kosher.date_locale");
   const date = formatDate(producer.kashrut_verified_at, lang === "en" ? "en" : "he");
   return date ? t("kosher.tooltip_dated", { date }) : null;

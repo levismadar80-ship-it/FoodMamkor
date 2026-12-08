@@ -108,7 +108,7 @@ export default function BadgeRow({ producer, limit, surface = "hero", hideKeys, 
   const tKashrut = useTranslations("kashrut");
   const withCopy = useBadgeCopy();
   const now = useNow();
-  const all = (limit != null ? topBadges(producer, limit, now) : allBadges(producer, now)).map((b) => withCopy(b, { producer }));
+  const all = (limit != null ? topBadges(producer, limit, now) : allBadges(producer, now)).map((b) => withCopy(b, { producer, now }));
   // MEH-1124 (MEH-1074 Task C): optional per-surface suppression. The producer
   // detail header passes hideKeys={["products", "delivery"]} — the products
   // badge is meaningless next to the page's own products section, and delivery
