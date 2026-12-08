@@ -261,7 +261,7 @@ def _update(product: Product, c: _Checked, now: datetime, counts: _Counts) -> No
         counts.updated += 1
 
 
-def _create(
+def _create_draft_product(
     db: Session, conn: CatalogConnection, c: _Checked, now: datetime
 ) -> Product:
     product = Product(
@@ -325,7 +325,7 @@ def _apply(
             counts.truncated = True
             counts.skipped += 1
             continue
-        _create(db, conn, checked, now)
+        _create_draft_product(db, conn, checked, now)
         taken.add(key)
         room -= 1
         counts.created += 1
