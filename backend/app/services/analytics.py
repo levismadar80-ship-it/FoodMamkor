@@ -238,6 +238,10 @@ _ALLOWED_REFERRERS = frozenset(
         "region-landing",
         "diet-landing",
         "holiday-landing",  # MEH-4285
+        # MEH-4406 (#6011): the category and region-only landing pages that open at
+        # 5 businesses.
+        "category-landing",
+        "region-only-landing",
     }
 )
 
