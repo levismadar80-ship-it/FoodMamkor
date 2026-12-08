@@ -5,8 +5,8 @@
  * Touches:  appends to SLOW_FINDS_LOG (default /tmp/slow-finds.log).
  * Does NOT: fail anything. A time-based gate would itself flake; this is the
  *           measurement that finds the next near-budget wait before CI does.
- * Related:  scripts/slow-finds/vitest.config.mjs · testing.md «E2E flake
- *           prevention» (the vitest note) · MEH-4431.
+ * Related:  scripts/slow-finds/vitest.config.mjs · .claude/rules/testing.md
+ *           «vitest: a findBy* spends its 1 s on the work» · MEH-4431.
  */
 import "@testing-library/react"; // RTL configures its own asyncWrapper on import; wrap after it
 import { configure, getConfig } from "@testing-library/dom";
