@@ -92,6 +92,9 @@ const ROUTES = {
   "/join/group-buys": { kind: "indexed", linkedFrom: ["lib/business-features.js", "guide: GROUP_BUYS_GUIDE_PATH"] },
   // MEH-4024: the full tool list, moved off /join.
   "/join/tools": { kind: "indexed", linkedFrom: ["components/join/JoinBenefits.jsx", "href={JOIN_TOOLS_PATH}"] },
+  // MEH-4407: the presence check, reached from outreach messages only for now,
+  // so noindex and out of the sitemap until it gets a place on /join.
+  "/join/check": { kind: "noindex" },
   "/map": { kind: "indexed" },
   "/privacy": { kind: "indexed" },
   // MEH-2109: the public MCP server docs page (see EXCEPTIONS for its inbound links).

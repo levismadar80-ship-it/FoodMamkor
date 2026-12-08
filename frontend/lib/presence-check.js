@@ -1,0 +1,173 @@
+// @ts-check
+/**
+ * Module:   presence-check
+ * Purpose:  The questions, points and scoring of the free business presence
+ *           check (/join/check, MEH-4407). A business owner answers eight tap
+ *           questions; the score is out of 100 in three parts: «found»
+ *           (40), «order» (40), «trust» (20). Every answer below full
+ *           points is a gap, and every gap names the Mehamakor tool that
+ *           fills it (`fill`, a key under presence_check.fill in messages).
+ * Does NOT: fetch anything, store anything or know any business. It runs
+ *           in the browser on the owner's own answers (Sapir 7/12: a quiz
+ *           now, a website scan joins the same tool later).
+ * Related:  components/join/PresenceCheck.jsx (the quiz and the result
+ *           screen) · __tests__/presence-check.test.js ·
+ *           docs/features/presence-check.md.
+ */
+
+/** @typedef {"found" | "order" | "trust"} PresenceCategory */
+/** @typedef {{ id: string, points: number }} PresenceAnswer */
+/**
+ * @typedef {{
+ *   id: string,
+ *   category: PresenceCategory | null,
+ *   fill: string | null,
+ *   answers: PresenceAnswer[],
+ * }} PresenceQuestion
+ */
+
+/** The business types of question 1. They only change the AI question's example. */
+const BUSINESS_TYPES = ["bakery", "dairy", "cooking", "produce", "other"];
+
+/**
+ * The questions, in the order they are asked. `points` of the first answer
+ * is the question's full score; a question with `category: null` (the
+ * business type) is not scored.
+ * @type {PresenceQuestion[]}
+ */
+export const QUESTIONS = [
+  {
+    id: "type",
+    category: null,
+    fill: null,
+    answers: BUSINESS_TYPES.map((id) => ({ id, points: 0 })),
+  },
+  {
+    id: "maps",
+    category: "found",
+    fill: "maps",
+    answers: [
+      { id: "yes_reviews", points: 15 },
+      { id: "yes_no_reviews", points: 9 },
+      { id: "unsure", points: 3 },
+      { id: "no", points: 0 },
+    ],
+  },
+  {
+    id: "website",
+    category: "found",
+    fill: "page",
+    answers: [
+      { id: "yes", points: 12 },
+      { id: "social_only", points: 6 },
+      { id: "no", points: 0 },
+    ],
+  },
+  {
+    id: "ai",
+    category: "found",
+    fill: "ai",
+    answers: [
+      { id: "yes", points: 13 },
+      { id: "unknown", points: 2 },
+      { id: "no", points: 0 },
+    ],
+  },
+  {
+    id: "products",
+    category: "order",
+    fill: "products",
+    answers: [
+      { id: "with_prices", points: 12 },
+      { id: "no_prices", points: 6 },
+      { id: "no", points: 0 },
+    ],
+  },
+  {
+    id: "ordering",
+    category: "order",
+    fill: "orders",
+    answers: [
+      { id: "online", points: 16 },
+      { id: "whatsapp", points: 7 },
+      { id: "phone", points: 5 },
+      { id: "none", points: 0 },
+    ],
+  },
+  {
+    id: "hours",
+    category: "order",
+    fill: "hours",
+    answers: [
+      { id: "yes", points: 12 },
+      { id: "partly", points: 6 },
+      { id: "no", points: 0 },
+    ],
+  },
+  {
+    id: "reviews",
+    category: "trust",
+    fill: "reviews",
+    answers: [
+      { id: "many", points: 20 },
+      { id: "few", points: 10 },
+      { id: "almost_none", points: 0 },
+    ],
+  },
+];
+
+/** @type {PresenceCategory[]} */
+export const CATEGORIES = ["found", "order", "trust"];
+
+/** Each category's full score, derived from the questions (40 / 40 / 20). */
+export const CATEGORY_MAX = Object.fromEntries(
+  CATEGORIES.map((c) => [
+    c,
+    QUESTIONS.filter((q) => q.category === c).reduce((sum, q) => sum + Math.max(...q.answers.map((a) => a.points)), 0),
+  ]),
+);
+
+/** The band a score falls in, for its colour and its one-line verdict. */
+export function scoreBand(score) {
+  if (score >= 80) return "strong";
+  if (score >= 50) return "partial";
+  return "weak";
+}
+
+/**
+ * Score a full set of answers.
+ * @param {Record<string, string>} answers question id → answer id
+ * @returns {{
+ *   score: number,
+ *   band: string,
+ *   categories: Record<PresenceCategory, { score: number, max: number }>,
+ *   gaps: { question: string, answer: string, fill: string, lost: number }[],
+ *   strengths: { question: string, answer: string }[],
+ * }}
+ *   `gaps` are sorted by points lost, biggest first, so the result screen
+ *   leads with what costs the business most.
+ */
+export function scorePresence(answers) {
+  /** @type {Record<string, { score: number, max: number }>} */
+  const categories = Object.fromEntries(CATEGORIES.map((c) => [c, { score: 0, max: CATEGORY_MAX[c] }]));
+  const gaps = [];
+  const strengths = [];
+  for (const q of QUESTIONS) {
+    if (!q.category || !q.fill) continue;
+    const answer = q.answers.find((a) => a.id === answers[q.id]);
+    if (!answer) throw new Error(`presence-check: no valid answer for "${q.id}"`);
+    const full = Math.max(...q.answers.map((a) => a.points));
+    categories[q.category].score += answer.points;
+    if (answer.points < full) gaps.push({ question: q.id, answer: answer.id, fill: q.fill, lost: full - answer.points });
+    else strengths.push({ question: q.id, answer: answer.id });
+  }
+  gaps.sort((a, b) => b.lost - a.lost);
+  const score = CATEGORIES.reduce((sum, c) => sum + categories[c].score, 0);
+  return {
+    score,
+    band: scoreBand(score),
+    categories: /** @type {Record<PresenceCategory, { score: number, max: number }>} */ (categories),
+    gaps,
+    strengths,
+  };
+}
