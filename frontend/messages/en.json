@@ -1258,7 +1258,8 @@
         "manual_send": "Add the order",
         "manual_send_total": "Add the order · ₪{total}",
         "manual_send_total_estimate": "Add the order · up to ₪{total}",
-        "manual_after_send": "The order goes on your list as confirmed. The site sends no messages about it."
+        "manual_after_send": "The order goes on your list as confirmed. The site sends no messages about it.",
+        "seller_law_source": "What the law asks of a business selling online (Kol Zchut, Hebrew)"
       }
     },
     "card": {
@@ -5640,7 +5641,8 @@
         "licensed": "VAT-registered ({rate}% VAT)",
         "exempt_short": "exempt",
         "licensed_short": "incl. VAT",
-        "helper": "A VAT-registered business adds {rate}% VAT to the customer's price and passes it to the Tax Authority. A VAT-exempt business charges no VAT (up to 122,833₪ turnover a year, 2026)."
+        "helper": "A VAT-registered business adds {rate}% VAT to the customer's price and passes it to the Tax Authority. A VAT-exempt business charges no VAT (up to 122,833₪ turnover a year, 2026).",
+        "source": "What an exempt dealer is and this year's ceiling (Kol Zchut, Hebrew)"
       },
       "result_label": "Suggested price per unit",
       "total_label": "Total for {qty, plural, one {one unit} other {# units}}",
@@ -5952,7 +5954,8 @@
           "i0": "Send it to every customer who bought, not only to the ones sure to praise you. That keeps reviews trustworthy.",
           "i1": "Don't offer a discount or a gift for a review, and don't ask for 5 stars.",
           "i2": "Answer every review from the reviews page in your dashboard, the less good ones too. A calm, to-the-point reply makes a good impression on whoever reads it later."
-        }
+        },
+        "b1_source": "The full study"
       }
     },
     "product_pricing": {
@@ -6799,7 +6802,8 @@
         "saved": "Saved ✓",
         "save_success": "License number saved",
         "save_error": "Save failed. Please try again.",
-        "summary_present": "License ✓"
+        "summary_present": "License ✓",
+        "how_to_get": "How to get a production license (Ministry of Health, Hebrew)"
       },
       "pricing": {
         "heading": "Starting price",
@@ -7271,23 +7275,14 @@
           "slot_30": "Half an hour",
           "slot_60": "An hour",
           "slot_120": "Two hours",
-
           "slot_day": "A whole day, time by arrangement",
-
           "time_coordinated": "Time by arrangement",
-
           "slot_day_hint": "Customers pick a day, and you agree the time with them when you confirm the order.",
-
           "horizon": "How far ahead customers can order",
-
           "horizon_14": "Two weeks",
-
           "horizon_21": "3 weeks",
-
           "horizon_30": "A month",
-
           "horizon_45": "6 weeks",
-
           "horizon_60": "Two months",
           "lead_time": "How far ahead customers must order",
           "lead_hours": "{hours, plural, =0 {No minimum} =72 {3 days ahead} =96 {4 days ahead} =120 {5 days ahead} =168 {A week ahead} one {An hour ahead} other {# hours ahead}}",
@@ -7560,16 +7555,40 @@
           "title": "What customers receive",
           "intro": "At every step of an order we send the customer a message. You don't need to send anything yourself. Tap a step to see its message.",
           "steps": {
-            "received": { "title": "The customer sends an order", "when": "Sent automatically" },
-            "confirmed": { "title": "You confirm", "when": "When you tap «Confirm»" },
-            "day_before": { "title": "The day before", "when": "A reminder, sent automatically" },
-            "ready": { "title": "The order is ready", "when": "When you tap «Ready for pickup»" },
-            "review_request": { "title": "The day after hand-over", "when": "A request to write a review, sent automatically" },
-            "change_proposed": { "title": "You suggest a change", "when": "Another time or price. The customer accepts or not" },
-            "closed": { "title": "The order doesn't go ahead", "when": "When you decline, the customer cancels, or you didn't answer in time" }
+            "received": {
+              "title": "The customer sends an order",
+              "when": "Sent automatically"
+            },
+            "confirmed": {
+              "title": "You confirm",
+              "when": "When you tap «Confirm»"
+            },
+            "day_before": {
+              "title": "The day before",
+              "when": "A reminder, sent automatically"
+            },
+            "ready": {
+              "title": "The order is ready",
+              "when": "When you tap «Ready for pickup»"
+            },
+            "review_request": {
+              "title": "The day after hand-over",
+              "when": "A request to write a review, sent automatically"
+            },
+            "change_proposed": {
+              "title": "You suggest a change",
+              "when": "Another time or price. The customer accepts or not"
+            },
+            "closed": {
+              "title": "The order doesn't go ahead",
+              "when": "When you decline, the customer cancels, or you didn't answer in time"
+            }
           },
           "side_heading": "Only if it happens",
-          "channels": { "whatsapp": "WhatsApp", "email": "Email" },
+          "channels": {
+            "whatsapp": "WhatsApp",
+            "email": "Email"
+          },
           "footnote": "Email goes only to customers with an account on the site. WhatsApp goes to everyone.",
           "failed": "We couldn't load the messages. Please try again."
         },
@@ -9142,7 +9161,8 @@
       "short_label": "Cert. kosher",
       "tooltip": "The products are under kosher supervision.",
       "tooltip_dated": "The products are under kosher supervision. The Mehamakor team checked the certificate on {date}.",
-      "date_locale": "en"
+      "date_locale": "en",
+      "portal_link": "Check a kosher certificate on the Rabbinate's portal (Hebrew)"
     },
     "delivery": {
       "label": "Delivery",
@@ -10472,8 +10492,7 @@
     "customer_scope_read": "See your orders and their status",
     "customer_scope_write": "Prepare an order for you, cancel it, or answer a business about a change. Nothing is sent until you approve it in the chat.",
     "customer_business_note": "The order reaches the business like an order from the site, and the business approves it."
-  }
-,
+  },
   "appearance": {
     "label": "Appearance",
     "light": "Light",

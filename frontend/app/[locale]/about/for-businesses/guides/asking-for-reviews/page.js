@@ -16,6 +16,7 @@ import GuideArticle from "@/components/GuideArticle";
 import { buildGuideMetadata } from "@/lib/guide-metadata";
 import { buildGuideBlocks } from "@/lib/guide-blocks";
 import { BUSINESS_GUIDES, REVIEWS_GUIDE_PATH } from "@/lib/owner-guides";
+import { REVIEWS_STUDY_URL } from "@/lib/outside-sources";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -33,6 +34,8 @@ export async function generateMetadata({ params }) {
 const BLOCKS_STRUCTURE = [
   { type: "h3", key: "b0" },
   { type: "p", key: "b1" },
+  // MEH-4459: the study the 3.7× figure comes from.
+  { type: "link", key: "b1_source", href: REVIEWS_STUDY_URL },
   { type: "h3", key: "b2" },
   { type: "ul", key: "b3", count: 3 },
   { type: "h3", key: "b4" },

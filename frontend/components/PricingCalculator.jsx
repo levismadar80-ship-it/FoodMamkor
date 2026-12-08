@@ -25,6 +25,8 @@
 import { useState } from "react";
 import { createTranslator, useLocale } from "next-intl";
 import Heading from "@/components/ui/Heading";
+import SourceLink from "@/components/ui/SourceLink";
+import { EXEMPT_DEALER_URL } from "@/lib/outside-sources";
 import Input from "@/components/ui/Input";
 import PillChoice from "@/components/ui/PillChoice";
 import PricingStep from "@/components/pricing/PricingStep";
@@ -166,6 +168,9 @@ export default function PricingCalculator({ copy }) {
                   options={[{ value: "exempt", label: t("vat.exempt") }, { value: "licensed", label: t("vat.licensed", { rate: VAT_PCT }) }]}
                 />
                 <p className="mt-1 text-sm text-fg-muted">{t("vat.helper", { rate: VAT_PCT })}</p>
+                <SourceLink href={EXEMPT_DEALER_URL} className="mt-1 inline-block" testId="pricing-vat-source">
+                  {t("vat.source")}
+                </SourceLink>
               </div>
             )}
           </PricingStep>
