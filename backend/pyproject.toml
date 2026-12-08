@@ -204,6 +204,7 @@ files = [
     "app/models/oauth.py",  # MEH-2109 owner MCP
     "app/schemas/oauth.py",  # MEH-2109 owner MCP
     "app/services/oauth_clients.py",  # MEH-2109 owner MCP
+    "app/services/oauth_refusals.py",  # MEH-2109 refused assistants → digest
     "app/services/oauth_server.py",  # MEH-2109 owner MCP
     "app/services/mcp_owner_tools.py",  # MEH-2109 owner MCP
     "app/services/mcp_owner_orders.py",  # MEH-2109 owner MCP order tools

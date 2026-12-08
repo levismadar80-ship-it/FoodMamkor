@@ -347,6 +347,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/next_handover.py` | The coming pickup or delivery dates of one pickup point or one delivery area, each with the moment it stops taking orders, so the business page, the WhatsApp … |
 | `services/nightly_reported.py` | What a nightly admin scan shares: one advisory lock so two processes never queue the same digest lines, and the list of cases already reported, kept as a JSON … |
 | `services/oauth_clients.py` | Who may ask a business owner for a connection: the AI apps (Claude, ChatGPT) that reach the owner MCP server. … |
+| `services/oauth_refusals.py` | So a new AI assistant is never missed: when an app that is not on the allowlist tries to register (POST /oauth/register), log it and put one line in the … |
 | `services/oauth_server.py` | The OAuth 2.1 authorization server behind the owner MCP server, as the MCP authorization spec (2025-11-25) asks: the two metadata documents (RFC 9728, RFC … |
 | `services/oauth_verifiers.py` | OAuth provider verification + Google avatar re-host. |
 | `services/offer_supply.py` | Which businesses have something on today besides their products: a surprise bag today, an open group buy, an upcoming event, a listed experience (MEH-3824). … |

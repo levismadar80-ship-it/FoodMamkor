@@ -121,12 +121,14 @@ host:data.gov.il	none	public business registry lookup (a business's licence, not
 host:developer.chrome.com	none	docs link in a comment
 host:developers.facebook.com	none	a docs link
 host:docs.svix.com	none	a docs link in a comment (Resend webhooks)
+host:enterprise.perplexity.ai	ai_clients	an AI assistant the user connects (OAuth redirect)
 host:eu-assets.i.posthog.com	posthog	PostHog script, consent-gated
 host:eu.i.posthog.com	posthog	PostHog, consent-gated
 host:evil.com	none	an attacker example in a redirect check
 host:evil.example	none	an attacker example in a validation comment
 host:faq.whatsapp.com	none	links
 host:fb.watch	none	video link pattern
+host:gemini.google.com	ai_clients	an AI assistant the user connects (MCP origin)
 host:generativelanguage.googleapis.com	google	search-by-meaning (Gemini)
 host:github.com	none	links
 host:graph.facebook.com	meta	WhatsApp Cloud API
@@ -138,6 +140,9 @@ host:mehamakor.co.il	none	our own site
 host:modelcontextprotocol.io	none	protocol docs link
 host:nextjs.org	none	docs link in a comment
 host:nominatim.openstreetmap.org	osm	address search when no other provider answers
+host:oauth-redirect-sandbox.googleusercontent.com	ai_clients	Gemini's OAuth redirect relay (an AI assistant the user connects)
+host:oauth-redirect-test.googleusercontent.com	ai_clients	Gemini's OAuth redirect relay (an AI assistant the user connects)
+host:oauth-redirect.googleusercontent.com	ai_clients	Gemini's OAuth redirect relay (an AI assistant the user connects)
 host:oauth2.googleapis.com	google	Google sign-in token check
 host:orders.co.il	none	example of an ordering-site address in a pattern
 host:places.googleapis.com	google	address search and business ratings
@@ -163,6 +168,7 @@ host:www.gov.il	none	links
 host:www.instagram.com	none	links
 host:www.mehamakor.co.il	none	our own site
 host:www.openstreetmap.org	none	attribution link
+host:www.perplexity.ai	ai_clients	an AI assistant the user connects (OAuth redirect)
 host:www.sustainweb.org	none	a source link on an article
 host:www.tiktok.com	none	links
 host:www.w3.org	none	XML / SVG namespace, no request

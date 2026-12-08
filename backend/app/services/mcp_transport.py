@@ -49,7 +49,13 @@ _PREVIEW_ORIGIN = re.compile(
 # request relayed with their Origin is not refused here. Claude and ChatGPT
 # connectors call from their servers and send no Origin, which is served.
 AI_APP_ORIGINS = frozenset(
-    {"https://claude.ai", "https://chatgpt.com", "https://chat.openai.com"}
+    {
+        "https://claude.ai",
+        "https://chatgpt.com",
+        "https://chat.openai.com",
+        "https://www.perplexity.ai",
+        "https://gemini.google.com",
+    }
 )
 # The MCP Inspector and other local dev tools. A page on localhost is the
 # developer's own machine, and neither server trusts a cookie, so a page

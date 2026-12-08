@@ -43,7 +43,7 @@ const TOOL_NAMES = [
   "quote_order",
 ];
 
-const CLIENT_KEYS = ["claude", "chatgpt", "other"];
+const CLIENT_KEYS = ["claude", "chatgpt", "perplexity_gemini", "other"];
 
 /** @param {import("react").ReactNode} chunks */
 const ltrCode = (chunks) => (

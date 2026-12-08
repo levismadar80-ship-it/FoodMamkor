@@ -21,8 +21,9 @@ History:  owner MCP chunk A (03/12/2026, refs MEH-2109).
 Why an allowlist and not any client: Square's remote MCP server accepts only
 clients on its allowlist (developer.squareup.com/docs/mcp), and the OWASP MCP
 cheat sheet lists a rogue client that phishes a consent as a top risk. A
-business owner connects from claude.ai or chatgpt.com; anything else is one
-line in REDIRECT_URIS, added on purpose.
+person connects from Claude, ChatGPT, Perplexity or Gemini; anything else is
+one line in REDIRECT_URIS, added on purpose (a refused one is logged and put
+in the admin's morning digest, see note_refused).
 """
 
 from __future__ import annotations
@@ -48,27 +49,49 @@ from app.services.admin_passkey import _b64, _unb64
 # that a localhost redirect lets any program on a machine pose as the client
 # (Security Considerations, CIMD). A desktop client is a separate decision.
 REDIRECT_ORIGINS = frozenset(
-    {"https://claude.ai", "https://claude.com", "https://chatgpt.com"}
-)
-# The exact callbacks the two apps publish, so an open redirect or a user page
-# elsewhere on those origins can never receive a code (rule-5a review).
-# Claude: claude.com/docs/connectors/building/authentication (claude.com twin
-# per Zuora's list); ChatGPT: developers.openai.com/apps-sdk/build/auth.
-REDIRECT_URIS = frozenset(
     {
-        "https://claude.ai/api/mcp/auth_callback",
-        "https://claude.com/api/mcp/auth_callback",
-        "https://chatgpt.com/connector_platform_oauth_redirect",
+        "https://claude.ai",
+        "https://claude.com",
+        "https://chatgpt.com",
+        "https://www.perplexity.ai",
+        "https://enterprise.perplexity.ai",
+        "https://oauth-redirect.googleusercontent.com",
+        "https://oauth-redirect-sandbox.googleusercontent.com",
+        "https://oauth-redirect-test.googleusercontent.com",
     }
 )
+# The exact callbacks each app publishes, so an open redirect or a user page
+# elsewhere on those origins can never receive a code (rule-5a review), and
+# the app's name, which the consent screen and the settings card show.
+# Claude: claude.com/docs/connectors/building/authentication (claude.com twin
+# per Zuora's list); ChatGPT: developers.openai.com/apps-sdk/build/auth;
+# Perplexity: perplexity.ai/help-center «Adding Custom Remote Connectors».
+# Sapir 08/12/2026: «רק את הגדולים» — Claude, ChatGPT, Perplexity, Gemini.
+REDIRECT_URIS: dict[str, str] = {
+    "https://claude.ai/api/mcp/auth_callback": "Claude",
+    "https://claude.com/api/mcp/auth_callback": "Claude",
+    "https://chatgpt.com/connector_platform_oauth_redirect": "ChatGPT",
+    "https://www.perplexity.ai/rest/connections/oauth_callback": "Perplexity",
+    "https://enterprise.perplexity.ai/rest/connections/oauth_callback": "Perplexity",
+}
 _CHATGPT_CALLBACK_RE = re.compile(
     r"https://chatgpt\.com/connector/oauth/[A-Za-z0-9_-]{1,128}"
+)
+# Gemini (gemini.google.com custom connectors) registers six callbacks at
+# once: Google's OAuth relay on its three hosts, paths /r/ and /a/, each with
+# a per-user id. The relay forwards a code only to the Google product named in
+# the path, so the host alone is Google's, not any website's.
+_GEMINI_CALLBACK_RE = re.compile(
+    r"https://oauth-redirect(-sandbox|-test)?\.googleusercontent\.com"
+    r"/[ra]/[A-Za-z0-9_.~-]{1,200}"
 )
 CIMD_HOSTS = frozenset({"claude.ai", "claude.com", "chatgpt.com", "openai.com"})
 
 DCR_PREFIX = "mhk."
-MAX_REDIRECT_URIS = 5
+# Gemini registers 6 at once (three hosts × /r/ and /a/).
+MAX_REDIRECT_URIS = 10
 MAX_URI_LENGTH = 512
+MAX_CLIENT_ID = 8192
 MAX_NAME_LENGTH = 100
 MAX_CIMD_BYTES = 16 * 1024
 CIMD_TIMEOUT_S = 5.0
@@ -102,7 +125,38 @@ def redirect_allowed(uri: Any) -> bool:
     # urlsplit drops tabs, newlines and leading spaces; refuse them first.
     if any(ord(ch) <= 0x20 or ord(ch) == 0x7F for ch in uri):
         return False
-    return uri in REDIRECT_URIS or _CHATGPT_CALLBACK_RE.fullmatch(uri) is not None
+    return app_name_for(uri) is not None
+
+
+def app_name_for(uri: str) -> str | None:
+    """The app a callback belongs to, or None when it is not allowlisted."""
+    if uri in REDIRECT_URIS:
+        return REDIRECT_URIS[uri]
+    if _CHATGPT_CALLBACK_RE.fullmatch(uri):
+        return "ChatGPT"
+    if _GEMINI_CALLBACK_RE.fullmatch(uri):
+        return "Gemini"
+    return None
+
+
+def return_host(uri: str) -> str | None:
+    """Where she returns after approving, as the consent screen names it.
+    Gemini's callback is Google's relay host; she returns to Gemini."""
+    if _GEMINI_CALLBACK_RE.fullmatch(uri):
+        return "gemini.google.com"
+    return urlsplit(uri).hostname
+
+
+def _app_name(redirects: tuple[str, ...]) -> str:
+    """The name shown to her comes from the callbacks, never from the
+    client's own client_name: a client cannot call itself «מהמקור» or
+    «Claude» while its codes go elsewhere. One client = one app."""
+    names = {app_name_for(u) for u in redirects}
+    if len(names) != 1 or None in names:
+        raise ClientError(
+            "invalid_redirect_uri", "all redirect_uris must belong to one app"
+        )
+    return str(names.pop())
 
 
 def _clean_name(value: Any) -> str:
@@ -149,8 +203,12 @@ def register_client(body: Any) -> dict[str, Any]:
             "invalid_client_metadata", "only token_endpoint_auth_method 'none' (PKCE)"
         )
     redirects = _redirects(body.get("redirect_uris"))
-    name = _clean_name(body.get("client_name"))
-    payload = _b64(json.dumps({"n": name, "r": list(redirects)}).encode())
+    name = _app_name(redirects)
+    # The client's own name stays in the signed id, as before 08/12: it keeps
+    # two registrations of one app apart (two accounts, two connections) and
+    # every client_id issued earlier valid. It is never shown.
+    own = _clean_name(body.get("client_name"))
+    payload = _b64(json.dumps({"n": own, "r": list(redirects)}).encode())
     client_id = f"{DCR_PREFIX}{payload}.{_sign(payload)}"
     return {
         "client_id": client_id,
@@ -178,7 +236,8 @@ def _dcr_client(client_id: str) -> Client:
     if not isinstance(data, dict):
         raise ClientError("invalid_client", "unknown client_id")
     # Re-checked against today's allowlist: removing an origin ends it.
-    return Client(client_id, _clean_name(data.get("n")), _redirects(data.get("r")))
+    redirects = _redirects(data.get("r"))
+    return Client(client_id, _app_name(redirects), redirects)
 
 
 # --- Client ID Metadata Document ------------------------------------------
@@ -245,9 +304,8 @@ def _cimd_client(url: str) -> Client:
         raise ClientError("invalid_client", "client_id in the document does not match")
     if doc.get("token_endpoint_auth_method", "none") != "none":
         raise ClientError("invalid_client", "only public clients (PKCE) are supported")
-    client = Client(
-        url, _clean_name(doc.get("client_name")), _redirects(doc.get("redirect_uris"))
-    )
+    redirects = _redirects(doc.get("redirect_uris"))
+    client = Client(url, _app_name(redirects), redirects)
     if len(_cimd_cache) >= _CIMD_CACHE_MAX:
         _cimd_cache.clear()
     _cimd_cache[url] = (time.monotonic(), client)
@@ -256,7 +314,8 @@ def _cimd_client(url: str) -> Client:
 
 def resolve_client(client_id: Any) -> Client:
     """The client behind a client_id, or ClientError(invalid_client)."""
-    if not isinstance(client_id, str) or not client_id or len(client_id) > 1024:
+    # A DCR client_id carries its redirect URIs; Gemini's six need ~1.5 KB.
+    if not isinstance(client_id, str) or not client_id or len(client_id) > MAX_CLIENT_ID:
         raise ClientError("invalid_client", "client_id is required")
     if client_id.startswith("https://"):
         return _cimd_client(client_id)
