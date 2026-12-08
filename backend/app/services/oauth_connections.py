@@ -2,7 +2,8 @@
 Module:   oauth_connections
 Purpose:  The AI apps connected to a person's account, for her settings page,
           and disconnecting one there (deletes the grant, so its tokens stop
-          on the next call, the same end as POST /oauth/revoke).
+          on the next call, the same end as POST /oauth/revoke). A grant
+          the token check already refuses is left out of the list.
 Touches:  oauth_grants (read; delete one row), producers (read: the name).
 Does NOT: issue, refresh or check tokens (services/oauth_server.py).
 Related:  routers/oauth.py (GET/DELETE /oauth/connections) ·
@@ -22,6 +23,11 @@ from sqlalchemy.orm import Session
 from app.models import Producer, User
 from app.models.oauth import OAuthGrant
 from app.schemas.oauth import ConnectionOut
+
+# A grant that oauth_server already refuses (signed out everywhere, password
+# changed, no longer the owner, customer server switched off) is not shown:
+# her security screen must not call it connected (rule-5a review, 08/12).
+from app.services.oauth_server import _grant_problem
 
 
 def _live(user_id: Any) -> list[ColumnElement[bool]]:
@@ -54,6 +60,7 @@ def list_connections(db: Session, user: User) -> list[ConnectionOut]:
             last_used_at=grant.last_used_at,
         )
         for grant, name in rows
+        if _grant_problem(db, grant) is None
     ]
 
 
