@@ -34,6 +34,7 @@ import Button from "@/components/ui/Button";
 import GroupBuyProductPicker from "@/components/GroupBuyProductPicker";
 import GroupBuyOwnerSettings from "@/components/group-buy/GroupBuyOwnerSettings"; // MEH-3592
 import GroupBuyPickupList from "@/components/group-buy/GroupBuyPickupList"; // MEH-3735
+import useLinkedCard from "@/lib/use-linked-card"; // MEH-4462
 import GroupBuySafetyFields from "@/components/group-buy/GroupBuySafetyFields"; // MEH-3610
 import GroupBuyPickupWindowFields, { pickupWindowPayload } from "@/components/group-buy/GroupBuyPickupWindowFields"; // MEH-3597
 import GroupBuyPriceTiersFields, { priceTiersPayload } from "@/components/group-buy/GroupBuyPriceTiersFields"; // slk item 2 stage C
@@ -516,6 +517,8 @@ export default function ProducerGroupBuysPage() {
   const [actionStale, setActionStale] = useState(false);
   const tActions = useTranslations("group_buys.dashboard.actions");
   const tError = useTranslations("error");
+  // MEH-4462: «מה להכין» opens one group buy (?gb=<id>) — its codes are here.
+  const linked = useLinkedCard("gb", items ? items.length : null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -749,7 +752,7 @@ export default function ProducerGroupBuysPage() {
                 // whose action buttons are gone (useDialogFocus fallback).
                 data-group-buy-card={gb.id}
                 tabIndex={-1}
-                className="bg-surface rounded-lg border border-border p-5 focus:outline-none"
+                className={`bg-surface rounded-lg border p-5 focus:outline-none scroll-mt-24 ${linked === gb.id ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
               >
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div>

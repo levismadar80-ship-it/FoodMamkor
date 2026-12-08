@@ -30,6 +30,7 @@ import { orderLineName } from "@/lib/product-variants";
 import { isolate } from "@/lib/bidi";  // MEH-3978
 import { Link } from "@/i18n/navigation";  // MEH-4201
 import PrepToolLines from "./PrepToolLines"; // MEH-4462
+import WhatsThis from "@/components/WhatsThis"; // MEH-4462
 
 /** @param {{ line: any }} props */
 function PrepLine({ line }) {
@@ -66,6 +67,7 @@ function PrepFailed({ onRetry }) {
 /** @param {{ orders: any[] }} props  orders: the page's list, read again when it changes */
 export default function OrderPrepList({ orders }) {
   const t = useTranslations("dashboard.producer.orders.prep");
+  const tWhat = useTranslations("whats_this"); // MEH-4462
   const tOrders = useTranslations("dashboard.producer.orders");
   const locale = useLocale();
   const [days, setDays] = useState(/** @type {any[] | null} */ (null));
@@ -94,6 +96,9 @@ export default function OrderPrepList({ orders }) {
       <summary className="cursor-pointer list-none min-h-touch flex items-center focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
         <Heading level={2} variant="sans" id="orders-prep-title" className="font-bold text-lg text-text">{t("title")}</Heading>
       </summary>
+      {/* MEH-4462 (Sapir 8/12): what the list sums up, for an owner who
+          doesn't know the words «קבוצת רכישה» / «סל הפתעה». */}
+      <WhatsThis content={tWhat("prep_list")} testId="whats-this-prep-list" />
       {days.length > 1 && (
         <div role="group" aria-label={t("days")} className="flex flex-wrap gap-2">
           {days.map((d) => (

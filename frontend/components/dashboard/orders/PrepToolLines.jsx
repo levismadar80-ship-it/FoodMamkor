@@ -14,7 +14,7 @@
  *           those screens, MEH-3526).
  * Related:  OrderPrepList.jsx, OrderDaySheet.jsx
  * History:  MEH-4462 (creation; Barn2Door / Local Line: one pick list for
- *           every kind of sale)
+ *           every kind of sale; the owner's line links to the item itself)
  */
 
 import { useTranslations } from "next-intl";
@@ -23,21 +23,43 @@ import { Link } from "@/i18n/navigation";
 import { isolate } from "@/lib/bidi";
 import { useOptionalAuth } from "@/lib/auth-context";
 
-export const GROUP_BUYS_PATH = "/producer/dashboard/group-buys";
-export const RESCUE_PATH = "/producer/dashboard/rescue";
+const GROUP_BUYS_PATH = "/producer/dashboard/group-buys";
+const RESCUE_PATH = "/producer/dashboard/rescue";
 
 /** @param {{ day: { group_buys?: any[], bags?: any[] } | null | undefined }} props */
 export function hasToolLines({ day }) {
   return Boolean(day && ((day.group_buys?.length ?? 0) > 0 || (day.bags?.length ?? 0) > 0));
 }
 
-/** @param {{ href: string }} props */
-function CodesLink({ href }) {
+/** The group buy's own card on its screen (MEH-4462: the codes are there). */
+const groupBuyHref = (/** @type {string} */ id) => `${GROUP_BUYS_PATH}?gb=${encodeURIComponent(id)}`;
+
+/**
+ * One line. For the owner the whole line is one link to the item itself, so
+ * an owner who doesn't know the word lands on what it is (Sapir 8/12); staff
+ * and print get the text alone.
+ * @param {{ href: string | null, testId: string, className: string, lead: import("react").ReactNode, text: import("react").ReactNode, note?: import("react").ReactNode }} props
+ */
+function ToolLine({ href, testId, className, lead, text, note = null }) {
   const t = useTranslations("dashboard.producer.orders.prep");
+  const body = (
+    <>
+      <span className="text-text group-hover:underline">{text}</span>
+      <span className="text-xs text-fg-muted">
+        {note}
+        {href && <span className="font-semibold text-primary print:hidden">{t("codes_link")}</span>}
+      </span>
+    </>
+  );
   return (
-    <Link href={href} className="text-xs font-semibold text-primary underline-offset-2 hover:underline focus-ring rounded-sm print:hidden" data-testid="orders-prep-tool-link">
-      {t("codes_link")}
-    </Link>
+    <li className={className} data-testid={testId}>
+      {lead}
+      {href ? (
+        <Link href={href} className="group flex flex-1 min-w-0 flex-wrap items-baseline justify-between gap-x-3 focus-ring rounded-sm" data-testid="orders-prep-tool-link">
+          {body}
+        </Link>
+      ) : body}
+    </li>
   );
 }
 
@@ -57,31 +79,25 @@ export default function PrepToolLines({ day, lead, itemClassName = "flex flex-wr
   return (
     <>
       {groupBuys.map((gb) => (
-        <li key={`gb-${gb.id}`} className={itemClassName} data-testid="orders-prep-group-buy">
-          {lead?.(`gb-${gb.id}`)}
-          <span className="text-text">
-            {t("line", { count: gb.units, name: isolate(gb.product_name) })}
-            <span className="text-fg-muted"> · {t("group_buy")}</span>
-          </span>
-          <span className="text-xs text-fg-muted">
-            {!gb.funded && <>{t("group_buy_open")} · </>}
-            {owner && <CodesLink href={GROUP_BUYS_PATH} />}
-          </span>
-        </li>
+        <ToolLine
+          key={`gb-${gb.id}`}
+          href={owner ? groupBuyHref(gb.id) : null}
+          testId="orders-prep-group-buy"
+          className={itemClassName}
+          lead={lead?.(`gb-${gb.id}`)}
+          text={<>{t("line", { count: gb.units, name: isolate(gb.product_name) })}<span className="text-fg-muted"> · {t("group_buy")}</span></>}
+          note={gb.funded ? null : <>{t("group_buy_open")}{owner ? " · " : ""}</>}
+        />
       ))}
       {bags.map((bag) => (
-        <li key={`bag-${bag.id}`} className={itemClassName} data-testid="orders-prep-bags">
-          {lead?.(`bag-${bag.id}`)}
-          <span className="text-text">
-            {t("line", { count: bag.reserved, name: isolate(bag.item_name || t("bag")) })}
-            <span className="text-fg-muted"> · {t("bags_of", { total: bag.qty_total })}</span>
-          </span>
-          {owner && (
-            <span className="text-xs text-fg-muted">
-              <CodesLink href={RESCUE_PATH} />
-            </span>
-          )}
-        </li>
+        <ToolLine
+          key={`bag-${bag.id}`}
+          href={owner ? RESCUE_PATH : null}
+          testId="orders-prep-bags"
+          className={itemClassName}
+          lead={lead?.(`bag-${bag.id}`)}
+          text={<>{t("line", { count: bag.reserved, name: isolate(bag.item_name || t("bag")) })}<span className="text-fg-muted"> · {t("bags_of", { total: bag.qty_total })}</span></>}
+        />
       ))}
     </>
   );

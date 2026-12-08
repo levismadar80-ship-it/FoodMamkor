@@ -47,6 +47,11 @@ describe("«מה להכין» with group buys and bags", () => {
     auth.user = { role: "producer" };
   });
 
+  it("explains in plain words what the list sums up (Sapir 8/12)", async () => {
+    await showPrep({ group_buys: [gb()] });
+    expect(screen.getByTestId("whats-this-prep-list")).toBeTruthy();
+  });
+
   it("0 of each: a day without them shows no tool line", async () => {
     await showPrep({ lines: [{ product_id: ID(3), variant_id: null, name: "חלה", variant_name: null, confirmed: 2, waiting: 0 }] });
     expect(screen.queryByTestId("orders-prep-group-buy")).toBeNull();
@@ -58,7 +63,9 @@ describe("«מה להכין» with group buys and bags", () => {
     expect(screen.getByTestId("orders-prep-group-buy").textContent).toContain("5 × ⁨קמח מלא⁩ · קבוצת רכישה");
     expect(screen.getByTestId("orders-prep-bags").textContent).toContain("3 × ⁨סל הפתעה⁩ · שוריינו מתוך 5");
     const links = screen.getAllByTestId("orders-prep-tool-link");
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/producer/dashboard/group-buys", "/producer/dashboard/rescue"]);
+    // Sapir 8/12: the line opens the item itself, not the top of the tool's list.
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([`/producer/dashboard/group-buys?gb=${gb().id}`, "/producer/dashboard/rescue"]);
+    expect(links[0].textContent).toContain("קמח מלא");
   });
 
   it("many: each group buy and each bag offer is its own line; a single item is named", async () => {
