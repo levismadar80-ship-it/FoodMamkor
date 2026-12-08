@@ -7499,7 +7499,7 @@
           "resend_email": "Send the confirm email again",
           "sample": "Send a sample order",
           "sample_aria": "Send a sample order to {who}",
-          "sample_sent": "We sent a sample order. Check that it arrived.",
+          "sample_sent": "We sent a sample order. Check with the person who got it that it arrived.",
           "sample_failed": "We couldn't send the sample order. Try again in a few minutes.",
           "resend_aria": "New confirm request for {who}",
           "remove_aria": "Remove {who} from the list",
