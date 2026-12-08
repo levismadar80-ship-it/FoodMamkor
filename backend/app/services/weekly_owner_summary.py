@@ -64,6 +64,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models import Producer, User
+from app.services.send_stamp import send_stamp
 from app.services.email import send_email
 from app.services.email_layout import frame
 from app.services.producer_insights import WeeklyNumbers, weekly_numbers
@@ -373,12 +374,7 @@ def _claim(db: Session, producer_id: Any, now: datetime) -> bool:
                 Producer.weekly_summary_sent_at < cutoff,
             ),
         )
-        .values(
-            weekly_summary_sent_at=now,
-            # MEH-4455: a send stamp is not a page edit; hold updated_at
-            # (the sitemap <lastmod> and «עודכן לאחרונה»), as semantic_search.py does.
-            updated_at=Producer.updated_at,
-        )
+        .values(**send_stamp(weekly_summary_sent_at=now))  # MEH-4455: holds updated_at
         .returning(Producer.id)
         .execution_options(synchronize_session=False)
     )
@@ -395,12 +391,7 @@ def _unclaim(db: Session, producer_id: Any, now: datetime, previous: Any) -> Non
             Producer.id == producer_id,
             Producer.weekly_summary_sent_at == now,
         )
-        .values(
-            weekly_summary_sent_at=previous,
-            # MEH-4455: a send stamp is not a page edit; hold updated_at
-            # (the sitemap <lastmod> and «עודכן לאחרונה»), as semantic_search.py does.
-            updated_at=Producer.updated_at,
-        )
+        .values(**send_stamp(weekly_summary_sent_at=previous))  # MEH-4455: holds updated_at
         .execution_options(synchronize_session=False)
     )
     db.commit()
