@@ -1358,6 +1358,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/owner-invite/useFreshGoogleCredential.js` | — אין כותרת — |
 | `[locale]/producer/[id]/ProducerDetail.jsx` | — אין כותרת — |
 | `[locale]/producer/[id]/components/BusinessChatPrompt.jsx` | — אין כותרת — |
+| `[locale]/producer/[id]/components/BusinessQuestions.jsx` | The business page's one question block: «שאלות נפוצות», then the AI assistant's box right under it, right after «מוצרים». |
 | `[locale]/producer/[id]/components/ContactCard.jsx` | — אין כותרת — |
 | `[locale]/producer/[id]/components/ContactSidebar.jsx` | — אין כותרת — |
 | `[locale]/producer/[id]/components/OrderWindowStrip.jsx` | The headed, contained Info block that lists WHEN this business accepts orders — days and hours, read from 'order_window'. |
