@@ -14,6 +14,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import AdminReviewReply from "@/components/admin/AdminReviewReply";
 import Checkbox from "@/components/ui/Checkbox";
+import PageTitle from "@/components/ui/PageTitle";
 
 /**
  * Admin moderation page for producer reviews (MEH-10).
@@ -242,14 +243,14 @@ export default function AdminReviewsPage() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">
+        <PageTitle kind="tool">
           {t("reviews.title")}
           <InfoTooltip
             content={t("reviews.tooltip")}
             label={t("reviews.tooltip_label")}
             position="bottom"
           />
-        </h1>
+        </PageTitle>
         <span className="text-sm text-muted">
           {t("reviews.count", { filtered: filtered.length, total: reviews.length })}
         </span>

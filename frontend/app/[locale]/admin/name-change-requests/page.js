@@ -28,6 +28,7 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
+import PageTitle from "@/components/ui/PageTitle";
 
 export default function AdminNameChangeRequestsPage() {
   const t = useTranslations("admin.name_change_requests");
@@ -81,7 +82,7 @@ export default function AdminNameChangeRequestsPage() {
   return (
     <div className="space-y-6" dir="rtl">
       <div>
-        <h1 className="text-2xl font-bold">{t("title")}</h1>
+        <PageTitle kind="tool">{t("title")}</PageTitle>
         <p className="text-muted text-sm mt-1">
           {t("subtitle", { count: requests.length })}
         </p>

@@ -14,6 +14,7 @@ import { SkeletonForm } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import Switch from "@/components/ui/Switch";
 import { HOLIDAYS } from "@/lib/holidays";
+import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-3818: how long the page holds its skeleton for the checklist and passkey
 // reads once its own settings have arrived. Past it, the page shows and a late
@@ -175,7 +176,7 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="space-y-6 max-w-2xl">
-      <h1 className="text-2xl font-bold">{t("settings.title")}</h1>
+      <PageTitle kind="tool">{t("settings.title")}</PageTitle>
 
       {/* MEH-1399: the pre-approval review checklist, now DB-editable. Its own
           component — this file already carries a blanket max-lines-per-function

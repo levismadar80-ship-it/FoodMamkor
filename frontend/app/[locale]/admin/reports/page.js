@@ -10,6 +10,7 @@ import { useAdminAction } from "@/lib/use-admin-action";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
+import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-4182: report target kind → the existing he.json key that names it.
 const KIND_LABEL_KEYS = {
@@ -84,7 +85,7 @@ export default function AdminReportsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-headline-lg text-3xl font-bold text-text">{t("reports.title")}</h1>
+      <PageTitle kind="tool">{t("reports.title")}</PageTitle>
 
       {/* Producer reports */}
       <section>
