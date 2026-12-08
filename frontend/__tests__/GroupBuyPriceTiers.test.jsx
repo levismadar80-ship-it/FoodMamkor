@@ -109,7 +109,7 @@ describe("GroupBuyPriceTiersFields (dashboard form)", () => {
     fireEvent.click(screen.getByTestId("gb-tier-add"));
     expect(screen.getAllByTestId("gb-tier-row")).toHaveLength(3);
     expect(screen.queryByTestId("gb-tier-add")).toBeNull();
-    const units = screen.getAllByLabelText(he.group_buys.dashboard.form.tier_units_label);
+    const units = screen.getAllByLabelText(/^כשסך ההזמנות מגיע/);
     const prices = screen.getAllByLabelText(he.group_buys.dashboard.form.tier_price_label);
     fireEvent.change(units[0], { target: { value: "30" } });
     fireEvent.change(prices[0], { target: { value: "10" } });
