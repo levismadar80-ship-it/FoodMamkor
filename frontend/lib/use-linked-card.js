@@ -11,9 +11,8 @@
  * Related:  app/[locale]/producer/dashboard/group-buys/page.js
  */
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
-
-const noSubscribe = () => () => {};
+import { useEffect, useRef } from "react";
+import useQueryParam from "@/lib/use-query-param";
 
 /**
  * @param {string} param  the query key (`gb`)
@@ -22,11 +21,7 @@ const noSubscribe = () => () => {};
  *          without one); the page marks the card whose id this is
  */
 export default function useLinkedCard(param, drawn) {
-  const linked = useSyncExternalStore(
-    noSubscribe,
-    () => new URLSearchParams(globalThis.location.search).get(param),
-    () => null,
-  );
+  const linked = useQueryParam(param);
   const done = useRef(false);
   useEffect(() => {
     if (drawn === null || !linked || done.current) return;

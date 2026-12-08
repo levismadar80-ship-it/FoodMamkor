@@ -806,6 +806,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `use-orders-live.js` | Keep an open «הזמנות» tab current (MEH-3964): once a minute while the tab is visible, and once when it comes back into view, read the pending orders (one … |
 | `use-orders-tab.js` | Whether the dashboard shows the «הזמנות» tab, and its counter (orders waiting for an answer). |
 | `use-personal-match.js` | /producers' «התאמה אישית» state: the saved answers, the sheet's open state, and the ids of the businesses that match (one GET /producers with the existing … |
+| `use-query-param.js` | One query value of the page URL, read without useSearchParams (which needs a Suspense boundary): null on the server, the value from the first client render. |
 | `use-rescue-reservation.js` | — אין כותרת — |
 | `use-resend-verification.js` | Shared resend-verification-email action + status state, so both the global VerifyBanner nudge and the per-form unverified-email notice drive the same POST … |
 | `use-test-business-ids.js` | — אין כותרת — |

@@ -72,6 +72,8 @@ function ToolLine({ href, testId, className, lead, text, note = null }) {
  */
 export default function PrepToolLines({ day, lead, itemClassName = "flex flex-wrap items-baseline justify-between gap-x-3" }) {
   const t = useTranslations("dashboard.producer.orders.prep");
+  // The kind names are the site's own («מה קורה» on the home page).
+  const tKind = useTranslations("home.whats_on.type");
   // Fails closed: no link until the account is known to be the owner's.
   const owner = useOptionalAuth()?.user?.role === "producer";
   const groupBuys = day.group_buys ?? [];
@@ -85,7 +87,7 @@ export default function PrepToolLines({ day, lead, itemClassName = "flex flex-wr
           testId="orders-prep-group-buy"
           className={itemClassName}
           lead={lead?.(`gb-${gb.id}`)}
-          text={<>{t("line", { count: gb.units, name: isolate(gb.product_name) })}<span className="text-fg-muted"> · {t("group_buy")}</span></>}
+          text={<>{t("line", { count: gb.units, name: isolate(gb.product_name) })}<span className="text-fg-muted"> · {tKind("group_buy")}</span></>}
           note={gb.funded ? null : <>{t("group_buy_open")}{owner ? " · " : ""}</>}
         />
       ))}
@@ -96,7 +98,7 @@ export default function PrepToolLines({ day, lead, itemClassName = "flex flex-wr
           testId="orders-prep-bags"
           className={itemClassName}
           lead={lead?.(`bag-${bag.id}`)}
-          text={<>{t("line", { count: bag.reserved, name: isolate(bag.item_name || t("bag")) })}<span className="text-fg-muted"> · {t("bags_of", { total: bag.qty_total })}</span></>}
+          text={<>{t("line", { count: bag.reserved, name: isolate(bag.item_name || tKind("rescue")) })}<span className="text-fg-muted"> · {t("bags_of", { total: bag.qty_total })}</span></>}
         />
       ))}
     </>
