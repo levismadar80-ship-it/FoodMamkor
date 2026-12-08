@@ -1,0 +1,31 @@
+# Keeping /privacy true to the code (MEH-3643, MEH-4435)
+
+The privacy page (`frontend/app/[locale]/privacy/page.js`, texts under `privacy`
+in `frontend/messages/he.json`) must say what the site collects, who outside
+receives it, and what is shown publicly. Three checks hold it, so nobody has to
+remember:
+
+| What can drift | Held by | When it runs |
+|---|---|---|
+| A new database column (what data is kept) | `columns.tsv` + `tests/test_privacy_column_ledger.py` | every PR (pytest) |
+| A new outside service: env var, setting or SDK (who receives data) | `recipients.tsv` + `code-markers.tsv` + `tests/test_privacy_recipients.py` | every PR (pytest) |
+| Anything else a change does with personal data: a new use, a new thing shown publicly, a new email | `Privacy:` line in the PR body, `scripts/checks/privacy-guard.sh`; the rule-5a reviewer reads it against the diff | every PR that touches models, migrations, deps, settings, schemas, the AI connector, sign-in, email / WhatsApp / push, analytics or the page |
+| Clauses the industry carries and we never wrote | quarterly scheduled comparison with Wolt, Etsy, Airbnb and the Privacy Protection Authority's guidance, which opens a PR with proposals | every 3 months |
+
+## The three questions behind a `Privacy:` line
+
+1. **Collection:** does the change collect a new kind of data, or the same data
+   from a new place?
+2. **Movement:** does any of it leave Mehamakor (a service, an AI assistant, a
+   business, the public page)?
+3. **Control:** can the person see, change or withdraw it, and how long is it kept?
+
+If any answer is new, `/privacy` gets a line in the same PR (Hebrew copy through
+`hebrew-content-writer` + `clarify`, then Sapir's word-for-word OK, workflow rule
+22), and the line reads `Privacy: /privacy updated — <where>`. Otherwise
+`Privacy: n/a — <reason>`.
+
+## Known gaps
+
+Rows marked `pending:<card>` in `recipients.tsv` are recipients the page does not
+name yet (Apple sign-in and web push, MEH-4214). Their number only goes down.
