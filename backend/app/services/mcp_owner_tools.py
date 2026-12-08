@@ -23,7 +23,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from fastapi import BackgroundTasks
 from sqlalchemy.orm import Session
 
 from app.services.mcp_directory import ToolInputError, site_url
@@ -59,9 +58,6 @@ INSTRUCTIONS = (
 class OwnerContext:
     db: Session
     session: OwnerSession
-    # The response's BackgroundTasks: a page write's after-work (admin pings,
-    # follower alerts) runs after the answer is sent, as on the dashboard.
-    after: BackgroundTasks | None = None
 
 
 def get_my_business(ctx: OwnerContext, arguments: dict[str, Any]) -> dict[str, Any]:

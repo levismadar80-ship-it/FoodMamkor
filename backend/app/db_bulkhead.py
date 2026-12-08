@@ -108,8 +108,8 @@ _BYPASS_PATHS = frozenset({"/health", "/health/liveness"})
 # - MCP_DEADLINE_SECONDS: an MCP call still running after this is cancelled
 #   and its slot freed. A tool call is one catalog read or one owner save,
 #   normally well under a second (a save's AI text review has its own 10 s
-#   timeout; its after-work, alerts, runs after the answer in the same slot,
-#   in a thread the cancel waits for rather than cuts). Not a hard bound on threads: a tool handler's thread is awaited
+#   timeout; its after-work, pings and alerts, runs in the tool's thread
+#   right after the commit, which the cancel waits for rather than cuts). Not a hard bound on threads: a tool handler's thread is awaited
 #   by the SDK's task group before the cancel completes, and the owner /
 #   customer token lookup (run_in_threadpool) can outlive it, bounded by
 #   STATEMENT_TIMEOUT_MS and capped at MCP_MAX_IN_FLIGHT at a time.

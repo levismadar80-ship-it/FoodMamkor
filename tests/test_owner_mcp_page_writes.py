@@ -554,10 +554,61 @@ def test_stock_and_fields_save_together(client, db, flag_on):  # noqa: F811
     assert bread.in_stock is False
 
 
+def test_a_refused_field_save_leaves_the_stock_as_it_was(
+    client,
+    db,
+    flag_on,  # noqa: F811
+    monkeypatch,
+):
+    from fastapi import HTTPException
+
+    shop, token = _token(client, db)
+    assert shop.bread.in_stock is not False
+
+    def refuse(*_a, **_k):
+        raise HTTPException(status_code=422, detail="נדחה")
+
+    monkeypatch.setattr(mcp_owner_page_writes, "update_owner_product", refuse)
+    args = {"product_id": str(shop.bread.id), "price_min_ils": 33, "in_stock": False}
+    assert "נדחה" in _error(_confirm(client, token, "update_product", args))
+    db.expire_all()
+    assert db.get(Product, shop.bread.id).in_stock is not False
+
+
+def test_a_spent_product_token_is_refused_after_the_price_went_back(client, db):
+    """ABA on a product: no row version, so the spent store is the guard."""
+    shop, token = _token(client, db)
+    old_price = shop.bread.price_min
+    args = {"product_id": str(shop.bread.id), "price_min_ils": 41}
+    preview = _ok(_call(client, token, "update_product", args))
+    _ok(_call(client, token, "update_product", _confirm_args(preview, args)))
+    db.query(Product).filter_by(id=shop.bread.id).update(
+        {"price_min": old_price, "price_max": shop.bread.price_max}
+    )
+    db.commit()
+    assert "does not match" in _error(
+        _call(client, token, "update_product", _confirm_args(preview, args))
+    )
+    db.expire_all()
+    assert db.get(Product, shop.bread.id).price_min == old_price
+
+
+def test_a_product_token_dies_when_another_field_changed(client, db):
+    """The token binds the whole product, not only the fields it changes."""
+    shop, token = _token(client, db)
+    args = {"product_id": str(shop.bread.id), "price_min_ils": 42}
+    preview = _ok(_call(client, token, "update_product", args))
+    db.query(Product).filter_by(id=shop.bread.id).update({"description": "שאור"})
+    db.commit()
+    assert "does not match" in _error(
+        _call(client, token, "update_product", _confirm_args(preview, args))
+    )
+
+
 # ---------------------------------------------------------------- after-work, budget, cap
 
 
-def test_a_new_product_alerts_followers_after_the_answer(client, db, monkeypatch):
+def test_a_new_product_alerts_followers_after_the_save(client, db, monkeypatch):
     from app.routers import alerts
 
     fired = []
@@ -609,4 +660,5 @@ def test_the_product_cap_is_checked_at_the_preview(client, db, monkeypatch):
 
     _, token = _token(client, db)
     monkeypatch.setitem(limits.CAPS, "products", 1)
-    assert _error(_call(client, token, "create_product", {"name": "עוד מוצר"}))
+    message = _error(_call(client, token, "create_product", {"name": "עוד מוצר"}))
+    assert limits._CAP_DETAIL["products"] in message

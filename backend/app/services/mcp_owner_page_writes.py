@@ -219,9 +219,15 @@ def _async_call(task: Any) -> Callable[[], Any]:
 
 
 def _run_after_commit(tasks: BackgroundTasks) -> None:
-    """Run what the save queued for after its response (admin pings, alerts):
-    a tool has no response object, so they run here, after the commit, each
-    on its own, a failure logged and never undoing the save."""
+    """Run what the save queued for after its response (admin pings, alerts,
+    restock notes) here, in the tool's thread, after the commit, each on its
+    own, a failure logged and never undoing the save.
+
+    Not on the HTTP response's BackgroundTasks: those run inside the MCP
+    deadline (db_bulkhead.py) after the SDK answers, and a deadline or cancel
+    that hits the save drops them all. This thread is not cut by a cancel
+    (the SDK waits for it), so the pings always follow a committed save; the
+    cost is that the answer waits for them."""
     for task in tasks.tasks:
         try:
             if task.is_async:
@@ -285,17 +291,6 @@ def _stale() -> ToolInputError:
     )
 
 
-def _hand_over(ctx: Any, tasks: BackgroundTasks) -> None:
-    """The save's after-work (admin pings, follower alerts, IndexNow) runs
-    after the answer is sent, as the dashboard's does: on the response's
-    BackgroundTasks when the route gave one, else here."""
-    after = getattr(ctx, "after", None)
-    if after is not None:
-        after.tasks.extend(tasks.tasks)
-    else:
-        _run_after_commit(tasks)
-
-
 def _apply(ctx: Any, token: Any, save: Callable[[BackgroundTasks], Any]) -> Any:
     """Run one dashboard save, its errors as tool errors, then its pings."""
     db: Session = ctx.db
@@ -315,12 +310,13 @@ def _apply(ctx: Any, token: Any, save: Callable[[BackgroundTasks], Any]) -> Any:
         db.rollback()
         logger.exception("owner MCP page write failed")
         raise ToolInputError(
-            "The change could not be saved, and nothing was changed. Try "
-            "again, or make it in the dashboard."
+            "The change may not have been saved. Read the page again "
+            "(get_my_page or list_my_products) before trying again, or check "
+            "the dashboard."
         ) from None
     _spend_budget(ctx.session.producer.id)
     _spend_token(str(token))
-    _hand_over(ctx, tasks)
+    _run_after_commit(tasks)
     return result
 
 
@@ -406,8 +402,9 @@ def tool_update_page_details(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
         return _page_preview(
             ctx, tool, action, bound, before, args, bound=[before, _version(producer)]
         )
-    # The save's own lock, taken first: nothing changes these fields between
-    # the token check and the save (a transaction-scoped lock, re-entrant).
+    # The save's own lock, taken first: no other owner save of this page (the
+    # dashboard PUT or another app) lands between the token check and the
+    # save (a transaction-scoped lock, re-entrant).
     _lock_producer_updates(db, producer.id)
     db.refresh(producer)
     before = _page_snapshot(producer, keys)
@@ -490,6 +487,9 @@ def tool_set_availability(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         return _page_preview(
             ctx, tool, action, args, before, args, bound=[before, _version(producer)]
         )
+    # Serializes with the other AI-app saves and the page PUT; the dashboard's
+    # own availability switch takes no lock, so it can still win the race
+    # (last write wins, as between two dashboard tabs).
     _lock_producer_updates(db, producer.id)
     db.refresh(producer)
     bound = [_availability_view(producer), _version(producer)]
@@ -639,10 +639,16 @@ def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     payload = validated.model_dump(exclude_unset=True)
     if not _confirm_flag(arguments):
         after = _product_after(product, payload, stock, keys)
-        return _page_preview(ctx, tool, action, args, snapshot(), after)
+        # Products have no row version, so the token binds the whole product:
+        # a dashboard edit of any field since the preview (one the save's rules
+        # read, such as allergens) makes it stale.
+        return _page_preview(
+            ctx, tool, action, args, snapshot(), after, bound=_product_view(product)
+        )
     # The save's own row lock, taken first (update_owner_product re-takes it).
     db.refresh(product, with_for_update=True)
-    if not _page_token_ok(ctx, tool, args, snapshot(), arguments.get("confirm_token")):
+    token = arguments.get("confirm_token")
+    if not _page_token_ok(ctx, tool, args, _product_view(product), token):
         db.rollback()
         raise _stale()
     user = ctx.session.user
@@ -698,6 +704,8 @@ def tool_create_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         except HTTPException as exc:
             raise ToolInputError(_http_message(exc)) from None
         return _page_preview(ctx, tool, action, args, {"products": count()}, args)
+    # Serializes with other AI-app saves; the dashboard's add-product route
+    # takes no lock, so one product can still land beside this one.
     _lock_producer_updates(db, producer.id)
     if not _page_token_ok(
         ctx, tool, args, {"products": count()}, arguments.get("confirm_token")

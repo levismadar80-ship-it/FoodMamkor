@@ -639,8 +639,9 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
 - The owner's page tools (`services/mcp_owner_page_writes.py`, 08/12/2026):
   every write is preview-then-confirm with its own prefix
   (`mcp-owner-page-confirm:`), bound to the connection, the tool, the exact
-  arguments, the values they replace and `producers.updated_at`, checked under
-  the owner-save lock; a token is spent only when its save succeeds, so it
+  arguments and the values they replace, checked under the save's lock; page
+  details and the vacation switch also bind `producers.updated_at`, a product
+  edit binds the whole product row, a new product the product count; a token is spent only when its save succeeds, so it
   cannot be replayed after the values come back. They save through the
   dashboard's own functions (same validation, AI review of changed text,
   caps), cannot reach name, phone, address, photos or categories, delete
