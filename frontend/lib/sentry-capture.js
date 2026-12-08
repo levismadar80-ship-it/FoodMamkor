@@ -40,10 +40,13 @@ function call(method, args) {
     // Server: the SDK is set up by instrumentation.js; importing it here costs no browser bytes.
     // Each export named, never read by key: a key read keeps the whole
     // namespace in the browser chunk too (MEH-4088).
-    import("@sentry/nextjs").then(({ captureException: ce, captureMessage: cm, setTag: st }) => {
-      const fn = method === "captureException" ? ce : method === "captureMessage" ? cm : st;
-      /** @type {any} */ (fn)(...args);
-    }, () => {});
+    // Only the one export this call needs is read: vitest throws on a mock
+    // export that is missing, and a test may mock the SDK with setTag alone.
+    import("@sentry/nextjs").then((sdk) => {
+      if (method === "captureException") /** @type {any} */ (sdk.captureException)(...args);
+      else if (method === "captureMessage") /** @type {any} */ (sdk.captureMessage)(...args);
+      else /** @type {any} */ (sdk.setTag)(...args);
+    }).catch(() => {});
     return;
   }
   if (queue.length < MAX_QUEUED) queue.push([method, args]);
