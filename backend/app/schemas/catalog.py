@@ -29,7 +29,7 @@ from app.limits import (  # MEH-3484
     ZONE_CITIES_DETAIL,
     cap_list,
 )
-from app.schemas.product_order_offer import PriceUnit  # MEH-2936
+from app.models.product_orders import PriceUnit  # MEH-2936
 from app.schemas.product_variants import ProductVariantOut  # MEH-3617
 from app.utils.pii import round_coord  # MEH-4423: an approximate point, ~1 km
 from app.data.cities import canonical_city  # MEH-3484
