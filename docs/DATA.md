@@ -2585,6 +2585,7 @@ GET    /producers/{slug}/recipes/{id}       public    — 404 if not published+a
                                                          /<old>/recipes/<id> to /<new>/recipes/<id>. On the {id} route,
                                                          slug_moved only when that recipe is published+approved at the
                                                          new slug; else the plain 404 string
+GET    /recipes/in-season                   public    — MEH-4447: newest 6 published+approved recipes of live businesses whose in_season_until ≥ Israel today (home «מתכונים מהעונה»)
 
 # Admin (require_admin)
 PUT    /admin/producers/{producer_id}/product-groups          admin — MEH-3472: same body and rules as the owner's PUT /producers/me/product-groups

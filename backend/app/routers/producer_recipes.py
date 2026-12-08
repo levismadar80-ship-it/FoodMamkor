@@ -29,6 +29,7 @@ from app.schemas.schemas import (
     ProducerRecipeCreate,
     ProducerRecipeOut,
     ProducerRecipeUpdate,
+    SeasonalRecipeOut,
 )
 from app.services import indexnow  # MEH-2852
 from app.services import retired_slugs  # MEH-3342
@@ -37,6 +38,7 @@ from app.services.producer_recipe_moderation import validate_producer_recipe
 from app.services.content_publish import publish_recipe  # MEH-4150
 from app.services.moderation_common import auto_publishable  # MEH-4150
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
+from app.utils.clock import israel_today
 
 router = APIRouter(tags=["producer-recipes"])
 
@@ -499,6 +501,45 @@ def _resolve_producer_by_slug(
             )
         raise HTTPException(status_code=404, detail="בית העסק לא נמצא")
     return producer
+
+
+# MEH-4447 — the home page «מתכונים מהעונה» block. A recipe belongs here when
+# its business is live and its season mark (`in_season_until`, set by an admin,
+# the same mark behind «עכשיו בעונה») has not expired on the Israel calendar.
+SEASONAL_RECIPES_LIMIT = 6
+
+
+@router.get("/recipes/in-season", response_model=list[SeasonalRecipeOut])
+@limiter.limit("60/minute")
+def list_in_season_recipes(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
+    rows = (
+        db.query(ProducerRecipe, Producer.slug, Producer.name)
+        .join(Producer, ProducerRecipe.producer_id == Producer.id)
+        .filter(
+            is_business(),
+            Producer.slug.isnot(None),
+            Producer.in_season_until.isnot(None),
+            Producer.in_season_until >= israel_today(),
+            ProducerRecipe.published.is_(True),
+            ProducerRecipe.moderation_status == "approved",
+        )
+        .order_by(ProducerRecipe.created_at.desc())
+        .limit(SEASONAL_RECIPES_LIMIT)
+        .all()
+    )
+    return [
+        {
+            "id": recipe.id,
+            "title": recipe.title,
+            "image_url": recipe.image_url,
+            "producer_slug": slug,
+            "producer_name": name,
+        }
+        for recipe, slug, name in rows
+    ]
 
 
 @router.get(

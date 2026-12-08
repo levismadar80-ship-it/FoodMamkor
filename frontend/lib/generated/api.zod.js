@@ -12397,6 +12397,19 @@ export const GetVapidPublicKeyPushVapidKeyGetResponse = /*#__PURE__*/ zod.unknow
 
 
 /**
+ * @summary List In Season Recipes
+ */
+export const ListInSeasonRecipesRecipesInSeasonGetResponseItem = /*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.uuid(),
+  "image_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "producer_name": /*#__PURE__*/ zod.string(),
+  "producer_slug": /*#__PURE__*/ zod.string(),
+  "title": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('MEH-4447 — one card of the home page «מתכונים מהעונה» block: a published,\napproved recipe of a live business whose season mark has not expired.'))
+export const ListInSeasonRecipesRecipesInSeasonGetResponse = /*#__PURE__*/ zod.array(ListInSeasonRecipesRecipesInSeasonGetResponseItem)
+
+
+/**
  * Public lookup — the token IS the auth. Returns 404 for invalid /
  * expired tokens so the registration form just renders empty (no leak).
  *

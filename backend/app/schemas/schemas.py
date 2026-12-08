@@ -1073,6 +1073,7 @@ from app.schemas.recipes_outreach import (  # noqa: E402
     ProducerRecipeCreate as ProducerRecipeCreate,
     ProducerRecipeModerationAction as ProducerRecipeModerationAction,
     ProducerRecipeOut as ProducerRecipeOut,
+    SeasonalRecipeOut as SeasonalRecipeOut,
     ProducerRecipeUpdate as ProducerRecipeUpdate,
     _OUTREACH_PHONE_MAX_LEN as _OUTREACH_PHONE_MAX_LEN,
 )

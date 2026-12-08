@@ -29066,6 +29066,47 @@
         "title": "SearchOut",
         "type": "object"
       },
+      "SeasonalRecipeOut": {
+        "description": "MEH-4447 — one card of the home page «מתכונים מהעונה» block: a published,\napproved recipe of a live business whose season mark has not expired.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "producer_name": {
+            "title": "Producer Name",
+            "type": "string"
+          },
+          "producer_slug": {
+            "title": "Producer Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "producer_slug",
+          "producer_name"
+        ],
+        "title": "SeasonalRecipeOut",
+        "type": "object"
+      },
       "StaffAcceptIn": {
         "properties": {
           "token": {
@@ -48507,6 +48548,31 @@
           }
         },
         "summary": "Get Vapid Public Key"
+      }
+    },
+    "/recipes/in-season": {
+      "get": {
+        "operationId": "list_in_season_recipes_recipes_in_season_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SeasonalRecipeOut"
+                  },
+                  "title": "Response List In Season Recipes Recipes In Season Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List In Season Recipes",
+        "tags": [
+          "producer-recipes"
+        ]
       }
     },
     "/register/producer/prefill/{token}": {
