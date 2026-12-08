@@ -174,7 +174,10 @@ derive_tables() {
 # How many tables the models define, as Base.metadata counts them
 # (scripts/ci/schema_tables.py, the same source the CI gate compares against
 # since the hand-kept EXPECTED_TABLES in pr-checks.yml was retired). A job with
-# no backend venv (staging-drill) falls back to the grep derivation above.
+# no backend venv (staging-drill) falls back to the grep derivation above;
+# there the self-test anchor «derived == Base.metadata» compares the grep with
+# itself and cannot fail, so it only has teeth where backend/.venv exists (the
+# `mechanics` job, which runs the self-test, has one).
 live_expected_tables() {
   local v py="${SCHEMA_PYTHON:-backend/.venv/bin/python}"
   if [ -x "$py" ]; then

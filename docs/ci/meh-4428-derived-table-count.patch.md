@@ -1,5 +1,8 @@
 # MEH-4428: the table count is derived from the models, not typed
 
+Status: pending — one web-editor commit (Claude in Chrome) on
+`feature/meh-4428-derived-table-count`, then this row goes `applied`.
+
 `EXPECTED_TABLES=<n>` in `.github/workflows/pr-checks.yml` was raised by hand in
 every PR that added a table, through the GitHub web editor (`.github/**` is not
 written from a Claude session, security.md). Two PRs that each added tables
@@ -35,3 +38,11 @@ kept the count and passed the old step; the set comparison fails on both.
   sha256 `215e1e37f49401034fbc2db15dce3d0e9780c25539effc529b3d723877486713`
   (from `pr-checks.yml` at staging `e0921e171`). If `pr-checks.yml` moves
   first, re-make the file and the hash; don't paste this one.
+
+## Also in the same session
+
+- `.github/workflows/backup-restore-verify.yml:103-104`: the comment says
+  `--expect-table-count auto` «reads EXPECTED_TABLES out of pr-checks.yml»;
+  after this change it counts the models' tables. Comment only, one line.
+- Three `applied` rows of `patch-register.tsv` used `EXPECTED_TABLES=` as their
+  marker; they now point at their own history line in the comment block.
