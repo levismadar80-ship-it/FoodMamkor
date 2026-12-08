@@ -17,7 +17,7 @@ import en from "../messages/en.json";
 import { catalogForCache } from "@/lib/catalog-for-cache";
 
 const NAMES = { he: he.category_names ?? {}, en: en.category_names ?? {} };
-export const TOP_CATEGORY_COUNT = 4;
+const TOP_CATEGORY_COUNT = 4;
 
 /**
  * Pure: the `n` category slugs that most businesses carry, ties broken by
