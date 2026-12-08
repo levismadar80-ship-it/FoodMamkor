@@ -109,6 +109,7 @@ class SearchFilters:
     low_carb: bool | None = None
     allergen_free: list[str] | None = None  # MEH-4360
     cuisine: Sequence[str] | None = None  # MEH-4368: «סגנון מטבח», OR within
+    open_saturday: bool | None = None  # MEH-4475: «פתוח בשבת»
     # paging and order
     sort: str | None = None
     limit: int = 100

@@ -64,6 +64,8 @@ def _summary(card: ProducerListOut) -> dict[str, Any]:
         "kosher_certificates": list(card.kashrut_badges),
         "delivers": card.delivers,
         "offers_pickup": card.offers_pickup,
+        # MEH-4475: hours or order hours on Saturday; False also = no hours given.
+        "open_saturday": card.open_saturday,
         # A walk-in store with opening hours — not ordering on the site.
         # 08/12: the name says it; sells_on_site stays for connected clients.
         "walk_in_store": card.sells_on_site,
@@ -118,7 +120,17 @@ def _limit(arguments: dict[str, Any]) -> int:
 
 
 SEARCH_ARGS = frozenset(
-    {"query", "category", "city", "region", "kosher", "delivery_day", "limit", "offset"}
+    {
+        "query",
+        "category",
+        "city",
+        "region",
+        "kosher",
+        "open_saturday",  # MEH-4475
+        "delivery_day",
+        "limit",
+        "offset",
+    }
 )
 
 
@@ -160,6 +172,11 @@ def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         raise ToolInputError("kosher must be true or false.")
     if kosher:
         filters["kosher"] = True
+    open_saturday = arguments.get("open_saturday")
+    if open_saturday is not None and not isinstance(open_saturday, bool):
+        raise ToolInputError("open_saturday must be true or false.")
+    if open_saturday:
+        filters["open_saturday"] = True
     day = _optional_text(arguments, "delivery_day")
     if day:
         if day not in DELIVERY_DAYS:

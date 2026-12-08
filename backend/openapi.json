@@ -16139,6 +16139,11 @@
             "title": "Offers Pickup",
             "type": "boolean"
           },
+          "open_saturday": {
+            "default": false,
+            "title": "Open Saturday",
+            "type": "boolean"
+          },
           "opening_hours": {
             "anyOf": [
               {
@@ -18344,6 +18349,11 @@
             "title": "Offers Pickup",
             "type": "boolean"
           },
+          "open_saturday": {
+            "default": false,
+            "title": "Open Saturday",
+            "type": "boolean"
+          },
           "opening_hours": {
             "anyOf": [
               {
@@ -19265,6 +19275,11 @@
           "offers_pickup": {
             "default": false,
             "title": "Offers Pickup",
+            "type": "boolean"
+          },
+          "open_saturday": {
+            "default": false,
+            "title": "Open Saturday",
             "type": "boolean"
           },
           "opening_hours": {
@@ -21353,6 +21368,11 @@
           "offers_pickup": {
             "default": false,
             "title": "Offers Pickup",
+            "type": "boolean"
+          },
+          "open_saturday": {
+            "default": false,
+            "title": "Open Saturday",
             "type": "boolean"
           },
           "opening_hours": {
@@ -42791,6 +42811,22 @@
                 }
               ],
               "title": "Cuisine"
+            }
+          },
+          {
+            "in": "query",
+            "name": "open_saturday",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Open Saturday"
             }
           },
           {
