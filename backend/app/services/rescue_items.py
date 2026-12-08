@@ -26,7 +26,19 @@ from app.models.models import RESCUE_MAX_ITEMS_PER_POINT_DAY, Product, RescueOff
 from app.schemas.rescue import RescueOfferCreate
 from app.utils.money import agorot_from_shekels
 
-_COUNTED_UNITS = (None, "unit", "bottle", "box", "pack", "jar", "liter", "tray", "pan", "loaf", "person")
+_COUNTED_UNITS = (
+    None,
+    "unit",
+    "bottle",
+    "box",
+    "pack",
+    "jar",
+    "liter",
+    "tray",
+    "pan",
+    "loaf",
+    "person",
+)
 
 
 def regular_price_agorot(product: Product) -> int | None:
