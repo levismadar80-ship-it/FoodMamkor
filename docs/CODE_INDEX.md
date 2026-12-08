@@ -1187,7 +1187,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `producer/WhatsNewRow.jsx` | The fixed «מה חדש במהמקור» row above «צריכים עזרה?» on the dashboard home — the permanent way into the release archive, with a dot while the newest release is … |
 | `producer/feed-post-draw.js` | <reference path="../../types/browser-globals.d.ts" /> |
 | `producer/print-kit/PrintKitLayouts.jsx` | The four things a business prints from /producer/dashboard/qr-card: the A6 card, an A4 poster, a folded table sign and a sheet of 12 round stickers. … |
-| `public/CustomRequestPhoto.jsx` | The optional photo of a custom request («תמונה לדוגמה»). A signed-in buyer uploads it; … |
+| `public/CustomRequestPhoto.jsx` | The optional photo of a custom request («תמונה לדוגמה»). Every buyer sees the same «צירוף תמונה» button. A signed-in buyer uploads with it; … |
 | `public/CustomRequestRow.jsx` | «משהו שלא ברשימה?» after the business page's products: the way into a custom request (an event cake, a tray for 40), shown only when the business takes them … |
 | `public/CustomRequestSheet.jsx` | The custom request form («בקשה להזמנה אישית»): which day, how many guests, what she wants in her words, an optional photo, pickup or delivery, her name and … |
 | `public/NotAPartyLine.jsx` | One line under a buy / reserve / sign-up button that names who the customer is dealing with, and says Mehamakor is not the seller. |
