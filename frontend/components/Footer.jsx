@@ -26,6 +26,7 @@ import { useAuth } from "@/lib/auth-context";
 import { openCookieSettings } from "@/lib/cookie-consent";
 import ShareSiteActions from "@/components/ShareSiteActions";
 import Seed from "@/components/brand/Seed";
+import { useSeedRainTaps } from "@/components/brand/SeedRain";
 import { SEEDS_DARK } from "@/lib/brand-seeds";
 // MEH-2998: the © year is the Israel calendar year, so the server (UTC) and
 // every browser agree on it on New Year's night — see lib/established-year.
@@ -83,6 +84,8 @@ export default function Footer({ year }) {
   // MEH-4380: the brand column's name follows the site language, like the
   // header lockup («Mehamakor» on /en).
   const brandName = useLocale() === "en" ? BRAND_NAME_LATIN : BRAND_NAME;
+  // MEH-4420 (small delight 15): five quick taps on the logo → seed rain.
+  const seedRain = useSeedRainTaps();
   // MEH-3059: prefetch on intent (the footer was first; /producers renders per
   // request). MEH-3628: the helper is shared with BottomNav and Header.
   const intentPrefetch = useIntentPrefetch();
@@ -216,7 +219,7 @@ export default function Footer({ year }) {
                 5-color petal mark to flat white. Use the purpose-built graded-cream
                 dark-surface mark (logo-on-warm-dark.svg — square mark, no lockup
                 asset exists) + wordmark text, per the P6 light-lockup treatment. */}
-            <Link prefetch={false} href="/" aria-label={t("nav.footer.brand_aria")} className="mb-4 inline-flex items-center gap-3">
+            <Link prefetch={false} href="/" onClick={seedRain.onClick} aria-label={t("nav.footer.brand_aria")} className="mb-4 inline-flex items-center gap-3">
               <Image
                 src="/logo-on-warm-dark.svg"
                 alt=""
@@ -228,6 +231,7 @@ export default function Footer({ year }) {
                 {brandName}
               </span>
             </Link>
+            {seedRain.rain}
             <p className="text-sm leading-relaxed max-w-xs mb-4 text-green-50">
               {t("nav.footer.brand_tagline")}
             </p>

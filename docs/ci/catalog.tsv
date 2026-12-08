@@ -13,6 +13,7 @@ post-merge-lock-check.yml	אחרי מיזוג	uv.lock תואם ל-pyproject.toml
 changelog.yml	אחרי מיזוג	עדכון CHANGELOG אוטומטי. כבוי; CHANGELOG נכתב ב-PR docs נפרד (כלל 31).	—	לא	disabled_manually
 staging-smoke.yml	כלי ידני	הרשמת בית עסק מקצה לקצה מול staging. ידני בלבד.	מי שהריצה	לא	active
 uptime.yml	ניטור מתוזמן	האתר והשרת עונים (חי + מוכן), כל 30 דקות. שני כישלונות ברצף פותחים issue.	ה-thread התורן (issue עם תווית uptime)	לא	active
+scheduled-failure-alert.yml	ניטור מתוזמן	כשריצה מתוזמנת או ריצה על main נכשלת, פותח issue אחד לכל workflow עם תווית ci-alert ומשייך אותו לספיר, ומוסיף תגובה כשהוא כבר פתוח.	ה-thread התורן (issue עם תווית ci-alert)	לא	active
 backup-restore-verify.yml	ניטור מתוזמן	תרגיל שחזור גיבוי שבועי: dump, שחזור למסד ריק, אימות.	thread תחזוקה	לא	active
 placeholder-search-cron.yml	ניטור מתוזמן	חיפוש שבועי של טקסטים זמניים שנשכחו באתר.	thread תחזוקה	לא	active
 ios-safari-check.yml	ניטור מתוזמן	הבהוב בחזרה אחורה ב-Safari של iPhone (סימולטור). כבוי ב-GitHub.	—	לא	disabled_manually

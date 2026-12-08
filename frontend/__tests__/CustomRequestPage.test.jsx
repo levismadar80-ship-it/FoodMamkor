@@ -127,11 +127,82 @@ describe("the custom request form", () => {
     expect(parts[2].contains(screen.getByTestId("custom-request-name"))).toBe(true);
   });
 
-  it("asks a guest to log in for a photo instead of offering an upload", () => {
-    render(wrap(<CustomRequestRow producer={producer()} />));
-    fireEvent.click(screen.getByTestId("custom-request-open"));
-    expect(screen.getByTestId("custom-request-photo-login")).toBeTruthy();
+  it("shows a guest the same «צירוף תמונה» button, with the sign-in line under it", () => {
+    open();
+    const signIn = screen.getByTestId("custom-request-photo-signin");
+    expect(signIn.textContent).toContain("צירוף תמונה");
+    expect(signIn.getAttribute("aria-describedby")).toBe("custom-request-photo-login");
+    expect(screen.getByTestId("custom-request-photo-login").textContent).toBe("כדי לצרף תמונה לדוגמה צריך להתחבר לאתר");
     expect(screen.queryByTestId("custom-request-photo-input")).toBeNull();
+  });
+
+  it("a guest's tap keeps what she wrote and sends her to sign in, back to this page", () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, pathname: "/he/producer/hagiva", search: "", assign });
+    try {
+      open();
+      fill({ "custom-request-text": "עוגת שוקולד ליום הולדת", "custom-request-guests": "12", "custom-request-name": "דנה" });
+      fireEvent.click(screen.getByTestId("custom-request-photo-signin"));
+      expect(assign).toHaveBeenCalledWith(`/login?redirect=${encodeURIComponent("/producer/hagiva")}`);
+      const stored = JSON.parse(sessionStorage.getItem("pending_action") ?? "null");
+      expect(stored).toMatchObject({ type: "custom_request", producerId: PRODUCER, data: { text: "עוגת שוקולד ליום הולדת", guests: "12", name: "דנה" } });
+      expect(stored.data).not.toHaveProperty("code");
+    } finally {
+      vi.unstubAllGlobals();
+      sessionStorage.clear();
+    }
+  });
+
+  /** @param {Record<string, any>} intent */
+  const backFromSignIn = (intent) => {
+    sessionStorage.setItem("pending_action", JSON.stringify({ type: "custom_request", producerId: PRODUCER, scrollY: 0, at: Date.now(), data: {}, ...intent }));
+    auth.value = { user: { name: "דנה לוי" } };
+    render(wrap(<CustomRequestRow producer={producer()} />));
+  };
+
+  it("back from sign-in, the form opens by itself with her draft and an upload button", () => {
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    try {
+      backFromSignIn({ scrollY: 640, data: { text: "מגש פירות לארבעים", guests: "40" } });
+      expect(screen.getByTestId("custom-request-sheet")).toBeTruthy();
+      expect(/** @type {HTMLTextAreaElement} */ (screen.getByTestId("custom-request-text")).value).toBe("מגש פירות לארבעים");
+      expect(/** @type {HTMLInputElement} */ (screen.getByTestId("custom-request-guests")).value).toBe("40");
+      expect(screen.getByTestId("custom-request-photo-input")).toBeTruthy();
+      expect(scrollTo).toHaveBeenCalledWith({ top: 640 });
+      expect(sessionStorage.getItem("pending_action")).toBeNull();
+    } finally {
+      scrollTo.mockRestore();
+      sessionStorage.clear();
+    }
+  });
+
+  it("an intent older than half an hour does not open the form", () => {
+    try {
+      backFromSignIn({ at: Date.now() - 31 * 60 * 1000 });
+      expect(screen.queryByTestId("custom-request-sheet")).toBeNull();
+    } finally {
+      sessionStorage.clear();
+    }
+  });
+
+  it("an intent for another business does not open this one's form", () => {
+    try {
+      backFromSignIn({ producerId: "other" });
+      expect(screen.queryByTestId("custom-request-sheet")).toBeNull();
+    } finally {
+      sessionStorage.clear();
+    }
+  });
+
+  it("a signed-in buyer's photo uploads through /upload/image and shows with a remove button", async () => {
+    auth.value = { user: { name: "דנה לוי" } };
+    vi.mocked(api.post).mockResolvedValue({ data: { url: "https://res.cloudinary.com/x/image/upload/cake.jpg" } });
+    open();
+    expect(screen.getByTestId("custom-request-photo-add").textContent).toContain("צירוף תמונה");
+    const file = new File(["x"], "cake.jpg", { type: "image/jpeg" });
+    fireEvent.change(screen.getByTestId("custom-request-photo-input"), { target: { files: [file] } });
+    expect(await screen.findByTestId("custom-request-photo-remove")).toBeTruthy();
+    expect(vi.mocked(api.post).mock.calls[0][0]).toBe("/upload/image");
   });
 });
 

@@ -35,6 +35,7 @@ import { siteOgImageUrl } from "@/lib/og-site-image";
 import { producerPath } from "@/lib/producer-path";
 import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
+import HolidayOffers, { loadHolidayOffers } from "./HolidayOffers";
 import { HOLIDAY_PAGE_MIN, getHolidayPage, holidayPagePath, nextHolidayDay } from "@/lib/holiday-pages";
 
 // Same opt-out as the diet and region pages (Cache Components adoption).
@@ -94,13 +95,14 @@ async function resolveHolidayPage(slug) {
  * @param {string} key @param {string} locale
  */
 async function pageWords(key, locale) {
-  const [tH, tP] = await Promise.all([
+  const [tH, tP, tType] = await Promise.all([
     getTranslations({ locale, namespace: "holidays" }),
     getTranslations({ locale, namespace: "holiday_pages" }),
+    getTranslations({ locale, namespace: "home.whats_on.type" }),
   ]);
   const name = tH(`${key}.name`);
   const heading = tH.has(`${key}.shelf_heading`) ? tH(`${key}.shelf_heading`) : name;
-  return { tH, tP, name, heading, tagline: tH(`${key}.tagline`) };
+  return { tH, tP, tType, name, heading, tagline: tH(`${key}.tagline`) };
 }
 
 export async function generateMetadata({ params }) {
@@ -138,13 +140,16 @@ export default async function HolidayLandingPage({ params }) {
   const resolved = await resolveHolidayPage(holidaySlug);
   if (!resolved) notFound();
   const { entry, items, total, categoryId } = resolved;
-  const { tH, tP, name, heading, tagline } = await pageWords(entry.key, locale);
+  const { tH, tP, tType, name, heading, tagline } = await pageWords(entry.key, locale);
   // The holiday's next occurrence, from the Israel day of the request (this
   // year's while it is still on). Read after every 404 decision: a clock read
   // under cacheComponents needs connection(), and connection() before
   // notFound() turns the 404 into a 200 (app/[locale]/layout.js).
   await connection();
-  const day = nextHolidayDay(entry.key, israelToday());
+  const today = israelToday();
+  const day = nextHolidayDay(entry.key, today);
+  // Events and group buys around the holiday; [] when none or the read fails.
+  const offers = day ? await loadHolidayOffers(day, today) : [];
   const dateLine = day ? tP("date_line", { name, date: formatDate(day, locale, "long") }) : "";
   const path = holidayPagePath(entry.slug);
   const listHref = categoryId ? `/producers?category=${categoryId}` : null;
@@ -200,6 +205,7 @@ export default async function HolidayLandingPage({ params }) {
           </Link>
         </p>
       )}
+      <HolidayOffers rows={offers} name={name} locale={locale} t={tP} tType={tType} />
       <p className="mt-10">
         <BackLink href="/producers" label={tP("back_to_hub")} />
       </p>

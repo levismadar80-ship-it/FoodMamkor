@@ -358,6 +358,23 @@ describe("MEH-1611 — producer locations on the mini map", () => {
     );
   });
 
+  it("MEH-4423: no Waze / Google buttons when the target is the business's own «משוער» point", () => {
+    render(
+      <MiniMap
+        lat={32.72}
+        lng={35.13}
+        name="x"
+        producer={producer}
+        locations={[
+          { id: "h-1", kind: "branch", label: "בית", is_primary: true, precision: "approximate", lat: 32.72, lng: 35.13 },
+        ]}
+      />,
+    );
+    expect(screen.getAllByTestId("marker")).toHaveLength(1); // the map (with its halo) stays
+    expect(screen.queryByText("Waze")).not.toBeInTheDocument();
+    expect(screen.queryByText("מפות Google")).not.toBeInTheDocument();
+  });
+
   it("still renders the single legacy marker when no locations are passed (events / experiences)", () => {
     // /events + /experiences call MiniMap with lat/lng/name only — that path
     // must keep working exactly as before this ticket.

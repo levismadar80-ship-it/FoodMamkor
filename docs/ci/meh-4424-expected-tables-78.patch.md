@@ -1,5 +1,9 @@
 # MEH-4424: `EXPECTED_TABLES` 76 to 78
 
+> **Superseded 08/12/2026, never applied.** The CI thread retires the hand-kept
+> `EXPECTED_TABLES` number: `pr-checks.yml` now compares the migrated database
+> with `Base.metadata` (`scripts/ci/schema_tables.py`). Register row: `dead`.
+
 Revision `4adbd83a87df` (ADR-045 phase 1) adds two tables:
 `producer_order_destinations` and `product_order_destination_deliveries`.
 `alembic upgrade head` on a local Postgres 16 ends with 78 base tables besides

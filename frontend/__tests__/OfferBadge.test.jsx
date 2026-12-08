@@ -241,6 +241,10 @@ describe("OfferBadge — variants and the owner's own line", () => {
   });
 });
 
+// MEH-4423: a business that both delivers and has a place to collect from
+// is offered every type.
+const DELIVERS_AND_PICKUP = { offers_delivery: true, locations: [{ kind: "pickup" }] };
+
 describe("OffersCard — the three write states", () => {
   const renderCard = (profile = {}) => {
     const onSave = vi.fn();
@@ -283,7 +287,7 @@ describe("OffersCard — the three write states", () => {
   });
 
   it("blocks a half-stated threshold pair", () => {
-    renderCard({});
+    renderCard(DELIVERS_AND_PICKUP);
     fireEvent.change(screen.getByTestId("offer-type-select"), {
       target: { value: "free_delivery_above" },
     });
@@ -417,7 +421,7 @@ describe("OffersCard — custom (MEH-1898)", () => {
     });
 
   it("the dropdown offers exactly five types plus the «no offer» option", () => {
-    renderCard({});
+    renderCard(DELIVERS_AND_PICKUP);
     const options = [...screen.getByTestId("offer-type-select").options];
     expect(options).toHaveLength(6);
     expect(options[0]).toHaveTextContent(O.type_none);
@@ -521,5 +525,48 @@ describe("OffersCard — custom (MEH-1898)", () => {
     expect(screen.queryByTestId("offer-headline-error")).not.toBeInTheDocument();
     expect(screen.getByTestId("offer-save")).toBeDisabled(); // clean, not blocked
     expect(screen.queryByTestId("offer-threshold-input")).not.toBeInTheDocument();
+  });
+});
+
+describe("OffersCard — only the promises the business can keep (MEH-4423)", () => {
+  const values = () => [...screen.getByTestId("offer-type-select").options].map((o) => o.value);
+
+  it("no delivery → no «free delivery above»; no place → no «pickup discount»", () => {
+    renderIntl(<OffersCard profile={{ offers_delivery: false, locations: [] }} onSave={vi.fn()} />);
+    expect(values()).toEqual(["", "gift_above", "first_order", "custom"]);
+  });
+
+  it("a nationwide business with no zone rows still delivers", () => {
+    renderIntl(<OffersCard profile={{ delivery_nationwide: true, locations: [] }} onSave={vi.fn()} />);
+    expect(values()).toContain("free_delivery_above");
+    expect(values()).not.toContain("pickup_discount");
+  });
+
+  it("zone rows alone count as delivery; a stand alone counts as a place", () => {
+    renderIntl(
+      <OffersCard
+        profile={{ offers_delivery: false, delivery_areas: [{ city: "חיפה" }], locations: [] }}
+        onSave={vi.fn()}
+      />,
+    );
+    expect(values()).toContain("free_delivery_above");
+  });
+
+  it("a market stand with no delivery is offered the pickup discount only", () => {
+    renderIntl(
+      <OffersCard profile={{ offers_delivery: false, locations: [{ kind: "market_stand" }] }} onSave={vi.fn()} />,
+    );
+    expect(values()).toEqual(["", "gift_above", "first_order", "pickup_discount", "custom"]);
+  });
+
+  it("a saved offer of a type she can no longer keep stays in the select", () => {
+    const profile = {
+      offers_delivery: false,
+      locations: [],
+      active_offer: { offer_type: "free_delivery_above", threshold_value: 100, threshold_unit: "ils" },
+    };
+    renderIntl(<OffersCard profile={profile} onSave={vi.fn()} />);
+    expect(values()).toContain("free_delivery_above");
+    expect(screen.getByTestId("offer-type-select").value).toBe("free_delivery_above");
   });
 });

@@ -167,6 +167,8 @@ def routine_bag_to_skip(
                 RescueOffer.date == day,
                 RescueOffer.status == "active",
                 RescueOffer.pickup_end > now,
+                # MEH-4421: a skip cancels the routine BAG, never a single item.
+                RescueOffer.item_name.is_(None),
             )
             .with_for_update()
             .first()
