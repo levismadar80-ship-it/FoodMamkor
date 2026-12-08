@@ -125,6 +125,9 @@ const TERMS_SECTIONS = [
   "law",
   "privacy",
   "pricing",
+  "orders",
+  "reviews",
+  "ai_orders",
   "contact",
 ] as const;
 const A11Y_SECTIONS = ["commitment", "standard", "features", "gaps", "contact", "authority"] as const;

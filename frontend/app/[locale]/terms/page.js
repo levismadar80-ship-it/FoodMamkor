@@ -246,7 +246,8 @@ export default async function TermsPage({ params }) {
       heading={t("heading")}
       dateLines={[t("date_label")]}
       sections={SECTION_IDS.map((x) => ({
-        id: x,
+        // DOM ids use dashes, like /privacy («third-parties»); the copy key keeps the underscore.
+        id: x.replace(/_/g, "-"),
         title: t(`sections.${x}.title`),
         body: renderBody(x, t),
       }))}
