@@ -65,12 +65,15 @@ def _owner_lookups(statements):
     # MEH-3660: the batched owner-email read (admin_draft_missing) also has
     # `users.producer_id IN`; it is a separate statement with its own
     # one-query test in test_meh3409, so it is not counted here.
+    # MEH-4423: so does the batched live-workshop count (users JOIN
+    # experiences); its one-query test is in test_meh4423_workshop_host_gate.
     return [
         s
         for s in statements
         if "FROM users" in s
         and "users.producer_id IN" in s
         and "users.email_verified IS" not in s
+        and "experiences" not in s
     ]
 
 
