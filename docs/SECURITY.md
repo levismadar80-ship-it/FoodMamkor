@@ -625,7 +625,9 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
   `MCP_CUSTOMER_ENABLED`: while off a customer `resource` is `invalid_target`,
   every customer token is refused, and a refresh or code exchange deletes the
   connection. A blocked user, a password change or sign-out-everywhere end a
-  customer connection as they end an owner's.
+  customer connection as they end an owner's. The consent page words a
+  customer request as her orders and does not ask for a business (step 4);
+  the server's approve re-checks the audience either way.
 
 Details: [MCP.md «The owner server»](./MCP.md).
 
