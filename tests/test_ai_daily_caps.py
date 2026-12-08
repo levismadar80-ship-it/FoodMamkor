@@ -133,10 +133,16 @@ def _reaches_generation(mod: str, func: str, seen: set) -> bool:
     node = funcs.get(func)
     if node is None:
         return False
-    if mod in GENERATION and CALLS_AI.search(ast.get_source_segment(SRC[mod], node) or ""):
+    if mod in GENERATION and CALLS_AI.search(
+        ast.get_source_segment(SRC[mod], node) or ""
+    ):
         return True
     for n in ast.walk(node):
-        if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in mods:
+        if (
+            isinstance(n, ast.Attribute)
+            and isinstance(n.value, ast.Name)
+            and n.value.id in mods
+        ):
             if _reaches_generation(mods[n.value.id], n.attr, seen):
                 return True
         elif isinstance(n, ast.Name):
@@ -185,7 +191,9 @@ def test_every_business_ai_generation_route_has_a_daily_cap():
     found = _generation_routes()
     paths = {r.path for r, _ in found}
     # CONTROL: the known capped route is found, and passes the check.
-    assert CONTROL_CAPPED in paths, f"walker lost the control route; found {sorted(paths)}"
+    assert CONTROL_CAPPED in paths, (
+        f"walker lost the control route; found {sorted(paths)}"
+    )
     ctl = next((r, m) for r, m in found if r.path == CONTROL_CAPPED)
     assert _has_business_daily_cap(ctl[1], ctl[0].func)
     owner = [(r, m) for r, m in found if "require_admin" not in r.deps]
@@ -315,3 +323,125 @@ def test_every_model_call_spends_the_site_wide_ceiling():
         "were missing when it is False, or add the module to BUDGET_EXEMPT "
         "with the reason (services/ai_budget.py, MEH-3498)."
     )
+
+
+# ── MEH-4457: an open route that reaches the model spends the site ceiling ──
+#
+# The classification above is per MODULE. moderation_common is «moderation on
+# save», exempt from ai_budget by design (MEH-3498), but POST
+# /experiences/validate reached it with no save and no sign-in, so a stranger
+# could spend the model with only a per-IP limit. This check is per ROUTE.
+
+AI_MODULES = GENERATION | set(NOT_GENERATION)
+SIGN_IN = {
+    "get_current_user",
+    "require_admin",
+    "require_producer",
+    "require_verified_producer",
+}
+
+# Open routes allowed to reach the model without ai_budget, and why.
+OPEN_AI_EXEMPT: dict[str, str] = {
+    # The business's own sign-up: the model runs the risk check on the row
+    # being saved (producer_risk), which is save moderation (MEH-3498 keeps it
+    # out of the ceiling so a full ceiling never waves a business through).
+    # Bounded by 10/hour per IP and a per-email cap (MEH-624, MEH-1635).
+    "/auth/register/producer": "save moderation of a new business; per-IP + per-email caps",
+}
+
+
+def _reaches(mod: str, func: str, pred, seen: set) -> bool:
+    """True when `mod.func`, or anything it calls (names, module attributes,
+    same-module helpers), has a body for which `pred(mod, body)` holds."""
+    if (mod, func) in seen or mod not in SRC:
+        return False
+    seen.add((mod, func))
+    names, mods, funcs = _info(mod)
+    node = funcs.get(func)
+    if node is None:
+        return False
+    if pred(mod, ast.get_source_segment(SRC[mod], node) or ""):
+        return True
+    for n in ast.walk(node):
+        if (
+            isinstance(n, ast.Attribute)
+            and isinstance(n.value, ast.Name)
+            and n.value.id in mods
+        ):
+            if _reaches(mods[n.value.id], n.attr, pred, seen):
+                return True
+        elif isinstance(n, ast.Name):
+            if n.id in funcs and n.id != func and _reaches(mod, n.id, pred, seen):
+                return True
+            if n.id in names and _reaches(*names[n.id], pred, seen):
+                return True
+    return False
+
+
+def _calls_model(mod: str, body: str) -> bool:
+    return mod in AI_MODULES and bool(CALLS_AI.search(body))
+
+
+def _spends_budget(mod: str, body: str) -> bool:
+    return "ai_budget.allow(" in body
+
+
+def _open_ai_routes():
+    out = []
+    for r in am.collect_routes(am.load_app()):
+        mod = "app.routers." + r.module
+        if (
+            mod in SRC
+            and not (set(r.deps) & SIGN_IN)
+            and _reaches(mod, r.func, _calls_model, set())
+        ):
+            out.append((r, mod))
+    return out
+
+
+def test_every_open_route_that_reaches_the_model_spends_the_site_ceiling():
+    found = _open_ai_routes()
+    paths = {r.path for r, _ in found}
+    # CONTROL: the visitor chat is open, reaches the model and spends the
+    # ceiling; if the walker loses it, every pass below is void.
+    assert "/chat" in paths, f"walker lost /chat; found {sorted(paths)}"
+    chat = next((r, m) for r, m in found if r.path == "/chat")
+    assert _reaches(chat[1], chat[0].func, _spends_budget, set())
+    missing = sorted(
+        f"{','.join(sorted(r.methods))} {r.path}"
+        for r, m in found
+        if r.path not in OPEN_AI_EXEMPT
+        and not _reaches(m, r.func, _spends_budget, set())
+    )
+    assert not missing, (
+        "Route(s) anyone may call reach the AI model without the site-wide "
+        f"daily ceiling: {missing}. Call ai_budget.allow(<tier>) before the "
+        "model (services/ai_budget.py), or add the path to OPEN_AI_EXEMPT "
+        "with the reason."
+    )
+    stale = sorted(set(OPEN_AI_EXEMPT) - paths)
+    assert not stale, (
+        f"OPEN_AI_EXEMPT names routes that no longer reach the model openly: {stale}"
+    )
+
+
+def test_validate_over_the_ceiling_answers_without_the_model(client, monkeypatch):
+    """Behaviour, not shape: with the day's ceiling spent, the pre-check
+    returns the no-hint answer and never reaches the model."""
+    import app.routers.experiences as experiences_router
+
+    calls: list[object] = []
+    monkeypatch.setattr(experiences_router.ai_budget, "allow", lambda tier: False)
+    monkeypatch.setattr(
+        experiences_router,
+        "validate_experience",
+        lambda *a, **k: calls.append(a) or {"status": "FLAGGED"},
+    )
+    res = client.post("/experiences/validate", json={"title": "סדנת אפייה"})
+    assert res.status_code == 200
+    assert res.json()["status"] == "APPROVED"
+    assert calls == []
+    # Control: under the ceiling the model's verdict comes through.
+    monkeypatch.setattr(experiences_router.ai_budget, "allow", lambda tier: True)
+    res = client.post("/experiences/validate", json={"title": "סדנת אפייה"})
+    assert res.json()["status"] == "FLAGGED" and len(calls) == 1
