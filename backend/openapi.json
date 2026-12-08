@@ -21088,6 +21088,11 @@
             "title": "Owner Email Verified",
             "type": "boolean"
           },
+          "owner_experiences_count": {
+            "default": 0,
+            "title": "Owner Experiences Count",
+            "type": "integer"
+          },
           "owner_photo_url": {
             "anyOf": [
               {
