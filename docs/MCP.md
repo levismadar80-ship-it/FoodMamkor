@@ -367,10 +367,14 @@ connection's account; no tool takes a user, a name or a phone.
 | `accept_order_change` | `orders:write` | `buyer_accept_change`; to refuse a change she cancels |
 
 - **Preview, then confirm.** A write without `confirm` changes nothing and
-  returns a `confirm_token`: an HMAC (purpose prefix `mcp-customer-confirm:`,
-  so an owner's token never passes here) over the connection and the
-  canonical arguments, and for a cancel or an answer also the order, its
-  status and its last update. It lives 15 minutes.
+  returns a `confirm_token` (`services/mcp_confirm_token.py`, shared with the
+  owner server): an HMAC (purpose prefix `mcp-customer-confirm:`, so an
+  owner's token never passes here) over the connection and the canonical
+  arguments; for a send also the price she was shown (re-quoted at confirm,
+  so a price changed since the preview makes it stale), for a cancel or an
+  answer the order, its status and its last update. It lives 15 minutes.
+  The preview prices the cart; the slot, the minimum order and stock are
+  checked again when it is sent.
 - **One order per confirm.** The order's idempotency key is a UUIDv5 of the
   connection and the token, so a confirm retried after a lost answer replays
   the same order (`_replayed`) instead of sending a second.

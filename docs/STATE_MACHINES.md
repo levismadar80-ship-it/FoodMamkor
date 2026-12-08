@@ -33,6 +33,14 @@ when the line has moved.
   pending → confirmed (`confirm_order`), pending → declined
   (`decline_order`), pending → change_proposed (`propose_order_change`). Each needs a
   preview and a confirm token first; no new state or transition.
+  The customer MCP server (`services/mcp_customer_orders.py`,
+  `POST /mcp/customer`, MEH-2109 step 3) makes the buyer's moves through the
+  same functions as the site: it creates an order (`send_order` →
+  `create_order`, born `pending` or auto-`confirmed` as on the site),
+  cancels one (`cancel_my_order` → `buyer_cancel`) and accepts a change
+  (`accept_order_change` → `buyer_accept_change`, change_proposed →
+  confirmed). Each needs a preview and a confirm token first; no new state or
+  transition.
   One move happens off any route: when a business is taken off the site,
   `booking_cancellations.delist_business` calls
   `product_order_actions.release_unaccepted_orders`, which moves its

@@ -12,9 +12,11 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
+from app.models.oauth import OAuthGrant
 from app.models.product_orders import ProductOrder
 from app.routers import product_orders as orders_module
-from app.services import oauth_server
+from app.services import mcp_confirm_token, oauth_server
+from app.services import product_order_create as create_module
 from app.utils.clock import utc_now
 from tests._test_meh3263_order_route__common import (
     PHONE_STORED,
@@ -303,4 +305,109 @@ def test_cancel_someone_elses_order_is_not_found(client, db, on):
     token = _connect(client, me)
     assert "No order" in _error(
         _call(client, token, "cancel_my_order", {"order_id": str(theirs.id)})
+    )
+
+
+# --- what a token does not cover (review of 08/12) ----------------------------
+
+
+def test_a_token_from_another_connection_is_refused(client, db, on):
+    # One connection per account and app, so the other one is another account.
+    me, other = _buyer(db), _buyer(db)
+    shop = _shop(db)
+    first, second = _connect(client, me), _connect(client, other)
+    cart = _cart(client, shop)
+    preview = _ok(_call(client, first, "send_order", cart))
+    reused = {**cart, "confirm": True, "confirm_token": preview["confirm_token"]}
+    assert "does not match" in _error(_call(client, second, "send_order", reused))
+    assert _count(db, me) == 0 and _count(db, other) == 0
+
+
+def test_an_expired_token_is_refused(client, db, on, monkeypatch):
+    me = _buyer(db)
+    token = _connect(client, me)
+    cart = _cart(client, _shop(db))
+    preview = _ok(_call(client, token, "send_order", cart))
+    later = mcp_confirm_token.time.time() + mcp_confirm_token.CONFIRM_TTL + 1
+    monkeypatch.setattr(mcp_confirm_token.time, "time", lambda: later)
+    late = {**cart, "confirm": True, "confirm_token": preview["confirm_token"]}
+    assert "does not match" in _error(_call(client, token, "send_order", late))
+    assert _count(db, me) == 0
+
+
+def test_a_price_change_after_the_preview_makes_it_stale(client, db, on):
+    me = _buyer(db)
+    shop = _shop(db)
+    token = _connect(client, me)
+    cart = _cart(client, shop)
+    preview = _ok(_call(client, token, "send_order", cart))
+    shop.bread.price_min = shop.bread.price_max = 280
+    db.commit()
+    yes = {**cart, "confirm": True, "confirm_token": preview["confirm_token"]}
+    assert "does not match" in _error(_call(client, token, "send_order", yes))
+    assert _count(db, me) == 0
+
+
+def test_a_cancel_token_dies_when_the_order_changes(client, db, on):
+    me = _buyer(db)
+    order = stored_order(db, _shop(db), user_id=me.id)
+    token = _connect(client, me)
+    args = {"order_id": str(order.id)}
+    preview = _ok(_call(client, token, "cancel_my_order", args))
+    order.status = "confirmed"
+    db.commit()
+    yes = {**args, "confirm": True, "confirm_token": preview["confirm_token"]}
+    assert "does not match" in _error(_call(client, token, "cancel_my_order", yes))
+    db.expire_all()
+    assert db.get(ProductOrder, order.id).status == "confirmed"
+
+
+def test_an_owner_token_is_refused_here(client, db, on):
+    me = _buyer(db)
+    order = stored_order(db, _shop(db), user_id=me.id)
+    token = _connect(client, me)
+    args = {"order_id": str(order.id)}
+    # A token minted for the same grant and subject under the owner's purpose.
+    grant = db.query(OAuthGrant).filter(OAuthGrant.user_id == me.id).one()
+    db.refresh(order)
+    forged = mcp_confirm_token.issue(
+        b"mcp-owner-confirm:",
+        grant.id,
+        ["cancel", str(order.id), str(order.status), order.updated_at.isoformat()],
+    )
+    yes = {**args, "confirm": True, "confirm_token": forged}
+    assert "does not match" in _error(_call(client, token, "cancel_my_order", yes))
+
+
+def test_a_nul_in_a_note_is_refused_before_anything_is_written(client, db, on):
+    me = _buyer(db)
+    token = _connect(client, me)
+    cart = _cart(client, _shop(db), note="a\x00b")
+    assert "cannot be stored" in _error(_call(client, token, "send_order", cart))
+
+
+def test_past_the_codeless_cap_she_is_sent_to_the_site(client, db, on, monkeypatch):
+    me = _buyer(db)
+    token = _connect(client, me)
+    monkeypatch.setattr(create_module, "_codeless_orders_left", lambda db, p: False)
+    cart = _cart(client, _shop(db))
+    preview = _ok(_call(client, token, "send_order", cart))
+    yes = {**cart, "confirm": True, "confirm_token": preview["confirm_token"]}
+    assert "phone code" in _error(_call(client, token, "send_order", yes))
+    assert _count(db, me) == 0
+
+
+def test_she_can_cancel_a_guest_order_on_her_verified_phone(client, db, on):
+    me = _buyer(db)
+    shop = _shop(db)
+    guest = stored_order(db, shop)  # no account, her phone, before she verified
+    guest.created_at = utc_now() - timedelta(days=1)
+    me.phone_verified_at = utc_now()
+    db.commit()
+    token = _connect(client, me)
+    args = {"order_id": str(guest.id)}
+    preview = _ok(_call(client, token, "cancel_my_order", args))
+    yes = {**args, "confirm": True, "confirm_token": preview["confirm_token"]}
+    assert _ok(_call(client, token, "cancel_my_order", yes))["order"]["status"] == (
+        "cancelled"
     )

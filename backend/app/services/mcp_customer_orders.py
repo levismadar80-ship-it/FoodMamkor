@@ -32,11 +32,7 @@ that retries a confirm after a lost answer gets the same order back.
 
 from __future__ import annotations
 
-import hashlib
-import hmac
-import json
 import logging
-import time
 import uuid
 from datetime import datetime
 from typing import Any, Callable
@@ -45,13 +41,13 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy.orm import Session, selectinload
 
-from app.config import settings
 from app.models.product_orders import ProductOrder
 from app.schemas.product_order_buy import ORDER_NOTE_MAX, OrderCreateIn, OrderQuoteIn
+from app.services import mcp_confirm_token as confirm_token
 from app.services import product_order_actions as actions
 from app.services import product_order_phone as phone_codes
 from app.services.mcp_directory import ToolInputError, business_by_slug, site_url
-from app.services.mcp_owner_orders import _b64url, _iso_time, _known, _shekels
+from app.services.mcp_owner_orders import _iso_time, _known, _shekels
 from app.services.product_order_buyer_scope import (
     listed_clause,
     own_orders_clause,
@@ -70,13 +66,12 @@ from app.utils.clock import utc_now
 logger = logging.getLogger(__name__)
 
 LIST_MAX = 30
-CONFIRM_TTL = 15 * 60  # seconds a preview stays good for
-_TOKEN_MAX = 200
+_TOKEN_MAX = confirm_token.TOKEN_MAX
 _MY_ORDERS = "my-orders"
 _SETTINGS = "settings"
 # MEH-2109: its own purpose prefix, so an owner's confirm token (same secret,
 # "mcp-owner-confirm:") never matches here, nor one of ours there.
-_PURPOSE = b"mcp-customer-confirm:"
+_PURPOSE = b"mcp-customer-confirm:"  # see services/mcp_confirm_token.py
 _KEY_NAMESPACE = uuid.UUID("5d0c3f61-9a1e-4c55-8f0e-2109c0ffee01")
 _LINE_KEYS = frozenset({"product_id", "variant_id", "qty", "note"})
 _SEND_KEYS = frozenset(
@@ -230,36 +225,12 @@ def get_my_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 # --- the confirm token --------------------------------------------------------
 
 
-def _mac(ctx: Any, subject: list[Any], issued: int) -> str:
-    payload = json.dumps(
-        [str(ctx.session.grant.id), *subject, issued],
-        sort_keys=True,
-        default=str,
-        ensure_ascii=False,
-    )
-    digest = hmac.new(
-        settings.secret_key.encode(), _PURPOSE + payload.encode(), hashlib.sha256
-    ).digest()
-    return _b64url(digest)
-
-
 def _token(ctx: Any, subject: list[Any]) -> str:
-    issued = int(time.time())
-    return f"{issued}.{_mac(ctx, subject, issued)}"
+    return confirm_token.issue(_PURPOSE, ctx.session.grant.id, subject)
 
 
 def _token_ok(ctx: Any, subject: list[Any], token: Any) -> bool:
-    if not isinstance(token, str) or len(token) > _TOKEN_MAX or "." not in token:
-        return False
-    issued_text, mac = token.split(".", 1)
-    # Same guards as the owner's: "²".isdigit() is True and int() refuses it;
-    # compare_digest refuses a non-ASCII str.
-    if not (issued_text.isascii() and issued_text.isdecimal() and mac.isascii()):
-        return False
-    issued = int(issued_text)
-    if not 0 <= time.time() - issued <= CONFIRM_TTL:
-        return False
-    return hmac.compare_digest(mac.encode(), _mac(ctx, subject, issued).encode())
+    return confirm_token.valid(_PURPOSE, ctx.session.grant.id, subject, token)
 
 
 _STALE = (
@@ -285,7 +256,14 @@ def _text(arguments: dict[str, Any], key: str) -> str | None:
         return None
     if not isinstance(value, str):
         raise ToolInputError(f"{key} must be text")
-    return value.strip() or None
+    return _no_nul(value, key).strip() or None
+
+
+def _no_nul(value: str, key: str) -> str:
+    """A NUL byte passes the schema and crashes at the database write."""
+    if "\x00" in value:
+        raise ToolInputError(f"{key} has a character that cannot be stored")
+    return value
 
 
 def _line(item: Any) -> dict[str, Any]:
@@ -301,7 +279,8 @@ def _line(item: Any) -> dict[str, Any]:
     if item.get("variant_id") is not None:
         line["variant_id"] = str(item["variant_id"])
     if item.get("note") is not None:
-        line["note"] = item["note"]
+        note = item["note"]
+        line["note"] = _no_nul(note, "note") if isinstance(note, str) else note
     return line
 
 
@@ -374,10 +353,10 @@ def _verified_phone(ctx: Any) -> None:
         )
 
 
-def _preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
+def _quote(ctx: Any, cart: dict[str, Any]) -> Any:
     body = _body(ctx, cart, uuid.uuid4())  # schema check only, never sent
     try:
-        quote = quote_order(
+        return quote_order(
             ctx.db,
             OrderQuoteIn(
                 producer_id=body.producer_id,
@@ -388,47 +367,51 @@ def _preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
         )
     except HTTPException as exc:
         raise ToolInputError(_hebrew(exc)) from None
-    user = ctx.session.user
+
+
+def _send_subject(cart: dict[str, Any], quote: Any) -> list[Any]:
+    """What her yes covers: the cart and the price she was shown. A price the
+    business changes after the preview makes the token stale."""
+    return ["send", cart, quote.total_agorot, quote.has_estimate]
+
+
+def _preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
+    quote = _quote(ctx, cart)
     return {
         "preview": True,
         "applied": False,
         "business": cart["business"],
         "fulfilment": cart["fulfilment"],
         "slot_start": cart["slot_start"],
-        "customer_name": user.name,
+        "customer_name": ctx.session.user.name,
         "goods_ils": quote.subtotal_agorot / 100,
         "delivery_fee_ils": quote.delivery_fee_agorot / 100,
         "total_ils": quote.total_agorot / 100,
         "total_is_estimate": quote.has_estimate,
         "will_send": cart,
-        "confirm_token": _token(ctx, ["send", cart]),
+        "confirm_token": _token(ctx, _send_subject(cart, quote)),
         "next_step": (
             "Show her this order in her language: the business, every item, "
             "the slot, the total, and that the business calls her on her "
             "account phone and approves or declines the order. Payment is to "
-            "the business, not on Mehamakor. Only if she says yes, call "
-            "send_order again with the same arguments, confirm=true and this "
-            "confirm_token."
+            "the business, not on Mehamakor. The slot, the minimum order and "
+            "stock are checked again when it is sent. Only if she says yes, "
+            "call send_order again with the same arguments, confirm=true and "
+            "this confirm_token."
         ),
     }
 
 
-def send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    _known(arguments, set(_SEND_KEYS | _CONFIRM_KEYS))
-    _need(ctx, "orders:write")
-    _verified_phone(ctx)
-    cart = _cart(ctx, arguments)
-    if not _confirming(arguments):
-        return _preview(ctx, cart)
-    token = arguments.get("confirm_token")
-    if not _token_ok(ctx, ["send", cart], token):
-        raise ToolInputError(_STALE)
-    # The same token gives the same key: a retried confirm replays the order
-    # (product_order_create._replayed) instead of sending a second one.
-    key = uuid.uuid5(_KEY_NAMESPACE, f"{ctx.session.grant.id}:{token}")
+def _create(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> ProductOrder:
     db: Session = ctx.db
     try:
-        created = create_order(db, _body(ctx, cart, key), ctx.session.user)
+        created = create_order(
+            db,
+            _body(ctx, cart, key),
+            ctx.session.user,
+            # MEH-2109: which app sent it, in the order's own transaction.
+            via_app=ctx.session.grant.client_name,
+        )
     except HTTPException as exc:
         db.rollback()
         if exc.status_code == 422 and exc.detail == phone_codes.CODE_WRONG_DETAIL:
@@ -439,20 +422,47 @@ def send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
                 "a phone code. Ask her to send it on the business page."
             ) from None
         raise ToolInputError(_hebrew(exc)) from None
-    order = created.order
-    if order.via_app is None:
-        # MEH-2109: which app sent it, for the business's card and for support.
-        order.via_app = ctx.session.grant.client_name
-        db.commit()
-    db.refresh(order)
+    except ToolInputError:
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        logger.exception("customer MCP send_order failed")
+        raise ToolInputError(
+            "The order could not be sent, and nothing was sent. Try again, or "
+            "send it on the business page."
+        ) from None
+    return created.order
+
+
+def send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    _known(arguments, set(_SEND_KEYS | _CONFIRM_KEYS))
+    _need(ctx, "orders:write")
+    _verified_phone(ctx)
+    cart = _cart(ctx, arguments)
+    if not _confirming(arguments):
+        return _preview(ctx, cart)
+    token = arguments.get("confirm_token")
+    # Re-quoted now: a token covers the price she saw, not today's price.
+    if not _token_ok(ctx, _send_subject(cart, _quote(ctx, cart)), token):
+        raise ToolInputError(_STALE)
+    # The same token gives the same key: a retried confirm replays the order
+    # (product_order_create._replayed) instead of sending a second one.
+    key = uuid.uuid5(_KEY_NAMESPACE, f"{ctx.session.grant.id}:{token}")
+    order = _create(ctx, cart, key)
+    ctx.db.refresh(order)
+    fresh = order.status in ("pending", "confirmed")
     return {
         "preview": False,
-        "applied": True,
-        "order": _order_out(db, order),
+        "applied": fresh,
+        "order": _order_out(ctx.db, order),
         "next_step": (
             "Tell her the order was sent and that the business approves or "
             "declines it; she gets a WhatsApp message either way, and can "
             "follow it in her orders on the site."
+            if fresh
+            else "This confirmation was already used; the order it sent is "
+            "shown with its current status. Tell her that status."
         ),
     }
 
@@ -491,18 +501,22 @@ def _move(  # noqa: PLR0913 — a write tool's whole shape
         }
     # Checked under the order's lock, so nothing changes it between the
     # check and the move (the owner's tools do the same).
-    actions.lock_business(db, order.producer_id)
-    order = actions.lock_order(db, order.id)
-    if not _token_ok(ctx, subject(order), arguments.get("confirm_token")):
-        db.rollback()
-        raise ToolInputError(_STALE)
-    actor = Actor("customer", ctx.session.user.id)
     try:
+        actions.lock_business(db, order.producer_id)
+        order = actions.lock_order(db, order.id)
+        if not _token_ok(ctx, subject(order), arguments.get("confirm_token")):
+            db.rollback()
+            raise ToolInputError(_STALE)
+        # The site's actor is order.user_id; here it is the account that
+        # acts, the same person (also for a guest order matched by phone).
+        actor = Actor("customer", ctx.session.user.id)
         done = apply(db, order, actor)
         db.commit()
     except HTTPException as exc:
         db.rollback()
         raise ToolInputError(_hebrew(exc)) from None
+    except ToolInputError:
+        raise
     except Exception:
         db.rollback()
         logger.exception("customer MCP %s failed on order %s", move, order.id)
