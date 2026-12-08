@@ -123,15 +123,15 @@ function marketStandComplete(stand) {
  */
 export function marketStandsProblem(stands) {
   const rows = stands && stands.length > 0 ? stands : [EMPTY_MARKET_STAND];
-  const started = rows.map((s, i) => [s, i]).filter(([s]) => marketStandStarted(s));
+  const started = rows.map((stand, index) => ({ stand, index })).filter(({ stand }) => marketStandStarted(stand));
   if (started.length === 0) {
     return { messageKey: "market_stands.required_none", badRows: [0], badField: "label" };
   }
-  const half = started.filter(([s]) => !marketStandComplete(s)).map(([, i]) => i);
+  const half = started.filter(({ stand }) => !marketStandComplete(stand)).map(({ index }) => index);
   if (half.length > 0) {
     return { messageKey: "market_stands.required_row", badRows: half, badField: "label" };
   }
-  const unknown = started.filter(([s]) => s.city_known !== true).map(([, i]) => i);
+  const unknown = started.filter(({ stand }) => stand.city_known !== true).map(({ index }) => index);
   if (unknown.length > 0) {
     return { messageKey: "auth.register.producer.validation.city_pick_from_list", badRows: unknown, badField: "city" };
   }
