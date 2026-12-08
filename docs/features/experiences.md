@@ -28,10 +28,12 @@
 * `frontend/lib/use-duplicate-source.js` — «שכפול» ברשימת החוויות פותח את `new?from=<id>` עם כל השדות מלאים חוץ מהתאריך. השורה נמצאת ב-`/experiences/mine` (MEH-3438). הטסט `frontend/__tests__/NewExperienceDashboardPage.test.jsx`.
 * `frontend/components/admin/AdminFeedbackModal.jsx` — חלון המשוב של האדמין («לבקש שינויים» או «לדחות», עם הערה) בדף החוויות באדמין. משותף לחוויות ולמתכונים מאז MEH-3623.
 * `frontend/components/ReportButton.jsx` · `backend/app/routers/reports.py` — «דיווח על החוויה» בסוף הדף, למחוברות בלבד (MEH-4182). הדיווח מגיע ל-`/admin/reports` תחת בית העסק, עם שם הפריט וקישור אליו.
+* `backend/app/services/price_on_request.py` — «מחיר בפנייה» (MEH-4423): תיבה ליד המחיר בטופס החוויה (`frontend/components/ExperienceForm.jsx`). כשהיא מסומנת לא נשמר מחיר, והדף, השורה ברשימה, הכרטיס בעמוד הבית וה-JSON-LD אומרים «מחיר בפנייה» (הנוסח של המוצרים, `product_price.varies`) ולא «כניסה חופשית». ב-JSON-LD אין `price`. הרשמה לפריט כזה נספרת כמו הרשמה לפריט חינמי: שורה ביומן החיוב עם סכום 0 ועמלה 0.
 
 **Flags.** אין.
 
 **טסטים**
+* `tests/test_meh4423_price_on_request.py` — **השומר** של «מחיר בפנייה»: שמירה ועדכון, השדה בקריאה הציבורית, בעלים אחר לא יכול לשנות, שורה ביומן החיוב בסכום 0, מחיר שלילי מקבל 422, הבדיקה החיה של התוכן מקבלת את הדגל, וה-CHECK במסד. בצד הלקוח `frontend/__tests__/PriceOnRequestEventsExperiences.test.jsx`.
 * `tests/test_experiences.py` · `tests/test_experience_moderation_unit.py` · `tests/test_meh4150_auto_publish.py`
 * `tests/test_meh3441_session_signups.py` — **השומר** של המועדים: מועד מלא לצד מועד פנוי, אותה כתובת בשני מועדים, הסרת מועד מבטלת את ההרשמות שלו.
 * `tests/test_meh4019_by_arrangement.py` — **השומר** של «בתיאום מראש»: שמירה בלי תאריך, מתעניין שלא תופס מקום, התקרה של 50, מייל אחד בלבד כשנפתח מועד, הסרה ו-180 יום. בצד הלקוח `frontend/__tests__/ExperienceByArrangementForm.test.jsx` (הטופס) ו-`frontend/__tests__/ExperienceByArrangementVisitor.test.jsx` (העמוד, הכפתור לפי שיטת ההרשמה, הרשימה, דף הביטול ולוח הבקרה).

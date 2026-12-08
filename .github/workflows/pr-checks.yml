@@ -601,9 +601,13 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_test
           SECRET_KEY: ci-test-secret-not-for-production
 
-      - name: Verify alembic schema (36 tables)
+      # MEH-4428: the table set is DERIVED from the models (Base.metadata) and
+      # compared with the migrated database, table by table. No number to raise
+      # by hand any more: a PR that adds a table changes nothing in this file.
+      # The history below is kept (patch-register markers point into it).
+      - name: Verify alembic schema (table set = models)
         env:
-          PGPASSWORD: postgres
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_test
         run: |
           set -euo pipefail
           # MEH-530: head chain 80bbf0a24874 (MEH-479) → d7e3c9a82f5b (MEH-587
@@ -647,19 +651,7 @@ jobs:
           # MEH-4210: holiday_campaigns (holiday emails to subscribers) — 74 -> 75.
           # MEH-4237: product_tags (who set each diet tag) — 75 -> 76.
           # MEH-2109: agent_usage_daily (AI assistants calling the MCP servers) — 76 -> 77.
-          EXPECTED_TABLES=77
-
-          TABLE_COUNT=$(psql -h localhost -U postgres -d mehamakor_test -tAc \
-            "SELECT COUNT(*) FROM information_schema.tables
-             WHERE table_schema='public'
-               AND table_type='BASE TABLE'
-               AND table_name <> 'alembic_version';")
-          if [ "$TABLE_COUNT" -ne "$EXPECTED_TABLES" ]; then
-            echo "::error::Table count=$TABLE_COUNT, expected $EXPECTED_TABLES"
-            psql -h localhost -U postgres -d mehamakor_test -c "\dt"
-            exit 1
-          fi
-          echo "Tables (excl. alembic_version) = $TABLE_COUNT ✓"
+          backend/.venv/bin/python scripts/ci/schema_tables.py --verify-db "$DATABASE_URL"
 
       # MEH-492 — Model-vs-migration drift gate.
       # Compares Base.metadata (target_metadata in alembic/env.py:36)
@@ -667,7 +659,7 @@ jobs:
       # Catches the class of bug where a column is added to a model
       # without a paired revision: pytest passes (tests don't touch
       # the new column), upgrade head passes (chain is intact),
-      # EXPECTED_TABLES still matches (count unchanged) — but
+      # the table set still matches (no table added) — but
       # production boot fails when the model tries to read/write the
       # missing column. Requires Alembic ≥ 1.9 (pyproject pins 1.13.2).
       - name: Alembic drift check (models vs migrations)

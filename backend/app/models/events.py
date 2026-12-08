@@ -56,7 +56,12 @@ class Event(Base):
     # MEH-1657: one of routers/events.py VALID_CATEGORIES —
     # "שוק" | "קטיף" | "טעימות" | "אחר".
     category = Column(String(30), nullable=False)
-    price = Column(Integer, default=0)  # 0 = free
+    price = Column(Integer, default=0)  # 0 = free, unless price_on_request
+    # MEH-4423: «מחיר בפנייה» — the price is agreed per request. The price is
+    # then 0 (CHECK below, revision 2bfca0f512a7); the page never says «חינם».
+    price_on_request = Column(
+        Boolean, nullable=False, server_default=text("false"), default=False
+    )
     max_participants = Column(Integer, nullable=True)
     registration_url = Column(String(500), nullable=True)  # external signup link
     # MEH-2763: how a visitor signs up — the owner picks it per event. One of
@@ -72,6 +77,13 @@ class Event(Base):
     created_at = Column(DateTime, default=utc_now)
 
     producer = relationship("Producer")
+
+    __table_args__ = (
+        CheckConstraint(
+            "NOT price_on_request OR COALESCE(price, 0) = 0",
+            name="events_price_on_request_check",
+        ),
+    )
 
 
 class Experience(Base):
@@ -178,6 +190,11 @@ class Experience(Base):
     min_participants = Column(Integer, nullable=True)
     participants_count = Column(Integer, default=0)
     price_per_person = Column(Numeric(10, 2), nullable=True)  # NULL / 0 = free
+    # MEH-4423: «מחיר בפנייה» — the price is agreed per request; the price is
+    # then NULL (CHECK below, revision 2bfca0f512a7), never shown as «חינם».
+    price_on_request = Column(
+        Boolean, nullable=False, server_default=text("false"), default=False
+    )
 
     # Prep
     requirements = Column(Text, nullable=True)
@@ -217,6 +234,13 @@ class Experience(Base):
     updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
 
     host = relationship("User", foreign_keys=[host_user_id])
+
+    __table_args__ = (
+        CheckConstraint(
+            "NOT price_on_request OR COALESCE(price_per_person, 0) = 0",
+            name="experiences_price_on_request_check",
+        ),
+    )
 
 
 # MEH-2763: the four ways an event / experience owner can take sign-ups.
