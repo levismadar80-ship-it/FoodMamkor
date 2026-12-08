@@ -91,6 +91,8 @@ def local_digits(phone: str | None) -> str | None:
     # metadata does not know 050-123-xxxx — the trunk prefix goes in front.
     # split_number parsed it already, so this cannot raise.
     number = phonenumbers.parse(phone or "", MARKET.code)
+    # The national format appends « ext. 5»; the home form never carries it.
+    number.extension = None
     if phonenumbers.is_valid_number(number):
         national = phonenumbers.format_number(
             number, phonenumbers.PhoneNumberFormat.NATIONAL
