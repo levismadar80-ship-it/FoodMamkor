@@ -2,7 +2,7 @@
 product_order_destination_deliveries
 
 Revision ID: 4adbd83a87df
-Revises: d2f6a8c4e1b7
+Revises: e8a4c2f6b1d9
 Create Date: 2026-12-08 01:00:00.000000+00:00
 
 MEH-4424, ADR-045 phase 1. Written on the night rule of 07→08/12/2026
@@ -30,7 +30,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "4adbd83a87df"
-down_revision: Union[str, None] = "d2f6a8c4e1b7"
+down_revision: Union[str, None] = "e8a4c2f6b1d9"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

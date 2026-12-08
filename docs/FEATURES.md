@@ -36,7 +36,9 @@ left in v1" vs "what's planned for v2".
 | `/` | Home: hero search, categories, businesses near you, events / rescue / group-buy strips, mini-map |
 | `/map` | Map of businesses: clusters, category filters, search-this-area, near me, list ↔ map sync |
 | `/producers` | All businesses list with filters (6 category groups, delivery, diet, open now) |
+| `/producers/[category]` | SEO landing page: one category across the country, from 5 businesses (MEH-4406) |
 | `/producers/[category]/[region]` | SEO landing page: one category in one region |
+| `/producers/region/[region]` | SEO landing page: businesses located in one region, from 5 (MEH-4406) |
 | `/producers/diet/[dietSlug]` | SEO landing page: businesses by diet (vegan, gluten-free …) |
 | `/producers/holiday/[holidaySlug]` | SEO landing page per holiday, same URL every year (MEH-4285) |
 | `/[slug]` | Business page (canonical vanity URL): about, products, order/contact, delivery checker, reviews, events, recipes, mini-map |
@@ -91,6 +93,7 @@ left in v1" vs "what's planned for v2".
 | `/join/orders` | How a business takes orders through the site (MEH-3981) |
 | `/join/rescue` | How a business sells surprise bags through the site (MEH-4316) |
 | `/join/group-buys` | How a business opens a group buy through the site (MEH-4316) |
+| `/join/check` | Free presence check for business owners: 8 questions, a score, what Mehamakor fills in (MEH-4407) |
 | `/register/producer` | Business sign-up wizard (manual admin approval after) |
 | `/register/organizer` | Markets / events organizer sign-up (same wizard, kind=organizer) |
 | `/claim` | Claim an existing business page (after the token step) |

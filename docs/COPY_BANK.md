@@ -846,7 +846,7 @@ The slot renders a self-describing placeholder (`join.testimonial.*`): `כאן �
 |---|---|
 | hero photo alt | `ארגזים של פירות וירקות טריים` — **not shipped**: `EditorialPhoto` deliberately carries no alt (decorative, MEH-2597), and the prop is outside #4123's scope. Follow-up if wanted. |
 | `join.draft.title` *(new)* | `אין זמן למלא טפסים? נכין לכם טיוטה` |
-| `join.draft.body` *(new)* | `שלחו לנו קישור לאינסטגרם או כמה תמונות. אנחנו בונים טיוטה של העמוד עם המוצרים, ואתם מקבלים קישור אישי לבדוק, לתקן ולאשר. העמוד לא עולה בלי האישור שלכם.` |
+| `join.draft.body` *(new)* | `שלחו לנו קישור לאינסטגרם, לגוגל מפות או לאתר שלכם. אנחנו בונים טיוטה של העמוד עם המוצרים, ואתם מקבלים קישור אישי לבדוק, לתקן ולאשר. העמוד לא עולה בלי האישור שלכם.` |
 | `join.draft.cta` *(new)* | `כתבו לנו` |
 | `join.video.eyebrow` *(new)* | `סרטון קצר` |
 | `join.video.heading` *(new)* | `עמוד של בית עסק, בטלפון` |

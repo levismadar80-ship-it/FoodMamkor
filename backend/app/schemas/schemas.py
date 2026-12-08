@@ -1066,6 +1066,7 @@ from app.schemas.recipes_outreach import (  # noqa: E402
     BusinessSuggestionCreate as BusinessSuggestionCreate,
     OutreachLeadCreate as OutreachLeadCreate,
     OutreachLeadOut as OutreachLeadOut,
+    OutreachMatchingPage as OutreachMatchingPage,
     OutreachLeadUpdate as OutreachLeadUpdate,
     OutreachPrefillResponse as OutreachPrefillResponse,
     ProducerRecipeBase as ProducerRecipeBase,

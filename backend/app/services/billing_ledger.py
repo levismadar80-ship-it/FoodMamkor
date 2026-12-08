@@ -35,6 +35,7 @@ from app.pricing import (
     rescue_bag_fee_agorot,
 )
 from app.sentry import capture_background_exception
+from app.services.group_buy_pricing import group_buy_unit_price
 from app.models.models import Registration
 from app.utils.clock import israel_today
 
@@ -148,7 +149,9 @@ def record_experience_registration(
 
 def record_group_buy_fulfilled(db: Session, group_buy: Any, commits: Any) -> None:
     """One row per participant's order, when the business marks the group fulfilled."""
-    unit = shekels_to_agorot(group_buy.price_per_unit_group)
+    # slk item 2: the frozen price, else tiers; no tiers = price_per_unit_group.
+    units = sum(max(c.quantity or 1, 1) for c in commits)
+    unit = shekels_to_agorot(group_buy_unit_price(group_buy, units))
     for commit in commits:
         base = unit * max(commit.quantity or 1, 1)
         _record(
