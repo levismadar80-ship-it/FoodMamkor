@@ -29,7 +29,7 @@ set -uo pipefail
 
 # The first pull request each line blocks. Older ones are warned.
 FIRST_PR_PRIVACY=6064
-FIRST_PR_OTHER=6070
+FIRST_PR_OTHER=6065
 MAP="${TEXT_MAP_FILE:-docs/text-map.tsv}"
 
 event_field() {
