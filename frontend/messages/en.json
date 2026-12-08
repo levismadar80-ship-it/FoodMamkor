@@ -8590,7 +8590,6 @@
     "section": {
       "title": "Rescue bag",
       "cta": "Reserve the bag · pay the business",
-      "title_items": "Freed up today",
       "saving": "Save {pct}%",
       "pickup_today": "Pickup today {from}–{until}",
       "typical": "Usually: {items}",

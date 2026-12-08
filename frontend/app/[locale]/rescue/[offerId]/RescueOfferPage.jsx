@@ -92,7 +92,7 @@ export default function RescueOfferPage({ offerId }) {
   // MEH-4421: a single item is named by itself and shows its own photo.
   const itemName = offer.item_name || null;
   const coverUrl = offer.item_image_url || producer.image_url;
-  const eyebrow = itemName ? t("section.title_items") : t("offer_page.eyebrow");
+  const eyebrow = itemName ? t("home.title") : t("offer_page.eyebrow");
   const shareTitle = `${itemName || eyebrow} · ${producer.name}`;
 
   return (

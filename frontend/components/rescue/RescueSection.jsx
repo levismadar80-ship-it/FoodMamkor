@@ -104,7 +104,7 @@ export default function RescueSection({ producer }) {
       data-testid="rescue-section"
       className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24"
     >
-      <SectionHeading size="content">{t(onlyItems ? "section.title_items" : "section.title")}</SectionHeading>
+      <SectionHeading size="content">{t(onlyItems ? "home.title" : "section.title")}</SectionHeading>
       {/* MEH-3585: the shared OfferCard — the same card as the group buys under
           «קבוצות רכישה פתוחות», in the same half-width grid (Sapir 21/11: one
           design, one size). MEH-3586 follow-up (Sapir 22/11): the whole card
