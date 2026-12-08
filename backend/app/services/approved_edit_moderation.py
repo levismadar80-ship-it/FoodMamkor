@@ -88,10 +88,12 @@ GROUP_BUY_TEXT_FIELDS = (
 # MEH-4242: a pickup point's public text (the map tooltip, the business page
 # «איפה קונים»). City is picked from a list; label/address/hours are typed.
 LOCATION_TEXT_FIELDS = ("label", "address", "opening_hours", "pickup_note")
+RESCUE_ITEM_TEXT_FIELDS = ("item_name", "item_description")  # MEH-4421
 ITEM_CHECKS: dict[str, tuple[tuple[str, ...], str, str]] = {
     "event": (EVENT_TEXT_FIELDS, "event_content", "events"),
     "group_buy": (GROUP_BUY_TEXT_FIELDS, "group_buy_content", "group_buys"),
     "location": (LOCATION_TEXT_FIELDS, "location_content", "locations"),
+    "rescue_item": (RESCUE_ITEM_TEXT_FIELDS, "rescue_item_content", "rescue_items"),
 }
 # MEH-4242: public text that arrives as a LIST of short names. kind → (the
 # name each entry gets in the AI prompt, Sentry surface, admin-line label key).

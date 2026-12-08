@@ -8,6 +8,7 @@ ready-today/single-item-plan.md) are the cases below.
 """
 
 from decimal import Decimal
+from unittest.mock import patch
 
 from conftest import auth_header, make_producer
 from test_meh3247_own_uploads_only import _own_url
@@ -275,3 +276,36 @@ class TestReviewFixes:
         }
         db.commit()
         assert routine_bag_to_skip(db, shop["location"], today, utc_now(), True) is None
+
+
+class TestItemTextModeration:
+    """MEH-4242 · MEH-4421: an item's name and description are public text, so
+    they get the same AI check as every other public text, before any write."""
+
+    MODERATE = "app.services.approved_edit_moderation.moderate"
+    NOTIFY = "app.services.approved_edit_moderation.notify_admin_content_edit"
+
+    def test_rejected_item_text_is_422_and_nothing_is_published(
+        self, client, db, shop, rescue_on
+    ):
+        shop["producer"].status = "approved"
+        db.commit()
+        with patch(self.MODERATE, return_value="REJECTED") as ai, patch(self.NOTIFY):
+            r = _post(
+                client, shop, item_name="עוגת גבינה שלמה",
+                item_description="קוטר 22 ס״מ", price_agorot=6000,
+            )
+        assert r.status_code == 422, r.text
+        assert ai.call_args.args == (
+            {"item_name": "עוגת גבינה שלמה", "item_description": "קוטר 22 ס״מ"},
+            "rescue_item_content",
+        )
+        assert _public(client) == []
+
+    def test_a_bag_costs_no_ai_call(self, client, db, shop, rescue_on):
+        shop["producer"].status = "approved"
+        db.commit()
+        with patch(self.MODERATE, return_value="APPROVED") as ai:
+            r = _post(client, shop)
+        assert r.status_code == 201, r.text
+        ai.assert_not_called()
