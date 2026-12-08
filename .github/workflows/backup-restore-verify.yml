@@ -100,8 +100,8 @@ jobs:
         run: createdb -h localhost -U postgres mehamakor_drill_target
 
       # docs/BACKUPS.md §3: pg_dump -Fc → pg_restore --no-owner --no-acl → verify.
-      # --expect-table-count auto reads EXPECTED_TABLES out of pr-checks.yml at run
-      # time — the value, never a copy of it, because it moved 38 -> 40 -> 42.
+      # --expect-table-count auto counts the models' tables at run time
+      # (scripts/ci/schema_tables.py, MEH-4428), never a copy of the number.
       # The dump is written to mktemp and deleted on exit; it is never uploaded.
       - name: Dump → restore → verify (docs/BACKUPS.md §3)
         run: |
