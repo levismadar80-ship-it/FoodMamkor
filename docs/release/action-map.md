@@ -20,13 +20,13 @@
 | — negative cell of gated routes (401/403) | 324 | 217 | 0 | 107 | 0 |
 | Internal routes (allowlisted) | 10 + 4 docs | — | — | — | — |
 | Business tools | 57 | 53 | 2 | 2 | 0 |
-| Pages — public | 85 | 71 | 0 | 14 | 0 |
+| Pages — public | 88 | 74 | 0 | 14 | 0 |
 | Pages — dashboard | 28 | 24 | 0 | 4 | 0 |
 | Pages — admin | 23 | 19 | 0 | 4 | 0 |
 | State-machine rows (audit, every non-exempt section) | 45 | 38 | 1 | 6 | 0 |
 | Mandatory extra rows (§B.3) | 25 | 23 | 1 | 1 | 0 |
 
-Pages opened by a CI-run Playwright spec: **50 / 136** — the rest are covered only by a Vitest import (which may test no more than the page's metadata).
+Pages opened by a CI-run Playwright spec: **50 / 139** — the rest are covered only by a Vitest import (which may test no more than the page's metadata).
 
 **GAP cells in total: 145** (route positive 7 · route negative 107 · tools 2 · pages 22 · machine rows 6 · extra rows 1). Not a gate yet — the plan's gate is "no *new* GAP" (a ratchet), later.
 
@@ -208,7 +208,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 133 | POST | `/admin/producers/{producer_id}/request-changes` | `admin_decisions.request_producer_changes` | admin | `tests/test_changes_requested_whatsapp.py:59` | `tests/test_producer_request_changes.py:105` | e2e-mock `frontend/e2e/flows/manual/admin-producers-decisions.spec.ts:220` | 9 |
 | 134 | POST | `/admin/producers/{producer_id}/grant-verified` | `admin_decisions.grant_verified` | admin | `tests/test_meh_762_verification_stamping.py:34` | `tests/test_meh_762_verification_stamping.py:149` | — | 7 |
 | 135 | POST | `/admin/producers/{producer_id}/revoke-verified` | `admin_decisions.revoke_verified` | admin | `tests/test_meh_762_verification_stamping.py:118` | `tests/test_meh_762_verification_stamping.py:159` | — | 7 |
-| 136 | GET | `/admin/producers` | `admin.list_producers` | admin | `tests/_test_api__p03.py:326` | `tests/test_meh2495_admin_draft_owner.py:211` | e2e-mock `frontend/e2e/flows/manual/admin-dashboard-analytics.spec.ts:217` | 3 |
+| 136 | GET | `/admin/producers` | `admin.list_producers` | admin | `tests/_test_api__p03.py:326` | `tests/test_meh2495_admin_draft_owner.py:214` | e2e-mock `frontend/e2e/flows/manual/admin-dashboard-analytics.spec.ts:217` | 3 |
 | 137 | POST | `/admin/producers` | `admin.admin_create_producer` | admin | `tests/_test_api__p04.py:292` | `tests/test_meh3883_admin_create_duplicates.py:189` | e2e-mock `frontend/e2e/flows/manual/admin-dashboard-analytics.spec.ts:217` | 5 |
 | 138 | GET | `/admin/license-expiry-reminders` | `admin.license_expiry_reminders` | admin | `tests/test_license_expiry.py:223` | `tests/test_license_expiry.py:328` | e2e-mock `frontend/e2e/flows/manual/admin-dashboard-analytics.spec.ts:196` | 3 |
 | 139 | PUT | `/admin/producers/{producer_id}` | `admin.admin_update_producer` | admin | `tests/test_admin_approval_transitions.py:521` | `tests/test_meh3475_admin_delivery_payment.py:156` | — | 5 |
@@ -474,7 +474,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 409 | DELETE | `/products/{product_id}/restock-request` | `product_restock.delete_restock_request` | registered user | `tests/test_meh4000_restock_requests.py:234` | GAP | — | 9 |
 | 410 | POST | `/product-orders/phone-code` | `product_order_buyer.send_order_phone_code` | anonymous | `tests/_test_meh3263_order_route__common.py:136` | n/a | — | 6 |
 | 411 | POST | `/product-orders` | `product_order_buyer.send_order` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p01.py:347` | n/a | — | 4 |
-| 412 | POST | `/product-orders/custom` | `product_order_buyer.send_custom_request` | anonymous (optional auth) | `tests/test_meh4390_custom_requests.py:77` | n/a | — | 4 |
+| 412 | POST | `/product-orders/custom` | `product_order_buyer.send_custom_request` | anonymous (optional auth) | `tests/test_meh4390_custom_requests.py:78` | n/a | — | 4 |
 | 413 | POST | `/product-orders/quote` | `product_order_buyer.quote_order_route` | anonymous | `tests/test_meh2109_mcp_orders.py:140` | n/a | — | 4 |
 | 414 | POST | `/product-orders/status` | `product_order_buyer.read_order_status` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p01.py:730` | n/a | — | 4 |
 | 415 | POST | `/product-orders/status/cancel` | `product_order_buyer.cancel_own_order` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p01.py:899` | n/a | — | 4 |
@@ -611,14 +611,15 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/about/for-businesses/guides/business-story` | GAP | `frontend/__tests__/title-pattern.test.js:188` | covered |
 | `/about/for-businesses/guides/customer-messages` | `frontend/e2e/flows/manual/hebrew-typography.spec.ts:103` | `frontend/__tests__/title-pattern.test.js:189` | covered |
 | `/about/for-businesses/guides/delivery-days` | GAP | `frontend/__tests__/title-pattern.test.js:195` | covered |
+| `/about/for-businesses/guides/events-workshops` | GAP | `frontend/__tests__/title-pattern.test.js:197` | covered |
 | `/about/for-businesses/guides/getting-found` | GAP | `frontend/__tests__/title-pattern.test.js:193` | covered |
+| `/about/for-businesses/guides/getting-paid` | GAP | `frontend/__tests__/title-pattern.test.js:198` | covered |
 | `/about/for-businesses/guides` | GAP | `frontend/__tests__/TitlesGuidesCopy.test.jsx:47` | covered |
 | `/about/for-businesses/guides/product-photography` | GAP | `frontend/__tests__/title-pattern.test.js:190` | covered |
-| `/about/for-businesses/guides/product-pricing` | GAP | `frontend/__tests__/OwnerGuidesRound2Pages.test.jsx:60` | covered |
+| `/about/for-businesses/guides/product-pricing` | GAP | `frontend/__tests__/OwnerGuidesRound2Pages.test.jsx:63` | covered |
 | `/about/for-businesses/guides/seasonal-calendar` | GAP | `frontend/__tests__/title-pattern.test.js:194` | covered |
+| `/about/for-businesses/guides/self-check` | GAP | `frontend/__tests__/title-pattern.test.js:199` | covered |
 | `/about/for-businesses/guides/whatsapp-replies` | GAP | `frontend/__tests__/title-pattern.test.js:196` | covered |
-| `/about/for-businesses/guides/events-workshops` | GAP | `frontend/__tests__/title-pattern.test.js:197` | covered |
-| `/about/for-businesses/guides/getting-paid` | GAP | `frontend/__tests__/title-pattern.test.js:198` | covered |
 | `/about/for-businesses` | `frontend/e2e/flows/manual/join.spec.ts:243` | `frontend/__tests__/BusinessFaqClosedOnLoad.test.jsx:36` | covered |
 | `/about` | `frontend/e2e/flows/00-seen-selftest.spec.ts:124` | `frontend/__tests__/title-pattern.test.js:135` | covered |
 | `/about/process` | `frontend/e2e/flows/manual/hebrew-typography.spec.ts:57` | `frontend/__tests__/title-pattern.test.js:136` | covered |

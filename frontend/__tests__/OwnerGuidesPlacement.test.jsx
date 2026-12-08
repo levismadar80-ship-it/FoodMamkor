@@ -150,7 +150,9 @@ describe("guide groups", () => {
     expect([...listed].sort()).toEqual(BUSINESS_GUIDES.map((g) => g.slug).sort());
     expect(new Set(listed).size).toBe(listed.length);
     const known = new Set([...BUSINESS_GUIDES.map((g) => g.nsKey), "orders", "rescue", "group_buys"]);
-    for (const group of GUIDE_GROUPS) for (const k of group.items) expect(known.has(k), k).toBe(true);
+    const keys = GUIDE_GROUPS.flatMap((g) => g.items);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const k of keys) expect(known.has(k), k).toBe(true);
   });
 
   it("each group has its heading in both languages", () => {
