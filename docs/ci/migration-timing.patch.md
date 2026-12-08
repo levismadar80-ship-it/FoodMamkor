@@ -6,7 +6,7 @@
 > [`migration-timing.yml`](./migration-timing.yml), byte for byte, as
 > `.github/workflows/migration-timing.yml` (the sandbox cannot write
 > `.github/workflows/**`). sha256 of the prepared file:
-> `ef5c3c1aacc07eb4b4e30996136646182c2166853fb301080c5e943711c3ee8e`.
+> `dd396c3a966d16831f647296bc83420fee9e38a707a5213a307d267d374c493e`.
 > The register row moves to `applied` in the PR that carries the workflow.
 
 ## 1 · Why
@@ -31,12 +31,16 @@ guideline is 3 minutes or less for a regular migration and 10 for post-deploy
      PostgreSQL 18 client, the role is read-only.
   2. `migration-timing.sh --self-test` as the control (a 2 s revision with a 1 s
      limit and a `NOT NULL` over NULLs must both go red).
-  3. `pg_dump` staging → `pg_restore` into the empty service database. The dump
-     sits under `RUNNER_TEMP`, is deleted right after the restore and again by an
-     `always()` step, and is never uploaded.
+  3. `pg_dump` staging piped into `pg_restore` on the empty service database (no
+     dump file exists at any point, nothing is uploaded), then `vacuumdb
+     --analyze-only` so row counts and the planner match real tables.
   4. `migration-timing.sh --target … --max-seconds 180`: `alembic upgrade +1`
      until head, timing each, and naming each existing table whose
-     `relfilenode` changed (a rewrite). The table goes to the job summary.
+     `relfilenode` changed (a rewrite). The table goes to the job summary. A branch
+     point (two revisions before a merge) is timed as one step and labelled so.
+     On a failure the log shows the error lines only: Postgres `DETAIL` lines and
+     SQLAlchemy `[parameters: …]` carry row values and are removed (self-test
+     case 4 shows a duplicated value would otherwise be printed).
 - **Fails on:** a revision error, a revision over 180 s, a branch behind staging
   (with a message to merge staging). A rewrite is a `::warning::`, not a failure.
 
@@ -45,11 +49,23 @@ guideline is 3 minutes or less for a regular migration and 10 for post-deploy
 - Read production. The secret check refuses anything that is not `ci_backup_ro`
   on the staging proxy.
 - Measure lock waits (there is no traffic on the copy).
+- Isolate the PR's code. Migration files are Python from the PR, and they run
+  next to a copy of real staging data, with network access. The secret itself is
+  not in that step's environment, and checkout keeps no credentials
+  (`persist-credentials: false`). Anyone who can open a PR here can already edit
+  a workflow, so this adds no privilege; it is why the check stays non-required
+  and same-repo only (fork PRs are skipped).
 - Block a merge by itself: it is not a required check. Read its summary on every
   migration PR (the Fable reviewer of a RED PR is asked to).
 
 ## 4 · Measured before writing this
 
-- `--self-test` on local PostgreSQL 16: 3 of 3 cases behave (1 green, 2 red).
+Reviewed by a fresh subagent (rule 5a); every finding fixed: row values in the
+log, `reltuples` -1 before ANALYZE, branch points, runner env URLs, credentials.
+
+
+- `--self-test` on local PostgreSQL 16: 5 of 5 cases behave (2 green, 3 red).
+  With the old unfiltered log, case 4 fails and prints `Key (note)=(zzzzzzz) is
+  duplicated`.
 - On the real chain (local DB at head, `downgrade -3`, then the script): three
   rows, ~1 s each, `none` rewritten, exit 0.

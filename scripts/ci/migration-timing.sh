@@ -53,7 +53,7 @@ q() { psql "$TARGET" -X -v ON_ERROR_STOP=1 -tAc "$1"; }
 
 # oid|relname|relfilenode|reltuples of every ordinary or partitioned table in public.
 tables() {
-  q "SELECT c.oid, c.relname, c.relfilenode, c.reltuples::bigint
+  q "SELECT c.oid, c.relname, c.relfilenode, GREATEST(c.reltuples, 0)::bigint
      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
      WHERE n.nspname = 'public' AND c.relkind IN ('r','p') ORDER BY c.oid"
 }
@@ -64,7 +64,20 @@ alembic_cmd() {
   local bin="$ALEMBIC_BIN"
   [ -z "$bin" ] && bin="$(cd "$ALEMBIC_DIR" && pwd)/.venv/bin/alembic"
   [ -x "$bin" ] || bin="alembic"
-  (cd "$ALEMBIC_DIR" && DATABASE_URL="$TARGET" MIGRATION_DATABASE_URL="$TARGET" "$bin" "$@")
+  # Only the target: drop any staging/production URL a runner might carry,
+  # so config.py can never pick one (it does when ENV is staging/production).
+  (cd "$ALEMBIC_DIR" && env -u DATABASE_URL_PRODUCTION -u DATABASE_URL_STAGING \
+    -u RAILWAY_ENVIRONMENT ENV=development \
+    DATABASE_URL="$TARGET" MIGRATION_DATABASE_URL="$TARGET" "$bin" "$@")
+}
+
+# The error lines of an alembic log, WITHOUT row values: Postgres puts them in
+# DETAIL («Key (email)=(…)», «Failing row contains (…)») and SQLAlchemy in
+# [parameters: …]. The log is public; the copy holds real staging rows.
+error_lines() {
+  grep -E '^(sqlalchemy|psycopg|FAILED|ERROR|alembic\.util)' "$1" \
+    | sed -E 's/DETAIL:.*//; s/\[parameters:.*//; s/Key \(.*//; s/Failing row contains.*//' \
+    | tail -10
 }
 
 summary() { [ -n "${GITHUB_STEP_SUMMARY:-}" ] && printf '%s\n' "$1" >> "$GITHUB_STEP_SUMMARY"; printf '%s\n' "$1"; }
@@ -91,11 +104,22 @@ run_timing() {
     if [ "$steps" -gt 200 ]; then echo "::error::more than 200 steps; stopping"; failed=1; break; fi
     before=$(tables)
     t0=$(date +%s.%N)
+    local label="" ok=1
     if ! alembic_cmd upgrade +1 >"$log" 2>&1; then
+      ok=0
+      if grep -q "Ambiguous walk" "$log"; then
+        # A branch point (two children before a merge): +1 cannot choose.
+        # Time the rest as one step and say so.
+        label=" (the rest, as one step: branch point)"
+        t0=$(date +%s.%N)
+        alembic_cmd upgrade heads >"$log" 2>&1 && ok=1
+      fi
+    fi
+    if [ "$ok" -eq 0 ]; then
       t1=$(date +%s.%N); secs=$(awk -v a="$t0" -v b="$t1" 'BEGIN{printf "%.1f", b-a}')
-      summary "| after \`$rev\` | $secs | | **failed** |"
-      echo "::error::the revision after $rev failed on the staging copy:"
-      tail -25 "$log"
+      summary "| after \`$rev\`$label | $secs | | **failed** |"
+      echo "::error::the revision after $rev failed on the staging copy (row values removed from the log):"
+      error_lines "$log"
       if grep -q "Can't locate revision" "$log"; then
         echo "::error::staging is at a revision this branch does not have: merge origin/staging into the branch."
       fi
@@ -113,7 +137,7 @@ run_timing() {
       echo "::error::revision $new took ${secs}s, over the ${MAX_SECONDS}s limit"
     fi
     [ -n "$rewritten" ] && echo "::warning::revision $new rewrote: $rewritten"
-    summary "| \`$new\` | $secs | ${rewritten:-none} | $result |"
+    summary "| \`$new\`$label | $secs | ${rewritten:-none} | $result |"
     if [ "$new" = "$rev" ]; then echo "::error::upgrade +1 did not move from $rev"; failed=1; break; fi
   done
   rm -f "$log"
@@ -132,7 +156,7 @@ self_test() {
   local dir base fails=0
   dir=$(mktemp -d)
   base="${ADMIN_URL%/*}"
-  trap 'rm -rf "$dir"; for d in meh4458_ok meh4458_slow meh4458_fail; do psql "$ADMIN_URL" -X -q -c "DROP DATABASE IF EXISTS $d" >/dev/null 2>&1; done' RETURN
+  trap 'rm -rf "$dir"; for d in meh4458_ok meh4458_slow meh4458_fail meh4458_leak meh4458_branch; do psql "$ADMIN_URL" -X -q -c "DROP DATABASE IF EXISTS $d" >/dev/null 2>&1; done' RETURN
   mkdir -p "$dir/versions"
   cat > "$dir/alembic.ini" <<'INI'
 [alembic]
@@ -190,7 +214,23 @@ PY
   out=$(GITHUB_STEP_SUMMARY= run_timing 2>&1); rc=$?
   if [ $rc -eq 1 ] && echo "$out" | grep -q 'failed' && echo "$out" | grep -q 'null value'; then echo "   PASS"; else echo "   FAIL (rc=$rc)"; echo "$out"; fails=1; fi
 
-  if [ $fails -eq 0 ]; then echo "self-test: all 3 cases behave (1 green, 2 red)"; else echo "self-test FAILED"; fi
+  echo "── case 4 (red, no data in log): a unique index over duplicate rows → exit 1, value not printed"
+  rev r3 '"r2"' 'op.execute("UPDATE t SET note = repeat(chr(122), 7); CREATE UNIQUE INDEX u ON t (note)")'
+  start_at_r1 meh4458_leak
+  out=$(GITHUB_STEP_SUMMARY= run_timing 2>&1); rc=$?
+  if [ $rc -eq 1 ] && echo "$out" | grep -qi 'unique' && ! echo "$out" | grep -q 'zzzzzzz'; then echo "   PASS"; else echo "   FAIL (rc=$rc)"; echo "$out"; fails=1; fi
+
+  echo "── case 5 (green): a branch point (r2 → a, b → merge m) is timed as one step"
+  rm -f "$dir/versions/r3.py"
+  rev a '"r2"' 'op.execute("SELECT 1")'
+  rev b '"r2"' 'op.execute("SELECT 1")'
+  rev m '("a", "b")' 'pass'
+  start_at_r1 meh4458_branch
+  alembic_cmd upgrade r2 >/dev/null 2>&1
+  out=$(GITHUB_STEP_SUMMARY= run_timing 2>&1); rc=$?
+  if [ $rc -eq 0 ] && echo "$out" | grep -q 'branch point'; then echo "   PASS"; else echo "   FAIL (rc=$rc)"; echo "$out"; fails=1; fi
+
+  if [ $fails -eq 0 ]; then echo "self-test: all 5 cases behave (2 green, 3 red)"; else echo "self-test FAILED"; fi
   return $fails
 }
 

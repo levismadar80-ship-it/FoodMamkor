@@ -55,9 +55,14 @@ jobs:
       ADMIN_URL: postgresql://postgres:postgres@localhost:5432/postgres
       TARGET_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_migration_copy
       SECRET_KEY: ci-test-secret-not-for-production
+      # The PR's migrations may only ever see the local copy (config.py picks
+      # a staging/production URL when ENV says so; the script unsets them too).
+      ENV: development
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # Fail, never skip. Also refuse anything that is not the staging Postgres
       # proxy, so a wrong secret can never point this job at production.
@@ -154,26 +159,19 @@ jobs:
           ALEMBIC_BIN: ${{ github.workspace }}/backend/.venv/bin/alembic
         run: bash scripts/ci/migration-timing.sh --self-test --admin-url "$ADMIN_URL"
 
-      # The dump holds real data: a fixed path under RUNNER_TEMP, deleted by
-      # the always() step below, never uploaded (no upload-artifact step).
+      # Real data goes through a pipe, never a file: nothing to upload or to
+      # leave behind. ANALYZE afterwards, because pg_restore does not, and
+      # without statistics the row counts read 0 and the planner guesses.
       - name: Copy staging into the empty service database
         env:
           SOURCE_URL: ${{ secrets.STAGING_DATABASE_URL_READONLY }}
           PGPASSWORD: postgres
         run: |
+          set -o pipefail
           createdb -h localhost -U postgres mehamakor_migration_copy
-          pg_dump -Fc --no-owner --no-acl -f "$RUNNER_TEMP/migration-copy.dump" "$SOURCE_URL"
-          pg_restore --no-owner --no-acl -d "$TARGET_URL" "$RUNNER_TEMP/migration-copy.dump"
-          rm -f "$RUNNER_TEMP/migration-copy.dump"
+          pg_dump -Fc --no-owner --no-acl "$SOURCE_URL" \
+            | pg_restore --no-owner --no-acl -d "$TARGET_URL"
+          vacuumdb --analyze-only -h localhost -U postgres -d mehamakor_migration_copy
 
       - name: Run each pending revision and time it
         run: bash scripts/ci/migration-timing.sh --target "$TARGET_URL" --alembic-dir backend --max-seconds 180
-
-      - name: Delete the dump file (always)
-        if: always()
-        run: |
-          rm -f "$RUNNER_TEMP/migration-copy.dump"
-          if [ -e "$RUNNER_TEMP/migration-copy.dump" ]; then
-            echo "::error::the dump file still exists"
-            exit 1
-          fi
