@@ -39,7 +39,7 @@ export const QUESTION_HREF = {
 };
 
 /** Optional reasons after «לא רלוונטי» — one tap, no typing (MEH-4463). */
-export const NOT_RELEVANT_REASONS = ["dont_have", "not_asked", "already_answered"];
+const NOT_RELEVANT_REASONS = ["dont_have", "not_asked", "already_answered"];
 
 /**
  * @param {{ producer: any, dh: ReturnType<typeof import("@/hooks/useDismissedHints").default> }} props
