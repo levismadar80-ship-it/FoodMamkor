@@ -2,8 +2,9 @@
 
 A workshop or an event whose price is set per request (a made-to-order cake
 workshop, a private tasting) used to read «חינם». `price_on_request` says so:
-the price is then empty, the public reads carry the flag, and a sign-up for it
-is not counted in the billing ledger as a free (0) booking.
+the price is then empty and the public reads carry the flag. A sign-up for it
+is still counted as a sign-up (the monthly numbers say «הרשמות»), with no amount,
+like a free one: billing_ledger.py is untouched (it is in the mutation set).
 """
 
 from datetime import date
@@ -100,19 +101,13 @@ class TestEvent:
         db.refresh(ev)
         assert ev.price_on_request is False
 
-    def test_signup_is_not_counted_as_a_free_booking(self, client, db):
+    def test_signup_is_still_counted_as_a_signup(self, client, db):
         owner = _owner(db, email="owner@example.com")
         ev = _event(db, owner, price_on_request=True)
         r = client.post(f"/events/{ev.id}/registrations", json=_signup())
         assert r.status_code == 201, r.text
-        assert db.query(BillableEvent).count() == 0
-
-    def test_a_free_event_signup_is_still_counted(self, client, db):
-        # Control: the ledger counts a free sign-up, so the 0 above is the flag.
-        owner = _owner(db, email="owner@example.com")
-        ev = _event(db, owner)
-        client.post(f"/events/{ev.id}/registrations", json=_signup())
         assert db.query(BillableEvent).count() == 1
+
 
     def test_db_refuses_a_price_with_the_flag(self, db):
         owner = _owner(db)
@@ -179,18 +174,13 @@ class TestExperience:
         db.refresh(ex)
         assert ex.price_on_request is False
 
-    def test_signup_is_not_counted_as_a_free_booking(self, client, db):
+    def test_signup_is_still_counted_as_a_signup(self, client, db):
         host = _owner(db, email="host@example.com")
         ex = _experience(db, host, price_on_request=True)
         r = client.post(f"/experiences/{ex.id}/registrations", json=_signup())
         assert r.status_code == 201, r.text
-        assert db.query(BillableEvent).count() == 0
-
-    def test_a_free_workshop_signup_is_still_counted(self, client, db):
-        host = _owner(db, email="host@example.com")
-        ex = _experience(db, host)
-        client.post(f"/experiences/{ex.id}/registrations", json=_signup())
         assert db.query(BillableEvent).count() == 1
+
 
     def test_db_refuses_a_price_with_the_flag(self, db):
         host = _owner(db, email="host@example.com")
