@@ -2,12 +2,14 @@
 
 The site chat introduced Mehamakor with a fixed list («בשר במרעה, לחם
 מחמצת, גבינות, ירקות אורגניים») that no longer matched the catalog (one meat
-business, no "organic" category). The list now follows the catalog, like the
-meta descriptions on the frontend (frontend/lib/top-categories.js): the top
-categories by live-business count, ties broken by slug so the text is stable.
+business, no "organic" category). The list now follows the catalog, the same
+rule the meta descriptions use on the frontend: the top categories by
+live-business count, ties broken by slug so the text is stable.
 
-Cached in-process for an hour: the chat's system prompt is prompt-cached by
-Anthropic, so it should change rarely, and one count per hour is plenty.
+Cached in-process for an hour, per worker: the chat's system prompt is
+prompt-cached by Anthropic, so it should change rarely. After the ranking
+changes, workers can disagree for up to an hour; for display text that is
+fine. Keyed "he" because Category.name is Hebrew and so is the chat prompt.
 """
 
 from __future__ import annotations

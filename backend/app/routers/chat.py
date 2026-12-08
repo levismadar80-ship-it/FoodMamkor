@@ -265,11 +265,17 @@ def _with_live_types(prompt: str, db: Session | None) -> str:
     if db is None:
         return prompt
     try:
-        live = top_category_names(db)
+        # A savepoint, so a failed count leaves the request's transaction usable.
+        with db.begin_nested():
+            live = top_category_names(db)
     except Exception:  # noqa: BLE001 — a count must never break the chat
         logger.warning("chat: live category count failed, using the hand list", exc_info=True)
         return prompt
-    return prompt.replace(f"— {TYPES_FALLBACK} ועוד.", f"— {live} ועוד.", 1) if live else prompt
+    anchor = f"— {TYPES_FALLBACK} ועוד."
+    if anchor not in prompt:
+        logger.warning("chat: the types anchor is gone from SYSTEM_PROMPT")
+        return prompt
+    return prompt.replace(anchor, f"— {live} ועוד.", 1) if live else prompt
 
 
 def _base_system_prompt(db: Session | None = None) -> str:
