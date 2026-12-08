@@ -57,6 +57,8 @@
 | Google, Apple | התחברות | לאמת |
 | Google Sheets | גיליון קשר עם בתי עסק: שם, טלפון, מצב העמוד ומה חסר בו (סנכרון כל 30 דקות, MEH-4310) | `producers`, `share_links` (קריאה בלבד) |
 
+הרשימה המלאה של מי שמקבל מידע אישי מאיתנו, כולל עוזרי AI שמשתמש מחבר לחשבון, Gemini, ‏Cloudflare R2 ו-Web Push, מתוחזקת מול הקוד ב-[`docs/privacy/recipients.tsv`](../privacy/recipients.tsv) ונבדקת בכל PR (`tests/test_privacy_recipients.py`). הטבלה כאן עוקבת רק אחרי הסכמי העיבוד (DPA).
+
 ## 6. מורשי גישה
 
 | מי | גישה |
