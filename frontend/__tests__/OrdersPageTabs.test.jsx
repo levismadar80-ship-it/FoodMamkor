@@ -47,12 +47,13 @@ const SETTINGS = {
 const WINDOW = { weekday: 5, start_time: "08:00:00", end_time: "12:00:00", fulfilment: "pickup" };
 const PRODUCT = { id: "22222222-2222-4222-8222-222222222222", name: "לחם", has_price: true, is_orderable: false, in_stock: true, price_unit: "unit", contains_alcohol: false };
 
-function reads({ windows = [WINDOW], products = [PRODUCT] } = {}) {
+function reads({ windows = [WINDOW], products = [PRODUCT], groupBuys = [] } = {}) {
   apiMock.get.mockImplementation((url) => {
     if (url === "/producers/me/order-settings") return Promise.resolve({ data: SETTINGS });
     if (url === "/producers/me/order-windows") return Promise.resolve({ data: { windows } });
     if (url === "/producers/me/product-orders") return Promise.resolve({ data: { orders: [], total: 0 } });
     if (url === "/producers/me/products/ordering") return Promise.resolve({ data: { products } });
+    if (url === "/producers/me/group-buys") return Promise.resolve({ data: groupBuys });
     return Promise.resolve({ data: null });
   });
 }
@@ -80,6 +81,18 @@ beforeEach(() => {
 afterEach(() => window.history.replaceState(null, "", "/"));
 
 describe("MEH-4375 — the orders page tabs", () => {
+  it("MEH-4464: not set up for site orders, but selling through a group buy → the orders open", async () => {
+    reads({ windows: [], groupBuys: [{ id: "g1", status: "funded", pickup_starts_at: "2026-12-08T14:00:00", deadline: "2026-12-07T20:00:00" }] });
+    await renderPage();
+    await waitFor(() => expect(shown()).toEqual(["orders"]));
+  });
+
+  it("MEH-4464: not set up and no group buy or bag → the settings open first", async () => {
+    reads({ windows: [] });
+    await renderPage();
+    expect(shown()).toEqual(["settings"]);
+  });
+
   it("four tabs in order, named as Sapir chose, the orders open", async () => {
     await renderPage();
     const names = screen.getAllByRole("tab").filter((el) => el.id.startsWith("orders-section"));

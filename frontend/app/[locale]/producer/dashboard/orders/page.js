@@ -145,8 +145,12 @@ export default function OrdersPage() {
   // start open; after, closed (isSetUp). Decided at load only (loadAll), so
   // saving never snaps a card shut under her hand.
   const setUp = Boolean(data?.setUp);
+  // MEH-4464: «הזמנות» holds group buys and bags too, so a business that
+  // sells through those opens on its list, not on the site-ordering setup.
+  const raw = data?.tools;
+  const hasTools = Boolean(raw && raw.groupBuys.length + raw.bagsToday.length + raw.bagsHistory.length);
   // MEH-4375: which tab is open. Staff get no tabs (the orders only).
-  const tabs = useOrdersSection(Boolean(data?.settings), setUp);
+  const tabs = useOrdersSection(Boolean(data?.settings), setUp || hasTools);
   // MEH-4011: only her tap fills the cards; the category suggestion is a
   // «מומלץ» mark and nothing else (auto-confirm never turns on from a guess).
   const shownStyle = style;
