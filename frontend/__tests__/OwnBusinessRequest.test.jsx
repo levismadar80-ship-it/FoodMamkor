@@ -9,6 +9,8 @@ import OwnBusinessRequestClient from "@/app/[locale]/recommend/OwnBusinessReques
 import RecommendPage from "@/app/[locale]/recommend/page";
 import api from "@/lib/api";
 
+const trackEvent = vi.fn();
+vi.mock("@/lib/analytics", () => ({ trackEvent: (...a) => trackEvent(...a) }));
 vi.mock("@/lib/api", () => ({
   default: { post: vi.fn(() => Promise.resolve({ data: { ok: true } })) },
 }));
@@ -74,6 +76,8 @@ describe("OwnBusinessRequestClient", () => {
         own_business: true,
       }),
     );
+    // MEH-4406 item 4: the funnel's sample-page exit, with no form content.
+    expect(trackEvent).toHaveBeenCalledWith("own_page_requested");
   });
 
   it("asks for the dashboard's contact fields, none of them required, without their helpers", async () => {
@@ -111,6 +115,7 @@ describe("OwnBusinessRequestClient", () => {
     fireEvent.click(screen.getByTestId("own-request-submit"));
     await waitFor(() => expect(screen.getByTestId("own-request-error")).toBeInTheDocument());
     expect(screen.getByTestId("own-request-form")).toBeInTheDocument();
+    expect(trackEvent).not.toHaveBeenCalledWith("own_page_requested");
   });
 });
 

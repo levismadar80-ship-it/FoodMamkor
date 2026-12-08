@@ -51,4 +51,19 @@
 * «בתיאום מראש» כתשובה של בית העסק (MEH-2447, השדה `by_arrangement`): `tests/test_meh2447_by_arrangement.py` · `frontend/__tests__/Meh2447ByArrangement.test.jsx`
 * פיילוט MEH-2913 (קטגוריות 5, רישיון לפי קטגוריה, «איך קונים» בשתי תיבות, קישור לחנות): `frontend/e2e/flows/38-register-delivery-axis.spec.ts` · `frontend/__tests__/RegisterDeliveryAxis.test.jsx` · `frontend/__tests__/StoreLinkForPayload.test.js` · `tests/test_meh2938_register_store_link.py` · `tests/test_producer_categories.py`
 
+* משפך ההצטרפות ב-PostHog (MEH-4406, פריט 4): `frontend/__tests__/JoinFunnelEvents.test.jsx` · `frontend/__tests__/OwnBusinessRequest.test.jsx`
+
+## משפך ההצטרפות (PostHog)
+
+הגדרה שנקבעה בלי ספיר ב-08/12 (לפי המקובל בתעשייה), ומחכה לתיקון שלה מול ההגדרה בחשבון השני:
+
+1. `join_viewed` — כל טעינה של הרכיב ב-/join (גם חזרה בתוך האתר נספרת שוב) (`frontend/components/join/JoinViewBeacon.jsx`; ‏`from` = תג ‎`?from=`‎ של האתר או `other`/`none`, ‏`entry` = internal/external/none).
+2. `join_cta_clicked` — לחיצה על «מצטרפים» (`frontend/components/BusinessCtaLink.jsx`, ‏`placement`: ‏join-hero · join-sticky · join-closing · join-tools · join-pricing · join-pricing-closing). נשלח רק לאורחת: בעלת עסק מחוברת ומנהלת רואות כפתור אחר. כפתורים אחרים לאשף (‏/join/orders, מדריכי הכלים, תוצאת בדיקת הנוכחות, ‏/about/for-businesses) לא מסומנים; כל כניסה לאשף נספרת בכל זאת בשלב 3.
+3. `producer_register_step_viewed` — כל שלב באשף (`step`), כבר קיים מאז MEH-435.
+4. `producer_register_submitted` / `producer_register_error` — שליחה.
+5. יציאה שנייה: `own_page_requested` — בקשת עמוד לדוגמה (`/recommend?mine=1`, ‏MEH-4399).
+6. אישור ופרסום — לא ב-PostHog (קורה בשרת, אחרי שהדפדפן נסגר): סופרים מהניהול, לפי סטטוס העסק.
+
+הנשירה בכל שלב נקראת ב-PostHog כ-Funnel על האירועים 1→2→3→4. אין כאן משתני סביבה חדשים ואין שינוי בבסיס הנתונים; האירועים נשלחים רק בהסכמה לעוגיות ורק כשמפתח PostHog מוגדר (`frontend/lib/analytics.js`).
+
 **מזהי רישום שזה מכסה.** `draft_claim`, `social_signup`, `onboarding_emails`, `wa_approval`, `guides`.

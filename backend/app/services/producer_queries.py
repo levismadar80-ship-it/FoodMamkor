@@ -407,6 +407,7 @@ def attach_rescue_today(producers: list[Any], db: Session) -> list[Any]:
                 "location_id": offer.producer_location_id,
                 "price_agorot": offer.price_agorot,
                 "value_min_agorot": offer.value_min_agorot,
+                "item_name": offer.item_name,  # MEH-4421
                 "pickup_start": offer.pickup_start,
                 "pickup_end": offer.pickup_end,
                 "qty_left": offer.qty_left,

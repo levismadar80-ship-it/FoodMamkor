@@ -7,6 +7,7 @@ import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
 import JoinBenefits from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
+import JoinViewBeacon from "@/components/join/JoinViewBeacon";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
@@ -143,6 +144,7 @@ export default async function JoinPage({ params }) {
           <span data-join-hero-cta className="inline-block">
             <BusinessCtaLink
               href="/register/producer"
+              trackPlacement="join-hero"
               data-testid="join-cta"
               className="inline-flex items-center gap-2 bg-primary text-white rounded-lg px-8 py-3.5 font-medium transition hover:bg-primary-dark"
             >
@@ -289,12 +291,14 @@ export default async function JoinPage({ params }) {
         body={t("closing.line")}
         ctaHref="/register/producer"
         ctaLabel={t("cta")}
+        ctaPlacement="join-closing"
         ctaTestId="join-closing-cta"
         meta={t("meta_line")}
         contact
       />
 
       <JoinStickyBar />
+      <JoinViewBeacon />
     </div>
   );
 }
