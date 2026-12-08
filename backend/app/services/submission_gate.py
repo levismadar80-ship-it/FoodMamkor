@@ -39,7 +39,9 @@ imported because this is Python and that is JavaScript.
 from __future__ import annotations
 
 import math
+from typing import Any
 
+from sqlalchemy import or_
 from sqlalchemy.orm import object_session
 
 from app.models.models import Event, Experience, Producer, User
@@ -268,6 +270,21 @@ def owner_email_verified(producer: Producer) -> bool:
 LIVE_EXPERIENCE_STATUSES = ("pending", "approved", "changes_requested")
 
 
+def live_experience_filter() -> tuple[Any, ...]:
+    """Not rejected, not cancelled by the host (is_active), and still ahead:
+    a dated workshop on or after Israel's today, or one that repeats or is
+    booked by arrangement (its event_date is only the first date)."""
+    return (
+        Experience.status.in_(LIVE_EXPERIENCE_STATUSES),
+        Experience.is_active.is_(True),
+        or_(
+            Experience.event_date >= israel_today(),
+            Experience.is_recurring.is_(True),
+            Experience.by_arrangement.is_(True),
+        ),
+    )
+
+
 def owner_experiences_count(producer: Producer) -> int:
     """Workshops (Experience rows) hosted by a user who owns this business,
     not rejected. Read through the row's own session. No session, or no owner
@@ -278,10 +295,7 @@ def owner_experiences_count(producer: Producer) -> int:
     return (
         session.query(Experience.id)
         .join(User, User.id == Experience.host_user_id)
-        .filter(
-            User.producer_id == producer.id,
-            Experience.status.in_(LIVE_EXPERIENCE_STATUSES),
-        )
+        .filter(User.producer_id == producer.id, *live_experience_filter())
         .count()
     )
 

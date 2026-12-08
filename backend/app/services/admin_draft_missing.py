@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.models.models import Event, Experience, User
 from app.services.submission_gate import (
-    LIVE_EXPERIENCE_STATUSES,
+    live_experience_filter,
     submission_missing_items,
 )
 from app.utils.clock import israel_today
@@ -79,10 +79,7 @@ def attach_draft_missing(db: Session, producers: Sequence[Any]) -> None:
             pid: int(n)
             for pid, n in db.query(User.producer_id, func.count(Experience.id))
             .join(Experience, Experience.host_user_id == User.id)
-            .filter(
-                User.producer_id.in_(business_ids),
-                Experience.status.in_(LIVE_EXPERIENCE_STATUSES),
-            )
+            .filter(User.producer_id.in_(business_ids), *live_experience_filter())
             .group_by(User.producer_id)
             .all()
         }

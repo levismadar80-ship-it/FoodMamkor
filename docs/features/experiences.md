@@ -38,4 +38,6 @@
 * `tests/test_meh3898_course_meetings.py` — **השומר** של הקורס: שמירת המפגשים, התאריך לפי המפגש הראשון, הרשמה אחת, סגירה כשהמפגש הראשון התחיל. בצד הלקוח `frontend/__tests__/ExperienceCourse.test.jsx`.
 * `tests/test_meh2602_experience_category.py` · `tests/test_meh1176_experience_email_notifications.py` · `tests/test_meh3219_b12_recurring_experience.py`
 
+* `tests/test_meh4423_workshop_host_gate.py` — **השומר** של סדנה כהיצע של העסק: מארחת שמוכרת רק סדנאות שולחת עמוד לבדיקה בלי מוצר, כשיש לה סדנה שלא נדחתה, לא בוטלה ועוד לפניה (או חוזרת, או בתיאום מראש). `backend/app/services/submission_gate.py` (`live_experience_filter`).
+
 **מזהי רישום שזה מכסה.** `experiences`.
