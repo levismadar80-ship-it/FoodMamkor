@@ -12,7 +12,7 @@
 import config from "../playwright.config";
 
 /** Modes that record the first attempt and keep it when it fails. */
-const KEEPS_FIRST_FAILURE = ["retain-on-first-failure", "retain-on-failure", "on"];
+const KEEPS_FIRST_FAILURE = ["retain-on-first-failure", "retain-on-failure"];
 
 const modeOf = (trace) => (typeof trace === "string" ? trace : trace?.mode);
 
@@ -28,6 +28,7 @@ describe("Playwright trace (MEH-4450)", () => {
     expect(snapshots).toBe(true);
   });
 
+  // Forward guard: no project sets `trace` today (MEH-4450).
   it("no project overrides the trace back to a retry-only mode", () => {
     const overridden = (config.projects ?? [])
       .filter((p) => p.use && "trace" in p.use)
