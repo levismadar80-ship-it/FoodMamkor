@@ -1144,6 +1144,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `dashboard/orders/StaffLeave.jsx` | MEH-4242 — a staff member of a business (MEH-3526) leaves its team on her own. The server route existed (DELETE /users/me/staff-membership) with no button … |
 | `dashboard/orders/use-products-selection.js` | The orders tab's products list state for MEH-4344: the search text, which products it shows, «בחירת כמה» on or off, and which products are ticked. |
 | `dashboard/staff/StaffCard.jsx` | «צוות להזמנות» on the owner's «כלים» tab (MEH-3526): who handles the business's orders, an invite by email, remove, send again. |
+| `group-buy/GroupBuyBulkOffer.jsx` | slk item 2, «הנחת כמות» part B (MEH-4446): on a group buy's page, one line that tells a big buyer the lower price for a large single order («מזמינים 10 ק"ג או … |
+| `group-buy/GroupBuyBulkPriceFields.jsx` | slk item 2, «הנחת כמות» part B (MEH-4446): one lower unit price for a single order of at least N units (a restaurant or a kindergarten ordering a lot). … |
 | `group-buy/GroupBuyCalendarButton.jsx` | MEH-3597 (Sapir 21/11, «תבדוק מה עוד חסר»): a member who joined can put the pickup in her calendar, as an event page allows (MEH-2468). … |
 | `group-buy/GroupBuyLineTotal.jsx` | MEH-3592: under the quantity field — what is left (a units cap) and what the order comes to («3 ק"ג × 13₪ = 39₪»). … |
 | `group-buy/GroupBuyMemberPanel.jsx` | MEH-3592: what a participant sees on the join card — her confirmation, a quantity she can change until the deadline (Kickstarter: a pledge can change until … |
@@ -1151,8 +1153,6 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `group-buy/GroupBuyPickupList.jsx` | MEH-3735 — on the owner's card of a group buy that reached its goal: each participant's pickup code and quantity, and after the pickup ended a «נמסר» / «לא … |
 | `group-buy/GroupBuyPickupWindowFields.jsx` | MEH-3597: the pickup window on the create form — a day + start time, and an end time that day. … |
 | `group-buy/GroupBuyPriceTiers.jsx` | slk item 2, stage C: the price tiers on a group buy's page. Rows of «from N units in total: price» (Alibaba, Faire), the price reached so far in bold, how … |
-| `group-buy/GroupBuyBulkOffer.jsx` | MEH-4446: the «הנחת כמות» line on a group buy's page («מזמינים 10 ק"ג או יותר בהזמנה אחת? 9₪ ליחידה.»), only while joining is open. |
-| `group-buy/GroupBuyBulkPriceFields.jsx` | MEH-4446: the owner form's optional «הנחת כמות» (one minimum per order + one price), closed by default; `bulkPricePayload` sends both halves or neither. |
 | `group-buy/GroupBuyPriceTiersFields.jsx` | slk item 2, stage C (MEH-4426 follow-up): up to 3 lower prices by the units the whole group ordered («מ-30 ק"ג בסך הכול: 10₪»). … |
 | `group-buy/GroupBuySafetyFields.jsx` | Two things a participant needs to collect safely (MEH-3610): the branch she picks up from, and the allergens the business declares — the same two a rescue bag … |
 | `group-buy/GroupBuyWaitlistPanel.jsx` | MEH-3592: a full group buy offers a waitlist instead of a dead end (Eventbrite: a released ticket emails the first in line). … |
