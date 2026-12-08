@@ -45,13 +45,6 @@ before="$(git rev-parse HEAD)"
 git merge --no-edit origin/staging
 merge_rc=$?
 
-# Which generated families did staging touch in this merge? Only those need
-# regenerating; the rest are already right on this branch.
-changed="$(git diff --name-only "$before" origin/staging 2>/dev/null; git diff --name-only "$(git merge-base "$before" origin/staging)" "$before" 2>/dev/null)"
-need_api=0; need_index=0
-grep -qE '^(backend/app/|backend/openapi\.json|frontend/lib/generated/)' <<<"$changed" && need_api=1
-grep -qE '^(backend/app/|frontend/(app|components|lib|hooks)/|docs/CODE_INDEX\.md)' <<<"$changed" && need_index=1
-
 if [ "$merge_rc" -ne 0 ]; then
   echo
   echo "merge-staging: conflicts left for you (the mechanical ones were settled):"
@@ -62,14 +55,17 @@ fi
 
 regen_failed=()
 PY=python3; [ -x backend/.venv/bin/python ] && PY=backend/.venv/bin/python
-if [ "$need_api" -eq 1 ]; then
+# Always regenerate (idempotent): a rerun after a resolved conflict must
+# regenerate too, and merge=regen kept this branch's copy whichever side
+# changed. Nothing is committed when the output is unchanged.
+if true; then
   if bash scripts/checks/openapi-codegen-drift-guard.sh --write >/tmp/merge-staging-api.log 2>&1; then
     echo "merge-staging: API chain regenerated (openapi.json, lib/generated)."
   else
     regen_failed+=("API chain: bash scripts/checks/openapi-codegen-drift-guard.sh --write (log /tmp/merge-staging-api.log)")
   fi
 fi
-if [ "$need_index" -eq 1 ]; then
+if true; then
   if UPDATE_CODE_INDEX=1 "$PY" -m pytest -q --noconftest tests/test_meh3604_code_index.py >/tmp/merge-staging-index.log 2>&1; then
     echo "merge-staging: docs/CODE_INDEX.md regenerated."
   else
@@ -90,7 +86,11 @@ if ! git diff --quiet -- "${regen_files[@]}"; then
 fi
 
 if [ "${#regen_failed[@]}" -gt 0 ]; then
-  echo "merge-staging: merged, but could not regenerate here; run these where the tools exist:" >&2
+  echo "merge-staging: MERGED BUT NOT REGENERATED — do not push yet." >&2
+  echo "  The generated files below are this branch's copy and may be stale." >&2
+  echo "  CI catches a stale CODE_INDEX.md; it does NOT catch an openapi.json that" >&2
+  echo "  is stale against the backend (drift guard Tier C runs only locally)." >&2
+  echo "  Run these where the tools exist, commit, then push:" >&2
   printf '  %s\n' "${regen_failed[@]}" >&2
   exit 1
 fi

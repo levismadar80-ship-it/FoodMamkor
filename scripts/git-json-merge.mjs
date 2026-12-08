@@ -5,6 +5,13 @@
  * Purpose:  A git merge driver for the message files (frontend/messages/*.json):
  *           a three-way merge by key, so two branches that add different keys
  *           next to each other merge cleanly instead of conflicting on lines.
+ * How:      the file is merged as TEXT first (git merge-file --union, which
+ *           keeps both sides of a conflicting hunk), a missing comma between
+ *           two added entries is restored, and the result is accepted only if
+ *           it parses to exactly what the key-by-key merge (merge3) says. So
+ *           the file keeps its own layout (blank lines, one-line objects) and
+ *           only the merged lines change. A real conflict gets git's normal
+ *           conflict markers, as without the driver.
  * Does NOT: run on GitHub (it ignores merge drivers). It runs where a thread
  *           merges staging locally, through scripts/merge-staging.sh, which
  *           registers it. A key changed to two different values is still a
@@ -16,7 +23,10 @@
  * USAGE  node scripts/git-json-merge.mjs <base %O> <ours %A> <theirs %B>
  *        node scripts/git-json-merge.mjs --self-test
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdtempSync, copyFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -96,32 +106,87 @@ function selfTest() {
   c = [];
   m = merge3(base, { a: { x: "1" }, b: "b" }, { a: { x: "1", y: "Y" }, b: "b" }, "", c);
   check("ours deleted, theirs changed → conflict", c.join() === "a.y");
-  // Anchored to the real file: merging it with itself changes nothing.
-  const real = read(new URL("../frontend/messages/he.json", import.meta.url).pathname);
   c = [];
-  check("real he.json merged with itself is unchanged", same(merge3(real, real, real, "", c), real) && c.length === 0);
+  m = merge3({ a: "1" }, { a: ["x"] }, { a: ["y"] }, "", c);
+  check("both change an array differently → conflict", c.join() === "a");
+  // Anchored to the real files, at TEXT level: two branches that each add a
+  // key at the end of the same block merge cleanly, and every other line of
+  // the file is byte-for-byte unchanged (layout kept).
+  for (const name of ["he.json", "en.json"]) {
+    const path = new URL(`../frontend/messages/${name}`, import.meta.url).pathname;
+    const text = readFileSync(path, "utf8");
+    const addAfter = (t, line) => t.replace('"back_to_top": ', `${line}\n    "back_to_top": `);
+    const ours = addAfter(text, '    "zz_ours": "A",');
+    const theirs = addAfter(text, '    "zz_theirs": "B",');
+    const r = mergeText(text, ours, theirs);
+    check(`${name}: adjacent additions merge cleanly`, r.ok);
+    const outLines = r.ok ? r.text.split("\n") : [];
+    const extra = outLines.length - text.split("\n").length;
+    // At the END of a block: each side adds a comma to the last line and a
+    // new last line without one; the union needs the comma restored.
+    const atEnd = (t, line) => t.replace(/("back_to_top": "[^"]*")\n/, `$1,\n${line}\n`);
+    const r2 = mergeText(text, atEnd(text, '    "zz_ours": "A"'), atEnd(text, '    "zz_theirs": "B"'));
+    check(`${name}: additions at the end of a block merge, comma restored`,
+      r2.ok && r2.text.split("\n").length === text.split("\n").length + 2);
+    check(`${name}: layout kept, only the 2 added lines differ`, r.ok && extra === 2 && r.text.replace(/\n\s*"zz_(ours|theirs)": "[AB]",/g, "") === text);
+  }
   if (failed) { console.error(`${failed} self-test case(s) failed`); process.exit(1); }
   console.log("self-test: all cases passed");
+}
+
+/** Equal values, ignoring key order. @param {any} a @param {any} b @returns {boolean} */
+function deepEqual(a, b) {
+  if (isObj(a) && isObj(b)) {
+    const ka = Object.keys(a), kb = Object.keys(b);
+    return ka.length === kb.length && ka.every((k) => k in b && deepEqual(a[k], b[k]));
+  }
+  return same(a, b);
+}
+
+/**
+ * Text merge that keeps the file's layout; accepted only if it parses to the
+ * key-by-key merge.
+ * @param {string} baseText @param {string} oursText @param {string} theirsText
+ * @returns {{ ok: true, text: string } | { ok: false, conflicts: string[] }}
+ */
+export function mergeText(baseText, oursText, theirsText) {
+  /** @type {string[]} */
+  const conflicts = [];
+  const want = merge3(JSON.parse(baseText), JSON.parse(oursText), JSON.parse(theirsText), "", conflicts);
+  if (conflicts.length) return { ok: false, conflicts };
+  const dir = mkdtempSync(join(tmpdir(), "json3-"));
+  const [o, b, t] = ["ours", "base", "theirs"].map((n) => join(dir, n));
+  writeFileSync(o, oursText); writeFileSync(b, baseText); writeFileSync(t, theirsText);
+  const union = spawnSync("git", ["merge-file", "-p", "--union", o, b, t], { encoding: "utf8" }).stdout ?? "";
+  // Two entries added side by side: the first has no trailing comma.
+  const fixed = union.replace(/([^,{[\s])(\n\s*")/g, "$1,$2");
+  try {
+    if (deepEqual(JSON.parse(fixed), want)) return { ok: true, text: fixed };
+  } catch { /* falls through */ }
+  // The text merge could not express it (e.g. a key moved): write the merged
+  // object in the standard layout instead. Correct, but it reflows the file.
+  return { ok: true, text: `${JSON.stringify(want, null, 2)}\n` };
 }
 
 const [, , ...args] = process.argv;
 if (args[0] === "--self-test") selfTest();
 else if (args.length === 3) {
   const [basePath, oursPath, theirsPath] = args;
-  /** @type {string[]} */
-  const conflicts = [];
-  let merged;
+  let r;
   try {
-    merged = merge3(read(basePath), read(oursPath), read(theirsPath), "", conflicts);
+    r = mergeText(readFileSync(basePath, "utf8"), readFileSync(oursPath, "utf8"), readFileSync(theirsPath, "utf8"));
   } catch (e) {
-    console.error(`git-json-merge: not valid JSON (${e instanceof Error ? e.message : e}); leaving the conflict to git.`);
+    r = { ok: false, conflicts: [`not valid JSON: ${e instanceof Error ? e.message : e}`] };
+  }
+  if (r.ok) {
+    writeFileSync(oursPath, r.text);
+  } else {
+    // Hand git's own conflict markers back, so the file looks exactly as it
+    // would without the driver and nothing from either side is dropped.
+    spawnSync("git", ["merge-file", "-L", "ours", "-L", "base", "-L", "staging", oursPath, basePath, theirsPath]);
+    console.error(`git-json-merge: both sides changed ${r.conflicts.join(", ")} — conflict markers left in ${oursPath}.`);
     process.exit(1);
   }
-  if (conflicts.length) {
-    console.error(`git-json-merge: both sides changed: ${conflicts.join(", ")}. Kept ours; resolve these keys by hand.`);
-    process.exit(1);
-  }
-  writeFileSync(oursPath, `${JSON.stringify(merged, null, 2)}\n`);
 } else if (import.meta.url === `file://${process.argv[1]}`) {
   console.error("usage: git-json-merge.mjs <base> <ours> <theirs> | --self-test");
   process.exit(2);
