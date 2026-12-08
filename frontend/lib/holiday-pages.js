@@ -78,7 +78,7 @@ export function getHolidayPage(slug) {
 const DAY_MS = 86400000;
 
 /** @param {string} isoDay @param {number} n */
-function plusDays(isoDay, n) {
+export function plusDays(isoDay, n) {
   // guard-ok: a stored calendar day plus n, not a clock read.
   return new Date(Date.parse(`${isoDay}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
 }

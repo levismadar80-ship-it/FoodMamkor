@@ -117,7 +117,8 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
         .join(ProducerLocation, RescueOffer.producer_location_id == ProducerLocation.id)
         .join(Producer, ProducerLocation.producer_id == Producer.id)
         .options(
-            selectinload(RescueOffer.location).selectinload(ProducerLocation.producer)
+            selectinload(RescueOffer.location).selectinload(ProducerLocation.producer),
+            selectinload(RescueOffer.product),  # MEH-4421
         )
         .filter(
             RescueOffer.date.between(*reserve_days(today)),
@@ -171,9 +172,12 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
             continue
         distance = None
         if lat is not None and lng is not None and location.lat and location.lng:
-            distance = round(
-                haversine_km(lat, lng, float(location.lat), float(location.lng)), 2
-            )
+            # MEH-4423: measured to the public (~1 km) point of an approximate
+            # location, or three distances from known spots find the door.
+            p_lat, p_lng = float(location.lat), float(location.lng)
+            if location.location_precision != "exact":
+                p_lat, p_lng = round(p_lat, 2), round(p_lng, 2)  # = round_coord
+            distance = round(haversine_km(lat, lng, p_lat, p_lng), 2)
         out.append(
             _public_row(
                 offer,
@@ -219,10 +223,38 @@ def _public_row(
             # MEH-3704: the list sorts by it; the bag page shows it (MEH-3586).
             "avg_rating": producer.avg_rating or None,
         },
-        "typical_items": list(typical[0] or []),
-        "allergens": typical[1],
+        "typical_items": [] if offer.item_name else list(typical[0] or []),
+        "allergens": _allergens(offer, typical),
         "distance_km": distance,
+        # MEH-4421: the single-item fields; all None for a bag. A product's own
+        # photo and description stand in when the business added none.
+        "item_name": offer.item_name,
+        "item_description": offer.item_description
+        # Capped like item_description (≤200): products.description is Text.
+        or (
+            (_item_product(offer).description or "")[:200] or None
+            if _item_product(offer)
+            else None
+        ),
+        "item_image_url": offer.item_image_url
+        or (_item_product(offer).image_url if _item_product(offer) else None),
+        "reason": offer.reason,
     }
+
+
+def _item_product(offer: RescueOffer) -> Any:
+    """The item's product, or None (a bag, a free-typed item, a deleted one)."""
+    return offer.product if offer.product_id else None
+
+
+def _allergens(offer: RescueOffer, typical: tuple[Any, Any]) -> Any:
+    """MEH-4421: a bag shows the business's usual-contents allergens; an item
+    from the list shows the product's own; a free-typed item declares none
+    (None = «לא צוין», never «none»)."""
+    if not offer.item_name:
+        return typical[1]
+    product = _item_product(offer)
+    return product.allergens if product is not None else None
 
 
 def offer_detail(
@@ -244,7 +276,8 @@ def offer_detail(
         .join(ProducerLocation, RescueOffer.producer_location_id == ProducerLocation.id)
         .join(Producer, ProducerLocation.producer_id == Producer.id)
         .options(
-            selectinload(RescueOffer.location).selectinload(ProducerLocation.producer)
+            selectinload(RescueOffer.location).selectinload(ProducerLocation.producer),
+            selectinload(RescueOffer.product),  # MEH-4421
         )
         .filter(
             RescueOffer.id == offer_id,
@@ -524,6 +557,8 @@ def owner_offer_row(offer: RescueOffer, now: datetime) -> dict[str, Any]:
         "pickup_end": offer.pickup_end,
         "leftover": leftover_bags(offer, now),
         "qty_donated": offer.qty_donated or 0,
+        "item_name": offer.item_name,  # MEH-4421
+        "reason": offer.reason,
     }
 
 

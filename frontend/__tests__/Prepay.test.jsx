@@ -79,6 +79,13 @@ describe("lib rule", () => {
     expect(groupBuyPrepay({ status: "funded" }, { timing: "on_pickup", link: BIT })).toBeNull();
     expect(groupBuyPrepay(null, info)).toBeNull();
   });
+
+  it("group buy with price tiers: no link until the server says the price is final (MEH-4416)", () => {
+    const info = { timing: "advance", link: BIT };
+    expect(groupBuyPrepay({ status: "funded", payment_open: false }, info)).toBeNull();
+    expect(groupBuyPrepay({ status: "funded", payment_open: true }, info)).toEqual({ link: BIT, timing: "advance" });
+    expect(groupBuyPrepay({ status: "open", payment_open: true }, info)).toBeNull();
+  });
 });
 
 describe("bag confirmation", () => {

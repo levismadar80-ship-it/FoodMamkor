@@ -43,6 +43,16 @@ META_BODIES: dict[str, str] = {
     "product_order_change_v1": (
         "בית העסק {{1}} מציע שינוי בהזמנה שלכם. לצפייה ולאישור: {{2}}\n" + SIGNATURE
     ),
+    # MEH-4157: v1 was categorised MARKETING by Meta (read 21/11), so it costs
+    # more and Meta caps how many marketing messages a person gets. v2 states
+    # what happens to the order, to be submitted as UTILITY.
+    "product_order_change_v2": (
+        "שלום, בית העסק {{1}} ביקש לשנות את ההזמנה שלכם.\n"
+        "ההזמנה תאושר אחרי שתאשרו את השינוי. אם השינוי לא מתאים, "
+        "אפשר לבטל את ההזמנה.\n"
+        "לפרטי השינוי ולתשובה: {{2}}\n"
+        "תודה, צוות מהמקור"
+    ),
     "product_order_closed_v1": "ההזמנה מ{{1}} בוטלה. פרטים: {{2}}\n" + SIGNATURE,
     # MEH-4113: submitted and approved 01/12/2026 (Sapir, UTILITY).
     "product_order_ready_v1": (

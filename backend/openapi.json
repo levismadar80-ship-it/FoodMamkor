@@ -3057,6 +3057,42 @@
             ],
             "title": "Company"
           },
+          "contact_email": {
+            "anyOf": [
+              {
+                "format": "email",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email"
+          },
+          "extra_links": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Links"
+          },
+          "facebook": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facebook"
+          },
           "instagram": {
             "anyOf": [
               {
@@ -3074,6 +3110,11 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "own_business": {
+            "default": false,
+            "title": "Own Business",
+            "type": "boolean"
           },
           "phone": {
             "anyOf": [
@@ -7957,6 +7998,21 @@
             ],
             "title": "Price Per Unit Regular"
           },
+          "price_tiers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PriceTierIn"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Tiers"
+          },
           "product_name": {
             "maxLength": 200,
             "minLength": 1,
@@ -8031,6 +8087,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "current_unit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Unit Price"
+          },
           "deadline": {
             "format": "date-time",
             "title": "Deadline",
@@ -8057,6 +8124,17 @@
               }
             ],
             "title": "Description"
+          },
+          "final_price_per_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Price Per Unit"
           },
           "fulfillment_note": {
             "anyOf": [
@@ -8104,6 +8182,21 @@
           "min_participants": {
             "title": "Min Participants",
             "type": "integer"
+          },
+          "next_tier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextTierOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payment_open": {
+            "default": false,
+            "title": "Payment Open",
+            "type": "boolean"
           },
           "pickup_ends_at": {
             "anyOf": [
@@ -8157,6 +8250,20 @@
           "price_per_unit_regular": {
             "title": "Price Per Unit Regular",
             "type": "string"
+          },
+          "price_tiers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PriceTierOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Tiers"
           },
           "producer_id": {
             "format": "uuid",
@@ -8303,6 +8410,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "current_unit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Unit Price"
+          },
           "deadline": {
             "format": "date-time",
             "title": "Deadline",
@@ -8329,6 +8447,17 @@
               }
             ],
             "title": "Description"
+          },
+          "final_price_per_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Price Per Unit"
           },
           "fulfillment_note": {
             "anyOf": [
@@ -8376,6 +8505,21 @@
           "min_participants": {
             "title": "Min Participants",
             "type": "integer"
+          },
+          "next_tier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextTierOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payment_open": {
+            "default": false,
+            "title": "Payment Open",
+            "type": "boolean"
           },
           "pickup_ends_at": {
             "anyOf": [
@@ -8429,6 +8573,20 @@
           "price_per_unit_regular": {
             "title": "Price Per Unit Regular",
             "type": "string"
+          },
+          "price_tiers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PriceTierOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Tiers"
           },
           "producer_id": {
             "format": "uuid",
@@ -10603,6 +10761,24 @@
         "title": "NewsletterUnsubscribeIn",
         "type": "object"
       },
+      "NextTierOut": {
+        "properties": {
+          "price": {
+            "title": "Price",
+            "type": "string"
+          },
+          "units_needed": {
+            "title": "Units Needed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "units_needed",
+          "price"
+        ],
+        "title": "NextTierOut",
+        "type": "object"
+      },
       "NoteIn": {
         "additionalProperties": false,
         "properties": {
@@ -12338,6 +12514,16 @@
             ],
             "title": "Instagram"
           },
+          "matching_draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutreachMatchingPage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -12568,6 +12754,42 @@
           }
         },
         "title": "OutreachLeadUpdate",
+        "type": "object"
+      },
+      "OutreachMatchingPage": {
+        "description": "The business page (usually a draft) that looks like this lead, found by\nphone, Instagram or website (services/business_identity.py). Computed at\nread time; never stored.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sendable": {
+            "title": "Sendable",
+            "type": "boolean"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sendable"
+        ],
+        "title": "OutreachMatchingPage",
         "type": "object"
       },
       "OutreachPrefillResponse": {
@@ -14276,6 +14498,52 @@
           "days"
         ],
         "title": "PrepListOut",
+        "type": "object"
+      },
+      "PriceTierIn": {
+        "properties": {
+          "min_units": {
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Min Units",
+            "type": "integer"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Price"
+          }
+        },
+        "required": [
+          "min_units",
+          "price"
+        ],
+        "title": "PriceTierIn",
+        "type": "object"
+      },
+      "PriceTierOut": {
+        "properties": {
+          "min_units": {
+            "title": "Min Units",
+            "type": "integer"
+          },
+          "price": {
+            "title": "Price",
+            "type": "string"
+          }
+        },
+        "required": [
+          "min_units",
+          "price"
+        ],
+        "title": "PriceTierOut",
         "type": "object"
       },
       "PricingDraft": {
@@ -25805,6 +26073,42 @@
             "title": "Date",
             "type": "string"
           },
+          "item_description": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Description"
+          },
+          "item_image_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Image Url"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
           "pickup_end": {
             "format": "date-time",
             "title": "Pickup End",
@@ -25816,6 +26120,7 @@
             "type": "string"
           },
           "price_agorot": {
+            "maximum": 1000000.0,
             "minimum": 0.0,
             "title": "Price Agorot",
             "type": "integer"
@@ -25825,15 +26130,44 @@
             "title": "Producer Location Id",
             "type": "string"
           },
+          "product_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
           "qty_total": {
             "maximum": 20.0,
             "minimum": 1.0,
             "title": "Qty Total",
             "type": "integer"
           },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cancelled_order",
+                  "leftover",
+                  "made_extra"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
           "value_max_agorot": {
             "anyOf": [
               {
+                "maximum": 1000000.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -25846,6 +26180,7 @@
           "value_min_agorot": {
             "anyOf": [
               {
+                "maximum": 1000000.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -25911,6 +26246,39 @@
             "title": "Id",
             "type": "string"
           },
+          "item_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Description"
+          },
+          "item_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Image Url"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
           "lat": {
             "anyOf": [
               {
@@ -25968,6 +26336,22 @@
           "qty_total": {
             "title": "Qty Total",
             "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cancelled_order",
+                  "leftover",
+                  "made_extra"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           },
           "state": {
             "enum": [
@@ -26047,6 +26431,39 @@
             "title": "Id",
             "type": "string"
           },
+          "item_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Description"
+          },
+          "item_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Image Url"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
           "pickup_end": {
             "format": "date-time",
             "title": "Pickup End",
@@ -26066,6 +26483,18 @@
             "title": "Producer Location Id",
             "type": "string"
           },
+          "product_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
           "qty_left": {
             "title": "Qty Left",
             "type": "integer"
@@ -26073,6 +26502,22 @@
           "qty_total": {
             "title": "Qty Total",
             "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cancelled_order",
+                  "leftover",
+                  "made_extra"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           },
           "status": {
             "enum": [
@@ -26164,6 +26609,39 @@
             "title": "Id",
             "type": "string"
           },
+          "item_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Description"
+          },
+          "item_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Image Url"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
           "pickup_end": {
             "format": "date-time",
             "title": "Pickup End",
@@ -26188,6 +26666,22 @@
           "qty_total": {
             "title": "Qty Total",
             "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cancelled_order",
+                  "leftover",
+                  "made_extra"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           },
           "typical_items": {
             "items": {
@@ -26483,6 +26977,17 @@
             "title": "Id",
             "type": "string"
           },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
           "leftover": {
             "title": "Leftover",
             "type": "integer"
@@ -26520,6 +27025,22 @@
           "qty_total": {
             "title": "Qty Total",
             "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cancelled_order",
+                  "leftover",
+                  "made_extra"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           },
           "status": {
             "title": "Status",
@@ -27314,6 +27835,17 @@
       "RescueTodayOut": {
         "description": "The business's next bag today, in its card on the map (MEH-3824).\n\nCarried on `ProducerListOut.rescue_today` so the map needs no second\nrequest. Only today's bags, only ones the list would also show (stock,\nwindow still open for reserving, pilot town); the earliest pickup wins.",
         "properties": {
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
           "location_id": {
             "format": "uuid",
             "title": "Location Id",
@@ -31439,7 +31971,7 @@
     },
     "/admin/outreach/metrics/summary": {
       "get": {
-        "description": "Counters for the admin outreach page header.\n\nNaming maps to the spec wording:\n  total      = all leads\n  contacted  = פניתי\n  replied    = ענו\n  registered = נרשמו\n  community  = המלצות קהילה (source, not status — MEH-2633)",
+        "description": "Counters for the admin outreach page header.\n\nNaming maps to the spec wording:\n  total      = all leads\n  contacted  = פניתי\n  replied    = ענו\n  registered = נרשמו\n  community  = המלצות קהילה (source, not status — MEH-2633)\n  self_request = ביקשו עמוד (source: the business asked for a sample page)",
         "operationId": "metrics_summary_admin_outreach_metrics_summary_get",
         "responses": {
           "200": {
@@ -42733,7 +43265,7 @@
     },
     "/producers/me/analytics": {
       "get": {
-        "description": "Rich analytics for the producer dashboard.\n\nReturns:\n  - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}\n  - share_visits (MEH-3331): visits through a link the owner shared, same shape\n  - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four\n    headline metrics — the same length immediately before each window\n  - follower_count + new_followers_this_week\n  - average_rating + total_reviews (from the producers.avg_rating aggregate)\n  - views_by_day: 30-entry zero-filled daily series for the line chart\n  - top_cities: top 5 cities the views come from (NULL excluded)\n  - pickup_hosts: [{email, city}] waitlist visitors who offered to host a\n    pickup point for THIS business (MEH-2673), newest first, max 50",
+        "description": "Rich analytics for the producer dashboard.\n\nReturns:\n  - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}\n  - share_visits (MEH-3331): visits through a link the owner shared, same shape\n  - group_buy_joins_30d: {people, units} joined to this business's group buys, 30 days\n  - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four\n    headline metrics — the same length immediately before each window\n  - follower_count + new_followers_this_week\n  - average_rating + total_reviews (from the producers.avg_rating aggregate)\n  - views_by_day: 30-entry zero-filled daily series for the line chart\n  - top_cities: top 5 cities the views come from (NULL excluded)\n  - pickup_hosts: [{email, city}] waitlist visitors who offered to host a\n    pickup point for THIS business (MEH-2673), newest first, max 50",
         "operationId": "producer_analytics_producers_me_analytics_get",
         "responses": {
           "200": {

@@ -37,6 +37,8 @@ function startsSoon(iso, now) {
  *           and the reserve button.
  * Related:  components/rescue/RescueList.jsx and RescueHomeModule.jsx (both
  *           render this), lib/rescue.js (every unit it formats)
+ *           A single item (MEH-4421, item_name set) is headed by the item,
+ *           with the business and the reason on the second line.
  * History:  MEH-2648 (creation) · rescue-home redesign (events-row language)
  *           · MEH-3586 (opens the bag page, was the business page)
  *           · MEH-3823 (contents on two lines; worth read aloud with the price)
@@ -49,8 +51,10 @@ export default function BagRow({ offer, headingTag = "h3" }) {
   const producer = offer?.producer;
   // MEH-3894: a photo that fails to load shows the basket tile, not a grey box.
   // Called before the early return (rules of hooks).
+  // MEH-4421: a single item shows its own photo first, then the business's.
+  const photo = offer?.item_image_url || producer?.image_url;
   const image = useImageLoads(
-    producer?.image_url ? optimizeCloudinary(producer.image_url, { aspectRatio: "1:1", width: 160 }) : null,
+    photo ? optimizeCloudinary(photo, { aspectRatio: "1:1", width: 160 }) : null,
   );
   // MEH-4340 (Sapir 05/12): the business's logo beside its main photo, as
   // ProducerCard does (MEH-3894). A logo that fails to load is simply absent.
@@ -63,7 +67,13 @@ export default function BagRow({ offer, headingTag = "h3" }) {
   const until = israelTime(offer.pickup_end);
   const soon = startsSoon(offer.pickup_start, now.getTime());
   const minutes = walkingMinutes(offer.distance_km);
-  const items = (offer.typical_items || []).filter(Boolean).join(", ");
+  // MEH-4421: a single item is named by itself, with the business below it
+  // and the reason it is free («הזמנה בוטלה») in place of a bag's contents.
+  const itemName = typeof offer.item_name === "string" && offer.item_name ? offer.item_name : null;
+  const reason = itemName && offer.reason ? t(`reason.${offer.reason}`) : null;
+  const items = itemName
+    ? [producer.name, reason].filter(Boolean).join(" · ")
+    : (offer.typical_items || []).filter(Boolean).join(", ");
   const hasDistance = offer.distance_km !== null && offer.distance_km !== undefined;
   const where = producer.location_address || producer.location_city || producer.city || "";
 
@@ -103,7 +113,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
 
       <div className="py-4 ps-3 pe-4 min-w-0">
         <Heading className="font-headline-md text-lg font-bold text-text leading-snug truncate" data-testid="rescue-row-name">
-          {producer.name}
+          {itemName || producer.name}
         </Heading>
         {/* MEH-3823: two lines, not one — a single truncated line cut the
             contents mid-word («בער…»). */}

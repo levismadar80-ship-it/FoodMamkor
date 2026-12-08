@@ -601,18 +601,26 @@ def _run_semantic_refresh_job() -> None:
 @heartbeat("group-buy-expiry-daily", cron_monitor_config(GROUP_BUY_EXPIRY_CRON))
 def _run_group_buy_expiry_job() -> None:
     """MEH-3287: close open group buys whose deadline passed below their
-    minimum, and mail the participants. Same shape as the purge job above:
+    minimum, and mail the participants; MEH-4416: freeze the final price of
+    funded groups with price tiers, and mail it. Same shape as the purge job above:
     fresh session, own Sentry tag, exception swallowed so the scheduler thread
     never dies. A crashed run costs nothing: the next one selects the same
     rows again (the status change is the only stamp).
     """
     from app.database import SessionLocal
-    from app.services.group_buy_expiry import expire_unfunded_group_buys
+    from app.services.group_buy_expiry import (
+        expire_unfunded_group_buys,
+        freeze_tier_prices,
+    )
 
     db = SessionLocal()
     try:
         count = expire_unfunded_group_buys(db)
-        log.info("[GROUP-BUY-EXPIRY] daily run complete expired=%s", count)
+        # MEH-4416: same run, a funded tiered group's price becomes final.
+        frozen = freeze_tier_prices(db)
+        log.info(
+            "[GROUP-BUY-EXPIRY] daily run complete expired=%s frozen=%s", count, frozen
+        )
     except Exception as exc:
         db.rollback()
         capture_background_exception(exc, task="group_buy_expiry")

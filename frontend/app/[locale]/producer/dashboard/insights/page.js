@@ -37,6 +37,7 @@ import { showToast } from "@/lib/toast";
 import { shareOrCopy } from "@/lib/share-link";
 import { copyOrThrow } from "@/lib/clipboard";
 import ShareVisitsLine from "@/components/producer/ShareVisitsLine";
+import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
 
@@ -208,6 +209,8 @@ function DeepAnalyticsSection({ analytics, profile }) {
     pickup_hosts = [],
     // MEH-3331: absent on a pre-MEH-3331 payload → the line stays hidden.
     share_visits,
+    // Absent on an older payload → the line stays hidden.
+    group_buy_joins_30d,
     // MEH-4036: absent on a pre-MEH-4036 payload → no comparison line.
     previous_windows: previous = {},
   } = analytics;
@@ -277,6 +280,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
       </div>
       {/* MEH-3331: visits from links she shared — 30 days, hidden at 0. */}
       <ShareVisitsLine windows={share_visits} />
+      <GroupBuyJoinsLine joins={group_buy_joins_30d} />
       </div>
 
       {/* Row 2: static cards (followers, reviews) */}
