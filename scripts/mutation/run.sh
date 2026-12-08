@@ -28,6 +28,10 @@ cd "$ROOT/backend" || exit 2
 
 if [[ "${1:-}" != "--report" ]]; then
   rm -rf mutants
+  # MEH-4448: the tests must sit inside pytest's rootdir (mutants/), or their
+  # node ids lose the file part ("::test_x"), every mutant run exits 4, and
+  # mutmut records all of them as "suspicious" (0 killed, until 08/12).
+  mkdir -p mutants && ln -s ../../tests mutants/tests
   # Its own database: the suite drops and recreates the schema at session
   # start, so a pytest run in another terminal on mehamakor_test would wipe
   # tables under a running mutant (seen 15/11 — "relation producers does not
