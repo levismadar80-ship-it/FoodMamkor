@@ -539,6 +539,7 @@ OWNER_PAGE_DOCS.update(
         "update_page_details": {
             **_PAGE_WRITE_ENVELOPE,
             **_states(("will_apply", "before", "after"), _PAGE_STATE),
+            "will_apply.clear": "Values it will remove from the page.",
             "page": "The changed values as saved.",
             **_under("page.", _PAGE_STATE),
             "dashboard_url": "Where she edits the page herself.",

@@ -323,7 +323,8 @@ availability switch), so the same validation, AI review of changed text,
 admin pings and alerts apply. They are preview then confirm, as below; the
 token binds the tool, the exact arguments and the values they replace as they
 stood at the preview, checked under the save's own lock (a new product binds
-the product count, so one token adds one product). They cannot reach the
+the product count). A token is spent when its save succeeds, so it cannot be
+replayed even after the values it bound come back. They cannot reach the
 name, phone, address, photos or categories, delete anything, or touch a
 draft product or another business's. Applied writes share one budget per
 business, 60 an hour across all of its apps.

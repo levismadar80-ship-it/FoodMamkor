@@ -28,7 +28,7 @@ replayed once the page moved on.
 from __future__ import annotations
 
 import logging
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, Callable, get_args
 from uuid import UUID
 
@@ -36,8 +36,10 @@ import anyio
 from fastapi import BackgroundTasks, HTTPException
 from limits import parse as parse_limit
 from pydantic import BaseModel, ValidationError
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import Session
 
+from app.limits import enforce_cap
 from app.models import Product
 from app.rate_limit import limiter
 from app.schemas.catalog import ProductCreate, ProductUpdate
@@ -59,7 +61,12 @@ from app.services.owner_page_writes import (
     set_owner_availability,
     update_owner_product,
 )
-from app.services.owner_products import own_product_or_404
+from app.services.availability_validation import (
+    AvailabilityValidationError,
+    resolve_vacation_until,
+    validate_transition,
+)
+from app.services.owner_products import apply_product_update, own_product_or_404
 from app.services.producer_me_writes import _lock_producer_updates
 from app.services.producer_owner_update import update_owner_producer
 
@@ -71,6 +78,11 @@ _PURPOSE = b"mcp-owner-page-confirm:"
 # ten connected apps cannot multiply it.
 WRITE_BUDGET = "60/hour"
 _BUDGET_NAMESPACE = "mcp-owner-page-write"
+# A confirm token is spent when it is used: kept longer than CONFIRM_TTL, so
+# it cannot come back while it would still verify. The limiter's in-memory
+# store is per process; the app runs one worker (startup.py refuses more).
+_SPENT = "1/30minutes"
+_SPENT_NAMESPACE = "mcp-owner-page-token"
 _EDIT_URL = "producer/dashboard/edit"
 
 # MCP argument → ProducerUpdate field, for update_page_details.
@@ -163,14 +175,40 @@ def _http_message(exc: HTTPException) -> str:
 
 
 def _budget_ok(producer_id: Any) -> bool:
-    """One write budget per business. A broken counter must not switch the
+    """One write budget per business, spent only by a save that went through
+    (a refused one costs nothing). A broken counter must not switch the
     tools off (REUSES: routers/chat_owner.py `_heavy_allowed`)."""
     try:
         item = parse_limit(WRITE_BUDGET)
-        return bool(limiter._limiter.hit(item, _BUDGET_NAMESPACE, str(producer_id)))
+        return bool(limiter._limiter.test(item, _BUDGET_NAMESPACE, str(producer_id)))
     except Exception as e:  # noqa: BLE001 — best-effort ceiling, logged
         logger.warning("owner MCP write budget unavailable: %s", e)
         return True
+
+
+def _spend_budget(producer_id: Any) -> None:
+    try:
+        limiter._limiter.hit(
+            parse_limit(WRITE_BUDGET), _BUDGET_NAMESPACE, str(producer_id)
+        )
+    except Exception as e:  # noqa: BLE001 — best-effort ceiling, logged
+        logger.warning("owner MCP write budget unavailable: %s", e)
+
+
+def _token_unspent(token: str) -> bool:
+    """False once a save went through with this token."""
+    try:
+        return bool(limiter._limiter.test(parse_limit(_SPENT), _SPENT_NAMESPACE, token))
+    except Exception as e:  # noqa: BLE001 — logged; the bound values still guard
+        logger.warning("owner MCP spent-token store unavailable: %s", e)
+        return True
+
+
+def _spend_token(token: str) -> None:
+    try:
+        limiter._limiter.hit(parse_limit(_SPENT), _SPENT_NAMESPACE, token)
+    except Exception as e:  # noqa: BLE001 — logged; the bound values still guard
+        logger.warning("owner MCP spent-token store unavailable: %s", e)
 
 
 def _async_call(task: Any) -> Callable[[], Any]:
@@ -201,9 +239,12 @@ def _page_token(ctx: Any, tool: str, args: dict[str, Any], before: Any) -> str:
 def _page_token_ok(
     ctx: Any, tool: str, args: dict[str, Any], before: Any, token: Any
 ) -> bool:
+    """The token matches this preview and no save used it yet (a second use
+    fails even when the values went back to what they were). Checked under
+    the save's lock; _apply spends it once the save went through."""
     return confirm_token.valid(
         _PURPOSE, ctx.session.grant.id, [tool, args, before], token
-    )
+    ) and _token_unspent(str(token))
 
 
 def _page_preview(  # noqa: PLR0913 — a preview's whole shape
@@ -213,15 +254,20 @@ def _page_preview(  # noqa: PLR0913 — a preview's whole shape
     args: dict[str, Any],
     before: Any,
     after: Any,
+    bound: Any = None,
 ) -> dict[str, Any]:
+    """The token binds `args` and `bound` (default: `before`); a tool binds
+    more than it shows there, e.g. the row's updated_at."""
+    bound_before = before if bound is None else bound
+    shown = {k: v for k, v in args.items() if k != "clear" or v}
     return {
         "preview": True,
         "applied": False,
         "action": action,
-        "will_apply": args,
+        "will_apply": shown,
         "before": before,
         "after": after,
-        "confirm_token": _page_token(ctx, tool, args, before),
+        "confirm_token": _page_token(ctx, tool, args, bound_before),
         "next_step": (
             "Show the owner what will change on her page (before and after) "
             "in her language. Only if she says yes, call this tool again with "
@@ -239,7 +285,18 @@ def _stale() -> ToolInputError:
     )
 
 
-def _apply(ctx: Any, save: Callable[[BackgroundTasks], Any]) -> Any:
+def _hand_over(ctx: Any, tasks: BackgroundTasks) -> None:
+    """The save's after-work (admin pings, follower alerts, IndexNow) runs
+    after the answer is sent, as the dashboard's does: on the response's
+    BackgroundTasks when the route gave one, else here."""
+    after = getattr(ctx, "after", None)
+    if after is not None:
+        after.tasks.extend(tasks.tasks)
+    else:
+        _run_after_commit(tasks)
+
+
+def _apply(ctx: Any, token: Any, save: Callable[[BackgroundTasks], Any]) -> Any:
     """Run one dashboard save, its errors as tool errors, then its pings."""
     db: Session = ctx.db
     if not _budget_ok(ctx.session.producer.id):
@@ -261,11 +318,19 @@ def _apply(ctx: Any, save: Callable[[BackgroundTasks], Any]) -> Any:
             "The change could not be saved, and nothing was changed. Try "
             "again, or make it in the dashboard."
         ) from None
-    _run_after_commit(tasks)
+    _spend_budget(ctx.session.producer.id)
+    _spend_token(str(token))
+    _hand_over(ctx, tasks)
     return result
 
 
 # ------------------------------------------------------ update_page_details
+
+
+def _version(producer: Any) -> str | None:
+    """producers.updated_at: any save of the row moves it (onupdate)."""
+    stamp = producer.updated_at
+    return stamp.isoformat() if stamp else None
 
 
 def _page_snapshot(producer: Any, keys: list[str]) -> dict[str, Any]:
@@ -335,19 +400,28 @@ def tool_update_page_details(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
     producer = ctx.session.producer
     tool = "update_page_details"
     action = "Change the page's " + ", ".join(keys)
+    bound = {**args, "clear": clear}
     if not _confirm_flag(arguments):
         before = _page_snapshot(producer, keys)
-        return _page_preview(ctx, tool, action, args, before, args)
+        return _page_preview(
+            ctx, tool, action, bound, before, args, bound=[before, _version(producer)]
+        )
     # The save's own lock, taken first: nothing changes these fields between
     # the token check and the save (a transaction-scoped lock, re-entrant).
     _lock_producer_updates(db, producer.id)
     db.refresh(producer)
     before = _page_snapshot(producer, keys)
-    if not _page_token_ok(ctx, tool, args, before, arguments.get("confirm_token")):
+    if not _page_token_ok(
+        ctx, tool, bound, [before, _version(producer)], arguments.get("confirm_token")
+    ):
         db.rollback()
         raise _stale()
     user = ctx.session.user
-    saved = _apply(ctx, lambda tasks: update_owner_producer(db, user, validated, tasks))
+    saved = _apply(
+        ctx,
+        arguments.get("confirm_token"),
+        lambda tasks: update_owner_producer(db, user, validated, tasks),
+    )
     return {
         "preview": False,
         "applied": True,
@@ -358,6 +432,26 @@ def tool_update_page_details(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
 
 
 # ------------------------------------------------------ set_availability
+
+
+def _availability_view(producer: Any) -> dict[str, Any]:
+    until = producer.vacation_until
+    return {
+        "state": producer.availability_state,
+        "vacation_until": until.isoformat() if until else None,
+    }
+
+
+def _check_availability(producer: Any, data: AvailabilityStateUpdate) -> None:
+    """The save's own checks, run at the preview too, so the owner never
+    approves a change the save would refuse (a past return date)."""
+    try:
+        validate_transition(producer.availability_state, data.state)
+        resolve_vacation_until(data.state, data.vacation_until)
+    except AvailabilityValidationError as e:
+        detail = e.detail()
+        message = detail.get("message") if isinstance(detail, dict) else detail
+        raise ToolInputError(str(message)) from None
 
 
 def tool_set_availability(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -384,34 +478,35 @@ def tool_set_availability(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
     }
     db: Session = ctx.db
     producer = ctx.session.producer
-
-    def snapshot() -> dict[str, Any]:
-        until = producer.vacation_until
-        return {
-            "state": producer.availability_state,
-            "vacation_until": until.isoformat() if until else None,
-        }
-
     tool = "set_availability"
     action = (
         "Pause orders and show a break until the return date"
         if state == "on_vacation"
         else "Take orders again"
     )
+    _check_availability(producer, data)
     if not _confirm_flag(arguments):
-        return _page_preview(ctx, tool, action, args, snapshot(), args)
+        before = _availability_view(producer)
+        return _page_preview(
+            ctx, tool, action, args, before, args, bound=[before, _version(producer)]
+        )
     _lock_producer_updates(db, producer.id)
     db.refresh(producer)
-    if not _page_token_ok(ctx, tool, args, snapshot(), arguments.get("confirm_token")):
+    bound = [_availability_view(producer), _version(producer)]
+    if not _page_token_ok(ctx, tool, args, bound, arguments.get("confirm_token")):
         db.rollback()
         raise _stale()
-    _apply(ctx, lambda _tasks: set_owner_availability(db, producer, data))
+    _apply(
+        ctx,
+        arguments.get("confirm_token"),
+        lambda _tasks: set_owner_availability(db, producer, data),
+    )
     db.refresh(producer)
     return {
         "preview": False,
         "applied": True,
         "action": action,
-        "availability": snapshot(),
+        "availability": _availability_view(producer),
     }
 
 
@@ -427,14 +522,15 @@ def _shekels_arg(arg: str, value: Any) -> str:
         raise ToolInputError(f"{arg} must be a number of shekels") from None
     if not amount.is_finite():
         raise ToolInputError(f"{arg} must be a number of shekels")
-    return str(amount)
+    # The column is NUMERIC(10,2): show at the preview what will be stored.
+    return str(amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 
 
 def _product_data(arguments: dict[str, Any], clear: list[str]) -> dict[str, Any]:
     data: dict[str, Any] = {}
     for arg, field in PRODUCT_FIELDS.items():
         if arg == "in_stock":
-            continue  # not a product-card field: see _set_stock
+            continue  # not a product-card field: see tool_update_product
         if arg in clear:
             data[field] = None
         elif arg in arguments:
@@ -480,16 +576,6 @@ def _stock_arg(arguments: dict[str, Any]) -> bool | None:
     return value
 
 
-def _set_stock(db: Session, product: Product, in_stock: bool) -> None:
-    """REUSES: routers/product_order_offer.py put_product_ordering — the
-    dashboard's stock switch: set, commit, then tell the buyers who asked to
-    hear when it is back (MEH-4000)."""
-    product.in_stock = in_stock  # type: ignore[assignment]
-    db.commit()
-    db.refresh(product)
-    product_restock.take_due(db, product)
-
-
 def _product_id(arguments: dict[str, Any]) -> UUID:
     try:
         return UUID(str(arguments.get("product_id")))
@@ -497,6 +583,27 @@ def _product_id(arguments: dict[str, Any]) -> UUID:
         raise ToolInputError(
             "product_id must be a product id from list_my_products"
         ) from None
+
+
+def _product_after(
+    product: Product, payload: dict[str, Any], stock: bool | None, keys: list[str]
+) -> dict[str, Any]:
+    """The product as the save will leave it: the save's own row rules
+    (owner_products.apply_product_update: the price pair, «מכיל» over «עלול
+    להכיל», no «אין אלרגנים» beside a code) run on a detached copy."""
+    columns = {
+        attr.key: getattr(product, attr.key)
+        for attr in sa_inspect(Product).column_attrs
+    }
+    copy = Product(**columns)
+    try:
+        apply_product_update(copy, payload)
+    except HTTPException as exc:
+        raise ToolInputError(_http_message(exc)) from None
+    if stock is not None:
+        copy.in_stock = stock  # type: ignore[assignment]
+    view = _product_view(copy)
+    return {key: view.get(key) for key in keys}
 
 
 def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -529,8 +636,10 @@ def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         current = _product_view(product)
         return {key: current.get(key) for key in keys}
 
+    payload = validated.model_dump(exclude_unset=True)
     if not _confirm_flag(arguments):
-        return _page_preview(ctx, tool, action, args, snapshot(), args)
+        after = _product_after(product, payload, stock, keys)
+        return _page_preview(ctx, tool, action, args, snapshot(), after)
     # The save's own row lock, taken first (update_owner_product re-takes it).
     db.refresh(product, with_for_update=True)
     if not _page_token_ok(ctx, tool, args, snapshot(), arguments.get("confirm_token")):
@@ -539,14 +648,21 @@ def tool_update_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     user = ctx.session.user
 
     def save(tasks: BackgroundTasks) -> Product:
-        saved = product
-        if data:
-            saved = update_owner_product(db, user, product, validated, tasks)
+        # One transaction: the stock switch is flushed first, so the save's
+        # own refresh-with-lock reads it back and its commit carries both.
         if stock is not None:
-            _set_stock(db, saved, stock)
-        return saved
+            product.in_stock = stock  # type: ignore[assignment]
+            db.flush()
+            # REUSES: routers/product_order_offer.py put_product_ordering —
+            # back in stock tells the buyers who asked (MEH-4000).
+            tasks.add_task(product_restock.take_due, db, product)
+        if data:
+            return update_owner_product(db, user, product, validated, tasks)
+        db.commit()
+        db.refresh(product)
+        return product
 
-    saved = _apply(ctx, save)
+    saved = _apply(ctx, arguments.get("confirm_token"), save)
 
     return {
         "preview": False,
@@ -572,11 +688,15 @@ def tool_create_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     action = f"Add a new product «{validated.name}» to the page (no photo yet)"
 
     def count() -> int:
-        # Binding the count makes a token single-use: once the product is
-        # added, the count moved and the same token no longer matches.
+        # Bound with the token: a product added or removed since the preview
+        # makes it stale. Single use comes from _spend_token.
         return int(db.query(Product).filter(Product.producer_id == producer.id).count())
 
     if not _confirm_flag(arguments):
+        try:
+            enforce_cap(count(), "products")  # the save's own cap, at the preview too
+        except HTTPException as exc:
+            raise ToolInputError(_http_message(exc)) from None
         return _page_preview(ctx, tool, action, args, {"products": count()}, args)
     _lock_producer_updates(db, producer.id)
     if not _page_token_ok(
@@ -585,7 +705,11 @@ def tool_create_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         db.rollback()
         raise _stale()
     user = ctx.session.user
-    saved = _apply(ctx, lambda tasks: create_owner_product(db, user, validated, tasks))
+    saved = _apply(
+        ctx,
+        arguments.get("confirm_token"),
+        lambda tasks: create_owner_product(db, user, validated, tasks),
+    )
     return {
         "preview": False,
         "applied": True,

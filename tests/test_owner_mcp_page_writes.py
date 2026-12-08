@@ -196,11 +196,13 @@ def test_vacation_needs_a_future_return_date_and_saves(client, db):
     assert p.vacation_until.isoformat() == back
 
 
-def test_a_past_return_date_is_refused_on_confirm_and_nothing_changes(client, db):
+def test_a_past_return_date_is_refused_at_the_preview(client, db):
+    """The save's own check runs at the preview: the owner never approves
+    what the save would refuse."""
     shop, token = _token(client, db)
     past = (israel_today() - timedelta(days=1)).isoformat()
     message = _error(
-        _confirm(
+        _call(
             client,
             token,
             "set_availability",
@@ -358,3 +360,246 @@ def test_write_budget_stops_an_app_and_changes_nothing(client, db, monkeypatch):
         _confirm(client, token, "update_page_details", {"delivery_fee_ils": 5})
     )
     assert _producer(db, shop).delivery_fee is None
+
+
+# ---------------------------------------------------------------- tokens
+
+
+def _confirm_args(preview, args):
+    return {**args, "confirm": True, "confirm_token": preview["confirm_token"]}
+
+
+def test_a_spent_token_is_refused_even_after_the_value_went_back(client, db):
+    """ABA: confirm, put the value back, replay the same token."""
+    shop, token = _token(client, db)
+    args = {"delivery_fee_ils": 25}
+    preview = _ok(_call(client, token, "update_page_details", args))
+    _ok(_call(client, token, "update_page_details", _confirm_args(preview, args)))
+    db.query(Producer).filter_by(id=shop.producer.id).update({"delivery_fee": None})
+    db.commit()
+    assert "does not match" in _error(
+        _call(client, token, "update_page_details", _confirm_args(preview, args))
+    )
+    assert _producer(db, shop).delivery_fee is None
+
+
+def test_a_spent_create_token_adds_no_second_product_after_a_delete(client, db):
+    shop, token = _token(client, db)
+    args = {"name": "ריבת תות"}
+    preview = _ok(_call(client, token, "create_product", args))
+    made = _ok(_call(client, token, "create_product", _confirm_args(preview, args)))
+    db.query(Product).filter_by(id=made["product"]["id"]).delete()
+    db.commit()
+    assert "does not match" in _error(
+        _call(client, token, "create_product", _confirm_args(preview, args))
+    )
+    assert db.query(Product).filter_by(name="ריבת תות").count() == 0
+
+
+def test_a_spent_availability_token_cannot_be_replayed(client, db):
+    _, token = _token(client, db)
+    args = {"state": "accepting_orders"}
+    preview = _ok(_call(client, token, "set_availability", args))
+    _ok(_call(client, token, "set_availability", _confirm_args(preview, args)))
+    assert "does not match" in _error(
+        _call(client, token, "set_availability", _confirm_args(preview, args))
+    )
+
+
+def test_a_product_token_does_not_carry_to_another_product(client, db):
+    shop, token = _token(client, db)
+    preview = _ok(
+        _call(
+            client,
+            token,
+            "update_product",
+            {"product_id": str(shop.bread.id), "description": "חלה"},
+        )
+    )
+    assert "does not match" in _error(
+        _call(
+            client,
+            token,
+            "update_product",
+            _confirm_args(
+                preview, {"product_id": str(shop.cheese.id), "description": "חלה"}
+            ),
+        )
+    )
+    db.expire_all()
+    assert db.get(Product, shop.cheese.id).description is None
+
+
+def test_a_token_does_not_carry_to_another_tool(client, db):
+    _, token = _token(client, db)
+    preview = _ok(_call(client, token, "update_page_details", {"delivery_fee_ils": 5}))
+    _error(
+        _call(
+            client,
+            token,
+            "create_product",
+            {"name": "x", "confirm": True, "confirm_token": preview["confirm_token"]},
+        )
+    )
+
+
+def test_a_product_token_dies_when_the_product_changed(client, db):
+    shop, token = _token(client, db)
+    args = {"product_id": str(shop.bread.id), "price_min_ils": 30}
+    preview = _ok(_call(client, token, "update_product", args))
+    shop.bread.price_min = 29
+    shop.bread.price_max = 29
+    db.commit()
+    assert "does not match" in _error(
+        _call(client, token, "update_product", _confirm_args(preview, args))
+    )
+
+
+def test_a_token_dies_when_another_field_of_the_page_was_saved(client, db):
+    """producers.updated_at is bound: any save of the row ends the preview."""
+    shop, token = _token(client, db)
+    args = {"delivery_fee_ils": 25}
+    preview = _ok(_call(client, token, "update_page_details", args))
+    shop.producer.description = "תיאור חדש"
+    db.commit()
+    assert "does not match" in _error(
+        _call(client, token, "update_page_details", _confirm_args(preview, args))
+    )
+
+
+# ---------------------------------------------------------------- preview = save
+
+
+def test_a_single_price_moves_both_ends(client, db):
+    shop, token = _token(client, db)
+    _ok(
+        _confirm(
+            client,
+            token,
+            "update_product",
+            {"product_id": str(shop.bread.id), "price_min_ils": 35},
+        )
+    )
+    db.expire_all()
+    bread = db.get(Product, shop.bread.id)
+    assert (bread.price_min, bread.price_max) == (35, 35)
+
+
+def test_a_price_range_low_end_above_the_high_end_is_refused_at_the_preview(client, db):
+    shop, token = _token(client, db)  # cheese is 110-130
+    message = _error(
+        _call(
+            client,
+            token,
+            "update_product",
+            {"product_id": str(shop.cheese.id), "price_min_ils": 150},
+        )
+    )
+    assert "«עד»" in message
+
+
+def test_the_preview_shows_the_allergen_rules_of_the_save(client, db):
+    shop, token = _token(client, db)
+    shop.bread.allergens = ["gluten"]
+    db.commit()
+    preview = _ok(
+        _call(
+            client,
+            token,
+            "update_product",
+            {
+                "product_id": str(shop.bread.id),
+                "may_contain": ["gluten", "eggs"],
+                "no_allergens": True,
+            },
+        )
+    )
+    assert preview["after"]["may_contain"] == ["eggs"]
+    assert preview["after"]["no_allergens"] is False
+
+
+def test_a_price_is_shown_as_it_will_be_stored(client, db):
+    shop, token = _token(client, db)
+    preview = _ok(
+        _call(
+            client,
+            token,
+            "update_product",
+            {"product_id": str(shop.bread.id), "price_min_ils": 12.345},
+        )
+    )
+    assert preview["after"]["price_min_ils"] == "12.35"
+
+
+def test_stock_and_fields_save_together(client, db, flag_on):  # noqa: F811
+    shop, token = _token(client, db)
+    _ok(
+        _confirm(
+            client,
+            token,
+            "update_product",
+            {"product_id": str(shop.bread.id), "price_min_ils": 33, "in_stock": False},
+        )
+    )
+    db.expire_all()
+    bread = db.get(Product, shop.bread.id)
+    assert bread.price_min == 33
+    assert bread.in_stock is False
+
+
+# ---------------------------------------------------------------- after-work, budget, cap
+
+
+def test_a_new_product_alerts_followers_after_the_answer(client, db, monkeypatch):
+    from app.routers import alerts
+
+    fired = []
+    monkeypatch.setattr(
+        alerts, "fire_alerts", lambda db, pid, kind, content: fired.append(kind)
+    )
+    _, token = _token(client, db)
+    _ok(_confirm(client, token, "create_product", {"name": "לחם שיפון"}))
+    assert fired == ["new_product"]
+
+
+def test_the_write_budget_counts_saves_per_business(client, db, monkeypatch):
+    shop, token = _token(client, db)
+    monkeypatch.setattr(mcp_owner_page_writes, "WRITE_BUDGET", "1/hour")
+    _ok(_confirm(client, token, "update_page_details", {"delivery_fee_ils": 5}))
+    # A second app of the same business shares the budget.
+    _, tokens = _connect(client, shop.owner)
+    second = tokens["access_token"]
+    assert "Too many" in _error(
+        _confirm(client, second, "update_page_details", {"delivery_fee_ils": 6})
+    )
+    assert _producer(db, shop).delivery_fee == 5
+    # Another business has its own.
+    _, other_token = _token(client, db)
+    _ok(_confirm(client, other_token, "update_page_details", {"delivery_fee_ils": 7}))
+
+
+def test_a_refused_save_does_not_spend_the_budget(client, db, monkeypatch):
+    shop, token = _token(client, db)
+    monkeypatch.setattr(mcp_owner_page_writes, "WRITE_BUDGET", "1/hour")
+
+    def refuse(*_a, **_k):
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=422, detail="נדחה")
+
+    monkeypatch.setattr(mcp_owner_page_writes, "update_owner_producer", refuse)
+    assert "נדחה" in _error(
+        _confirm(client, token, "update_page_details", {"delivery_fee_ils": 5})
+    )
+    monkeypatch.undo()
+    monkeypatch.setattr(approved_edit_moderation, "check_product", lambda *a, **k: None)
+    monkeypatch.setattr(mcp_owner_page_writes, "WRITE_BUDGET", "1/hour")
+    _ok(_confirm(client, token, "update_page_details", {"delivery_fee_ils": 5}))
+
+
+def test_the_product_cap_is_checked_at_the_preview(client, db, monkeypatch):
+    from app import limits
+
+    _, token = _token(client, db)
+    monkeypatch.setitem(limits.CAPS, "products", 1)
+    _error(_call(client, token, "create_product", {"name": "עוד מוצר"}))

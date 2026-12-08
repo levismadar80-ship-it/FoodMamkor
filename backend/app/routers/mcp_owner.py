@@ -16,7 +16,7 @@ History:  owner MCP chunk A (03/12/2026, refs MEH-2109); core hardening
           04/12/2026: transport checks and parsing in services/mcp_transport.py.
 """
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
@@ -46,7 +46,11 @@ _bearer = bearer_token
 
 @router.post("/mcp/owner", response_model=None)
 @limiter.limit("120/minute", key_func=connection_key("mcp-owner"))
-async def mcp_owner_post(request: Request, db: Session = Depends(get_db)) -> Response:
+async def mcp_owner_post(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+) -> Response:
     refusal = transport_refusal(request)
     if refusal is not None:
         return refusal
@@ -56,7 +60,10 @@ async def mcp_owner_post(request: Request, db: Session = Depends(get_db)) -> Res
     session = await run_in_threadpool(oauth_server.owner_session_for_token, db, token)
     if session is None:
         return _owner_unauthorized(invalid=True)
-    return await serve(request, OWNER_SERVER, OwnerContext(db=db, session=session))
+    # FastAPI attaches background_tasks to the returned response, and
+    # mcp_sdk._SdkResponse runs them after the answer is sent.
+    ctx = OwnerContext(db=db, session=session, after=background_tasks)
+    return await serve(request, OWNER_SERVER, ctx)
 
 
 @router.get("/mcp/owner", response_model=None)

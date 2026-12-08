@@ -14,7 +14,8 @@ Related:  routers/producer_me.py create_my_product / update_my_product /
           set_availability_state · services/owner_products.py (the lookup
           and the row rules) · services/mcp_owner_page_writes.py.
 History:  moved verbatim from routers/producer_me.py for the owner MCP page
-          tools (08/12/2026, refs MEH-2109). No behaviour change.
+          tools (08/12/2026, refs MEH-2109). One change: set_owner_availability
+          takes the producer, and the 404 for a missing one stays in the router.
 """
 
 from datetime import datetime, timezone
@@ -130,7 +131,7 @@ def set_owner_availability(
     db: Session, producer: Producer, data: AvailabilityStateUpdate
 ) -> dict[str, Any]:
     """POST /producers/me/availability-state after the producer lookup (commits)."""
-    # Value membership stays a 400 before the DB hit (preserves existing
+    # Value membership stays a 400 before any write (preserves existing
     # contract); the transition + return-date guards run against the
     # producer's current state below (AUD-039/040).
     # MEH-2758: pause-only — the read-side enum is wider than what may be written.
