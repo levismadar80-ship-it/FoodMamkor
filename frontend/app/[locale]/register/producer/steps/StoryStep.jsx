@@ -10,6 +10,7 @@ import ConsentSubmit from "./ConsentSubmit";
 import ReferralSourceField from "./ReferralSourceField";
 import { DESCRIPTION_PENDING_KEY, STEP } from "../registerProducerShared";
 import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
+import Textarea from "@/components/ui/Textarea";
 
 /** @param {Record<string, any>} props */
 export default function StoryStep({ agreedToTerms, declarationConfirmed, descriptionBeforeDisableRef, descriptionDisabled, descriptionPlaceholder, error, farmerConfirmed, farmerDeclarationRequired, form, handleSubmit, isOrganizer, loading, numberedTitle, runRequiredGate, set, setAgreedToTerms, setAndSave, setDeclarationConfirmed, setDescriptionDisabled, setError, setFarmerConfirmed, setStep, setStepError, t }) {
@@ -66,7 +67,7 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
         <p className="text-xs text-fg-muted mb-2 text-start">
           {t("auth.register.producer.fields.description_hint")}
         </p>
-        <textarea
+        <Textarea inline size="sm"
           id="producer-description"
           data-testid="register-story-description"
           value={form.description}
@@ -76,7 +77,7 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
           // MEH-4229: the dashboard box holds DESC_MAX, so registration does too.
           maxLength={DESC_MAX}
           rows={6}
-          className="w-full border rounded-sm ps-3 pe-3 py-2 text-start min-h-[9rem] md:min-h-[12rem] disabled:bg-green-50 disabled:text-fg-muted disabled:cursor-not-allowed focus-ring"
+          className="w-full ps-3 pe-3 text-start min-h-[9rem] md:min-h-[12rem] disabled:bg-green-50 disabled:text-fg-muted disabled:cursor-not-allowed"
           dir="rtl"
         />
         {!descriptionDisabled ? (

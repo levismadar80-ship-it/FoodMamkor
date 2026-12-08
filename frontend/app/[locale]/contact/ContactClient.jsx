@@ -19,6 +19,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
 import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -228,7 +229,7 @@ export default function ContactClient() {
                     *
                   </span>
                 </label>
-                <textarea
+                <Textarea inline size="sm"
                   id="contact-message"
                   value={form.message}
                   onChange={set("message")}
@@ -236,7 +237,7 @@ export default function ContactClient() {
                   rows={5}
                   aria-invalid={fieldErrors.message ? true : undefined}
                   aria-describedby={fieldErrors.message ? "contact-message-error" : undefined}
-                  className="w-full border border-border rounded-sm px-3 py-2 resize-none focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="w-full resize-none"
                 />
                 {fieldErrors.message && (
                   <InlineMessage id="contact-message-error" size="xs" className="text-start mt-1">

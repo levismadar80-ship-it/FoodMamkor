@@ -52,6 +52,7 @@ import Checkbox from "@/components/ui/Checkbox"; // MEH-3873
 import EventRepeatField, { repeatProblem } from "@/components/EventRepeatField"; // MEH-4082
 import { applyEventDraft, eventDraftKeys } from "@/lib/event-draft";
 import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
 
 const DEFAULTS = {
   title: "",
@@ -404,12 +405,12 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         />
 
         <Field id="description" label={t("field_description_label")} help={help("description")}>
-          <textarea
+          <Textarea inline size="sm"
             id="description"
             rows={4}
             value={form.description}
             onChange={update("description")}
-            className="input-base resize-none"
+            className="resize-none"
             placeholder={t("field_description_full_placeholder")}
           />
         </Field>

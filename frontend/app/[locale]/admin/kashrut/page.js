@@ -24,6 +24,7 @@ import Dialog from "@/components/ui/Dialog";
 import Input from "@/components/ui/Input";
 import KashrutCertReading from "@/components/admin/KashrutCertReading";
 import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
 
 function shortDate(iso, locale) {
   if (!iso) return "—";
@@ -402,12 +403,12 @@ export default function AdminKashrutPage() {
         >
             <h2 id="kashrut-revoke-title" className="font-semibold text-lg mb-3">{t("kashrut.revoke_modal.title")}</h2>
             <p className="text-sm text-fg-muted mb-3">{t("kashrut.revoke_modal.body")}</p>
-            <textarea
+            <Textarea inline size="sm" rows={2}
               value={revokeNotes}
               onChange={(e) => setRevokeNotes(e.target.value)}
               placeholder={t("kashrut.revoke_modal.placeholder")}
               aria-labelledby="kashrut-revoke-title"
-              className="w-full border rounded-sm p-3 text-sm resize-none h-24 focus-ring"
+              className="w-full resize-none h-24"
             />
             <div className="flex gap-3 mt-4">
               <button
@@ -435,12 +436,12 @@ export default function AdminKashrutPage() {
           onClose={() => setRejectModal(null)}
         >
             <h2 id="kashrut-reject-title" className="font-semibold text-lg mb-3">{t("kashrut.reject_modal.title")}</h2>
-            <textarea
+            <Textarea inline size="sm" rows={2}
               value={rejectNotes}
               onChange={(e) => setRejectNotes(e.target.value)}
               placeholder={t("kashrut.reject_modal.placeholder")}
               aria-labelledby="kashrut-reject-title"
-              className="w-full border rounded-sm p-3 text-sm resize-none h-24 focus-ring"
+              className="w-full resize-none h-24"
             />
             <div className="flex gap-3 mt-4">
               <button

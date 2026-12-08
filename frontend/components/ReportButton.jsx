@@ -8,6 +8,7 @@ import { useOptionalAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
+import Textarea from "@/components/ui/Textarea";
 
 // MEH-2999: `quiet` = the business page's fine-print row — same small grey
 // underlined link as its neighbours, led by a « · » separator. The red trigger
@@ -80,11 +81,11 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
             ) : (
               <form onSubmit={handleSubmit}>
                 <h3 id="report-dialog-title" className="text-lg font-semibold mb-4">{kind ? label : t("form_heading")}</h3>
-                <textarea
+                <Textarea inline size="sm" rows={2}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder={t("reason_placeholder")}
-                  className="w-full border rounded-sm p-3 mb-3 resize-none h-24 focus-ring"
+                  className="w-full mb-3 resize-none h-24"
                   maxLength={500}
                   required
                 />

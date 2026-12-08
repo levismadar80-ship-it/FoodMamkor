@@ -1,7 +1,7 @@
 "use client";
 // @ts-check
 
-import { useId } from "react";
+import { forwardRef, useId } from "react";
 import { fieldClasses, FieldShell } from "./field";
 
 /**
@@ -13,7 +13,7 @@ import { fieldClasses, FieldShell } from "./field";
  * Does NOT: own form state or validation — the caller controls value/onChange
  *           and passes `error` text. Without `label`, pass `aria-label`.
  * Related:  ui/field.jsx (look + shell), ui/Input.jsx.
- * History:  MEH-3136 (creation).
+ * History:  MEH-3136 (creation). MEH-4467: forwardRef, so a caller can focus it (the textarea codemod moved one that does).
  *
  * No resize default: pass `resize-none` or `resize-y` in `className`.
  *
@@ -32,7 +32,7 @@ import { fieldClasses, FieldShell } from "./field";
  *   [key: string]: any,
  * }} props
  */
-export default function Textarea({
+const Textarea = forwardRef(function Textarea({
   label,
   helperText,
   error,
@@ -43,7 +43,7 @@ export default function Textarea({
   required = false,
   rows = 3,
   ...rest
-}) {
+}, ref) {
   const autoId = useId();
   const fieldId = id || autoId;
   const describedById = `${fieldId}-desc`;
@@ -59,6 +59,7 @@ export default function Textarea({
       aria-describedby={message ? describedById : undefined}
       className={`${fieldClasses({ size, invalid, block: !inline })} ${className}`.trim()}
       rows={rows}
+      ref={ref}
       {...rest}
     />
   );
@@ -69,4 +70,6 @@ export default function Textarea({
       {el}
     </FieldShell>
   );
-}
+});
+
+export default Textarea;

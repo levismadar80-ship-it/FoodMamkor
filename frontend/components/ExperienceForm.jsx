@@ -54,6 +54,7 @@ import ExperienceWhenField, { whenMode, fieldsForMode } from "@/components/Exper
 import FormFillBox from "@/components/FormFillBox";
 import { applyExperienceDraft, experienceDraftKeys } from "@/lib/experience-draft";
 import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -937,13 +938,13 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       </div>
 
       <Field id="experience-requirements" label={t("field_requirements")}>
-        <textarea
+        <Textarea inline size="sm"
           id="experience-requirements"
           value={form.requirements}
           onChange={setField("requirements")}
           rows={3}
           placeholder={t("field_requirements_placeholder")}
-          className="w-full border border-border rounded-sm px-3 py-2 bg-surface focus-ring"
+          className="w-full"
         />
       </Field>
 

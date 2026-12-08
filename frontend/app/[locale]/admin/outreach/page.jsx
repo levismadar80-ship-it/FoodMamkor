@@ -20,6 +20,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { copyText } from "@/lib/clipboard";
 import { DemoDraftCell, SELF_REQUEST_SOURCE, SelfRequestBadge } from "@/components/admin/OutreachDemoRequest";
 import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
 
 /**
  * /admin/outreach — manual lead pipeline (MEH-22).
@@ -642,13 +643,13 @@ function AddLeadModal({ onClose, onCreated }) {
           onChange={set("website")}
           dir="ltr"
         />
-        <textarea
+        <Textarea inline size="sm"
           placeholder={t("outreach.modal_add.notes_placeholder")}
           aria-label={t("outreach.modal_add.notes_placeholder")}
           value={form.notes}
           onChange={set("notes")}
           rows={2}
-          className="w-full border border-border rounded-sm px-3 py-2 focus-ring"
+          className="w-full"
         />
         {error && <InlineMessage>{error}</InlineMessage>}
         <div className="flex gap-2">
