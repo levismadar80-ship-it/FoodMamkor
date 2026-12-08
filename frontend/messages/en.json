@@ -7452,7 +7452,12 @@
           "of_limit": "of {limit} a day",
           "load_error": "We couldn't load «what to prepare».",
           "all_kinds": "all kinds together",
-          "day_link": "All orders for {day}"
+          "day_link": "All orders for {day}",
+          "group_buy": "group buy",
+          "group_buy_open": "not at its goal yet",
+          "bag": "Surprise bag",
+          "bags_of": "reserved of {total}",
+          "codes_link": "Pickup codes"
         },
         "day": {
           "title": "Orders for {day}",

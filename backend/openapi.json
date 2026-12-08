@@ -14511,12 +14511,76 @@
         "title": "PhoneCodeIn",
         "type": "object"
       },
+      "PrepBagsOut": {
+        "description": "MEH-4461: one surprise-bag offer of that day — counts, never codes.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
+          "pickup_end": {
+            "format": "date-time",
+            "title": "Pickup End",
+            "type": "string"
+          },
+          "pickup_start": {
+            "format": "date-time",
+            "title": "Pickup Start",
+            "type": "string"
+          },
+          "qty_total": {
+            "title": "Qty Total",
+            "type": "integer"
+          },
+          "reserved": {
+            "title": "Reserved",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "qty_total",
+          "reserved",
+          "pickup_start",
+          "pickup_end"
+        ],
+        "title": "PrepBagsOut",
+        "type": "object"
+      },
       "PrepDayOut": {
         "properties": {
+          "bags": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PrepBagsOut"
+            },
+            "title": "Bags",
+            "type": "array"
+          },
           "day": {
             "format": "date",
             "title": "Day",
             "type": "string"
+          },
+          "group_buys": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PrepGroupBuyOut"
+            },
+            "title": "Group Buys",
+            "type": "array"
           },
           "lines": {
             "items": {
@@ -14531,6 +14595,52 @@
           "lines"
         ],
         "title": "PrepDayOut",
+        "type": "object"
+      },
+      "PrepGroupBuyOut": {
+        "description": "MEH-4461: a group buy picked up that day — units, never who.",
+        "properties": {
+          "funded": {
+            "title": "Funded",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "product_name": {
+            "title": "Product Name",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "units": {
+            "title": "Units",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "product_name",
+          "units",
+          "funded"
+        ],
+        "title": "PrepGroupBuyOut",
         "type": "object"
       },
       "PrepLineOut": {

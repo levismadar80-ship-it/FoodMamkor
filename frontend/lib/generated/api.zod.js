@@ -9285,9 +9285,28 @@ export const PutMyOrderWindowsProducersMeOrderWindowsPutResponse = /*#__PURE__*/
  * with the limit. Counts only, no customer: staff read it too.
  * @summary Get My Prep List
  */
+export const getMyPrepListProducersMeOrdersPrepGetResponseDaysItemBagsDefault = [];
+export const getMyPrepListProducersMeOrdersPrepGetResponseDaysItemGroupBuysDefault = [];
+
 export const GetMyPrepListProducersMeOrdersPrepGetResponse = /*#__PURE__*/ zod.object({
   "days": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "bags": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.uuid(),
+  "item_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "pickup_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "pickup_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "qty_total": /*#__PURE__*/ zod.int(),
+  "reserved": /*#__PURE__*/ zod.int()
+}).check(/*#__PURE__*/ zod.describe('MEH-4461: one surprise-bag offer of that day — counts, never codes.'))), getMyPrepListProducersMeOrdersPrepGetResponseDaysItemBagsDefault),
   "day": /*#__PURE__*/ zod.iso.date(),
+  "group_buys": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "funded": /*#__PURE__*/ zod.boolean(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "product_name": /*#__PURE__*/ zod.string(),
+  "title": /*#__PURE__*/ zod.string(),
+  "unit": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "units": /*#__PURE__*/ zod.int()
+}).check(/*#__PURE__*/ zod.describe('MEH-4461: a group buy picked up that day — units, never who.'))), getMyPrepListProducersMeOrdersPrepGetResponseDaysItemGroupBuysDefault),
   "lines": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "confirmed": /*#__PURE__*/ zod.int(),
   "limit": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
