@@ -40,6 +40,10 @@ dependencies = [
     # for our three MCP servers; only services/mcp_sdk.py imports it.
     # Dependabot proposes each release (docs/MCP.md «How it stays current»).
     "mcp==2.3.0",
+    # MEH-4449: Google's libphonenumber, the metadata-only build (no geocoder or
+    # carrier data), Apache-2.0. Only app/utils/phone.py imports it, to parse a
+    # number in any notation against the market (app/market.py).
+    "phonenumberslite==9.0.45",
 ]
 
 [dependency-groups]

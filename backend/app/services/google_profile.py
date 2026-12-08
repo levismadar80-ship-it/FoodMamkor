@@ -31,6 +31,7 @@ import httpx
 
 from app.market import MARKET  # MEH-4444
 from app.config import settings
+from app.utils.phone import local_digits
 
 log = logging.getLogger(__name__)
 
@@ -191,12 +192,12 @@ def national_digits(phone: str | None) -> str | None:
     """An Israeli number, mobile or landline, as its national digits with the
     leading 0 («+972 3-123-4567», «00972 3 1234567» → «031234567»); an
     extension is dropped. None when it is not one."""
-    digits = _NON_DIGIT.sub("", _EXTENSION.sub("", phone or ""))
-    if digits.startswith("00972"):
-        digits = digits[2:]
-    if digits.startswith("972"):
-        digits = "0" + digits[3:]
-    return digits if digits.startswith("0") and 9 <= len(digits) <= 10 else None
+    # MEH-4449: libphonenumber reads the notation (app/utils/phone.py); the
+    # 9–10 digit home form is the Israeli length rule, kept as it was.
+    digits = local_digits(_EXTENSION.sub("", phone or ""))
+    return (
+        digits if digits and digits.startswith("0") and 9 <= len(digits) <= 10 else None
+    )
 
 
 def phones_match(ours: list[str | None], theirs: str | None) -> bool:

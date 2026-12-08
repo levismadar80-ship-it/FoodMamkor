@@ -488,7 +488,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `utils/clock.py` | Asia/Jerusalem-aware "now"/"today" helpers so availability and vacation logic compare against Israel local time, not the server's UTC clock (Railway runs UTC). |
 | `utils/hebrew_search.py` | Turn a raw Hebrew search string into per-token ILIKE patterns so a row matches when EVERY token hits at least one searchable field — instead of the whole … |
 | `utils/money.py` | The agorot ↔ shekels conversions that order and rescue code shared as copies — one definition of each. |
-| `utils/phone.py` | Canonicalize an Israeli mobile number to a single comparable form so a Meta webhook 'from' (international, no "+") can be matched against an unvalidated, … |
+| `utils/phone.py` | The one place that takes a phone number apart. 'split_number' parses any notation (local, +972, 972, 00972, spaces, dashes, direction marks) with Google's … |
 | `utils/pii.py` | PII masking helpers for log/error output. |
 | `utils/sql.py` | SQL LIKE/ILIKE pattern hygiene — escape user input so '%'/'_' match literally instead of acting as wildcards. |
 | `utils/weekdays.py` | A product's days as a bitmask (MEH-3618): Sunday = 1 … Saturday = 64, NULL = every day. … |
