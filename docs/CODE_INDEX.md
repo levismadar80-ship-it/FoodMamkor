@@ -695,6 +695,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `payment-info.js` | The closed lists behind producers.payment_info and the one serializer the dashboard editor sends, so the dashboard and the public page agree on order and shape. |
 | `pending-action.js` | One-shot "finish what the guest started" intent across the login round-trip (MEH-1334 revision-2 #7): a guest tap on שמירה/מעקב stores the intended action + … |
 | `personal-match.js` | The «התאמה אישית» quiz's data: the answers kept on this device, the /producers query that finds the businesses they match, and the re-order that puts those … |
+| `phone.js` | The one place in the frontend that takes a phone number apart. 'marketNational' reads any notation of a number of this market (local «050-…», «+972…», «972…», … |
 | `pickup-note-link.js` | The «הוראות איסוף» text of a pickup point without its WhatsApp invite, which the point shows as its own link instead (PickupGroupLink). |
 | `places.js` | Address-autocomplete provider abstraction for AddressSearch (MEH-1234). Two backends behind one normalized shape so the component stays provider-agnostic: • … |
 | `post-auth-return.js` | Remember the page a customer was on when she signed up by email, so the verification link brings her back to it instead of "/". |

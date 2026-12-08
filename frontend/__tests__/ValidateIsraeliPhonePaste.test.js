@@ -17,6 +17,7 @@ describe("validateIsraeliPhone — pasted and loosely typed mobiles (MEH-4015)",
     ["972 without a plus", "972501234567"],
     ["dots", "050.123.4567"],
     ["non-breaking spaces", "050 123 4567"],
+    ["a trunk zero after 972 (MEH-4465: as the server)", "+972 (0)50 1234567"],
   ])("accepts %s", (_label, input) => {
     expect(validateIsraeliPhone(input)).toBe(true);
   });
@@ -36,7 +37,9 @@ describe("validateIsraeliPhone — pasted and loosely typed mobiles (MEH-4015)",
     ["a foreign number", "+14155550123"],
     ["one digit short", "050123456"],
     ["one digit long", "05012345678"],
-    ["a trunk zero after 972", "+972 (0)50 1234567"],
+    // MEH-4465: «+972 (0)50 1234567» moved to the accepted list — the server
+    // takes it (schemas.py _phone_validator `^(972)?0?…`). 00972 it does not.
+    ["the 00 international prefix", "00972501234567"],
     ["letters only", "abc"],
     ["empty", ""],
   ])("rejects %s", (_label, input) => {

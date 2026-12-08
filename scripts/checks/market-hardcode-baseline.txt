@@ -97,7 +97,6 @@
 4	tz	frontend/lib/israel-date.js
 1	currency-sign	frontend/lib/money.js
 1	currency-sign	frontend/lib/order-cart.js
-1	phone-code	frontend/lib/order-sheet.js
 3	tz	frontend/lib/order-window-status.js
 2	currency-sign	frontend/lib/pricing-calculator.js
 5	currency-sign	frontend/lib/pricing.js
@@ -109,5 +108,5 @@
 1	currency-sign	frontend/lib/seo.js
 1	currency-sign	frontend/lib/share-post.js
 13	currency-sign	frontend/lib/utils.js
-16	phone-code	frontend/lib/utils.js
+11	phone-code	frontend/lib/utils.js
 1	currency-sign	frontend/lib/weekly-menu-share.js

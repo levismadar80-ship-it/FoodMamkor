@@ -29,7 +29,8 @@ import {
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
 import { loadOwedOrders, withOwed } from "@/lib/order-paid";  // MEH-3962
 
-import { MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
+import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
+import { localMobile } from "@/lib/phone";  // MEH-4465
 
 const TZ = MARKET_TIME_ZONE;
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
@@ -196,8 +197,9 @@ export function isSetUp(settings, windows) {
  */
 export function localPhone(digits) {
   const d = String(digits ?? "").replace(/\D/g, "");
-  const m = /^972(5\d)(\d{3})(\d{4})$/.exec(d);
-  return m ? `0${m[1]}-${m[2]}-${m[3]}` : `+${d}`;
+  // MEH-4465: only the international form counts as the market's here (the
+  // API sends E.164 without «+»), so «44…» is never read as a local number.
+  return (d.startsWith(MARKET.phoneCountryCode) && localMobile(d)) || `+${d}`;
 }
 
 /** Shekels typed by the owner → agorot, or null when empty / not a number. */

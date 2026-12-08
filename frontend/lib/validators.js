@@ -6,6 +6,7 @@
  */
 
 import SHARED from "@/lib/server-constants.json";
+import { nationalFor } from "@/lib/phone";  // MEH-4465
 
 /**
  * Israeli cell phone validator.
@@ -32,9 +33,13 @@ export function stripDirectionMarks(value) {
 }
 
 export function validateIsraeliPhone(phone) {
-  if (!phone) return false;
-  const digits = String(phone).replace(/\D/g, "");
-  return /^(972|0)(5[0-9]|7[2-9])\d{7}$/.test(digits);
+  // MEH-4465: the market's «signup» rule (Israel: 05X or 072–079, 9 digits),
+  // read through lib/phone.js. A number without its 0 and «+972 (0)50…» now
+  // pass, as the server takes them. «00972…» stays out: the producer schema's
+  // _phone_validator (backend/app/schemas/schemas.py) still answers 422 for
+  // it, and a client yes that the server turns into an error is worse.
+  if (/^\D*00/.test(stripDirectionMarks(phone))) return false;
+  return nationalFor(phone, "signup") !== null;
 }
 
 /**

@@ -8,16 +8,19 @@
 * `backend/app/market.py` — `MARKETS`, ‏`MARKET_CODE`, ‏`MARKET`. ‏`backend/app/config.py` (`BUSINESS_HOURS_TIMEZONE`), ‏`backend/app/utils/clock.py` (`ISRAEL_TZ`), קבועי הקרון ב-`backend/app/services/job_heartbeat.py` והמטבע ב-`backend/app/services/mcp_directory.py` / `backend/app/services/mcp_activities.py` קוראים ממנו.
 * `frontend/lib/site-region.js` — `REGIONS`, ‏`SITE_REGION`, ‏`MARKET`, ‏`MARKET_TIME_ZONE`. אותם ערכים כמו בשרת.
 * `backend/app/utils/phone.py` — `split_number`: המקום היחיד בשרת שמפרק מספר טלפון, דרך libphonenumber (`phonenumberslite`) לפי מדינת השוק (MEH-4449). ‏`phone_key`, ‏`canonical_il_msisdn`, ‏`national_digits`, שליחת וואטסאפ, `outbound_guard` וגיליון הלידים בנויים עליו. בדיקת התקינות של libphonenumber לא בשימוש: היא דוחה מספרים כמו 0501234567.
+* `frontend/lib/phone.js` — `marketNational`: התאום של `split_number` באתר (MEH-4465). קורא כל כתיב של מספר לפי `MARKET.phone` (קידומת מקומית, והכללים בשמם: `any`, ‏`whatsapp`, ‏`mobile`, ‏`signup`). ‏`normalizePhone` / `toE164Phone` (`frontend/lib/utils.js`), ‏`validateIsraeliPhone` (`frontend/lib/validators.js`), ‏`sameIlPhone` (`frontend/lib/order-sheet.js`) ו-`localPhone` (`frontend/lib/product-orders.js`) בנויים עליו. לא libphonenumber-js: נמדד 29.6KB gzip לכל דף עם כפתור וואטסאפ (9.8KB עם ישראל בלבד).
 * `scripts/checks/market-hardcode-guard.sh` + `scripts/checks/market-hardcode-baseline.txt` — ratchet: מספר הערכים הקשיחים (`Asia/Jerusalem`, ‏`"ILS"`, ‏₪, ‏`countrycodes=` / `regionCode`, ‏`"972"`) בכל קובץ רק יורד.
 
 **איך מוסיפים מדינה**
 1. שורה ב-`MARKETS` (שרת) ושורה זהה ב-`REGIONS` (פרונט). הטסט משווה ביניהן.
 2. חבילת חגים: `docs/features/holiday-regions.md`.
-3. מה שעדיין לא עבר לטבלה: טלפונים ותצוגת מחירים בפרונט (חלק B2), עמודות זמן בלי אזור זמן (חלק C), ערים ואזורים, כשרות, טקסטים משפטיים ותבניות וואטסאפ (נכתבים לכל מדינה).
+3. שורת `phone` ב-`REGIONS`: קידומת מקומית, ארבעת הכללים וחלוקת הספרות לתצוגה, ושורות למדינה ב-`tests/fixtures/phone-notations.json`.
+4. מה שעדיין לא עבר לטבלה: תצוגת מחירים בפרונט (חלק B2b), עמודות זמן בלי אזור זמן (חלק C), ערים ואזורים, כשרות, טקסטים משפטיים ותבניות וואטסאפ (נכתבים לכל מדינה).
 
 **Flags.** אין. קבוע בקוד, לא משתנה סביבה (משתנה סביבה חדש מחכה לאישור).
 
 **טסטים**
 * `tests/test_meh4444_market.py` — כל קבוע שעון של הקרונים הוא אזור הזמן של השוק; מטבע במחבר ה-AI הולך אחרי השוק; הטבלה בפרונט זהה לשרת.
 * `tests/test_meh4449_phone_parse.py` — טבלת golden: כל עזר טלפון על כל כתיב, מה השתנה ולמה.
+* `tests/fixtures/phone-notations.json` — טבלת כתיבים אחת ששני הצדדים קוראים: `tests/test_meh4465_phone_parity.py` (השרת) ו-`frontend/__tests__/phone-market.test.js` (האתר) מחזיקים אותה תשובה לכל כתיב.
 * `frontend/__tests__/MarketSettings.test.js` — `MARKET` הוא השורה של `SITE_REGION`; חיפוש כתובות מוגבל למדינת השוק.
