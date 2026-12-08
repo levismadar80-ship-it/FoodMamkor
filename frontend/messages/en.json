@@ -6381,7 +6381,10 @@
         "copied": "Copied!",
         "copy_cta": "Copy link",
         "share_cta": "Share on WhatsApp",
-        "wa_text_template": "My profile on Mehamakor: {url}"
+        "wa_text_template": "My profile on Mehamakor: {url}",
+        "why_title": "Why share the link?",
+        "why_body": "Google finds pages through links from other sites. When the link to your page appears on your own website or in your Instagram bio, more people can find you in search.",
+        "why_source": "How Google explains it"
       },
       "qr": {
         "title": "QR code for your page",
