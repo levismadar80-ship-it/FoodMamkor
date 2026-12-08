@@ -411,6 +411,12 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (default over rebase; never force-push) → confirm expected deletions came
     through → push. Accept-Both on CHANGELOG/HANDOFF only in docs-only PRs.
     Churn loop → arm auto-merge for the next clean window.
+    **`bash scripts/merge-staging.sh` does the fetch and merge in one step
+    (MEH-4440)** and settles the mechanical conflicts itself: message JSON by
+    key (`scripts/git-json-merge.mjs`), and generated files (`CODE_INDEX.md`,
+    `openapi.json`, `lib/generated/`) by regenerating them after the merge.
+    A real conflict still stops it. GitHub's merge button and Mergify ignore
+    merge drivers, so this only helps where the thread merges locally.
 26. **Verify PR scope before migration or close-without-merge.** List the files
     (`gh pr view N --json files`); anything beyond `*.md`/`docs/` is a code
     change — surface every non-docs file before proceeding.
