@@ -38,11 +38,19 @@ function call(method, args) {
   }
   if (typeof window === "undefined") {
     // Server: the SDK is set up by instrumentation.js; importing it here costs no browser bytes.
-    import("@sentry/nextjs").then((s) => /** @type {any} */ (s)[method](...args), () => {});
+    // Each export named, never read by key: a key read keeps the whole
+    // namespace in the browser chunk too (MEH-4088).
+    import("@sentry/nextjs").then(({ captureException: ce, captureMessage: cm, setTag: st }) => {
+      const fn = method === "captureException" ? ce : method === "captureMessage" ? cm : st;
+      /** @type {any} */ (fn)(...args);
+    }, () => {});
     return;
   }
   if (queue.length < MAX_QUEUED) queue.push([method, args]);
-  requestLoad?.();
+  // A tag goes out only with an event, so it waits in the queue and does not
+  // start the SDK. useLaunchCohortTag sets one on every page mount, which
+  // loaded the SDK during hydration, before the load event (MEH-4088).
+  if (method !== "setTag") requestLoad?.();
 }
 
 /** @param {...any} args */
