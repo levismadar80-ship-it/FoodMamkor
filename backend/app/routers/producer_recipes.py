@@ -510,7 +510,7 @@ SEASONAL_RECIPES_LIMIT = 6
 
 
 @router.get("/recipes/in-season", response_model=list[SeasonalRecipeOut])
-@limiter.limit("60/minute")
+@limiter.limit("120/minute")  # same as the other public recipe reads
 def list_in_season_recipes(
     request: Request,
     db: Session = Depends(get_db),

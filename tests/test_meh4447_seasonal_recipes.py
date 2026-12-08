@@ -5,7 +5,7 @@ live business (``is_business()``) whose season mark ``in_season_until`` is
 today or later on the Israel calendar. Newest first, at most six.
 """
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from app.models.models import ProducerRecipe
@@ -24,7 +24,7 @@ def _producer(db, *, season_days: int | None, status: str = "approved"):
     return producer
 
 
-def _recipe(db, producer, title, *, status="approved", published=True):
+def _recipe(db, producer, title, *, status="approved", published=True, created_at=None):
     db.add(
         ProducerRecipe(
             producer_id=producer.id,
@@ -33,6 +33,7 @@ def _recipe(db, producer, title, *, status="approved", published=True):
             instructions="ב" * 20,
             moderation_status=status,
             published=published,
+            **({"created_at": created_at} if created_at else {}),
         )
     )
     db.commit()
@@ -72,8 +73,10 @@ def test_row_names_the_business(client, db):
 
 def test_newest_first_and_capped(client, db):
     producer = _producer(db, season_days=5)
+    # Explicit, distinct timestamps: the order must not rest on commit timing.
+    base = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
     for i in range(producer_recipes.SEASONAL_RECIPES_LIMIT + 2):
-        _recipe(db, producer, f"מתכון {i}")
+        _recipe(db, producer, f"מתכון {i}", created_at=base + timedelta(minutes=i))
     titles = _titles(client)
     assert len(titles) == producer_recipes.SEASONAL_RECIPES_LIMIT
     assert titles[0] == f"מתכון {producer_recipes.SEASONAL_RECIPES_LIMIT + 1}"

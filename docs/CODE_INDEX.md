@@ -1227,7 +1227,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `public/ProductStampLine.jsx` | «על האריזה: בהשגחת X» on a packed product (MEH-4254, Sapir's option ב 04/12): one grey line in the product row, and in the product sheet the same line with … |
 | `public/ProductVariantsBlock.jsx` | In the product sheet, the product's sizes or flavours, each with its price. When the business takes orders on the site, each one has its own «הוספה», so a … |
 | `public/ProductWeekdaysLine.jsx` | «זמין בימי שישי» / «זמין בימים ה׳–ו׳» under a product's name, on the business page row and in the product sheet (MEH-3618). … |
-| `public/RecipeCard.jsx` | RecipeCard — one recipe on the business page (MEH-591), linking to /[slug]/recipes/[recipe_id]. |
+| `public/RecipeCard.jsx` | RecipeCard — one recipe on the business page (MEH-591), linking to /[slug]/recipes/[recipe_id]. Optional `byline` names the business (home page block, MEH-4447). |
 | `public/RecipeDetail.jsx` | RecipeDetail — MEH-591 chunk 4/4 of the producer-recipes epic. |
 | `public/RecipeJsonLd.jsx` | RecipeJsonLd — MEH-591 chunk 4/4 of the producer-recipes epic. |
 | `public/RestockControl.jsx` | «לעדכן אותי» where «הוספה» would be, on a product the business marked «אזל כרגע» (MEH-4000 follow-up, Sapir 29/11, placement A): compact in the product row, … |
@@ -1346,6 +1346,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/home/HomeProducersGrid.jsx` | — אין כותרת — |
 | `[locale]/home/HomeReviewNudge.jsx` | «איך היה אצל X?» on home for a visitor who contacted a business 2–14 days ago, with «כתבו ביקורת» to that business's review form (MEH-4092: 17 of 18 live … |
 | `[locale]/home/HomeSeasonalNow.jsx` | The "עכשיו בעונה" homepage module — an editorially curated strip of businesses whose seasonal mark has not expired. … |
+| `[locale]/home/HomeSeasonalRecipes.jsx` | The "מתכונים מהעונה" homepage module (MEH-4447) — recipes of the businesses in season, from GET /recipes/in-season fetched with the page; hidden below 3. |
 | `[locale]/home/HomeStaticBlocks.jsx` | — אין כותרת — |
 | `[locale]/login/LoginClient.jsx` | — אין כותרת — |
 | `[locale]/map/MapClient.jsx` | — אין כותרת — |
