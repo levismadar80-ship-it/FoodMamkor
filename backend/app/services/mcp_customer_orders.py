@@ -1,0 +1,704 @@
+"""
+Module:   mcp_customer_orders
+Purpose:  The order tools of the customer MCP server: an AI app a customer
+          connected to her own account can list and read her orders, send an
+          order, cancel one, and accept a change the business proposed — the
+          same moves as «ההזמנות שלי» and the order sheet, through the same
+          service functions.
+Touches:  product_orders (send writes through services/product_order_create,
+          which runs every check the site runs and queues the business's
+          message; cancel and accept write through
+          services/product_order_actions.py).
+Does NOT: check the token (routers/mcp_customer.py, before any tool runs),
+          take a user, name or phone as an argument (all three come from the
+          connection's account), or prove a phone: only an account whose phone
+          is already verified can order from the chat (MEH-3680's codeless
+          path); everyone else is sent to the site.
+Related:  routers/product_order_buyer.py (the site's routes, the same moves) ·
+          services/mcp_owner_orders.py (the owner's tools, same
+          preview-and-confirm) · services/mcp_customer_tools.py (registers
+          these) · docs/MCP.md «The customer server».
+History:  MEH-2109 step 3 (08/12/2026).
+
+Every write is preview-and-confirm, as the consent page promises her:
+«שום דבר לא נשלח לפני שתאשרו בשיחה». The first call returns what would
+happen and a confirm_token; only a second call with confirm=true, the same
+arguments and that token does it. The token is an HMAC over the connection
+and the arguments (for a cancel or an answer, also the order and its last
+update), with a purpose prefix of its own, so an owner's token never passes
+here. A sent order's idempotency key is derived from the token, so an app
+that retries a confirm after a lost answer gets the same order back.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import logging
+import time
+import uuid
+from datetime import datetime
+from typing import Any, Callable
+
+from fastapi import HTTPException
+from pydantic import ValidationError
+from sqlalchemy.orm import Session, selectinload
+
+from app.config import settings
+from app.models.product_orders import ProductOrder
+from app.schemas.product_order_buy import ORDER_NOTE_MAX, OrderCreateIn, OrderQuoteIn
+from app.services import product_order_actions as actions
+from app.services import product_order_phone as phone_codes
+from app.services.mcp_directory import ToolInputError, business_by_slug, site_url
+from app.services.mcp_owner_orders import _b64url, _iso_time, _known, _shekels
+from app.services.product_order_buyer_scope import (
+    listed_clause,
+    own_orders_clause,
+    visible_after_close,
+)
+from app.services.product_order_create import create_order
+from app.services.product_order_quote import quote_order
+from app.services.product_order_state import Actor
+from app.services.product_order_views import (
+    BUYER_VIEW_AFTER_CLOSE,
+    buyer_view,
+    buyer_view_expired,
+)
+from app.utils.clock import utc_now
+
+logger = logging.getLogger(__name__)
+
+LIST_MAX = 30
+CONFIRM_TTL = 15 * 60  # seconds a preview stays good for
+_TOKEN_MAX = 200
+_MY_ORDERS = "my-orders"
+_SETTINGS = "settings"
+# MEH-2109: its own purpose prefix, so an owner's confirm token (same secret,
+# "mcp-owner-confirm:") never matches here, nor one of ours there.
+_PURPOSE = b"mcp-customer-confirm:"
+_KEY_NAMESPACE = uuid.UUID("5d0c3f61-9a1e-4c55-8f0e-2109c0ffee01")
+_LINE_KEYS = frozenset({"product_id", "variant_id", "qty", "note"})
+_SEND_KEYS = frozenset(
+    {
+        "slug",
+        "items",
+        "fulfilment",
+        "slot_start",
+        "pickup_location_id",
+        "delivery_zone_name",
+        "delivery_city",
+        "delivery_address",
+        "note",
+        "age_declared",
+    }
+)
+_CONFIRM_KEYS = frozenset({"confirm", "confirm_token"})
+
+
+def _orders_enabled() -> bool:
+    from app.routers.product_orders import product_orders_enabled
+
+    return product_orders_enabled()
+
+
+def _need(ctx: Any, scope: str) -> None:
+    if not ctx.session.has_scope(scope):
+        raise ToolInputError(
+            f"This connection was not given '{scope}'. Ask her to connect again."
+        )
+    if not _orders_enabled():
+        raise ToolInputError("Ordering is not switched on for Mehamakor yet.")
+
+
+def _hebrew(exc: HTTPException) -> str:
+    detail = exc.detail
+    if isinstance(detail, dict):
+        return str(detail.get("message") or detail.get("code") or "ההזמנה לא נשלחה")
+    return str(detail)
+
+
+# --- what she sees of an order ------------------------------------------------
+
+
+def _order_out(db: Session, order: ProductOrder) -> dict[str, Any]:
+    """Her view (buyer_view), minus what an AI app needs no copy of: her own
+    masked phone and the seller's id number stay on the site."""
+    view = buyer_view(db, order)
+    total = view["final_total_agorot"]
+    if total is None:
+        total = view["estimated_total_agorot"]
+    proposal = view.get("proposal")
+    return {
+        "id": str(order.id),
+        "business": view["producer_name"],
+        "status": order.status,
+        "fulfilment": order.fulfilment,
+        "slot_start": _iso_time(view["slot_start"]),
+        "slot_end": _iso_time(view["slot_end"]),
+        "pickup_address": view["pickup_address"],
+        "items": [
+            {
+                "name": line["name"],
+                "variant": line["variant_name"],
+                "qty": line["qty"],
+                "unit_price": _shekels(line["unit_price_agorot"]),
+                "price_is_estimate": bool(line["price_is_estimate"]),
+                "note": line["note"],
+            }
+            for line in view["items"]
+        ],
+        "total": _shekels(total),
+        "delivery_fee": _shekels(view["delivery_fee_agorot"]),
+        "can_cancel": view["can_cancel"],
+        "pickup_code": view["pickup_code"],
+        "business_note": view["business_note"],
+        "proposal": None
+        if proposal is None
+        else {
+            "slot_start": _iso_time(proposal["slot_start"]),
+            "slot_end": _iso_time(proposal["slot_end"]),
+            "total": _shekels(proposal["total_agorot"]),
+            "note": proposal["note"],
+        },
+        "orders_url": site_url(_MY_ORDERS),
+    }
+
+
+def _order_id(arguments: dict[str, Any]) -> uuid.UUID:
+    try:
+        return uuid.UUID(str(arguments.get("order_id")))
+    except ValueError:
+        raise ToolInputError("order_id must be an id from list_my_orders") from None
+
+
+def _her_order(ctx: Any, order_id: uuid.UUID) -> ProductOrder:
+    """One answer for someone else's order and no order at all, as on the
+    site (routers/product_order_buyer._own_order, by id)."""
+    user = ctx.session.user
+    order = (
+        ctx.db.query(ProductOrder)
+        .filter(ProductOrder.id == order_id, own_orders_clause(user))
+        .first()
+    )
+    if order is None or (
+        buyer_view_expired(order, utc_now())
+        and not visible_after_close(order, user, by_token=False)
+    ):
+        raise ToolInputError(f"No order {order_id} on this account.")
+    return order  # type: ignore[no-any-return]
+
+
+# --- read tools ---------------------------------------------------------------
+
+
+def list_my_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    _known(arguments, {"limit"})
+    _need(ctx, "orders:read")
+    limit = arguments.get("limit", 10)
+    if (
+        not isinstance(limit, int)
+        or isinstance(limit, bool)
+        or not 1 <= limit <= LIST_MAX
+    ):
+        raise ToolInputError(f"limit must be a whole number from 1 to {LIST_MAX}")
+    # REUSES: routers/product_order_buyer.py list_own_orders — the same rows.
+    query = ctx.db.query(ProductOrder).filter(
+        listed_clause(ctx.session.user, utc_now() - BUYER_VIEW_AFTER_CLOSE)
+    )
+    total = query.count()
+    orders = (
+        query.options(selectinload(ProductOrder.items))
+        .order_by(ProductOrder.created_at.desc())
+        .limit(limit)
+        .all()
+    )
+    return {
+        "orders": [_order_out(ctx.db, order) for order in orders],
+        "total": total,
+        "shown": len(orders),
+        "orders_url": site_url(_MY_ORDERS),
+    }
+
+
+def get_my_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    _known(arguments, {"order_id"})
+    _need(ctx, "orders:read")
+    return _order_out(ctx.db, _her_order(ctx, _order_id(arguments)))
+
+
+# --- the confirm token --------------------------------------------------------
+
+
+def _mac(ctx: Any, subject: list[Any], issued: int) -> str:
+    payload = json.dumps(
+        [str(ctx.session.grant.id), *subject, issued],
+        sort_keys=True,
+        default=str,
+        ensure_ascii=False,
+    )
+    digest = hmac.new(
+        settings.secret_key.encode(), _PURPOSE + payload.encode(), hashlib.sha256
+    ).digest()
+    return _b64url(digest)
+
+
+def _token(ctx: Any, subject: list[Any]) -> str:
+    issued = int(time.time())
+    return f"{issued}.{_mac(ctx, subject, issued)}"
+
+
+def _token_ok(ctx: Any, subject: list[Any], token: Any) -> bool:
+    if not isinstance(token, str) or len(token) > _TOKEN_MAX or "." not in token:
+        return False
+    issued_text, mac = token.split(".", 1)
+    # Same guards as the owner's: "²".isdigit() is True and int() refuses it;
+    # compare_digest refuses a non-ASCII str.
+    if not (issued_text.isascii() and issued_text.isdecimal() and mac.isascii()):
+        return False
+    issued = int(issued_text)
+    if not 0 <= time.time() - issued <= CONFIRM_TTL:
+        return False
+    return hmac.compare_digest(mac.encode(), _mac(ctx, subject, issued).encode())
+
+
+_STALE = (
+    "This confirmation does not match a current preview (the arguments "
+    "differ, the order changed, or it is older than 15 minutes). Call again "
+    "without confirm to get a new preview, and show it to her."
+)
+
+
+def _confirming(arguments: dict[str, Any]) -> bool:
+    confirm = arguments.get("confirm", False)
+    if not isinstance(confirm, bool):
+        raise ToolInputError("confirm must be true or false")
+    return confirm
+
+
+# --- send_order ---------------------------------------------------------------
+
+
+def _text(arguments: dict[str, Any], key: str) -> str | None:
+    value = arguments.get(key)
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ToolInputError(f"{key} must be text")
+    return value.strip() or None
+
+
+def _line(item: Any) -> dict[str, Any]:
+    if not isinstance(item, dict):
+        raise ToolInputError("each item must be an object")
+    extra = set(item) - _LINE_KEYS
+    if extra:
+        raise ToolInputError(f"Unknown item field(s): {', '.join(sorted(extra))}")
+    line: dict[str, Any] = {
+        "product_id": str(item.get("product_id")),
+        "qty": item.get("qty"),
+    }
+    if item.get("variant_id") is not None:
+        line["variant_id"] = str(item["variant_id"])
+    if item.get("note") is not None:
+        line["note"] = item["note"]
+    return line
+
+
+def _slot(arguments: dict[str, Any]) -> str:
+    """A slot without a UTC offset would be read as UTC, two or three hours
+    off the slot she picked."""
+    value = arguments.get("slot_start")
+    try:
+        parsed = datetime.fromisoformat(str(value))
+    except ValueError:
+        raise ToolInputError(
+            "slot_start must be a slot start from get_order_menu"
+        ) from None
+    if parsed.tzinfo is None:
+        raise ToolInputError(
+            "slot_start needs its UTC offset, as get_order_menu gives it"
+        )
+    return parsed.isoformat()
+
+
+def _cart(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    """The arguments in one canonical shape: what is previewed, signed and
+    sent are the same dict."""
+    items = arguments.get("items")
+    if not isinstance(items, list) or not items:
+        raise ToolInputError("items must be a non-empty list")
+    age = arguments.get("age_declared", False)
+    if not isinstance(age, bool):
+        raise ToolInputError("age_declared must be true or false")
+    producer = business_by_slug(ctx.db, arguments)
+    return {
+        "producer_id": str(producer.id),
+        "business": producer.name,
+        "items": [_line(item) for item in items],
+        "fulfilment": arguments.get("fulfilment"),
+        "slot_start": _slot(arguments),
+        "pickup_location_id": _text(arguments, "pickup_location_id"),
+        "delivery_zone_name": _text(arguments, "delivery_zone_name"),
+        "delivery_city": _text(arguments, "delivery_city"),
+        "delivery_address": _text(arguments, "delivery_address"),
+        "note": _text(arguments, "note"),
+        "age_declared": age,
+    }
+
+
+def _body(ctx: Any, cart: dict[str, Any], key: uuid.UUID) -> OrderCreateIn:
+    user = ctx.session.user
+    fields = {k: v for k, v in cart.items() if k != "business" and v is not None}
+    try:
+        return OrderCreateIn(
+            **fields,
+            customer_name=user.name,
+            phone=str(user.phone),
+            idempotency_key=key,
+        )
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        msg = str(first.get("msg", "")).removeprefix("Value error, ")
+        where = ".".join(str(p) for p in first.get("loc", ()))
+        raise ToolInputError(f"{where}: {msg}" if where else msg) from None
+
+
+def _verified_phone(ctx: Any) -> None:
+    if not ctx.session.user.phone_verified:
+        raise ToolInputError(
+            "Ordering from the chat needs a verified phone on her Mehamakor "
+            "account, because the business calls her on it. Ask her to verify "
+            f"it once at {site_url(_SETTINGS)}, or to send this order on the "
+            "business page."
+        )
+
+
+def _preview(ctx: Any, cart: dict[str, Any]) -> dict[str, Any]:
+    body = _body(ctx, cart, uuid.uuid4())  # schema check only, never sent
+    try:
+        quote = quote_order(
+            ctx.db,
+            OrderQuoteIn(
+                producer_id=body.producer_id,
+                items=body.items,
+                fulfilment=body.fulfilment,
+                delivery_city=body.delivery_city,
+            ),
+        )
+    except HTTPException as exc:
+        raise ToolInputError(_hebrew(exc)) from None
+    user = ctx.session.user
+    return {
+        "preview": True,
+        "applied": False,
+        "business": cart["business"],
+        "fulfilment": cart["fulfilment"],
+        "slot_start": cart["slot_start"],
+        "customer_name": user.name,
+        "goods_ils": quote.subtotal_agorot / 100,
+        "delivery_fee_ils": quote.delivery_fee_agorot / 100,
+        "total_ils": quote.total_agorot / 100,
+        "total_is_estimate": quote.has_estimate,
+        "will_send": cart,
+        "confirm_token": _token(ctx, ["send", cart]),
+        "next_step": (
+            "Show her this order in her language: the business, every item, "
+            "the slot, the total, and that the business calls her on her "
+            "account phone and approves or declines the order. Payment is to "
+            "the business, not on Mehamakor. Only if she says yes, call "
+            "send_order again with the same arguments, confirm=true and this "
+            "confirm_token."
+        ),
+    }
+
+
+def send_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    _known(arguments, set(_SEND_KEYS | _CONFIRM_KEYS))
+    _need(ctx, "orders:write")
+    _verified_phone(ctx)
+    cart = _cart(ctx, arguments)
+    if not _confirming(arguments):
+        return _preview(ctx, cart)
+    token = arguments.get("confirm_token")
+    if not _token_ok(ctx, ["send", cart], token):
+        raise ToolInputError(_STALE)
+    # The same token gives the same key: a retried confirm replays the order
+    # (product_order_create._replayed) instead of sending a second one.
+    key = uuid.uuid5(_KEY_NAMESPACE, f"{ctx.session.grant.id}:{token}")
+    db: Session = ctx.db
+    try:
+        created = create_order(db, _body(ctx, cart, key), ctx.session.user)
+    except HTTPException as exc:
+        db.rollback()
+        if exc.status_code == 422 and exc.detail == phone_codes.CODE_WRONG_DETAIL:
+            # MEH-3680: from the 4th order to her phone within an hour the
+            # site asks for a code again; the chat cannot take one.
+            raise ToolInputError(
+                "She sent several orders in the last hour, so this one needs "
+                "a phone code. Ask her to send it on the business page."
+            ) from None
+        raise ToolInputError(_hebrew(exc)) from None
+    order = created.order
+    if order.via_app is None:
+        # MEH-2109: which app sent it, for the business's card and for support.
+        order.via_app = ctx.session.grant.client_name
+        db.commit()
+    db.refresh(order)
+    return {
+        "preview": False,
+        "applied": True,
+        "order": _order_out(db, order),
+        "next_step": (
+            "Tell her the order was sent and that the business approves or "
+            "declines it; she gets a WhatsApp message either way, and can "
+            "follow it in her orders on the site."
+        ),
+    }
+
+
+# --- cancel and accept a change -----------------------------------------------
+
+
+def _move(  # noqa: PLR0913 — a write tool's whole shape
+    ctx: Any,
+    arguments: dict[str, Any],
+    move: str,
+    describe: str,
+    apply: Callable[[Session, ProductOrder, Actor], ProductOrder],
+) -> dict[str, Any]:
+    _known(arguments, {"order_id"} | _CONFIRM_KEYS)
+    _need(ctx, "orders:write")
+    db: Session = ctx.db
+    order = _her_order(ctx, _order_id(arguments))
+
+    def subject(o: ProductOrder) -> list[Any]:
+        return [move, str(o.id), str(o.status), _iso_time(o.updated_at)]
+
+    if not _confirming(arguments):
+        return {
+            "preview": True,
+            "applied": False,
+            "action": describe,
+            "order": _order_out(db, order),
+            "confirm_token": _token(ctx, subject(order)),
+            "next_step": (
+                "Show her the order and this action in her language. Only if "
+                "she says yes, call again with the same order_id, "
+                "confirm=true and this confirm_token. The business is told "
+                "as soon as it is done."
+            ),
+        }
+    # Checked under the order's lock, so nothing changes it between the
+    # check and the move (the owner's tools do the same).
+    actions.lock_business(db, order.producer_id)
+    order = actions.lock_order(db, order.id)
+    if not _token_ok(ctx, subject(order), arguments.get("confirm_token")):
+        db.rollback()
+        raise ToolInputError(_STALE)
+    actor = Actor("customer", ctx.session.user.id)
+    try:
+        done = apply(db, order, actor)
+        db.commit()
+    except HTTPException as exc:
+        db.rollback()
+        raise ToolInputError(_hebrew(exc)) from None
+    except Exception:
+        db.rollback()
+        logger.exception("customer MCP %s failed on order %s", move, order.id)
+        raise ToolInputError(
+            "It could not be done, and nothing was changed. Try again, or do "
+            "it in her orders on the site."
+        ) from None
+    db.refresh(done)
+    return {
+        "preview": False,
+        "applied": True,
+        "action": describe,
+        "order": _order_out(db, done),
+    }
+
+
+def cancel_my_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    return _move(
+        ctx,
+        arguments,
+        "cancel",
+        "Cancel the order",
+        lambda db, order, actor: actions.buyer_cancel(db, order.id, actor),
+    )
+
+
+def accept_order_change(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
+    return _move(
+        ctx,
+        arguments,
+        "accept",
+        "Accept the change the business proposed",
+        lambda db, order, actor: actions.buyer_accept_change(db, order, actor),
+    )
+
+
+# --- tool definitions ---------------------------------------------------------
+
+_ORDER_ID = {
+    "type": "string",
+    "maxLength": 36,
+    "description": "The order's id, from list_my_orders.",
+}
+_CONFIRM = {
+    "confirm": {
+        "type": "boolean",
+        "description": "Leave out (or false) to preview. true does it, with confirm_token.",
+    },
+    "confirm_token": {
+        "type": "string",
+        "maxLength": _TOKEN_MAX,
+        "description": "The confirm_token the preview returned.",
+    },
+}
+_READ = {
+    "readOnlyHint": True,
+    "destructiveHint": False,
+    "openWorldHint": False,
+    "idempotentHint": True,
+}
+# Sending or cancelling tells the business and cannot be taken back here.
+_WRITE = {
+    "readOnlyHint": False,
+    "destructiveHint": True,
+    "openWorldHint": True,
+    "idempotentHint": False,
+}
+_ID = {"type": "string", "maxLength": 36}
+
+ORDER_TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "list_my_orders",
+        "title": "My orders",
+        "description": (
+            "Her orders on Mehamakor, newest first: business, status, slot, "
+            "items and total. Statuses: pending (waits for the business), "
+            "change_proposed (the business offers a change; see proposal), "
+            "confirmed, ready, handed, declined, cancelled, expired, no_show."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "limit": {"type": "integer", "minimum": 1, "maximum": LIST_MAX}
+            },
+            "additionalProperties": False,
+        },
+        "annotations": _READ,
+    },
+    {
+        "name": "get_my_order",
+        "title": "One of my orders",
+        "description": "One of her orders: items, slot, pickup address, totals, notes.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"order_id": _ORDER_ID},
+            "required": ["order_id"],
+            "additionalProperties": False,
+        },
+        "annotations": _READ,
+    },
+    {
+        "name": "send_order",
+        "title": "Send an order",
+        "description": (
+            "Send an order to a business in her name, to be approved by the "
+            "business. Take product and variant ids, a slot and its "
+            "pickup_location_id or delivery_zone from get_order_menu. First "
+            "call without confirm: it sends nothing and returns a preview and "
+            "a confirm_token. Show her the preview; only after she agrees, "
+            "call again with the same arguments, confirm=true and the token. "
+            "Her name and phone come from her account; her phone must be "
+            "verified on the site."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "slug": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "description": "The business slug (last part of its URL).",
+                },
+                "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 30,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "product_id": _ID,
+                            "variant_id": _ID,
+                            "qty": {"type": "integer", "minimum": 1, "maximum": 99},
+                            "note": {"type": "string", "maxLength": 200},
+                        },
+                        "required": ["product_id", "qty"],
+                        "additionalProperties": False,
+                    },
+                },
+                "fulfilment": {"type": "string", "enum": ["pickup", "delivery"]},
+                "slot_start": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "description": "A slot start from get_order_menu, with its offset.",
+                },
+                "pickup_location_id": _ID,
+                "delivery_zone_name": {"type": "string", "maxLength": 40},
+                "delivery_city": {"type": "string", "maxLength": 100},
+                "delivery_address": {"type": "string", "maxLength": 300},
+                "note": {"type": "string", "maxLength": ORDER_NOTE_MAX},
+                "age_declared": {
+                    "type": "boolean",
+                    "description": "She said she is 18 or over (alcohol only).",
+                },
+                **_CONFIRM,
+            },
+            "required": ["slug", "items", "fulfilment", "slot_start"],
+            "additionalProperties": False,
+        },
+        "annotations": _WRITE,
+    },
+    {
+        "name": "cancel_my_order",
+        "title": "Cancel my order",
+        "description": (
+            "Cancel one of her orders, while the business's cancel cutoff "
+            "allows it (can_cancel). Preview first, then confirm with the token."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {"order_id": _ORDER_ID, **_CONFIRM},
+            "required": ["order_id"],
+            "additionalProperties": False,
+        },
+        "annotations": _WRITE,
+    },
+    {
+        "name": "accept_order_change",
+        "title": "Accept a proposed change",
+        "description": (
+            "Accept the change the business proposed (another slot or total; "
+            "see the order's proposal). To refuse it, she cancels the order. "
+            "Preview first, then confirm with the token."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {"order_id": _ORDER_ID, **_CONFIRM},
+            "required": ["order_id"],
+            "additionalProperties": False,
+        },
+        "annotations": _WRITE,
+    },
+]
+
+ORDER_HANDLERS: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]] = {
+    "list_my_orders": list_my_orders,
+    "get_my_order": get_my_order,
+    "send_order": send_order,
+    "cancel_my_order": cancel_my_order,
+    "accept_order_change": accept_order_change,
+}
