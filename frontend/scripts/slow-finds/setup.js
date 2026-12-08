@@ -1,8 +1,9 @@
 /**
  * Module:   slow-finds/setup
  * Purpose:  Opt-in probe: log every findBy* / waitFor that took longer than
- *           SLOW_FINDS_MS (default 400 of the 1000 ms budget), with its test.
- * Touches:  appends to SLOW_FINDS_LOG (default /tmp/slow-finds.log).
+ *           MIN_MS (400 of the 1000 ms budget), with its test.
+ * Touches:  appends to LOG (/tmp/slow-finds.log). Both are constants, not env
+ *           vars: edit them here (no new env var for a dev-only probe).
  * Does NOT: fail anything. A time-based gate would itself flake; this is the
  *           measurement that finds the next near-budget wait before CI does.
  * Related:  scripts/slow-finds/vitest.config.mjs · .claude/rules/testing.md
@@ -13,8 +14,8 @@ import { configure, getConfig } from "@testing-library/dom";
 import { expect } from "vitest";
 import fs from "node:fs";
 
-const MIN_MS = Number(process.env.SLOW_FINDS_MS || 400);
-const LOG = process.env.SLOW_FINDS_LOG || "/tmp/slow-finds.log";
+const MIN_MS = 400;
+const LOG = "/tmp/slow-finds.log";
 const inner = getConfig().asyncWrapper;
 
 configure({
