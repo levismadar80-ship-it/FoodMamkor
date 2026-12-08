@@ -150,6 +150,11 @@ export async function runLayoutChecks(page, viewportName) {
       if (isScreenReaderOnly(el)) return;
       if (isInlineTextLink(el)) return;
       if (el.closest(".leaflet-control-attribution")) return;
+      // MEH-4481: map pins and clusters are data, not controls: their number
+      // follows the seeded businesses and the zoom, so counting them made the
+      // phone audit's tap count move between runs. The axe gate excludes the
+      // same markers (12-axe-a11y.spec.ts).
+      if (el.closest(".leaflet-marker-icon,.marker-cluster")) return;
       const r = el.getBoundingClientRect();
       const { w, h } = hitSize(el, r);
       if (w < FLOOR - 0.5 || h < FLOOR - 0.5) {
