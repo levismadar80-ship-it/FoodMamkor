@@ -9,6 +9,7 @@ import { SkeletonTiles } from "@/components/Skeleton";
 import { COLOR } from "@/lib/color-tokens";
 import AdminRescueMetrics from "@/components/admin/AdminRescueMetrics";
 import AdminSearchMisses from "@/components/admin/AdminSearchMisses";
+import AdminAgentUsage from "@/components/admin/AdminAgentUsage";
 
 export default function AdminAnalyticsPage() {
   const t = useTranslations("admin");
@@ -148,6 +149,9 @@ export default function AdminAnalyticsPage() {
 
       {/* MEH-4098: searches with no result, so missing words and businesses show. */}
       <AdminSearchMisses rows={data.search_misses || []} />
+
+      {/* Refs MEH-2109 (07/12): AI assistants calling the site, before more is built for them. */}
+      <AdminAgentUsage usage={data.agent_usage} />
 
       {/* MEH-3524: the rescue-bag pilot. Nothing while the pilot is off. */}
       <AdminRescueMetrics />
