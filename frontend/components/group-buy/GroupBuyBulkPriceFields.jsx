@@ -19,7 +19,7 @@ import IconButton from "@/components/ui/IconButton";
 /** @typedef {{ units: string, price: string }} BulkValue */
 
 /** @type {BulkValue} */
-export const EMPTY_BULK = { units: "", price: "" };
+const EMPTY_BULK = { units: "", price: "" };
 
 /**
  * The quantity discount in the shape the API takes: both halves or neither.
