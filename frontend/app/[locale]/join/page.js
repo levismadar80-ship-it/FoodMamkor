@@ -9,6 +9,7 @@ import JoinBenefits from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
 import JoinViewBeacon from "@/components/join/JoinViewBeacon";
 import SectionHeading from "@/components/ui/SectionHeading";
+import UiLink from "@/components/ui/Link";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
 
@@ -283,7 +284,7 @@ export default async function JoinPage({ params }) {
                 {FAQ_SOURCES[key] && (
                   // Its own line, so the answer paragraph keeps exactly the approved text.
                   <p className="-mt-2 px-5 pb-5">
-                    <a
+                    <UiLink
                       href={FAQ_SOURCES[key].href}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -291,7 +292,7 @@ export default async function JoinPage({ params }) {
                       data-testid={`join-faq-source-${key}`}
                     >
                       {t(FAQ_SOURCES[key].key)}
-                    </a>
+                    </UiLink>
                   </p>
                 )}
               </details>
