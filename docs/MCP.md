@@ -62,6 +62,28 @@ MCP client that runs inside a web page on another origin is refused by the
 browser. Server-side connectors (claude.ai, ChatGPT, desktop clients) are not
 affected. Opening CORS is a separate decision, with its own card.
 
+## Cards in the chat (MCP Apps)
+
+`search_businesses` and `get_business` carry `_meta.ui.resourceUri =
+ui://mehamakor/businesses.html`. A host that supports the MCP Apps extension
+(`io.modelcontextprotocol/ui`, spec 2026-01-26) reads that resource
+(`resources/read`, mime `text/html;profile=mcp-app`) and shows the result as
+a carousel of business cards (photo, or the name's first letter; name, which
+opens the business page through `ui/open-link`; city, rating, categories, a
+two-line description, the verified / delivery / pickup chips; a link to all
+businesses), or for `get_business` one card with up to 6 products and prices
+and a button to the full page. The page takes the host's theme, design tokens
+(`hostContext.styles.variables`, the spec's names) and fonts, so the cards
+match the chat; the brand green stays on the name, chips and button. A host without it shows the JSON as before. The page is one
+constant in `backend/app/services/mcp_apps.py`: no network calls of its own,
+DOM built with `textContent`, images only from `res.cloudinary.com` (its CSP
+`_meta`). Its labels are existing `he.json` values, held equal by
+`tests/test_meh2109_mcp_apps.py`. The public and customer servers serve it;
+the 2026-07-28 era advertises the extension in `server/discover`, the 2025
+handshake schema has no field for it (the SDK drops it), and hosts of that
+era go by the tool's `_meta` alone. Each result also carries `image` (first
+photo or logo) for the thumbnail.
+
 ## Example
 
 ```bash
@@ -85,7 +107,20 @@ curl -s https://mehamakor.co.il/api/mcp \
 - The same readers as the site (`search_service.search` over `build_producers_query`, MEH-4366;
   `producer_by_slug_or_raise`, `detail_payload`), so the server can never show
   more than the page does. A search is logged like a site search.
-- No write of any kind. Writes live on the owner server below, behind OAuth.
+- No write of any business data. Writes live on the owner server below, behind OAuth. The one thing every MCP server here writes is a usage count (07/12/2026, refs MEH-2109): each POST by assistant family (folded from the user-agent into a fixed list) and each tool call by tool name, buffered in memory and written to `agent_usage_daily` at most once a minute on its own one-connection pool (`backend/app/services/agent_usage.py`). No IP, arguments or raw user-agent. Shown on `/admin/analytics` as «סוכני AI באתר».
+
+**`/mcp` answers agents too (07/12/2026).** Agent scanners probe the site's own
+`/mcp` (ora.ai: "/mcp serves an HTML page, not an MCP endpoint"). The middleware
+(`isAgentMcpRequest` in `frontend/middleware.js`) sends any POST, and any GET whose
+`Accept` asks for JSON or an event stream and not HTML, to `/api/mcp`, with the
+same visitor-IP stamp as every `/api` call. A browser still gets the docs page.
+
+**A public OpenAPI description (07/12/2026)** of the same read-only data is at
+`https://mehamakor.co.il/openapi.json` (`backend/app/routers/public_openapi.py`,
+an allowlist of public GET routes; never the admin, owner or auth routes). The
+API catalog (`/.well-known/api-catalog`) lists both as `item`s, and the home
+page's Link header carries `rel="service-desc"` to it. The server card lists
+every tool (`tools[]`), held equal to the server by `tests/test_meh2109_agent_site.py`.
 
 ## Listings (where an assistant can find the server)
 
@@ -207,6 +242,12 @@ and 2,000/min per IP): ours are per connection and per IP.
   `/pricing.md` is the business price list built from the same
   `pricing.page` messages and `frontend/lib/pricing.js` numbers as
   `/join/pricing` (`frontend/lib/pricing-md.js`).
+  Any other content page has a twin at its own path plus `.md`
+  (`/about.md`, `/en/about.md`, `/map.md`, `/join/pricing.md`): an afterFiles
+  rewrite in `frontend/next.config.js` sends `/<path>.md` to
+  `frontend/app/agent-md/[...path]/route.js`, which builds it from the page's
+  own messages (`frontend/lib/page-md.js`). A `.md` path with no twin answers
+  404 with a Markdown body.
 - **Link header and API catalog.** `/`, `/he` and `/en` answer with an RFC 8288
   `Link` header (Markdown twin, llms.txt, sitemap, ARD, API catalog), from
   `frontend/lib/agent-links.cjs`. `/.well-known/api-catalog` (RFC 9727) points
@@ -296,7 +337,7 @@ Checked on every call, so a stolen token dies with its cause:
 The retention purge deletes rows whose refresh token expired or whose code was
 never exchanged.
 
-## The customer server (MEH-2109, being built)
+## The customer server (MEH-2109)
 
 `https://mehamakor.co.il/api/mcp/customer` is for a customer, to order from the
 businesses inside the chat. It uses the same authorization server as the owner
@@ -306,12 +347,46 @@ no business.
 
 | | |
 |---|---|
-| Switch | env `MCP_CUSTOMER_ENABLED`, off unless set. Off: 404 on the routes, a customer `resource` is `invalid_target`, existing customer tokens are refused, and a customer connection is deleted when its app next refreshes or exchanges a code (one not touched while off works again when the switch returns). Stays off until the consent page has its customer variant (step 4): today `/oauth/authorize` shows a customer the owner-only screen |
+| Switch | env `MCP_CUSTOMER_ENABLED`, off unless set. Off: 404 on the routes, a customer `resource` is `invalid_target`, existing customer tokens are refused, and a customer connection is deleted when its app next refreshes or exchanges a code (one not touched while off works again when the switch returns). The consent page has its customer variant (step 4: `/oauth/authorize` words a customer audience as her orders and lets an account with no business approve, `frontend/__tests__/OAuthAuthorizePage.test.jsx`). Her order tools (step 3) hold what the page promises: nothing is sent, cancelled or answered before she confirms in the chat (preview, then confirm, as on the owner server) |
 | Scopes | `orders:read`, `orders:write` (owner scopes are refused here, and the reverse) |
 | Who may connect | any signed-in account. A verified phone is asked for when an order is sent, not at connect |
 | Connections | one per customer × app, at most 10 per customer (least recently used goes) |
 | Crossing | an owner's token answers 401 here and a customer's token answers 401 on `/mcp/owner`, also for a customer who owns a business (`tests/test_meh2109_customer_server.py`) |
-| Tools today | the public catalog tools; her order tools come next (MEH-2109 step 3) |
+| Tools | the public catalog tools, and her order tools (below) |
+
+Her order tools (`backend/app/services/mcp_customer_orders.py`,
+`tests/test_meh2109_customer_order_tools.py`). The customer is the
+connection's account; no tool takes a user, a name or a phone.
+
+| Tool | Scope | Does |
+|---|---|---|
+| `list_my_orders` | `orders:read` | her orders, newest first: the rows «ההזמנות שלי» lists (`listed_clause`) |
+| `get_my_order` | `orders:read` | one of them; someone else's order and no order give the same answer |
+| `send_order` | `orders:write` | sends an order through `create_order`, every check the site runs; name and phone from her account |
+| `cancel_my_order` | `orders:write` | `buyer_cancel`, the site's cancel and its cutoff |
+| `accept_order_change` | `orders:write` | `buyer_accept_change`; to refuse a change she cancels |
+
+- **Preview, then confirm.** A write without `confirm` changes nothing and
+  returns a `confirm_token` (`services/mcp_confirm_token.py`, shared with the
+  owner server): an HMAC (purpose prefix `mcp-customer-confirm:`, so an
+  owner's token never passes here) over the connection and the canonical
+  arguments; for a send also the price she was shown (re-quoted at confirm,
+  so a price changed since the preview makes it stale), for a cancel or an
+  answer the order, its status and its last update. It lives 15 minutes.
+  The preview prices the cart; the slot, the minimum order and stock are
+  checked again when it is sent.
+- **One order per confirm.** The order's idempotency key is a UUIDv5 of the
+  connection and the token, so a confirm retried after a lost answer replays
+  the same order (`_replayed`) instead of sending a second.
+- **Only a verified phone.** The chat cannot take a WhatsApp code, so only an
+  account whose phone is verified can send (MEH-3680's codeless path); the
+  others are sent to `/settings`. From the 4th order to her phone in an hour
+  the site asks for a code again, and the tool sends her to the business page.
+- **The app is recorded.** `product_orders.via_app` gets the grant's client
+  name; `source` stays `site`, so the order lands in the same queue the
+  business approves today.
+- **What the app does not get:** her masked phone and the seller's id number
+  (both on the site).
 | Ends | the same as an owner connection except the business check: revoke, block, password change, sign out everywhere; the switch suspends it (see Switch) |
 
 ## Decisions and why

@@ -282,6 +282,7 @@ export const ProducerListSchema = z.object({
       pickup_start: z.string(),
       pickup_end: z.string(),
       qty_left: z.number().nullable().optional(),
+      item_name: z.string().nullable().optional(), // MEH-4421: a single item
     })
     .nullable()
     .optional()
@@ -308,6 +309,7 @@ export const ProducerListSchema = z.object({
   kashrut_verified_at: z.string().nullable().optional(),     // → kosher
   kashrut_expires_at: z.string().nullable().optional(),      // → kosher (expiry)
   kashrut_dairy: z.string().nullable().optional(),           // MEH-4372: חלבי · בשרי · פרווה
+  cuisine_styles: z.array(z.string()).nullable().optional(), // MEH-4368: סגנון מטבח (codes)
   has_delivery: z.boolean().nullable().optional(),           // → delivery (legacy; no longer read by earnsBadge)
   delivery_count: z.number().nullable().optional(),          // → delivery (legacy; no longer read by earnsBadge)
   // MEH-2046: the eighth recurrence of the note at :182 — server-computed
@@ -522,6 +524,10 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
     .loose()
     .nullable()
     .optional(),
+  // MEH-4390: days ahead a custom request needs; null = the business takes
+  // none. Declared because z.object strips undeclared keys: without it the
+  // «לבקשת הזמנה אישית» row never shows.
+  custom_request_lead_days: z.number().int().nullable().optional(),
   // MEH-3055: the owner's product groups, in her order — the public page turns
   // them into filter chips. Declared because z.object strips undeclared keys:
   // without it, any strict parse of this payload drops every chip.

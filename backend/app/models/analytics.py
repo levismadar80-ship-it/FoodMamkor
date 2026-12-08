@@ -243,3 +243,26 @@ class ContactClick(Base):
     __table_args__ = (
         Index("ix_contact_clicks_producer_at", "producer_id", "clicked_at"),
     )
+
+
+class AgentUsageDaily(Base):
+    """How often AI assistants call the site's MCP servers, one row per Israel
+    day × server × (client family | tool) (07/12/2026, refs MEH-2109).
+
+    Written by services/agent_usage.py only, read by the admin analytics card.
+    Bounded by construction: `name` is a client family from a fixed list or a
+    tool the server registers, never free text from the request, so a day has
+    a few dozen rows at most.
+
+    # DO NOT add a per-request or per-person column: the table's licence to
+    #        keep rows with no purge is that it holds counts and nothing else.
+    """
+
+    __tablename__ = "agent_usage_daily"
+
+    day = Column(Date, primary_key=True)
+    server = Column(String(40), primary_key=True)
+    # "client" = which assistant asked (one per POST); "tool" = which tool ran.
+    kind = Column(String(10), primary_key=True)
+    name = Column(String(60), primary_key=True)
+    calls = Column(Integer, nullable=False, server_default="0")

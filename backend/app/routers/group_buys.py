@@ -33,6 +33,7 @@ from app.schemas.schemas import (
 )
 from app.schemas.group_buy_counts import GroupBuyStatusCountsOut
 from app.schemas.payment_link import reservation_timing  # MEH-3897
+from app.services import group_buy_pricing as pricing  # MEH-4416
 from app.services.prepay_refunds import (  # MEH-3897
     Mail,
     group_buy_cancel_mails,
@@ -107,6 +108,15 @@ def _enrich(gb: GroupBuy, current_user: User | None = None) -> dict[str, Any]:
         "units_left": capacity.units_left(gb, sum(c.quantity or 0 for c in gb.commits)),
         "created_at": gb.created_at,
     }
+    # slk item 2 (MEH-4416): tiers, the price now, the next tier, and whether
+    # the payment link may show (server-side, so a stale client cannot open it).
+    units = pricing.committed_units(gb.commits)
+    tiers = pricing.tiers_of(gb)
+    base["price_tiers"] = [{"min_units": u, "price": p} for u, p in tiers] or None
+    base["final_price_per_unit"] = gb.final_price_per_unit
+    base["current_unit_price"] = pricing.group_buy_unit_price(gb, units)
+    base["next_tier"] = pricing.next_tier(gb, units)
+    base["payment_open"] = pricing.payment_open(gb)
     if current_user:
         commit = next((c for c in gb.commits if c.user_id == current_user.id), None)
         base["user_committed"] = commit is not None
@@ -630,6 +640,13 @@ def create_group_buy(
         pickup_ends_at=data.pickup_ends_at,
         allergens=data.allergens,  # MEH-3610
         pickup_location_id=own_location(db, producer.id, data.pickup_location_id),
+        # slk item 2 (MEH-4416): validated in GroupBuyCreate; price as a
+        # string so JSONB keeps the two decimal places exactly.
+        price_tiers=[
+            {"min_units": t.min_units, "price": str(t.price)} for t in data.price_tiers
+        ]
+        if data.price_tiers
+        else None,
         status="open",
     )
     db.add(gb)

@@ -99,6 +99,7 @@ erDiagram
         boolean organic_certified
         string kosher
         string kashrut_dairy "MEH-4367: dairy|meat|parve, owner-declared, beside verified kashrut only"
+        string_array cuisine_styles "MEH-4368: up to 3 codes from app/cuisine_styles.py; ?cuisine="
         string facebook "nullable — MEH-296, VARCHAR(200) — producer FB page/Messenger link"
         string external_order_form "nullable — MEH-296, VARCHAR(500) — external order-form URL"
         int risk_score "nullable — MEH-509 PR3, Anthropic Haiku 0-100, fail-open NULL"
@@ -211,6 +212,8 @@ erDiagram
         int lead_time_hours "MEH-3262: 0..168, default 24"
         string time_mode "MEH-4012: slots|day, default slots"
         int horizon_days "MEH-4012: 14..60, default 14"
+        boolean custom_requests "MEH-4390: takes custom requests, default false"
+        int custom_lead_days "MEH-4390: 1..30, default 3"
         boolean alcohol_licensed "admin only"
         string business_id_number "MEH-3216: 9 digits, required to take orders"
         timestamp created_at
@@ -260,6 +263,9 @@ erDiagram
         timestamp slot_start
         timestamp slot_end
         boolean time_coordinated "MEH-4012: a day order, hour agreed on confirm"
+        boolean is_custom "MEH-4390: a custom request, no lines, priced by a proposal"
+        int guests "MEH-4390: 1..500 on a custom request, NULL otherwise (CHECK)"
+        string inspiration_image_url "MEH-4390: nullable, the buyer's own upload"
         timestamp handover_start "MEH-4012: nullable, the agreed hour"
         timestamp handover_end "MEH-4012: nullable"
         text note
@@ -821,6 +827,14 @@ erDiagram
         timestamp created_at
     }
 
+    agent_usage_daily {
+        date day PK "Israel day — refs MEH-2109, 07/12/2026"
+        string server PK "MCP server name"
+        string kind PK "client|tool"
+        string name PK "assistant family (fixed list) or tool name"
+        int calls
+    }
+
     contact_messages {
         uuid id PK
         string name
@@ -900,6 +914,7 @@ erDiagram
 
     producer_locations ||--o{ rescue_offers : "today's and tomorrow's bags (MEH-2644, MEH-3702); rescue_schedule JSONB = the weekly routine the hourly job publishes from (MEH-3703)"
     rescue_offers ||--o{ rescue_orders : "reservations"
+    products |o--o{ rescue_offers : "a single item from the product list (MEH-4421), SET NULL"
     rescue_orders ||--o| rescue_reviews : "one review each"
     users ||--o{ rescue_orders : "reserves"
     producers ||--o| rescue_typical_items : "usual contents"
@@ -938,6 +953,11 @@ erDiagram
         timestamp created_at
         int qty_donated "MEH-2703 · default 0 · CHECK 0..qty_total · owner-reported «נמסרו בחינם»"
         timestamp codes_sent_at "MEH-2756 · timestamptz NULL · digest sent to the business; NULL = not sent"
+        uuid product_id FK "MEH-4421 · NULL · SET NULL · a single item from the product list"
+        string item_name "MEH-4421 · NULL = a bag; set = one item"
+        string item_description "MEH-4421 · NULL · ≤200"
+        string item_image_url "MEH-4421 · NULL"
+        string reason "MEH-4421 · NULL|cancelled_order|leftover|made_extra (CHECK)"
     }
 
     rescue_orders {
@@ -1006,6 +1026,12 @@ erDiagram
 > `pickup_end` is AFTER this stamp — so one write releases a buyer and the
 > no-show rows stay in the history for the chunk-5 metrics. Adds no table →
 > `EXPECTED_TABLES` unchanged. Migration `b2e6d4a17c93`.
+
+> **slk item 2 — group-buy price tiers (08/12/2026):** `group_buys` gains
+> `price_tiers` (JSONB array, NULL) and `final_price_per_unit` (NUMERIC(10,2),
+> NULL). `EXPECTED_TABLES` unchanged. Migration `46f93af4b4ae`. Stage B
+> (MEH-4416): tiers are written on `POST /group-buys` only; the daily
+> group-buy job (or marking fulfilled) stamps `final_price_per_unit` once.
 
 > **MEH-3735 — group-buy no-show (24/11/2026):** `group_buy_commits` gains
 > `pickup_code` (4 digits, UNIQUE per group, backfilled for existing commits),

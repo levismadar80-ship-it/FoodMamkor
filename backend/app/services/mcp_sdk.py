@@ -5,7 +5,8 @@ Purpose:  Runs our MCP servers on the official Python MCP SDK (`mcp` 2.x): the
           both the 2025 handshake era and the 2026-07-28 per-request era, JSON
           errors), our code supplies the tools and the caller's context.
 Touches:  nothing itself; a tool call runs the server's handlers through
-          services/mcp_protocol.call_tool.
+          services/mcp_protocol.call_tool. Counts each POST by assistant family
+          and flushes the counts (services/agent_usage.py, refs MEH-2109).
 Does NOT: authenticate, rate-limit or check Origin (each router does that
           before it hands the request here, so slowapi and our OAuth checks
           keep applying), or hold sessions: every POST gets a fresh stateless
@@ -24,6 +25,7 @@ import weakref
 from typing import Any
 
 import anyio
+import anyio.to_thread
 import mcp_types as types
 from mcp_types.version import SUPPORTED_PROTOCOL_VERSIONS
 from fastapi import Request
@@ -31,9 +33,13 @@ from starlette.requests import ClientDisconnect
 from mcp.server.lowlevel.server import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
 from mcp.shared.exceptions import MCPError
+from starlette.datastructures import Headers
 from starlette.responses import Response
 from starlette.types import Message, Receive, Scope, Send
 
+from app.services import agent_usage
+from app.services.agent_usage import agent_family
+from app.services.mcp_apps import APP_MIME_TYPE, EXTENSION_ID
 from app.services.mcp_protocol import (
     INTERNAL_ERROR,
     INVALID_PARAMS,
@@ -117,14 +123,53 @@ def _server_for(server: McpServer) -> Server[Any]:
             raise MCPError(INTERNAL_ERROR, "Internal error") from exc
 
     info = server.server_info
-    return Server(
+    built: Server[Any] = Server(
         info["name"],
         version=info["version"],
         title=info.get("title"),
         instructions=server.instructions,
         on_list_tools=list_tools,
         on_call_tool=call,
+        **_ui_handlers(server),
     )
+    if server.ui_resources:
+        built.extensions[EXTENSION_ID] = {"mimeTypes": [APP_MIME_TYPE]}
+    return built
+
+
+def _ui_handlers(server: McpServer) -> dict[str, Any]:
+    """MEH-2109: resources/list and resources/read for the MCP Apps views
+    (services/mcp_apps.py). A server without views lists no resources."""
+    if not server.ui_resources:
+        return {}
+    listed = [
+        types.Resource(
+            uri=uri, name=uri.rsplit("/", 1)[-1], mime_type=APP_MIME_TYPE, _meta=meta
+        )
+        for uri, (_, meta) in server.ui_resources.items()
+    ]
+
+    async def list_resources(
+        ctx: Any, params: types.PaginatedRequestParams | None
+    ) -> types.ListResourcesResult:
+        return types.ListResourcesResult(resources=listed)
+
+    async def read_resource(
+        ctx: Any, params: types.ReadResourceRequestParams
+    ) -> types.ReadResourceResult:
+        entry = server.ui_resources.get(str(params.uri))
+        if entry is None:
+            raise MCPError(INVALID_PARAMS, f"Unknown resource: {params.uri!r}")
+        html, meta = entry
+        return types.ReadResourceResult(
+            contents=[
+                types.TextResourceContents(
+                    uri=str(params.uri), mime_type=APP_MIME_TYPE, text=html, _meta=meta
+                )
+            ]
+        )
+
+    return {"on_list_resources": list_resources, "on_read_resource": read_resource}
 
 
 # One SDK server per McpServer, built on first use. Keyed by id because
@@ -154,6 +199,10 @@ class _SdkResponse(Response):
         self._body = body
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        # Refs MEH-2109 (07/12): one count per POST by assistant family, for
+        # the admin card «סוכני AI באתר». In memory only; never raises.
+        user_agent = Headers(scope=scope).get("user-agent")
+        agent_usage.record(self._server.name, "client", agent_family(user_agent))
         # MCP outage 07/12/2026: the SDK reads the body from `receive` itself.
         # When anything upstream already consumed it — on production that is
         # sentry-sdk's FastAPI integration, which reads the JSON body for its
@@ -180,6 +229,8 @@ class _SdkResponse(Response):
         )
         async with manager.run():
             await manager.handle_request(scope, replay, send)
+        # The answer is sent; write the buffered counts if a minute has passed.
+        await anyio.to_thread.run_sync(agent_usage.flush_if_due)
         # Starlette's Response.__call__ runs the attached background tasks
         # (FastAPI puts its dependency cleanup there); this override must too.
         if self.background is not None:

@@ -31,6 +31,7 @@ from app.limits import (  # MEH-3484
 )
 from app.schemas.product_order_offer import PriceUnit  # MEH-2936
 from app.schemas.product_variants import ProductVariantOut  # MEH-3617
+from app.utils.pii import round_coord  # MEH-4423: an approximate point, ~1 km
 from app.data.cities import canonical_city  # MEH-3484
 from app.allergens import detail_if_declared, drop_contained, normalize_allergens
 from app.services.sanitization import sanitize_text
@@ -493,6 +494,15 @@ class ProducerLocationOut(BaseModel):
         # approximate point withholds.
         if self.location_precision != "exact":
             self.pickup_note = None
+            # MEH-4423: «משוער» used to change only the pin's style, and the
+            # exact coordinates of a home went out to every visitor (map
+            # centred at zoom 14, Waze button, JSON-LD geo). Coarsen to a
+            # ~1 km grid here, the one public shape; the business-level
+            # lat/lng is derived from this row (producer_out.py). The owner's
+            # editor reads OwnerLocationOut and keeps the exact values.
+            # Idempotent, so a re-validated dump stays on the same grid.
+            self.lat = round_coord(self.lat)
+            self.lng = round_coord(self.lng)
         return self
 
 
@@ -1255,3 +1265,15 @@ class ProductDraftApproveRequest(BaseModel):
 
 class ProductDraftApproveResult(BaseModel):
     approved: int
+
+
+class CatalogPlatformOut(BaseModel):
+    """MEH-4415: which platform a business's catalog lives on (admin only).
+
+    Read from its website link alone (services/catalog_platform.py).
+    """
+
+    website: str | None = None
+    platform: str
+    source_key: str | None = None
+    import_path: str

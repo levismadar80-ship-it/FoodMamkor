@@ -102,6 +102,8 @@ only_mutate = [
     "app/services/capabilities.py",
     "app/services/billing_summary.py",
     "app/services/billing_ledger.py",
+    "app/services/group_buy_pricing.py",
+    "app/services/prepay_refunds.py",
 ]
 # Test files appended to pytest's command line. mutmut runs from
 # `backend/mutants/`, so the repo-root tests/ is two levels up. mutmut 3 maps
@@ -121,6 +123,8 @@ pytest_add_cli_args_test_selection = [
     "../../tests/test_optional_auth_contract.py",
     "../../tests/test_meh3022_resource_caps.py",
     "../../tests/test_meh3179_billing_ledger.py",
+    "../../tests/test_group_buy_pricing.py",
+    "../../tests/test_meh3897_prepay_emails.py",
     "../../tests/test_meh3179_pricing_mirror.py",
     "../../tests/test_meh3180_billing_state.py",
     "../../tests/test_meh3181_billing_summary.py",
@@ -178,6 +182,7 @@ plugins = ["pydantic.mypy"]
 # STOP-condition (a) triggered: auth.py + schemas/ = 57 errors > 50 threshold.
 # Scoped to auth.py only per MEH-562 spec §STOP-a. schemas/ deferred to follow-up ticket.
 files = [
+    "app/services/group_buy_pricing.py",  # MEH-4416
     "app/services/claim_phone_code.py",  # MEH-4370
     "app/routers/leads_sync.py",  # MEH-4310
     "app/services/leads_sync.py",  # MEH-4310
@@ -189,10 +194,12 @@ files = [
     "app/schemas/producer_video.py",  # MEH-339
     "app/services/producer_video.py",  # MEH-339
     "app/routers/mcp.py",  # MEH-2109
+    "app/routers/public_openapi.py",  # MEH-2109 (ora phase 1)
     "app/services/mcp_directory.py",  # MEH-2109
     "app/services/mcp_protocol.py",  # MEH-2109
     "app/services/mcp_transport.py",  # MEH-2109
     "app/services/mcp_sdk.py",  # MEH-2109 official SDK adapter
+    "app/services/mcp_apps.py",  # MEH-2109 MCP Apps view
     "app/content_checks.py",  # MEH-4242
     "app/models/oauth.py",  # MEH-2109 owner MCP
     "app/schemas/oauth.py",  # MEH-2109 owner MCP
@@ -203,6 +210,8 @@ files = [
     "app/routers/oauth.py",  # MEH-2109 owner MCP
     "app/routers/mcp_owner.py",  # MEH-2109 owner MCP
     "app/services/mcp_customer_tools.py",  # MEH-2109 customer MCP
+    "app/services/mcp_customer_orders.py",  # MEH-2109 customer order tools
+    "app/services/mcp_confirm_token.py",  # MEH-2109 shared confirm token
     "app/routers/mcp_customer.py",  # MEH-2109 customer MCP
     "app/services/mcp_activities.py",  # MEH-2109
     "app/services/mcp_orders.py",  # MEH-2109
@@ -215,6 +224,8 @@ files = [
     "app/services/search_service.py",  # MEH-4366
     "app/services/spelling.py",  # MEH-1665
     "app/services/kashrut_filters.py",  # MEH-4372
+    "app/cuisine_styles.py",  # MEH-4368
+    "app/services/cuisine_filter.py",  # MEH-4368
     "app/services/listing_extra_filters.py",  # train 8
     "app/services/next_handover.py",  # MEH-4166
     "app/data/regions.py",  # MEH-4095
@@ -390,8 +401,10 @@ files = [
     "app/services/producer_catalog.py",  # MEH-3559
     "app/services/producer_detail.py",  # MEH-3559
     "app/services/rescue_writes.py",  # MEH-3554
+    "app/services/rescue_items.py",  # MEH-4421
     "app/services/own_business.py",  # MEH-3691
     "app/services/admin_dashboard.py",  # MEH-3538
+    "app/services/agent_usage.py",  # MEH-2109 agent usage counts
     "app/services/admin_settings.py",  # MEH-3538
     "app/services/admin_producer_reads.py",  # MEH-3562
     "app/services/billing_start_signal.py",
@@ -495,6 +508,8 @@ files = [
     "app/services/product_order_actions.py",
     "app/services/product_order_clock.py",
     "app/services/product_order_create.py",
+    "app/services/product_order_custom.py",  # MEH-4390
+    "app/schemas/product_order_custom.py",  # MEH-4390
     "app/services/product_order_delivery.py",
     "app/services/product_order_guards.py",
     "app/services/product_order_menu.py",

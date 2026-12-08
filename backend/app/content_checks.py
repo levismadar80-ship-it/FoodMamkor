@@ -409,6 +409,19 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "PUT /reviews/{review_id}/reply": (
         d("ai_text", "reply", "the business's public reply", REPLY_CHECK),
     ),
+    "POST /rescue/offers": (
+        d(
+            "ai_text",
+            "item_name item_description",
+            "a single item's name and text, public (MEH-4421)",
+            ITEM_CHECK,
+        ),
+        d(
+            "not_content",
+            "item_image_url",
+            "the item's image URL, the caller's own upload",
+        ),
+    ),
     "POST /rescue/orders/{order_id}/review": (
         d(
             "private",
@@ -439,7 +452,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /business-suggestions": (
         d(
             "admin_review",
-            "city company instagram name reason suggester_name website",
+            "city company extra_links facebook instagram name reason suggester_name website",
             "a suggestion reaches only the admin",
         ),
     ),
@@ -479,6 +492,20 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "customer_name delivery_address delivery_city delivery_zone_name "
             "items.note note",
             ORDER_NOTE,
+        ),
+    ),
+    # MEH-4390: a custom request. The text is seen only by the buyer and the
+    # business, like an order note; the photo is her own upload (is_own_upload).
+    "POST /product-orders/custom": (
+        d(
+            "private",
+            "customer_name delivery_address delivery_city text",
+            ORDER_NOTE,
+        ),
+        d(
+            "not_content",
+            "image_url",
+            "the buyer's own upload, private to the business",
         ),
     ),
     "POST /product-orders/quote": (

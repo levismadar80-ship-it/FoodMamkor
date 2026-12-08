@@ -14,6 +14,7 @@
 
 import { useTranslations } from "next-intl";
 import { ShareNetwork } from "@phosphor-icons/react";
+import InsightLine from "@/components/producer/InsightLine";
 
 /** @param {{ windows?: { last_30d?: number } | null }} props */
 export default function ShareVisitsLine({ windows }) {
@@ -21,9 +22,8 @@ export default function ShareVisitsLine({ windows }) {
   const count = windows?.last_30d || 0;
   if (count <= 0) return null;
   return (
-    <p data-testid="insights-share-visits" className="flex items-center gap-2 text-sm text-text">
-      <ShareNetwork size={18} aria-hidden="true" className="text-primary shrink-0" />
+    <InsightLine icon={ShareNetwork} testId="insights-share-visits">
       {t("share_visits", { count })}
-    </p>
+    </InsightLine>
   );
 }

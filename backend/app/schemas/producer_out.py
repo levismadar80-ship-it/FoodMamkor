@@ -225,6 +225,8 @@ class ProducerListOut(BaseModel):
     # owner and admin outputs keep the raw value (_KASHRUT_DAIRY_RAW).
     kashrut_dairy: str | None = None
     _KASHRUT_DAIRY_RAW: ClassVar[bool] = False
+    # MEH-4368: «סגנון מטבח», codes from app/cuisine_styles.py; [] = not said.
+    cuisine_styles: list[str] = []
     # MEH-1672: which badges have a servable certificate photo. Carries the
     # badge_code ONLY — never a URL. The client builds
     # /producers/{id}/kashrut-cert/{badge_code} from it, and the raw
@@ -528,6 +530,10 @@ class ProducerDetailOut(ProducerListOut):
     # on purpose: it is the link the business hands its customers, and the
     # group-buy page reads it from here (shown only on advance / deposit).
     payment_info: dict[str, Any] | None = None
+    # MEH-4390: the business takes custom requests («לבקשת הזמנה אישית»),
+    # and how many days ahead a request must be. None = it does not. Set by
+    # the business page route only (product_order_custom.custom_request_lead_days).
+    custom_request_lead_days: int | None = None
     # MEH-210 Phase 2 — custom WhatsApp question chips
     custom_questions: list[str] | None = None
     # MEH-1490: admin-mapped Google Maps Place ID. Exposed on read so the admin

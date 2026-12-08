@@ -625,7 +625,17 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
   `MCP_CUSTOMER_ENABLED`: while off a customer `resource` is `invalid_target`,
   every customer token is refused, and a refresh or code exchange deletes the
   connection. A blocked user, a password change or sign-out-everywhere end a
-  customer connection as they end an owner's.
+  customer connection as they end an owner's. The consent page words a
+  customer request as her orders and does not ask for a business (step 4);
+  the server's approve re-checks the audience either way.
+- Her order tools (MEH-2109 step 3, `services/mcp_customer_orders.py`): the
+  customer is the connection's account, never an argument, and an order she
+  does not own answers as no order. Every write is preview-then-confirm with
+  an HMAC token of its own purpose prefix (`mcp-customer-confirm:`), bound to
+  the connection and the arguments (and the order's status and last update),
+  15 minutes; the idempotency key derives from it, so a retry sends nothing
+  twice. Only an account with a verified phone can send, since the chat cannot
+  prove a phone; the site's caps and checks all run (`create_order`).
 
 Details: [MCP.md «The owner server»](./MCP.md).
 
@@ -1382,6 +1392,15 @@ git-tanstack.com, 83.142.209.194, api.masscan.cloud) and installed a
 persistence daemon (`gh-token-monitor.plist` / `.service`).
 
 **Baseline audit (MEH-572, 14 May 2026) — RESULT: CLEAN.**
+
+**Install scripts off in CI and on Vercel (MEH-4250, December 2026).** The
+attack ran as an npm `postinstall` loader. Every workflow `npm ci` and the
+Vercel `installCommand` (`frontend/vercel.json`) run
+`npm ci --ignore-scripts && npm run postinstall`: no dependency's lifecycle
+script runs, only the repo's own. The six packages that ship one (`esbuild`,
+`@swc/core`, `unrs-resolver`, `@parcel/watcher`, `core-js`, `fsevents`) work
+without it. Patch doc: `docs/ci/npm-ignore-scripts.patch.md`. A new `npm ci`
+in a workflow must carry the flag too.
 
 | Surface | Check | Result |
 |---|---|---|

@@ -581,8 +581,13 @@ def notify_admin_new_business_suggestion(
     city: str | None,
     suggester_name: str | None,
     is_additional: bool = False,
+    *,
+    own_business: bool = False,
 ) -> None:
     """Email the admin that a visitor suggested a business.
+
+    `own_business`: the business itself asked for a sample page, so the
+    digest line says so (it is a request to act on, not a recommendation).
 
     MEH-2633 — mirrors notify_admin_new_category_request above 1:1: email to
     settings.admin_email (email only since MEH-3589), fire-and-forget as a
@@ -616,7 +621,8 @@ def notify_admin_new_business_suggestion(
 
     # MEH-4148 (Sapir 02/12): a line in the morning digest, not an email.
     try:
-        admin_digest.defer(admin_digest.APPROVE, f"המלצת קהילה: {safe_business}")
+        prefix = "ביקשו עמוד לדוגמה" if own_business else "המלצת קהילה"
+        admin_digest.defer(admin_digest.APPROVE, f"{prefix}: {safe_business}")
     except Exception as e:  # noqa: BLE001 — fire-and-forget, log with context
         logger.error(
             "[NOTIFY] Admin business-suggestion email FAILED for "

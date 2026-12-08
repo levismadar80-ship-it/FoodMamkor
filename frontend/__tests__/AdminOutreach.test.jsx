@@ -80,6 +80,8 @@ vi.mock("next-intl", () => {
     // MEH-2633
     "admin.outreach.badge_community": "המלצת קהילה",
     "admin.outreach.thank_suggester": "שליחת תודה",
+    "admin.outreach.demo.badge": "ביקשו עמוד",
+    "admin.outreach.demo.no_draft": "אין עדיין טיוטה",
     // MEH-2633 Sapir 04/11 — the four disabled reasons.
     "admin.outreach.thank_disabled.no_email": "לא השאירו מייל",
     "admin.outreach.thank_disabled.no_update_request": "לא ביקשו עדכון",
@@ -406,6 +408,24 @@ describe("MEH-2566 · counters are the status filter; the list pages by 25", () 
       fireEvent.click(chip);
       await waitFor(() => expect(leadParams().length).toBeGreaterThan(afterOn));
       expect(leadParams().at(-1)).toEqual({ params: {} });
+    });
+
+    it("the «ביקשו עמוד» chip shows its count and sends ?source=self_request", async () => {
+      listRef.current = { data: [{ ...sampleLead, source: "self_request", matching_draft: null }] };
+      metricsRef.current = {
+        data: { total: 1, new: 1, contacted: 0, replied: 0, registered: 0, declined: 0, community: 0, self_request: 1 },
+      };
+      render(<AdminOutreachPage />);
+      await screen.findByTestId("self-request-badge-lead-1");
+      expect(screen.getByTestId("no-draft-lead-1")).toHaveTextContent("אין עדיין טיוטה");
+      const chip = screen.getByTestId("outreach-chip-self_request");
+      expect(chip).toHaveTextContent("ביקשו עמוד1");
+      fireEvent.click(chip);
+      await waitFor(() =>
+        expect(
+          api.get.mock.calls.filter((c) => c[0] === "/admin/outreach").map((c) => c[1])
+        ).toContainEqual({ params: { source: "self_request" } })
+      );
     });
 
     it("thank button posts, then the row shows the thanked date", async () => {

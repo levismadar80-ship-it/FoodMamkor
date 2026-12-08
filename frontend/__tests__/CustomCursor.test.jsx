@@ -142,4 +142,26 @@ describe("CustomCursor — hover liveness (MEH-1575)", () => {
     // No timer is armed while unscaled — the poll is not a permanent tick.
     expect(document.elementFromPoint.mock.calls.length).toBe(callsAfterReset);
   });
+
+  // MEH-4419 (small delight 11): over the header logo the dot stays small,
+  // so it does not cover the logo's hover glow. Other links still scale.
+  it("stays at base scale over [data-cursor-plain], and scales on a link next to it", () => {
+    const logo = document.createElement("a");
+    logo.setAttribute("href", "/");
+    logo.setAttribute("data-cursor-plain", "");
+    const img = document.createElement("img");
+    logo.appendChild(img);
+    const other = document.createElement("a");
+    other.setAttribute("href", "/map");
+    document.body.append(logo, other);
+    render(<CustomCursor />);
+
+    pointerOver(img);
+    moveMouseTo(img);
+    expect(cursorEl()).not.toHaveClass("custom-cursor--hover");
+
+    pointerOver(other);
+    moveMouseTo(other);
+    expect(cursorEl()).toHaveClass("custom-cursor--hover");
+  });
 });
