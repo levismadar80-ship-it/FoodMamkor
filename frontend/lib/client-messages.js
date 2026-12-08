@@ -117,6 +117,7 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/product-photography": ["google_profile", "settings"],
   "about/for-businesses/guides/product-pricing": ["google_profile", "settings"],
   "about/for-businesses/guides/seasonal-calendar": ["google_profile", "settings"],
+  "about/for-businesses/guides/whatsapp-replies": ["google_profile", "settings"],
   "account-deleted": ["account_deleted"],
   "c/[token]": ["claim", "phone_verify"], // MEH-4370: the WhatsApp-code step
   "claim": ["claim", "phone_verify"], // MEH-4370: the WhatsApp-code step
@@ -172,6 +173,8 @@ export const ROUTE_NAMESPACES = {
   "freshness/confirm": ["page_freshness"],
   "group-buys": ["category_names", "common", "cuisine", "events", "filter_axes", "group_buys", "home", "hub_alert_hint", "hub_faq", "kashrut", "map", "map_category_chips", "process", "rescue", "search"],
   "group-buys/[id]": ["badges", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "report", "settings", "whatsapp"],
+  // MEH-4407: /join/check, the free presence check (a client quiz).
+  "join/check": ["presence_check"],
   "join/pricing": ["process", "rescue"],
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
   "map": ["badges", "category_names", "common", "cuisine", "filter_axes", "filters", "group_buys", "kashrut", "map", "map_category_chips", "opening_hours", "process", "rescue", "search"],
@@ -222,7 +225,7 @@ export const ROUTE_NAMESPACES = {
   // MEH-4285: the holiday page's name, heading and tagline (server-read, but
   // its loading / not-found screens sit under the same layout).
   "producers/holiday": ["holidays"],
-  "recommend": ["contact", "home", "recommend", "search"],
+  "recommend": ["contact", "contact_fields", "home", "recommend", "search", "whats_this"],
   "register": ["forms"],
   "register/organizer": ["badges", "category_names", "map", "map_category_chips", "search"],
   "register/producer": ["badges", "category_names", "map", "map_category_chips", "search"],

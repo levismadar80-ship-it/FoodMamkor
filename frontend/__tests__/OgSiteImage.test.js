@@ -18,7 +18,7 @@ vi.mock("next-intl/server", () => ({
   setRequestLocale: () => {},
 }));
 
-const GUIDES = ["business-story", "customer-messages", "product-photography", "asking-for-reviews", "product-pricing", "getting-found", "seasonal-calendar", "delivery-days"];
+const GUIDES = ["business-story", "customer-messages", "product-photography", "asking-for-reviews", "product-pricing", "getting-found", "seasonal-calendar", "delivery-days", "whatsapp-replies"];
 
 describe("siteOgImageUrl (MEH-3590)", () => {
   it("he → the Hebrew JPEG, en → the English JPEG, anything else → Hebrew", () => {

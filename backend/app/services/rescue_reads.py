@@ -171,9 +171,12 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
             continue
         distance = None
         if lat is not None and lng is not None and location.lat and location.lng:
-            distance = round(
-                haversine_km(lat, lng, float(location.lat), float(location.lng)), 2
-            )
+            # MEH-4423: measured to the public (~1 km) point of an approximate
+            # location, or three distances from known spots find the door.
+            p_lat, p_lng = float(location.lat), float(location.lng)
+            if location.location_precision != "exact":
+                p_lat, p_lng = round(p_lat, 2), round(p_lng, 2)  # = round_coord
+            distance = round(haversine_km(lat, lng, p_lat, p_lng), 2)
         out.append(
             _public_row(
                 offer,

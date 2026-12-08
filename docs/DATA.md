@@ -1110,6 +1110,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 
 > **MEH-3764 (23/11/2026):** every order line in the buyer view and the business view (`OrderLineOut`, `app/schemas/product_order_buy.py`) gains `product_id` and `variant_id` (UUID, nullable). They are the stored columns of `product_order_items`, so a product or variant deleted since reads null and the line keeps its copied name. No new column, no migration. Read by `/order/[id]` for «להזמין שוב», which puts the lines back in the cart on the business page (`frontend/lib/order-again.js`).
 
+> **MEH-4423 — an approximate point publishes an area, not a door (08/12/2026):** the public `ProducerLocationOut` rounds `lat`/`lng` of a point whose `location_precision` is not `exact` to 2 decimals (about 1 km, `utils/pii.py` `round_coord`, the helper that already rounds a visitor, MEH-3219), so `ProducerListOut.lat/lng`, derived from the primary row, are rounded too. «Near me» distances are measured to that rounded point as well (`services/producer_queries.py` `_public_coord` for the producer list, `services/rescue_reads.py` for bags), or three distances from known spots would find the door. The owner `ProducerLocationOwnerOut` keeps the exact values. Before this, only the street and the pickup note were withheld and the exact pin still went out.
+
 > **MEH-3216 stage 5a (18/11/2026):** the buyer's view (`POST /product-orders/status`, `/status/cancel`, `/status/accept-change`) gains `pickup_address`: for a confirmed or ready pickup only, the business's primary location as public as she made it (`address, city` when `location_precision = exact`, the city alone when approximate, null otherwise). Read by the new page `/order/[id]`.
 
 > **MEH-4157 stage B, part 1 (2026-12-02) — an ordering window per pickup point or delivery zone:** revision `2d84223616e6` (on `c4f2a8d6e1b9`; expand-only, nullable columns, no table, `EXPECTED_TABLES` unchanged) adds `producer_order_windows.location_id` (FK `producer_locations` CASCADE, indexed) and `zone_name` (varchar(40)), and on `product_orders` and `product_order_repeats` `pickup_location_id` (FK SET NULL) and `delivery_zone_name` (varchar(40)); a CHECK on each table allows a point only on pickup and a zone only on delivery. `GET`/`PUT /producers/me/order-windows` (and the admin on-behalf route, which shares `replace_week`) read and write `location_id` / `zone_name` per window: a point must be the business's own `kind=pickup` row and a zone one of its `delivery_zones` names, else 422 (Hebrew); two points may share an hour, one point may not hold two overlapping windows. Both NULL = the business as a whole, as before. Deleting a pickup point deletes its ordering windows with it (CASCADE); an order keeps its row and loses only the point (SET NULL). Until slots carry their point, two points at one hour give the public menu that slot once (`compute_slots` dedupes on start and fulfilment). Not yet: the slots and the order form by point or zone, and the order recording it (part 2).
@@ -1562,6 +1564,8 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > **MEH-3289 — joining continues after the minimum (2026-11-15):** `POST /group-buys/{id}/commit` accepts status `open` **or** `funded` (was `open` only), still refused past the deadline (400) and at `max_participants` (400 «קבוצת הרכישה מלאה»). A join into a `funded` group leaves it `funded` and emails **only the joiner** the funded email (`send_funded_notifications(..., late_joiner=True)`: no business email, no re-send to earlier participants). Before this, `max_participants` could never be reached, because the first commit at the minimum closed joining. `DELETE /group-buys/{id}/commit` already allowed `funded`. No schema change.
 
 > **MEH-3591 — the joiner hears back (2026-11-21):** a `POST /group-buys/{id}/commit` that leaves the group below `min_participants` emails the joiner «מהמקור — ההצטרפות לקבוצה "{title}"»: her quantity, «N מתוך min», the deadline as an Israel date and the group link. Counts only, no contact details (MEH-1651). A join that funds the group, or joins a funded one, gets the funded email instead, never both. No schema change.
+
+> **slk item 2 — group-buy price tiers (2026-12-08).** Migration `46f93af4b4ae` adds two nullable columns to `group_buys`: `price_tiers` (JSONB array, up to 3 `{min_units, price}`; CHECK: NULL or an array) and `final_price_per_unit` (NUMERIC(10,2), CHECK > 0; the price frozen once at the deadline, never recomputed). Both NULL on every existing row. Every money read of a group buy's unit price goes through `app/services/group_buy_pricing.py` `group_buy_unit_price`: the frozen price when set, else `price_per_unit_group` lowered by the highest tier the committed units reached. Readers so far: `billing_ledger.record_group_buy_fulfilled` and `prepay_refunds` refund amounts. Nothing writes the columns yet (the write path, the deadline stamp and the payment gate come in the next PR).
 
 > **MEH-3311 — a funded group buy that drops below its goal (2026-11-15).** Migration `a7d3e9c1b5f2` adds two nullable naive-UTC columns to `group_buys`: `below_goal_notified_at`, `refunded_notified_at`. When `DELETE /group-buys/{id}/commit` reverts `funded → open` on a group whose funded email went out (`funded_notified_at` set), everyone who stayed gets one email «מהמקור — הקבוצה "{title}" ירדה מתחת ליעד» and `below_goal_notified_at` is stamped. When a later join re-crosses the minimum, every participant gets the funded email again (not the business) and `refunded_notified_at` is stamped. Each stamp is set once, so a flapping group mails a participant at most three times in all; `funded_notified_at` stays one-way (MEH-1651). The account-deletion revert (`group_buy_delist.withdraw_user_commits`) sends nothing. Service: `app/services/group_buy_goal_flap.py`.
 
@@ -2715,6 +2719,20 @@ POST /business-suggestions       public — { name, city, instagram|phone|websit
                                  account's, only if email_verified and only with
                                  wants_update; otherwise no address and
                                  wants_update=false.
+                                 own_business=true (07/12/2026, /recommend?mine=1
+                                 from the /join draft card): the business asks for
+                                 a sample page of its own. phone is REQUIRED (422
+                                 «צריך מספר וואטסאפ…»); the suggester fields are
+                                 ignored; source="self_request". extra_links? (≤10
+                                 non-blank lines, ≤1000 chars), contact_email?
+                                 and facebook? (the dashboard's contact fields,
+                                 components/ContactChannelFields.jsx) are stored
+                                 in notes: the lead has no column for them.
+                                 A duplicate lead moves to self_request (declined →
+                                 new) and gets a contact it lacked; an existing
+                                 phone is never overwritten (a different one goes
+                                 into notes), since the dedupe key is public.
+                                 Same {"ok": true} on every path.
 ```
 
 `outreach_leads` gains five columns (revision `d7a511246b14`, no new table):
@@ -2735,8 +2753,17 @@ pre-release DB backup is the way back.
 
 ```
 GET  /admin/outreach?source=     admin — new optional filter, exact, validated
-                                 against {manual, community} (400 otherwise).
-                                 COALESCEs a NULL source to "manual".
+                                 against {manual, community, self_request} (400
+                                 otherwise). COALESCEs a NULL source to "manual".
+                                 Each row carries matching_draft {id, name,
+                                 status, sendable} | null: an identity match
+                                 (phone, Instagram, site — services/
+                                 business_identity.identity_matches_many, one read
+                                 for the whole page) among existing businesses,
+                                 for open leads (new/contacted/replied) only.
+                                 An ownerless business-page draft is preferred
+                                 and is the only one with sendable=true (the
+                                 rows a /v/ preview link can be minted for).
 POST /admin/outreach/{id}/thank-suggester
                                  admin — emails the suggester that the business
                                  joined; stamps suggester_thanked_at, which is the
@@ -2748,6 +2775,7 @@ POST /admin/outreach/{id}/thank-suggester
 GET  /admin/outreach/metrics/summary
                                  admin — gains "community" (a SOURCE count, not a
                                  status); still ONE grouped SELECT (MEH-2553).
+                                 Also "self_request" (07/12/2026), same query.
 ```
 
 ### Search (`app/routers/search.py` — MEH-99)
