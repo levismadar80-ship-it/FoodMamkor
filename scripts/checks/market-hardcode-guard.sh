@@ -50,7 +50,7 @@ PATTERNS = {
     "tz": re.compile(r"Asia/Jerusalem"),
     "currency-code": re.compile(r"""["']ILS["']"""),
     "currency-sign": re.compile("₪"),
-    "geocode-country": re.compile(r"countrycodes=[a-zA-Z]|RegionCodes?[\"']?\s*:\s*\[?[\"'][a-zA-Z]{2}[\"']"),
+    "geocode-country": re.compile(r"countrycodes=[a-zA-Z]|[Rr]egionCodes?[\"']?\s*:\s*\[?[\"'][a-zA-Z]{2}[\"']"),
 }
 ROOTS = [
     "backend/app",

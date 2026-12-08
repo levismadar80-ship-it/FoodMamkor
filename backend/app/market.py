@@ -11,7 +11,8 @@ Does NOT: guess a visitor's country. The market is the businesses' country,
           and domain, on the same code, with MARKET_CODE changed here.
 Related:  frontend/lib/site-region.js (the frontend twin, same codes and
           values; held equal by tests/test_meh4444_market.py),
-          app/utils/clock.py (ISRAEL_TZ is MARKET.time_zone),
+          app/utils/clock.py (ISRAEL_TZ reads it through
+          config.BUSINESS_HOURS_TIMEZONE),
           scripts/checks/market-hardcode-guard.sh (blocks a new literal).
 History:  MEH-4444 (creation, 08/12/2026), parent MEH-4443.
 
