@@ -27,7 +27,7 @@
 set -uo pipefail
 
 # The first pull request the rule blocks. Older ones are warned.
-FIRST_PR_UNDER_RULE=6070
+FIRST_PR_UNDER_RULE=6064
 
 event_field() {
   local ev="${GITHUB_EVENT_PATH:-}"
