@@ -9,6 +9,9 @@ The token, register and revoke endpoints take the RFC wire formats
 (form-encoded or raw JSON) and are parsed in the router, not here.
 """
 
+import uuid
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -42,3 +45,16 @@ class AuthorizeCheckOut(BaseModel):
 
 class AuthorizeDecisionOut(BaseModel):
     redirect_to: str
+
+
+class ConnectionOut(BaseModel):
+    """MEH-2109 (08/12): one AI app connected to her account, as her
+    settings page lists it. No token, hash, client id or redirect."""
+
+    id: uuid.UUID
+    app_name: str
+    # "owner" (manages her business) or "customer" (searches and orders).
+    audience: str
+    business_name: str | None = None
+    created_at: datetime
+    last_used_at: datetime | None = None

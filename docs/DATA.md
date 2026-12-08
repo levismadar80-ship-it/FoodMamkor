@@ -2970,6 +2970,11 @@ POST /oauth/token                            form — authorization_code (+PKCE 
                                              refresh_token (rotates both tokens). 600/minute
                                              per IP (all owners share the vendor's IPs)
 POST /oauth/revoke                           form — RFC 7009; ends the connection. 30/minute
+GET /oauth/connections                       get_current_user — her live connections
+                                             [{id, app_name, audience, business_name,
+                                             created_at, last_used_at}]. 60/minute (MEH-2109)
+DELETE /oauth/connections/{grant_id}         get_current_user — disconnect her own (admin:
+                                             any); 204, else 404. 30/minute (MEH-2109)
 ```
 
 The site serves `/.well-known/oauth-*` through rewrites in `frontend/next.config.js`.
@@ -3032,6 +3037,11 @@ POST /oauth/token                            form — authorization_code (+PKCE 
                                              refresh_token (rotates both tokens). 600/minute
                                              per IP (all owners share the vendor's IPs)
 POST /oauth/revoke                           form — RFC 7009; ends the connection. 30/minute
+GET /oauth/connections                       get_current_user — her live connections
+                                             [{id, app_name, audience, business_name,
+                                             created_at, last_used_at}]. 60/minute (MEH-2109)
+DELETE /oauth/connections/{grant_id}         get_current_user — disconnect her own (admin:
+                                             any); 204, else 404. 30/minute (MEH-2109)
 ```
 
 The site serves `/.well-known/oauth-*` through rewrites in `frontend/next.config.js`.
