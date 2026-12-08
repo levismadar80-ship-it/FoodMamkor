@@ -269,7 +269,9 @@ def _with_live_types(prompt: str, db: Session | None) -> str:
         with db.begin_nested():
             live = top_category_names(db)
     except Exception:  # noqa: BLE001 — a count must never break the chat
-        logger.warning("chat: live category count failed, using the hand list", exc_info=True)
+        logger.warning(
+            "chat: live category count failed, using the hand list", exc_info=True
+        )
         return prompt
     anchor = f"— {TYPES_FALLBACK} ועוד."
     if anchor not in prompt:

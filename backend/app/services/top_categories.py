@@ -27,7 +27,9 @@ _TTL_SECONDS = 3600
 _cache: dict[str, tuple[float, str]] = {}
 
 
-def rank_category_names(rows: list[tuple[str, str, int]], n: int = TOP_CATEGORY_COUNT) -> list[str]:
+def rank_category_names(
+    rows: list[tuple[str, str, int]], n: int = TOP_CATEGORY_COUNT
+) -> list[str]:
     """Pure: ``(slug, name, count)`` rows → the ``n`` names with the most
     businesses, ties by slug. Rows with no business are dropped."""
     live = [r for r in rows if r[2] > 0 and r[1]]
