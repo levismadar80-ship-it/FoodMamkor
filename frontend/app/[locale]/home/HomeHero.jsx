@@ -295,7 +295,9 @@ export function HomeHero({
                     {t(`home.hero.greeting.${key}`)}{" "}
                   </span>
                 ))}
-                {t("home.hero.subtitle")}
+                {/* Own span: the line stays one element whose text is the
+                    subtitle alone, so a lookup by its exact text still finds it. */}
+                <span>{t("home.hero.subtitle")}</span>
               </span>
             </FadeInSection>
           </div>
