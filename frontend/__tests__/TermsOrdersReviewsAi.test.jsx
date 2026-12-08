@@ -54,7 +54,7 @@ describe("privacy page — what the browser keeps", () => {
     );
     const c = MESSAGES[locale].privacy.sections.cookies;
     expect(screen.getByText(c.storage_intro)).toBeTruthy();
-    const items = [1, 2, 3, 4, 5, 6].map((n) => screen.getByText(c[`storage_${n}`]));
+    const items = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => screen.getByText(c[`storage_${n}`]));
     expect(items.every((el) => el.tagName === "LI")).toBe(true);
     expect(screen.getByText(c.storage_outro)).toBeTruthy();
   });
