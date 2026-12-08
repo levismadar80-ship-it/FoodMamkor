@@ -38,6 +38,7 @@
       "process": "Our process",
       "faq_businesses": "FAQ for Businesses",
       "guides": "Guides for businesses",
+      "ai_manage_page": "Manage your page from Claude or ChatGPT",
       "add_business": "Add Your Business",
       "login": "Sign In",
       "terms": "Terms of Service",
@@ -10437,6 +10438,10 @@
       "limits": {
         "title": "Limits",
         "body": "Up to 60 requests a minute per IP address, and up to 20 results per search. Content is in Hebrew."
+      },
+      "customers": {
+        "title": "For customers: order through your assistant",
+        "body": "You can also connect Claude or ChatGPT to your customer account and order through it from businesses that take orders on the site. The assistant shows the order and the price before sending, and sends only after you approve. You can also check the status of an order, cancel it, or accept a change the business proposed. To send an order you need a verified phone number on your account."
       },
       "business": {
         "title": "For businesses: manage your page from Claude or ChatGPT",

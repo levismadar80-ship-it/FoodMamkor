@@ -26,6 +26,20 @@ export const instant = false;
 const MCP_URL = "https://mehamakor.co.il/api/mcp";
 // The owner server (OAuth): a business connects its own assistant to its account.
 const MCP_OWNER_URL = "https://mehamakor.co.il/api/mcp/owner";
+const MCP_CUSTOMER_URL = "https://mehamakor.co.il/api/mcp/customer";
+
+// A signed-in server's address, in a box that selects whole on tap.
+function ServerUrl({ url, testId }) {
+  return (
+    <p
+      dir="ltr"
+      className="font-mono text-sm sm:text-base bg-background-alt border border-border rounded-md px-4 py-3 break-all select-all"
+      data-testid={testId}
+    >
+      {url}
+    </p>
+  );
+}
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
@@ -119,6 +133,16 @@ const SECTIONS = [
   },
   { id: "limits", renderBody: (tr) => tr("sections.limits.body") },
   {
+    // MEH-2109: customers order through their own assistant (customer MCP).
+    id: "customers",
+    renderBody: (tr) => (
+      <div data-testid="mcp-customers">
+        <p className="mb-2">{tr("sections.customers.body")}</p>
+        <ServerUrl url={MCP_CUSTOMER_URL} testId="mcp-customer-url" />
+      </div>
+    ),
+  },
+  {
     id: "business",
     renderBody: (tr) => (
       <div data-testid="mcp-business">
@@ -130,13 +154,7 @@ const SECTIONS = [
         </ul>
         <p className="mb-3">{tr("sections.business.safety")}</p>
         <p className="mb-2">{tr.rich("sections.business.connect", { ui: ltrLabel })}</p>
-        <p
-          dir="ltr"
-          className="font-mono text-sm sm:text-base bg-background-alt border border-border rounded-md px-4 py-3 break-all select-all"
-          data-testid="mcp-owner-url"
-        >
-          {MCP_OWNER_URL}
-        </p>
+        <ServerUrl url={MCP_OWNER_URL} testId="mcp-owner-url" />
       </div>
     ),
   },
