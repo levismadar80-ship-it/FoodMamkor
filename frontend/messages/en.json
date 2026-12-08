@@ -7094,7 +7094,7 @@
         "empty": "No kosher badge yet. You can request one here.",
         "filter_hint": "To appear in the \"Kosher\" filter, upload a kashrut certificate for verification.",
         "missing_cert": "The \"{badge}\" badge shows on your business page without a certificate. Upload a photo of it below so customers can tap the badge and see it.",
-        "kitchen_label": "Your kitchen",
+        "kitchen_label": "Where the food is made",
         "kitchen_helper": "Shown on your business page beside the kashrut badge and in filters, only once kashrut is verified.",
         "kitchen_placeholder": "Not chosen"
       },
@@ -9193,7 +9193,7 @@
   "contact_cta": {
     "whatsapp": "Message on WhatsApp",
     "phone": "Call",
-    "website": "Order on the business's site",
+    "website": "Visit the business's site",
     "email": "Send an email",
     "instagram": "Message on Instagram",
     "facebook": "Message on Facebook",
@@ -9976,7 +9976,7 @@
   "page_freshness": {
     "meta_title": "Page check",
     "ask_title": "Is everything on your page still correct?",
-    "ask_body": "Hours, delivery, prices and contact details.",
+    "ask_body": "Hours, pickup or delivery, prices and contact details.",
     "cta_yes": "Yes, all correct",
     "cta_update": "I want to update",
     "sending": "Saving…",
