@@ -54,6 +54,7 @@ AI_APP_ORIGINS = frozenset(
         "https://chatgpt.com",
         "https://chat.openai.com",
         "https://www.perplexity.ai",
+        "https://enterprise.perplexity.ai",
         "https://gemini.google.com",
     }
 )

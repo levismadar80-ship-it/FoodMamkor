@@ -15,14 +15,16 @@ History:  MEH-2109 (08/12/2026: Sapir — «שלא נפספס» a new assistant)
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any
 from urllib.parse import urlsplit
 
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.models.email_outbox import EmailOutbox
 from app.services import admin_digest
-from app.services.auth_notifications import _sanitize_wa_param
+from app.services.oauth_clients import redirect_allowed
 
 logger = logging.getLogger(__name__)
 
@@ -30,10 +32,24 @@ logger = logging.getLogger(__name__)
 # of her email. The log still has every refusal.
 MAX_PENDING = 5
 MAX_HOSTS = 3
-MAX_NAME = 60
-# Copy: pending Sapir's word-for-word OK (rule 22).
+MAX_NAME = 40
+# Copy approved word for word by Sapir, 08/12/2026.
 LINE = "עוזר AI שעוד לא אישרנו ניסה להתחבר: {name} ({hosts})"
 _PREFIX = LINE.split("{", 1)[0]
+# The name and hosts come from an anonymous caller and land in her email,
+# whose HTML turns http(s):// into a link (email_layout._URL). Keep letters,
+# digits, spaces and -_' in a name, so no URL, markup or control character
+# survives; a host is plain DNS or "?" (rule-5a review, Fable 08/12).
+_NAME_DROP = re.compile(r"[^\w '\-]+")
+_HOST_OK = re.compile(r"[a-z0-9.-]{1,253}")
+# One lock key for the read-count-insert below (two workers, one digest).
+_LOCK_KEY = 2109_0812
+
+
+def _clean(raw: Any) -> str:
+    if not isinstance(raw, str):
+        return ""
+    return " ".join(_NAME_DROP.sub(" ", raw.replace("_", " ")).split())[:MAX_NAME]
 
 
 def _hosts(redirects: Any) -> str:
@@ -47,6 +63,9 @@ def _hosts(redirects: Any) -> str:
             host = urlsplit(uri[:512]).hostname or ""
         except ValueError:
             continue
+        host = host.lower()
+        if not _HOST_OK.fullmatch(host):
+            host = "?"
         if host and host not in hosts:
             hosts.append(host)
     return ", ".join(hosts[:MAX_HOSTS]) or "?"
@@ -57,12 +76,19 @@ def note_refused(db: Session, body: Any) -> None:
     registration route, which must still answer the app."""
     try:
         data = body if isinstance(body, dict) else {}
-        raw_name = data.get("client_name")
-        name = _sanitize_wa_param(raw_name)[:MAX_NAME] if isinstance(raw_name, str) else ""
-        name = name or "ללא שם"
-        hosts = _sanitize_wa_param(_hosts(data.get("redirect_uris")))
+        hosts = _hosts(data.get("redirect_uris"))
+        redirects = data.get("redirect_uris")
+        if hosts == "?" or (
+            isinstance(redirects, list) and all(redirect_allowed(u) for u in redirects)
+        ):
+            # No callback at all, or only ours (two apps mixed): a broken
+            # request, not a new assistant.
+            return
+        name = _clean(data.get("client_name")) or "ללא שם"
         logger.warning("[OAUTH] refused client registration: %r → %s", name, hosts)
         line = LINE.format(name=name, hosts=hosts)
+        if db.get_bind().dialect.name == "postgresql":
+            db.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _LOCK_KEY})
         pending = db.query(EmailOutbox.body).filter(
             EmailOutbox.kind == admin_digest.DIGEST_KIND,
             EmailOutbox.outcome == "pending",

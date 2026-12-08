@@ -25,6 +25,7 @@ from urllib.parse import parse_qsl
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
@@ -123,7 +124,8 @@ async def oauth_register(
     except ClientError as exc:
         if exc.error == "invalid_redirect_uri":
             # MEH-2109: an assistant we have not allowed yet — tell Sapir.
-            oauth_refusals.note_refused(db, body)
+            # Sync DB work off the event loop (public route, rule-5a review).
+            await run_in_threadpool(oauth_refusals.note_refused, db, body)
         return _oauth_json(
             {"error": exc.error, "error_description": exc.description}, 400
         )

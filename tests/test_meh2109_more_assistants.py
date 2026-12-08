@@ -105,3 +105,83 @@ def test_an_allowed_app_leaves_no_digest_line(client, db, monkeypatch):
     _register(client, [PERPLEXITY], "Perplexity")
     db.expire_all()
     assert _digest_lines(db) == []
+
+
+# --- rule-5a review (Fable, 08/12) -------------------------------------------
+
+
+def test_real_length_gemini_ids_fit_the_consent_step(client):
+    # Six distinct 64-character ids (the longest we accept) and a long Hebrew
+    # name: the client_id must still fit the 1,024 that AuthorizeParams and
+    # oauth_grants.client_id hold, and reach the consent screen.
+    import secrets
+
+    alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
+    redirects = []
+    for host in ("oauth-redirect", "oauth-redirect-sandbox", "oauth-redirect-test"):
+        for kind in ("r", "a"):
+            prefix = "user_bound_custom-mcp-" if kind == "r" else ""
+            uid = "a" + "".join(secrets.choice(alphabet) for _ in range(63))
+            redirects.append(f"https://{host}.googleusercontent.com/{kind}/{prefix}{uid}")
+    r = _register(client, redirects, "עוזר " * 20)
+    assert r.status_code == 201, r.json()
+    client_id = r.json()["client_id"]
+    assert len(client_id) <= 1024, len(client_id)
+    body = _check(client, client_id, redirects[0])
+    assert body["ok"] is True, body
+    assert body["client_name"] == "Gemini"
+
+
+def test_relay_paths_that_are_not_geminis_are_refused():
+    for uri in (
+        "https://oauth-redirect.googleusercontent.com/r/..",
+        "https://oauth-redirect.googleusercontent.com/r/.",
+        "https://oauth-redirect.googleusercontent.com/a/..",
+        # /r/<project> is Google's general account-linking relay: a
+        # developer's own project id is not Gemini.
+        "https://oauth-redirect.googleusercontent.com/r/my-own-project",
+        "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-.x",
+    ):
+        assert not oauth_clients.redirect_allowed(uri), uri
+
+
+def test_a_client_id_issued_before_08_12_still_works():
+    import json as _json
+
+    from app.services.admin_passkey import _b64
+
+    payload = _b64(
+        _json.dumps(
+            {"n": "Claude", "r": ["https://claude.ai/api/mcp/auth_callback"]}
+        ).encode()
+    )
+    old_id = f"{oauth_clients.DCR_PREFIX}{payload}.{oauth_clients._sign(payload)}"
+    client = oauth_clients.resolve_client(old_id)
+    assert client.name == "Claude"
+
+
+def test_a_refused_name_cannot_put_a_link_or_a_fake_line_in_her_email(
+    client, db, monkeypatch
+):
+    from app.services.email_layout import text_to_html
+
+    monkeypatch.setattr(admin_digest.settings, "admin_email", "admin@example.com")
+    _register(
+        client,
+        ["https://a.example\nfake line/x", "https://evil.example/cb"],
+        "https://evil.example/login ‮<b>x</b>",
+    )
+    db.expire_all()
+    lines = _digest_lines(db)
+    assert len(lines) == 1, lines
+    line = lines[0]
+    assert "://" not in line and "<" not in line and "‮" not in line
+    assert "\n" not in line and " " not in line
+    assert "<a " not in text_to_html("digest", line)
+
+
+def test_two_of_our_own_apps_mixed_leave_no_digest_line(client, db, monkeypatch):
+    monkeypatch.setattr(admin_digest.settings, "admin_email", "admin@example.com")
+    _register(client, [PERPLEXITY, "https://claude.ai/api/mcp/auth_callback"], "x")
+    db.expire_all()
+    assert _digest_lines(db) == []

@@ -34,6 +34,7 @@ import ipaddress
 import json
 import re
 import time
+import zlib
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
@@ -78,20 +79,28 @@ _CHATGPT_CALLBACK_RE = re.compile(
     r"https://chatgpt\.com/connector/oauth/[A-Za-z0-9_-]{1,128}"
 )
 # Gemini (gemini.google.com custom connectors) registers six callbacks at
-# once: Google's OAuth relay on its three hosts, paths /r/ and /a/, each with
-# a per-user id. The relay forwards a code only to the Google product named in
-# the path, so the host alone is Google's, not any website's.
+# once: Google's OAuth relay on its three hosts, paths /r/ and /a/. Google's
+# own page is unreachable from here, so the shape comes from servers that
+# added Gemini (github.com/kagura-ai/memory-cloud/pull/2223,
+# github.com/danielvsantos/bliss/pull/225): /r/user_bound_custom-mcp-<id>.
+# The relay's /r/<id> is also Google's general account-linking relay, where
+# the id is any developer's project, so /r/ takes only Gemini's prefix
+# (rule-5a review, Fable 08/12). An id never starts with a dot: /r/.. would
+# land on the relay's root. Ids stay short so the client_id fits 1,024.
+_GEMINI_ID = r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}"
 _GEMINI_CALLBACK_RE = re.compile(
     r"https://oauth-redirect(-sandbox|-test)?\.googleusercontent\.com"
-    r"/[ra]/[A-Za-z0-9_.~-]{1,200}"
+    rf"/(r/user_bound_custom-mcp-{_GEMINI_ID}|a/{_GEMINI_ID})"
 )
 CIMD_HOSTS = frozenset({"claude.ai", "claude.com", "chatgpt.com", "openai.com"})
 
 DCR_PREFIX = "mhk."
+_ZIP = "z"  # payload marker: zlib-compressed JSON (08/12/2026)
 # Gemini registers 6 at once (three hosts × /r/ and /a/).
 MAX_REDIRECT_URIS = 10
 MAX_URI_LENGTH = 512
-MAX_CLIENT_ID = 8192
+# The schema (AuthorizeParams.client_id) and oauth_grants.client_id hold 1,024.
+MAX_CLIENT_ID = 1024
 MAX_NAME_LENGTH = 100
 MAX_CIMD_BYTES = 16 * 1024
 CIMD_TIMEOUT_S = 5.0
@@ -207,8 +216,11 @@ def register_client(body: Any) -> dict[str, Any]:
     # The client's own name stays in the signed id, as before 08/12: it keeps
     # two registrations of one app apart (two accounts, two connections) and
     # every client_id issued earlier valid. It is never shown.
-    own = _clean_name(body.get("client_name"))
-    payload = _b64(json.dumps({"n": own, "r": list(redirects)}).encode())
+    # Since 08/12 the name is a short hash and the payload is compressed, so
+    # Gemini's six callbacks fit the 1,024 the grant column holds.
+    own = hashlib.sha256(_clean_name(body.get("client_name")).encode()).hexdigest()[:8]
+    raw = json.dumps({"n": own, "r": list(redirects)}, separators=(",", ":"))
+    payload = _ZIP + _b64(zlib.compress(raw.encode(), 9))
     client_id = f"{DCR_PREFIX}{payload}.{_sign(payload)}"
     return {
         "client_id": client_id,
@@ -230,14 +242,22 @@ def _dcr_client(client_id: str) -> Client:
     if not hmac.compare_digest(sig.encode(), _sign(payload).encode()):
         raise ClientError("invalid_client", "unknown client_id")
     try:
-        data = json.loads(_unb64(payload))
-    except (ValueError, UnicodeDecodeError):
+        if payload.startswith(_ZIP):
+            raw = zlib.decompressobj().decompress(_unb64(payload[len(_ZIP) :]), 64 * 1024)
+        else:  # ids issued before 08/12: plain JSON
+            raw = _unb64(payload)
+        data = json.loads(raw)
+    except (ValueError, UnicodeDecodeError, zlib.error):
         raise ClientError("invalid_client", "unknown client_id")
     if not isinstance(data, dict):
         raise ClientError("invalid_client", "unknown client_id")
     # Re-checked against today's allowlist: removing an origin ends it.
-    redirects = _redirects(data.get("r"))
-    return Client(client_id, _app_name(redirects), redirects)
+    try:
+        redirects = _redirects(data.get("r"))
+        name = _app_name(redirects)
+    except ClientError:
+        raise ClientError("invalid_client", "unknown client_id")
+    return Client(client_id, name, redirects)
 
 
 # --- Client ID Metadata Document ------------------------------------------
@@ -314,7 +334,7 @@ def _cimd_client(url: str) -> Client:
 
 def resolve_client(client_id: Any) -> Client:
     """The client behind a client_id, or ClientError(invalid_client)."""
-    # A DCR client_id carries its redirect URIs; Gemini's six need ~1.5 KB.
+    # A DCR client_id carries its redirect URIs, compressed (Gemini's six).
     if not isinstance(client_id, str) or not client_id or len(client_id) > MAX_CLIENT_ID:
         raise ClientError("invalid_client", "client_id is required")
     if client_id.startswith("https://"):
