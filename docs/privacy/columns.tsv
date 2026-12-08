@@ -227,6 +227,7 @@ group_buys.created_at	business	a group buy a business publishes
 group_buys.deadline	business	a group buy a business publishes
 group_buys.delivery_note	business	a group buy a business publishes
 group_buys.description	business	a group buy a business publishes
+group_buys.final_price_per_unit	business	a group buy a business publishes
 group_buys.fulfillment_note	business	a group buy a business publishes
 group_buys.funded_notified_at	business	a group buy a business publishes
 group_buys.id	business	a group buy a business publishes
@@ -241,6 +242,7 @@ group_buys.pickup_reminder_sent_at	business	a group buy a business publishes
 group_buys.pickup_starts_at	business	a group buy a business publishes
 group_buys.price_per_unit_group	business	a group buy a business publishes
 group_buys.price_per_unit_regular	business	a group buy a business publishes
+group_buys.price_tiers	business	a group buy a business publishes
 group_buys.producer_id	business	a group buy a business publishes
 group_buys.product_name	business	a group buy a business publishes
 group_buys.refunded_notified_at	business	a group buy a business publishes

@@ -12,7 +12,8 @@ from uuid import UUID
 
 import structlog
 from fastapi import HTTPException
-from sqlalchemy import ColumnElement, func, ScalarSelect, select
+from sqlalchemy import ColumnElement, Float, Numeric, ScalarSelect, case, func, select
+from sqlalchemy import cast as sa_cast
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -77,6 +78,16 @@ def weighted_rating_expr() -> ColumnElement[Any]:
     return (total + RATING_PRIOR_MEAN * RATING_PRIOR_WEIGHT) / (n + RATING_PRIOR_WEIGHT)
 
 
+def _public_coord(column: Any) -> ColumnElement[Any]:
+    """MEH-4423: the coordinate a distance is measured to. An approximate point
+    is published rounded to 2 decimals (~1 km, `schemas/catalog.py`); measuring
+    to its exact value would let three «near me» queries find the door."""
+    return case(
+        (ProducerLocation.location_precision == "exact", column),
+        else_=sa_cast(func.round(sa_cast(column, Numeric), 2), Float),
+    )
+
+
 def haversine_min_km(lat: float, lng: float) -> ScalarSelect[Any]:
     """MEH-1402 (MEH-1388 chunk 2): NEAREST-point distance (km) from the
     caller's (lat, lng) to a producer, measured across ALL of that producer's
@@ -111,7 +122,12 @@ def haversine_min_km(lat: float, lng: float) -> ScalarSelect[Any]:
     return (
         select(
             func.min(
-                _haversine_expr(lat, lng, ProducerLocation.lat, ProducerLocation.lng)
+                _haversine_expr(
+                    lat,
+                    lng,
+                    _public_coord(ProducerLocation.lat),
+                    _public_coord(ProducerLocation.lng),
+                )
             )
         )
         .where(

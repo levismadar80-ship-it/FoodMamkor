@@ -1019,6 +1019,10 @@ erDiagram
 > no-show rows stay in the history for the chunk-5 metrics. Adds no table →
 > `EXPECTED_TABLES` unchanged. Migration `b2e6d4a17c93`.
 
+> **slk item 2 — group-buy price tiers (08/12/2026):** `group_buys` gains
+> `price_tiers` (JSONB array, NULL) and `final_price_per_unit` (NUMERIC(10,2),
+> NULL). `EXPECTED_TABLES` unchanged. Migration `46f93af4b4ae`.
+
 > **MEH-3735 — group-buy no-show (24/11/2026):** `group_buy_commits` gains
 > `pickup_code` (4 digits, UNIQUE per group, backfilled for existing commits),
 > `handed_at` and `no_show_at` (CHECK: at most one is set); `users` gains
