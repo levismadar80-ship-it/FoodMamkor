@@ -491,7 +491,8 @@ def _business_text(
     link = business_link()
     customer = wa_param(str(order.customer_name))
     if kind == "new_order" and order.is_custom:
-        # MEH-4390: email only (_owe_born); the template slot is unused.
+        # MEH-4390: the email always goes; the WhatsApp template only once
+        # CUSTOM_NEW_WHATSAPP is True (Meta approval of product_order_custom_v1).
         body = CUSTOM_NEW_BODY.format(
             customer=_no_links(customer),  # security review: no button from a name
             guests=order.guests,
