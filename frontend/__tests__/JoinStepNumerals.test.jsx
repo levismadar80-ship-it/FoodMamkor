@@ -109,7 +109,7 @@ describe("MEH-2799 · /join v2 structure", () => {
       expect(summary, "each question is the <summary>").not.toBeNull();
       expect(summary.querySelector("h3")).not.toBeNull(); // the heading outline stays
     }
-    // Nine entries since MEH-4320 (seven since MEH-3869, six since MEH-2841). Written as an array rather than
+    // Ten entries since 08/12 (q_integrations) (seven since MEH-3869, six since MEH-2841). Written as an array rather than
     // `.every(...)` on purpose: it pins the COUNT as well as the state, so
     // a dropped question cannot pass as "all closed".
     expect(items.map((d) => d.open)).toEqual(Array(10).fill(false));
