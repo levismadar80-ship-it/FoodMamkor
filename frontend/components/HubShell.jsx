@@ -104,7 +104,7 @@ export default function HubShell({ active, eyebrow, title, subtitle, image, onSe
         <div className="relative px-4 pt-8 pb-3.5 md:px-14 md:pt-10 md:pb-6 text-background">
           <div className="max-w-5xl mx-auto">
             <p className="text-xs font-semibold text-green-100">{eyebrow}</p>
-            <PageTitle kind="hero" tone="onDark" className="mt-1 md:mt-2">
+            <PageTitle kind="page" tone="onDark" className="mt-1 md:mt-2">
               {title}
             </PageTitle>
             <p className="text-sm md:text-lg text-background/85 mt-1 md:mt-1.5 leading-snug">{subtitle}</p>
