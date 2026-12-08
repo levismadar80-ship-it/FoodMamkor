@@ -7998,6 +7998,21 @@
             ],
             "title": "Price Per Unit Regular"
           },
+          "price_tiers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PriceTierIn"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Tiers"
+          },
           "product_name": {
             "maxLength": 200,
             "minLength": 1,
@@ -8072,6 +8087,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "current_unit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Unit Price"
+          },
           "deadline": {
             "format": "date-time",
             "title": "Deadline",
@@ -8098,6 +8124,17 @@
               }
             ],
             "title": "Description"
+          },
+          "final_price_per_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Price Per Unit"
           },
           "fulfillment_note": {
             "anyOf": [
@@ -8145,6 +8182,21 @@
           "min_participants": {
             "title": "Min Participants",
             "type": "integer"
+          },
+          "next_tier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextTierOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payment_open": {
+            "default": false,
+            "title": "Payment Open",
+            "type": "boolean"
           },
           "pickup_ends_at": {
             "anyOf": [
@@ -8198,6 +8250,20 @@
           "price_per_unit_regular": {
             "title": "Price Per Unit Regular",
             "type": "string"
+          },
+          "price_tiers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PriceTierOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Tiers"
           },
           "producer_id": {
             "format": "uuid",
@@ -8344,6 +8410,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "current_unit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Unit Price"
+          },
           "deadline": {
             "format": "date-time",
             "title": "Deadline",
@@ -8370,6 +8447,17 @@
               }
             ],
             "title": "Description"
+          },
+          "final_price_per_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Price Per Unit"
           },
           "fulfillment_note": {
             "anyOf": [
@@ -8417,6 +8505,21 @@
           "min_participants": {
             "title": "Min Participants",
             "type": "integer"
+          },
+          "next_tier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextTierOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payment_open": {
+            "default": false,
+            "title": "Payment Open",
+            "type": "boolean"
           },
           "pickup_ends_at": {
             "anyOf": [
@@ -8470,6 +8573,20 @@
           "price_per_unit_regular": {
             "title": "Price Per Unit Regular",
             "type": "string"
+          },
+          "price_tiers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PriceTierOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Tiers"
           },
           "producer_id": {
             "format": "uuid",
@@ -10642,6 +10759,24 @@
           "token"
         ],
         "title": "NewsletterUnsubscribeIn",
+        "type": "object"
+      },
+      "NextTierOut": {
+        "properties": {
+          "price": {
+            "title": "Price",
+            "type": "string"
+          },
+          "units_needed": {
+            "title": "Units Needed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "units_needed",
+          "price"
+        ],
+        "title": "NextTierOut",
         "type": "object"
       },
       "NoteIn": {
@@ -14363,6 +14498,52 @@
           "days"
         ],
         "title": "PrepListOut",
+        "type": "object"
+      },
+      "PriceTierIn": {
+        "properties": {
+          "min_units": {
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Min Units",
+            "type": "integer"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Price"
+          }
+        },
+        "required": [
+          "min_units",
+          "price"
+        ],
+        "title": "PriceTierIn",
+        "type": "object"
+      },
+      "PriceTierOut": {
+        "properties": {
+          "min_units": {
+            "title": "Min Units",
+            "type": "integer"
+          },
+          "price": {
+            "title": "Price",
+            "type": "string"
+          }
+        },
+        "required": [
+          "min_units",
+          "price"
+        ],
+        "title": "PriceTierOut",
         "type": "object"
       },
       "PricingDraft": {
