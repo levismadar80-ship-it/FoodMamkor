@@ -686,6 +686,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `owner-pages.js` | The dashboard paths the owner assistant may link to, which screen a dashboard URL belongs to, and the function that splits an answer into text and links to … |
 | `owner-photos.js` | The owner attaches product photos in her dashboard assistant (MEH-4013): send each one to POST /chat/owner/product-photo, and turn the answers into the chat's … |
 | `owner-preview.js` | One rule for "an owner or admin is opening an item that may not be public yet" (MEH-2977 follow-up). … |
+| `owner-tool-items.js` | The business's group buys and surprise bags as items of the «היום» and «הסתיימו» lists of the orders tab (MEH-4464). … |
 | `page-fill.js` | «ספרו לנו על העסק» (MEH-3483): turn the server's draft of the page fields into preview rows, and the rows the owner kept into the writes that save them. |
 | `page-md.js` | The Markdown twins of content pages (/about.md, /en/about.md, /map.md, /join/pricing.md …) and the Markdown 404 for any other '.md' path, so an AI agent that … |
 | `pagination.js` | Pagination helpers (MEH-23). Pure functions — no React, no DOM. |
@@ -1139,6 +1140,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `dashboard/orders/OwnerNoteField.jsx` | A business's private note (MEH-4038), closed by default: a small «הוספת …» button when there is no note, the note on one line with «עריכה» when there is, and … |
 | `dashboard/orders/ProductsBulkBar.jsx` | «בחירת כמה» in the orders tab's products card (MEH-4344): with products ticked, one tap opens, closes, marks sold out or back in stock, or sets how far ahead … |
 | `dashboard/orders/StaffLeave.jsx` | MEH-4242 — a staff member of a business (MEH-3526) leaves its team on her own. The server route existed (DELETE /users/me/staff-membership) with no button … |
+| `dashboard/orders/ToolItemCard.jsx` | A group buy or a surprise-bag offer as a card on the «היום» and «הסתיימו» lists of the orders tab (MEH-4464): what it is, how many, its status, and a link to … |
 | `dashboard/orders/use-products-selection.js` | The orders tab's products list state for MEH-4344: the search text, which products it shows, «בחירת כמה» on or off, and which products are ticked. |
 | `dashboard/staff/StaffCard.jsx` | «צוות להזמנות» on the owner's «כלים» tab (MEH-3526): who handles the business's orders, an invite by email, remove, send again. |
 | `group-buy/GroupBuyCalendarButton.jsx` | MEH-3597 (Sapir 21/11, «תבדוק מה עוד חסר»): a member who joined can put the pickup in her calendar, as an event page allows (MEH-2468). … |

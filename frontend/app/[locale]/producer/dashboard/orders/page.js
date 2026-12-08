@@ -28,6 +28,8 @@
  *           · MEH-4200 («הוספת הזמנה» → /orders/new, and the «נוספה» line)
  *           · MEH-4375 (four tabs: הזמנות · מוצרים · הגדרות · הודעות ללקוחות;
  *           OrdersSections.jsx owns which is open)
+ *           · MEH-4464 (the owner's group buys and bags join «היום» /
+ *           «הסתיימו»: lib/owner-tool-items.js)
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -60,6 +62,7 @@ import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { ORDERS_CHANGED_EVENT, isSetUp, loadOrders, loadSettings, loadWindows } from "@/lib/product-orders";
 import { ORDER_STYLES, defaultStyleId, styleOf } from "@/lib/order-style";
 import { prepayLink } from "@/lib/payment-info"; // MEH-4199
+import { loadOwnerToolItems, toolLists } from "@/lib/owner-tool-items"; // MEH-4464
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
@@ -72,10 +75,12 @@ async function loadStaff() {
 async function loadAll() {
   const settings = await loadSettings();
   if (settings === null) return { settings: null };
-  const [{ windows, deliveryPriced, pickupPoints }, orders, me] = await Promise.all([
+  const [{ windows, deliveryPriced, pickupPoints }, orders, me, tools] = await Promise.all([
     loadWindows(),
     loadOrders(),
     api.get("/producers/me").then((res) => res.data).catch(() => null),
+    // MEH-4464: her group buys and bags on «היום» / «הסתיימו»; a failed read = none.
+    loadOwnerToolItems(),
   ]);
   const setUp = isSetUp(settings, windows);
   // MEH-3931: the name and page link for «מה יש השבוע».
@@ -84,7 +89,7 @@ async function loadAll() {
   const suggested = setUp || styleOf(settings, windows) ? null : { ...ORDER_STYLES[defaultStyleId(me?.categories)] };
   // MEH-4199: her prepay link, for the payment reminder on each order card.
   const payLink = prepayLink(me?.payment_info);
-  return { settings, windows, deliveryPriced, pickupPoints, orders, orderWindow: me?.order_window ?? null, setUp, business, suggested, payLink };
+  return { settings, windows, deliveryPriced, pickupPoints, orders, orderWindow: me?.order_window ?? null, setUp, business, suggested, payLink, tools };
 }
 
 export default function OrdersPage() {
@@ -239,7 +244,7 @@ export default function OrdersPage() {
             <ManualOrderAdded orders={data.orders} />
             {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
             <OrderPrepList orders={data.orders} />
-            <OrdersBoard orders={data.orders} onChanged={replace} payLink={data.payLink} />
+            <OrdersBoard orders={data.orders} onChanged={replace} payLink={data.payLink} tools={toolLists(data.tools)} />
             {/* MEH-3561: who ordered and who came back, with a CSV download. */}
             <OrderCustomersCard />
           </SectionPanel>

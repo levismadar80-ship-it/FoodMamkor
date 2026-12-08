@@ -10751,6 +10751,28 @@ export const RequestProducerReviewProducersMeRequestReviewPostResponse = /*#__PU
 
 
 /**
+ * MEH-4461: «סלים קודמים» — this business's bags of the last 30 days,
+ * yesterday first. Read only; no buyer identity.
+ * @summary List My Offer History
+ */
+export const ListMyOfferHistoryProducersMeRescueHistoryGetResponseItem = /*#__PURE__*/ zod.object({
+  "date": /*#__PURE__*/ zod.iso.date(),
+  "donated": /*#__PURE__*/ zod.int(),
+  "handed": /*#__PURE__*/ zod.int(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "item_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "no_show": /*#__PURE__*/ zod.int(),
+  "pickup_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "pickup_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "producer_location_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
+  "qty_total": /*#__PURE__*/ zod.int(),
+  "reserved": /*#__PURE__*/ zod.int(),
+  "status": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('One past bag on the business\'s «סלים קודמים» list (MEH-4461).\n\n`reserved` counts reservations that were not cancelled; `handed` and\n`no_show` are the ones the business marked. No buyer identity.'))
+export const ListMyOfferHistoryProducersMeRescueHistoryGetResponse = /*#__PURE__*/ zod.array(ListMyOfferHistoryProducersMeRescueHistoryGetResponseItem)
+
+
+/**
  * Stop the routine. Bags already published stay, as a pause leaves them.
  * @summary Delete My Schedule
  */

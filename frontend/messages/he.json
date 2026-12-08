@@ -7323,6 +7323,21 @@
           "today": "היום",
           "done": "הסתיימו"
         },
+        "tools": {
+          "filter": "מה להציג",
+          "kind_all": "הכל",
+          "kind_order": "הזמנות מהאתר",
+          "kind_group_buy": "קבוצות רכישה",
+          "kind_bag": "סלי הפתעה",
+          "group_buy": "קבוצת רכישה",
+          "bag": "סל הפתעה",
+          "line": "{count} × {name}",
+          "pickup_at": "איסוף ב-{time}",
+          "bags_reserved": "שוריינו {reserved} מתוך {total}",
+          "bags_done": "נמסרו {handed} · לא הגיעו {no_show}",
+          "codes_link": "לקודי האיסוף",
+          "details_link": "לפרטים"
+        },
         "sections": {
           "aria": "חלקי דף ההזמנות",
           "messages": "הודעות ללקוחות"

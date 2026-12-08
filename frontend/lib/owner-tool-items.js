@@ -18,6 +18,12 @@
 import api from "@/lib/api";
 import { israelDay } from "@/lib/product-orders";
 import { rescueBagsEnabled } from "@/lib/rescue";
+import { parseNaiveUtc } from "@/lib/dates";
+
+// The tools' own screens: a group buy opens its card there (?gb=<id>, MEH-4462).
+const GROUP_BUYS_PATH = "/producer/dashboard/group-buys";
+export const RESCUE_PATH = "/producer/dashboard/rescue";
+export const groupBuyHref = (/** @type {string} */ id) => `${GROUP_BUYS_PATH}?gb=${encodeURIComponent(id)}`;
 
 /** The filter's kinds, in chip order. `order` = an order made on the site. */
 export const ITEM_KINDS = /** @type {const} */ (["order", "group_buy", "bag"]);
@@ -26,7 +32,7 @@ export const ITEM_KINDS = /** @type {const} */ (["order", "group_buy", "bag"]);
 const GROUP_BUY_LIVE = new Set(["open", "funded"]);
 const GROUP_BUY_ENDED = new Set(["fulfilled", "cancelled"]);
 // The same window as the bags' history route (OWNER_HISTORY_DAYS).
-export const ENDED_DAYS = 30;
+const ENDED_DAYS = 30;
 
 /** "YYYY-MM-DD" `days` before `day` (both Israel calendar days). */
 function dayMinus(day, days) {
@@ -36,6 +42,9 @@ function dayMinus(day, days) {
 }
 
 const list = (/** @type {unknown} */ v) => (Array.isArray(v) ? v : []);
+
+/** A group buy's times are naive UTC (no zone): an ISO instant, or null. */
+const instant = (/** @type {unknown} */ v) => parseNaiveUtc(v)?.toISOString() ?? null;
 
 /**
  * Today's and ended group buys and bags, each list in the order it is shown:
@@ -54,12 +63,13 @@ export function toolLists(raw, now = new Date()) {
 
   for (const gb of list(raw?.groupBuys)) {
     if (!gb?.id) continue;
-    const startDay = gb.pickup_starts_at ? israelDay(gb.pickup_starts_at) : null;
+    const startAt = instant(gb.pickup_starts_at);
+    const startDay = startAt ? israelDay(startAt) : null;
     if (GROUP_BUY_LIVE.has(gb.status) && startDay === today) {
-      todayItems.push({ kind: "group_buy", key: `gb-${gb.id}`, at: gb.pickup_starts_at, data: gb });
+      todayItems.push({ kind: "group_buy", key: `gb-${gb.id}`, at: startAt, data: gb });
     } else if (GROUP_BUY_ENDED.has(gb.status)) {
       // A group buy with no pickup window ends at its deadline.
-      const endAt = gb.pickup_ends_at ?? gb.deadline;
+      const endAt = instant(gb.pickup_ends_at) ?? instant(gb.deadline);
       const endDay = endAt ? israelDay(endAt) : null;
       if (endDay && endDay >= since) doneItems.push({ kind: "group_buy", key: `gb-${gb.id}`, at: endAt, data: gb });
     }

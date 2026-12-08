@@ -7330,6 +7330,21 @@
           "today": "Today",
           "done": "Done"
         },
+        "tools": {
+          "filter": "Show",
+          "kind_all": "All",
+          "kind_order": "Site orders",
+          "kind_group_buy": "Group buys",
+          "kind_bag": "Surprise bags",
+          "group_buy": "Group buy",
+          "bag": "Surprise bag",
+          "line": "{count} × {name}",
+          "pickup_at": "Pickup at {time}",
+          "bags_reserved": "{reserved} of {total} reserved",
+          "bags_done": "{handed} handed over · {no_show} no-show",
+          "codes_link": "Pickup codes",
+          "details_link": "Details"
+        },
         "sections": {
           "aria": "Orders page sections",
           "messages": "Customer messages"

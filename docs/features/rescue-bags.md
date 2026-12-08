@@ -27,6 +27,7 @@
 * `frontend/app/[locale]/producer/dashboard/rescue/` ‏(+ `counter-card`)
 * `frontend/app/[locale]/producer/dashboard/rescue/schedule/` — הלוח הקבוע (MEH-3703)
 * `frontend/app/[locale]/join/rescue/` — «איך מוכרים סלי הפתעה דרך מהמקור» (MEH-4316): עמוד הסבר ציבורי לבתי עסק, ליד `/join/orders`, על התבנית המשותפת `frontend/components/join/ToolGuide.jsx`. נעלם (404) כשהדגל כבוי. בלי המילה «עמלה» ובלי שורת ההודעה המוקדמת (ספיר 4/12). המגבלות שבטקסט (2 סלים ללקוח, 20 לפרסום) נבדקות מול `backend/app/models/rescue.py`. מקשרים אליו: אריח סלי ההפתעה ב-/join, קבוצת «מדריכים» בלוח הבקרה ומסך הסלים. טסט: `frontend/__tests__/ToolGuidePages.test.jsx`.
+* `GET /producers/me/rescue/history` — הסלים של 30 הימים שלפני היום (`business_offer_history` ב-`backend/app/services/rescue_reads.py`, MEH-4461), עם שוריינו / נמסרו / לא הגיעו, בלי קונה. מוצג ב«הסתיימו» של לשונית ההזמנות (MEH-4464). טסט: `tests/test_meh4461_rescue_owner_history.py`.
 
 **קבצים מרכזיים**
 * `backend/app/routers/rescue.py` · `backend/app/routers/rescue_pilot.py` — אילו נקודות איסוף של העסק ביישוב פיילוט, לפני הטופס (MEH-2921)
