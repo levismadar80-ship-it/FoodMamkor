@@ -114,8 +114,9 @@ Canonical exemplars, one per language style:
 
 New files mirror whichever style matches the language.
 
-**The header feeds the code index (MEH-3604).** `docs/CODE_INDEX.md` shows each
-module's `Purpose:` line (or first sentence), and `tests/test_meh3604_code_index.py`
+**The header feeds the code index (MEH-3604).** `python3 scripts/code_index.py
+<word>` lists each module's `Purpose:` line (or first sentence), computed from
+the code and not kept in git (MEH-4440; how to search: `docs/CODE_INDEX.md`), and `tests/test_meh3604_code_index.py`
 fails on a new module with no header at the top of the file (a tool pragma such
 as `// eslint-disable` is not a header). Before writing a helper or component,
 search the index.

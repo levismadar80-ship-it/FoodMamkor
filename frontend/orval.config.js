@@ -4,7 +4,9 @@
  *           (backend/openapi.json) into frontend/lib/generated/, so the seven
  *           MEH-826/901/902/766/1412/1704/1719 field-stripping recurrences stop
  *           being a thing a human has to remember.
- * Touches:  reads ../backend/openapi.json, writes lib/generated/ ONLY.
+ * Touches:  reads ../backend/openapi.json, writes lib/generated/ ONLY. That
+ *           folder is not committed (MEH-4440): scripts/postinstall.mjs runs
+ *           this config on every install, Vercel and CI included.
  * Does NOT: touch lib/schemas.js or lib/api-schemas.js, and does NOT generate a
  *           client, hooks, mocks, or REQUEST-side schemas — see below. Since
  *           MEH-1748 Phase 2 the app parses responses with this output only
