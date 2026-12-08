@@ -249,9 +249,11 @@ _SCOPE_COLUMN_FOR_AXIS: dict[str, str] = {
 # — `gluten_free` / `lactose_free` carry `*_facility`, which the card (§6.3)
 # rules a question about the production site and not the catalog, so there is
 # no "100% gluten free" axis to add here later by analogy.
-_SCOPE_ALL_FILTERS: list[tuple[str, str]] = [
-    ("vegan_all", "vegan_scope"),
-    ("vegetarian_all", "vegetarian_scope"),
+# Each axis lists every declaration that satisfies it: 100% vegan is 100%
+# vegetarian (Sapir 08/12/2026, MEH-4459), never the reverse.
+_SCOPE_ALL_FILTERS: list[tuple[str, tuple[str, ...]]] = [
+    ("vegan_all", ("vegan_scope",)),
+    ("vegetarian_all", ("vegetarian_scope", "vegan_scope")),
 ]
 
 
@@ -946,7 +948,8 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
         q = q.filter(cond if val else ~cond)
         count_q = count_q.filter(cond if val else ~cond)
 
-    # MEH-1508 chunk 3ב — the 100% axes, filtered on the DECLARATION ALONE.
+    # MEH-1508 chunk 3ב — the 100% axes, filtered on the DECLARATION ALONE
+    # (for vegetarian_all, either declaration; see _SCOPE_ALL_FILTERS).
     #
     # Deliberately not folded into the loop above, and the difference is the
     # whole point of the axis: `?vegan=true` means "at least one vegan product
@@ -960,15 +963,11 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     # complement is "every business that has not declared 100%", not "every
     # business that declared it is not 100%" — those differ, and the honest one
     # is the former: we have no signal for the latter.
-    for key, scope_attr in _SCOPE_ALL_FILTERS:
+    for key, scope_attrs in _SCOPE_ALL_FILTERS:
         val = filters.get(key)
         if val is None:
             continue
-        scope_col = getattr(Producer, scope_attr)
-        cond = scope_col == "all"
-        if key == "vegetarian_all":
-            # 100% vegan is 100% vegetarian (Sapir 08/12/2026, MEH-4459).
-            cond = or_(cond, Producer.vegan_scope == "all")
+        cond = or_(*(getattr(Producer, attr) == "all" for attr in scope_attrs))
         q = q.filter(cond if val else ~cond)
         count_q = count_q.filter(cond if val else ~cond)
 
