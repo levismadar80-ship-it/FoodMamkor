@@ -26,11 +26,11 @@ import EmptyState from "@/components/ui/EmptyState";
 import RecipeForm from "@/components/RecipeForm";
 import RecipeStatusBadge from "@/components/RecipeStatusBadge";
 // MEH-999: shared back link — one owner for target + arrow direction.
-import BackLink from "@/components/ui/BackLink";
 // MEH-1640: shared status colours across the four tools spokes.
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
+import PageHeader from "@/components/ui/PageHeader";
 
 export default function ProducerRecipesPage() {
   const t = useTranslations("recipes.dashboard");
@@ -75,29 +75,22 @@ export default function ProducerRecipesPage() {
     <div className="max-w-3xl mx-auto px-4 py-10">
       {/* MEH-1655: min-h pins the row at CTA height so it doesn't shrink
           when the button unmounts. */}
-      <div className="flex items-center justify-between mb-6 min-h-touch">
-        <div>
-          {/* MEH-999: entered from the Tools tab (tools/page.js:101), so back
-              goes to Tools — not the overview. */}
-          <BackLink href="/producer/dashboard/tools" label={t("back")} />
-          <h1 className="font-headline-lg text-3xl font-bold text-text mt-1">
-            {t("heading")}
-          </h1>
-        </div>
-        {/* MEH-1097 F14: hide the top toggle in the empty state — the EmptyState
-            CTA is the single "publish" button there. It returns once recipes
-            exist, or while the create form is open (rendering as "close").
-            MEH-1655: also hidden while loading (items === null) — it used to
-            render then jump to the EmptyState CTA on an empty result. */}
-        {items !== null && !(items.length === 0 && !showForm) && (
-          <Button
-            onClick={() => setShowForm((v) => !v)}
-            variant="primary" size="sm"
-          >
-            {showForm ? t("btn_close_form") : t("btn_open_form")}
-          </Button>
-        )}
-      </div>
+      {/* MEH-999: entered from the Tools tab, so back goes to Tools. */}
+      <PageHeader
+        back={{ href: "/producer/dashboard/tools", label: t("back") }}
+        title={t("heading")}
+        action={
+          /* MEH-1097 F14: hide the top toggle in the empty state — the
+             EmptyState CTA is the single "publish" button there. It returns
+             once recipes exist, or while the create form is open (rendering
+             as "close"). MEH-1655: also hidden while loading. */
+          items !== null && !(items.length === 0 && !showForm) ? (
+            <Button onClick={() => setShowForm((v) => !v)} variant="primary" size="sm">
+              {showForm ? t("btn_close_form") : t("btn_open_form")}
+            </Button>
+          ) : null
+        }
+      />
 
       {showForm && (
         <div className="mb-8">

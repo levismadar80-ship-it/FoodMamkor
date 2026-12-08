@@ -124,6 +124,7 @@ const CHANNEL_ICONS = {
   facebook: FacebookLogo,
   external_order: ClipboardText,
 };
+import PageTitle from "@/components/ui/PageTitle";
 
 
 // MEH-1408: hub-and-spoke group layer OVER the existing accordion. The card
@@ -744,9 +745,7 @@ function EditPageInner() {
 
       {/* ===== HUB (default — no ?group) ===== */}
       <div hidden={effectiveGroup !== null} className="space-y-6" data-testid="edit-hub">
-        <h1 className="font-headline-lg text-xl font-bold text-text">
-          {tAcc("hub_title")}
-        </h1>
+        <PageTitle kind="tool">{tAcc("hub_title")}</PageTitle>
         {/* Locations as the page shows them (an edit this session wins over the loaded profile). */}
         {showFill && (<PageFillPanel profile={{ ...profile, locations: currentLocations }} readUrl="/producers/me/page-fill/read" saveUrl="/producers/me" blocked={anyDirty}
           onSaved={() => api.get("/producers/me").then((r) => { setProfile(r.data); setLiveLocations(null); if (!anyDirty) setFillKey((k) => k + 1); })} />)}

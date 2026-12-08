@@ -1262,6 +1262,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `ui/InstantSaveStatus.jsx` | The «נשמר» line and the error line under a field that saves on change (lib/use-instant-profile-save.js). |
 | `ui/Link.jsx` | — אין כותרת — |
 | `ui/OfferCard.jsx` | — אין כותרת — |
+| `ui/PageHeader.jsx` | One skeleton for the top of every business-dashboard page: an optional back link, the page's h1 (PageTitle kind="tool"), one optional action beside it, an … |
+| `ui/PageTitle.jsx` | A page's h1 takes its size from what kind of page it is ('kind'), never from classes written at the call site. … |
 | `ui/PasswordField.jsx` | — אין כותרת — |
 | `ui/PillChoice.jsx` | One choice among a few, shown as pill buttons: the ARIA radio pattern (one tab stop, arrow keys move and pick). … |
 | `ui/PillTabs.jsx` | A row of pill tabs inside one page (the selected one filled green), with the APG tabs keyboard layer: arrows move and select, Home / End, one tab stop on the … |

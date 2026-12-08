@@ -26,7 +26,6 @@ import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { useUserApi } from "@/lib/use-api";
 import { formatEventDate } from "@/lib/format-date";
-import BackLink from "@/components/ui/BackLink";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonList } from "@/components/Skeleton";
 import {
@@ -39,6 +38,7 @@ import {
 import { avatarInitial } from "@/components/ui/Avatar";
 import ReviewReportMenu from "@/components/ReviewReportMenu";
 import RequestReviewCard from "@/components/producer/RequestReviewCard";
+import PageHeader from "@/components/ui/PageHeader";
 
 // Both are untyped JSX components whose inferred props mark every prop
 // required; the dashboard uses their optional subset.
@@ -151,8 +151,10 @@ export default function ProducerDashboardReviewsPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
-      <BackLink href="/producer/dashboard/tools" label={tRecipes("back")} />
-      <h1 className="font-headline-lg text-3xl font-bold text-text mt-1 mb-2">{t("quick_links.reviews.title")}</h1>
+      <PageHeader
+        back={{ href: "/producer/dashboard/tools", label: tRecipes("back") }}
+        title={t("quick_links.reviews.title")}
+      />
 
       {/* MEH-3786: the owner who came to read reviews can ask for one here,
           not only from «כלים». Approved only: the link endpoint 403s for any

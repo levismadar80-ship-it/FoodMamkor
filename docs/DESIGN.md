@@ -505,6 +505,22 @@ home) and `SectionHeadingRatchet.test.js` (a public file may not gain a
 hand-sized h2; the allowance list only shrinks). Bands (the green «היכרות»
 band, the closing CTA band) keep their own h2.
 
+**Page titles are `<PageTitle>`, by kind; tool pages use `<PageHeader>` (MEH-4469, 08/12/2026).**
+`components/ui/PageTitle.jsx` owns the size of a page's h1; the call site picks
+a kind, never a size:
+- `kind="tool"` — a working screen: the owner dashboard, admin, account.
+  `headline-md`, Frank Ruhl 900, 24px.
+- `kind="page"` (default) — a public content page. `headline-lg`, 32px.
+- `kind="hero"` — the home page and landing pages. `headline-display`, 48px.
+
+`components/ui/PageHeader.jsx` is the top of every dashboard page, in one
+order: back link (optional) → title with an optional action at the end of the
+same row → one-line description → links. Its row keeps `min-h-touch`, so a page
+without an action is the same height as one with. Until 08/12 the site's h1
+came in eight sizes (20–48px) and only some dashboard pages had a back link.
+Guard: `PageTitleRatchet.test.js` (a file may not gain a raw h1 or
+`<Heading level={1}>`; the allowance list only shrinks).
+
 **Section headings are text only; icons lead fact lines (MEH-3028, 13/11/2026).**
 No icon inside a `<SectionHeading>`, anywhere on the site. An icon marks one
 *kind* of fact on the line that states it, and goes through
