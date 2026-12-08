@@ -17,7 +17,7 @@
 /**
  * Padding + text size per size. `md` is the 44px field (used here only for an
  * inline md Input — the labelled md Input keeps its own locked string), `sm`
- * is a compact form field (~38px, the height the hand-written fields had),
+ * is a compact form field (~38px drawn from md; 44px on a phone, MEH-4472),
  * `xs` sits in a row of controls.
  */
 const FIELD_SIZES = {
