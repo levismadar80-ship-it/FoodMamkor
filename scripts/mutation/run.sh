@@ -14,19 +14,26 @@
 # History:  MEH-3295 (creation; MEH-558 was the auth.py-only pilot).
 #
 # USAGE
-#   bash scripts/mutation/run.sh            # whole set (~1 h on 4 cores)
+#   bash scripts/mutation/run.sh            # whole set
+#   bash scripts/mutation/run.sh --resume   # go on after a stopped run (keeps mutants/)
 #   bash scripts/mutation/run.sh --report   # re-read the last run, no re-run
+#   MUTATION_BUDGET=540 bash scripts/mutation/run.sh --resume   # one chunk
 #
-# ONE CHILD ON PURPOSE: mutmut forks each mutant from one pytest process that
-# has already imported tests/conftest.py, so every child shares one database
-# and the per-test TRUNCATE of one child wipes another's rows. Four children
-# produced kills that were really cross-talk. Serial is the honest setting.
+# TWO STEPS (MEH-4448, 08/12): mutmut generates the mutants and the
+# test-to-function stats, then scripts/mutation/drive.py runs every mutant in
+# its own fresh pytest subprocess, MUTATION_WORKERS at a time (default 4), each
+# on its own database (<TEST_DATABASE_URL>_w0…), with a per-mutant timeout.
+# mutmut's own runner forks a warm pytest process and has no timeout; it hung
+# for tens of minutes on mutants a plain pytest kills in 1 s. One shared
+# database across children is also why mutmut had to run serially before.
+# Results land in mutmut's .meta files after each mutant, so --resume picks up
+# a run that a sandbox restart or a budget stopped.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT/backend" || exit 2
 
-if [[ "${1:-}" != "--report" ]]; then
+if [[ "${1:-}" == "" ]]; then
   rm -rf mutants
   # MEH-4448: the tests must sit inside pytest's rootdir (mutants/), or their
   # node ids lose the file part ("::test_x"), every mutant run exits 4, and
@@ -40,12 +47,28 @@ if [[ "${1:-}" != "--report" ]]; then
   # exist" mid-run). Create it once: createdb mehamakor_mutation.
   export TEST_DATABASE_URL="${MUTATION_DATABASE_URL:-postgresql://postgres:postgres@localhost:5432/mehamakor_mutation}"
   # Repo root on the path: several test files import `tests.conftest`.
+  # Step 1: mutmut generates the mutants and the stats, then stops on a filter
+  # that matches nothing ("nothing matches" is the expected end of this step).
   PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}" uv run mutmut run --max-children 1 \
-    > "$ROOT/backend/mutants-run.log" 2>&1
-  status=$?
-  if [[ $status -ne 0 ]]; then
-    echo "MUTATION RUN FAILED (mutmut exit $status) — the scores below do not exist."
+    __mutation_prepare_only__ > "$ROOT/backend/mutants-run.log" 2>&1
+  if ! grep -q "Filtered for specific mutants, but nothing matches" "$ROOT/backend/mutants-run.log" \
+     || [[ ! -s mutants/mutmut-stats.json ]]; then
+    echo "MUTATION PREPARE FAILED — the scores below do not exist."
     tail -30 "$ROOT/backend/mutants-run.log"
+    exit 2
+  fi
+fi
+
+if [[ "${1:-}" != "--report" ]]; then
+  export TEST_DATABASE_URL="${MUTATION_DATABASE_URL:-postgresql://postgres:postgres@localhost:5432/mehamakor_mutation}"
+  # Step 2: run the mutants (resumable; see TWO STEPS above).
+  uv run python "$ROOT/scripts/mutation/drive.py" --backend "$ROOT/backend" \
+    --workers "${MUTATION_WORKERS:-4}" --budget "${MUTATION_BUDGET:-0}"
+  status=$?
+  if [[ $status -eq 3 ]]; then
+    echo "MUTATION RUN STOPPED (budget) — run again with --resume; the scores below are partial."
+  elif [[ $status -ne 0 ]]; then
+    echo "MUTATION RUN FAILED (drive.py exit $status) — the scores below do not exist."
     exit 2
   fi
 fi
