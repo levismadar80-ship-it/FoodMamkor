@@ -647,6 +647,8 @@ export const EventMetadataSchema = z.object({
   // MEH-2546: parity with EventOut — the list rows' owner-photo fallback.
   // (Probe only: the page renders the raw payload, never `parsed.data`.)
   owner_image_url: z.string().nullable().optional(),
+  // MEH-4423: buildEventJsonLd leaves the price out for «מחיר בפנייה».
+  price_on_request: z.boolean().optional(),
 });
 
 // MEH-2461: read by app/[locale]/organizers/[slug]/page.js (render + metadata).

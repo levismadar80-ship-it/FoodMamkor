@@ -211,7 +211,9 @@ files = [
     "app/routers/mcp_owner.py",  # MEH-2109 owner MCP
     "app/services/mcp_customer_tools.py",  # MEH-2109 customer MCP
     "app/services/mcp_customer_orders.py",  # MEH-2109 customer order tools
-    "app/services/mcp_confirm_token.py",  # MEH-2109 shared confirm token
+    "app/services/mcp_confirm_token.py",
+    "app/services/mcp_output_docs.py",  # MEH-2109 every MCP output field described
+    "app/services/mcp_paging.py",  # MEH-2109 one paging for every MCP list tool
     "app/routers/mcp_customer.py",  # MEH-2109 customer MCP
     "app/services/mcp_activities.py",  # MEH-2109
     "app/services/mcp_orders.py",  # MEH-2109
@@ -614,6 +616,7 @@ files = [
     "app/services/rescue_routine_writes.py",  # MEH-3537
     "app/services/delivery_waitlist_requests.py",  # MEH-3537
     "app/services/content_publish.py",  # MEH-4150
+    "app/services/price_on_request.py",  # MEH-4423
     "app/routers/admin_order_on_behalf.py",  # MEH-4022
     "app/schemas/admin_on_behalf.py",  # MEH-4022
 ]
