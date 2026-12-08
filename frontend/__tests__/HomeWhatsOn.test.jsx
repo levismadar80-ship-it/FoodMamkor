@@ -31,6 +31,7 @@ vi.mock("next-intl", () => ({
       "events.detail.when_today": "היום",
       "events.detail.when_tomorrow": "מחר",
       "events.list.free": "כניסה חופשית",
+      "product_price.varies": "מחיר בפנייה", // MEH-4423
       "events.categories.market": "שוק",
       "events.experience_categories.workshop": "סדנה",
       "group_buys.list.hero_title": "קבוצות רכישה",
@@ -485,6 +486,24 @@ describe("HomeWhatsOn — what one row says", () => {
     expect(price("רכישה 4").textContent).toBe("48₪38₪");
     expect(price("רכישה 4").querySelector(".line-through").textContent).toBe("48₪");
     expect(price("רכישה 5"), "no price on record ⇒ no price shown, and never «free»").toBeNull();
+  });
+
+  it("MEH-4423: an event or a workshop on request says «מחיר בפנייה», never «כניסה חופשית»", async () => {
+    responses.current = {
+      [EVENTS]: [
+        { ...event(1, "2026-08-05"), price: 0, price_on_request: true },
+        { ...event(2, "2026-08-06"), price: 0 },
+      ],
+      [EXPERIENCES]: [{ ...experience(3, "2026-08-07"), price_per_person: null, price_on_request: true }],
+    };
+    const { default: HomeWhatsOn } = await import("@/components/HomeWhatsOn");
+    await renderNear(HomeWhatsOn);
+    await waitFor(() => expect(screen.getAllByTestId("whats-on-row")).toHaveLength(3));
+    const price = (title) =>
+      screen.getByText(title).closest('[data-testid="whats-on-row"]').querySelector('[data-testid="whats-on-price"]');
+    expect(price("אירוע 1").textContent).toBe("מחיר בפנייה");
+    expect(price("חוויה 3").textContent).toBe("מחיר בפנייה");
+    expect(price("אירוע 2").textContent, "control: a free event keeps the free label").toBe("כניסה חופשית");
   });
 
   it("agorot are kept, and a regular price that is not higher is not struck (MEH-2962 review)", async () => {

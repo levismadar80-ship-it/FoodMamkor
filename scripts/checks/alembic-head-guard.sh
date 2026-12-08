@@ -4,7 +4,8 @@
 # Purpose:  Fail the build when backend/alembic/versions/ has more than one head
 #           revision, and — more importantly — do the counting with a method that
 #           cannot be fooled by prose. Counts via real alembic when it is
-#           importable, and via an AST parse when it is not.
+#           importable, and via an AST parse when it is not. Also fails when two
+#           revision files carry the same revision id (MEH-4423, 08/12/2026).
 # Touches:  nothing. Reads backend/alembic/versions/*.py and a mktemp scratch
 #           dir used only by the self-test. Writes to stdout/stderr only.
 # Does NOT: run `alembic upgrade`, `alembic check`, or touch a database. It does
@@ -112,7 +113,7 @@ def parse_ast(src):
 
 def heads_from_dir(path):
     """Count heads by AST across every revision file in `path`."""
-    revs, downs = {}, {}
+    revs, downs, files = {}, {}, {}
     for f in sorted(glob.glob(os.path.join(path, "*.py"))):
         if os.path.basename(f).startswith("__"):
             continue
@@ -121,10 +122,15 @@ def heads_from_dir(path):
         if rev:
             revs[rev] = os.path.basename(f)
             downs[rev] = down
+            files.setdefault(rev, []).append(os.path.basename(f))
     parents = {d for ds in downs.values() for d in ds}
     heads = [r for r in revs if r not in parents]
     dangling = sorted(parents - set(revs))
-    return revs, heads, dangling
+    # MEH-4423 (08/12/2026): two files with one revision id. The dict above keeps
+    # only the last, so the count looked healthy while alembic itself reported a
+    # cycle (a9c3e5f7b1d2 was MEH-3898's id and then the price-units revision's).
+    duplicates = {r: fs for r, fs in files.items() if len(fs) > 1}
+    return revs, heads, dangling, duplicates
 
 
 # ---------------------------------------------------------------------------
@@ -188,12 +194,32 @@ with tempfile.TemporaryDirectory() as tmp:
                 "down_revision: Union[str, None] = None\n"
         with open(os.path.join(tmp, name), "w", encoding="utf-8") as fh:
             fh.write(body)
-    _, synth_heads, _ = heads_from_dir(tmp)
+    _, synth_heads, _, synth_dups = heads_from_dir(tmp)
     if sorted(synth_heads) != ["bbb", "ccc"]:
         failures.append(
             f"scripts/checks/alembic-head-guard.sh:0: counter failed its own "
             f"two-head fixture (got {sorted(synth_heads)}, expected ['bbb', 'ccc']). "
             f"It cannot detect the condition it exists to detect."
+        )
+    if synth_dups:
+        failures.append(
+            f"scripts/checks/alembic-head-guard.sh:0: duplicate check fired on a "
+            f"fixture with no duplicate ids ({synth_dups})."
+        )
+with tempfile.TemporaryDirectory() as tmp:
+    # Duplicate-id fixture: two files claim "aaa". The control above has none.
+    for name, rev, down in (("a1.py", "aaa", None), ("a2.py", "aaa", None),
+                            ("b.py", "bbb", "aaa")):
+        body = f'revision: str = "{rev}"\n'
+        body += f'down_revision: Union[str, None] = "{down}"\n' if down else \
+                "down_revision: Union[str, None] = None\n"
+        with open(os.path.join(tmp, name), "w", encoding="utf-8") as fh:
+            fh.write(body)
+    _, _, _, dup_fixture = heads_from_dir(tmp)
+    if dup_fixture != {"aaa": ["a1.py", "a2.py"]}:
+        failures.append(
+            f"scripts/checks/alembic-head-guard.sh:0: duplicate check missed its "
+            f"own fixture (got {dup_fixture}, expected {{'aaa': ['a1.py', 'a2.py']}})."
         )
 
 if failures:
@@ -220,14 +246,22 @@ try:
     cfg.set_main_option("script_location", versions_path.rsplit("/versions", 1)[0])
     heads = list(ScriptDirectory.from_config(cfg).get_heads())
     method = "alembic ScriptDirectory (authoritative)"
-except Exception:
+except ImportError:
     method = "AST parse (alembic not importable here)"
+except Exception as exc:  # e.g. CycleDetected on a reused revision id
+    method = f"AST parse (alembic raised {type(exc).__name__})"
 
-revs, ast_heads, dangling = heads_from_dir(versions_path)
+revs, ast_heads, dangling, duplicates = heads_from_dir(versions_path)
 if heads is None:
     heads = ast_heads
 
 print(f"alembic-head-guard: {len(revs)} revisions · method: {method}")
+
+if duplicates:
+    for r, fs in sorted(duplicates.items()):
+        print(f"  {versions_dir}/{fs[-1]}:0: revision id {r} is used by {len(fs)} files: {fs}")
+    print("  Fix: give the newer revision a fresh id (and update every file that names it).")
+    sys.exit(1)
 
 if dangling:
     print(f"  {versions_dir}:0: dangling down_revision reference(s): {dangling}")
