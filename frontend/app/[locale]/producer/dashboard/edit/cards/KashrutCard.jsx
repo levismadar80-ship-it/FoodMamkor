@@ -106,6 +106,10 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
       setSubmitted(true);
       setBadgeCode("");
       setCertUrl("");
+      // MEH-4476: the server clears «בלי תעודת כשרות» on a request; keep the
+      // page's copy in step, so the switch does not come back «on» if the
+      // request is later rejected.
+      onSave({ no_kashrut_certificate: false });
       loadRequests();
     } catch (err) {
       // 409 duplicate-pending surfaces the backend Hebrew detail inline.

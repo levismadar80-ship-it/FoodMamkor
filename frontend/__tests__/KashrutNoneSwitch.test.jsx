@@ -59,11 +59,12 @@ describe("KashrutNoneSwitch", () => {
   });
 
   it("a failed save puts the switch back", async () => {
-    api.put.mockRejectedValue({ response: { data: { detail: "x" } } });
+    api.put.mockRejectedValue({ response: { data: { detail: "השמירה נכשלה בבדיקה" } } });
     const { onSave } = renderSwitch({ no_kashrut_certificate: true });
     fireEvent.click(toggle());
     await waitFor(() => expect(toggle()).toHaveAttribute("aria-checked", "true"));
     expect(api.put.mock.calls[0]).toEqual(["/producers/me/kashrut-none", { declared: false }]);
     expect(onSave).not.toHaveBeenCalled();
+    expect(await screen.findByText("השמירה נכשלה בבדיקה")).toBeInTheDocument();
   });
 });
