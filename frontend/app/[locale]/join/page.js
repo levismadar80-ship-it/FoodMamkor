@@ -117,14 +117,6 @@ const SHARED_FAQ = new Set(["new_site"]);
 const FAQ_OPEN = new Set();
 // MEH-4459 (Sapir 08/12): answers that end with the link to the full tool list.
 const FAQ_TOOLS_LINK = new Set(["google", "new_site"]);
-// MEH-4459 (Sapir 08/12): an answer that says Google or ChatGPT can find the
-// page carries the source that explains how, so an owner can check the claim.
-// ChatGPT: OpenAI's crawler page (prod robots.txt allows OAI-SearchBot).
-const FAQ_SOURCES = {
-  google: { href: "https://developers.google.com/search/docs/fundamentals/how-search-works?hl=he", key: "faq.source_google" },
-  new_site: { href: "https://developers.openai.com/api/docs/bots", key: "faq.source_chatgpt" },
-};
-
 export default async function JoinPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -301,20 +293,6 @@ export default async function JoinPage({ params }) {
                     </>
                   )}
                 </p>
-                {FAQ_SOURCES[key] && (
-                  // Its own line, so the answer paragraph keeps exactly the approved text.
-                  <p className="-mt-2 px-5 pb-5">
-                    <a
-                      href={FAQ_SOURCES[key].href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={LINK_CLASS}
-                      data-testid={`join-faq-source-${key}`}
-                    >
-                      {t(FAQ_SOURCES[key].key)}
-                    </a>
-                  </p>
-                )}
               </details>
             ))}
           </div>
