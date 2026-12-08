@@ -138,7 +138,9 @@ def _event_row(ev: Any) -> dict[str, Any]:
         "city": ev.city,
         "place": ev.location,
         "category": ev.category,
-        "price_ils": ev.price,
+        # MEH-4423: «מחיר בפנייה» is no price, never 0 (= free).
+        "price_ils": None if ev.price_on_request else ev.price,
+        "price_on_request": bool(ev.price_on_request),
         "spots_left": ev.spots_left,
         "description": _clip(ev.description, 300),
         "business": _owner_link(
@@ -196,6 +198,7 @@ def _experience_row(data: dict[str, Any]) -> dict[str, Any]:
         "upcoming_dates": [s.get("date") for s in data["sessions"]][:6],
         "city": data["city"],
         "price_per_person_ils": _amount(data["price_per_person"]),
+        "price_on_request": bool(data.get("price_on_request")),  # MEH-4423
         "spots_left": data["spots_left"],
         "description": _clip(data["description"], 300),
         "business": _owner_link(host.get("producer_name"), host.get("producer_slug")),

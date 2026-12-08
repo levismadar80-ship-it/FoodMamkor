@@ -267,6 +267,7 @@ export const GetDashboardAdminDashboardGetResponse = /*#__PURE__*/ zod.unknown()
  * @summary Admin Update Business Event
  */
 export const adminUpdateBusinessEventAdminEventsEventIdPutResponseOwnerKindDefault = `producer`;
+export const adminUpdateBusinessEventAdminEventsEventIdPutResponsePriceOnRequestDefault = false;
 export const adminUpdateBusinessEventAdminEventsEventIdPutResponseRegisteredCountDefault = 0;
 export const adminUpdateBusinessEventAdminEventsEventIdPutResponseRegistrationMethodDefault = `site_form`;
 
@@ -289,6 +290,7 @@ export const AdminUpdateBusinessEventAdminEventsEventIdPutResponse = /*#__PURE__
   "owner_kind": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), adminUpdateBusinessEventAdminEventsEventIdPutResponseOwnerKindDefault),
   "owner_slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price": /*#__PURE__*/ zod.int(),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminUpdateBusinessEventAdminEventsEventIdPutResponsePriceOnRequestDefault),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "producer_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "producer_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -308,6 +310,7 @@ export const adminListExperiencesAdminExperiencesGetResponseCourseMeetingsDefaul
 export const adminListExperiencesAdminExperiencesGetResponseIsActiveDefault = true;
 export const adminListExperiencesAdminExperiencesGetResponseIsRecurringDefault = false;
 export const adminListExperiencesAdminExperiencesGetResponseParticipantsCountDefault = 0;
+export const adminListExperiencesAdminExperiencesGetResponsePriceOnRequestDefault = false;
 export const adminListExperiencesAdminExperiencesGetResponseRegisteredCountDefault = 0;
 export const adminListExperiencesAdminExperiencesGetResponseRegistrationMethodDefault = `site_form`;
 export const adminListExperiencesAdminExperiencesGetResponseSessionsDefault = [];
@@ -349,6 +352,7 @@ export const AdminListExperiencesAdminExperiencesGetResponseItem = /*#__PURE__*/
   "moderation_suggestion": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_image_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "participants_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), adminListExperiencesAdminExperiencesGetResponseParticipantsCountDefault),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminListExperiencesAdminExperiencesGetResponsePriceOnRequestDefault),
   "price_per_person": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "recurring_schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "registered_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), adminListExperiencesAdminExperiencesGetResponseRegisteredCountDefault),
@@ -378,6 +382,7 @@ export const adminUpdateBusinessExperienceAdminExperiencesExperienceIdPutRespons
 export const adminUpdateBusinessExperienceAdminExperiencesExperienceIdPutResponseIsActiveDefault = true;
 export const adminUpdateBusinessExperienceAdminExperiencesExperienceIdPutResponseIsRecurringDefault = false;
 export const adminUpdateBusinessExperienceAdminExperiencesExperienceIdPutResponseParticipantsCountDefault = 0;
+export const adminUpdateBusinessExperienceAdminExperiencesExperienceIdPutResponsePriceOnRequestDefault = false;
 export const adminUpdateBusinessExperienceAdminExperiencesExperienceIdPutResponseRegisteredCountDefault = 0;
 export const adminUpdateBusinessExperienceAdminExperiencesExperienceIdPutResponseRegistrationMethodDefault = `site_form`;
 export const adminUpdateBusinessExperienceAdminExperiencesExperienceIdPutResponseSessionsDefault = [];
@@ -419,6 +424,7 @@ export const AdminUpdateBusinessExperienceAdminExperiencesExperienceIdPutRespons
   "moderation_suggestion": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_image_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "participants_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), adminUpdateBusinessExperienceAdminExperiencesExperienceIdPutResponseParticipantsCountDefault),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminUpdateBusinessExperienceAdminExperiencesExperienceIdPutResponsePriceOnRequestDefault),
   "price_per_person": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "recurring_schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "registered_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), adminUpdateBusinessExperienceAdminExperiencesExperienceIdPutResponseRegisteredCountDefault),
@@ -447,6 +453,7 @@ export const approveExperienceAdminExperiencesExperienceIdApprovePostResponseCou
 export const approveExperienceAdminExperiencesExperienceIdApprovePostResponseIsActiveDefault = true;
 export const approveExperienceAdminExperiencesExperienceIdApprovePostResponseIsRecurringDefault = false;
 export const approveExperienceAdminExperiencesExperienceIdApprovePostResponseParticipantsCountDefault = 0;
+export const approveExperienceAdminExperiencesExperienceIdApprovePostResponsePriceOnRequestDefault = false;
 export const approveExperienceAdminExperiencesExperienceIdApprovePostResponseRegisteredCountDefault = 0;
 export const approveExperienceAdminExperiencesExperienceIdApprovePostResponseRegistrationMethodDefault = `site_form`;
 export const approveExperienceAdminExperiencesExperienceIdApprovePostResponseSessionsDefault = [];
@@ -488,6 +495,7 @@ export const ApproveExperienceAdminExperiencesExperienceIdApprovePostResponse = 
   "moderation_suggestion": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_image_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "participants_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), approveExperienceAdminExperiencesExperienceIdApprovePostResponseParticipantsCountDefault),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), approveExperienceAdminExperiencesExperienceIdApprovePostResponsePriceOnRequestDefault),
   "price_per_person": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "recurring_schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "registered_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), approveExperienceAdminExperiencesExperienceIdApprovePostResponseRegisteredCountDefault),
@@ -516,6 +524,7 @@ export const rejectExperienceAdminExperiencesExperienceIdRejectPostResponseCours
 export const rejectExperienceAdminExperiencesExperienceIdRejectPostResponseIsActiveDefault = true;
 export const rejectExperienceAdminExperiencesExperienceIdRejectPostResponseIsRecurringDefault = false;
 export const rejectExperienceAdminExperiencesExperienceIdRejectPostResponseParticipantsCountDefault = 0;
+export const rejectExperienceAdminExperiencesExperienceIdRejectPostResponsePriceOnRequestDefault = false;
 export const rejectExperienceAdminExperiencesExperienceIdRejectPostResponseRegisteredCountDefault = 0;
 export const rejectExperienceAdminExperiencesExperienceIdRejectPostResponseRegistrationMethodDefault = `site_form`;
 export const rejectExperienceAdminExperiencesExperienceIdRejectPostResponseSessionsDefault = [];
@@ -557,6 +566,7 @@ export const RejectExperienceAdminExperiencesExperienceIdRejectPostResponse = /*
   "moderation_suggestion": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_image_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "participants_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), rejectExperienceAdminExperiencesExperienceIdRejectPostResponseParticipantsCountDefault),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), rejectExperienceAdminExperiencesExperienceIdRejectPostResponsePriceOnRequestDefault),
   "price_per_person": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "recurring_schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "registered_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), rejectExperienceAdminExperiencesExperienceIdRejectPostResponseRegisteredCountDefault),
@@ -585,6 +595,7 @@ export const requestChangesAdminExperiencesExperienceIdRequestChangesPostRespons
 export const requestChangesAdminExperiencesExperienceIdRequestChangesPostResponseIsActiveDefault = true;
 export const requestChangesAdminExperiencesExperienceIdRequestChangesPostResponseIsRecurringDefault = false;
 export const requestChangesAdminExperiencesExperienceIdRequestChangesPostResponseParticipantsCountDefault = 0;
+export const requestChangesAdminExperiencesExperienceIdRequestChangesPostResponsePriceOnRequestDefault = false;
 export const requestChangesAdminExperiencesExperienceIdRequestChangesPostResponseRegisteredCountDefault = 0;
 export const requestChangesAdminExperiencesExperienceIdRequestChangesPostResponseRegistrationMethodDefault = `site_form`;
 export const requestChangesAdminExperiencesExperienceIdRequestChangesPostResponseSessionsDefault = [];
@@ -626,6 +637,7 @@ export const RequestChangesAdminExperiencesExperienceIdRequestChangesPostRespons
   "moderation_suggestion": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_image_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "participants_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), requestChangesAdminExperiencesExperienceIdRequestChangesPostResponseParticipantsCountDefault),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), requestChangesAdminExperiencesExperienceIdRequestChangesPostResponsePriceOnRequestDefault),
   "price_per_person": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "recurring_schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "registered_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), requestChangesAdminExperiencesExperienceIdRequestChangesPostResponseRegisteredCountDefault),
@@ -3262,6 +3274,7 @@ export const DetachOwnerAdminProducersProducerIdDetachOwnerPostResponse = /*#__P
  * @summary Admin List Business Events
  */
 export const adminListBusinessEventsAdminProducersProducerIdEventsGetResponseOwnerKindDefault = `producer`;
+export const adminListBusinessEventsAdminProducersProducerIdEventsGetResponsePriceOnRequestDefault = false;
 export const adminListBusinessEventsAdminProducersProducerIdEventsGetResponseRegisteredCountDefault = 0;
 export const adminListBusinessEventsAdminProducersProducerIdEventsGetResponseRegistrationMethodDefault = `site_form`;
 
@@ -3284,6 +3297,7 @@ export const AdminListBusinessEventsAdminProducersProducerIdEventsGetResponseIte
   "owner_kind": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), adminListBusinessEventsAdminProducersProducerIdEventsGetResponseOwnerKindDefault),
   "owner_slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price": /*#__PURE__*/ zod.int(),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminListBusinessEventsAdminProducersProducerIdEventsGetResponsePriceOnRequestDefault),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "producer_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "producer_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -3300,6 +3314,7 @@ export const AdminListBusinessEventsAdminProducersProducerIdEventsGetResponse = 
  * @summary Admin Create Business Event
  */
 export const adminCreateBusinessEventAdminProducersProducerIdEventsPostResponseOwnerKindDefault = `producer`;
+export const adminCreateBusinessEventAdminProducersProducerIdEventsPostResponsePriceOnRequestDefault = false;
 export const adminCreateBusinessEventAdminProducersProducerIdEventsPostResponseRegisteredCountDefault = 0;
 export const adminCreateBusinessEventAdminProducersProducerIdEventsPostResponseRegistrationMethodDefault = `site_form`;
 export const adminCreateBusinessEventAdminProducersProducerIdEventsPostResponseRepeatCountDefault = 1;
@@ -3323,6 +3338,7 @@ export const AdminCreateBusinessEventAdminProducersProducerIdEventsPostResponse 
   "owner_kind": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), adminCreateBusinessEventAdminProducersProducerIdEventsPostResponseOwnerKindDefault),
   "owner_slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price": /*#__PURE__*/ zod.int(),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminCreateBusinessEventAdminProducersProducerIdEventsPostResponsePriceOnRequestDefault),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "producer_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "producer_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -3347,6 +3363,7 @@ export const adminListBusinessExperiencesAdminProducersProducerIdExperiencesGetR
 export const adminListBusinessExperiencesAdminProducersProducerIdExperiencesGetResponseIsActiveDefault = true;
 export const adminListBusinessExperiencesAdminProducersProducerIdExperiencesGetResponseIsRecurringDefault = false;
 export const adminListBusinessExperiencesAdminProducersProducerIdExperiencesGetResponseParticipantsCountDefault = 0;
+export const adminListBusinessExperiencesAdminProducersProducerIdExperiencesGetResponsePriceOnRequestDefault = false;
 export const adminListBusinessExperiencesAdminProducersProducerIdExperiencesGetResponseRegisteredCountDefault = 0;
 export const adminListBusinessExperiencesAdminProducersProducerIdExperiencesGetResponseRegistrationMethodDefault = `site_form`;
 export const adminListBusinessExperiencesAdminProducersProducerIdExperiencesGetResponseSessionsDefault = [];
@@ -3388,6 +3405,7 @@ export const AdminListBusinessExperiencesAdminProducersProducerIdExperiencesGetR
   "moderation_suggestion": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_image_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "participants_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), adminListBusinessExperiencesAdminProducersProducerIdExperiencesGetResponseParticipantsCountDefault),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminListBusinessExperiencesAdminProducersProducerIdExperiencesGetResponsePriceOnRequestDefault),
   "price_per_person": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "recurring_schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "registered_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), adminListBusinessExperiencesAdminProducersProducerIdExperiencesGetResponseRegisteredCountDefault),
@@ -3417,6 +3435,7 @@ export const adminCreateBusinessExperienceAdminProducersProducerIdExperiencesPos
 export const adminCreateBusinessExperienceAdminProducersProducerIdExperiencesPostResponseIsActiveDefault = true;
 export const adminCreateBusinessExperienceAdminProducersProducerIdExperiencesPostResponseIsRecurringDefault = false;
 export const adminCreateBusinessExperienceAdminProducersProducerIdExperiencesPostResponseParticipantsCountDefault = 0;
+export const adminCreateBusinessExperienceAdminProducersProducerIdExperiencesPostResponsePriceOnRequestDefault = false;
 export const adminCreateBusinessExperienceAdminProducersProducerIdExperiencesPostResponseRegisteredCountDefault = 0;
 export const adminCreateBusinessExperienceAdminProducersProducerIdExperiencesPostResponseRegistrationMethodDefault = `site_form`;
 export const adminCreateBusinessExperienceAdminProducersProducerIdExperiencesPostResponseSessionsDefault = [];
@@ -3458,6 +3477,7 @@ export const AdminCreateBusinessExperienceAdminProducersProducerIdExperiencesPos
   "moderation_suggestion": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_image_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "participants_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), adminCreateBusinessExperienceAdminProducersProducerIdExperiencesPostResponseParticipantsCountDefault),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminCreateBusinessExperienceAdminProducersProducerIdExperiencesPostResponsePriceOnRequestDefault),
   "price_per_person": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "recurring_schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "registered_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), adminCreateBusinessExperienceAdminProducersProducerIdExperiencesPostResponseRegisteredCountDefault),
@@ -5717,6 +5737,7 @@ export const UnsubscribeDeliveryWaitlistDeliveryWaitlistUnsubscribePostResponse 
  * @summary List Events
  */
 export const listEventsEventsGetResponseOwnerKindDefault = `producer`;
+export const listEventsEventsGetResponsePriceOnRequestDefault = false;
 export const listEventsEventsGetResponseRegisteredCountDefault = 0;
 export const listEventsEventsGetResponseRegistrationMethodDefault = `site_form`;
 
@@ -5739,6 +5760,7 @@ export const ListEventsEventsGetResponseItem = /*#__PURE__*/ zod.object({
   "owner_kind": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), listEventsEventsGetResponseOwnerKindDefault),
   "owner_slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price": /*#__PURE__*/ zod.int(),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listEventsEventsGetResponsePriceOnRequestDefault),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "producer_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "producer_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -5755,6 +5777,7 @@ export const ListEventsEventsGetResponse = /*#__PURE__*/ zod.array(ListEventsEve
  * @summary Create Event
  */
 export const createEventEventsPostResponseOwnerKindDefault = `producer`;
+export const createEventEventsPostResponsePriceOnRequestDefault = false;
 export const createEventEventsPostResponseRegisteredCountDefault = 0;
 export const createEventEventsPostResponseRegistrationMethodDefault = `site_form`;
 export const createEventEventsPostResponseRepeatCountDefault = 1;
@@ -5778,6 +5801,7 @@ export const CreateEventEventsPostResponse = /*#__PURE__*/ zod.object({
   "owner_kind": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), createEventEventsPostResponseOwnerKindDefault),
   "owner_slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price": /*#__PURE__*/ zod.int(),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), createEventEventsPostResponsePriceOnRequestDefault),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "producer_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "producer_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -5794,6 +5818,7 @@ export const CreateEventEventsPostResponse = /*#__PURE__*/ zod.object({
  * @summary List My Events
  */
 export const listMyEventsEventsMineGetResponseOwnerKindDefault = `producer`;
+export const listMyEventsEventsMineGetResponsePriceOnRequestDefault = false;
 export const listMyEventsEventsMineGetResponseRegisteredCountDefault = 0;
 export const listMyEventsEventsMineGetResponseRegistrationMethodDefault = `site_form`;
 
@@ -5816,6 +5841,7 @@ export const ListMyEventsEventsMineGetResponseItem = /*#__PURE__*/ zod.object({
   "owner_kind": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), listMyEventsEventsMineGetResponseOwnerKindDefault),
   "owner_slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price": /*#__PURE__*/ zod.int(),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listMyEventsEventsMineGetResponsePriceOnRequestDefault),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "producer_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "producer_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -5832,6 +5858,7 @@ export const ListMyEventsEventsMineGetResponse = /*#__PURE__*/ zod.array(ListMyE
  * @summary Upcoming Events
  */
 export const upcomingEventsEventsUpcomingGetResponseOwnerKindDefault = `producer`;
+export const upcomingEventsEventsUpcomingGetResponsePriceOnRequestDefault = false;
 export const upcomingEventsEventsUpcomingGetResponseRegisteredCountDefault = 0;
 export const upcomingEventsEventsUpcomingGetResponseRegistrationMethodDefault = `site_form`;
 
@@ -5854,6 +5881,7 @@ export const UpcomingEventsEventsUpcomingGetResponseItem = /*#__PURE__*/ zod.obj
   "owner_kind": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), upcomingEventsEventsUpcomingGetResponseOwnerKindDefault),
   "owner_slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price": /*#__PURE__*/ zod.int(),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), upcomingEventsEventsUpcomingGetResponsePriceOnRequestDefault),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "producer_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "producer_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -5876,6 +5904,7 @@ export const DeleteEventEventsEventIdDeleteResponse = /*#__PURE__*/ zod.unknown(
  * @summary Get Event
  */
 export const getEventEventsEventIdGetResponseOwnerKindDefault = `producer`;
+export const getEventEventsEventIdGetResponsePriceOnRequestDefault = false;
 export const getEventEventsEventIdGetResponseRegisteredCountDefault = 0;
 export const getEventEventsEventIdGetResponseRegistrationMethodDefault = `site_form`;
 
@@ -5898,6 +5927,7 @@ export const GetEventEventsEventIdGetResponse = /*#__PURE__*/ zod.object({
   "owner_kind": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), getEventEventsEventIdGetResponseOwnerKindDefault),
   "owner_slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price": /*#__PURE__*/ zod.int(),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getEventEventsEventIdGetResponsePriceOnRequestDefault),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "producer_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "producer_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -5913,6 +5943,7 @@ export const GetEventEventsEventIdGetResponse = /*#__PURE__*/ zod.object({
  * @summary Update Event
  */
 export const updateEventEventsEventIdPutResponseOwnerKindDefault = `producer`;
+export const updateEventEventsEventIdPutResponsePriceOnRequestDefault = false;
 export const updateEventEventsEventIdPutResponseRegisteredCountDefault = 0;
 export const updateEventEventsEventIdPutResponseRegistrationMethodDefault = `site_form`;
 
@@ -5935,6 +5966,7 @@ export const UpdateEventEventsEventIdPutResponse = /*#__PURE__*/ zod.object({
   "owner_kind": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), updateEventEventsEventIdPutResponseOwnerKindDefault),
   "owner_slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price": /*#__PURE__*/ zod.int(),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateEventEventsEventIdPutResponsePriceOnRequestDefault),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "producer_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "producer_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -5987,6 +6019,7 @@ export const listExperiencesExperiencesGetResponseByArrangementDefault = false;
 export const listExperiencesExperiencesGetResponseCourseMeetingsDefault = [];
 export const listExperiencesExperiencesGetResponseIsRecurringDefault = false;
 export const listExperiencesExperiencesGetResponseParticipantsCountDefault = 0;
+export const listExperiencesExperiencesGetResponsePriceOnRequestDefault = false;
 export const listExperiencesExperiencesGetResponseRegisteredCountDefault = 0;
 export const listExperiencesExperiencesGetResponseRegistrationMethodDefault = `site_form`;
 export const listExperiencesExperiencesGetResponseSessionsDefault = [];
@@ -6020,6 +6053,7 @@ export const ListExperiencesExperiencesGetResponseItem = /*#__PURE__*/ zod.objec
   "min_participants": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "owner_image_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "participants_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), listExperiencesExperiencesGetResponseParticipantsCountDefault),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listExperiencesExperiencesGetResponsePriceOnRequestDefault),
   "price_per_person": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "recurring_schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "registered_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), listExperiencesExperiencesGetResponseRegisteredCountDefault),
@@ -6047,6 +6081,7 @@ export const submitExperienceExperiencesPostResponseCourseMeetingsDefault = [];
 export const submitExperienceExperiencesPostResponseIsActiveDefault = true;
 export const submitExperienceExperiencesPostResponseIsRecurringDefault = false;
 export const submitExperienceExperiencesPostResponseParticipantsCountDefault = 0;
+export const submitExperienceExperiencesPostResponsePriceOnRequestDefault = false;
 export const submitExperienceExperiencesPostResponseRegisteredCountDefault = 0;
 export const submitExperienceExperiencesPostResponseRegistrationMethodDefault = `site_form`;
 export const submitExperienceExperiencesPostResponseSessionsDefault = [];
@@ -6088,6 +6123,7 @@ export const SubmitExperienceExperiencesPostResponse = /*#__PURE__*/ zod.object(
   "moderation_suggestion": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_image_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "participants_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), submitExperienceExperiencesPostResponseParticipantsCountDefault),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), submitExperienceExperiencesPostResponsePriceOnRequestDefault),
   "price_per_person": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "recurring_schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "registered_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), submitExperienceExperiencesPostResponseRegisteredCountDefault),
@@ -6135,6 +6171,7 @@ export const listMyExperiencesExperiencesMineGetResponseCourseMeetingsDefault = 
 export const listMyExperiencesExperiencesMineGetResponseIsActiveDefault = true;
 export const listMyExperiencesExperiencesMineGetResponseIsRecurringDefault = false;
 export const listMyExperiencesExperiencesMineGetResponseParticipantsCountDefault = 0;
+export const listMyExperiencesExperiencesMineGetResponsePriceOnRequestDefault = false;
 export const listMyExperiencesExperiencesMineGetResponseRegisteredCountDefault = 0;
 export const listMyExperiencesExperiencesMineGetResponseRegistrationMethodDefault = `site_form`;
 export const listMyExperiencesExperiencesMineGetResponseSessionsDefault = [];
@@ -6176,6 +6213,7 @@ export const ListMyExperiencesExperiencesMineGetResponseItem = /*#__PURE__*/ zod
   "moderation_suggestion": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_image_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "participants_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), listMyExperiencesExperiencesMineGetResponseParticipantsCountDefault),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listMyExperiencesExperiencesMineGetResponsePriceOnRequestDefault),
   "price_per_person": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "recurring_schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "registered_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), listMyExperiencesExperiencesMineGetResponseRegisteredCountDefault),
@@ -6224,6 +6262,7 @@ export const getExperienceExperiencesExperienceIdGetResponseCourseMeetingsDefaul
 export const getExperienceExperiencesExperienceIdGetResponseIsActiveDefault = true;
 export const getExperienceExperiencesExperienceIdGetResponseIsRecurringDefault = false;
 export const getExperienceExperiencesExperienceIdGetResponseParticipantsCountDefault = 0;
+export const getExperienceExperiencesExperienceIdGetResponsePriceOnRequestDefault = false;
 export const getExperienceExperiencesExperienceIdGetResponseRegisteredCountDefault = 0;
 export const getExperienceExperiencesExperienceIdGetResponseRegistrationMethodDefault = `site_form`;
 export const getExperienceExperiencesExperienceIdGetResponseSessionsDefault = [];
@@ -6265,6 +6304,7 @@ export const GetExperienceExperiencesExperienceIdGetResponse = /*#__PURE__*/ zod
   "moderation_suggestion": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_image_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "participants_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), getExperienceExperiencesExperienceIdGetResponseParticipantsCountDefault),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getExperienceExperiencesExperienceIdGetResponsePriceOnRequestDefault),
   "price_per_person": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "recurring_schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "registered_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), getExperienceExperiencesExperienceIdGetResponseRegisteredCountDefault),
@@ -6293,6 +6333,7 @@ export const updateExperienceExperiencesExperienceIdPutResponseCourseMeetingsDef
 export const updateExperienceExperiencesExperienceIdPutResponseIsActiveDefault = true;
 export const updateExperienceExperiencesExperienceIdPutResponseIsRecurringDefault = false;
 export const updateExperienceExperiencesExperienceIdPutResponseParticipantsCountDefault = 0;
+export const updateExperienceExperiencesExperienceIdPutResponsePriceOnRequestDefault = false;
 export const updateExperienceExperiencesExperienceIdPutResponseRegisteredCountDefault = 0;
 export const updateExperienceExperiencesExperienceIdPutResponseRegistrationMethodDefault = `site_form`;
 export const updateExperienceExperiencesExperienceIdPutResponseSessionsDefault = [];
@@ -6334,6 +6375,7 @@ export const UpdateExperienceExperiencesExperienceIdPutResponse = /*#__PURE__*/ 
   "moderation_suggestion": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "owner_image_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "participants_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), updateExperienceExperiencesExperienceIdPutResponseParticipantsCountDefault),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateExperienceExperiencesExperienceIdPutResponsePriceOnRequestDefault),
   "price_per_person": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "recurring_schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "registered_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), updateExperienceExperiencesExperienceIdPutResponseRegisteredCountDefault),
@@ -6919,6 +6961,7 @@ export const ListOrganizerSlugsOrganizersGetResponse = /*#__PURE__*/ zod.array(L
  */
 export const getOrganizerOrganizersSlugGetResponseImagesDefault = [];
 export const getOrganizerOrganizersSlugGetResponseUpcomingEventsItemOwnerKindDefault = `producer`;
+export const getOrganizerOrganizersSlugGetResponseUpcomingEventsItemPriceOnRequestDefault = false;
 export const getOrganizerOrganizersSlugGetResponseUpcomingEventsItemRegisteredCountDefault = 0;
 export const getOrganizerOrganizersSlugGetResponseUpcomingEventsItemRegistrationMethodDefault = `site_form`;
 export const getOrganizerOrganizersSlugGetResponseUpcomingEventsDefault = [];
@@ -6960,6 +7003,7 @@ export const GetOrganizerOrganizersSlugGetResponse = /*#__PURE__*/ zod.object({
   "owner_kind": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), getOrganizerOrganizersSlugGetResponseUpcomingEventsItemOwnerKindDefault),
   "owner_slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price": /*#__PURE__*/ zod.int(),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getOrganizerOrganizersSlugGetResponseUpcomingEventsItemPriceOnRequestDefault),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "producer_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "producer_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -7426,6 +7470,7 @@ export const ReadDraftPreviewProducerPreviewTokenGetResponse = /*#__PURE__*/ zod
  * @summary Read Draft Preview Events
  */
 export const readDraftPreviewEventsProducerPreviewTokenEventsGetResponseOwnerKindDefault = `producer`;
+export const readDraftPreviewEventsProducerPreviewTokenEventsGetResponsePriceOnRequestDefault = false;
 export const readDraftPreviewEventsProducerPreviewTokenEventsGetResponseRegisteredCountDefault = 0;
 export const readDraftPreviewEventsProducerPreviewTokenEventsGetResponseRegistrationMethodDefault = `site_form`;
 
@@ -7448,6 +7493,7 @@ export const ReadDraftPreviewEventsProducerPreviewTokenEventsGetResponseItem = /
   "owner_kind": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), readDraftPreviewEventsProducerPreviewTokenEventsGetResponseOwnerKindDefault),
   "owner_slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price": /*#__PURE__*/ zod.int(),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readDraftPreviewEventsProducerPreviewTokenEventsGetResponsePriceOnRequestDefault),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "producer_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "producer_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -13508,6 +13554,7 @@ export const ListOwnOrdersUsersMeProductOrdersGetResponse = /*#__PURE__*/ zod.ob
  * @summary Get Saved
  */
 export const getSavedUsersMeSavedGetResponseEventsItemOwnerKindDefault = `producer`;
+export const getSavedUsersMeSavedGetResponseEventsItemPriceOnRequestDefault = false;
 export const getSavedUsersMeSavedGetResponseEventsItemRegisteredCountDefault = 0;
 export const getSavedUsersMeSavedGetResponseEventsItemRegistrationMethodDefault = `site_form`;
 export const getSavedUsersMeSavedGetResponseExperiencesItemByArrangementDefault = false;
@@ -13515,6 +13562,7 @@ export const getSavedUsersMeSavedGetResponseExperiencesItemCourseMeetingsDefault
 export const getSavedUsersMeSavedGetResponseExperiencesItemIsActiveDefault = true;
 export const getSavedUsersMeSavedGetResponseExperiencesItemIsRecurringDefault = false;
 export const getSavedUsersMeSavedGetResponseExperiencesItemParticipantsCountDefault = 0;
+export const getSavedUsersMeSavedGetResponseExperiencesItemPriceOnRequestDefault = false;
 export const getSavedUsersMeSavedGetResponseExperiencesItemRegisteredCountDefault = 0;
 export const getSavedUsersMeSavedGetResponseExperiencesItemRegistrationMethodDefault = `site_form`;
 export const getSavedUsersMeSavedGetResponseExperiencesItemSessionsDefault = [];
@@ -13539,6 +13587,7 @@ export const GetSavedUsersMeSavedGetResponse = /*#__PURE__*/ zod.object({
   "owner_kind": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.string(), getSavedUsersMeSavedGetResponseEventsItemOwnerKindDefault),
   "owner_slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "price": /*#__PURE__*/ zod.int(),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getSavedUsersMeSavedGetResponseEventsItemPriceOnRequestDefault),
   "producer_id": /*#__PURE__*/ zod.uuid(),
   "producer_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "producer_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -13579,6 +13628,7 @@ export const GetSavedUsersMeSavedGetResponse = /*#__PURE__*/ zod.object({
   "min_participants": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "owner_image_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "participants_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), getSavedUsersMeSavedGetResponseExperiencesItemParticipantsCountDefault),
+  "price_on_request": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getSavedUsersMeSavedGetResponseExperiencesItemPriceOnRequestDefault),
   "price_per_person": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "recurring_schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "registered_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), getSavedUsersMeSavedGetResponseExperiencesItemRegisteredCountDefault),
