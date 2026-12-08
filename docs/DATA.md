@@ -879,6 +879,20 @@ search_queries (
 )
 ```
 
+### AI assistant usage (MEH-2109)
+
+```sql
+-- How often AI assistants call the MCP servers: one row per Israel day × server ×
+-- kind × name. Counts only, no per-request or per-person column. Written by
+-- services/agent_usage.py (batched flush), read by the admin analytics card.
+agent_usage_daily (
+  day date, server varchar(40), kind varchar(10),   -- kind: client|tool
+  name varchar(60),                                  -- client family from a fixed list, or a registered tool name
+  calls integer NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, server, kind, name)
+)
+```
+
 ### Marketing + admin + content
 
 ```sql

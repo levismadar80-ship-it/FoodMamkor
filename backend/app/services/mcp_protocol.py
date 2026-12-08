@@ -29,7 +29,13 @@ from typing import Any
 import jsonschema_rs
 
 from app.schemas.schemas import DELIVERY_DAYS
-from app.services import agent_usage, mcp_activities, mcp_apps, mcp_directory, mcp_orders
+from app.services import (
+    agent_usage,
+    mcp_activities,
+    mcp_apps,
+    mcp_directory,
+    mcp_orders,
+)
 from app.services.mcp_directory import ToolInputError
 
 SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.2.0"}
