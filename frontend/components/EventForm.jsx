@@ -237,14 +237,18 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
 
   const chooseSavedLocation = (loc) => {
     setLocationChoice(loc.id);
+    // MEH-4423: an «משוער» point is a private address (a home kitchen). The
+    // event page prints its location and pins it, so such a point lends the
+    // event its name and town only — never the street or the exact pin.
+    const exact = (loc.location_precision ?? "exact") === "exact";
     setForm((f) => ({
       ...f,
-      location: loc.address || loc.label || f.location,
+      location: (exact ? loc.address : null) || loc.label || loc.city || f.location,
       city: loc.city || f.city,
       // Cleared, not kept: a point with no pin must not inherit the previous
       // point's coordinates and put the event somewhere it is not.
-      lat: loc.lat ?? null,
-      lng: loc.lng ?? null,
+      lat: exact ? (loc.lat ?? null) : null,
+      lng: exact ? (loc.lng ?? null) : null,
     }));
     setFieldErrors((errs) => (errs.city ? { ...errs, city: undefined } : errs));
   };

@@ -25892,6 +25892,42 @@
             "title": "Date",
             "type": "string"
           },
+          "item_description": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Description"
+          },
+          "item_image_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Image Url"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
           "pickup_end": {
             "format": "date-time",
             "title": "Pickup End",
@@ -25903,6 +25939,7 @@
             "type": "string"
           },
           "price_agorot": {
+            "maximum": 1000000.0,
             "minimum": 0.0,
             "title": "Price Agorot",
             "type": "integer"
@@ -25912,15 +25949,44 @@
             "title": "Producer Location Id",
             "type": "string"
           },
+          "product_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
           "qty_total": {
             "maximum": 20.0,
             "minimum": 1.0,
             "title": "Qty Total",
             "type": "integer"
           },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cancelled_order",
+                  "leftover",
+                  "made_extra"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
           "value_max_agorot": {
             "anyOf": [
               {
+                "maximum": 1000000.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -25933,6 +25999,7 @@
           "value_min_agorot": {
             "anyOf": [
               {
+                "maximum": 1000000.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -25998,6 +26065,39 @@
             "title": "Id",
             "type": "string"
           },
+          "item_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Description"
+          },
+          "item_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Image Url"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
           "lat": {
             "anyOf": [
               {
@@ -26055,6 +26155,22 @@
           "qty_total": {
             "title": "Qty Total",
             "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cancelled_order",
+                  "leftover",
+                  "made_extra"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           },
           "state": {
             "enum": [
@@ -26134,6 +26250,39 @@
             "title": "Id",
             "type": "string"
           },
+          "item_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Description"
+          },
+          "item_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Image Url"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
           "pickup_end": {
             "format": "date-time",
             "title": "Pickup End",
@@ -26153,6 +26302,18 @@
             "title": "Producer Location Id",
             "type": "string"
           },
+          "product_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
           "qty_left": {
             "title": "Qty Left",
             "type": "integer"
@@ -26160,6 +26321,22 @@
           "qty_total": {
             "title": "Qty Total",
             "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cancelled_order",
+                  "leftover",
+                  "made_extra"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           },
           "status": {
             "enum": [
@@ -26251,6 +26428,39 @@
             "title": "Id",
             "type": "string"
           },
+          "item_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Description"
+          },
+          "item_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Image Url"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
           "pickup_end": {
             "format": "date-time",
             "title": "Pickup End",
@@ -26275,6 +26485,22 @@
           "qty_total": {
             "title": "Qty Total",
             "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cancelled_order",
+                  "leftover",
+                  "made_extra"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           },
           "typical_items": {
             "items": {
@@ -26570,6 +26796,17 @@
             "title": "Id",
             "type": "string"
           },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
           "leftover": {
             "title": "Leftover",
             "type": "integer"
@@ -26607,6 +26844,22 @@
           "qty_total": {
             "title": "Qty Total",
             "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cancelled_order",
+                  "leftover",
+                  "made_extra"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           },
           "status": {
             "title": "Status",
@@ -27401,6 +27654,17 @@
       "RescueTodayOut": {
         "description": "The business's next bag today, in its card on the map (MEH-3824).\n\nCarried on `ProducerListOut.rescue_today` so the map needs no second\nrequest. Only today's bags, only ones the list would also show (stock,\nwindow still open for reserving, pilot town); the earliest pickup wins.",
         "properties": {
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
           "location_id": {
             "format": "uuid",
             "title": "Location Id",

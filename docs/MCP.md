@@ -107,7 +107,7 @@ curl -s https://mehamakor.co.il/api/mcp \
 - The same readers as the site (`search_service.search` over `build_producers_query`, MEH-4366;
   `producer_by_slug_or_raise`, `detail_payload`), so the server can never show
   more than the page does. A search is logged like a site search.
-- No write of any kind. Writes live on the owner server below, behind OAuth.
+- No write of any business data. Writes live on the owner server below, behind OAuth. The one thing every MCP server here writes is a usage count (07/12/2026, refs MEH-2109): each POST by assistant family (folded from the user-agent into a fixed list) and each tool call by tool name, buffered in memory and written to `agent_usage_daily` at most once a minute on its own one-connection pool (`backend/app/services/agent_usage.py`). No IP, arguments or raw user-agent. Shown on `/admin/analytics` as «סוכני AI באתר».
 
 **`/mcp` answers agents too (07/12/2026).** Agent scanners probe the site's own
 `/mcp` (ora.ai: "/mcp serves an HTML page, not an MCP endpoint"). The middleware

@@ -528,6 +528,8 @@
       "rescue_paid_mark_wrong_status": "A payment can be marked only on an active reservation or a handed-over bag",
       "role_producer_by_hand_refused": "A user can't be made a business owner by hand. A business signs up through the signup form only.",
       "order_slot_not_for_city": "There is no delivery to this city at the chosen time. Please pick another time",
+      "rescue_item_product_not_found": "Product not found",
+      "rescue_items_cap": "You can post up to {max} items per pickup point per day",
       "custom_request_too_soon": "This business takes custom requests at least {days} days ahead. Please pick a later day",
       "custom_request_too_far": "You can ask up to {days} days ahead",
       "custom_request_closed_day": "The business is closed on this day. Please pick another day",
@@ -3392,6 +3394,13 @@
       "search_misses_hint": "Last 30 days, from the search results page.",
       "search_misses_empty": "No searches without results in the last 30 days.",
       "search_misses_count": "{count, plural, one {once} other {# times}}",
+      "agent_usage": "AI agents on the site",
+      "agent_usage_hint": "Last 30 days: how many requests AI agents like Claude and ChatGPT sent the site for users (one conversation is several requests), and which tools they used.",
+      "agent_usage_empty": "No AI agent called the site in the last 30 days.",
+      "agent_usage_total": "{count, plural, one {1 call} other {# calls}} on {days, plural, one {1 day} other {# days}}",
+      "agent_usage_by_client": "By agent",
+      "agent_usage_by_tool": "By tool",
+      "agent_usage_no_tools": "No tool has run yet.",
       "top_producers_favorites": "Businesses with the most favorites",
       "geographic": "Geographic distribution",
       "map_count": "{count} businesses with map location",
@@ -5987,13 +5996,13 @@
         "b2": "1. Pickup points",
         "b3": {
           "i0": "In your dashboard, in the «Edit» tab, open «Locations» and tap «Add location».",
-          "i1": "Under «Type» choose «Pickup point». A market stall where customers collect orders is also added as a «Pickup point», with the market's address.",
+          "i1": "Under «Type» choose «Pickup point», or «Market stand» if customers collect orders from your stand. Both show up in orders as a pickup place.",
           "i2": "Under «Pickup instructions» write what customers need to know when they arrive, for example «the boxes are in the fridge by the door» or «the third stall from the entrance»."
         },
         "b4": "Your business page shows only the town. Don't want a pin at the exact spot on the map? Under «Precision» choose «Approximate». Customers see the full address only after you confirm their order.",
         "b5": "2. Days and hours for each point",
         "b6": "Handover days and hours are set in one place: in the «Orders» tab, on the «When orders are handed over» card. Each row is a day, «Pickup» or «Delivery», and from what time to what time.",
-        "b7": "The «Pickup» hours apply to every pickup point. A point open on other days or hours, like a stall open only on Tuesday? Below the rows, under «Hours by pickup point», tick «Other hours for this point» and give it hours of its own. This part shows once you have two pickup points or more.",
+        "b7": "The «Pickup» hours apply to every pickup point. A point open on other days or hours, like a stall open only on Tuesday? Below the rows, under «Hours by pickup point», tick «Other hours for this point» and give it hours of its own. This part shows once you have two pickup places or more, points or stands.",
         "b8": "3. Delivery zones",
         "b9": "Delivering to many towns on the same terms? Group them into a zone, so you don't set up each town on its own.",
         "b10": {
@@ -6012,7 +6021,7 @@
         "b14": "5. Orders on WhatsApp only",
         "b15": "Even without site orders it is worth setting up points and days, so customers know when and where to pick up.",
         "b16": {
-          "i0": "For each pickup point, under «Locations», tick its «Pickup days» and «Orders close» (day and time).",
+          "i0": "For each pickup point or stand, under «Locations», tick its «Pickup days» and «Orders close» (day and time).",
           "i1": "Your business page will show the next pickup at each point. With more than one point, customers can choose a point and a day before they tap WhatsApp, and the message reaches you with the details, for example «I'd like to order for pickup at “Port market” on Tuesday 8.12».",
           "i2": "In the «Tools» tab, on the «Share» tile, there is «Share the coming days»: a ready message with this week's days and places. Send it to a group or post it as a status."
         },
@@ -8581,6 +8590,11 @@
       "cancel_at_tomorrow": "tomorrow at {time}",
       "worth_and_price": "Worth {worth}, you pay {price}"
     },
+    "reason": {
+      "cancelled_order": "Order cancelled",
+      "leftover": "Left from today",
+      "made_extra": "We made extra"
+    },
     "section": {
       "title": "Rescue bag",
       "cta": "Reserve the bag · pay the business",
@@ -8707,6 +8721,27 @@
         "to_hour": "Pickup end, hour",
         "to_minute": "Pickup end, minutes"
       },
+      "item": {
+        "kind_label": "What are you posting",
+        "kind_item": "One item",
+        "product": "Which item",
+        "product_other": "Another item",
+        "name": "Item name",
+        "name_placeholder": "For example: a whole cheesecake",
+        "description_placeholder": "For example: chocolate cake, 22 cm, with an inscription",
+        "image": "Photo of the item",
+        "image_upload": "Upload a photo",
+        "image_failed": "We couldn't upload the photo. Try again.",
+        "reason": "Why it's available",
+        "reason_none": "No reason",
+        "price_from_product": "Your page's regular price appears struck through next to the price.",
+        "price_free_typed": "An item that isn't on your list shows no struck price.",
+        "qty": "How many",
+        "price": "Price per item (₪)",
+        "publish_today": "{n, plural, one {Publish for today · one item · {price} ₪} other {Publish for today · # items · {price} ₪ each}}",
+        "publish_tomorrow": "{n, plural, one {Publish for tomorrow · one item · {price} ₪} other {Publish for tomorrow · # items · {price} ₪ each}}",
+        "published": "The item is published."
+      },
       "items_title": "What's usually in the bag",
       "items_help": "Separate with commas. This is what customers see before they reserve a bag.",
       "items_save": "Save",
@@ -8730,6 +8765,10 @@
       "pickup_note_pointer": "Pickup instructions, such as which entrance to use, go next to the address. They show on the bag page and in the buyer's email.",
       "pickup_note_pointer_link": "Edit locations",
       "cancel_offer": "Cancel the bag",
+      "cancel_item": "Cancel the item",
+      "cancel_item_title": "Cancel today's item?",
+      "cancel_item_title_tomorrow": "Cancel tomorrow's item?",
+      "cancel_item_aria": "Cancel {name}, pickup {window}",
       "cancel_offer_title": "Cancel today's bag?",
       "cancel_offer_none": "Nobody has reserved yet.",
       "cancel_offer_one": "There is one active reservation. We'll email them that the bag was cancelled.",
@@ -8746,6 +8785,7 @@
       "allergens_count": "{count, plural, one {one marked} other {# marked}}",
       "offers_title_today": "Today's bags",
       "cancel_offer_row": "Pickup {window} · {count, plural, one {one bag} other {# bags}}",
+      "cancel_offer_row_item": "{name} · pickup {window}",
       "cancel_offer_row_at": "{place} · pickup {window} · {count, plural, one {one bag} other {# bags}}",
       "cancel_offer_aria": "Cancel the bag, pickup {window}"
     },
@@ -8764,6 +8804,10 @@
       "footer": "Payment at the counter, at the price on the reservation. Questions — write to us."
     },
     "offer_page": {
+      "regular_price": "Regular price ₪{min}",
+      "item_title": "About the item",
+      "item_bar_cta": "Reserve the item",
+      "own_item": "This item belongs to your business, so you can’t reserve it from here.",
       "own_bag": "This is your own business's bag, so it can't be reserved from here.",
       "own_bag_link": "Manage your bags",
       "eyebrow": "Surprise bag",
@@ -8779,6 +8823,9 @@
       "how_1": "Reserve here. Nothing to pay now.",
       "how_2": "Come during pickup hours and give the code you'll get.",
       "how_3": "Pay the business and take your bag.",
+      "how_3_item": "Pay the business and take the item.",
+      "how_3_prepay_item": "Take the item. If you haven't paid through the link yet, pay the business.",
+      "how_3_deposit_item": "Pay the business the balance and take the item.",
       "how_1_prepay": "Reserve here, and pay in advance through the business's link.",
       "how_1_deposit": "Reserve here, and pay a deposit through the business's link.",
       "how_3_prepay": "Take your bag. If you haven't paid through the link yet, pay the business.",

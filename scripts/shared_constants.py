@@ -87,6 +87,8 @@ def build() -> dict[str, object]:
         # «סגנון מטבח»: the closed list and the per-business cap (MEH-4368).
         "cuisine_styles": list(cuisine_styles.CUISINE_STYLES),
         "max_cuisine_styles": cuisine_styles.MAX_CUISINE_STYLES,
+        # Why a rescue item is up for grabs, form order (MEH-4421).
+        "rescue_reasons": list(rescue.RESCUE_REASONS),
         # How a business takes payment (producers.payment_info).
         "payment_methods": list(schemas.PAYMENT_METHODS),
         "payment_timings": list(schemas.PAYMENT_TIMINGS),
