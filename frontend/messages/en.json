@@ -5994,13 +5994,13 @@
         "b2": "1. Pickup points",
         "b3": {
           "i0": "In your dashboard, in the «Edit» tab, open «Locations» and tap «Add location».",
-          "i1": "Under «Type» choose «Pickup point». A market stall where customers collect orders is also added as a «Pickup point», with the market's address.",
+          "i1": "Under «Type» choose «Pickup point», or «Market stand» if customers collect orders from your stand. Both show up in orders as a pickup place.",
           "i2": "Under «Pickup instructions» write what customers need to know when they arrive, for example «the boxes are in the fridge by the door» or «the third stall from the entrance»."
         },
         "b4": "Your business page shows only the town. Don't want a pin at the exact spot on the map? Under «Precision» choose «Approximate». Customers see the full address only after you confirm their order.",
         "b5": "2. Days and hours for each point",
         "b6": "Handover days and hours are set in one place: in the «Orders» tab, on the «When orders are handed over» card. Each row is a day, «Pickup» or «Delivery», and from what time to what time.",
-        "b7": "The «Pickup» hours apply to every pickup point. A point open on other days or hours, like a stall open only on Tuesday? Below the rows, under «Hours by pickup point», tick «Other hours for this point» and give it hours of its own. This part shows once you have two pickup points or more.",
+        "b7": "The «Pickup» hours apply to every pickup point. A point open on other days or hours, like a stall open only on Tuesday? Below the rows, under «Hours by pickup point», tick «Other hours for this point» and give it hours of its own. This part shows once you have two pickup places or more, points or stands.",
         "b8": "3. Delivery zones",
         "b9": "Delivering to many towns on the same terms? Group them into a zone, so you don't set up each town on its own.",
         "b10": {
@@ -6019,7 +6019,7 @@
         "b14": "5. Orders on WhatsApp only",
         "b15": "Even without site orders it is worth setting up points and days, so customers know when and where to pick up.",
         "b16": {
-          "i0": "For each pickup point, under «Locations», tick its «Pickup days» and «Orders close» (day and time).",
+          "i0": "For each pickup point or stand, under «Locations», tick its «Pickup days» and «Orders close» (day and time).",
           "i1": "Your business page will show the next pickup at each point. With more than one point, customers can choose a point and a day before they tap WhatsApp, and the message reaches you with the details, for example «I'd like to order for pickup at “Port market” on Tuesday 8.12».",
           "i2": "In the «Tools» tab, on the «Share» tile, there is «Share the coming days»: a ready message with this week's days and places. Send it to a group or post it as a status."
         },
