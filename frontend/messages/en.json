@@ -6120,25 +6120,26 @@
           "i1": "**Experience:** people can sign up again and again. For example, a bread workshop that repeats every month, or a course of several sessions."
         },
         "b2": "Both are in the «Tools» tab, under «Events».",
-        "b3": "What to fill in",
+        "b3": "What to fill in for an experience",
         "b4": {
           "i0": "Name and description. Say what you do, what people take home and who it suits.",
-          "i1": "At least one photo.",
+          "i1": "A photo. It is optional, but worth adding.",
           "i2": "Price per person. A free session? Leave the field empty.",
           "i3": "The most participants, and if needed, the fewest for the session to go ahead.",
           "i4": "Address. It stays with you and your team, and people who sign up get it after they register.",
           "i5": "Dates. You can add up to 12 dates ahead, and each date has its own places."
         },
-        "b5": "Three shapes to choose from",
+        "b5": "Three shapes for an experience",
         "b6": {
           "i0": "**Set dates:** add each date separately.",
           "i1": "**Course:** people sign up once for all sessions, and sign-up closes when the first session starts.",
           "i2": "**By arrangement:** the experience shows without a date. People who want to join leave their details, you get back to them, and when you add a date they get an email."
         },
         "b7": "After you send it",
-        "b8": "Every workshop and event is approved by our team, usually within 3 business days. When someone signs up, it shows in «Waiting for you» on the overview.",
+        "b8": "Every experience is approved by our team, usually within 3 business days. An event from a business that is already approved goes live right away. When someone signs up, it shows in «Waiting for you» on the overview.",
         "b9": "If you need to cancel a date",
-        "b10": "Remove the date. Everyone who signed up for it gets an email about the cancellation."
+        "b10": "For an experience, remove the date, and everyone who signed up for it gets an email about the cancellation. For an event, tap «Cancel» next to it in your events list.",
+        "b11": "For an event the form is shorter: one date (it can repeat every week), an address everyone sees so it is easy to get there, and a price of 0 if it is free."
       }
     },
     "getting_paid": {

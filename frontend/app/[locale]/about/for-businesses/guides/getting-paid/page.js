@@ -6,7 +6,7 @@
  *           marking paid, the reminder, and where the fee rules live.
  * Touches:  none.
  * Does NOT: render layout — that lives in GuideArticle. Does not state fee
- *           numbers: those live in the terms (section 11) and /pricing.
+ *           numbers: those live in the terms and /pricing.
  * Related:  frontend/lib/owner-guides.js (the guide list, shared with the
  *           dashboard's «מדריכים» card).
  * History:  8/12/2026 (creation; owner cold read, Sapir approved the text).

@@ -36,6 +36,7 @@ const BLOCKS_STRUCTURE = [
   { type: "p", key: "b2" },
   { type: "h3", key: "b3" },
   { type: "ol", key: "b4", count: 6 },
+  { type: "p", key: "b11" },
   { type: "h3", key: "b5" },
   { type: "ul", key: "b6", count: 3 },
   { type: "h3", key: "b7" },
