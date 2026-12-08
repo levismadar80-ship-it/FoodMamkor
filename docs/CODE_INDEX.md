@@ -269,6 +269,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/course_meetings.py` | MEH-3898 — a course: one experience that meets several times (a 5-meeting cheese-making course), with ONE sign-up for all of them. … |
 | `services/credential_probes.py` | Ask WhatsApp Cloud API and Resend, on a schedule, whether the keys the product sends with still work, so a dead or missing key is seen by the uptime cron … |
 | `services/cuisine_filter.py` | The «סגנון מטבח» listing condition (?cuisine= on GET /producers, MEH-4368): a business that declared ANY of the asked styles (OR within the axis, AND with … |
+| `services/customer_questions.py` | The questions customers usually ask a business of a given category (is it kosher, what does it cost, how do I pay, allergens, ingredients, storage), and which … |
 | `services/date_rules.py` | One rule for "an event or experience date may not be in the past" (D6 of the 14/11 grill retro, MEH-3224), read by both routers. |
 | `services/delivery_validation.py` | Guard the MEH-1255 delivery-exclusion invariant on PATCH-style producer updates: an exclusion list ("לכל הארץ חוץ מ:") is only legal while delivery_nationwide … |
 | `services/delivery_waitlist.py` | The one owner of the waitlist's two writes — adding an entry (POST /producers/{id}/delivery-waitlist, routers/producers.py) and the once-only email fan-out … |
@@ -880,6 +881,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `CourseMeetingsList.jsx` | MEH-3898 — the meetings of a course on the experience page, one line each: «מפגש 2 · יום שלישי, 12 בינואר 2027 · 18:00». … |
 | `CoverageRequestCta.jsx` | — אין כותרת — |
 | `CustomCursor.jsx` | — אין כותרת — |
+| `CustomerQuestions.jsx` | «שאלות שלקוחות שואלים» — up to 3 questions customers usually ask a business of this category that the page does not answer yet, most important first. … |
 | `DashboardFooter.jsx` | MEH-2578: locale-aware Link — next/link dropped the /en prefix, and with localeDetection off an /en reader landed on the Hebrew page. |
 | `DateTile.jsx` | The small month/day calendar tile that leads the date row of the event and experience details cards (Luma's date-row icon). … |
 | `DeliveryBlock.jsx` | — אין כותרת — |

@@ -20917,6 +20917,14 @@
             ],
             "title": "Custom Request Lead Days"
           },
+          "customer_questions_missing": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Customer Questions Missing",
+            "type": "array"
+          },
           "days_since_created": {
             "anyOf": [
               {

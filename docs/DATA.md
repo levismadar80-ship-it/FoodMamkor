@@ -3500,3 +3500,5 @@ environment: [DEPLOYMENT.md](./DEPLOYMENT.md) §1.
   cascaded — they belong to the producer record.
 - `POST /auth/apple` — identity token verification + user create/link.
 - `apple_id` column on `users` (unique when set).
+
+> **MEH-4463 (2026-12-08) — customer questions:** no migration. `ProducerOwnerOut` (`GET` / `PUT /producers/me`) gains `customer_questions_missing: list[str]`, the ids from `backend/app/services/customer_questions.py` (`kosher`, `prices`, `delivery_fee`, `payment`, `allergens`, `ingredients`, `storage`) that the page does not answer yet, most important first, filtered by the business's categories (no kosher/allergen/storage question for non-food, none for an organizer, no product question without products). Read from existing columns only: `kashrut_verified_at` and pending `kashrut_badge_requests`, product prices / variants, `delivery_fee` / `free_delivery_above` / `delivery_zones`, `payment_info`, product `allergens` / `no_allergens` / `ingredients` / `storage_info`. Empty on every other serializer path.

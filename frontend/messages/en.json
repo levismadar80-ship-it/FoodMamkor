@@ -6593,6 +6593,35 @@
         "share_visits": "{count, plural, one {1 visit} other {# visits}} from your shares in the last 30 days",
         "group_buy_joins": "{people, plural, one {1 person} other {# people}} joined your group buys in the last 30 days ({units, plural, one {1 unit} other {# units}})"
       },
+      "questions": {
+        "title": "Questions customers ask",
+        "sub": "When the answer is on your page, you don't have to give it to each customer again.",
+        "not_relevant": "Not relevant to us",
+        "items": {
+          "kosher": {
+            "q": "Is it kosher?"
+          },
+          "prices": {
+            "q": "How much does it cost?",
+            "hint": "Some products have no price"
+          },
+          "delivery_fee": {
+            "q": "How much is delivery?"
+          },
+          "allergens": {
+            "q": "Does it contain gluten or nuts?",
+            "hint": "Some products don't say whether they contain allergens"
+          },
+          "ingredients": {
+            "q": "What is it made of?",
+            "hint": "Some products have no ingredient list"
+          },
+          "storage": {
+            "q": "How do I store it, and how long does it keep?",
+            "hint": "Some products have no storage and shelf-life details"
+          }
+        }
+      },
       "completeness": {
         "red_headline": "A few key details left before you're live",
         "red_sub": "Location and contact details help customers find and reach you",

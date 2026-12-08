@@ -8,6 +8,7 @@ import { producerCompleteness, COMPLETENESS_FIELDS } from "@/lib/producer-comple
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import { useResendVerification } from "@/lib/use-resend-verification";
 import InlineMessage from "@/components/ui/InlineMessage";
+import CustomerQuestions from "@/components/CustomerQuestions";
 import {
   MISSING_CATEGORY,
   MISSING_EMAIL_VERIFIED,
@@ -471,6 +472,8 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
             {t("green_headline")}
           </p>
         </div>
+        {/* MEH-4463: what customers ask and the page does not answer yet. */}
+        <CustomerQuestions producer={producer} />
         {footer && <div className="mt-4">{footer}</div>}
       </div>
     );
@@ -486,6 +489,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
     >
       <CardHead title={t("improve_headline")} done={doneCount} total={steps.length} t={t} />
       <Checklist rows={steps} label={t("checklist_aria")} labelOf={(row) => t(`steps.${row.key}`)} t={t} />
+      <CustomerQuestions producer={producer} />
       {footer && <div className="mt-6 border-t border-border pt-5">{footer}</div>}
     </div>
   );
