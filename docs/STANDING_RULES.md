@@ -22,6 +22,12 @@ of project memory (03/12/2026) and read by any session on any account.
 - **Research before proposing (02/12).** Before any fix, plan or list of
   risks: web-search how others solved it, and say what was found with sources
   in the first reply. Don't wait to be asked.
+- **Check what Israel calls it before naming it (08/12).** Before a Hebrew
+  term or feature name reaches Sapir or the site, search what Israeli sites
+  and shops actually call it (e.g. the Hebrew Shopify app store, the big food
+  sites, the leading Israeli shops in that field). Never coin a term. With
+  each term, say where it was found. Precedent: «קונה גדול», a coined term,
+  was offered for a quantity discount; the accepted term is «הנחת כמות».
 - **Don't ask what you can find (02/12).** E.g. a business's Instagram handle:
   look it up. Ask only what truly needs her.
 - **Map the whole class before a fix (02/12).** For any safety, moderation or
