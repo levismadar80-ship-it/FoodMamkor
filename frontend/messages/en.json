@@ -5554,9 +5554,10 @@
       },
       "ai_orders": {
         "title": "14. Ordering through an AI assistant",
-        "p1": "14.1. You can connect your Mehamakor account to an AI assistant, such as Claude or ChatGPT, and send order requests through it. The connection is made only with your approval, and you can disconnect it in the assistant's settings.",
+        "p1": "14.1. You can connect your Mehamakor account to an AI assistant, such as Claude or ChatGPT, and send order requests through it. The connection is made only with your approval. You can disconnect an AI assistant at any time, from the assistant itself or in your Mehamakor account settings (the «Security» tab).",
         "p2": "14.2. A request sent through the assistant is an ordinary order request, and section 12 applies to it.",
-        "p3": "14.3. Before sending, the assistant shows a summary of the order and asks for confirmation. The assistant belongs to another company, and Mehamakor is not responsible for its mistakes. So it is worth checking the summary."
+        "p3": "14.3. Before sending, the assistant shows a summary of the order and asks for confirmation. The assistant belongs to another company, and Mehamakor is not responsible for its mistakes. So it is worth checking the summary.",
+          "p4": "14.4. Every order sent through an AI assistant is kept by us together with the name of the assistant that sent it."
       },
       "contact": {
         "title": "15. Contact",

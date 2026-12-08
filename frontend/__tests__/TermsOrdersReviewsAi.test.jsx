@@ -23,7 +23,7 @@ vi.mock("next-intl/server", () => ({
 import TermsPage from "@/app/[locale]/terms/page";
 import PrivacyPage from "@/app/[locale]/privacy/page";
 
-const SECTIONS = { orders: 7, reviews: 3, ai_orders: 3 };
+const SECTIONS = { orders: 7, reviews: 3, ai_orders: 4 };
 
 describe("terms page — §12–14", () => {
   it.each(["he", "en"])("%s renders every paragraph of the three sections", async (locale) => {

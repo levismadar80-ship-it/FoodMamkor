@@ -48,7 +48,7 @@ const SECTION_IDS = [
 const PARAGRAPHS = {
   orders: ["p1", "p2", "p3", "p4", "p5", "p6", "p7"],
   reviews: ["p1", "p2", "p3"],
-  ai_orders: ["p1", "p2", "p3"],
+  ai_orders: ["p1", "p2", "p3", "p4"],
 };
 
 function MailLink({ email }) {
