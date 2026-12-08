@@ -644,6 +644,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `marker-glyph.js` | Stringify a Phosphor icon component to a white, fill-weight SVG for the Leaflet divIcon marker fallback on /map (MEH-936). |
 | `menu-image.js` | Shrink a menu photo in the browser before it is sent (MEH-3430). A phone photo is 3–6 MB; … |
 | `middleware-exists.js` | Existence checks the middleware runs so a missing recipe or an unservable category × region page answers a REAL 404 instead of a streamed 200 (their … |
+| `mini-map-points.js` | The Leaflet-free half of MiniMap: which points it draws, where it centres, and whether it shows the Waze / Google row. … |
 | `money.js` | The one place that turns agorot (what the API stores) into shekels (what people read). Prices travel as whole agorot. |
 | `motion-features.js` | framer-motion's animation features, as their own chunk. A 'motion.*' element bundles them into whatever imports it; … |
 | `my-orders-merge.js` | MEH-3698 — turn the three buyer lists (product orders, group buys, surprise bags) into the one «ההזמנות שלי» list: one row shape, a kind per row, split into … |
@@ -751,6 +752,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `sentry-capture.js` | The calls the app makes into Sentry (captureException, captureMessage, setTag), without importing the SDK. … |
 | `sentry-environment.js` | Label every Sentry event with where it really ran. NODE_ENV is "production" in every Vercel build, staging included, so staging events used to arrive as … |
 | `sentry-replay-gate.js` | decide when the browser may record a Sentry error replay. Two conditions, both required: the visitor accepted ALL cookies (a replay is a session recording, … |
+| `sentry-replay.js` | The one export lib/sentry-browser.js loads lazily, once a replay is allowed. A dynamic import of "@sentry/nextjs" itself returns the whole namespace, so the … |
 | `sentry-sampling.js` | MEH-2887 — one place that decides the Sentry traces sample rate, so staging and previews stop burning the span quota production shares with them (≈95% of it, … |
 | `seo-page-metadata.js` | generateMetadata for a static page whose copy lives in an 'seo.<page>' block (title, description, og_title, og_description). … |
 | `seo.js` | Shared SEO helpers for producer pages (both /producer/[id] and /[slug]). |
@@ -955,6 +957,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `MenuImport.jsx` | «העלו תפריט» on the products card (MEH-3430). The owner picks photos or a PDF of her menu, the server reads it with Claude and returns rows, she checks and … |
 | `MenuReviewRow.jsx` | One product the menu reader found, editable before it is published (MEH-3430): name, description, price from/to, unit. … |
 | `MiniMap.jsx` | <reference path="../types/leaflet-plugins.d.ts" /> |
+| `MiniMapLazy.jsx` | The one way a page mounts MiniMap. Leaflet loads in the browser only (ssr: false), so until its chunk arrives this draws a placeholder of the map's exact box … |
 | `NationwideZones.jsx` | Under «משלוחים לכל הארץ»: the areas on other terms (MEH-3511) — e.g. «גוש דן, אקספרס»: its cities, fee, minimum, delivery time, own order cutoff and next … |
 | `NavAppGlyphs.jsx` | — אין כותרת — |
 | `NavigationProgress.jsx` | A thin bar along the top of the window from the moment a navigation to another page starts until that page is on screen. |
@@ -1294,6 +1297,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 |---|---|
 | `[locale]/(whats-on)/HubTop.jsx` | MEH-4338: the scroll target of a navigation into /events or /experiences. |
 | `[locale]/[slug]/ProducerGone.jsx` | MEH-2534: what the URL of a DELETED business shows. The backend answers 410 for a slug held by an ownerless 'retired_slugs' tombstone (MEH-2528), so the … |
+| `[locale]/[slug]/get-other-businesses.js` | Read the business page's «בתי עסק דומים» and «עוד בתי עסק באזור» rows on the server, with the page, so the band is in the server HTML instead of arriving … |
 | `[locale]/about/AboutClient.jsx` | AboutClient — consumer /about page. S8 Direction D "Feature Standfirst": editorial cream longread — hero · founder story (portrait standfirst) · cream … |
 | `[locale]/about/badges/BadgesExplainer.jsx` | BadgesExplainer — body of /about/badges (MEH-2701). |
 | `[locale]/about/process/AboutProcessClient.jsx` | AboutProcessClient — consumer /about/process page. S11 "תהליך הקבלה" Direction D "Criteria in the Open": editorial cream surface — hero · 4-step personal … |
