@@ -25,6 +25,7 @@ import { copyOrThrow } from "@/lib/clipboard";
 import { showToast } from "@/lib/toast";
 import { Question } from "@phosphor-icons/react";
 import Popover from "@/components/ui/Popover";
+import Link from "@/components/ui/Link";
 
 // MEH-4459: the source the «?» cites. Google's own page, in Hebrew where
 // Google has a translation (it falls back to English otherwise).
@@ -119,14 +120,14 @@ function WhyShare() {
     >
       <span className="block font-bold text-sm text-text">{t("why_title")}</span>
       <span className="block text-sm leading-relaxed">{t("why_body")}</span>
-      <a
+      <Link
         href={GOOGLE_HOW_SEARCH_WORKS}
         target="_blank"
         rel="noopener noreferrer"
-        className="font-semibold text-sm text-primary hover:text-primary-dark"
+        className="font-semibold text-sm"
       >
         {t("why_source")}
-      </a>
+      </Link>
     </Popover>
   );
 }
