@@ -153,6 +153,7 @@ events.lng	business	an event a business publishes
 events.location	business	an event a business publishes
 events.max_participants	business	an event a business publishes
 events.price	business	an event a business publishes
+events.price_on_request	business	an event a business publishes
 events.producer_id	business	an event a business publishes
 events.registration_method	business	an event a business publishes
 events.registration_url	business	an event a business publishes
@@ -182,6 +183,7 @@ experiences.moderation_status	business	an experience or workshop a host publishe
 experiences.moderation_suggestion	business	an experience or workshop a host publishes
 experiences.participants_count	business	an experience or workshop a host publishes
 experiences.price_per_person	business	an experience or workshop a host publishes
+experiences.price_on_request	business	an experience or workshop a host publishes
 experiences.recurring_schedule	business	an experience or workshop a host publishes
 experiences.registration_method	business	an experience or workshop a host publishes
 experiences.registration_url	business	an experience or workshop a host publishes

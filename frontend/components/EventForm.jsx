@@ -69,6 +69,8 @@ const DEFAULTS = {
   // ExperienceForm's location_type: "home".
   category: "",
   price: 0,
+  // MEH-4423: «מחיר בפנייה» — off by default, so a new event stays free.
+  price_on_request: false,
   max_participants: "",
   // MEH-2766: «איך נרשמים?» — a new event defaults to the on-site form.
   registration_method: "site_form",
@@ -93,6 +95,7 @@ function seed(initial) {
     // category has to be given one, not silently stamped catch-all on save.
     category: initial.category ?? "",
     price: initial.price ?? 0,
+    price_on_request: Boolean(initial.price_on_request), // MEH-4423
     max_participants: initial.max_participants ?? "",
     registration_method: initial.registration_method ?? "site_form",
     registration_url: initial.registration_url ?? "",
@@ -151,7 +154,7 @@ function validateEventForm(f, t, tReg) {
   }
   if (!f.city.trim()) errors.city = t("error_city_required");
   if (!f.category) errors.category = t("error_category_required");
-  if (f.price !== "") {
+  if (f.price !== "" && !f.price_on_request) {
     if (Number(f.price) < 0) errors.price = t("error_price_negative");
     // EventCreate.price is `int` — a fractional value 422s with an opaque
     // banner, which is what the browser's implicit step=1 used to prevent.
@@ -195,6 +198,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   const tAdmin = useTranslations("admin.business_events"); // MEH-3873
   const tRepeat = useTranslations("events.form.repeat"); // MEH-4082
+  const tPrice = useTranslations("product_price"); // MEH-4423
   // MEH-4082: «האירוע חוזר כל שבוע» — a new event only; each week is its own row.
   const [repeat, setRepeat] = useState(false);
   const [repeatUntil, setRepeatUntil] = useState("");
@@ -331,7 +335,9 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         // MEH-2013: required on both sides now — validateEventForm has already
         // rejected an empty/whitespace value by the time we get here.
         city: form.city.trim(),
-        price: Number(form.price) || 0,
+        // MEH-4423: «מחיר בפנייה» holds no price (the server clears it too).
+        price: form.price_on_request ? 0 : Number(form.price) || 0,
+        price_on_request: Boolean(form.price_on_request),
         // MEH-4080: «בלי הרשמה» has no places (the server drops a cap too).
         max_participants: form.registration_method !== "none" && form.max_participants ? Number(form.max_participants) : null,
         event_time: form.event_time || null,
@@ -576,7 +582,30 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div>
             <FieldHelpLabel htmlFor="price" label={t("field_price_label_full")} help={help("price")} testId="event-help-price" />
-            <Input id="price" type="number" min="0" value={form.price} onChange={update("price")} error={fieldErrors.price} />
+            <Input
+              id="price"
+              type="number"
+              min="0"
+              value={form.price_on_request ? "" : form.price}
+              onChange={update("price")}
+              disabled={form.price_on_request}
+              error={form.price_on_request ? undefined : fieldErrors.price}
+            />
+            {/* MEH-4423: a tasting or a class priced per request — the page
+                says «מחיר בפנייה» (the product wording), never «חינם». */}
+            <Checkbox
+              id="price_on_request"
+              className="mt-2 text-sm"
+              checked={form.price_on_request}
+              onChange={(e) => {
+                const on = e.target.checked;
+                setForm((f) => ({ ...f, price_on_request: on, price: on ? 0 : f.price }));
+                setFieldErrors((errs) => (errs.price ? { ...errs, price: undefined } : errs));
+              }}
+              data-testid="event-price-on-request"
+            >
+              {tPrice("varies")}
+            </Checkbox>
           </div>
           {/* MEH-4080: no sign-up → no places to cap. */}
           {form.registration_method !== "none" && (

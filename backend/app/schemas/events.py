@@ -75,6 +75,8 @@ class EventCreate(BaseModel):
     image_url: str | None = None
     category: str = Field(..., min_length=1, max_length=30)
     price: int = 0
+    # MEH-4423: «מחיר בפנייה» — the API then stores price 0 (never «חינם»).
+    price_on_request: bool = False
     max_participants: int | None = None
     registration_url: str | None = None
     registration_method: EventRegistrationMethod = "site_form"  # MEH-2763, MEH-4080
@@ -154,6 +156,7 @@ class EventUpdate(BaseModel):
     image_url: str | None = None
     category: str | None = None
     price: int | None = None
+    price_on_request: bool | None = None  # MEH-4423: null = unchanged
     max_participants: int | None = None
     registration_url: str | None = None
     registration_method: EventRegistrationMethod | None = None  # MEH-2763, MEH-4080
@@ -214,6 +217,7 @@ class EventOut(BaseModel):
     image_url: str | None = None
     category: str
     price: int
+    price_on_request: bool = False  # MEH-4423
     max_participants: int | None = None
     registration_url: str | None = None
     # MEH-2763: «איך נרשמים?» + the on-site tally (0 for other methods).

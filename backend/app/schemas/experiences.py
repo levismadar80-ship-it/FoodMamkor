@@ -236,6 +236,8 @@ class ExperienceCreate(BaseModel):
     # MEH-2665: optional minimum to run it; ≤ max is checked in the router.
     min_participants: int | None = Field(None, ge=1, le=500)
     price_per_person: Decimal | None = None  # NULL / 0 = free
+    # MEH-4423: «מחיר בפנייה» — the API then stores no price (never «חינם»).
+    price_on_request: bool = False
     requirements: str | None = None
     is_recurring: bool = False
     recurring_schedule: str | None = None
@@ -328,6 +330,7 @@ class ExperienceUpdate(BaseModel):
     max_participants: int | None = Field(None, ge=1, le=500)
     min_participants: int | None = Field(None, ge=1, le=500)  # MEH-2665
     price_per_person: Decimal | None = None
+    price_on_request: bool | None = None  # MEH-4423: null = unchanged
     requirements: str | None = None
     is_recurring: bool | None = None
     by_arrangement: bool | None = None  # MEH-4019: null = unchanged
@@ -460,6 +463,7 @@ class ExperienceListOut(BaseModel):
     registration_method: str = "site_form"
     registration_url: str | None = None
     price_per_person: Decimal | None = None
+    price_on_request: bool = False  # MEH-4423: «מחיר בפנייה», never «חינם»
     is_recurring: bool = False
     # MEH-4019: «בתיאום מראש» — event_date is a placeholder; don't show it.
     by_arrangement: bool = False

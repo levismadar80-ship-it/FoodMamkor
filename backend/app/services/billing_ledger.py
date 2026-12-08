@@ -120,6 +120,8 @@ def _record(db: Session, booking: _Booking) -> None:
 
 
 def record_event_registration(db: Session, registration: Any, event: Any) -> None:
+    if getattr(event, "price_on_request", False):
+        return  # MEH-4423: the amount is agreed per request — unknown, not 0
     base = shekels_to_agorot(event.price)
     _record(
         db,
@@ -137,6 +139,8 @@ def record_event_registration(db: Session, registration: Any, event: Any) -> Non
 def record_experience_registration(
     db: Session, registration: Any, experience: Any, producer_id: Any
 ) -> None:
+    if getattr(experience, "price_on_request", False):
+        return  # MEH-4423: the amount is agreed per request — unknown, not 0
     base = shekels_to_agorot(experience.price_per_person)
     _record(
         db,
