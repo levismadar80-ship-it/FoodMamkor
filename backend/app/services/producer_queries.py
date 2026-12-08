@@ -122,7 +122,12 @@ def haversine_min_km(lat: float, lng: float) -> ScalarSelect[Any]:
     return (
         select(
             func.min(
-                _haversine_expr(lat, lng, _public_coord(ProducerLocation.lat), _public_coord(ProducerLocation.lng))
+                _haversine_expr(
+                    lat,
+                    lng,
+                    _public_coord(ProducerLocation.lat),
+                    _public_coord(ProducerLocation.lng),
+                )
             )
         )
         .where(
