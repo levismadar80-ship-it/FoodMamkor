@@ -27,10 +27,12 @@
 * `backend/app/routers/admin_business_content.py` · `frontend/components/admin/AdminBusinessEventsPanel.jsx` — האדמין מוסיפה ועורכת אירועים (וחוויות, דרך ה-API) בשם בית עסק, מתוך עמוד העריכה של העסק באדמין (MEH-3873). אותו `EventForm` (`adminProducerId`), עם תיבה חובה שבית העסק אישר בכתב; ההסכמה נרשמת ביומן פעולות האדמין. עובד גם לעסק שעוד אין לו חשבון בעלים; חוויה צריכה חשבון בעלים. הטסט `tests/test_meh3873_admin_business_content.py`.
 * `backend/app/routers/producer_draft_preview.py` · `frontend/app/[locale]/draft-preview/[token]/DraftPreviewClient.jsx` — אירועים בטיוטה (MEH-4181): בטיוטה בלי בעלים האדמין שומרת אירוע בלי התיבה, כי בית העסק מאשר את העמוד ואת האירוע יחד ב«פרסום העמוד». התצוגה המקדימה `/v/<code>` מציגה את האירועים מ-`GET /producer-preview/{token}/events` (שורה בלי קישור, כי לאירוע עוד אין עמוד ציבורי). עד הפרסום האירוע לא מופיע בשום מקום ציבורי. הטסט `tests/test_meh4181_draft_events.py`.
 * `frontend/components/ReportButton.jsx` · `backend/app/routers/reports.py` — «דיווח על האירוע» בסוף הדף, למחוברות בלבד (MEH-4182). הדיווח מגיע ל-`/admin/reports` תחת בית העסק, עם שם הפריט וקישור אליו.
+* `backend/app/services/price_on_request.py` — «מחיר בפנייה» (MEH-4423): תיבה ליד המחיר בטופס האירוע (`frontend/components/EventForm.jsx`). כשהיא מסומנת לא נשמר מחיר, והדף, השורה ברשימה, הכרטיס בעמוד הבית וה-JSON-LD אומרים «מחיר בפנייה» (הנוסח של המוצרים, `product_price.varies`) ולא «כניסה חופשית». ב-JSON-LD אין `price`. הרשמה לפריט כזה נספרת כמו הרשמה לפריט חינמי: שורה ביומן החיוב עם סכום 0 ועמלה 0.
 
 **Flags.** אין.
 
 **טסטים**
+* `tests/test_meh4423_price_on_request.py` — **השומר** של «מחיר בפנייה»: שמירה ועדכון, השדה בקריאה הציבורית, בעלים אחר לא יכול לשנות, שורה ביומן החיוב בסכום 0, מחיר שלילי מקבל 422, הבדיקה החיה של התוכן מקבלת את הדגל, וה-CHECK במסד. בצד הלקוח `frontend/__tests__/PriceOnRequestEventsExperiences.test.jsx`.
 * `tests/test_meh4184_event_groupbuy_moderation.py` — בדיקת ה-AI באירוע ובקבוצת רכישה.
 * `tests/test_events.py` · `tests/test_event_end_time.py` · `tests/test_events_cross_owner.py` · `tests/test_events_mine.py`
 * `tests/test_meh2763_registrations.py` · `tests/test_meh3373_registration_recipient_limit.py` · `tests/test_meh1161_event_producer_gate.py` · `tests/test_meh3314_registration_waitlist.py` · `tests/test_meh3315_party_size_attendance.py`

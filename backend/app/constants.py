@@ -102,9 +102,11 @@ DECLARATION_VERSION: str = "2026-11-v4"
 #   v3 ("2026-11-v3") — MEH-3026: section 2 no longer says the business holds
 #      every required licence; it says the business is responsible for finding
 #      out what it needs, and that a business without «מאומת» was not checked.
+#   v4 ("2026-12-v4") — MEH-4432: section 4 adds that a business which sends
+#      its orders to extra addresses answers for who receives them and how
+#      the customer details are kept there (MEH-4424).
 #   v5 ("2026-12-v5") — MEH-4437: sections 12–14 on orders, group buys and
-#      registrations, reviews, and ordering through an AI assistant (v4 is
-#      #6051, MEH-4432).
+#      registrations, reviews, and ordering through an AI assistant.
 TERMS_VERSION: str = "2026-12-v5"
 
 # MEH-759 Chunk C (ADR-022 gate 2): the agricultural categories that add the

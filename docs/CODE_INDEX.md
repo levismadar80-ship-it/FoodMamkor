@@ -332,8 +332,10 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/mcp_customer_tools.py` | The customer MCP server (/api/mcp/customer): what an AI app a customer connected to her own account may read or do: the public catalog tools behind her … |
 | `services/mcp_directory.py` | The three read-only tools of the public MCP server: search the approved businesses, read one business, list the categories. … |
 | `services/mcp_orders.py` | The two read-only order tools of the public MCP server: a business's order menu (what can be ordered, sizes, prices, the free pickup and delivery slots, the … |
+| `services/mcp_output_docs.py` | One sentence for every field an MCP tool returns, sent to the AI app as the tool's 'outputSchema' (MCP 2025-06-18). … |
 | `services/mcp_owner_orders.py` | The order tools of the owner MCP server: an AI app the business owner connected can list her orders, read one, and confirm, decline or propose a change to one … |
 | `services/mcp_owner_tools.py` | The tools of the owner MCP server (/api/mcp/owner): what an AI app the business owner connected may read or do on HER page. … |
+| `services/mcp_paging.py` | One way for every MCP list tool to page: an 'offset' argument and a 'next_offset' answer, so an agent can see every row a visitor sees. |
 | `services/mcp_protocol.py` | What our MCP servers have in common: the public directory tools and their schemas, McpServer (a server's tools, handlers, instructions), and call_tool, which … |
 | `services/mcp_sdk.py` | Runs our MCP servers on the official Python MCP SDK ('mcp' 2.x): the SDK speaks the protocol (initialize, tools/list, tools/call, ping, both the 2025 … |
 | `services/mcp_transport.py` | The HTTP checks every MCP route here runs before the SDK sees the request: the Origin and MCP-Protocol-Version checks the Streamable HTTP transport asks for, … |
@@ -378,6 +380,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/pickup_schedule.py` | Keep a location's pickup schedule consistent after a write: a branch holds no pickup days or cutoff, and the stored cutoff is a day and a time together or … |
 | `services/prepay_copy.py` | How a bag paid ahead through the business's own link (MEH-3895) is described in the reservation emails: the buyer's code email and its reminder, and the … |
 | `services/prepay_refunds.py` | When money may have been paid ahead through the business's own link (MEH-3895) and the thing it paid for is gone, the business is told what to return: a … |
+| `services/price_on_request.py` | MEH-4423 — «מחיר בפנייה» on a workshop or an event: keep the flag and the price from saying two things at once. … |
 | `services/pricing_reader.py` | «ספרו במילים» on the pricing calculator (MEH-4124, 6/12): an owner writes her costs in her own words, or pastes the post she was asked for a price on, and … |
 | `services/producer_approval.py` | What approving a business page does to its row: slug guard and minting, the approvable-state check, applying the approved state and persisting it with … |
 | `services/producer_catalog.py` | The small public catalog reads (total count, one random business) and the request checks of GET /producers. |
