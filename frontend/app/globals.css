@@ -1111,7 +1111,8 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
    x < 0, unreachable) or pushed it behind a sideways scroll. Below md each
    <tr> is a card, each <td> a "label: value" line whose label is the cell's
    `data-label` (the column header, passed by the page), and the actions cell
-   (`data-cell="actions"`) spans the card with ≥40px tap targets. The header
+   (`data-cell="actions"`) spans the card with ≥44px tap targets (40 until
+   MEH-4482; DESIGN.md's phone floor is 44). The header
    row stays in the DOM for assistive tech but is visually hidden. md and up:
    untouched — the rules below do not exist there.
    Shopify Polaris does the same by default (`s-table` variant "auto" renders a
@@ -1163,7 +1164,8 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
     padding-top: 0.5rem;
   }
   .table-stack td[data-cell="actions"] :is(button, a) {
-    min-height: 40px;
+    min-height: 44px;
+    min-width: 44px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
