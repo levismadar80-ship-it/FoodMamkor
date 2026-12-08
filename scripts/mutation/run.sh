@@ -31,6 +31,8 @@ if [[ "${1:-}" != "--report" ]]; then
   # MEH-4448: the tests must sit inside pytest's rootdir (mutants/), or their
   # node ids lose the file part ("::test_x"), every mutant run exits 4, and
   # mutmut records all of them as "suspicious" (0 killed, until 08/12).
+  # Never add a backend/tests/ dir: mutmut's default also_copy ("tests/") would
+  # then copy through this link into the real repo-root tests/.
   mkdir -p mutants && ln -s ../../tests mutants/tests
   # Its own database: the suite drops and recreates the schema at session
   # start, so a pytest run in another terminal on mehamakor_test would wipe
