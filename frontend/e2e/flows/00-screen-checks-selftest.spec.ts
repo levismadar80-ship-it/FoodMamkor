@@ -111,6 +111,33 @@ test.describe("screenChecks self-test (MEH-3816)", () => {
     expect(r.problems).toEqual([]);
   });
 
+  // MEH-4482: three exceptions, each with its own red case beside it.
+  test("a checkbox is hit through its label: a 48px label passes, a bare 20px box is flagged", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const box = `style="width:20px;height:20px;margin:0"`;
+    await load(page, doc(`${CLEAN}<label style="display:flex;align-items:center;min-height:48px;width:200px"><input type="checkbox" ${box}>מסכימה</label>`));
+    expect((await screenChecks(page, "label")).problems).toEqual([]);
+    await load(page, doc(`${CLEAN}<input type="checkbox" aria-label="מסכימה" ${box}>`));
+    expect((await screenChecks(page, "bare")).problems.join("\n")).toContain("Tap target <");
+  });
+
+  test("a small link is exempt when a big link to the same page is on screen (WCAG 2.5.8 equivalent)", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const big = `<a href="/biz" style="display:block;width:200px;height:120px">תמונה</a>`;
+    const small = (href: string) => `<div><a href="${href}" style="display:block;width:120px;height:20px">שם העסק</a></div>`;
+    await load(page, doc(`${CLEAN}${big}${small("/biz")}`));
+    expect((await screenChecks(page, "same")).problems).toEqual([]);
+    await load(page, doc(`${CLEAN}${big}${small("/other")}`));
+    expect((await screenChecks(page, "other")).problems.join("\n")).toContain("Tap target <");
+  });
+
+  test("a link in a visually hidden list is not a tap target", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const sr = `<style>.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style>`;
+    await load(page, doc(`${sr}${CLEAN}<nav class="sr-only"><ul><li><a href="/a">עסק</a></li></ul></nav>`));
+    expect((await screenChecks(page, "sr")).problems).toEqual([]);
+  });
+
   test("the tap floor is 44px on a phone and 32px on a desktop (DESIGN.md)", async ({ page }) => {
     const btn = `<button type="button" style="min-width:0;min-height:0;width:36px;height:36px">x</button>`;
     await page.setViewportSize({ width: 390, height: 844 });

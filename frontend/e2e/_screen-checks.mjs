@@ -145,18 +145,38 @@ export async function runLayoutChecks(page, viewportName) {
     const interactive = document.querySelectorAll(
       'a,button,input,select,textarea,[role="button"],[role="link"],[role="tab"],[onclick]'
     );
+    // MEH-4482: the target a finger hits. A checkbox or radio inside its
+    // <label> is hit through the label, so the label's box counts.
+    const targetOf = (el) =>
+      el.tagName === "INPUT" && /^(checkbox|radio)$/i.test(el.type) && el.closest("label") ? el.closest("label") : el;
+    const sizeOf = (el) => {
+      const t = targetOf(el);
+      return hitSize(t, t.getBoundingClientRect());
+    };
+    // MEH-4482: WCAG 2.5.8's «equivalent» exception — a small link is fine
+    // when a link to the same page on the same screen is big enough (a card's
+    // title link next to its picture link).
+    const bigHrefs = new Set();
+    interactive.forEach((el) => {
+      if (el.tagName !== "A" || !el.getAttribute("href") || !isVisible(el)) return;
+      const { w, h } = sizeOf(el);
+      if (w >= FLOOR - 0.5 && h >= FLOOR - 0.5) bigHrefs.add(el.getAttribute("href"));
+    });
     interactive.forEach((el) => {
       if (!isVisible(el)) return;
       if (isScreenReaderOnly(el)) return;
+      // MEH-4482: a link inside a visually hidden list (the /map business list
+      // for screen readers) is not a tap target.
+      if (el.parentElement && el.parentElement.closest(".sr-only")) return;
       if (isInlineTextLink(el)) return;
+      if (el.tagName === "A" && bigHrefs.has(el.getAttribute("href"))) return;
       if (el.closest(".leaflet-control-attribution")) return;
       // MEH-4481: map pins and clusters are data, not controls: their number
       // follows the seeded businesses and the zoom, so counting them made the
       // phone audit's tap count move between runs. The axe gate excludes the
       // same markers (12-axe-a11y.spec.ts).
       if (el.closest(".leaflet-marker-icon,.marker-cluster")) return;
-      const r = el.getBoundingClientRect();
-      const { w, h } = hitSize(el, r);
+      const { w, h } = sizeOf(el);
       if (w < FLOOR - 0.5 || h < FLOOR - 0.5) {
         smallCount++;
         if (small.length < 6) small.push(`${desc(el)} (${Math.round(w)}×${Math.round(h)})`);
