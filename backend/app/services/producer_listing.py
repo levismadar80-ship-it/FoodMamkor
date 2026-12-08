@@ -276,14 +276,15 @@ def diet_axis_condition(key: str) -> ColumnElement[bool]:
     """
     cond = Producer.products.any(product_diet_condition(key))
     if key == "vegetarian":
-        # MEH-1508 chunk 3א, same widening as the vegan axis. Note the
-        # asymmetry with the product-level rule: a vegan PRODUCT implies
-        # vegetarian, but `vegan_scope='all'` is NOT read here. That is the
-        # card's spec, and extending it is a product call rather than a
-        # tidy-up — pinned by
-        # test_vegan_scope_all_does_not_currently_satisfy_the_vegetarian_filter
-        # so the asymmetry is a recorded decision, not an oversight.
-        return or_(cond, Producer.vegetarian_scope == "all")
+        # MEH-1508 chunk 3א, same widening as the vegan axis. A business that
+        # declared everything vegan is vegetarian too, the same inference the
+        # product level makes (MEH-1438). Sapir's ruling 08/12/2026 (MEH-4459)
+        # closed the open question this branch used to pin.
+        return or_(
+            cond,
+            Producer.vegetarian_scope == "all",
+            Producer.vegan_scope == "all",
+        )
     # MEH-1508 chunk 3א — the business-level declaration counts too, on the
     # axes that HAVE one. See _SCOPE_COLUMN_FOR_AXIS for why that is only
     # `vegan`, and why the facility axes are excluded rather than forgotten.
@@ -965,6 +966,9 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
             continue
         scope_col = getattr(Producer, scope_attr)
         cond = scope_col == "all"
+        if key == "vegetarian_all":
+            # 100% vegan is 100% vegetarian (Sapir 08/12/2026, MEH-4459).
+            cond = or_(cond, Producer.vegan_scope == "all")
         q = q.filter(cond if val else ~cond)
         count_q = count_q.filter(cond if val else ~cond)
 
