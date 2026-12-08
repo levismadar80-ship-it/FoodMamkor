@@ -18,6 +18,7 @@ import { CONTACT_TOPICS, DEFAULT_CONTACT_TOPIC, contactTopicFrom } from "@/lib/c
 import SectionHeading from "@/components/ui/SectionHeading";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
+import Select from "@/components/ui/Select";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -206,19 +207,19 @@ export default function ContactClient() {
                 <label htmlFor="contact-topic" className="block text-sm font-medium mb-1 text-text">
                   {t("topic_label")}
                 </label>
-                <select
+                <Select inline size="sm"
                   id="contact-topic"
                   data-testid="contact-topic"
                   value={form.topic}
                   onChange={set("topic")}
-                  className="w-full min-h-touch bg-surface-card border border-border rounded-sm px-3 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="w-full"
                 >
                   {CONTACT_TOPICS.map((key) => (
                     <option key={key} value={key}>
                       {t(`topic_options.${key}`)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div>
                 <label htmlFor="contact-message" className="block text-sm font-medium mb-1 text-text">

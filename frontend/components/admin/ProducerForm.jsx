@@ -43,6 +43,7 @@ import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
 import PlaceWhenField from "@/components/PlaceWhenField";
 import useExtensionPrefill from "@/components/admin/useExtensionPrefill";
 import SHARED from "@/lib/server-constants.json";
+import Select from "@/components/ui/Select";
 
 // MEH-1297: a producer may hold at most 5 categories (MEH-2925: was 3); the first-selected is the
 // primary (drives categories[0] on the card/map pin). Reads the backend cap
@@ -620,10 +621,10 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           />
           {/* MEH-17 — primary contact method + business email. */}
           <Field label={t("producers.form.fields.primary_contact")}>
-            <select
+            <Select inline size="sm"
               value={form.primary_contact_method}
               onChange={(e) => update("primary_contact_method", e.target.value)}
-              className={inputClass}
+              className="w-full"
             >
               <option value="whatsapp">{t("producers.form.fields.primary_contact_whatsapp")}</option>
               <option value="phone">{t("producers.form.fields.primary_contact_phone")}</option>
@@ -632,7 +633,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               <option value="instagram">{t("producers.form.fields.primary_contact_instagram")}</option>
               <option value="facebook">{t("producers.form.fields.primary_contact_facebook")}</option>
               <option value="external_order">{t("producers.form.fields.primary_contact_external_order")}</option>
-            </select>
+            </Select>
           </Field>
           <Input
             type="email"
@@ -943,15 +944,15 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               vegan/vegetarian; 3-way facility state for gluten. Lactose omitted
               (§6.3). Copy is the owner form's locked §6.5 strings (tDiet). */}
           <Field label={tDiet("q_vegan")}>
-            <select
+            <Select inline size="sm"
               value={form.vegan_scope}
               onChange={(e) => update("vegan_scope", e.target.value)}
-              className={inputClass}
+              className="w-full"
             >
               <option value="all">{tDiet("opt_yes")}</option>
               <option value="some">{tDiet("opt_no")}</option>
               <option value="unknown">{tDiet("opt_unknown")}</option>
-            </select>
+            </Select>
           </Field>
           {/* MEH-3982: outside the <label>, so it is not read as the select's name. */}
           <DietaryScopeNotes
@@ -960,15 +961,15 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             categories={categories.filter((cat) => form.category_ids.includes(cat.id))}
           />
           <Field label={tDiet("q_vegetarian")}>
-            <select
+            <Select inline size="sm"
               value={form.vegetarian_scope}
               onChange={(e) => update("vegetarian_scope", e.target.value)}
-              className={inputClass}
+              className="w-full"
             >
               <option value="all">{tDiet("opt_yes")}</option>
               <option value="some">{tDiet("opt_no")}</option>
               <option value="unknown">{tDiet("opt_unknown")}</option>
-            </select>
+            </Select>
           </Field>
           {/* MEH-3982: outside the <label>, so it is not read as the select's name. */}
           <DietaryScopeNotes
@@ -977,15 +978,15 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             categories={categories.filter((cat) => form.category_ids.includes(cat.id))}
           />
           <Field label={tDiet("q_gluten")}>
-            <select
+            <Select inline size="sm"
               value={form.gluten_free_facility}
               onChange={(e) => update("gluten_free_facility", e.target.value)}
-              className={inputClass}
+              className="w-full"
             >
               <option value="dedicated">{tDiet("gluten_dedicated")}</option>
               <option value="shared">{tDiet("gluten_shared")}</option>
               <option value="unknown">{tDiet("opt_unknown")}</option>
-            </select>
+            </Select>
           </Field>
           <DietaryScopeNotes
             axis="gluten"

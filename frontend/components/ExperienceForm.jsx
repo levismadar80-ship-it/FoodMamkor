@@ -53,6 +53,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import ExperienceWhenField, { whenMode, fieldsForMode } from "@/components/ExperienceWhenField";
 import FormFillBox from "@/components/FormFillBox";
 import { applyExperienceDraft, experienceDraftKeys } from "@/lib/experience-draft";
+import Select from "@/components/ui/Select";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -584,11 +585,11 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       {/* MEH-2708: id ties the <label> to the control — without it axe
           reported select-name (critical) and a screen reader read no name. */}
       <Field id="experience-category" label={t("field_category")}>
-        <select
+        <Select inline size="sm"
           id="experience-category"
           value={form.category}
           onChange={setField("category")}
-          className="w-full border border-border rounded-sm px-3 py-2 bg-surface focus-ring"
+          className="w-full"
         >
           <option value="">{t("category_none")}</option>
           {CATEGORY_KEYS.map((c) => (
@@ -596,7 +597,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
               {tCat(c.labelKey)}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
 
       {/* MEH-2012: was a free-text `type="url"` input asking for a Cloudinary
