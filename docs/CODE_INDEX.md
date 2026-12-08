@@ -1145,6 +1145,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `group-buy/GroupBuyPickupList.jsx` | MEH-3735 — on the owner's card of a group buy that reached its goal: each participant's pickup code and quantity, and after the pickup ended a «נמסר» / «לא … |
 | `group-buy/GroupBuyPickupWindowFields.jsx` | MEH-3597: the pickup window on the create form — a day + start time, and an end time that day. … |
 | `group-buy/GroupBuyPriceTiers.jsx` | slk item 2, stage C: the price tiers on a group buy's page. Rows of «from N units in total: price» (Alibaba, Faire), the price reached so far in bold, how … |
+| `group-buy/GroupBuyBulkOffer.jsx` | MEH-4446: the «הנחת כמות» line on a group buy's page («מזמינים 10 ק"ג או יותר בהזמנה אחת? 9₪ ליחידה.»), only while joining is open. |
+| `group-buy/GroupBuyBulkPriceFields.jsx` | MEH-4446: the owner form's optional «הנחת כמות» (one minimum per order + one price), closed by default; `bulkPricePayload` sends both halves or neither. |
 | `group-buy/GroupBuyPriceTiersFields.jsx` | slk item 2, stage C (MEH-4426 follow-up): up to 3 lower prices by the units the whole group ordered («מ-30 ק"ג בסך הכול: 10₪»). … |
 | `group-buy/GroupBuySafetyFields.jsx` | Two things a participant needs to collect safely (MEH-3610): the branch she picks up from, and the allergens the business declares — the same two a rescue bag … |
 | `group-buy/GroupBuyWaitlistPanel.jsx` | MEH-3592: a full group buy offers a waitlist instead of a dead end (Eventbrite: a released ticket emails the first in line). … |

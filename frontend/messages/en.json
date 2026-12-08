@@ -1542,6 +1542,7 @@
       "tiers_next": "{n} more {unit} in the group and the price drops to {price}",
       "tiers_final_note": "The final price is set when joining closes, and everyone pays it.",
       "tiers_final_price": "Final price: {price}",
+      "bulk_offer": "Ordering {units} {unit} or more in one order? {price} per unit.",
       "full_member": "This group is full. Your place is kept.",
       "quantity_update": "Update quantity",
       "quantity_updated_toast": "Quantity updated",
@@ -1636,6 +1637,12 @@
         "tier_add": "Add a tier",
         "tier_remove": "Remove this tier",
         "tiers_payment_note": "With tiers, participants see the payment link only after joining closes and the final price is known.",
+        "bulk_toggle": "Quantity discount (optional)",
+        "bulk_help": "For example a restaurant or a kindergarten ordering many units. Whoever orders at least the quantity you set in one order pays this price on all their units. The price is set when the group opens and can't be changed later.",
+        "bulk_units_label": "When one order reaches",
+        "bulk_units_placeholder": "For example: 10",
+        "bulk_remove": "Remove the quantity discount",
+        "bulk_payment_note": "With a quantity discount, participants see the payment link only after joining closes and the final price is known.",
         "pickup_window_legend": "Pickup time (optional)",
         "pickup_window_start": "Pickup starts",
         "pickup_window_end": "Until",
@@ -1687,7 +1694,8 @@
         "title": "Pickup codes",
         "after_pickup": "You can mark «Didn't come» once the pickup time is over.",
         "no_window": "To mark a no-show, set a pickup time for the group.",
-        "closed": "More than 14 days have passed since the pickup ended, so marking is closed."
+        "closed": "More than 14 days have passed since the pickup ended, so marking is closed.",
+        "unit_price": "{price} per unit"
       }
     },
     "availability": {
