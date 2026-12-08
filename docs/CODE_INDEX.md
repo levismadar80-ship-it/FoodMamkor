@@ -773,6 +773,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `time-range.js` | One owner for how an event's time reads: «09:30», or «09:30–15:00» when it has an end time (MEH-2469). |
 | `toast.js` | Minimal toast store — module-level pub/sub, no context provider needed. |
 | `tool-guides.js` | The addresses of the «how it works» pages for surprise bags and group buys (MEH-4316), so each page and its entry points (the /join tool list, the dashboard … |
+| `top-categories.js` | The category names with the most businesses right now, for meta descriptions that name what the site carries (MEH-4459). … |
 | `upload-limits.js` | MEH-3399: upload size cap, in its own module so tests that mock "@/lib/api" (default export only) still get the real number. … |
 | `use-account-prefill.js` | Fill a public form's empty contact fields from the signed-in visitor's own account (MEH-3112, Sapir 14/11 option א: prefilled, still editable — the Luma / … |
 | `use-active-holiday.js` | Which holiday the home page is in, for the client sections that follow it (the holiday shelf, the story card): the admin override from /holiday-mode when it … |
