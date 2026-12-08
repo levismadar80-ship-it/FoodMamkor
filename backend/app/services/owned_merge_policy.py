@@ -140,9 +140,17 @@ def copy_owned_fields(
         for name in base.PICKUP_COLUMNS:
             setattr(keep, name, getattr(other, name))
     _fill_lists(keep, other)
+    # MEH-4423: a market stand on either page is a stand on the merged one
+    # (the stand rows themselves move with the pickup points).
+    keep.sells_at_markets = bool(keep.sells_at_markets or other.sells_at_markets)  # type: ignore[assignment]
     # CHECK producer_location_mode: never leave the row with no way to buy
-    # (draft_merge_policy._copy_partner_stores, MEH-3977).
-    if not (keep.has_physical_location or keep.offers_delivery or keep.partner_stores):
+    # (draft_merge_policy._copy_partner_stores, MEH-3977; MEH-4423 stands).
+    if not (
+        keep.has_physical_location
+        or keep.offers_delivery
+        or keep.partner_stores
+        or keep.sells_at_markets
+    ):
         keep.has_physical_location = keep_physical  # type: ignore[assignment]
     # The phone filled from the other page keeps the other page's verification:
     # it is the same number, checked there (Fable review, MEH-3885).

@@ -10060,6 +10060,39 @@
         "title": "LoginVerify",
         "type": "object"
       },
+      "MarketStandIn": {
+        "properties": {
+          "city": {
+            "maxLength": 100,
+            "title": "City",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Label",
+            "type": "string"
+          },
+          "opening_hours": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Hours"
+          }
+        },
+        "required": [
+          "label",
+          "city"
+        ],
+        "title": "MarketStandIn",
+        "type": "object"
+      },
       "MenuProductIn": {
         "properties": {
           "allergens": {
@@ -15248,6 +15281,11 @@
             ],
             "title": "Secondary Phone Label"
           },
+          "sells_at_markets": {
+            "default": false,
+            "title": "Sells At Markets",
+            "type": "boolean"
+          },
           "short_description": {
             "anyOf": [
               {
@@ -16432,6 +16470,11 @@
             ],
             "title": "Secondary Phone Label"
           },
+          "sells_at_markets": {
+            "default": false,
+            "title": "Sells At Markets",
+            "type": "boolean"
+          },
           "sells_on_site": {
             "default": false,
             "title": "Sells On Site",
@@ -17393,6 +17436,17 @@
               }
             ],
             "title": "Secondary Phone Label"
+          },
+          "sells_at_markets": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sells At Markets"
           },
           "short_description": {
             "anyOf": [
@@ -18440,6 +18494,11 @@
             ],
             "title": "Secondary Phone Label"
           },
+          "sells_at_markets": {
+            "default": false,
+            "title": "Sells At Markets",
+            "type": "boolean"
+          },
           "sells_on_site": {
             "default": false,
             "title": "Sells On Site",
@@ -19285,6 +19344,11 @@
             "default": 0,
             "title": "Reviews Count",
             "type": "integer"
+          },
+          "sells_at_markets": {
+            "default": false,
+            "title": "Sells At Markets",
+            "type": "boolean"
           },
           "sells_on_site": {
             "default": false,
@@ -21511,6 +21575,11 @@
             ],
             "title": "Secondary Phone Label"
           },
+          "sells_at_markets": {
+            "default": false,
+            "title": "Sells At Markets",
+            "type": "boolean"
+          },
           "sells_on_site": {
             "default": false,
             "title": "Sells On Site",
@@ -22312,6 +22381,14 @@
             ],
             "title": "Lng"
           },
+          "market_stands": {
+            "items": {
+              "$ref": "#/components/schemas/MarketStandIn"
+            },
+            "maxItems": 5,
+            "title": "Market Stands",
+            "type": "array"
+          },
           "name": {
             "anyOf": [
               {
@@ -22409,6 +22486,11 @@
               }
             ],
             "title": "Referral Source Other"
+          },
+          "sells_at_markets": {
+            "default": false,
+            "title": "Sells At Markets",
+            "type": "boolean"
           },
           "short_description": {
             "anyOf": [
@@ -23282,6 +23364,17 @@
               }
             ],
             "title": "Secondary Phone Label"
+          },
+          "sells_at_markets": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sells At Markets"
           },
           "short_description": {
             "anyOf": [

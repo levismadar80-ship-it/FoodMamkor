@@ -116,18 +116,24 @@ def ensure_nationwide_requires_delivery(
 
 def ensure_location_mode(producer: Producer, payload: dict[str, Any]) -> None:
     """Raise 422 when the EFFECTIVE post-update state has no place, no
-    delivery and no partner store (MEH-3977).
+    delivery, no partner store (MEH-3977) and no market stand (MEH-4423).
 
     A partial update (partner_stores=[] sent alone on a partner-only business,
     or delivery switched off while the stored place is off) would otherwise
     reach CHECK producer_location_mode as an IntegrityError 500.
     REUSES: ensure_nationwide_requires_delivery above (effective-state shape).
     """
-    keys = ("has_physical_location", "offers_delivery", "partner_stores")
+    keys = (
+        "has_physical_location",
+        "offers_delivery",
+        "partner_stores",
+        "sells_at_markets",  # MEH-4423
+    )
     if not any(k in payload for k in keys):
         return
     physical = payload.get("has_physical_location", producer.has_physical_location)
     delivery = payload.get("offers_delivery", producer.offers_delivery)
     stores = payload.get("partner_stores", producer.partner_stores or [])
-    if not physical and not delivery and not stores:
+    markets = payload.get("sells_at_markets", producer.sells_at_markets)
+    if not physical and not delivery and not stores and not markets:
         raise HTTPException(status_code=422, detail=LOCATION_MODE_DETAIL)

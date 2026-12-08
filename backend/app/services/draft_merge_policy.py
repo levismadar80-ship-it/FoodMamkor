@@ -156,7 +156,15 @@ VIDEO_COLUMNS = (
     "video_checked_at",
 )
 # Set by _merge_images / _copy_fields / the router, not by a rule above.
-SPECIAL = ("images", "phone_verified", "status", "submitted_for_review_at")
+# MEH-4423: sells_at_markets is OR-ed (_copy_partner_stores): a stand on
+# either row is a stand on the merged one.
+SPECIAL = (
+    "images",
+    "phone_verified",
+    "status",
+    "submitted_for_review_at",
+    "sells_at_markets",
+)
 # The draft's own: identity, the admin's curation, the claim / invite trail,
 # counters that are recomputed. Her values die with her row.
 DRAFT_KEEPS = (
@@ -293,11 +301,16 @@ def _copy_partner_stores(
     for name in PARTNER_STORES_IF_HERS:
         if getattr(target, name):
             setattr(draft, name, getattr(target, name))
+    # MEH-4423: her «דוכן בשוק» is kept; a draft's own stays too.
+    draft.sells_at_markets = bool(draft.sells_at_markets or target.sells_at_markets)  # type: ignore[assignment]
     # MEH-3977: the two groups move independently, so her «no place» can land
     # beside the draft's «no delivery» with no store either — CHECK
     # producer_location_mode would 500 the merge. Keep the draft's place then.
     if not (
-        draft.has_physical_location or draft.offers_delivery or draft.partner_stores
+        draft.has_physical_location
+        or draft.offers_delivery
+        or draft.partner_stores
+        or draft.sells_at_markets
     ):
         draft.has_physical_location = draft_physical  # type: ignore[assignment]
 

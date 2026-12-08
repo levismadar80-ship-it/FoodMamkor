@@ -695,3 +695,33 @@ def upsert_primary_branch_location(
     existing.lng = producer.lng
     _demote_other_primaries(db, producer.id, keep_id=existing.id)
     return existing
+
+
+def create_market_stand_locations(
+    db: Session, producer: Producer, stands: list[Any]
+) -> None:
+    """MEH-4423 (T9): the «דוכן בשוק» rows from a signup payload.
+
+    One `producer_locations` row per stand, `kind='market_stand'`, never
+    primary (a primary is a branch, MEH-1938). The signup form asks for the
+    market's town, not its address, so the point is the town's seeded centre
+    stamped `approximate` — what the dashboard's locations editor does for an
+    unpinned point (producer_me_locations._fill_centroid_when_unpinned,
+    MEH-2480). An unknown town leaves lat/lng NULL. Does NOT commit; callers
+    must have flushed (`producer.id` is read here).
+    """
+    for stand in stands:
+        centroid = city_centroid(db, stand.city)
+        db.add(
+            ProducerLocation(
+                producer_id=producer.id,
+                kind="market_stand",
+                is_primary=False,
+                label=stand.label,
+                city=stand.city,
+                opening_hours=stand.opening_hours,
+                lat=centroid[0] if centroid else None,
+                lng=centroid[1] if centroid else None,
+                location_precision="approximate" if centroid else "exact",
+            )
+        )

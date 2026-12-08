@@ -588,6 +588,12 @@ class Producer(Base):
         default=[],
         server_default=text("'{}'::text[]"),
     )
+    # MEH-4423 (T9): sells at a market stand. The stands themselves are
+    # producer_locations rows (kind='market_stand'); this is the declaration,
+    # and satisfies producer_location_mode alone. Migration 654539e3d1c9.
+    sells_at_markets = Column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     # MEH-1577: structured delivery cost, producer-level (NOT per delivery_area
     # — delivery_areas.min_order below already owns the per-city dimension).
     # NULL = not stated → the public DeliveryBlock renders no line at all;
@@ -981,8 +987,11 @@ class Producer(Base):
         # them idempotently (IF NOT EXISTS) so it's a no-op where they exist.
         # MEH-3977: widened — a business sold only through other stores
         # (partner_stores) is reachable too. Migration b2d4f6a8c0e3.
+        # MEH-4423: widened again — a market stand alone (sells_at_markets).
+        # Migration 654539e3d1c9.
         CheckConstraint(
-            "has_physical_location OR offers_delivery OR cardinality(partner_stores) > 0",
+            "has_physical_location OR offers_delivery "
+            "OR cardinality(partner_stores) > 0 OR sells_at_markets",
             name="producer_location_mode",
         ),
         CheckConstraint(
