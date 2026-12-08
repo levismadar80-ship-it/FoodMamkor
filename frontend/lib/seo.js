@@ -149,8 +149,19 @@ export function buildTitleNoBrand(producer, locale = "he") {
 const DESCRIPTION_MAX = 160;
 // MEH-4459: list bullets and emoji that owners type into their text. They
 // reached the meta description as-is (Bing's site scan, 08/12).
-const BULLET_RE = /\s*[•▪●◦]\s*/gu;
+// Every pattern here is a single class or a fixed run, so none can backtrack
+// (sonarjs/super-linear-regex); the edges are trimmed by a loop instead.
+const BULLET_RE = /[•▪●◦]/gu;
 const EMOJI_RE = /[\p{Extended_Pictographic}\uFE0F\u200D]/gu;
+const EDGE_CHARS = new Set([" ", ",", ";", ":", "—", "–", "-"]);
+
+function trimEdges(text, chars, { start: fromStart = true } = {}) {
+  let start = 0;
+  let end = text.length;
+  while (fromStart && start < end && chars.has(text[start])) start++;
+  while (end > start && chars.has(text[end - 1])) end--;
+  return text.slice(start, end);
+}
 
 /**
  * MEH-4459: owner text as one meta-description line. Whitespace and line
@@ -161,16 +172,16 @@ const EMOJI_RE = /[\p{Extended_Pictographic}\uFE0F\u200D]/gu;
 export function clampDescription(text, max = DESCRIPTION_MAX) {
   const flat = String(text ?? "")
     .replace(EMOJI_RE, "")
-    .replace(BULLET_RE, ", ")
+    .replace(BULLET_RE, ",")
     .replace(/\s+/g, " ")
-    .replace(/([:;—–-])\s*,\s*/g, "$1 ")
-    .replace(/^\s*,\s*|\s*,\s*$/g, "")
-    .trim();
-  if (flat.length <= max) return flat;
-  const room = flat.slice(0, max - 3);
+    .replace(/ ?, ?/g, ", ")
+    .replace(/([:;—–-]), /g, "$1 ");
+  const flatTrimmed = trimEdges(flat, new Set([" ", ","]));
+  if (flatTrimmed.length <= max) return flatTrimmed;
+  const room = flatTrimmed.slice(0, max - 3);
   const lastSpace = room.lastIndexOf(" ");
   const cut = lastSpace > max * 0.6 ? room.slice(0, lastSpace) : room;
-  return cut.replace(/[\s,;:—–-]+$/u, "") + "...";
+  return trimEdges(cut, EDGE_CHARS, { start: false }) + "...";
 }
 
 // MEH-4459: the product names, signature first, for a business with no text
