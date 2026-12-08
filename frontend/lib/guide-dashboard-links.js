@@ -42,6 +42,9 @@ export const DASHBOARD_PLACES = Object.freeze({
   order_points: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.windows.points_title", image: `${SHOTS}/order-points.webp`, width: 716, height: 840 },
   order_preview: { href: "/producer/dashboard/orders/preview", labelKey: "dashboard.producer.orders.preview_link", image: `${SHOTS}/order-preview-place.webp`, width: 716, height: 660 },
   orders_prep: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.prep.title", image: `${SHOTS}/orders-prep.webp`, width: 740, height: 500 },
+  // MEH-4423: the getting-paid guide. Shot 8/12/2026 on staging as the demo
+  // owner, with «מראש» picked (not saved) so the pay-ahead link field shows.
+  payment_info: { href: "/producer/dashboard/edit#payment-info", labelKey: "dashboard.producer.payment_info.heading", image: `${SHOTS}/edit-payment-info.webp`, width: 780, height: 1602 },
   delivery_zones: { href: "/producer/dashboard/edit#delivery", labelKey: "dashboard.producer.delivery.zones_label", image: `${SHOTS}/edit-delivery-zones.webp`, width: 716, height: 440 },
 });
 
@@ -80,6 +83,9 @@ export const GUIDE_DASHBOARD_LINKS = Object.freeze({
     { after: "b1", place: "contact" },
     { after: "b12", place: "my_link" },
   ],
+  // MEH-4423: the block that says where events live.
+  "events-workshops": [{ after: "b2", place: "events" }],
+  "getting-paid": [{ after: "b5", place: "payment_info" }],
 });
 
 /**
@@ -97,6 +103,8 @@ export const RELATED_GUIDES = Object.freeze({
   "seasonal-calendar": ["product-pricing", "getting-found", "product-photography"],
   "delivery-days": ["customer-messages", "product-pricing", "getting-found"],
   "whatsapp-replies": ["customer-messages", "getting-found", "asking-for-reviews"],
+  "events-workshops": ["seasonal-calendar", "getting-paid", "getting-found"],
+  "getting-paid": ["product-pricing", "whatsapp-replies", "customer-messages"],
 });
 
 /**
