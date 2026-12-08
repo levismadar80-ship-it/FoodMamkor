@@ -6,6 +6,7 @@ import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
 import FeatureTip from "@/components/join/FeatureTip";
+import { splitAfter } from "@/lib/answer-tip";
 import JoinBenefits, { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
 import JoinViewBeacon from "@/components/join/JoinViewBeacon";
@@ -117,6 +118,19 @@ const SHARED_FAQ = new Set(["new_site"]);
 const FAQ_OPEN = new Set();
 // MEH-4459 (Sapir 08/12): answers that end with the link to the full tool list.
 const FAQ_TOOLS_LINK = new Set(["google", "new_site"]);
+function withTip(text, anchor, tip) {
+  const split = splitAfter(text, anchor);
+  return split ? (
+    <>
+      {split[0]}
+      {tip}
+      {split[1]}
+    </>
+  ) : (
+    text
+  );
+}
+
 export default async function JoinPage({ params }) {
   const { locale } = await params;
   setRequestLocale(locale);
@@ -273,9 +287,16 @@ export default async function JoinPage({ params }) {
                           <FeatureTip label={tWhatsThis("trigger")} text={tFullFaq("google_how")} />
                         ),
                       })
-                    : SHARED_FAQ.has(key)
-                      ? tFullFaq(`${key}.a`)
-                      : t(`faq.a_${key}`, pricingValues)}
+                    : key === "new_site"
+                      ? // MEH-4459: the «?» on «ChatGPT» says what we do so it can find the page.
+                        withTip(
+                          tFullFaq("new_site.a"),
+                          tFullFaq("chatgpt_tip_after"),
+                          <FeatureTip label={tWhatsThis("trigger")} text={tFullFaq("chatgpt_how")} />,
+                        )
+                      : SHARED_FAQ.has(key)
+                        ? tFullFaq(`${key}.a`)
+                        : t(`faq.a_${key}`, pricingValues)}
                   {FAQ_TOOLS_LINK.has(key) && (
                     <>
                       {" "}

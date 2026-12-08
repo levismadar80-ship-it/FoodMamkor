@@ -54,6 +54,20 @@ ${A2}
 
 ${A3}`;
 
+// MEH-4459: the «?» after «ChatGPT» is a widget inside the answer; compare
+// the answer's own text without it, and check it sits right after the phrase.
+const withoutTip = (el) => {
+  const copy = el.cloneNode(true);
+  copy.querySelectorAll('[data-testid="join-feature-tip-button"], [data-testid="join-feature-tip-region"]').forEach((n) => n.remove());
+  return copy.textContent;
+};
+const tipFollows = (el) => {
+  const btn = el.querySelector('[data-testid="join-feature-tip-button"]');
+  expect(btn).toBeTruthy();
+  const before = el.textContent.split(btn.closest("span").textContent)[0];
+  expect(before.endsWith(he.about_business.faq.chatgpt_tip_after)).toBe(true);
+};
+
 describe("business FAQ: «will it bring me customers?» (MEH-3869)", () => {
   it("carries the approved Hebrew copy once, with an English mirror", () => {
     expect(he.about_business.faq.new_site).toEqual({ q: Q, a: A });
@@ -69,7 +83,9 @@ describe("business FAQ: «will it bring me customers?» (MEH-3869)", () => {
     const i = qs.indexOf(Q);
     expect(i).toBeGreaterThan(0);
     expect(qs[i - 1]).toBe(he.about_business.faq.visibility.q);
-    const paras = [...container.querySelectorAll("details")[i].querySelectorAll("p")].map((p) => p.textContent);
+    const pEls = [...container.querySelectorAll("details")[i].querySelectorAll(":scope p")].filter((p) => !p.parentElement.closest("p"));
+    const paras = pEls.map(withoutTip);
+    tipFollows(pEls[2]);
     // MEH-4459: the answer ends with the link to the full tool list.
     expect(paras).toEqual([A1, A2, A3, TOOLS]);
     expect(container.querySelector('[data-testid="for-businesses-tools-link"]').getAttribute("href")).toBe("/join/tools");
@@ -83,7 +99,8 @@ describe("business FAQ: «will it bring me customers?» (MEH-3869)", () => {
     const titles = items.map((d) => d.querySelector("summary h3").textContent);
     expect(titles.slice(0, 3)).toEqual([he.join.faq.q_cost, he.join.faq.q_price, Q]);
     expect(items[2].open).toBe(false);
-    expect(items[2].querySelector("p").textContent).toBe(`${A} ${TOOLS}`);
+    expect(withoutTip(items[2].querySelector("p"))).toBe(`${A} ${TOOLS}`);
+    tipFollows(items[2].querySelector("p"));
     expect(screen.getByTestId("join-faq-tools-new_site").getAttribute("href")).toBe("/join/tools");
   });
 });

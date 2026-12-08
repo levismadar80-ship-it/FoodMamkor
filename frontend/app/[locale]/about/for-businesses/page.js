@@ -11,6 +11,7 @@ import {
 import { Link } from "@/i18n/navigation";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import FeatureTip from "@/components/join/FeatureTip";
+import { splitAfter } from "@/lib/answer-tip";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
@@ -137,15 +138,26 @@ function renderInline(text, keyBase) {
   });
 }
 
-// `tip` (MEH-4459): a «?» after the answer's last sentence.
-function renderAnswer(text, tip = null) {
+// `tip` (MEH-4459): a «?» after the answer's last sentence, or right after
+// `tipAfter` when that phrase is in the answer.
+function renderAnswer(text, tip = null, tipAfter = "") {
   const paragraphs = text.split("\n\n");
+  const anchored = paragraphs.findIndex((para) => splitAfter(para, tipAfter));
   return paragraphs.map((para, i) => {
     const last = i === paragraphs.length - 1;
+    const split = i === anchored ? splitAfter(para, tipAfter) : null;
     return (
-      <p key={i} className={last ? "relative" : "mb-3"}>
-        {renderInline(para, `p${i}`)}
-        {last ? tip : null}
+      <p key={i} className={last ? "relative" : "mb-3 relative"}>
+        {split ? (
+          <>
+            {renderInline(split[0], `p${i}a`)}
+            {tip}
+            {renderInline(split[1], `p${i}b`)}
+          </>
+        ) : (
+          renderInline(para, `p${i}`)
+        )}
+        {last && anchored < 0 ? tip : null}
       </p>
     );
   });
@@ -228,7 +240,10 @@ export default async function FaqForBusinessesPage({ params }) {
                           t(`faq.${item.key}.a`, pricingValues),
                           item.key === "visibility" ? (
                             <FeatureTip label={tWhatsThis("trigger")} text={t("faq.google_how")} />
+                          ) : item.key === "new_site" ? (
+                            <FeatureTip label={tWhatsThis("trigger")} text={t("faq.chatgpt_how")} />
                           ) : null,
+                          item.key === "new_site" ? t("faq.chatgpt_tip_after") : "",
                         )}
                         {item.key === "new_site" && (
                           <p className="mt-3">

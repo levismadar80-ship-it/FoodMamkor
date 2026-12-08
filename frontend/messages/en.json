@@ -5196,6 +5196,8 @@
         "q": "What makes customers come back to me?",
         "a": "Customers who save you to their favourites can turn on alerts, and then they get an update whenever you have something new: a product, an event, a recipe or a delivery area. Like a mailing list that works for you, without you having to manage it."
       },
+      "chatgpt_how": "We let the search tools of ChatGPT and Claude read every page on the site, and every page can be read without signing up. That is how they can find your page and bring it up in their answers.",
+      "chatgpt_tip_after": "chat assistants like ChatGPT",
       "google_how": "Every page is linked from its town page and its food-type page. It is also sent to Google in the list of all the site's pages, and that list is updated with every change.",
       "visibility": {
         "q": "How do I avoid disappearing among all the businesses on the site? Is there paid promotion?",
