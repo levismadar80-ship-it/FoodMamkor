@@ -2,16 +2,18 @@
 Module:   prep_other_tools
 Purpose:  The group buys and surprise bags that land on each day of the
           owner's «מה להכין» week, so the orders tab is one place for the
-          day's work (MEH-4461, Barn2Door / Local Line: one pick list for
+          day's work (MEH-4462, Barn2Door / Local Line: one pick list for
           every kind of sale).
 Touches:  group_buys, group_buy_commits, rescue_offers, producer_locations
           (SELECT only).
 Does NOT: name a buyer or carry a pickup code — counts only, because staff
           read «מה להכין» too and the codes stay on each tool's own screen
-          (MEH-1651). Does NOT place a group buy with no pickup time on a day.
+          (MEH-1651). Does NOT place a group buy with no pickup time on a day,
+          nor list a group buy nobody joined or bags nobody reserved. Units
+          count every commit, handed or not: they were all prepared.
 Related:  services/product_daily_stock.py::prep_list (merges these in),
           frontend/components/dashboard/orders/OrderPrepList.jsx
-History:  MEH-4461 (creation)
+History:  MEH-4462 (creation)
 """
 
 from __future__ import annotations
@@ -55,7 +57,9 @@ def group_buys_by_day(
     wanted = set(days)
     for gb in rows:
         day = israel_day(gb.pickup_starts_at)  # type: ignore[arg-type]
-        if day not in wanted:
+        units = sum(c.quantity or 0 for c in gb.commits)
+        # Nobody joined: nothing to prepare, so no «0 ×» line.
+        if day not in wanted or units == 0:
             continue
         out[day].append(
             {
@@ -63,7 +67,7 @@ def group_buys_by_day(
                 "title": gb.title,
                 "product_name": gb.product_name,
                 "unit": gb.unit,
-                "units": sum(c.quantity or 0 for c in gb.commits),
+                "units": units,
                 "funded": gb.status == "funded",
             }
         )
@@ -87,6 +91,9 @@ def bags_by_day(
     )
     out: dict[date, list[dict[str, Any]]] = defaultdict(list)
     for offer in rows:
+        # Nothing reserved: nothing to hand over, so no «0 ×» line.
+        if offer.qty_total == offer.qty_left:
+            continue
         out[offer.date].append(  # type: ignore[index]
             {
                 "id": offer.id,

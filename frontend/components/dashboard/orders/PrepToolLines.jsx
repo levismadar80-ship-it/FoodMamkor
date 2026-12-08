@@ -12,7 +12,7 @@
  * Does NOT: show a pickup code or a buyer: the codes stay on each tool's own
  *           screen, linked from here for the owner only (staff cannot open
  *           those screens, MEH-3526).
- * Related:  OrderPrepList.jsx, OrderDaySheet.jsx, lib/order-staff.js
+ * Related:  OrderPrepList.jsx, OrderDaySheet.jsx
  * History:  MEH-4462 (creation; Barn2Door / Local Line: one pick list for
  *           every kind of sale)
  */
@@ -22,7 +22,6 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { isolate } from "@/lib/bidi";
 import { useOptionalAuth } from "@/lib/auth-context";
-import { isOrderStaff } from "@/lib/order-staff";
 
 export const GROUP_BUYS_PATH = "/producer/dashboard/group-buys";
 export const RESCUE_PATH = "/producer/dashboard/rescue";
@@ -51,7 +50,8 @@ function CodesLink({ href }) {
  */
 export default function PrepToolLines({ day, lead, itemClassName = "flex flex-wrap items-baseline justify-between gap-x-3" }) {
   const t = useTranslations("dashboard.producer.orders.prep");
-  const owner = !isOrderStaff(useOptionalAuth()?.user);
+  // Fails closed: no link until the account is known to be the owner's.
+  const owner = useOptionalAuth()?.user?.role === "producer";
   const groupBuys = day.group_buys ?? [];
   const bags = day.bags ?? [];
   return (

@@ -14512,7 +14512,7 @@
         "type": "object"
       },
       "PrepBagsOut": {
-        "description": "MEH-4461: one surprise-bag offer of that day — counts, never codes.",
+        "description": "MEH-4462: one surprise-bag offer of that day — counts, never codes.",
         "properties": {
           "id": {
             "format": "uuid",
@@ -14598,7 +14598,7 @@
         "type": "object"
       },
       "PrepGroupBuyOut": {
-        "description": "MEH-4461: a group buy picked up that day — units, never who.",
+        "description": "MEH-4462: a group buy picked up that day — units, never who.",
         "properties": {
           "funded": {
             "title": "Funded",
@@ -44609,7 +44609,7 @@
     },
     "/producers/me/orders/prep": {
       "get": {
-        "description": "Daily stock: «מה להכין» — per Israel day from today for a week, how\nmany of each product and variant are ordered (confirmed / still waiting),\nwith the limit. Counts only, no customer: staff read it too.",
+        "description": "Daily stock: «מה להכין» — per Israel day from today for a week, how\nmany of each product and variant are ordered (confirmed / still waiting),\nwith the limit, and the day's group buys and surprise bags (MEH-4462).\nCounts only, no customer: staff read it too.",
         "operationId": "get_my_prep_list_producers_me_orders_prep_get",
         "responses": {
           "200": {

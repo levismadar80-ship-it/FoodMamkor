@@ -21,7 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.limits import MAX_PRODUCTS, MAX_VARIANTS_PER_PRODUCT, cap_list
 from app.models.product_orders import PRODUCT_LEAD_DAYS_MAX, PRODUCT_ORDER_MAX_WINDOWS
-from app.schemas.rescue import UtcDatetimeOut  # MEH-4461
+from app.schemas.rescue import UtcDatetimeOut  # MEH-4462
 
 TOO_MANY_WINDOWS_DETAIL = f"אפשר להגדיר עד {PRODUCT_ORDER_MAX_WINDOWS} חלונות זמן"
 WINDOW_ENDS_BEFORE_START_DETAIL = "שעת הסיום צריכה להיות אחרי שעת ההתחלה"
@@ -337,7 +337,7 @@ class PrepLineOut(BaseModel):
 
 
 class PrepGroupBuyOut(BaseModel):
-    """MEH-4461: a group buy picked up that day — units, never who."""
+    """MEH-4462: a group buy picked up that day — units, never who."""
 
     id: UUID
     title: str
@@ -348,7 +348,7 @@ class PrepGroupBuyOut(BaseModel):
 
 
 class PrepBagsOut(BaseModel):
-    """MEH-4461: one surprise-bag offer of that day — counts, never codes."""
+    """MEH-4462: one surprise-bag offer of that day — counts, never codes."""
 
     id: UUID
     item_name: str | None = None

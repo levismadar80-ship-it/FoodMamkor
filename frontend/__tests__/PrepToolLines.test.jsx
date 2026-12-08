@@ -75,6 +75,13 @@ describe("«מה להכין» with group buys and bags", () => {
     expect(bags[1].textContent).toContain("2 × ⁨עוגת שמרים⁩");
   });
 
+  it("while the account is unknown, no owner-only link (fails closed)", async () => {
+    auth.user = null;
+    await showPrep({ group_buys: [gb()] });
+    expect(screen.getByTestId("orders-prep-group-buy")).toBeTruthy();
+    expect(screen.queryByTestId("orders-prep-tool-link")).toBeNull();
+  });
+
   it("order staff see the lines without the owner-only links", async () => {
     auth.user = { role: "consumer", staff_of: { producer_id: ID(6) } };
     await showPrep({ group_buys: [gb()], bags: [bag()] });

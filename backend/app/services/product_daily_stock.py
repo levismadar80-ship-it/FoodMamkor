@@ -35,7 +35,7 @@ from app.models.product_orders import (
     ProductOrder,
     ProductOrderItem,
 )
-from app.services import prep_other_tools  # MEH-4461
+from app.services import prep_other_tools  # MEH-4462
 from app.utils.clock import ISRAEL_TZ
 
 # Every order that still holds its units: waiting, confirmed, ready, or
@@ -275,7 +275,7 @@ def menu_stock(
 def prep_list(db: Session, producer_id: Any, today: date) -> list[dict[str, Any]]:
     """The owner's «מה להכין»: per day from today, per product and variant,
     units confirmed and units still waiting for her answer, with the limit,
-    and the day's group buys and surprise bags (MEH-4461). Only days that
+    and the day's group buys and surprise bags (MEH-4462). Only days that
     have one of the three."""
     days = [today + timedelta(days=n) for n in range(PREP_DAYS)]
     lo, hi = _utc_bounds(days[0], days[-1])
@@ -322,7 +322,7 @@ def prep_list(db: Session, producer_id: Any, today: date) -> list[dict[str, Any]
                 "product_limit": limits.get(pid),
             }
         )
-    # MEH-4461: the day's group buys and surprise bags beside its products,
+    # MEH-4462: the day's group buys and surprise bags beside its products,
     # so a day with only those still shows.
     group_buys = prep_other_tools.group_buys_by_day(db, producer_id, days, lo, hi)
     bags = prep_other_tools.bags_by_day(db, producer_id, days)

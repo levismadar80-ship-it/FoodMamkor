@@ -1,4 +1,4 @@
-"""MEH-4461 — «מה להכין» also lists the day's group buys and surprise bags.
+"""MEH-4462 — «מה להכין» also lists the day's group buys and surprise bags.
 
 Cells: a day with only a group buy / only bags still shows · units summed
 from commits · a group buy still collecting people is told apart (funded
@@ -138,3 +138,21 @@ def test_no_buyer_or_code_in_the_list(client, db, flag_on):
     body = str(_prep(client, shop))
     assert "900" not in body and "pickup_code" not in body and "user_id" not in body
     assert str(gb.commits[0].user_id) not in body
+
+
+def test_nobody_joined_or_reserved_is_no_line(client, db, flag_on):
+    shop = Shop(db)
+    _group(db, shop.producer, 1, units=())
+    _bags(db, _location(db, shop.producer), 1, total=4, left=4)
+    assert _prep(client, shop) == []
+
+
+def test_a_late_evening_pickup_is_on_its_israel_day(client, db, flag_on):
+    """23:30 Israel is already the next UTC date in neither season, but
+    00:30 Israel is the previous UTC date: it must stay on its Israel day."""
+    shop = Shop(db)
+    gb = _group(db, shop.producer, 2, units=(1,))
+    gb.pickup_starts_at = _at(2, 0) + timedelta(minutes=30)
+    db.commit()
+    (day,) = _prep(client, shop)
+    assert day["day"] == (israel_today() + timedelta(days=2)).isoformat()

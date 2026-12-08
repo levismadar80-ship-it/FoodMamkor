@@ -52,7 +52,6 @@ import { useNewTools } from "@/hooks/useWhatsNew";
 import { dashboardTabForHref } from "@/lib/business-features";
 import OwnerAssistant from "@/components/owner-assistant/OwnerAssistant";
 import DashboardSearch from "@/components/producer/DashboardSearch";
-import { isOrderStaff } from "@/lib/order-staff"; // MEH-3526, moved MEH-4462
 
 // Tab order is the source of truth for the persistent nav (locked design
 // order: Overview / Edit / Insights / Tools). `exact` marks the index route
@@ -104,6 +103,10 @@ const ORDERS_TAB = { key: "orders", href: "/producer/dashboard/orders", Icon: Ba
 // MEH-4201: the day sheet, linked from «מה להכין», is part of their screen.
 const STAFF_PATHS = [ORDERS_TAB.href, "/producer/dashboard/orders/day"];
 
+/** MEH-3526: order staff of a business (`/auth/me` staff_of), not its owner. */
+function isOrderStaff(user) {
+  return !!user && user.role !== "producer" && !!user.staff_of;
+}
 
 /** The tab set for this owner. `/auth/me` carries producer_kind (MEH-2460). */
 function tabsFor(user, withOrders = false) {
