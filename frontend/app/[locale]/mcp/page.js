@@ -3,7 +3,8 @@
  * Module:   /mcp page
  * Purpose:  Public documentation of the read-only MCP server at /api/mcp:
  *           its URL, how to connect Claude / ChatGPT / any MCP client, the
- *           tools, what it shows and never shows, the limits, a contact.
+ *           tools, what it shows and never shows, the limits, what a
+ *           business can do from its own connected assistant, a contact.
  *           The connector directories (Claude, ChatGPT) need a public
  *           documentation URL that does not depend on the GitHub repo.
  * Does NOT: call the MCP server, or list tools from it at runtime (the list
@@ -23,6 +24,8 @@ import Link from "@/components/ui/Link";
 export const instant = false;
 
 const MCP_URL = "https://mehamakor.co.il/api/mcp";
+// The owner server (OAuth): a business connects its own assistant to its account.
+const MCP_OWNER_URL = "https://mehamakor.co.il/api/mcp/owner";
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
@@ -44,6 +47,9 @@ const TOOL_NAMES = [
 ];
 
 const CLIENT_KEYS = ["claude", "chatgpt", "other"];
+
+// What a business can ask its connected assistant (services/mcp_owner_tools.py).
+const BUSINESS_ITEMS = ["orders", "products", "new_product", "order_times", "payment", "vacation"];
 
 /** @param {import("react").ReactNode} chunks */
 const ltrCode = (chunks) => (
@@ -112,6 +118,28 @@ const SECTIONS = [
       }),
   },
   { id: "limits", renderBody: (tr) => tr("sections.limits.body") },
+  {
+    id: "business",
+    renderBody: (tr) => (
+      <div data-testid="mcp-business">
+        <p className="mb-3">{tr.rich("sections.business.intro", { ui: ltrLabel })}</p>
+        <ul className="list-disc ps-6 space-y-2 mb-3">
+          {BUSINESS_ITEMS.map((key) => (
+            <li key={key}>{tr(`sections.business.item_${key}`)}</li>
+          ))}
+        </ul>
+        <p className="mb-3">{tr("sections.business.safety")}</p>
+        <p className="mb-2">{tr.rich("sections.business.connect", { ui: ltrLabel })}</p>
+        <p
+          dir="ltr"
+          className="font-mono text-sm sm:text-base bg-background-alt border border-border rounded-md px-4 py-3 break-all select-all"
+          data-testid="mcp-owner-url"
+        >
+          {MCP_OWNER_URL}
+        </p>
+      </div>
+    ),
+  },
   {
     id: "contact",
     renderBody: (tr) => (

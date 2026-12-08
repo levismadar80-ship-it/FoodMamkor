@@ -10438,6 +10438,18 @@
         "title": "Limits",
         "body": "Up to 60 requests a minute per IP address, and up to 20 results per search. Content is in Hebrew."
       },
+      "business": {
+        "title": "For businesses: manage your page from Claude or ChatGPT",
+        "intro": "You can connect <ui>Claude</ui> or <ui>ChatGPT</ui> to your business account on Mehamakor and ask it, in plain conversation, to:",
+        "item_orders": "see new orders, and confirm or decline them",
+        "item_products": "update a product's price, description, ingredients, allergens or stock",
+        "item_new_product": "add a new product (you add its photo later in the dashboard)",
+        "item_order_times": "change your ordering times, and add a closed day or special holiday hours",
+        "item_payment": "update payment methods and delivery fees",
+        "item_vacation": "go on vacation and come back",
+        "safety": "Before every change the assistant shows what will change, and saves only after you approve. It cannot change your business name, phone, address or photos, and deletes nothing. You can disconnect it any time in your account settings.",
+        "connect": "How to connect: add this address as a <ui>custom connector</ui> and sign in with your business account."
+      },
       "contact": {
         "title": "Questions and problems",
         "body": "Write to us:"
