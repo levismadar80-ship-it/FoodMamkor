@@ -344,9 +344,9 @@ def dispatch_copies_due(
 UNSUBSCRIBE_SCOPE = "order_destination_unsubscribe"
 UNSUBSCRIBE_PATH = "/unsubscribe/order-copies"
 ONE_CLICK_PATH = "/order-destinations/unsubscribe/one-click"
-# Copy: pending Sapir's word-for-word OK (rule 22), listed in the PR body.
+# Copy: approved by Sapir 08/12 (rule 22), listed in the PR body.
 UNSUBSCRIBE_LINE = (
-    "\n\nההזמנה הגיעה לכתובת הזאת כי {business_name} הוסיפו אותה לקבלת הזמנות."
+    "\n\nקיבלתם את ההזמנה הזאת כי {business_name} ביקשו לשלוח לכאן את ההזמנות שלהם."
     "\nכדי להפסיק לקבל הזמנות בכתובת הזאת: {url}"
 )
 
