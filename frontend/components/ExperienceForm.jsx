@@ -420,7 +420,10 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       // MEH-2013: omit rather than send "" now that the form starts unselected
       // — matching how category/city above are already sent.
       location_type: form.location_type || undefined,
-      price_per_person: form.price_per_person ? Number(form.price_per_person) : undefined,
+      price_per_person:
+        form.price_per_person && !form.price_on_request ? Number(form.price_per_person) : undefined,
+      // MEH-4423: without it the live check reads an empty price as «חינם».
+      price_on_request: Boolean(form.price_on_request),
       max_participants: form.max_participants ? Number(form.max_participants) : undefined,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -431,6 +434,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
     form.city,
     form.location_type,
     form.price_per_person,
+    form.price_on_request,
     form.max_participants,
   ]);
 
@@ -890,6 +894,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             placeholder={form.price_on_request ? undefined : t("field_price_placeholder")}
             disabled={form.price_on_request}
             error={form.price_on_request ? undefined : fieldErrors.price_per_person}
+            helperText={form.price_on_request ? undefined : t("field_price_hint")}
           />
           {/* MEH-4423: a workshop priced per request (a made-to-order cake
               class) — the page says «מחיר בפנייה», never «חינם». */}

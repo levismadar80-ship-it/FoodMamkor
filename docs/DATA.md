@@ -1487,13 +1487,17 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > Expand-only, no backfill, `EXPECTED_TABLES` unchanged. `EventCreate` /
 > `ExperienceCreate` take `price_on_request` (default false); with it the API
 > stores no price (event 0, workshop NULL). `EventUpdate` / `ExperienceUpdate`
-> take it nullable (null = unchanged): true clears the price; a positive price
-> sent without the flag turns it off (`services/price_on_request.py`).
+> take it nullable (null = unchanged): true clears the price; a non-zero price
+> sent without the flag turns it off (`services/price_on_request.py`). A
+> negative `price` / `price_per_person` is a 422 «מחיר לא יכול להיות שלילי» on
+> create and update. `ExperienceValidateRequest` (`POST /experiences/validate`,
+> the form's live check) takes `price_on_request` too, so the model reads
+> «מחיר בפנייה», not «חינם».
 > `EventOut` and `ExperienceListOut` / `ExperienceDetailOut` (owner, admin and
-> public) carry it. A sign-up for such an item writes **no** billing-ledger row
-> (`billing_ledger.record_event_registration` /
-> `record_experience_registration`): its amount is agreed per request, unknown,
-> not a free 0. The paid-sign-up gate (`capabilities.require_paid_signup`)
+> public) carry it. A sign-up for such an item is counted like a free one:
+> `billing_ledger.record_event_registration` /
+> `record_experience_registration` (unchanged, in the mutation set) write its
+> row with amount 0 and fee 0. The paid-sign-up gate (`capabilities.require_paid_signup`)
 > reads its price as 0, as for a free item. The MCP `search_events` row gives
 > `price_ils: null` and `price_on_request`; `search_experiences` gives
 > `price_on_request`. On a workshop the flag is a content field (re-moderation),

@@ -106,7 +106,27 @@ class TestEvent:
         ev = _event(db, owner, price_on_request=True)
         r = client.post(f"/events/{ev.id}/registrations", json=_signup())
         assert r.status_code == 201, r.text
-        assert db.query(BillableEvent).count() == 1
+        rows = db.query(BillableEvent).all()
+        # Counted like a free sign-up: a row, with no amount and no fee.
+        assert [(b.base_amount_agorot, b.fee_agorot) for b in rows] == [(0, 0)]
+
+    def test_negative_price_on_a_flagged_row_is_422_not_500(self, client, db):
+        owner = _owner(db)
+        ev = _event(db, owner, price_on_request=True)
+        r = client.put(
+            f"/events/{ev.id}", json={"price": -5}, headers=auth_header(owner)
+        )
+        assert r.status_code == 422, r.text
+        assert "מחיר" in r.text
+        db.refresh(ev)
+        assert (ev.price_on_request, ev.price) == (True, 0)
+
+    def test_negative_price_on_create_is_422(self, client, db):
+        owner = _owner(db)
+        r = client.post(
+            "/events", json=_event_body(price=-1), headers=auth_header(owner)
+        )
+        assert r.status_code == 422, r.text
 
 
     def test_db_refuses_a_price_with_the_flag(self, db):
@@ -179,7 +199,30 @@ class TestExperience:
         ex = _experience(db, host, price_on_request=True)
         r = client.post(f"/experiences/{ex.id}/registrations", json=_signup())
         assert r.status_code == 201, r.text
-        assert db.query(BillableEvent).count() == 1
+        rows = db.query(BillableEvent).all()
+        assert [(b.base_amount_agorot, b.fee_agorot) for b in rows] == [(0, 0)]
+
+    def test_negative_price_on_a_flagged_row_is_422_not_500(self, client, db):
+        host = _owner(db, email="host@example.com")
+        ex = _experience(db, host, price_on_request=True)
+        r = client.put(
+            f"/experiences/{ex.id}",
+            json={"price_per_person": "-5"},
+            headers=auth_header(host),
+        )
+        assert r.status_code == 422, r.text
+        assert "מחיר" in r.text
+        db.refresh(ex)
+        assert (ex.price_on_request, ex.price_per_person) == (True, None)
+
+    def test_negative_price_on_create_is_422(self, client, db):
+        host = _owner(db, email="host@example.com")
+        r = client.post(
+            "/experiences",
+            json=_experience_body(price_per_person="-1"),
+            headers=auth_header(host),
+        )
+        assert r.status_code == 422, r.text
 
 
     def test_db_refuses_a_price_with_the_flag(self, db):
@@ -212,3 +255,24 @@ def test_mcp_event_on_request_has_no_zero_price(client, db):
         for e in _ok(client, "search_events")["results"]
     }
     assert rows == {"טעימות פרטיות": (None, True), "שוק חורף": (0, False)}
+
+
+def test_live_check_hands_the_flag_to_the_model(client, monkeypatch):
+    """The form's live check (/experiences/validate) must not read «חינם»."""
+    import app.routers.experiences as exr
+    from app.services import experience_moderation as mod
+
+    seen: list[dict] = []
+    monkeypatch.setattr(
+        exr,
+        "validate_experience",
+        lambda payload: seen.append(payload) or {"status": "APPROVED"},
+    )
+    r = client.post(
+        "/experiences/validate",
+        json={"title": "סדנת עוגות בהזמנה", "price_on_request": True},
+    )
+    assert r.status_code == 200, r.text
+    assert seen[0]["price_on_request"] is True
+    prompt = "\n".join(mod._build_prompt(seen[0]))
+    assert "מחיר בפנייה" in prompt and "חינם" not in prompt

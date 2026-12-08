@@ -7388,6 +7388,11 @@
             ],
             "title": "Max Participants"
           },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
+          },
           "price_per_person": {
             "anyOf": [
               {

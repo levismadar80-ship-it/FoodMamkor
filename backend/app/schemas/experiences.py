@@ -15,6 +15,7 @@ from pydantic import AfterValidator, BaseModel, EmailStr, Field, field_validator
 from pydantic import model_validator  # MEH-4019
 from pydantic_core import PydanticCustomError
 from app.services.sanitization import sanitize_text
+from app.services.price_on_request import refuse_negative_price  # MEH-4423
 from app.schemas.schemas import (
     _LETTER_REGEX,
     _image_url_validator,
@@ -206,6 +207,12 @@ class ExperienceCreate(BaseModel):
     image_url: str | None = None
     category: str | None = None
 
+    # MEH-4423: a negative price reached the price/flag CHECK as a 500.
+    @field_validator("price_per_person")
+    @classmethod
+    def _non_negative_price(cls, v: Decimal | None) -> Decimal | None:
+        return refuse_negative_price(v)
+
     @field_validator("category")
     @classmethod
     def _check_category(cls, v: str | None) -> str | None:
@@ -314,6 +321,12 @@ class ExperienceUpdate(BaseModel):
     image_url: str | None = None
     category: str | None = None
 
+    # MEH-4423: a negative price reached the price/flag CHECK as a 500.
+    @field_validator("price_per_person")
+    @classmethod
+    def _non_negative_price(cls, v: Decimal | None) -> Decimal | None:
+        return refuse_negative_price(v)
+
     @field_validator("category")
     @classmethod
     def _check_category(cls, v: str | None) -> str | None:
@@ -402,6 +415,8 @@ class ExperienceValidateRequest(BaseModel):
     city: str | None = Field(None, max_length=100)
     location_type: str | None = Field(None, max_length=200)
     price_per_person: Decimal | None = None
+    # MEH-4423: ticked «מחיר בפנייה» — the model reads it, not «חינם».
+    price_on_request: bool = False
     max_participants: int | None = None
 
 

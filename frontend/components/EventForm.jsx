@@ -581,7 +581,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div>
-            <FieldHelpLabel htmlFor="price" label={t("field_price_label_full")} help={help("price")} testId="event-help-price" />
+            <FieldHelpLabel htmlFor="price" label={t("field_price_label")} help={help("price")} testId="event-help-price" />
             <Input
               id="price"
               type="number"
@@ -590,6 +590,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
               onChange={update("price")}
               disabled={form.price_on_request}
               error={form.price_on_request ? undefined : fieldErrors.price}
+              helperText={form.price_on_request ? undefined : t("field_price_hint")}
             />
             {/* MEH-4423: a tasting or a class priced per request — the page
                 says «מחיר בפנייה» (the product wording), never «חינם». */}

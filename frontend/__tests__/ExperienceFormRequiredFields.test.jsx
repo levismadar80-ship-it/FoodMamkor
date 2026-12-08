@@ -236,7 +236,11 @@ describe("ExperienceForm — the city asterisk is enforced (MEH-2013)", () => {
 describe("ExperienceForm — price copy is neutral plural (ADR-024, MEH-2013)", () => {
   it("no longer addresses one woman", () => {
     // 'השאירי' was the only gendered verb in a form that says 'ספרו' / 'חפשו'.
-    expect(T.field_price).not.toMatch(/השאירי/);
-    expect(T.field_price).toMatch(/השאירו/);
+    // MEH-4423: the label lost its verb («ריק = חינם» moved to a hint), so
+    // the check covers both strings and asks for no singular verb in either.
+    for (const s of [T.field_price, T.field_price_hint]) {
+      expect(s).toBeTruthy();
+      expect(s).not.toMatch(/השאירי|השאר(?!ו)/);
+    }
   });
 });

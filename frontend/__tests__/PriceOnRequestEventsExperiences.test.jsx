@@ -2,10 +2,14 @@
  * MEH-4423 (business-types audit item 4) — «מחיר בפנייה» on workshops and events.
  *
  * A workshop or an event priced per request used to read «כניסה חופשית» and
- * its JSON-LD said price 0. These pin: the forms send the flag (and no price),
- * the list row and the home strip say «מחיר בפנייה» (the product wording,
- * product_price.varies), and JSON-LD leaves the price out. Each case has a
- * free / priced control, so a label that never changes cannot pass.
+ * its JSON-LD said price 0. These pin: the forms send the flag (and no price,
+ * also to the live content check), the «0 = חינם» / «ריק = חינם» hint shows
+ * only while the box is unticked, the list row says «מחיר בפנייה» (the product
+ * wording, product_price.varies), and JSON-LD leaves the price out. Each case
+ * has a free / priced control, so a label that never changes cannot pass.
+ * The home strip and the two detail pages are pinned in their own harnesses:
+ * HomeWhatsOn.test.jsx, EventDetailRedesign.test.jsx and
+ * ExperienceDetailDetails.test.jsx (each a «MEH-4423» case with a control).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
@@ -85,6 +89,14 @@ describe("EventForm — «מחיר בפנייה» checkbox", () => {
     expect([body.price_on_request, body.price]).toEqual([false, 0]);
   });
 
+  it("the «0 = חינם» hint shows only while the box is unticked", () => {
+    wrap(<EventForm />);
+    const hint = he.sweep_tail.event_new.field_price_hint;
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    fireEvent.click(byId("price_on_request"));
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+  });
+
   it("an edit of a price-on-request event opens ticked", () => {
     wrap(
       <EventForm
@@ -119,6 +131,24 @@ describe("ExperienceForm — «מחיר בפנייה» checkbox", () => {
     await waitFor(() => expect(api.put).toHaveBeenCalled());
     const body = api.put.mock.calls[0][1];
     expect([body.price_on_request, body.price_per_person]).toEqual([true, null]);
+  });
+
+  it("the «ריק = חינם» hint shows only while the box is unticked", () => {
+    wrap(<ExperienceForm mode="edit" initial={ROW} />);
+    const hint = he.experiences.new.field_price_hint;
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    fireEvent.click(byId("experience-price-on-request"));
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+  });
+
+  it("the live content check is told «מחיר בפנייה», not an empty (free) price", async () => {
+    api.post.mockResolvedValue({ data: { status: "APPROVED" } });
+    wrap(<ExperienceForm mode="edit" initial={ROW} />);
+    fireEvent.click(byId("experience-price-on-request"));
+    const lastValidate = () =>
+      api.post.mock.calls.filter(([url]) => url === "/experiences/validate").at(-1)?.[1];
+    await waitFor(() => expect(lastValidate()?.price_on_request).toBe(true), { timeout: 4000 });
+    expect(lastValidate().price_per_person).toBeUndefined();
   });
 
   it("control: unticked, the stored price is sent and the flag is false", async () => {
