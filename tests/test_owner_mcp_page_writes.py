@@ -431,15 +431,22 @@ def test_a_product_token_does_not_carry_to_another_product(client, db):
 
 
 def test_a_token_does_not_carry_to_another_tool(client, db):
-    _, token = _token(client, db)
+    shop, token = _token(client, db)
+    before = db.query(Product).filter(Product.producer_id == shop.producer.id).count()
     preview = _ok(_call(client, token, "update_page_details", {"delivery_fee_ils": 5}))
-    _error(
+    message = _error(
         _call(
             client,
             token,
             "create_product",
             {"name": "x", "confirm": True, "confirm_token": preview["confirm_token"]},
         )
+    )
+    assert "does not match" in message
+    db.expire_all()
+    assert (
+        db.query(Product).filter(Product.producer_id == shop.producer.id).count()
+        == before
     )
 
 
@@ -602,4 +609,4 @@ def test_the_product_cap_is_checked_at_the_preview(client, db, monkeypatch):
 
     _, token = _token(client, db)
     monkeypatch.setitem(limits.CAPS, "products", 1)
-    _error(_call(client, token, "create_product", {"name": "עוד מוצר"}))
+    assert _error(_call(client, token, "create_product", {"name": "עוד מוצר"}))
