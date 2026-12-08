@@ -450,11 +450,7 @@ _ORDER_WINDOW: Docs = {
         "day; null = not stated."
     ),
     **{f"order_window.{d}": f"{d.capitalize()}'s time ranges." for d in _DAYS},
-    **{
-        f"order_window.{d}[].{k}": text
-        for d in _DAYS
-        for k, text in _RANGE.items()
-    },
+    **{f"order_window.{d}[].{k}": text for d in _DAYS for k, text in _RANGE.items()},
 }
 _PRODUCT_FIELDS: Docs = {
     "id": "The product's id, for update_product.",

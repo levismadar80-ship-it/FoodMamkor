@@ -6,17 +6,13 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
-from app.limits import enforce_cap
 from app.auth import require_producer
 from app.config import settings
 from app.database import get_db
 from app.rate_limit import limiter
 from app.routers.product_describe import _business_key as _ai_business_key  # MEH-3497
 from app.services.availability_validation import (
-    AvailabilityValidationError,
     confirmation_still_holds,
-    resolve_vacation_until,
-    validate_transition,
 )
 from app.utils.clock import utc_now
 from app.models import (
@@ -30,7 +26,7 @@ from app.models import (
 import logging
 
 from app.schemas.schemas import (
-    WRITABLE_AVAILABILITY_STATES,
+    WRITABLE_AVAILABILITY_STATES,  # noqa: F401 — tests import it from here (MEH-1943)
     AlertReachOut,
     AvailabilityStateUpdate,
     BioGenerateIn,
@@ -40,19 +36,9 @@ from app.schemas.schemas import (
     ProductOut,
     ProductUpdate,
 )
-from app.services import approved_edit_moderation as approved_edit  # MEH-3261
 from app.services.owner_attention import owner_attention  # MEH-3108
 from app.services.product_order_menu import attach_takes_site_orders  # MEH-3999
-from app.services.image_ownership import (
-    assert_own_new_images,
-    assert_own_upload,
-)  # MEH-3247, MEH-4254
 from app.schemas.catalog import OwnerProductOut  # MEH-4254
-from app.services.packaging_stamp import (
-    refresh_stamp_status,
-    stamp_snapshot,
-)  # MEH-4254
-from app.services.product_tags import sync_owner_tags, tag_columns  # MEH-4237
 from app.services.submission_gate import (
     attach_owner_email_verified,
     attach_upcoming_events_count,
@@ -87,8 +73,13 @@ from app.services.producer_owner_update import (  # noqa: F401 — MEH-3841: mov
     update_owner_producer,
 )
 from app.services.owner_products import (  # MEH-3569
-    apply_product_update,
+    apply_product_update,  # noqa: F401 — kept importable from here (MEH-3569)
     own_product_or_404,
+)
+from app.services.owner_page_writes import (  # refs MEH-2109 (owner MCP page tools)
+    create_owner_product,
+    set_owner_availability,
+    update_owner_product,
 )
 
 log = logging.getLogger(__name__)
@@ -184,49 +175,8 @@ def set_availability_state(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    # Value membership stays a 400 before the DB hit (preserves existing
-    # contract); the transition + return-date guards run against the
-    # producer's current state below (AUD-039/040).
-    # MEH-2758: pause-only — the read-side enum is wider than what may be written.
-    if data.state not in WRITABLE_AVAILABILITY_STATES:
-        raise HTTPException(
-            status_code=400,
-            # MEH-1943 chunk 2: the allowed set moves to params, never the message.
-            detail={
-                "code": "invalid_availability_state",
-                "message": "מצב לא תקין",
-                "params": {"allowed": list(WRITABLE_AVAILABILITY_STATES)},
-            },
-        )
-
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    if not producer:
-        raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
-
-    try:
-        validate_transition(producer.availability_state, data.state)  # type: ignore[arg-type]
-        vacation_until = resolve_vacation_until(data.state, data.vacation_until)
-    except AvailabilityValidationError as e:
-        # value violation → 400; missing/past return date → 422.
-        raise HTTPException(
-            status_code=400 if e.kind == "value" else 422, detail=e.detail()
-        ) from e
-
-    # MEH-2271: one column. The dual-write to is_available_today +
-    # availability_status is gone — ProducerListOut derives both from this
-    # value, so writing them here would be a second authority over one fact.
-    producer.availability_state = data.state  # type: ignore[assignment]
-    producer.vacation_until = vacation_until  # type: ignore[assignment]
-    producer.last_active_at = utc_now()  # type: ignore[assignment]
-    # MEH-2697: stating the availability is confirming it.
-    producer.availability_confirmed_at = datetime.now(timezone.utc)  # type: ignore[assignment]
-    db.commit()
-    return {
-        "availability_state": producer.availability_state,
-        "vacation_until": producer.vacation_until.isoformat()
-        if producer.vacation_until
-        else None,
-    }
+    # REUSES: services/owner_page_writes.py — the owner MCP tool saves the same way.
+    return set_owner_availability(db, user, data)
 
 
 def _confirmed_iso(producer: Producer) -> str | None:
@@ -424,48 +374,8 @@ def create_my_product(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> ProductOut | Product:
-    # MEH-3022: per-business cap (app/limits.py).
-    enforce_cap(
-        db.query(Product).filter(Product.producer_id == user.producer_id).count(),
-        "products",
-    )
-    assert_own_new_images(user, data.image_url)  # MEH-3247
-    assert_own_upload(user, data.packaging_stamp_url)  # MEH-4254: strict, ours only
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    approved_edit.check_product(  # MEH-3261
-        background_tasks,
-        producer,
-        None,
-        data.model_dump(),
-        bool(producer and _test_cause(producer, user)),
-    )
-    product = Product(producer_id=user.producer_id, **data.model_dump())
-    refresh_stamp_status(product, stamp_snapshot(None))  # MEH-4254
-    sync_owner_tags(product, user.id)  # type: ignore[arg-type]  # MEH-4237
-    db.add(product)
-    db.commit()
-    db.refresh(product)
-
-    # PR #404 (3b7e3ea5, "audit Gap A"): notify favoriting users who opted in
-    # for new-product alerts. Wires the previously-orphaned "new_product"
-    # alert_type (see _ALERT_COL in routers/alerts.py). No Linear ticket was
-    # ever assigned — the original marker was a literal, unresolvable MEH-XXX.
-    producer_name = producer.name if producer else "בית העסק"
-    from app.routers.alerts import AlertContent, fire_alerts
-
-    background_tasks.add_task(
-        fire_alerts,
-        db,
-        user.producer_id,  # type: ignore[arg-type]
-        "new_product",
-        AlertContent(
-            title=f"מוצר חדש מ{producer_name}",
-            body=product.name,
-            url=f"/producer/{user.producer_id}",
-        ),
-    )
-
-    return product
+    # REUSES: services/owner_page_writes.py — the owner MCP tool saves the same way.
+    return create_owner_product(db, user, data, background_tasks)
 
 
 @router.put("/products/{product_id}", response_model=OwnerProductOut)  # MEH-4254
@@ -479,30 +389,8 @@ def update_my_product(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-3
     db: Session = Depends(get_db),
 ) -> ProductOut | Product:
     product = own_product_or_404(db, user.producer_id, product_id)  # type: ignore[arg-type]  # MEH-3569
-    # MEH-4237: lock the row, so two saves at once (a double tap) cannot both
-    # insert the same product_tags row and 500 on its unique constraint.
-    db.refresh(product, with_for_update=True)
-    tags_before = tag_columns(product)
-    payload = data.model_dump(exclude_unset=True)
-    assert_own_new_images(user, payload.get("image_url"), product.image_url)  # MEH-3247
-    assert_own_upload(  # MEH-4254: strict, ours only
-        user, payload.get("packaging_stamp_url"), product.packaging_stamp_url
-    )
-    producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
-    approved_edit.check_product(  # MEH-3261
-        background_tasks,
-        producer,
-        product,
-        payload,
-        bool(producer and _test_cause(producer, user)),
-    )
-    before = stamp_snapshot(product)  # MEH-4254
-    apply_product_update(product, payload)  # MEH-3569
-    refresh_stamp_status(product, before)  # MEH-4254
-    sync_owner_tags(product, user.id, tags_before)  # type: ignore[arg-type]  # MEH-4237
-    db.commit()
-    db.refresh(product)
-    return product
+    # REUSES: services/owner_page_writes.py — the owner MCP tool saves the same way.
+    return update_owner_product(db, user, product, data, background_tasks)
 
 
 @router.delete("/products/{product_id}", status_code=204)
