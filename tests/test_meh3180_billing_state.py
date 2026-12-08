@@ -109,6 +109,8 @@ def test_an_unknown_tool_is_an_error(db):
     ("price", "method", "paid"),
     [
         (100, "site_form", True),
+        # MEH-4448: the cheapest paid price is still paid (kills `> 0` → `> 1`).
+        (1, "site_form", True),
         (0, "site_form", False),
         (None, "site_form", False),
         (100, "whatsapp", False),
@@ -118,6 +120,20 @@ def test_an_unknown_tool_is_an_error(db):
 def test_only_a_priced_site_form_signup_is_a_paid_tool(price, method, paid):
     assert capabilities.is_paid_site_signup(price, method) is paid
 
+
+
+def test_an_edit_that_does_not_say_it_was_running_counts_as_not_running(monkeypatch):
+    # MEH-4448: `was_running` defaults to False, so a caller that passes the
+    # old price and method but not whether it was running is asked, never
+    # waved through as "already open" (kills the default flipped to True).
+    asked: list[str] = []
+    monkeypatch.setattr(
+        capabilities, "require_paid_tool", lambda db, pid, tool: asked.append(tool)
+    )
+    capabilities.require_paid_signup(
+        None, 1, price=100, method="site_form", was_price=100, was_method="site_form"
+    )
+    assert asked == ["paid_signup"]
 
 # ---------- every listed route asks the authority ----------
 
