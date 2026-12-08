@@ -32,6 +32,7 @@
 * עמוד `/privacy` — `frontend/app/[locale]/privacy/page.js`; הנוסח ב-`frontend/messages/he.json` תחת `privacy.sections.*` (סעיפים: מפעיל · מי אנחנו · אילו נתונים · למה · צדדים שלישיים · זכויות · עוגיות · שמירה ואבטחה · קטינים · שינויים · יצירת קשר).
 * יידוע בטופסי ההרשמה — `auth.register.*.collection_notice` (he.json:339 ואחיו), MEH-2200.
 * **חמש שורות היידוע בנקודת האיסוף** — `privacy.collection_notice.*`, מורכבות דרך `frontend/components/CollectionNotice.jsx` (המנגנון, #3255). פירוט ב-`privacy-notice-draft.md`.
+* **התחייבות בסעיף 9 (08/12/2026, MEH-4423):** על שינוי מהותי במדיניות מודיעים במייל או בהודעה באתר לפני שהוא נכנס לתוקף. אין לזה מנגנון בקוד: מי שמשנה את המדיניות שינוי מהותי שולחת את ההודעה בעצמה, לפני ה-merge. אותו דבר למכירה או מיזוג (`privacy.sections.third_parties.sale`).
 * מסלול מחיקה ביוזמת המשתמשת — `POST /auth/me/delete` (`backend/app/routers/auth.py`, MEH-3248: password or fresh Google/Apple sign-in required), CASCADE על טבלאות הצפיות/הלחיצות (`models.py:1733-1738`, `:1778-1783`).
 
 ## לקריאת עורכת דין: הזמנות לכתובות נוספות (08/12/2026, MEH-4424)
