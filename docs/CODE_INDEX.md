@@ -893,6 +893,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `DeliveryWaitlistForm.jsx` | — אין כותרת — |
 | `DietaryScopeNotes.jsx` | MEH-3982 — under a «האם כל מה שהעסק מוכר טבעוני / צמחוני?» question: one line that says what the word means, and a soft warning when «כן» contradicts the … |
 | `DirectoryDisclaimer.jsx` | Directory-only disclaimer — required by Israeli consumer protection law. |
+| `DismissHintMenu.jsx` | The ⋮ at the end of a dashboard suggestion row, holding one item, «לא רלוונטי לעסק שלנו». … |
 | `EditAccordionCard.jsx` | Accordion shell for the producer edit-tab cards (MEH-1116). The edit page was one long page with 6+ expanded cards; … |
 | `EditHubCard.jsx` | Hub-view group tile for the producer edit tab (MEH-1408). The edit tab moved from one flat accordion list to hub-and-spoke: a hub of 4 group tiles, each … |
 | `EditorialPhoto.jsx` | — אין כותרת — |

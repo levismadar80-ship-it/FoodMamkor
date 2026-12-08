@@ -342,13 +342,18 @@ describe("ProfileCompletenessCard — draft mode (MEH-3659: only what blocks sub
 // MEH-4463: a recommended row that is not true of every business (hours,
 // owner photo) can be marked «לא רלוונטי לעסק שלנו»; it leaves the list and
 // the count. A required row never offers it.
+const dismissRow = (/** @type {string} */ key) => {
+  fireEvent.click(within(screen.getByTestId(`completeness-dismiss-${key}`)).getByRole("button"));
+  fireEvent.click(screen.getByRole("menuitem", { name: "not_relevant" }));
+};
+
 describe("ProfileCompletenessCard — not relevant", () => {
   it("hours: the button saves on the server, the row leaves the count, «ביטול» is offered", async () => {
     put.mockReset();
     put.mockResolvedValueOnce({ data: { dismissed_hints: ["checklist:hours"], customer_questions_missing: [] } });
     render(<ProfileCompletenessCard producer={{ ...base, opening_hours: "" }} />);
     expect(counter()).toBe("6 מתוך 7");
-    fireEvent.click(screen.getByTestId("completeness-dismiss-hours"));
+    dismissRow("hours");
     await waitFor(() => expect(screen.getByTestId("completeness-row-hidden")).toBeInTheDocument());
     expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "checklist:hours", dismissed: true });
     expect(screen.queryByTestId("completeness-open-hours")).toBeNull();
@@ -369,7 +374,7 @@ describe("ProfileCompletenessCard — not relevant", () => {
       .mockResolvedValueOnce({ data: { dismissed_hints: ["checklist:hours"], customer_questions_missing: [] } })
       .mockResolvedValueOnce({ data: { dismissed_hints: [], customer_questions_missing: [] } });
     render(<ProfileCompletenessCard producer={{ ...base, opening_hours: "" }} />);
-    fireEvent.click(screen.getByTestId("completeness-dismiss-hours"));
+    dismissRow("hours");
     const notice = await screen.findByTestId("completeness-row-hidden");
     fireEvent.click(within(notice).getByRole("button"));
     await waitFor(() => expect(screen.getByTestId("completeness-open-hours")).toBeInTheDocument());
@@ -403,7 +408,7 @@ describe("ProfileCompletenessCard — not relevant", () => {
     put.mockReset();
     put.mockRejectedValueOnce(new Error("500"));
     render(<ProfileCompletenessCard producer={{ ...base, opening_hours: "" }} />);
-    fireEvent.click(screen.getByTestId("completeness-dismiss-hours"));
+    dismissRow("hours");
     expect(await screen.findByTestId("dismissed-hints-error")).toBeInTheDocument();
     expect(screen.getByTestId("completeness-open-hours")).toBeInTheDocument();
     cleanup();

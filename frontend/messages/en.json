@@ -6603,6 +6603,7 @@
           "already_answered": "The answer is already on the page"
         },
         "answer": "Add an answer",
+        "menu_aria": "Options for: {item}",
         "not_relevant": "Not relevant to our business",
         "hidden": "Hidden. This question won't show again, not in the email either.",
         "row_hidden": "Hidden. This item won't show again.",

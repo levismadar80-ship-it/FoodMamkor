@@ -9,6 +9,7 @@ import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import { useResendVerification } from "@/lib/use-resend-verification";
 import InlineMessage from "@/components/ui/InlineMessage";
 import CustomerQuestions from "@/components/CustomerQuestions";
+import DismissHintMenu from "@/components/DismissHintMenu";
 import useDismissedHints from "@/hooks/useDismissedHints";
 import {
   MISSING_CATEGORY,
@@ -293,7 +294,7 @@ function EmailResend({ t }) {
 }
 
 const ROW_LINK =
-  "flex items-center gap-2 text-sm rounded-sm -mx-2 px-2 py-1.5 hover:bg-primary/5 transition-colors focus-ring";
+  "flex flex-1 items-center gap-2 text-sm rounded-sm -mx-2 px-2 py-1.5 hover:bg-primary/5 transition-colors focus-ring";
 const PRIMARY_BTN =
   "inline-flex items-center justify-center gap-2 min-h-touch px-5 rounded-full font-medium bg-action-primary hover:bg-action-primary-hover text-white transition-colors focus-ring";
 
@@ -316,22 +317,12 @@ const SHARED_GATE_LABELS = new Set(["phone_verified", "email_verified"]);
  * WhatsApp code row is the exception and stays open while undone (MEH-3886).
  */
 /** «לא רלוונטי לעסק שלנו» under a recommended row (MEH-4463). */
-function DismissRow({ row, onDismiss, t }) {
+function DismissRow({ row, onDismiss, text }) {
   if (!onDismiss || !row.dismissKey || row.done) return null;
-  return (
-    <button
-      type="button"
-      onClick={() => onDismiss(row.dismissKey)}
-      data-testid={`completeness-dismiss-${row.key}`}
-      className="min-h-touch ms-6 text-xs text-fg-muted underline underline-offset-2 focus-ring rounded"
-    >
-      {t("not_relevant")}
-    </button>
-  );
+  return <DismissHintMenu item={text} onDismiss={() => onDismiss(row.dismissKey)} testId={`completeness-dismiss-${row.key}`} />;
 }
 
 function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss = undefined }) {
-  const tQ = useTranslations("dashboard.producer.questions");
   const openKey = rows.find((r) => !r.done)?.key;
   return (
     <ul className="mt-4 space-y-1" aria-label={label} data-testid="completeness-list">
@@ -353,11 +344,14 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
               data-testid={`completeness-open-${r.key}`}
               className="bg-primary/5 border border-primary/20 rounded-md p-4 my-2"
             >
-              <p className="flex items-center gap-2 text-sm font-semibold text-text">
-                <RowMark done={false} />
-                {text}
-                {status}
-              </p>
+              <div className="flex items-start gap-2">
+                <p className="flex flex-1 items-center gap-2 text-sm font-semibold text-text">
+                  <RowMark done={false} />
+                  {text}
+                  {status}
+                </p>
+                <DismissRow row={r} onDismiss={onDismiss} text={text} />
+              </div>
               <div className="mt-3">
                 {openContent?.(r) ?? (
                   <Link href={r.href} className={PRIMARY_BTN} data-testid={`completeness-open-cta-${r.key}`}>
@@ -366,12 +360,11 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
                   </Link>
                 )}
               </div>
-              <DismissRow row={r} onDismiss={onDismiss} t={tQ} />
             </li>
           );
         }
         return (
-          <li key={r.key} data-testid={`completeness-row-${r.key}`} data-done={r.done}>
+          <li key={r.key} data-testid={`completeness-row-${r.key}`} data-done={r.done} className="flex items-center gap-1">
             {r.inline ? (
               <span className={ROW_LINK}>
                 <RowMark done={r.done} />
@@ -392,7 +385,7 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
                 />
               </Link>
             )}
-            <DismissRow row={r} onDismiss={onDismiss} t={tQ} />
+            <DismissRow row={r} onDismiss={onDismiss} text={text} />
           </li>
         );
       })}

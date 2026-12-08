@@ -11,7 +11,7 @@
  *           (backend/app/services/customer_questions.py) and sends the ids as
  *           `customer_questions_missing` on /producers/me.
  * States:   0 missing → renders nothing. 1–3 → all shown. More than 3 → the
- *           first 3. Every question has «לא רלוונטי לעסק שלנו»; the choice is
+ *           first 3. Every question has «לא רלוונטי לעסק שלנו» in its ⋮ menu; the choice is
  *           kept on the server (hooks/useDismissedHints.js) with «ביטול» right
  *           after, and the card's own «להחזיר את מה שהסתרתם» brings it back.
  * History:  MEH-4463, 08/12/2026.
@@ -22,6 +22,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { trackEvent } from "@/lib/analytics";
 import { CaretLeft } from "@phosphor-icons/react";
+import DismissHintMenu from "@/components/DismissHintMenu";
 
 const EDIT_HUB = "/producer/dashboard/edit";
 const MAX_SHOWN = 3;
@@ -94,26 +95,23 @@ export default function CustomerQuestions({ producer, dh }) {
       )}
       <ul className="mt-3 space-y-3">
         {shown.map((id) => (
-          <li key={id} data-testid={`customer-question-${id}`} className="flex flex-col gap-1">
-            <span className="text-sm font-medium text-text">{question(id)}</span>
-            <span className="text-xs text-fg-muted">{t(`items.${id}.hint`)}</span>
-            <span className="flex flex-wrap items-center gap-x-4">
+          <li key={id} data-testid={`customer-question-${id}`} className="flex items-start gap-2">
+            <span className="flex flex-1 flex-col gap-1">
+              <span className="text-sm font-medium text-text">{question(id)}</span>
+              <span className="text-xs text-fg-muted">{t(`items.${id}.hint`)}</span>
               <Link
                 href={QUESTION_HREF[id]}
-                className="inline-flex items-center gap-1 min-h-touch text-sm text-primary font-medium focus-ring rounded"
+                className="inline-flex w-fit items-center gap-1 min-h-touch text-sm text-primary font-medium focus-ring rounded"
               >
                 {t("answer")}
                 <CaretLeft size={14} aria-hidden="true" className="shrink-0 ltr:rotate-180" />
               </Link>
-              <button
-                type="button"
-                onClick={() => dh.hide(`question:${id}`)}
-                className="min-h-touch text-xs text-fg-muted underline underline-offset-2 focus-ring rounded"
-                data-testid={`customer-question-dismiss-${id}`}
-              >
-                {t("not_relevant")}
-              </button>
             </span>
+            <DismissHintMenu
+              item={question(id)}
+              onDismiss={() => dh.hide(`question:${id}`)}
+              testId={`customer-question-dismiss-${id}`}
+            />
           </li>
         ))}
       </ul>

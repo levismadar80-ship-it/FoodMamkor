@@ -25,6 +25,13 @@ vi.mock("@/lib/api", () => ({ default: { put: (...a) => put(...a) } }));
 import CustomerQuestions, { QUESTION_HREF } from "@/components/CustomerQuestions";
 import useDismissedHints from "@/hooks/useDismissedHints";
 
+// «לא רלוונטי» lives in each row's ⋮ menu (Sapir 08/12: not a line under every row).
+const menus = () => screen.getAllByRole("button", { name: /^אפשרויות עבור: / });
+const notRelevant = (i = 0) => {
+  fireEvent.click(menus()[i]);
+  fireEvent.click(screen.getByRole("menuitem", { name: Q.not_relevant }));
+};
+
 function Card({ producer }) {
   const dh = useDismissedHints(producer);
   return <CustomerQuestions producer={producer} dh={dh} />;
@@ -70,8 +77,9 @@ describe("CustomerQuestions", () => {
   it("every question can be marked not relevant: saved on the server, then «ביטול» brings it back", async () => {
     put.mockResolvedValueOnce({ data: { dismissed_hints: ["question:prices"], customer_questions_missing: ["payment"] } });
     render(<Card producer={producer(["prices", "payment"])} />);
-    expect(screen.getAllByRole("button", { name: Q.not_relevant })).toHaveLength(2);
-    fireEvent.click(screen.getAllByRole("button", { name: Q.not_relevant })[0]);
+    expect(menus()).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: Q.not_relevant })).toBeNull();
+    notRelevant(0);
     await waitFor(() => expect(screen.getByText(Q.hidden)).toBeTruthy());
     expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "question:prices", dismissed: true });
     expect(screen.queryByText(Q.items.prices.q)).toBeNull();
@@ -87,7 +95,7 @@ describe("CustomerQuestions", () => {
     put.mockResolvedValueOnce({ data: { dismissed_hints: ["question:kosher"], customer_questions_missing: ["payment"] } });
     render(<Card producer={producer(["kosher", "payment"])} />);
     expect(screen.queryByTestId("customer-question-reasons")).toBeNull();
-    fireEvent.click(screen.getAllByRole("button", { name: Q.not_relevant })[0]);
+    notRelevant(0);
     const row = await screen.findByTestId("customer-question-reasons");
     fireEvent.click(screen.getByRole("button", { name: Q.reasons.dont_have }));
     expect(track).toHaveBeenCalledWith("customer_question_not_relevant", { question: "kosher", reason: "dont_have" });
@@ -98,7 +106,7 @@ describe("CustomerQuestions", () => {
   it("a failed save keeps the question on screen", async () => {
     put.mockRejectedValueOnce(new Error("500"));
     render(<Card producer={producer(["kosher"])} />);
-    fireEvent.click(screen.getByRole("button", { name: Q.not_relevant }));
+    notRelevant(0);
     await waitFor(() => expect(put).toHaveBeenCalled());
     expect(screen.getByText(Q.items.kosher.q)).toBeTruthy();
     expect(screen.queryByText(Q.hidden)).toBeNull();
