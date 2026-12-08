@@ -39,6 +39,9 @@ import { addressLine } from "@/lib/address-line"; // MEH-3959
 export default function RescueSection({ producer }) {
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
+  // «התפנה היום» is the home heading's own key (rescue.home.title, #6013);
+  // a second key with the same words fails messages-hygiene.
+  const tHome = useTranslations("rescue.home");
   // MEH-4421: a business can have a bag and single items on the same day,
   // so the section holds every own offer of that day, the bag first.
   const [offers, setOffers] = useState(/** @type {any[]} */ ([]));
@@ -104,7 +107,7 @@ export default function RescueSection({ producer }) {
       data-testid="rescue-section"
       className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24"
     >
-      <SectionHeading size="content">{t(onlyItems ? "home.title" : "section.title")}</SectionHeading>
+      <SectionHeading size="content">{onlyItems ? tHome("title") : t("section.title")}</SectionHeading>
       {/* MEH-3585: the shared OfferCard — the same card as the group buys under
           «קבוצות רכישה פתוחות», in the same half-width grid (Sapir 21/11: one
           design, one size). MEH-3586 follow-up (Sapir 22/11): the whole card

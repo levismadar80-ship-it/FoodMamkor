@@ -4,7 +4,10 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({
-  useTranslations: () => (key, vars) => (vars ? `${key}:${JSON.stringify(vars)}` : key),
+  useTranslations: (ns) => (key, vars) => {
+    const k = ns === "rescue.home" ? `home.${key}` : key;
+    return vars ? `${k}:${JSON.stringify(vars)}` : k;
+  },
   useFormatter: () => ({ dateTime: () => "" }),
   useLocale: () => "he",
 }));

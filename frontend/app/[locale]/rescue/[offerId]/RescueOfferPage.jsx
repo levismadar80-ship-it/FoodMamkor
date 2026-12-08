@@ -42,6 +42,7 @@ import RescueOfferDetails from "./RescueOfferDetails";
 export default function RescueOfferPage({ offerId }) {
   const day = useIsraelToday(); // MEH-3805: «מחר» turns into «היום» at midnight
   const t = useTranslations("rescue");
+  const tHome = useTranslations("rescue.home");
   const [offer, setOffer] = useState(/** @type {any} */ (undefined));
   const [failed, setFailed] = useState(false);
 
@@ -92,7 +93,7 @@ export default function RescueOfferPage({ offerId }) {
   // MEH-4421: a single item is named by itself and shows its own photo.
   const itemName = offer.item_name || null;
   const coverUrl = offer.item_image_url || producer.image_url;
-  const eyebrow = itemName ? t("home.title") : t("offer_page.eyebrow");
+  const eyebrow = itemName ? tHome("title") : t("offer_page.eyebrow");
   const shareTitle = `${itemName || eyebrow} · ${producer.name}`;
 
   return (
