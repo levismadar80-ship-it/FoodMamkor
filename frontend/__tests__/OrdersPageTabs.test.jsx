@@ -1,6 +1,6 @@
 /**
- * MEH-4375 — the owner orders page in four tabs: הזמנות · מוצרים · הגדרות ·
- * הודעות ללקוחות.
+ * MEH-4375 — the owner orders page in tabs: הזמנות · מוצרים · הגדרות ·
+ * הודעות ללקוחות · לקוחות (MEH-4464).
  *
  * States covered: set up / not set up (which tab opens first is in
  * OrderSettingsSetupSteps.test.jsx); a tab click (panel + URL); `?tab=` in
@@ -65,7 +65,7 @@ const intl = (ui) => (
 );
 const panel = (name) => screen.getByTestId(`orders-panel-${name}`);
 const tab = (name) => screen.getByTestId(`orders-section-tab-${name}`);
-const shown = () => ["orders", "products", "settings", "messages"].filter((name) => !panel(name).hidden);
+const shown = () => ["orders", "products", "settings", "messages", "customers"].filter((name) => !panel(name).hidden);
 
 async function renderPage(url = "/he/producer/dashboard/orders") {
   window.history.replaceState(null, "", url);
@@ -81,6 +81,12 @@ beforeEach(() => {
 afterEach(() => window.history.replaceState(null, "", "/"));
 
 describe("MEH-4375 — the orders page tabs", () => {
+  it("MEH-4464: «הלקוחות שלכם» is in its own tab, not under the orders list", async () => {
+    await renderPage();
+    expect(panel("orders").querySelector('[data-testid="customers-card"]')).toBeNull();
+    expect(panel("customers").querySelector('[data-testid="customers-card"]')).not.toBeNull();
+  });
+
   it("MEH-4464: not set up for site orders, but selling through a group buy → the orders open", async () => {
     reads({ windows: [], groupBuys: [{ id: "g1", status: "funded", pickup_starts_at: "2026-12-08T14:00:00", deadline: "2026-12-07T20:00:00" }] });
     await renderPage();
@@ -93,10 +99,10 @@ describe("MEH-4375 — the orders page tabs", () => {
     expect(shown()).toEqual(["settings"]);
   });
 
-  it("four tabs in order, named as Sapir chose, the orders open", async () => {
+  it("five tabs in order, named as Sapir chose, the orders open", async () => {
     await renderPage();
     const names = screen.getAllByRole("tab").filter((el) => el.id.startsWith("orders-section"));
-    expect(names.map((el) => el.textContent)).toEqual([O.title, O.products.title, he.account.menu.settings, O.sections.messages]);
+    expect(names.map((el) => el.textContent)).toEqual([O.title, O.products.title, he.account.menu.settings, O.sections.messages, O.sections.customers]);
     expect(screen.getByRole("tablist", { name: O.sections.aria })).toBeInTheDocument();
     expect(shown()).toEqual(["orders"]);
     expect(tab("orders").getAttribute("aria-selected")).toBe("true");
@@ -153,7 +159,7 @@ describe("MEH-4375 — the orders page tabs", () => {
     expect(shown()).toEqual(["products"]);
     expect(document.activeElement).toBe(tab("products"));
     fireEvent.keyDown(tab("products"), { key: "End" });
-    expect(shown()).toEqual(["messages"]);
+    expect(shown()).toEqual(["customers"]);
   });
 
   it("staff see the orders and no tab row", async () => {

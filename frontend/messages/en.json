@@ -7347,7 +7347,8 @@
         },
         "sections": {
           "aria": "Orders page sections",
-          "messages": "Customer messages"
+          "messages": "Customer messages",
+          "customers": "Customers"
         },
         "empty": "No orders yet. When the first one arrives, we will let you know on WhatsApp and by email.",
         "empty_list": "No orders here right now.",

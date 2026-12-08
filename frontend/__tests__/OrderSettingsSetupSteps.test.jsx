@@ -181,10 +181,10 @@ describe("MEH-4009 · MEH-4375 — the tab that opens first follows the setup", 
     reads(windows);
     render(intl(<OrdersPage />));
     await screen.findByTestId("order-settings");
-    for (const name of ["orders", "products", "settings", "messages"]) {
+    for (const name of ["orders", "products", "settings", "messages", "customers"]) {
       expect(screen.getByTestId(`orders-panel-${name}`).hidden).toBe(name !== open);
     }
     expect(screen.getByTestId("order-settings").closest("[role=tabpanel]")).toBe(screen.getByTestId("orders-panel-settings"));
-    expect(screen.getByTestId("customers-card").closest("[role=tabpanel]")).toBe(screen.getByTestId("orders-panel-orders"));
+    expect(screen.getByTestId("customers-card").closest("[role=tabpanel]")).toBe(screen.getByTestId("orders-panel-customers"));
   });
 });

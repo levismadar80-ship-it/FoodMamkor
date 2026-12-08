@@ -11,7 +11,8 @@
  * Related:  ui/PillTabs.jsx · OrderSetupChecklist.jsx (its steps jump into a
  *           tab through `go`) · edit/PickupScheduleField.jsx (links to
  *           /orders#order-windows)
- * History:  MEH-4375 (creation).
+ * History:  MEH-4375 (creation) · MEH-4464 («לקוחות», Sapir 8/12: the
+ *           customers list out from under the orders list).
  *
  * The URL: `?tab=<section>` opens that tab and follows a switch
  * (replaceState, the /settings pattern, MEH-1294). A `#order-…` hash opens the
@@ -28,7 +29,7 @@ import { useTranslations } from "next-intl";
 
 import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
 
-const SECTIONS = /** @type {const} */ (["orders", "products", "settings", "messages"]);
+const SECTIONS = /** @type {const} */ (["orders", "products", "settings", "messages", "customers"]);
 const PREFIX = "orders-section";
 
 /** The card ids other places link to, and the tab each lives in. */
@@ -110,6 +111,7 @@ export function OrdersSectionTabs({ current, onChange }) {
     products: t("products.title"),
     settings: tMenu("settings"),
     messages: t("sections.messages"),
+    customers: t("sections.customers"),
   });
   return (
     <PillTabs

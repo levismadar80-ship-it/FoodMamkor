@@ -249,8 +249,6 @@ export default function OrdersPage() {
             {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
             <OrderPrepList orders={data.orders} />
             <OrdersBoard orders={data.orders} onChanged={replace} payLink={data.payLink} tools={toolLists(data.tools)} />
-            {/* MEH-3561: who ordered and who came back, with a CSV download. */}
-            <OrderCustomersCard />
           </SectionPanel>
           <SectionPanel value="products" current={tabs.section}>
             {/* MEH-3216 gaps: «אזל כרגע» and the daily switches. */}
@@ -263,6 +261,12 @@ export default function OrdersPage() {
           <SectionPanel value="messages" current={tabs.section}>
             {/* MEH-4034: «מה הלקוחות מקבלים» — closed; read on first open. */}
             <OrderCustomerMessagesCard />
+          </SectionPanel>
+          <SectionPanel value="customers" current={tabs.section}>
+            {/* MEH-3561: who ordered and who came back, with a CSV download.
+                MEH-4464 (Sapir 8/12): a tab of its own, as Shopify and Square
+                keep customers apart from orders. */}
+            <OrderCustomersCard />
           </SectionPanel>
         </>
       )}
