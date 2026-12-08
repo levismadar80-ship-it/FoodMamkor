@@ -60,6 +60,7 @@ function ContactLine() {
  * @param {string} [props.meta]  small line under the button
  * @param {boolean} [props.contact]  adds «שאלה לפני? כתבו לנו» → /contact
  * @param {string} [props.ctaTestId]  data-testid on the guest button
+ * @param {string} [props.ctaPlacement]  join_cta_clicked placement slug (MEH-4406)
  * @param {string} [props.className]  extra classes on the <section> (e.g. scroll-mt-24)
  * @param {string} [props.id]  lands on the <section> (an in-page anchor target)
  * Any other prop (data-testid, id, data-*) lands on the <section>.

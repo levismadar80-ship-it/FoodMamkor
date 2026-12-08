@@ -31,6 +31,15 @@ import { trackEvent } from "@/lib/analytics";
 // sends `join_cta_clicked` on the guest variant only, so the /join funnel can
 // tell which button started the wizard. A string, not a callback, because the
 // /join call sites are server components.
+/**
+ * @param {object} props
+ * @param {string} props.href
+ * @param {string} [props.className]
+ * @param {import("react").ReactNode} props.children
+ * @param {string} [props.trackPlacement]
+ * @param {(e: import("react").MouseEvent) => void} [props.onClick]
+ * @param {any} [props.rest]
+ */
 export default function BusinessCtaLink({ href, className, children, trackPlacement, onClick, ...rest }) {
   const { user, loading } = useAuth();
   const t = useTranslations("account.menu");
