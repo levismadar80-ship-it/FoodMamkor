@@ -27,6 +27,7 @@ from app.services.group_buy_notifications import (
     notify_participant_expired,
     notify_participant_final_price,
 )
+from app.services.group_buy_goal_flap import participant_emails
 from app.services.group_buy_pricing import committed_units, freeze_final_price
 from app.services.prepay_refunds import Mail, group_buy_cancel_mails, send_mails
 from app.utils.clock import utc_now
@@ -115,24 +116,12 @@ def freeze_tier_prices(db: Session, now: datetime | None = None) -> int:
         producer = db.get(Producer, gb.producer_id)
         name = producer.name if producer else ""
         test_cause = bool(producer and producer.is_test)
-        for (email,) in (
-            db.query(User.email)
-            .join(GroupBuyCommit, GroupBuyCommit.user_id == User.id)
-            .filter(GroupBuyCommit.group_buy_id == gb.id)
-            .all()
-        ):
-            if email:
-                outbox.append(
-                    (
-                        email,
-                        gb.title,  # type: ignore[arg-type]
-                        name,
-                        str(gb.id),
-                        format_price(price),
-                        format_price(gb.price_per_unit_group),  # type: ignore[arg-type]
-                        test_cause,
-                    )
-                )
+        final = format_price(price)
+        group = format_price(gb.price_per_unit_group)  # type: ignore[arg-type]
+        for email in participant_emails(db, gb):
+            outbox.append(
+                (email, str(gb.title), name, str(gb.id), final, group, test_cause)
+            )
     db.commit()
     for email, title, name, gb_id, final, group, test_cause in outbox:
         try:
