@@ -163,6 +163,7 @@ const ROUTES = {
   "/registration/[token]": { kind: "noindex" },
   "/reset-password": { kind: "noindex" },
   "/settings": { kind: "noindex" },
+  "/unsubscribe/order-copies": { kind: "noindex" },
   "/unsubscribe/weekly": { kind: "noindex" },
   "/verify-email": { kind: "noindex" },
   "/p/[slug]": { kind: "redirect" },

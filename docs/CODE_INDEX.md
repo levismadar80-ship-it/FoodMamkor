@@ -117,6 +117,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/my_orders_any.py` | MEH-3698 — whether «ההזמנות שלי» has anything to show the caller: a product order, a group buy or a surprise bag. … |
 | `routers/newsletter_one_click.py` | The RFC 8058 one-click target of the holiday campaign's List-Unsubscribe header (MEH-4210): a mail client's own «unsubscribe» button removes the address with … |
 | `routers/oauth.py` | The HTTP face of the OAuth 2.1 server that lets a business owner connect Claude or ChatGPT to her page (owner MCP): GET … |
+| `routers/order_destination_unsubscribe.py` | The way out for an inbox that gets a business's order copies (MEH-4429): the link in the email body (the page POSTs here) and the RFC 8058 one-click target of … |
 | `routers/organizers.py` | The public face of a markets / events organizer (kind='organizer', ADR-036): its page (/organizers/{slug}) and the slug list the sitemap reads. … |
 | `routers/page_fill.py` | «ספרו לנו על העסק» (MEH-3483): the owner (or the admin, for a business) sends free text and gets a draft of the page fields back. |
 | `routers/page_freshness.py` | POST /page-freshness/confirm — the «כן, הכול נכון» button behind the monthly email. … |
@@ -288,6 +289,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/email_change_guard.py` | The password gate on an account-email change (PATCH /users/me): a per-ACCOUNT cap on wrong passwords, and the messages for an account that has no password at … |
 | `services/email_failure_digest.py` | A business owner whose email bounced, was marked as spam or is on Resend's suppression list becomes one line in the admin's morning digest, so a business that … |
 | `services/email_layout.py` | The ONE branded frame every email is sent in (MEH-3587). Logo on the public origin, white card on the site's warm background, RTL, viewport, the green heading … |
+| `services/email_link_token.py` | Signed, scope-bound tokens for links in emails (an unsubscribe link, and anything like it). Stateless, so the link needs no DB column. |
 | `services/email_outbox.py` | The durable email queue. A caller writes the email with 'enqueue_email' in the same transaction as the thing that caused it; … |
 | `services/experience_interest.py` | MEH-4019 — a workshop «בתיאום מראש» (no fixed date). While it has no upcoming date, «אני רוצה להשתתף» stores an 'interested' row instead of a sign-up, and the … |
 | `services/experience_moderation.py` | AI pre-moderation for community-submitted experiences. |
@@ -893,6 +895,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `EditAccordionCard.jsx` | Accordion shell for the producer edit-tab cards (MEH-1116). The edit page was one long page with 6+ expanded cards; … |
 | `EditHubCard.jsx` | Hub-view group tile for the producer edit tab (MEH-1408). The edit tab moved from one flat accordion list to hub-and-spoke: a hub of 4 group tiles, each … |
 | `EditorialPhoto.jsx` | — אין כותרת — |
+| `EmailLinkConfirm.jsx` | The one landing for a «confirm» link in an email: the newsletter double opt-in and a business's order destination. … |
 | `EmailLinkUnsubscribe.jsx` | — אין כותרת — |
 | `EmailTypoHint.jsx` | «אולי התכוונו ל־noa@gmail.com?» under an email field whose domain looks mistyped (MEH-3123; copy approved by Sapir 14/11). … |
 | `EnSearchNotice.jsx` | — אין כותרת — |
@@ -1466,6 +1469,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/share/ShareClient.jsx` | — אין כותרת — |
 | `[locale]/staff-invite/StaffInviteClient.jsx` | What someone a business invited to its order team opens from the email (MEH-3526): sign in with the invited address, tap once, land on the business's orders … |
 | `[locale]/staff-invite/staff-invite-metadata.js` | Page metadata for the order-staff invite page: never indexed, no alternates, no referrer, because on /staff-invite/[token] the path IS the credential. |
+| `[locale]/unsubscribe/order-copies/UnsubscribeClient.jsx` | — אין כותרת — |
 | `[locale]/unsubscribe/weekly/UnsubscribeClient.jsx` | — אין כותרת — |
 | `[locale]/verify-email/VerifyEmailClient.jsx` | — אין כותרת — |
 | `fonts.js` | The four brand typefaces, self-hosted from files committed in this repo. |

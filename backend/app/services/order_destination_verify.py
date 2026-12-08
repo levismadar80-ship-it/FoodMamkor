@@ -80,7 +80,7 @@ def start(
     if str(dest.channel) == "whatsapp":
         code = one_time_secret.new_otp_code()
         dest.verify_hash = one_time_secret.code_hash(  # type: ignore[assignment]
-            _subject(dest, str(dest.address)), code
+            _code_subject(dest, str(dest.address)), code
         )
         dest.verify_expires_at = now + CODE_TTL  # type: ignore[assignment]
         db.commit()
@@ -108,7 +108,7 @@ def start(
     return Started(email_sent=True)
 
 
-def _subject(dest: ProducerOrderDestination, address: str) -> str:
+def _code_subject(dest: ProducerOrderDestination, address: str) -> str:
     # The code is bound to this destination row AND the number: two
     # businesses that add the same number never share a code.
     return f"{dest.id}:{address}"
@@ -171,7 +171,7 @@ def match_inbound(db: Session, from_phone: str, body: str) -> bool:
         for dest in waiting
         if any(
             one_time_secret.code_matches(
-                cast("str | None", dest.verify_hash), _subject(dest, from_phone), code
+                cast("str | None", dest.verify_hash), _code_subject(dest, from_phone), code
             )
             for code in codes
         )

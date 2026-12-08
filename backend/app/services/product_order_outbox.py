@@ -471,10 +471,17 @@ def _wa(to: str, template: wt.WhatsAppTemplate, test: bool) -> Callable[[], str]
     return send
 
 
-def _mail(to: str, subject: str, body: str, test: bool, kind: str) -> Callable[[], str]:
+def _mail(  # noqa: PLR0913 — headers is the destination lane's (MEH-4429)
+    to: str,
+    subject: str,
+    body: str,
+    test: bool,
+    kind: str,
+    headers: dict[str, str] | None = None,
+) -> Callable[[], str]:
     def send() -> str:
         return email_service.send_email_result(
-            to, subject, body, test_cause=test, kind=kind
+            to, subject, body, test_cause=test, kind=kind, headers=headers
         )
 
     return send

@@ -18,7 +18,9 @@ Related:  app/models/order_destinations.py, app/services/product_order_outbox.py
           (_owe_born and the buyer-cancel branch call in here),
           app/startup.py (the order tick runs dispatch_copies_due),
           docs/decisions/ADR-045-order-delivery-routes.md
-History:  MEH-4424 (creation; ADR-045 phase 1)
+History:  MEH-4424 (creation; ADR-045 phase 1) · MEH-4429 (an email copy
+          carries an unsubscribe link and List-Unsubscribe headers; the link
+          pauses the destination as `opted_out`, like a WhatsApp opt-out)
 
 What a destination gets (ADR-045 §2–§5):
 - step 1: `new_order` with the owner's, at once; step 2: `new_order` at the
@@ -33,11 +35,14 @@ ends the row `skipped`.
 
 import logging
 from datetime import datetime
+from urllib.parse import urlencode
+from uuid import UUID
 
 from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.models.models import Producer
 from app.models.producer_staff import ProducerStaff
 from app.models.order_destinations import (
@@ -50,7 +55,7 @@ from app.models.product_orders import (
     ProductOrderNotification,
 )
 from app.services import product_order_outbox as owner_lane
-from app.services import whatsapp
+from app.services import email_link_token, whatsapp
 from app.services.outbound_guard import scheduled_send_blocked
 from app.services.product_order_clock import active_deadline
 from app.utils.clock import utc_now
@@ -200,8 +205,17 @@ def _compose_copy(
         subject = owner_lane.BUSINESS_SUBJECT.format(
             business_name=producer.name, subject=subject
         )
+        token = unsubscribe_token(destination.id)
+        body += UNSUBSCRIBE_LINE.format(
+            business_name=producer.name, url=_unsubscribe_page_url(token)
+        )
         mail = owner_lane._mail(
-            str(destination.address), subject, body, test, f"order_{row.kind}"
+            str(destination.address),
+            subject,
+            body,
+            test,
+            f"order_{row.kind}",
+            headers=_unsubscribe_headers(token),
         )
         return owner_lane._Message(mail)
     if row.kind != "new_order":
@@ -320,3 +334,71 @@ def dispatch_copies_due(
     return owner_lane.drain(
         db, ProductOrderDestinationDelivery, _handle_copy, now or utc_now(), limit
     )
+
+
+# --- the copy email's unsubscribe link (MEH-4429) ------------------------------
+# A staff inbox did not ask Mehamakor for these emails; the business added it.
+# So every copy says why it came and carries a one-click way out, and the way
+# out is final: the admin cannot resume an `opted_out` destination.
+
+UNSUBSCRIBE_SCOPE = "order_destination_unsubscribe"
+UNSUBSCRIBE_PATH = "/unsubscribe/order-copies"
+ONE_CLICK_PATH = "/order-destinations/unsubscribe/one-click"
+# Copy: pending Sapir's word-for-word OK (rule 22), listed in the PR body.
+UNSUBSCRIBE_LINE = (
+    "\n\nההזמנה הגיעה לכתובת הזאת כי {business_name} הוסיפו אותה לקבלת הזמנות."
+    "\nכדי להפסיק לקבל הזמנות בכתובת הזאת: {url}"
+)
+
+
+def unsubscribe_token(destination_id: object) -> str:
+    return email_link_token.sign_link(UNSUBSCRIBE_SCOPE, str(destination_id))
+
+
+def destination_from_token(token: str) -> UUID | None:
+    """The destination a valid token names, else None. Never raises."""
+    sub = email_link_token.read_link(UNSUBSCRIBE_SCOPE, token)
+    if sub is None:
+        return None
+    try:
+        return UUID(sub)
+    except ValueError:
+        return None
+
+
+def _unsubscribe_page_url(token: str) -> str:
+    base = settings.frontend_url.rstrip("/")
+    return f"{base}{UNSUBSCRIBE_PATH}?{urlencode({'token': token})}"
+
+
+def _unsubscribe_headers(token: str) -> dict[str, str]:
+    """RFC 8058 one-click, so the mail client offers its own button."""
+    base = settings.frontend_url.rstrip("/")
+    query = urlencode({"token": token})
+    return {
+        "List-Unsubscribe": f"<{base}/api{ONE_CLICK_PATH}?{query}>",
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    }
+
+
+def opt_out_by_token(db: Session, token: str) -> bool:
+    """Stop the destination the token names, for good. False = a bad token.
+    Idempotent, and silent about a destination that is gone. An opt-out
+    replaces a failure pause, so an admin resume cannot undo it."""
+    destination_id = destination_from_token(token)
+    if destination_id is None:
+        return False
+    db.execute(
+        update(ProducerOrderDestination)
+        .where(
+            ProducerOrderDestination.id == destination_id,
+            or_(
+                ProducerOrderDestination.pause_reason.is_(None),
+                ProducerOrderDestination.pause_reason != "opted_out",
+            ),
+        )
+        .values(paused_at=utc_now(), pause_reason="opted_out")
+    )
+    db.commit()
+    log.info("[ORDER-DESTINATIONS] opted out by link destination_id=%s", destination_id)
+    return True

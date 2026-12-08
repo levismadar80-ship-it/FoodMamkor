@@ -162,6 +162,7 @@ duplicate	2	יום לפני המועד
 duplicate	2	יוצרת קישור…
 duplicate	2	יין, בירה ומשקאות
 duplicate	2	יישוב
+duplicate	2	ייתכן שהקישור נפתח רק חלקית. נסו שוב מהמייל, או פנו אלינו.
 duplicate	2	ייתכן שהקישור פג תוקף או נפתח רק חלקית. נסו שוב מהמייל, או פנו אלינו.
 duplicate	2	יציאה מרשימת ההמתנה
 duplicate	2	יש להזין מספר שלם
@@ -245,6 +246,7 @@ duplicate	2	מנות
 duplicate	2	מספר המשתתפים חייב להיות 1 לפחות
 duplicate	2	מספר עוסק, ח״פ או תעודת זהות
 duplicate	2	מספר רישיון ייצור הוא 7-10 ספרות
+duplicate	2	מעדכנים…
 duplicate	2	מעלים…
 duplicate	2	מפעילת האתר:
 duplicate	2	מפת בתי עסק מקומיים
@@ -387,7 +389,6 @@ duplicate	3	הצגת פחות
 duplicate	3	הצהרת נגישות
 duplicate	3	הציגו סיסמה
 duplicate	3	הקישור
-duplicate	3	הקישור אינו תקין
 duplicate	3	הקלידו שם עיר…
 duplicate	3	חובה
 duplicate	3	חוויה חדשה
@@ -461,6 +462,7 @@ duplicate	4	דגים
 duplicate	4	דחייה
 duplicate	4	המועדפים שלי
 duplicate	4	הסרת תמונה
+duplicate	4	הקישור אינו תקין
 duplicate	4	הקישור הועתק
 duplicate	4	חזרו לדף הבית
 duplicate	4	חיפוש
@@ -491,7 +493,6 @@ duplicate	4	תהליך הקבלה
 duplicate	4	תנאי שימוש
 duplicate	5	אודות
 duplicate	5	גראס פד
-duplicate	5	חזרה לדף הבית
 duplicate	5	חזרה לכלים
 duplicate	5	חינם
 duplicate	5	כותרת
@@ -512,6 +513,7 @@ duplicate	6	אשרי
 duplicate	6	בוטלה
 duplicate	6	הוסיפו את העסק שלכם
 duplicate	6	היום
+duplicate	6	חזרה לדף הבית
 duplicate	6	לפי הצהרת בית העסק
 duplicate	6	סגרו
 duplicate	6	עריכה

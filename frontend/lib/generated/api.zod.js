@@ -6890,6 +6890,28 @@ export const OauthTokenOauthTokenPostResponse = /*#__PURE__*/ zod.unknown()
 
 
 /**
+ * The page's POST. The token is the authorization; idempotent.
+ * @summary Unsubscribe Order Copies
+ */
+export const UnsubscribeOrderCopiesOrderDestinationsUnsubscribePostResponse = /*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.string())
+
+
+/**
+ * A client that opens the header's URL lands on the email link's page,
+ * which POSTs on its own. Always our own page; the token is only quoted.
+ * @summary One Click Landing Order Copies
+ */
+export const OneClickLandingOrderCopiesOrderDestinationsUnsubscribeOneClickGetResponse = /*#__PURE__*/ zod.void()
+
+
+/**
+ * RFC 8058: only a POST changes anything; a scanner's GET does not.
+ * @summary One Click Unsubscribe Order Copies
+ */
+export const OneClickUnsubscribeOrderCopiesOrderDestinationsUnsubscribeOneClickPostResponse = /*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.string())
+
+
+/**
  * The email page's «מאשרים» press. The token is the authorization.
  * @summary Confirm Order Destination
  */

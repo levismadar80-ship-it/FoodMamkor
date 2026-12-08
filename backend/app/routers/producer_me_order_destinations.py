@@ -55,7 +55,7 @@ BAD_LINK_DETAIL = api_error_detail(
 PER_BUSINESS_DAILY = "10/day"
 
 
-def _business_key(request: Request) -> str:
+def _destinations_key(request: Request) -> str:
     key = getattr(request.state, "destinations_key", None)
     return key or get_real_client_ip(request)
 
@@ -67,9 +67,10 @@ def _verified_owner(
     return user
 
 
-def _own_producer(user: User, db: Session) -> Producer:
-    # REUSES: producer_me_weekly_summary._own_producer — the row comes from
-    # the caller's own token, so there is no other business to reach.
+def _my_business(user: User, db: Session) -> Producer:
+    # The row comes from the caller's own token, so there is no other
+    # business to reach. Its own name: producer_me_weekly_summary's twin
+    # answers a 404 with a bare string, this one with the structured detail.
     producer = (
         db.query(Producer).filter(Producer.id == user.producer_id).first()
         if user.producer_id
@@ -80,7 +81,7 @@ def _own_producer(user: User, db: Session) -> Producer:
     return producer
 
 
-def _started(
+def _started_out(
     dest: ProducerOrderDestination, started: verify.Started
 ) -> OrderDestinationStarted:
     return OrderDestinationStarted(
@@ -98,7 +99,7 @@ def list_my_order_destinations(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> list[ProducerOrderDestination]:
-    return destinations.list_live(db, cast(UUID, _own_producer(user, db).id))
+    return destinations.list_live(db, cast(UUID, _my_business(user, db).id))
 
 
 @router.post(
@@ -107,7 +108,7 @@ def list_my_order_destinations(
 # A confirmation email goes to an address the owner typed: few adds a day.
 @limiter.limit("20/day")
 @limiter.shared_limit(
-    PER_BUSINESS_DAILY, scope="order-destinations-send", key_func=_business_key
+    PER_BUSINESS_DAILY, scope="order-destinations-send", key_func=_destinations_key
 )
 def add_my_order_destination(
     request: Request,
@@ -115,9 +116,9 @@ def add_my_order_destination(
     user: User = Depends(_verified_owner),
     db: Session = Depends(get_db),
 ) -> OrderDestinationStarted:
-    producer = _own_producer(user, db)
+    producer = _my_business(user, db)
     dest = destinations.create(db, producer, data, verified_at=None)
-    return _started(dest, verify.start(db, producer, dest, utc_now()))
+    return _started_out(dest, verify.start(db, producer, dest, utc_now()))
 
 
 @router.post(
@@ -126,7 +127,7 @@ def add_my_order_destination(
 )
 @limiter.limit("10/hour")
 @limiter.shared_limit(
-    PER_BUSINESS_DAILY, scope="order-destinations-send", key_func=_business_key
+    PER_BUSINESS_DAILY, scope="order-destinations-send", key_func=_destinations_key
 )
 def resend_my_order_destination_code(
     request: Request,
@@ -134,11 +135,11 @@ def resend_my_order_destination_code(
     user: User = Depends(_verified_owner),
     db: Session = Depends(get_db),
 ) -> OrderDestinationStarted:
-    producer = _own_producer(user, db)
+    producer = _my_business(user, db)
     dest = destinations.get_live(db, cast(UUID, producer.id), destination_id)
     if dest.verified_at is not None:
         raise HTTPException(status_code=409, detail=ALREADY_VERIFIED_DETAIL)
-    return _started(dest, verify.start(db, producer, dest, utc_now()))
+    return _started_out(dest, verify.start(db, producer, dest, utc_now()))
 
 
 @router.delete("/order-destinations/{destination_id}", status_code=204)
@@ -149,7 +150,7 @@ def remove_my_order_destination(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Response:
-    producer = _own_producer(user, db)
+    producer = _my_business(user, db)
     dest = destinations.get_live(db, cast(UUID, producer.id), destination_id)
     destinations.remove(db, dest, utc_now())
     return Response(status_code=204)
