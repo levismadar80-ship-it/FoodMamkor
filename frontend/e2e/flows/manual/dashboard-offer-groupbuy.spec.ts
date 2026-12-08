@@ -143,13 +143,23 @@ test.describe("offer card — the custom type", () => {
   });
 
   // MT:MEH-1898:1 — drift D1: six options, «אין הטבה פעילה» first, the five types after it, custom last.
+  // MEH-4423: «משלוח חינם» is offered only to a business that delivers, so this
+  // case uses a delivering profile (BASE has a branch for «הנחה באיסוף עצמי»).
   test("the type select holds the five types plus «אין הטבה פעילה» — six options, custom last", async ({ page }) => {
-    await stubEdit(page);
+    await stubEdit(page, { profile: { ...BASE, offers_delivery: true } });
     await openOffer(page);
     const options = typeSelect(page).locator("option");
     await expect(options).toHaveCount(6);
     await expect(options).toHaveText(["אין הטבה פעילה", "משלוח חינם", "מתנה", "הטבה להזמנה ראשונה", "הנחה באיסוף עצמי", "הטבה בניסוח חופשי"]);
     await expect(options.last()).toHaveAttribute("value", "custom");
+  });
+
+  // MEH-4423: BASE does not deliver, so the free-delivery type is not offered.
+  test("a business that does not deliver is not offered «משלוח חינם»", async ({ page }) => {
+    await stubEdit(page);
+    await openOffer(page);
+    const options = typeSelect(page).locator("option");
+    await expect(options).toHaveText(["אין הטבה פעילה", "מתנה", "הטבה להזמנה ראשונה", "הנחה באיסוף עצמי", "הטבה בניסוח חופשי"]);
   });
 
   // MT:MEH-1898:2 — the threshold pair is unmounted, not disabled.
