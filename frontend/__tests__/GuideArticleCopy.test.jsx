@@ -17,10 +17,10 @@ vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, ...p }) => <a hre
 
 import GuideArticle from "@/components/GuideArticle";
 
-async function renderGuide(locale, messages) {
+async function renderGuide(locale, messages, blocks = []) {
   h.locale = locale;
   h.messages = messages;
-  const ui = await GuideArticle({ title: "T", subtitle: null, readMinutes: 4, blocks: [] });
+  const ui = await GuideArticle({ title: "T", subtitle: null, readMinutes: 4, blocks });
   return render(ui);
 }
 
@@ -40,5 +40,24 @@ describe("GuideArticle shell copy", () => {
     expect(screen.getByText(en.guides.article.back)).toBeTruthy();
     expect(screen.queryByText("חזרה למדריכים")).toBeNull();
     expect(screen.getByText("The Mehamakor team")).toBeTruthy();
+  });
+
+  // MEH-4405 (Sapir 7/12): every guide ends with a way to ask the team for help.
+  it.each([["he", he], ["en", en]])("%s: a help line with a WhatsApp link to the support number", async (locale, messages) => {
+    await renderGuide(locale, messages);
+    expect(screen.getByTestId("guide-help").textContent).toContain(messages.guides.article.help_text);
+    const link = screen.getByTestId("guide-help-whatsapp");
+    expect(link.textContent).toBe(`${messages.guides.article.help_link} (${messages.guides.article.new_window})`);
+    expect(link.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/\d{10,15}$/);
+    expect(link.getAttribute("target")).toBe("_blank");
+  });
+
+  // MEH-4405: a `link` block opens a page outside the site (WhatsApp's own help).
+  it("a link block renders its text as an external link to its href", async () => {
+    await renderGuide("he", he, [{ type: "link", key: "b1", text: "עמוד העזרה", href: "https://faq.whatsapp.com/1" }]);
+    const a = screen.getByText("עמוד העזרה").closest("a");
+    expect(a.getAttribute("href")).toBe("https://faq.whatsapp.com/1");
+    expect(a.getAttribute("target")).toBe("_blank");
+    expect(a.textContent).toContain(he.guides.article.new_window);
   });
 });
