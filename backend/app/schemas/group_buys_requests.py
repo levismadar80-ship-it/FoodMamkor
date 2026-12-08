@@ -70,11 +70,11 @@ TIERS_OVER_MAX_UNITS = "הכמות במדרגה לא יכולה להיות גד�
 TIERS_TOO_MANY = "אפשר להגדיר עד 3 מדרגות מחיר"
 # MEH-4439: the big-buyer price (one quantity + one price, or neither).
 BULK_MAX_UNITS = 100  # = the per-order cap of GroupBuyCommitCreate.quantity
-BULK_PAIR = "למחיר לקונה גדול צריך גם כמות וגם מחיר"
+BULK_PAIR = "להנחת כמות צריך גם כמות וגם מחיר"
 BULK_UNITS_RANGE = (
-    "הכמות לקונה גדול צריכה להיות בין 2 ל-100 יחידות, ולא יותר מהכמות המרבית בקבוצה"
+    "הכמות שמקבלת הנחה צריכה להיות בין 2 ל-100 יחידות, ולא יותר מהכמות המרבית בקבוצה"
 )
-BULK_PRICE_ORDER = "המחיר לקונה גדול צריך להיות נמוך מהמחיר הקבוצתי"
+BULK_PRICE_ORDER = "המחיר בהנחת כמות צריך להיות נמוך מהמחיר הקבוצתי"
 # A tier at or below the minimum is always reached once the group is funded,
 # so the group price would never apply (plan item 4).
 TIERS_FIRST_ABOVE_MIN = "הכמות במדרגה הראשונה צריכה להיות גדולה ממספר המשתתפים המינימלי"
