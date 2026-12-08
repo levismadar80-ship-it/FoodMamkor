@@ -1,7 +1,9 @@
 # MEH-4428: the table count is derived from the models, not typed
 
-Status: pending — one web-editor commit (Claude in Chrome) on
-`feature/meh-4428-derived-table-count`, then this row goes `applied`.
+Status: applied 08/12/2026 — web-editor commits (Claude in Chrome) on
+`feature/meh-4428-derived-table-count`: 0bc1fb985 (`pr-checks.yml`, sha256
+215e1e37…6713) and f58328638 (`backup-restore-verify.yml` comment, sha256
+6a58a4bb…822b), each equal byte for byte to the prepared file.
 
 `EXPECTED_TABLES=<n>` in `.github/workflows/pr-checks.yml` was raised by hand in
 every PR that added a table, through the GitHub web editor (`.github/**` is not
