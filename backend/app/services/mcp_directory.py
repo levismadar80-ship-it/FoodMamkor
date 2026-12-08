@@ -19,6 +19,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.market import MARKET  # MEH-4444
+from app.services.mcp_paging import next_offset, offset_of
 from app.config import settings
 from app.data.regions import REGION_WORDS, REGIONS, region_cities
 from app.models import Category
@@ -64,7 +65,13 @@ def _summary(card: ProducerListOut) -> dict[str, Any]:
         "kosher_certificates": list(card.kashrut_badges),
         "delivers": card.delivers,
         "offers_pickup": card.offers_pickup,
+        # A walk-in store with opening hours — not ordering on the site.
+        # 08/12: the name says it; sells_on_site stays for connected clients.
+        "walk_in_store": card.sells_on_site,
         "sells_on_site": card.sells_on_site,
+        # 08/12: the order sheet's own answer, set on every row by search() ->
+        # build_producers_query (_attach_site_orders); get_order_menu has the menu.
+        "takes_orders": card.takes_site_orders,
         "rating": round(card.avg_rating, 1) if card.reviews_count else None,
         "reviews_count": card.reviews_count,
         "verification": card.verification_tier,
@@ -112,7 +119,7 @@ def _limit(arguments: dict[str, Any]) -> int:
 
 
 SEARCH_ARGS = frozenset(
-    {"query", "category", "city", "region", "kosher", "delivery_day", "limit"}
+    {"query", "category", "city", "region", "kosher", "delivery_day", "limit", "offset"}
 )
 
 
@@ -140,7 +147,7 @@ def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         "search_q": _optional_text(arguments, "query"),
         "near_city": _optional_text(arguments, "city"),
         "limit": _limit(arguments),
-        "offset": 0,
+        "offset": offset_of(arguments),
     }
     region = _optional_text(arguments, "region")
     if region:
@@ -172,6 +179,7 @@ def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     return {
         "total": total,
         "returned": len(results),
+        "next_offset": next_offset(filters["offset"], len(results), total),
         "results": results,
         "more_results_url": site_url("producers"),
     }
@@ -201,6 +209,7 @@ def _delivery_summary(detail: Any) -> dict[str, Any]:
         "nationwide": detail.delivery_nationwide,
         "areas": sorted({a.city for a in detail.delivery_areas})[:50],
         "offers_pickup": detail.offers_pickup,
+        "walk_in_store": detail.sells_on_site,
         "sells_on_site": detail.sells_on_site,
     }
 
