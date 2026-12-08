@@ -326,7 +326,8 @@ def _unclaim(db: Session, producer_id: Any, now: datetime, previous: Any) -> Non
     db.execute(
         update(Producer)
         .where(Producer.id == producer_id, Producer.freshness_email_sent_at == now)
-        .values(**send_stamp(freshness_email_sent_at=previous))  # MEH-4455: holds updated_at
+        # MEH-4455: send_stamp holds updated_at.
+        .values(**send_stamp(freshness_email_sent_at=previous))
         .execution_options(synchronize_session=False)
     )
     db.commit()
