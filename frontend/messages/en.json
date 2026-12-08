@@ -575,6 +575,16 @@
       "title": "Real Food, Straight From the Source",
       "subtitle": "Straight from the source. Businesses we've already vetted for you.",
       "friday_subtitle": "Shabbat is almost here. What's on your table?",
+      "greeting": {
+        "morning": "Good morning.",
+        "afternoon": "Good afternoon.",
+        "evening": "Good evening.",
+        "shana_tova": "Shana tova.",
+        "chag": "Happy holiday.",
+        "chanuka": "Happy Hanukkah.",
+        "purim": "Happy Purim.",
+        "tu_bishvat": "Happy Tu BiShvat."
+      },
       "main_label": "Home — discover local businesses",
       "search_area_label": "Search businesses",
       "near_me": "Near me",
