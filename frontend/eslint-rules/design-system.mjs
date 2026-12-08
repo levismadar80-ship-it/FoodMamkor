@@ -21,6 +21,7 @@
  * Related:  frontend/components/CLAUDE.md «Shared components» (the owner table
  *           each message points at); eslint.config.mjs (wiring + ui/ exemption).
  * History:  MEH-3829 (creation, parent MEH-3826). MEH-3955: `no-html-time`.
+ *           MEH-4474: `no-raw-color-style` (a colour in the style prop).
  */
 
 /** Read a JSX attribute by name, or undefined. */
@@ -165,6 +166,49 @@ const HEADINGS = new Set(["h1", "h2", "h3"]);
 const CLOCK_TYPES = new Set(["time", "datetime-local"]);
 const isClockField = (node) => ["input", "Input"].includes(tagName(node) || "") && CLOCK_TYPES.has((literal(attr(node, "type")) || "").toLowerCase());
 
+
+// MEH-4474: a colour passed through `style` skips every class-based guard
+// (raw-color-tokens.sh reads literals, not expressions). The 08/12 sweep found
+// the dashboard holiday card tinted from data this way (`h.color + "15"`), in
+// a blue no token has. A colour in `style` must be a CSS variable
+// (`var(--…)`), `transparent`, `currentColor` or `inherit`; anything else
+// is reported, literal or expression.
+const COLOR_PROPS = new Set([
+  "color", "background", "backgroundColor", "borderColor", "borderTopColor",
+  "borderBottomColor", "borderInlineStartColor", "borderInlineEndColor",
+  "outlineColor", "fill", "stroke", "caretColor", "accentColor", "textDecorationColor",
+]);
+const SAFE_COLOR = /^(var\(--[\w-]+\)|transparent|currentColor|inherit|none)$/i;
+
+const noRawColorStyle = {
+  meta: {
+    type: "suggestion",
+    docs: { description: "A colour set through the style prop" },
+    schema: [],
+    messages: {
+      raw: "`{{prop}}` in `style` is not a design token, so no colour guard and no dark mode can see it. Use a token class (bg-primary, text-text, bg-warning-100 …), or a CSS variable (`var(--…)`) when the value is truly dynamic.",
+    },
+  },
+  create(context) {
+    return {
+      JSXAttribute(node) {
+        if (!node.name || node.name.name !== "style" || !node.value || node.value.type !== "JSXExpressionContainer") return;
+        const obj = node.value.expression;
+        if (!obj || obj.type !== "ObjectExpression") return;
+        for (const p of obj.properties) {
+          if (p.type !== "Property" || p.computed) continue;
+          const key = p.key.type === "Identifier" ? p.key.name : p.key.type === "Literal" ? String(p.key.value) : null;
+          if (!key || !COLOR_PROPS.has(key)) continue;
+          const v = p.value;
+          if (v.type === "Literal" && typeof v.value === "string" && SAFE_COLOR.test(v.value.trim())) continue;
+          if (v.type === "TemplateLiteral" && v.expressions.length === 0 && SAFE_COLOR.test(v.quasis[0].value.cooked.trim())) continue;
+          context.report({ node: p, messageId: "raw", data: { prop: key } });
+        }
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: { name: "design-system" },
   rules: {
@@ -173,11 +217,12 @@ const plugin = {
     "no-html-textarea": elementRule("A hand-written <textarea>", "ui/Textarea", (n) => tagName(n) === "textarea"),
     "no-html-checkbox": elementRule("A hand-written checkbox <input>", "ui/Checkbox (ui/Switch for an on/off setting)", inputOfType(new Set(["checkbox"]))),
     "no-html-radio": elementRule("A hand-written radio <input>", "a shared radio group (none yet, MEH-3826) — keep the count from growing", inputOfType(new Set(["radio"]))),
-    "no-html-heading": elementRule("A hand-written <h1>–<h3>", "ui/Heading or ui/SectionHeading", (n) => HEADINGS.has(tagName(n))),
+    "no-html-heading": elementRule("A hand-written <h1>–<h3>", "ui/PageTitle for the page's h1 (ui/PageHeader on a dashboard page), ui/SectionHeading for a section", (n) => HEADINGS.has(tagName(n))),
     "no-html-anchor": elementRule("A hand-written <a>", "ui/Link, or Link from @/i18n/navigation for an internal page", (n) => tagName(n) === "a"),
     "no-html-time": elementRule("A native time field (type=\"time\" or \"datetime-local\"), which shows AM/PM on an English phone", "ui/TimeOfDaySelect, or ui/DateTimeField for a date and a time", isClockField),
     "no-placeholder-as-label": noPlaceholderAsLabel,
     "no-readonly-or-disabled-inputs": noReadonlyOrDisabledInputs,
+    "no-raw-color-style": noRawColorStyle,
   },
 };
 

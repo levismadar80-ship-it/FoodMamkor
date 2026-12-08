@@ -68,6 +68,24 @@ tester.run("no-html-anchor", rule("no-html-anchor"), {
   invalid: [bad("<a href='https://x.example'>x</a>")],
 });
 
+// MEH-4474: a colour in the style prop. The holiday card's real shape
+// (app/[locale]/producer/dashboard/page.js) is the anchored case.
+tester.run("no-raw-color-style", rule("no-raw-color-style"), {
+  valid: [
+    "<div style={{ width: 10 }} />",
+    "<div style={{ color: 'var(--color-primary)' }} />",
+    "<div style={{ backgroundColor: `var(--tint)`, borderColor: 'transparent' }} />",
+    "<div style={{ color: 'currentColor', fill: 'none' }} />",
+    "<div style={{ [key]: x }} />",
+    "<div style={styles} />",
+  ],
+  invalid: [
+    { code: "<div style={{ backgroundColor: h.color + '15' }} />", errors: [{ messageId: "raw" }] },
+    { code: "<div style={{ color: '#2e6853' }} />", errors: [{ messageId: "raw" }] },
+    { code: "<div style={{ color: c, borderColor: '#fff', 'background': 'red' }} />", errors: [{ messageId: "raw" }, { messageId: "raw" }, { messageId: "raw" }] },
+  ],
+});
+
 tester.run("no-placeholder-as-label", rule("no-placeholder-as-label"), {
   valid: [
     "<Input label='שם' placeholder='למשל: דנה' />",
