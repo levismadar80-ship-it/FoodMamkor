@@ -483,8 +483,10 @@ test.describe("overview — completeness card", () => {
 
   // MT:MEH-1106:6 — delivery-only satisfies the location step without coordinates.
   test("a delivery-only business completes the location step through its delivery areas", async ({ page }) => {
-    await openOverview(page, profile({ has_physical_location: false, offers_delivery: true, delivery_nationwide: true, locations: [] }));
-    // Only `hours` can be missing now (it reads the primary location), so 6/7.
+    // MEH-4467: no place for visitors → no hours row to miss, so a full
+    // delivery-only profile is 7/7 and the card collapses. One other step is
+    // left out (images) to keep the list on screen and read the location row.
+    await openOverview(page, profile({ has_physical_location: false, offers_delivery: true, delivery_nationwide: true, locations: [], images: [] }));
     await expect(cardRoot(page).getByTestId("completeness-counter")).toHaveText("6 מתוך 7");
     const locationRow = cardRoot(page).getByTestId("completeness-row-location");
     await expect(locationRow).toHaveAttribute("data-done", "true");
