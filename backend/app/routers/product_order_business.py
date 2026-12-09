@@ -124,7 +124,9 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
         query.order_by(ProductOrder.slot_start.asc(), ProductOrder.created_at.asc())
         # MEH-4518: the lines and their products in two reads for the page,
         # not one per order and one per product (each line names its photo).
-        .options(selectinload(ProductOrder.items).selectinload(ProductOrderItem.product))
+        .options(
+            selectinload(ProductOrder.items).selectinload(ProductOrderItem.product)
+        )
         .offset(offset)
         .limit(limit)
         .all()
