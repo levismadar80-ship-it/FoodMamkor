@@ -152,7 +152,9 @@ async function waitForPinsInView(page: import("@playwright/test").Page) {
     },
     null,
     { timeout: 30_000 },
-  );
+  ).catch((e) => {
+    throw new Error(`no cluster or secondary pin was drawn inside the visible map within 30 s (the map's /producers read, or the near-me flight): ${e}`);
+  });
 }
 
 // MEH-1568: click the cluster CLOSEST TO THE MAP CENTRE, not `.first()` in DOM
