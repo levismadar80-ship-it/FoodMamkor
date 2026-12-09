@@ -17,6 +17,7 @@ History:  MEH-4167 (creation, 09/12): Sapir's recording shows the black frame
 """
 import glob
 import os
+import re
 import subprocess
 import sys
 import time
@@ -57,6 +58,31 @@ def install_idb():
     sh(["brew", "tap", "facebook/fb"], check=False)
     sh(["brew", "install", "facebook/fb/idb-companion"], timeout=900)
     sh([sys.executable, "-m", "pip", "install", "fb-idb==1.1.7"])
+
+
+def start_companion(udid, out):
+    """09/12 run 48366768400: `idb ui tap` hung 60 s with no companion running
+    for the simulator. Start one and connect the CLI to its gRPC port."""
+    log_path = os.path.join(out, "idb-companion.log")
+    log = open(log_path, "w")  # noqa: SIM115 — lives as long as the companion
+    proc = subprocess.Popen(["idb_companion", "--udid", udid], stdout=log, stderr=subprocess.STDOUT)
+    port = None
+    for _ in range(120):
+        time.sleep(0.5)
+        with open(log_path) as fh:
+            text = fh.read()
+        m = re.search(r'"grpc_port"\s*:\s*(\d+)', text) or re.search(r"grpc_port[=: ]+(\d+)", text)
+        if m:
+            port = m.group(1)
+            break
+        if proc.poll() is not None:
+            break
+    if not port:
+        with open(log_path) as fh:
+            print(f"swipe_check: idb_companion did not start:\n{fh.read()[-1500:]}", file=sys.stderr)
+        raise RuntimeError("idb_companion did not report a gRPC port")
+    sh(["idb", "connect", "localhost", port])
+    return proc
 
 
 def idb(udid, *args):
@@ -122,7 +148,7 @@ def dark_frames(a):
 
 def run(udid, base, out):
     install_idb()
-    sh(["idb", "connect", udid], check=False)
+    companion = start_companion(udid, out)
     # Sapir's phone shows the blank frame black: dark appearance, as hers.
     sh(["xcrun", "simctl", "ui", udid, "appearance", "dark"], check=False)
     origin, share = split_base(base)
@@ -151,6 +177,7 @@ def run(udid, base, out):
             swipes.append(round(t, 2))
             time.sleep(4)
     finally:
+        companion.terminate()
         proc.send_signal(2)
         try:
             proc.wait(timeout=60)
