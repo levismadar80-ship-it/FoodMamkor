@@ -9281,6 +9281,32 @@ export const PutMyOrderWindowsProducersMeOrderWindowsPutResponse = /*#__PURE__*/
 
 
 /**
+ * @summary Delete Feed
+ */
+export const DeleteFeedProducersMeOrdersCalendarDeleteResponse = /*#__PURE__*/ zod.void()
+
+
+/**
+ * Whether the business has a live link. The link itself is shown only
+ * once, when it is made: only its hash is kept.
+ * @summary Get Feed State
+ */
+export const GetFeedStateProducersMeOrdersCalendarGetResponse = /*#__PURE__*/ zod.object({
+  "active": /*#__PURE__*/ zod.boolean(),
+  "created_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]))
+})
+
+
+/**
+ * A new link; the one before it stops working.
+ * @summary Create Feed
+ */
+export const CreateFeedProducersMeOrdersCalendarPostResponse = /*#__PURE__*/ zod.object({
+  "url": /*#__PURE__*/ zod.string()
+})
+
+
+/**
  * Daily stock: «מה להכין» — per Israel day from today for a week, how
  * many of each product and variant are ordered (confirmed / still waiting),
  * with the limit. Counts only, no customer: staff read it too.

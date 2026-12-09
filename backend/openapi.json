@@ -11518,6 +11518,44 @@
         "title": "OrderCreatedOut",
         "type": "object"
       },
+      "OrderFeedLinkOut": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "OrderFeedLinkOut",
+        "type": "object"
+      },
+      "OrderFeedStateOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "required": [
+          "active"
+        ],
+        "title": "OrderFeedStateOut",
+        "type": "object"
+      },
       "OrderHistoryEventOut": {
         "description": "«היסטוריית ההזמנה»: one status change of one order.",
         "properties": {
@@ -44936,6 +44974,75 @@
           }
         ],
         "summary": "Put My Order Windows",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/orders-calendar": {
+      "delete": {
+        "operationId": "delete_feed_producers_me_orders_calendar_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Feed",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "get": {
+        "description": "Whether the business has a live link. The link itself is shown only\nonce, when it is made: only its hash is kept.",
+        "operationId": "get_feed_state_producers_me_orders_calendar_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderFeedStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Feed State",
+        "tags": [
+          "product-orders"
+        ]
+      },
+      "post": {
+        "description": "A new link; the one before it stops working.",
+        "operationId": "create_feed_producers_me_orders_calendar_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderFeedLinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Create Feed",
         "tags": [
           "product-orders"
         ]

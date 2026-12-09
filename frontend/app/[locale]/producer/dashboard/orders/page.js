@@ -49,6 +49,7 @@ import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
 import OrderPrepList from "@/components/dashboard/orders/OrderPrepList";
 import OrderCustomersCard from "@/components/dashboard/orders/OrderCustomersCard";
 import OrderMonthCard from "@/components/dashboard/orders/OrderMonthCard";  // Refs MEH-3962
+import OrderCalendarFeedCard from "@/components/dashboard/orders/OrderCalendarFeedCard"; // Refs MEH-3962
 import OrderCustomerMessagesCard from "@/components/dashboard/orders/OrderCustomerMessagesCard";
 import OrderWeekShareCard from "@/components/dashboard/orders/OrderWeekShareCard";
 import StaffLeave from "@/components/dashboard/orders/StaffLeave";
@@ -253,7 +254,11 @@ export default function OrdersPage() {
                 off ordering would open a page that takes no orders. */}
             {setUp && <OrderWeekShareCard business={data.business} refresh={productsSeen} />}
           </SectionPanel>
-          <SectionPanel value="settings" current={tabs.section}>{setupCards}</SectionPanel>
+          <SectionPanel value="settings" current={tabs.section}>
+            {setupCards}
+            {/* Refs MEH-3962: her orders in her own calendar app; owner only. */}
+            {!staffOf && setUp && <OrderCalendarFeedCard />}
+          </SectionPanel>
           <SectionPanel value="messages" current={tabs.section}>
             {/* MEH-4034: «מה הלקוחות מקבלים» — closed; read on first open. */}
             <OrderCustomerMessagesCard />

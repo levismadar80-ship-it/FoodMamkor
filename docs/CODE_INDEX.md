@@ -53,6 +53,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `models/models.py` | The core tables every other model module points at: City, Producer, User, RetiredSlug, AdminSetting, StaticPage, Category, ProducerCategory. |
 | `models/oauth.py` | The table behind «חיבור עוזרת AI»: a business owner lets Claude or ChatGPT reach her own page through the owner MCP server (/api/mcp/owner), by OAuth 2.1 as … |
 | `models/producer_staff.py` | Who besides the owner may handle a business's orders. One row per invite; an accepted invite is the staff member's access. |
+| `models/product_order_feeds.py` | MEH-3962 — a business's private calendar link: the hash of the one token that lets a calendar app (Google, iPhone) read the business's orders as a feed. |
 | `models/product_order_notes.py` | A business's private note on one of its customers (MEH-4038), e.g. «אלרגיה לאגוזים». … |
 | `models/product_order_payments.py` | MEH-3962 — the business's own log of what a buyer paid it on one order: a deposit, then the balance, each with its amount, how it was paid and the day. … |
 | `models/product_order_repeats.py` | A buyer's weekly repeat of an order (MEH-3933, Fischgrund bakery 27/11): the same lines, the same weekday and time on the Israel clock, the same way to get … |
@@ -143,6 +144,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/product_describe.py` | «הצעת תיאור» (MEH-3479): Claude suggests a short description for one product; the owner (or the admin, in her place) edits it in the form and only the product … |
 | `routers/product_order_business.py` | The business's side of on-site ordering: list the orders sent to it, and act on one — confirm, decline, propose a change, mark ready, hand over, report a … |
 | `routers/product_order_buyer.py` | The buyer's side of on-site ordering: ask for a phone code, send an order, read its status, cancel it, accept a change the business proposed, and list one's … |
+| `routers/product_order_feed.py` | MEH-3962 — the owner's private calendar link: make it, replace it, turn it off (owner only), and the feed itself (public, opened by the token in the link, as … |
 | `routers/product_order_month_report.py` | MEH-3962 — GET /producers/me/product-orders/month?month=YYYY-MM: «סיכום החודש» and the payments for the accountant's file. |
 | `routers/product_order_notes.py` | A business's private notes (MEH-4038): one on an order («אלרגיה לאגוזים»), written by the owner or her order staff, and one on a customer («לקוחה קבועה»), … |
 | `routers/product_order_offer.py` | What a business offers for on-site ordering: the owner sets her weekly windows and each product's ordering fields, and anyone can read the resulting order … |
@@ -207,6 +209,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `schemas/product_describe.py` | The request and answer of «הצעת תיאור» (MEH-3479). Every string is capped; nothing here is stored. |
 | `schemas/product_order_buy.py` | Request/response shapes for an on-site order: asking for a phone code, sending the order, the buyer's status view, and what a business sends when it acts on … |
 | `schemas/product_order_custom.py` | The buyer's custom request («בקשה להזמנה אישית», MEH-4390): a day, how many guests, what she wants in her words, an optional photo, and the same contact and … |
+| `schemas/product_order_feed.py` | MEH-3962 — the owner's private calendar link: whether one is live, and the link itself, returned once when it is made. |
 | `schemas/product_order_month_report.py` | MEH-3962 — the shape of «סיכום החודש»: the month's sums and the payments recorded in it, for the owner's summary and her accountant's file. |
 | `schemas/product_order_notes.py` | Request/response shapes for a business's private notes (MEH-4038): the note on one order and the note on one customer. |
 | `schemas/product_order_offer.py` | Request/response shapes for what a business offers for on-site ordering: its weekly windows, a product's ordering fields, and the public order menu. |
@@ -417,6 +420,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/product_order_customer_messages.py` | «מה הלקוחות מקבלים» — the exact messages a customer gets about an order from this business, rendered from the same template bodies and builders the sender … |
 | `services/product_order_customers.py` | «הלקוחות שלכם» — who ordered from a business through the site, one row per customer: the name on their latest order, the phone, how many orders and when the … |
 | `services/product_order_delivery.py` | Decide whether a business delivers an order to a city, and what the delivery costs, from the delivery facts the business already keeps. |
+| `services/product_order_feed.py` | MEH-3962 — a business's orders as an iCalendar feed (RFC 5545) for the owner's own calendar app, and the private link that opens it. |
 | `services/product_order_guards.py` | Rules about orders that other parts of the app must respect. Today one: a business with an open order cannot be hard-deleted. |
 | `services/product_order_handover.py` | The hour a business agrees for a day order («יום שלם, השעה בתיאום») when it confirms it: checked, then stored in product_orders.handover_start/end (naive UTC). |
 | `services/product_order_history.py` | «היסטוריית ההזמנה» — one order's status changes, oldest first, with who made each one, for the business's order card. |
@@ -684,6 +688,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `order-date.js` | The dates «למתי?» offers on the businesses list (MEH-4074): today, tomorrow, and the last day a buyer may pick, as 'YYYY-MM-DD' on the Israel clock — the form … |
 | `order-day.js` | The owner's day sheet, as data: which days have accepted orders, the orders of one day, and how they split into pickup places and delivery zones, the … |
 | `order-delivery-days.js` | MEH-4207: the delivery slots that reach the buyer's city. A city in a zone with hours of its own gets only those; … |
+| `order-feed.js` | The owner's private calendar link: read whether one is live, make a new one, turn it off, and the two «add to calendar» addresses (Google Calendar's subscribe … |
 | `order-month.js` | «סיכום החודש» — read one month of the owner's orders and turn its payments into the CSV she sends her accountant. |
 | `order-paid.js` | MEH-3962 — the business's «שולם» mark on an on-site order: which orders can carry it, which are still owed for, and the call that sets or clears it. |
 | `order-payments.js` | MEH-3962 — the business's payment log on an order (a deposit, then the balance): how much is left, and the calls that add or delete a payment. |
@@ -1139,6 +1144,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `dashboard/orders/LeadDaysField.jsx` | «כמה זמן מראש צריך להזמין» in a product row of the orders tab (MEH-3932): the product is offered only for pickup days at least that many days off, on the … |
 | `dashboard/orders/ManualOrderAdded.jsx` | Right after the owner adds an order she took by phone or WhatsApp (MEH-4200): «ההזמנה נוספה לרשימה», and the ready message with the order page's link: «שליחה … |
 | `dashboard/orders/OrderActions.jsx` | The buttons an order's status offers the business, and the one dialog a button opens. … |
+| `dashboard/orders/OrderCalendarFeedCard.jsx` | «ההזמנות ביומן שלכם» in the orders settings: the owner makes a private link and adds it to Google Calendar or her iPhone, and her confirmed orders appear … |
 | `dashboard/orders/OrderCard.jsx` | One on-site order as the business sees it: who, what, when, how much, and the actions its status allows. |
 | `dashboard/orders/OrderCustomerMessagesCard.jsx` | «מה הלקוחות מקבלים» in the «הזמנות» tab: a closed card that, when opened, shows the order as a timeline: one step per moment, its channels as chips; … |
 | `dashboard/orders/OrderCustomersCard.jsx` | «הלקוחות שלכם» in the «הזמנות» tab: who ordered through the site, how many times and when last, «לקוח חוזר» from two orders, and a CSV download so the … |

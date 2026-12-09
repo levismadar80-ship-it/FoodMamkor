@@ -1464,5 +1464,7 @@ import app.models.product_restock  # noqa: E402,F401
 import app.models.product_order_notes  # noqa: E402,F401
 # MEH-3962: a business's log of what a buyer paid on an order (own module).
 import app.models.product_order_payments  # noqa: E402,F401
+# MEH-3962: a business's private calendar link (own module).
+import app.models.product_order_feeds  # noqa: E402,F401
 import app.models.oauth  # noqa: E402,F401  owner MCP (oauth_grants)
 import app.models.holiday_campaigns  # noqa: E402,F401

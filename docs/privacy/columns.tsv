@@ -1020,3 +1020,6 @@ agent_usage_daily.server	not-personal	daily count of AI assistant calls, no pers
 agent_usage_daily.kind	not-personal	daily count of AI assistant calls, no person or request data
 agent_usage_daily.name	not-personal	daily count of AI assistant calls, no person or request data
 agent_usage_daily.calls	not-personal	daily count of AI assistant calls, no person or request data
+producer_order_feeds.producer_id	business	the business whose private calendar link this is (MEH-3962)
+producer_order_feeds.token_hash	not-personal	sha256 of the calendar link's token; the token itself is never stored
+producer_order_feeds.created_at	business	when the business made the link

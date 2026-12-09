@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-80 tables, 1014 columns.
+81 tables, 1017 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -64,6 +64,7 @@
 | `producer_locations` | 19 | producers |
 | `producer_name_change_requests` | 9 | producers |
 | `producer_offers` | 11 | producers |
+| `producer_order_feeds` | 3 | producers |
 | `producer_order_settings` | 17 | producers |
 | `producer_order_windows` | 9 | producer_locations, producers |
 | `producer_page_views` | 6 | producers |
@@ -1075,6 +1076,18 @@
 **Indexes**
 
 - `uq_producer_offers_active_per_producer` UNIQUE (producer_id) WHERE `is_active`
+
+### `producer_order_feeds`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | business |
+| `token_hash` | `CHAR(64)` | NOT NULL |  | UNIQUE | not-personal |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+
+**UNIQUE**
+
+- (token_hash)
 
 ### `producer_order_settings`
 

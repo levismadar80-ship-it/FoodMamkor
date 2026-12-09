@@ -336,6 +336,12 @@ erDiagram
         uuid created_by FK "users, SET NULL"
     }
 
+    producer_order_feeds {
+        uuid producer_id PK "FK producers, CASCADE"
+        char token_hash "sha256, unique"
+        datetime created_at
+    }
+
     producer_customer_notes {
         uuid id PK
         uuid producer_id FK "CASCADE"
@@ -973,6 +979,7 @@ erDiagram
     users ||--o{ product_restock_requests : "CASCADE"
     producers ||--o{ producer_customer_notes : "CASCADE (MEH-4038)"
     product_orders ||--o{ product_order_payments : "the business's payment log, CASCADE (MEH-3962)"
+    producers ||--o| producer_order_feeds : "private calendar link, CASCADE (MEH-3962)"
     product_orders ||--o{ product_order_notifications : "messages owed, once per kind+channel (MEH-3296)"
     products |o--o{ product_order_items : "SET NULL on delete"
     products ||--o{ product_variants : "sizes or flavours, max 10 (MEH-3617)"
