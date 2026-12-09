@@ -13,7 +13,7 @@ Does NOT: boot the simulator (the workflow does), swipe Back (it uses
 Related:  scripts/ios-sim/flash_detect.py, docs/ci/ios-safari-check.patch.md,
           frontend/e2e/flows/58-back-keeps-the-list.spec.ts (the same path,
           DOM only).
-History:  MEH-4167 (creation). 03/12 run 3: the card is clicked from the
+History:  MEH-4167 (creation). 09/12: finished rounds are analysed when a later one stops; every flash is printed. 03/12 run 3: the card is clicked from the
           page (JS), the WebDriver click did not navigate. 02/12 run 2: STEP + describe_page name the
           failing step in the log. 02/12: open_session warms Safari up and
           retries (first run: the session timed out finding Safari).
@@ -181,7 +181,7 @@ def main():
     opts.set_capability("platformName", "iOS")
     opts.set_capability("safari:useSimulator", True)
     opts.set_capability("safari:deviceUDID", args.udid)
-    backs, proc, driver = [], None, None
+    backs, proc, driver, stopped = [], None, None, None
     try:
         STEP["name"] = "open the session"
         driver = open_session(args.udid, opts)
@@ -189,15 +189,17 @@ def main():
         proc, t0 = start_recording(args.udid, video, os.path.join(args.out, "simctl.log"))
         for i, (path, grid) in enumerate(ROUNDS):
             backs.append({"path": path, "t": round(one_round(driver, args.base, path, grid, 900 + 300 * i, t0), 2)})
-    except Exception as exc:  # any step that failed means the run proved nothing
-        print(f"back_check: the run stopped early at step «{STEP['name']}» — {type(exc).__name__}: {exc}", file=sys.stderr)
+    except Exception as exc:  # 09/12: the Backs that finished are still read (run 47069842055 lost three good rounds)
+        stopped = STEP["name"]
+        print(f"back_check: the run stopped early at step «{stopped}» — {type(exc).__name__}: {exc}", file=sys.stderr)
         describe_page(driver)
         try:
             if driver:
                 driver.save_screenshot(os.path.join(args.out, "stopped.png"))
         except Exception:
             pass
-        return 2
+        if not backs:
+            return 2
     finally:  # each cleanup on its own, so one failing does not skip the other
         try:
             if proc:
@@ -214,13 +216,20 @@ def main():
     found = flash_detect.find_flashes(a, FPS, 150)
     windows = [(b["t"] - BEFORE_BACK_S, b["t"] + AFTER_BACK_S) for b in backs]
     counted = [f for f in found if flash_detect.in_windows(f["t"], windows)]
-    report = {"base": args.base, "backs": backs, "frames": len(a), "all": found, "after_back": counted}
+    report = {"base": args.base, "backs": backs, "stopped_at": stopped, "frames": len(a), "all": found, "after_back": counted}
     with open(os.path.join(args.out, "findings.json"), "w") as fh:
         json.dump(report, fh, indent=1)
     print(f"back_check: {len(backs)} Backs, {len(a)} frames, {len(found)} flash(es) in the video, "
           f"{len(counted)} right after a Back")
     for f in counted:
         print(f"  {f['t']:7.2f}s  {f['ms']:4d} ms  rows {f['top']:.2f}-{f['bottom']:.2f} of the height")
+    for f in found:  # 09/12: Sapir's iPhone shows whole black frames outside the Back windows too
+        print(f"  all {f['t']:7.2f}s  {f['ms']:4d} ms  rows {f['top']:.2f}-{f['bottom']:.2f}")
+    if counted:
+        return 1
+    if stopped:
+        print(f"back_check: {len(backs)} of {len(ROUNDS)} rounds ran (stopped at «{stopped}»): no flash in those, the rest unchecked", file=sys.stderr)
+        return 2
     if len(a) < FPS * 10:
         print("back_check: under 10 s of video — this run proves nothing", file=sys.stderr)
         return 2
