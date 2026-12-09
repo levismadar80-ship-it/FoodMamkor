@@ -3,7 +3,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations, useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
 import { Link } from "@/i18n/navigation";
@@ -25,7 +25,7 @@ import { resolveDeliveryFee } from "@/lib/delivery-fee";
 // scope. Nothing is mutated there; this is a read-only reuse of a pure helper.
 import { israelTime } from "@/app/[locale]/producer/[id]/lib/order-status";
 import { useUserLocation } from "@/lib/user-location";
-import { haversineKm, formatDistance } from "@/lib/distance";
+import { haversineKm, approxKm } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
 import { cardBadges, badgeCount } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
@@ -315,22 +315,19 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   const category = firstCategory?.name ? categoryLabel(t, firstCategory) : undefined;
 
   const userLoc = useUserLocation();
-  // MEH-1301: distance unit follows the active locale — Hebrew renders 'ק״מ'
-  // (digits-first), English keeps the Latin "km". MEH-1307: no " ממך" tail.
-  const locale = useLocale();
+  // MEH-1301: distance unit follows the active locale through
+  // producers.distance_approx (MEH-3158). MEH-1307: no " ממך" tail.
   // MEH-1938 chunk 3: distance to the CLOSEST point, read through
   // producerPoints() instead of Producer.lat/lng directly. Mirrors the
   // backend's haversine_min_km (producer_queries.py:51). Chunk 5a removed the
   // fallback on BOTH sides: a producer with no usable location row now has no
   // point and no distance, rather than one synthesised from the columns.
   const points = producerPoints(producer);
-  const distanceLabel =
+  const distanceKm =
     userLoc && points.length > 0
-      ? formatDistance(
-          Math.min(...points.map((pt) => haversineKm(userLoc.lat, userLoc.lng, pt.lat, pt.lng))),
-          { unit: locale === "he" ? "he" : "latin" },
-        )
+      ? approxKm(Math.min(...points.map((pt) => haversineKm(userLoc.lat, userLoc.lng, pt.lat, pt.lng))))
       : null;
+  const distanceLabel = distanceKm != null ? t("producers.distance_approx", { n: distanceKm }) : null;
 
   // MEH-3071: the ≥3-reviews card rule lives in lib/rating-gate.js.
   const hasRating = hasCardRating(producer);

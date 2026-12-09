@@ -15,7 +15,7 @@ import { ProducersResponseSchema } from "../../../lib/schemas.js";
 // @ts-expect-error TS7016 — JS lib, no .d.ts
 import { FILTER_AXES } from "../../../lib/filter-taxonomy.js";
 // @ts-expect-error TS7016 — JS lib, no .d.ts
-import { haversineKm, formatDistance } from "../../../lib/distance.js";
+import { haversineKm, approxKm } from "../../../lib/distance.js";
 // @ts-expect-error TS7016 — JS data module, no .d.ts
 import { ISRAEL_CITIES } from "../../../data/cities.js";
 import { heAxisCopy } from "../_axis-label";
@@ -301,8 +301,11 @@ export function nearestOrder(fix: { latitude: number; longitude: number }): stri
   const dist = (p: Producer) => Math.min(...p.locations.map((l) => haversineKm(fix.latitude, fix.longitude, l.lat, l.lng)));
   return [...PRODUCERS].sort((a, b) => dist(a) - dist(b)).map((p) => p.name);
 }
-export function distanceLabel(p: Producer, fix: { latitude: number; longitude: number }): string {
-  return formatDistance(Math.min(...p.locations.map((l) => haversineKm(fix.latitude, fix.longitude, l.lat, l.lng))), { unit: "he" });
+// The rendered copy of producers.distance_approx, asserted as a literal so a
+// changed message is caught here and not read back from the file under test.
+export function distanceLabel(p: Producer, fix: { latitude: number; longitude: number }, locale: "he" | "en" = "he"): string {
+  const n = approxKm(Math.min(...p.locations.map((l) => haversineKm(fix.latitude, fix.longitude, l.lat, l.lng))));
+  return locale === "he" ? `כ-${n} ק״מ` : `\u2066about ${n} km\u2069`;
 }
 
 // ── helpers ─────────────────────────────────────────────────────────────────

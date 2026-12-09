@@ -17,6 +17,7 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key, values = {}) => {
     const flat = {
       "producer.card.favorites.saved_login_prompt": "שמרתי — התחברי לראות את כל המועדפים שלך",
+      "producers.distance_approx": `כ-${values.n} ק״מ`,
       "producer.card.favorites.login_cta": "התחברי",
       "error.generic": "משהו השתבש, נסו שוב",
       "producer.card.favorites.remove": "הסר ממועדפים",

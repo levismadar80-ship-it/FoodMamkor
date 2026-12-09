@@ -11,7 +11,9 @@ import MapProducerCard from "@/components/MapProducerCard";
 // MEH-826: distance block stays REAL (useUserLocation + lib/distance exercise
 // the actual sessionStorage read + haversine/formatDistance pipeline).
 vi.mock("next-intl", () => ({
-  useTranslations: () => (k) => k,
+  // producers.distance_approx is rendered with its Hebrew copy (MEH-3158) so
+  // the distance assertions below read the real label shape.
+  useTranslations: () => (k, vars) => (k === "producers.distance_approx" ? `כ-${vars?.n} ק״מ` : k),
 }));
 
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));

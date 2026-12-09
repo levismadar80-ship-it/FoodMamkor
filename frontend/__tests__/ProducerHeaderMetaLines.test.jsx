@@ -13,6 +13,7 @@ import { render, screen, within } from "@testing-library/react";
 vi.mock("next-intl", () => ({
   useTranslations: () => (key, vars) => {
     if (key === "producer.detail.header.review_count") return `${vars?.count} ביקורות`;
+    if (key === "producers.distance_approx") return `כ-${vars?.n} ק״מ`;
     return key;
   },
   useLocale: () => "he",

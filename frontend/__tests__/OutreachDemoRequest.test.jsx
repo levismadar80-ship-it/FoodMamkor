@@ -10,6 +10,8 @@ import { showToast } from "@/lib/toast";
 import { DemoDraftCell, SelfRequestBadge } from "@/components/admin/OutreachDemoRequest";
 
 vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
+// ui/Button reads its loading aria-label through next-intl (MEH-3158).
+vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
 vi.mock("@/lib/toast", () => ({
   showToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
