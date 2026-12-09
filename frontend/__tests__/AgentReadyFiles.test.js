@@ -89,3 +89,16 @@ describe("Schema Feed when the catalog API is down", () => {
     expect(res.status).toBe(503);
   });
 });
+
+describe("MCP Registry domain proof (MEH-2109)", () => {
+  // The registry reads this file to let il.co.mehamakor/* be published; the
+  // name in server.json and the card must be in that namespace.
+  it("holds one Ed25519 public-key line, and the entry names the domain namespace", () => {
+    const proof = fs.readFileSync(path.join(PUBLIC, ".well-known/mcp-registry-auth"), "utf8").trim();
+    expect(proof).toMatch(/^v=MCPv1; k=ed25519; p=[A-Za-z0-9+/]{43}=$/);
+    const card = JSON.parse(fs.readFileSync(path.join(PUBLIC, ".well-known/mcp/server-card.json"), "utf8"));
+    const entry = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "docs/mcp/server.json"), "utf8"));
+    expect(card.name).toBe("il.co.mehamakor/mehamakor");
+    expect(entry.name).toBe(card.name);
+  });
+});
