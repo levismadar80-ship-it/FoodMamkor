@@ -143,3 +143,63 @@ def test_a_quiet_tomorrow_sends_nothing(client, db, flag_on):
     Shop(db)
     assert tomorrow.send_tomorrow_emails(db, now=WED_18) == 0
     assert db.query(EmailOutbox).count() == 0
+
+
+def test_one_paid_order_has_no_owed_line(client, db, flag_on):
+    shop = Shop(db)
+    stored_order(
+        db,
+        shop,
+        "confirmed",
+        slot_start=_israel(THU, 9),
+        slot_end=_israel(THU, 10),
+        estimated_total_agorot=5000,
+        paid_at=WED_18,
+    )
+    assert tomorrow.send_tomorrow_emails(db, now=WED_18) == 1
+    row = db.query(EmailOutbox).filter(EmailOutbox.kind == tomorrow.KIND).one()
+    assert row.subject == "מחר אצלכם: הזמנה אחת"
+    body = str(row.body)
+    assert "סכום ההזמנות: 50 ₪" in body
+    assert "עוד לא שולמו" not in body
+    assert "מחכה לאישור" not in body
+
+
+def test_an_unverified_owner_gets_nothing(client, db, flag_on):
+    shop = Shop(db)
+    shop.owner.email_verified = False
+    db.commit()
+    stored_order(
+        db, shop, "confirmed", slot_start=_israel(THU, 9), slot_end=_israel(THU, 10)
+    )
+    assert tomorrow.send_tomorrow_emails(db, now=WED_18) == 0
+
+
+def test_the_day_is_the_israel_day_across_the_clock_change(client, db, flag_on):
+    # Sunday 25/10/2026 is 25 hours long in Israel (summer time ends at 02:00).
+    # Run on Saturday 24/10 at 21:00 Israel (18:00 UTC, still +3).
+    saturday_21 = datetime(2026, 10, 24, 18, 0)
+    sunday = date(2026, 10, 25)
+    shop = Shop(db)
+    for hour, name in ((0, "בוקר מוקדם"), (23, "לילה")):
+        stored_order(
+            db,
+            shop,
+            "confirmed",
+            customer_name=name,
+            slot_start=_israel(sunday, hour),
+            slot_end=_israel(sunday, hour) + timedelta(minutes=30),
+        )
+    stored_order(  # 00:00 Monday Israel: the next day, not listed
+        db,
+        shop,
+        "confirmed",
+        customer_name="שני",
+        slot_start=_israel(sunday + timedelta(days=1), 0),
+        slot_end=_israel(sunday + timedelta(days=1), 1),
+    )
+    assert tomorrow.send_tomorrow_emails(db, now=saturday_21) == 1
+    row = db.query(EmailOutbox).filter(EmailOutbox.kind == tomorrow.KIND).one()
+    assert row.subject == "מחר אצלכם: 2 הזמנות"
+    body = str(row.body)
+    assert "בוקר" in body and "לילה" in body and "שני" not in body

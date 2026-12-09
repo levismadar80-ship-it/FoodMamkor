@@ -9,7 +9,8 @@ Purpose:  MEH-3962 — the evening before, each business with orders for
 Touches:  reads product_orders (+ items), producers, users; queues one email
           per owner through services/email_outbox.enqueue_email (Resend,
           durable). No column is written.
-Does NOT: message the buyer (product_order_outbox.py owes her the day-before
+Does NOT: write on a Jewish festival either: the send hours avoid Shabbat
+          only (a festival guard is a follow-up). Does NOT: message the buyer (product_order_outbox.py owes her the day-before
           WhatsApp). Does NOT send WhatsApp to the owner: a summary is email
           only (.claude/rules/notifications.md). Does NOT hold the schedule
           (app/startup.py, job_heartbeat.OWNER_TOMORROW_CRON).
@@ -30,10 +31,10 @@ import logging
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta, timezone
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.config import settings
-from app.models.models import Producer, User
+from app.models.models import Producer
 from app.models.product_orders import ProductOrder
 from app.services.email_outbox import enqueue_email
 from app.services.product_order_outbox import (
@@ -43,6 +44,9 @@ from app.services.product_order_outbox import (
     _to_pay,  # noqa: PLC2701
 )
 from app.services.product_order_paid import is_owed
+from app.services.weekly_owner_summary import (
+    _owner,  # noqa: PLC2701 — the verified, unblocked owner, one definition
+)
 from app.services.rescue_reminders import (
     _already_ran,  # noqa: PLC2701 — one run per kind per Israel day, one owner
 )
@@ -156,6 +160,7 @@ def send_tomorrow_emails(db: Session, now: datetime | None = None) -> int:
     orders = (
         db.query(ProductOrder)
         .join(Producer, Producer.id == ProductOrder.producer_id)
+        .options(joinedload(ProductOrder.producer))
         .filter(
             is_business(),
             ProductOrder.status.in_(LISTED + WAITING),
@@ -170,12 +175,7 @@ def send_tomorrow_emails(db: Session, now: datetime | None = None) -> int:
         by_business[order.producer_id].append(order)
     queued = 0
     for producer_id, rows in by_business.items():
-        owner = (
-            db.query(User)
-            .filter(User.producer_id == producer_id, User.email.isnot(None))
-            .order_by(User.created_at)
-            .first()
-        )
+        owner = _owner(db, producer_id)  # type: ignore[arg-type]
         if owner is None:
             continue
         listed = [o for o in rows if o.status in LISTED]
@@ -183,7 +183,14 @@ def send_tomorrow_emails(db: Session, now: datetime | None = None) -> int:
         subject, body = build_tomorrow_email(
             str(rows[0].producer.name), tomorrow, listed, waiting
         )
-        enqueue_email(db, KIND, str(owner.email), subject, body)
+        enqueue_email(
+            db,
+            KIND,
+            str(owner.email),
+            subject,
+            body,
+            test_cause=bool(owner.is_test),
+        )
         queued += 1
     db.commit()
     logger.info("[OWNER-TOMORROW] queued %d email(s) for %s", queued, tomorrow)
