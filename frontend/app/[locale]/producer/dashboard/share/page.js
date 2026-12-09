@@ -111,8 +111,9 @@ function SharePanel({ value, current, children }) {
 
 /**
  * The tab a link asked for (`?tab=posts`), else the first. A guide or a
- * message can open «ביקורות» directly, and Back returns to the tab she was
- * on, because a pick is written back to the URL (the orders page's pattern).
+ * message can open «ביקורות» directly, and a reload keeps the tab she was on,
+ * because a pick replaces the URL's ?tab (the orders page's pattern; it adds
+ * no history entry, so Back still leaves the page).
  * Reads the URL, so call it on the client only.
  */
 function askedTab() {
@@ -130,7 +131,7 @@ function useShareTab(ready) {
     setPicked(next);
     const qp = new URLSearchParams(window.location.search);
     qp.set("tab", next);
-    window.history.replaceState(null, "", `${window.location.pathname}?${qp}`);
+    window.history.replaceState(null, "", `${window.location.pathname}?${qp}${window.location.hash}`);
   };
   return [picked ?? "link", select];
 }
