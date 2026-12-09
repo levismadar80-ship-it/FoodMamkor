@@ -20,14 +20,18 @@
  * MEH-4467 fixes reverted, T6 fails (1) on `hours` and T8 fails (3) and (4)
  * on `menu` (PR body).
  *
- * A new type in docs/business-types.md gets a persona here in the same PR.
+ * A new type in docs/business-types.md gets a persona here in the same PR;
+ * the first test fails until it does. Not modeled: what the public page shows
+ * (hidden address T4/T5, badges); this suite is the owner's dashboard only.
  */
 import { describe, it, expect, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { render } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import { producerCompleteness } from "@/lib/producer-completeness";
-import { submissionMissingItems, isOrganizer } from "@/lib/submission-gate";
+import { submissionMissingItems, isOrganizer, hasWorkshops } from "@/lib/submission-gate";
 
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...p }) => <a href={href} {...p}>{children}</a>,
@@ -116,7 +120,7 @@ const attentionKeys = (p) => {
       <OwnerAttentionCard
         attention={attentionFor(p)}
         isOrganizer={isOrganizer(p)}
-        hasWorkshops={(Number(p.owner_experiences_count) || 0) > 0}
+        hasWorkshops={hasWorkshops(p)} // the same predicate dashboard/page.js passes
       />
     </NextIntlClientProvider>,
   );
@@ -127,21 +131,24 @@ const attentionKeys = (p) => {
 const cases = Object.entries(PERSONAS);
 
 describe("owner dashboard, walked by the ten business types (MEH-4503)", () => {
-  it("covers all ten types of docs/business-types.md", () => {
-    expect(cases.map(([name]) => name.split("_")[0])).toEqual(
-      ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10"],
-    );
+  // Reads the doc as text: nothing runs a markdown table, and this is what
+  // makes a new type there red here until it has a persona.
+  it("has one persona per type in docs/business-types.md, in its order", () => {
+    const doc = readFileSync(join(__dirname, "../../docs/business-types.md"), "utf8");
+    const ids = [...doc.matchAll(/^\| (T\d+) \|/gm)].map((m) => m[1]);
+    expect(ids.length).toBeGreaterThanOrEqual(10);
+    expect(cases.map(([name]) => name.split("_")[0])).toEqual(ids);
+  });
+
+  // An organizer has no completeness card (the dashboard gates it on kind);
+  // her gate is the organizer one, checked in the block below.
+  describe.each(cases.filter(([, p]) => !isOrganizer(p)))("%s: completeness", (_name, p) => {
+    it("the completeness card asks for nothing", () => {
+      expect(producerCompleteness(p).missing).toEqual([]);
+    });
   });
 
   describe.each(cases)("%s, everything her business has is filled in", (name, p) => {
-    it("the completeness card asks for nothing", () => {
-      // Organizers have no completeness card (the dashboard gates it on kind).
-      if (isOrganizer(p)) {
-        expect(name).toBe("T10_organizer");
-        return;
-      }
-      expect(producerCompleteness(p).missing).toEqual([]);
-    });
 
     it("the submit gate asks for nothing", () => {
       expect(submissionMissingItems(p)).toEqual([]);
@@ -173,6 +180,12 @@ describe("owner dashboard, walked by the ten business types (MEH-4503)", () => {
     const bare = { ...PERSONAS.T8_workshops, owner_experiences_count: 0 };
     expect(attentionKeys(bare)).toEqual(["menu"]);
     expect(submissionMissingItems(bare)).toEqual(["product"]);
+  });
+
+  it("an organizer with no upcoming event is still stopped by her gate", () => {
+    const bare = { ...PERSONAS.T10_organizer, upcoming_events_count: 0 };
+    expect(submissionMissingItems(bare)).toEqual(["upcoming_event"]);
+    expect(attentionKeys(bare)).toEqual([]);
   });
 
   it("a shop with a place and no hours is still asked for hours", () => {

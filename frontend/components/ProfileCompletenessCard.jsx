@@ -15,6 +15,7 @@ import {
   MISSING_LOCATION,
   MISSING_PHONE_VERIFIED,
   MISSING_PRODUCT,
+  hasWorkshops,
   isDeliveryOnly as gateDeliveryOnly,
   submissionMissingItems,
 } from "@/lib/submission-gate";
@@ -158,7 +159,7 @@ function buildSteps(producer, missingLabels) {
       key: "products",
       required: true,
       // MEH-4423: a workshop counts as the offering, as in the submit gate.
-      done: productsCount >= CHECKLIST_PRODUCTS_MIN || (Number(producer.owner_experiences_count) || 0) > 0,
+      done: productsCount >= CHECKLIST_PRODUCTS_MIN || hasWorkshops(producer),
       href: `${EDIT_HUB}#profile-products`,
     },
     { key: "contact", done: has("contact"), required: true, href: `${EDIT_HUB}#profile-contact` },
