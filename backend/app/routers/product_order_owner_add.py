@@ -13,7 +13,8 @@ Does NOT: take a business from anyone but the caller: the body's
           business's minimum: the business chose to take this order.
 Related:  app/routers/product_order_business.py (the same prefix: the list
           and the moves), app/services/order_access.py (owner or staff)
-History:  MEH-4200 (creation; stage 3c of MEH-4157)
+History:  MEH-4200 (creation; stage 3c of MEH-4157); MEH-4518 (lines not
+          on the menu, `free_items`)
 """
 
 from typing import Any
@@ -24,11 +25,10 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.rate_limit import limiter
 from app.routers.product_orders import require_product_orders_enabled
-from app.schemas.product_order_buy import (
-    OrderCreateIn,
-    OrderQuoteIn,
-    OrderQuoteOut,
-    OwnerOrderCreatedOut,
+from app.schemas.product_order_buy import OrderQuoteOut, OwnerOrderCreatedOut
+from app.schemas.product_order_owner_add import (  # MEH-4518
+    OwnerOrderCreateIn,
+    OwnerOrderQuoteIn,
 )
 from app.services.order_access import OrderAccess, require_order_access
 from app.services.product_order_actions import NOT_FOUND_DETAIL
@@ -59,7 +59,7 @@ def _own_business(access: OrderAccess, producer_id: Any) -> None:
 def add_owner_order(
     request: Request,
     response: Response,
-    body: OrderCreateIn,
+    body: OwnerOrderCreateIn,
     access: OrderAccess = Depends(require_order_access),
     db: Session = Depends(get_db),
 ) -> Any:
@@ -68,7 +68,10 @@ def add_owner_order(
     _own_business(access, body.producer_id)
     body = body.model_copy(update={"repeat_weekly": False, "code": None})
     owner = Actor("business", access.user.id)  # type: ignore[arg-type]
-    created = create_order(db, body, access.user, owner=owner)
+    # MEH-4518: lines that are not on the menu ride beside the menu lines.
+    created = create_order(
+        db, body, access.user, owner=owner, free_items=body.free_items
+    )
     response.headers["Cache-Control"] = "no-store"
     return {**business_view(db, created.order), "status_token": created.status_token}
 
@@ -78,11 +81,11 @@ def add_owner_order(
 def quote_owner_order(
     request: Request,
     response: Response,
-    body: OrderQuoteIn,
+    body: OwnerOrderQuoteIn,
     access: OrderAccess = Depends(require_order_access),
     db: Session = Depends(get_db),
 ) -> Any:
     """The price before the business adds the order, without the minimum."""
     _own_business(access, body.producer_id)
     response.headers["Cache-Control"] = "no-store"
-    return quote_order(db, body, for_owner=True)
+    return quote_order(db, body, for_owner=True, free_items=body.free_items)

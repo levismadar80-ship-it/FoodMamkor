@@ -206,6 +206,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `schemas/product_order_custom.py` | The buyer's custom request («בקשה להזמנה אישית», MEH-4390): a day, how many guests, what she wants in her words, an optional photo, and the same contact and … |
 | `schemas/product_order_notes.py` | Request/response shapes for a business's private notes (MEH-4038): the note on one order and the note on one customer. |
 | `schemas/product_order_offer.py` | Request/response shapes for what a business offers for on-site ordering: its weekly windows, a product's ordering fields, and the public order menu. |
+| `schemas/product_order_owner_add.py` | What the business sends when it adds an order itself: the buyer's order body, plus lines that are not on its menu («פריט שלא בתפריט»), each with a name, a … |
 | `schemas/product_orders.py` | Request/response shapes for a business's on-site ordering settings. |
 | `schemas/product_organize.py` | Request bodies for the owner's product order and product groups (MEH-3055). Every list is capped (MEH-3022) and every refusal is Hebrew. |
 | `schemas/product_restock.py` | The shape the business page reads for «לעדכן אותי». |
@@ -412,6 +413,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/product_order_customer_messages.py` | «מה הלקוחות מקבלים» — the exact messages a customer gets about an order from this business, rendered from the same template bodies and builders the sender … |
 | `services/product_order_customers.py` | «הלקוחות שלכם» — who ordered from a business through the site, one row per customer: the name on their latest order, the phone, how many orders and when the … |
 | `services/product_order_delivery.py` | Decide whether a business delivers an order to a city, and what the delivery costs, from the delivery facts the business already keeps. |
+| `services/product_order_free_lines.py` | Turn the business's lines that are not on its menu (MEH-4518) into order lines: no product, the owner's own name and price, never an estimate, never alcohol. |
 | `services/product_order_guards.py` | Rules about orders that other parts of the app must respect. Today one: a business with an open order cannot be hard-deleted. |
 | `services/product_order_handover.py` | The hour a business agrees for a day order («יום שלם, השעה בתיאום») when it confirms it: checked, then stored in product_orders.handover_start/end (naive UTC). |
 | `services/product_order_history.py` | «היסטוריית ההזמנה» — one order's status changes, oldest first, with who made each one, for the business's order card. |
@@ -643,6 +645,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `llms-text.js` | The cached text of /llms.txt, shared by its Markdown twins /index.md and /llms.md (MEH-2109), so all three say the same. |
 | `llms-txt.js` | The text of /llms.txt (llmstxt.org): the site summary, the main pages, and one line per approved business, so an AI assistant finds each business page by … |
 | `locate-city.js` | The device's location → the name of the city it is in, for a «קרוב אליי» / «המיקום שלי» button. One flow for every caller. |
+| `manual-free-lines.js` | The lines that are not on the menu («פריט שלא בתפריט») which the owner adds to an order she took by phone or WhatsApp (MEH-4518): one store read by the order … |
 | `map-chips.js` | Map filter chips (MEH-14). Category chips: all · meat · produce · dairy · bread (keys). … |
 | `map-city-params.js` | /map's city → GET /producers param, in one place. |
 | `map-offer-marks.js` | MEH-3824 — the small mark on a business's pin while one of the map's offer switches is on (סלי הפתעה · קבוצות רכישה · אירועים · חוויות). … |
@@ -1124,6 +1127,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `dashboard/google-profile/GoogleProfileTool.jsx` | The body of /producer/dashboard/google-profile (MEH-3641): reads whether the business is linked and whether Google can be asked, then shows the link half, the … |
 | `dashboard/orders/BusinessIdField.jsx` | The business number field on the order settings card, with a «?» that says why the law asks for it and where buyers see it. |
 | `dashboard/orders/DailyLimitField.jsx` | «כמה ביום» in a product row of the orders tab: how many units of a product (or of one of its sizes or flavours) can be ordered for one pickup day. … |
+| `dashboard/orders/FreeLines.jsx` | The owner adds to an order she took by phone or WhatsApp a line that is not on her menu («פריט שלא בתפריט»): a name, a quantity and the price she agreed … |
 | `dashboard/orders/HoursChoice.jsx` | An hours dropdown with «אחר…»: the owner picks a common value, or types any whole number of hours up to the server's cap. |
 | `dashboard/orders/LeadDaysField.jsx` | «כמה זמן מראש צריך להזמין» in a product row of the orders tab (MEH-3932): the product is offered only for pickup days at least that many days off, on the … |
 | `dashboard/orders/ManualOrderAdded.jsx` | Right after the owner adds an order she took by phone or WhatsApp (MEH-4200): «ההזמנה נוספה לרשימה», and the ready message with the order page's link: «שליחה … |

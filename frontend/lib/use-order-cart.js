@@ -18,7 +18,8 @@
  * Related:  lib/order-cart.js (the pure helpers this wraps)
  * History:  MEH-3216 stage 5b (creation); MEH-3746 (inside the owner's
  *           preview: her own menu, read even while ordering is off);
- *           MEH-3764 («להזמין שוב» hand-off); 30/11/2026 (saved cart)
+ *           MEH-3764 («להזמין שוב» hand-off); 30/11/2026 (saved cart);
+ *           MEH-4518 (the owner's free lines count in the bar)
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -28,7 +29,8 @@ import { applyOrderAgain, takeOrderAgain } from "@/lib/order-again";
 import { readSavedCart, saveCart } from "@/lib/order-cart-saved";
 import { showToast } from "@/lib/toast";
 import { keepOrderable, loadOrderMenu, loadOwnerMenuPreview, pickedCount, pickedTotalAgorot, setQty } from "@/lib/order-cart";
-import { useOwnerOrderMenu } from "@/lib/preview-mode";
+import { freeCount, freeTotalAgorot, useFreeLines } from "@/lib/manual-free-lines";
+import { useManualOrder, useOwnerOrderMenu } from "@/lib/preview-mode";
 
 /** @typedef {import("@/lib/order-cart").OrderMenu} OrderMenu */
 /** @typedef {import("@/lib/order-cart").MenuProduct} MenuProduct */
@@ -61,6 +63,8 @@ function orderAgainToast(t, { added, skipped }, reason) {
 
 /** @type {Record<string, number>} */
 const NO_PICKS = Object.freeze({});
+/** @type {import("@/lib/manual-free-lines").FreeLine[]} */
+const NO_FREE = [];
 
 /**
  * @param {{ id?: string, takes_site_orders?: boolean } | null | undefined} producer
@@ -73,6 +77,9 @@ export function useOrderCart(producer) {
   // Only where the page opts in (OrderPreviewClient), never from preview mode
   // alone: the draft-preview page has no owner session (fresh review).
   const preview = useOwnerOrderMenu();
+  // MEH-4518: the owner's lines that are not on the menu count in the bar.
+  const allFree = useFreeLines();
+  const free = useManualOrder() ? allFree : NO_FREE;
   const takesOrders = preview || Boolean(producer?.takes_site_orders);
   const [menu, setMenu] = useState(/** @type {OrderMenu | null} */ (null));
   const [picks, setPicks] = useState(/** @type {Record<string, number>} */ ({}));
@@ -173,7 +180,7 @@ export function useOrderCart(producer) {
     picks: shown,
     change,
     reload,
-    count: pickedCount(shown),
-    totalAgorot: open ? pickedTotalAgorot(shown, open.products) : 0,
+    count: pickedCount(shown) + (open ? freeCount(free) : 0),
+    totalAgorot: open ? pickedTotalAgorot(shown, open.products) + freeTotalAgorot(free) : 0,
   };
 }

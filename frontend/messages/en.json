@@ -7623,6 +7623,20 @@
         "manual_add": "Add an order",
         "manual_add_hint": "An order you took by phone, on WhatsApp or at your stall",
         "manual_banner": "Add an order you took by phone, on WhatsApp or at your stall. Pick the products as on a site order, and it goes on your list as confirmed.",
+        "free_line": {
+          "open": "Add an item that is not on the menu",
+          "hint": "Ordered something that is not on your menu? Add it here, with the price you agreed.",
+          "list_label": "Items not on the menu",
+          "row": "Qty {qty} · {price} each",
+          "remove": "Remove {name} from the order",
+          "name": "What was ordered",
+          "name_example": "e.g. birthday cake",
+          "price": "Price per unit in shekels",
+          "add": "Add to the order",
+          "error_name": "Write a name of at least two letters",
+          "error_qty": "A quantity from 1 to {max}",
+          "error_price": "Write a price, 0 or more"
+        },
         "manual_added": "The order was added to your list.",
         "manual_link_text": "Hi {name}, we've noted your order. All the details are here:\n{link}",
         "manual_badge": "Added by you"

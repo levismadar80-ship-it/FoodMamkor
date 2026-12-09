@@ -27,6 +27,7 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3617 (a line may
 import base64
 import hashlib
 import hmac
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -53,6 +54,7 @@ from app.schemas.product_order_buy import (
     OrderCreateIn,
     OrderQuoteIn,
 )
+from app.schemas.product_order_owner_add import FreeLineIn  # MEH-4518
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.services import order_delivery_days  # MEH-4207
 from app.services import order_places  # MEH-4180
@@ -64,6 +66,7 @@ from app.services import product_weekdays  # MEH-3618
 from app.services import product_lead_days  # MEH-3932
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services.product_order_actions import assign_pickup_code
+from app.services.product_order_free_lines import free_lines  # MEH-4518
 from app.services.product_order_clock import answer_deadline, rest_end_if_inside
 from app.services.one_time_secret import token_hash  # MEH-4258: the one sha256 helper
 from app.services.product_order_menu import offered_slots, takes_orders
@@ -531,6 +534,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     repeat_id: Any = None,
     owner: Actor | None = None,
     via_app: str | None = None,
+    free_items: Sequence[FreeLineIn] = (),
 ) -> Created:
     """Write the order and return it with the buyer's status token.
 
@@ -546,7 +550,11 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     no account (`user_id` NULL) and `source` "owner".
 
     MEH-2109: `via_app` is the AI app a buyer sent it from (the customer MCP
-    server), written in the same transaction; every check runs as for her."""
+    server), written in the same transaction; every check runs as for her.
+
+    MEH-4518: `free_items` are the owner's lines that are not on the menu.
+    They join after the checks that belong to a product (day, lead time,
+    daily stock) and count in the total and its cap."""
     if owner is None:
         # Checked first, so a refused owner spends no phone code.
         _refuse_own_business(body, user)
@@ -583,6 +591,7 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     # Daily stock: not past a product's or variant's limit for the slot's day.
     # Counted under the business row lock taken above.
     product_daily_stock.refuse_over_limit(db, producer.id, lines, slot.start)
+    lines = [*lines, *free_lines(free_items)]  # MEH-4518
     has_alcohol = _check_alcohol(body, lines, slot)
     subtotal = sum(int(line.unit_price_agorot) * int(line.qty) for line in lines)
     if subtotal > MAX_ORDER_TOTAL_AGOROT:

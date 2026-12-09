@@ -16,6 +16,7 @@
  *           MEH-3776 the banner is ui/PreviewBanner.
  *           MEH-4200 `manual`: the same page at /orders/new, where the owner
  *           adds an order she took by phone or WhatsApp (the sheet sends it).
+ *           MEH-4518 there, lines that are not on the menu (FreeLines).
  */
 
 import { useEffect, useState } from "react";
@@ -29,6 +30,8 @@ import { useAuth } from "@/lib/auth-context";
 import { loadOwnerMenuPreview } from "@/lib/order-cart";
 import PreviewBanner from "@/components/ui/PreviewBanner";
 import { PreviewModeProvider } from "@/lib/preview-mode";
+import FreeLines from "@/components/dashboard/orders/FreeLines"; // MEH-4518
+import { useFreeLines } from "@/lib/manual-free-lines";
 import ProducerDetail from "@/app/[locale]/producer/[id]/ProducerDetail";
 
 /**
@@ -98,6 +101,7 @@ export default function OrderPreviewClient({ manual = false }) {
   const { user, loading } = useAuth();
   const producerId = user?.producer_id;
   const step = useMissingStep(producerId);
+  const free = useFreeLines(); // MEH-4518
   // The dashboard layout owns the auth gate; this is only the window before
   // `user` arrives — no fetch for `/producers/undefined`.
   if (loading || !producerId) return null;
@@ -111,6 +115,12 @@ export default function OrderPreviewClient({ manual = false }) {
         {t(manual ? "manual_banner" : "preview_banner")}
       </PreviewBanner>
       {step && step !== "loading" && <MissingStepLine step={step} />}
+      {/* MEH-4518: a line not on the menu; once added, the order bar opens the sheet. */}
+      {manual && (
+        <div className="mx-4 mt-3">
+          <FreeLines lines={free} hint />
+        </div>
+      )}
       <PreviewModeProvider ownerOrderMenu manualOrder={manual}>
         {/* MEH-3777: «→ הזמנות» above is the way back; no second «→ חזרה». */}
         <ProducerDetail fetchPath={`/producers/${producerId}`} hideHistoryBack />

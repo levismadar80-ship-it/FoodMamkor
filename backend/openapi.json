@@ -7577,6 +7577,36 @@
         "title": "FormFillOut",
         "type": "object"
       },
+      "FreeLineIn": {
+        "additionalProperties": false,
+        "description": "MEH-4518: one line the business adds that is not on its menu.",
+        "properties": {
+          "name": {
+            "maxLength": 80,
+            "title": "Name",
+            "type": "string"
+          },
+          "qty": {
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Qty",
+            "type": "integer"
+          },
+          "unit_price_agorot": {
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Unit Price Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "qty",
+          "unit_price_agorot"
+        ],
+        "title": "FreeLineIn",
+        "type": "object"
+      },
       "GoogleAuthRequest": {
         "properties": {
           "id_token": {
@@ -13488,6 +13518,154 @@
         "title": "OwnerNoteIn",
         "type": "object"
       },
+      "OwnerOrderCreateIn": {
+        "additionalProperties": false,
+        "description": "The order the business adds: menu lines, free lines, or both.",
+        "properties": {
+          "age_declared": {
+            "default": false,
+            "title": "Age Declared",
+            "type": "boolean"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "customer_name": {
+            "maxLength": 120,
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "delivery_address": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Address"
+          },
+          "delivery_city": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery City"
+          },
+          "delivery_zone_name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Zone Name"
+          },
+          "free_items": {
+            "items": {
+              "$ref": "#/components/schemas/FreeLineIn"
+            },
+            "maxItems": 30,
+            "title": "Free Items",
+            "type": "array"
+          },
+          "fulfilment": {
+            "enum": [
+              "pickup",
+              "delivery"
+            ],
+            "title": "Fulfilment",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "format": "uuid",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLineIn"
+            },
+            "maxItems": 30,
+            "title": "Items",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "phone": {
+            "maxLength": 20,
+            "minLength": 9,
+            "title": "Phone",
+            "type": "string"
+          },
+          "pickup_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Location Id"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "repeat_weekly": {
+            "default": false,
+            "title": "Repeat Weekly",
+            "type": "boolean"
+          },
+          "slot_start": {
+            "format": "date-time",
+            "title": "Slot Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "producer_id",
+          "fulfilment",
+          "slot_start",
+          "customer_name",
+          "phone",
+          "idempotency_key"
+        ],
+        "title": "OwnerOrderCreateIn",
+        "type": "object"
+      },
       "OwnerOrderCreatedOut": {
         "description": "MEH-4200: an order the business added. The token is shown once, so\nthe business can send the buyer her order page.",
         "properties": {
@@ -13769,6 +13947,59 @@
           "status_token"
         ],
         "title": "OwnerOrderCreatedOut",
+        "type": "object"
+      },
+      "OwnerOrderQuoteIn": {
+        "additionalProperties": false,
+        "description": "The price the business sees before it adds the order.",
+        "properties": {
+          "delivery_city": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery City"
+          },
+          "free_items": {
+            "items": {
+              "$ref": "#/components/schemas/FreeLineIn"
+            },
+            "maxItems": 30,
+            "title": "Free Items",
+            "type": "array"
+          },
+          "fulfilment": {
+            "enum": [
+              "pickup",
+              "delivery"
+            ],
+            "title": "Fulfilment",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLineIn"
+            },
+            "maxItems": 30,
+            "title": "Items",
+            "type": "array"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "producer_id",
+          "fulfilment"
+        ],
+        "title": "OwnerOrderQuoteIn",
         "type": "object"
       },
       "OwnerPhotoOut": {
@@ -45104,7 +45335,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OrderCreateIn"
+                "$ref": "#/components/schemas/OwnerOrderCreateIn"
               }
             }
           },
@@ -45151,7 +45382,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OrderQuoteIn"
+                "$ref": "#/components/schemas/OwnerOrderQuoteIn"
               }
             }
           },
