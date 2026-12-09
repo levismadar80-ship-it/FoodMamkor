@@ -372,7 +372,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
 
   // Group rows into consecutive month buckets (same logic as before —
   // restyled into the month-divider). Stores month + year labels split so
-  // the year can render in Cormorant italic per the FINAL.
+  // the year renders as an upright Frank Ruhl numeral (MEH-4487).
   const groupedByMonth = useMemo(() => {
     const groups = [];
     const index = {};
@@ -603,7 +603,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   <SectionHeading size="content" className="leading-none">
                     {group.monthLabel}
                   </SectionHeading>
-                  <span dir="ltr" className="font-english italic text-base font-medium text-accent numeric">
+                  <span dir="ltr" className="font-headline-display text-base font-semibold text-accent numeric">
                     {group.yearLabel}
                   </span>
                   <span className="flex-1 h-px bg-border" />

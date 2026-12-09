@@ -481,8 +481,11 @@ sheet) — but it only moves Hebrew glyphs, which had no brand face there before
 event page, free and paid alike — is **Frank Ruhl (`font-headline-display`),
 upright, bold, in the row's accent**, digits `dir="ltr"`, never `align-middle`.
 Free reads «כניסה חופשית» in the same token. Cormorant italic (`.font-english`)
-stays for **times of day** and **inline Latin** — never for a number inside a
-Hebrew line (its old-style italic figures read as «ɜı»). The home trust band is
+stays for **inline Latin** only — never for a number (its thin old-style
+italic figures read as «ɜı» and, on a phone, as a rendering fault). Since
+MEH-4487 (Sapir 08/12) the time on the event row, the year on the `/events`
+month heading and the rescue row price are upright Frank Ruhl
+(`font-headline-display`) as well. The home trust band is
 the locked sentence at every count, plus «N בתי עסק שהצטרפו עד היום» from 25,
 the numeral in the line's own face, semibold, `text-primary`; a three-column
 fact row was tried and rejected (07/11). See [ADR-039](./decisions/ADR-039-display-numerals.md).
