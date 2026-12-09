@@ -20,7 +20,7 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3561 (GET /customers);
           GET ?payment=unpaid)
 """
 
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
@@ -109,7 +109,7 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
     # MEH-4233: repeatable (?status=a&status=b), so the orders tab reads its
     # open lists in one request and its closed lists in another.
     status_filter: list[StatusFilter] | None = Query(
-        default=None, alias="status", max_length=len(StatusFilter.__args__)
+        default=None, alias="status", max_length=len(get_args(StatusFilter))
     ),
     payment: Literal["unpaid"] | None = Query(default=None),
     # MEH-4233: newest slot first, for «the latest page» of closed orders.
