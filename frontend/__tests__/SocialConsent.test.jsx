@@ -38,7 +38,7 @@ describe("SocialConsentCheckbox", () => {
     const box = screen.getByTestId("social-consent-checkbox");
     expect(box).not.toBeChecked();
     expect(box).not.toBeRequired();
-    expect(screen.getByText(BOX, { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: BOX })).toBe(box);
     expect(screen.getByText(HELPER)).toBeInTheDocument();
     expect(box.getAttribute("aria-describedby")).toBe("social-consent-checkbox-helper");
   });
@@ -63,6 +63,7 @@ describe("SocialConsentToggle (dashboard)", () => {
     let resolve;
     api.get.mockReturnValue(new Promise((r) => (resolve = r)));
     wrap(<SocialConsentToggle />);
+    // jsdom cannot measure height; the class is what reserves the 44px row.
     expect(screen.getByTestId("social-consent-toggle-row")).toHaveClass("min-h-11");
     expect(screen.queryByRole("switch")).toBeNull();
     resolve({ data: { on: true, source: "claim", at: "2026-12-09T10:00:00Z", queued_post: false } });
@@ -79,6 +80,20 @@ describe("SocialConsentToggle (dashboard)", () => {
     fireEvent.click(sw);
     await waitFor(() => expect(api.put).toHaveBeenCalledWith("/producers/me/social-consent", { on: false }));
     await waitFor(() => expect(sw.getAttribute("aria-checked")).toBe("false"));
+  });
+
+  it("a failed read shows the error and no switch, never a false off", async () => {
+    api.get.mockRejectedValue(new Error("network"));
+    wrap(<SocialConsentToggle />);
+    expect(await screen.findByText(he.dashboard.producer.contact_channels.save_error)).toBeInTheDocument();
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+
+  it("shows the approved helper line under the switch, as its description", async () => {
+    api.get.mockResolvedValue({ data: { on: false, source: null, at: null, queued_post: false } });
+    wrap(<SocialConsentToggle />);
+    const sw = await screen.findByRole("switch", { name: TOGGLE });
+    expect(document.getElementById(sw.getAttribute("aria-describedby")).textContent).toBe(HELPER);
   });
 
   it("a failed write puts the switch back and shows the save error", async () => {

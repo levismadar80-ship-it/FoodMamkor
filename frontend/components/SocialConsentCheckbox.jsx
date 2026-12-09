@@ -18,20 +18,23 @@ import Checkbox from "@/components/ui/Checkbox";
 export default function SocialConsentCheckbox({ checked, onChange, testId = "social-consent-checkbox" }) {
   const t = useTranslations("social_consent");
   return (
-    <Checkbox
-      className="flex items-start gap-2 text-sm"
-      boxClassName="mt-0.5"
-      checked={checked}
-      onChange={(event) => onChange(event.target.checked)}
-      data-testid={testId}
-      aria-describedby={`${testId}-helper`}
-    >
-      <span className="leading-relaxed text-fg-muted">
-        {t("checkbox")}
-        <span id={`${testId}-helper`} className="mt-1 block text-xs text-fg-muted">
-          {t("helper")}
-        </span>
-      </span>
-    </Checkbox>
+    <div>
+      <Checkbox
+        className="flex items-start gap-2 text-sm"
+        boxClassName="mt-0.5"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        data-testid={testId}
+        aria-describedby={`${testId}-helper`}
+      >
+        <span className="leading-relaxed text-fg-muted">{t("checkbox")}</span>
+      </Checkbox>
+      {/* Outside the label, so the box's name is the sentence alone and the
+          helper is read once, as its description. ps-7 lines it up under the
+          label text (20px box + gap-2). */}
+      <p id={`${testId}-helper`} className="ps-7 text-xs text-fg-muted">
+        {t("helper")}
+      </p>
+    </div>
   );
 }

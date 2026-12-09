@@ -226,3 +226,83 @@ def test_only_an_admin_records_consent_for_a_business(client, db):
     )
     assert r.status_code == 403
     assert _consent(db, p.id) == (None, None)
+
+
+def test_admin_off_cancels_the_queued_post(client, db):
+    p, _ = _owner(db, name="עם פוסט")
+    p.social_consent_at = NOON - timedelta(days=2)
+    p.social_consent_source = "claim"
+    db.commit()
+    row = _post(db, p)
+    admin = make_user(db, email="admin3-3326@example.com", role="admin")
+    r = client.put(
+        f"/admin/producers/{p.id}/social-consent", json={"on": False}, headers=auth_header(admin)
+    )
+    assert r.status_code == 200, r.text
+    assert _consent(db, p.id) == (None, None)
+    assert db.get(SocialPost, row.id).status == "cancelled"
+
+
+def test_admin_unknown_business_is_a_hebrew_404(client, db):
+    admin = make_user(db, email="admin4-3326@example.com", role="admin")
+    r = client.put(
+        "/admin/producers/00000000-0000-4000-8000-000000000000/social-consent",
+        json={"on": True},
+        headers=auth_header(admin),
+    )
+    assert r.status_code == 404
+    assert r.json()["detail"]["message"] == "בית עסק לא נמצא"
+
+
+def test_admin_route_needs_a_signed_in_admin(client, db):
+    p = make_producer(db)
+    r = client.put(f"/admin/producers/{p.id}/social-consent", json={"on": True})
+    assert r.status_code == 401
+    assert _consent(db, p.id) == (None, None)
+
+
+# --- a logged-in account that upgrades to a business (MEH-143 path) -------------
+
+
+def test_upgrade_registration_stores_a_ticked_consent(client, db, _quiet_register):
+    shopper = make_user(db, email="upgrade-3326@example.com", role="consumer")
+    body = valid_producer_register_payload() | {
+        "email": "upgrade-3326@example.com",
+        "producer_name": "בית השדרוג",
+        "phone": "0501234567",
+        "social_consent": True,
+    }
+    r = client.post("/auth/register/producer", json=body, headers=auth_header(shopper))
+    assert r.status_code == 200, r.text
+    p = db.query(Producer).filter(Producer.name == "בית השדרוג").one()
+    assert _consent(db, p.id)[1] == "register"
+
+
+# --- a business that changes hands (MEH-3256 detach) ----------------------------
+
+
+def test_detaching_the_owner_clears_consent_and_cancels_the_queue(client, db):
+    from unittest import mock
+
+    from app.routers import producer_owner_detach as pod
+
+    p, owner = _owner(db, name="עובר ידיים")
+    p.social_consent_at = NOON - timedelta(days=2)
+    p.social_consent_source = "dashboard"
+    db.commit()
+    queued = _post(db, p)
+    published = _post(
+        db, p, status="published", at=NOON - timedelta(days=1),
+        published_via="metricool", published_at=NOON - timedelta(days=1),
+    )
+    admin = make_user(db, email="admin5-3326@example.com", role="admin")
+    with mock.patch.object(pod, "send_owner_detached_email", lambda *a, **k: None):
+        r = client.post(
+            f"/admin/producers/{p.id}/detach-owner",
+            json={"confirm_name": p.name, "expected_owner_user_id": str(owner.id)},
+            headers=auth_header(admin),
+        )
+    assert r.status_code == 200, r.text
+    assert _consent(db, p.id) == (None, None), "the next owner must say yes herself"
+    assert db.get(SocialPost, queued.id).status == "cancelled"
+    assert db.get(SocialPost, published.id).status == "published"

@@ -9,9 +9,11 @@
  *           (a switch takes effect at once, ui/Switch.jsx). Turning it off
  *           also cancels a post still waiting in the queue (server side).
  * Does NOT: join the card's «שמירה» — it saves on its own, like a setting.
- * States:   loading → nothing rendered (no layout jump: one row, fixed height
- *           reserved) · loaded on/off · a failed write reverts and shows the
- *           card's own save error.
+ * States:   loading → nothing rendered, the row's height reserved · on · off ·
+ *           a failed read shows an error and no switch (never a false «off»)
+ *           · a failed write reverts and shows the card's own save error.
+ * Copy:     the switch label and, under it, the same approved helper line
+ *           as the box (photos only to promote the business, rights).
  */
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -38,7 +40,8 @@ export default function SocialConsentToggle() {
     api
       .get("/producers/me/social-consent")
       .then((response) => live && setOn(Read.parse(response.data).on))
-      .catch(() => live && setOn(false));
+      // A failed read is not an «off»: show the error, hide the switch.
+      .catch(() => live && setError(tCard("save_error")));
     return () => {
       live = false;
     };
@@ -68,12 +71,18 @@ export default function SocialConsentToggle() {
           <span id={ID} className="text-sm text-text">{t("toggle")}</span>
           <Switch
             checked={on}
+            disabled={saving}
             aria-labelledby={ID}
-            aria-busy={saving}
+            aria-describedby={`${ID}-helper`}
             onClick={toggle}
             data-testid={ID}
           />
         </div>
+      )}
+      {on !== null && (
+        <p id={`${ID}-helper`} className="text-xs text-fg-muted">
+          {t("helper")}
+        </p>
       )}
       {error && <InlineMessage>{error}</InlineMessage>}
     </div>
