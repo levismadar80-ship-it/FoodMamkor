@@ -372,7 +372,6 @@ frontend/components/CitiesAutocomplete.jsx	design-system/no-html-button	2
 frontend/components/CitiesAutocomplete.jsx	design-system/no-placeholder-as-label	1
 frontend/components/CitiesAutocomplete.jsx	jsx-a11y/click-events-have-key-events	1
 frontend/components/CitiesAutocomplete.jsx	jsx-a11y/no-static-element-interactions	1
-frontend/components/CitiesAutocomplete.jsx	react-hooks/purity	1
 frontend/components/CitySearch.jsx	design-system/no-html-button	1
 frontend/components/ClosingCtaBand.jsx	design-system/no-html-heading	1
 frontend/components/CookieBanner.jsx	design-system/no-html-button	2
