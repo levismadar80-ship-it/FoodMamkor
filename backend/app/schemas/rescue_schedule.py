@@ -43,6 +43,33 @@ def weekday_bit(day: date_type) -> int:
     return 1 << ((day.weekday() + 1) % 7)
 
 
+class RescueDayHours(BaseModel):
+    """One weekday whose pickup window or number of bags differs from the
+    routine's (TGTG's Schedule tab sets them per weekday). `weekday` is that
+    day's mask bit (Sunday 1 … Saturday 64)."""
+
+    weekday: StrictInt = Field(ge=1, le=64)
+    pickup_start: str = Field(pattern=_HHMM)
+    pickup_end: str = Field(pattern=_HHMM)
+    qty: StrictInt = Field(ge=1, le=RESCUE_MAX_QTY_PER_OFFER)
+
+    @model_validator(mode="after")
+    def _one_day(self) -> "RescueDayHours":
+        if self.weekday & (self.weekday - 1):
+            raise ValueError("יום אחד בכל שורה")
+        if self.pickup_end <= self.pickup_start:
+            raise ValueError("שעת סיום האיסוף חייבת להיות אחרי שעת ההתחלה")
+        return self
+
+
+class DayPlan(BaseModel):
+    """What one date of the routine publishes: its window and its bags."""
+
+    pickup_start: str
+    pickup_end: str
+    qty: int
+
+
 class RescueScheduleIn(BaseModel):
     """What the business sets once. Hours are the Israel wall clock."""
 
@@ -55,6 +82,9 @@ class RescueScheduleIn(BaseModel):
     value_min_agorot: StrictInt | None = Field(default=None, ge=0, le=MAX_AGOROT)
     value_max_agorot: StrictInt | None = Field(default=None, ge=0, le=MAX_AGOROT)
     paused: bool = False
+    # Days whose hours or number of bags differ from the line above. A day
+    # taken off the routine drops its row here (see _window).
+    day_hours: list[RescueDayHours] = Field(default_factory=list, max_length=7)
 
     @model_validator(mode="after")
     def _window(self) -> "RescueScheduleIn":
@@ -67,7 +97,24 @@ class RescueScheduleIn(BaseModel):
             and self.value_min_agorot > self.value_max_agorot
         ):
             raise ValueError("הערך המינימלי גדול מהערך המקסימלי")
+        bits = [d.weekday for d in self.day_hours]
+        if len(bits) != len(set(bits)):
+            raise ValueError("כל יום מופיע פעם אחת בשעות השונות")
+        self.day_hours = sorted(
+            (d for d in self.day_hours if self.weekdays & d.weekday),
+            key=lambda d: d.weekday,
+        )
         return self
+
+    def plan_for(self, day: date_type) -> DayPlan:
+        """The window and bags of this date: its weekday's own row, or the
+        routine's line."""
+        bit = weekday_bit(day)
+        own = next((d for d in self.day_hours if d.weekday == bit), None)
+        src = own or self
+        return DayPlan(
+            pickup_start=src.pickup_start, pickup_end=src.pickup_end, qty=src.qty
+        )
 
 
 class RescueScheduleStored(RescueScheduleIn):

@@ -69,17 +69,18 @@ def stored(location: ProducerLocation) -> RescueScheduleStored | None:
 def _bag_for(
     location: ProducerLocation, routine: RescueScheduleStored, day: date
 ) -> RescueOffer:
-    start = _routine_wall_clock_utc(day, routine.pickup_start)
+    plan = routine.plan_for(day)
+    start = _routine_wall_clock_utc(day, plan.pickup_start)
     return RescueOffer(
         producer_location_id=location.id,
         date=day,
-        qty_total=routine.qty,
-        qty_left=routine.qty,
+        qty_total=plan.qty,
+        qty_left=plan.qty,
         price_agorot=routine.price_agorot,
         value_min_agorot=routine.value_min_agorot,
         value_max_agorot=routine.value_max_agorot,
         pickup_start=start,
-        pickup_end=_routine_wall_clock_utc(day, routine.pickup_end),
+        pickup_end=_routine_wall_clock_utc(day, plan.pickup_end),
         cancel_until=start - timedelta(minutes=routine.cancel_minutes),
         status="active",
     )
@@ -109,8 +110,9 @@ def _window_touches_rest(day: date, routine: RescueScheduleStored) -> bool:
     """MEH-4423: does the day's pickup window touch Shabbat or a festival?
     Same rest windows as product-order slots (hebrew_calendar.rest_windows:
     14:00 on the eve to 21:00 on the day, Israel clock)."""
-    start = datetime.combine(day, time.fromisoformat(routine.pickup_start))
-    end = datetime.combine(day, time.fromisoformat(routine.pickup_end))
+    plan = routine.plan_for(day)
+    start = datetime.combine(day, time.fromisoformat(plan.pickup_start))
+    end = datetime.combine(day, time.fromisoformat(plan.pickup_end))
     return any(
         start < closes and end > opens for opens, closes in rest_windows(day, day)
     )

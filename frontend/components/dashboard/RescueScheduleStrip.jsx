@@ -24,7 +24,7 @@ import { Link as LocaleLink } from "@/i18n/navigation";
 
 import api from "@/lib/api";
 import { ListMySchedulesProducersMeRescueSchedulesGetResponse as SchedulesOut } from "@/lib/generated/api.zod";
-import { DAY_MS, shekels } from "@/lib/rescue";
+import { DAY_MS, routinePlan, shekels } from "@/lib/rescue";
 import { israelToday } from "@/lib/israel-date";
 import useIsraelToday from "@/lib/use-israel-today";
 import { detailToMessage } from "@/lib/errors";
@@ -147,11 +147,13 @@ export default function RescueScheduleStrip({ today, onChanged }) {
       )}
       {shown.map((row) => {
         const s = row.schedule;
+        // Tomorrow's own hours and bags when its weekday has a row of its own.
+        const plan = routinePlan(s, tomorrowOf(today || fallbackDay).bit);
         const place = row.label || row.address || "";
         // The window is isolated left-to-right (LRI before {from}, PDI after
         // {to}, the dash between them inside), or the Hebrew line shows it
         // backwards, «20:00–18:00».
-        const values = { place, qty: s.qty, price: `${shekels(s.price_agorot)} ${MARKET.currencySymbol}`, from: `\u2066${s.pickup_start}`, to: `${s.pickup_end}\u2069` };
+        const values = { place, qty: plan.qty, price: `${shekels(s.price_agorot)} ${MARKET.currencySymbol}`, from: `\u2066${plan.pickup_start}`, to: `${plan.pickup_end}\u2069` };
         // Whole keys, never built from parts, so the unused-key scan can read them.
         const key = row.skipped
           ? many && place ? "strip_skipped_at" : "strip_skipped"
