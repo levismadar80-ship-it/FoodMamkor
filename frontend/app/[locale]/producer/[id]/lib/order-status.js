@@ -63,11 +63,11 @@ export function israelDayKey(date) {
  * assert both "open for orders" and "orders closed now" on the same page at
  * 16:00.
  *
- * `orderStatus` is null on the server pass and until mount, so SSR always
- * resolves to branch 5 (or vacation) — no hydration mismatch on a time-derived
- * value (MEH-1531 precedent). ProducerHeader reserves the line's height before
- * mount when the business has a window (`hasOrderWindow`), so it does not
- * shift the page when it appears.
+ * `orderStatus` is computed from useNow (lib/use-israel-today.js): the page's
+ * render moment on the server and while hydrating, the visitor's clock after.
+ * Both renders agree, so there is no hydration mismatch on a time-derived
+ * value (MEH-1531), and the line is in the server HTML (MEH-4452 follow-up;
+ * the reserved slot that waited for mount is gone).
  *
  * `closing_soon` is deliberately NOT a visual state: the helper still returns
  * it, and it maps to branch 4. The "until {time}" suffix carries the cutoff

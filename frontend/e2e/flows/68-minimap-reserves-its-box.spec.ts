@@ -61,13 +61,6 @@ test("the business page's late parts fill reserved boxes: the fine print and the
   // chunk when the page asks for it early. "commit" + the page's own render
   // check, then the request for the chunk proves the page hydrated and the
   // map is on its way.
-  const path = detailPath(producer);
-  const res = await page.goto(path, { waitUntil: "commit" });
-  await assertDetailRendered(page, producer, path, pageErrors, res?.status());
-  await expect.poll(() => held, { message: "the page never asked for the Leaflet chunk", timeout: 20_000 }).toBeGreaterThan(0);
-  const finePrint = page.locator(FINE_PRINT);
-  await finePrint.scrollIntoViewIfNeeded();
-  await finePrint.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const tops = () =>
     page.evaluate((sel) => ({
       finePrint: Math.round(document.querySelector(sel)!.getBoundingClientRect().top),
@@ -75,12 +68,27 @@ test("the business page's late parts fill reserved boxes: the fine print and the
       // The band below the fine print: present from the first frame or never.
       band: document.querySelectorAll('[data-testid="other-businesses"]').length,
     }), FINE_PRINT);
-  // The map must still be on its way when `before` is read, or the run proves
-  // nothing; and what holds its place must be the placeholder.
-  await expect(page.locator('[data-testid="minimap-placeholder"]'), "no placeholder holds the map's place").toBeAttached();
-  await expect(page.locator(".leaflet-container"), "the map arrived before `before` was read").toHaveCount(0);
-  const before = await tops();
-  releaseMap();
+  // The gate opens in `finally`, so a failure before `before` never leaves
+  // the route handler parked.
+  let before: { finePrint: number; footer: number; band: number };
+  try {
+    const path = detailPath(producer);
+    const res = await page.goto(path, { waitUntil: "commit" });
+    await assertDetailRendered(page, producer, path, pageErrors, res?.status());
+    // MiniMapLazy is `ssr: false`, so the chunk is asked for only after the page
+    // hydrated: a request means the client render is done and the map is late.
+    await expect.poll(() => held, { message: "the page never asked for the Leaflet chunk", timeout: 20_000 }).toBeGreaterThan(0);
+    const finePrint = page.locator(FINE_PRINT);
+    await finePrint.scrollIntoViewIfNeeded();
+    await finePrint.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    // The map must still be on its way when `before` is read, or the run proves
+    // nothing; and what holds its place must be the placeholder.
+    await expect(page.locator('[data-testid="minimap-placeholder"]'), "no placeholder holds the map's place").toBeAttached();
+    await expect(page.locator(".leaflet-container"), "the map arrived before `before` was read").toHaveCount(0);
+    before = await tops();
+  } finally {
+    releaseMap();
+  }
 
   await expect(page.locator(".leaflet-container").first(), "the map never mounted").toBeAttached({ timeout: 20_000 });
   // Two frames after the mount, so the layout the map caused is the one read.
