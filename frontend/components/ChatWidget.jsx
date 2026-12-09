@@ -103,6 +103,11 @@ const ANSWERED_PROMPT_IDS = new Set(["register", "find_nearby"]);
 // above the BottomNav pill.
 const CHAT_FAB_CLEARANCE_VAR = "--chat-fab-clearance";
 const CHAT_FAB_CLEARANCE = "64px";
+// MEH-4300: from md up the launcher sits 24px from the bottom and is 48px tall
+// (DESKTOP_BOTTOM below), and it covered the footer's last row («צרו קשר»,
+// «הגדרות עוגיות», «הצהרת נגישות») at the end of every page, 768–1440 and a
+// phone turned sideways. The same reserve, at the desktop size.
+const CHAT_FAB_CLEARANCE_DESKTOP = "72px";
 
 /**
  * @param {{ hideOnMobile?: boolean, businessOnly?: boolean }} [props]
@@ -257,18 +262,20 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   const steppedAside = hiddenByPage !== false && !isDesktop && !open;
 
   const launcherOnMobile = viewportKnown && !isDesktop && !hideOnMobile && !open && !steppedAside;
+  const launcherOnDesktop = viewportKnown && isDesktop && !businessOnly && !open; // MEH-4300
+  const clearance = launcherOnMobile ? CHAT_FAB_CLEARANCE : launcherOnDesktop ? CHAT_FAB_CLEARANCE_DESKTOP : null;
   useEffect(() => {
     if (typeof document === "undefined") return;
     const root = document.documentElement;
-    if (!launcherOnMobile) {
+    if (!clearance) {
       root.style.removeProperty(CHAT_FAB_CLEARANCE_VAR);
       return;
     }
-    root.style.setProperty(CHAT_FAB_CLEARANCE_VAR, CHAT_FAB_CLEARANCE);
+    root.style.setProperty(CHAT_FAB_CLEARANCE_VAR, clearance);
     return () => {
       root.style.removeProperty(CHAT_FAB_CLEARANCE_VAR);
     };
-  }, [launcherOnMobile]);
+  }, [clearance]);
 
   // ── "chatWasOpened" — shrink desktop pill to icon after first use ──
   const [wasOpened, setWasOpened] = useState(true); // default icon-only until checked

@@ -320,9 +320,11 @@ html {
 @media (min-width: 768px) {
   /* md — BottomNav is `md:hidden`, so its 5rem drops out. The banner is still
      there (CookieBanner.jsx:72 `md:bottom-0`, flush to the viewport edge), so
-     its live height is the entire inset. */
+     its live height is the inset, plus the chat launcher's room while it is
+     shown (MEH-4300: ChatWidget publishes 72px from md up; without it the
+     launcher covered the footer's last row at the end of every page). */
   html {
-    --bottom-inset: var(--cookie-banner-h, 0px);
+    --bottom-inset: calc(var(--cookie-banner-h, 0px) + var(--chat-fab-clearance, 0px));
   }
 }
 
