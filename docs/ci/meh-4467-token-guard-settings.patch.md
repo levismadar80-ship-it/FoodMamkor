@@ -33,6 +33,9 @@ Verified before handing over (09/12): `git apply --check` clean on staging
 exits 2 on `sleep 120` and 0 when the script is absent;
 `tests/test_agent_guardrails.py` 55 passed against it.
 
+Also owed with this commit: a line for `scripts/hooks/token_guard.py` in
+`.claude/hooks/README.md` (that folder is hard-denied to agents too).
+
 For threads, this reaches nothing until the environment's setup script that
 installs the managed settings is put back (security.md «Runtime guardrails in
 threads», measured 09/12).
