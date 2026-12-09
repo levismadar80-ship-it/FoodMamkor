@@ -331,7 +331,10 @@ def _erase_old_second_suggestions(db: Session, today: date) -> int:
     `_append_second_suggestion_note`). Same clock and statuses as
     `_erase_old_suggesters`; each such line becomes the bare prefix, so the
     team keeps the fact of a second suggestion, not the words. Every other
-    line of `notes` is the team's and is kept. A lead closed 180+ days ago
+    line of `notes` is the team's and is kept (a team line that itself starts
+    with the marker is cut too). Known gap: a reason saved with line breaks
+    before the writer folded it (10/12/2026) keeps its 2nd+ lines, which
+    cannot be told from the team's. A lead closed 180+ days ago
     is a few rows a night at most, so this reads them and writes back in
     Python. Returns the number of leads changed; rolls back and re-raises."""
     # Imported here: the router owns the prefix it writes, and importing it at

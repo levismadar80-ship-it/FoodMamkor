@@ -2824,7 +2824,9 @@ behind `require_admin`; no public endpoint returns it and it is never logged
 unmasked (`services/email.py:47` `_mask`). Retention (MEH-2638): name, email and reason are
 cleared 180 days after the lead moves to `declined` or `registered`; a second
 suggester's reason in `notes` («המלצה נוספת: …», folded onto one line when written)
-is cut to the bare «המלצה נוספת» line at the same time.
+is cut to the bare «המלצה נוספת» line at the same time. Known gap: a reason
+saved with line breaks before 10/12/2026 keeps its 2nd+ lines, which cannot be
+told apart from the team's own lines.
 MEH-2642 data revision `e4b8d2f6a913` (no schema change) clears
 `suggested_by_email` and sets `suggester_wants_update=false` on `community`
 rows unless the address belongs to a user with a verified email AND the
