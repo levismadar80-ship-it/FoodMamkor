@@ -79,6 +79,10 @@ export function sortProducers(list, sortBy, userLoc) {
   return list;
 }
 
+/** MEH-2049: whether a category chip key has a row in this catalog. */
+const inCatalogOf = (categories) => (k) =>
+  resolveCategoryId(CATEGORY_CHIPS.find((c) => c.key === k), categories) != null;
+
 /**
  * Owns all filter / selection state for the /map page and the derived
  * filtered/visible producer lists. Verbatim extraction from
@@ -214,6 +218,12 @@ export function useMapFilters({
       const found = chipsFromQuery(query, TOGGLE_CHIPS.map((c) => c.key));
       const { categoryKeys, city } = mapFiltersFromQuery(query);
       if (categoryKeys.length > 0) found.categoryKeys = categoryKeys;
+      // The documented two-pass for a value only the browser has (react.dev,
+      // «Displaying different content on the server and the client»): the
+      // URL is read after hydration so /map stays static and the first client
+      // render equals the server's. It seeds state the visitor then changes,
+      // so it cannot be a store read.
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- post-hydration URL seed (MEH-2049), see above
       if (city) setCityFilter(city);
       if (Object.keys(found).length > 0) setChipState((prev) => ({ ...prev, ...found }));
       if (Object.keys(found).length > 0 || city) {
@@ -243,46 +253,20 @@ export function useMapFilters({
     } catch {
       // ignored on purpose, see above
     }
-  }, [chipState, urlCity]);
-
-  // MEH-2049: when the catalog (/categories) first arrives, a category selection
-  // can finally become ids — a URL category, or a chip tapped before then
-  // (that tap's own fetch had no ids to send). So, once:
-  //  1. drop keys with no row in THIS catalog. Such a chip is not on screen
-  //     (visibleCategoryChips hides it), so a URL that selected it would leave
-  //     a filter with no way to switch it off; it adds no id to a fetch anyway.
-  //  2. if a selection remains, load with buildParams of the CURRENT state —
-  //     toggles, city and any tap made in between included. The feed's
-  //     latest-wins guard drops the older mount loads behind it.
-  // The load goes through `loadProducers` like every other handler here.
-  useEffect(() => {
-    if (skipCatalogOnce.current) {
-      skipCatalogOnce.current = false;
-      return;
-    }
-    if (catalogApplied.current || !Array.isArray(categories) || categories.length === 0) return;
-    catalogApplied.current = true;
-    const inCatalog = (k) =>
-      resolveCategoryId(CATEGORY_CHIPS.find((c) => c.key === k), categories) != null;
-    const keys = chipState.categoryKeys.filter(inCatalog);
-    if (keys.length !== chipState.categoryKeys.length) {
-      setChipState((prev) => ({ ...prev, categoryKeys: prev.categoryKeys.filter(inCatalog) }));
-    }
-    if (keys.length === 0) return;
-    // A pending debounced sheet fetch was built without ids; this one covers it.
-    cancelPendingSheetFetch();
-    loadProducers(buildParams({ ...chipState, categoryKeys: keys }));
-  }, [categories, chipState, cityFilter]);
+  }, [chipState, urlCity, setCityFilter]);
 
   // MEH-14: build the backend params from the current chip state +
   // optional city. `overrides` lets callers swap in the not-yet-committed
   // chip toggle without waiting for React state.
-  const buildParams = (overrideState = chipState, extras = {}, city = cityFilter) => {
-    const params = chipStateToParams(overrideState, categories);
-    // MEH-2602: near_city, or delivery_city with the משלוח chip on — see
-    // lib/map-city-params (moved there by MEH-2049, unchanged).
-    return { ...params, ...cityParams(city, overrideState.has_delivery), ...extras };
-  };
+  const buildParams = useCallback(
+    (overrideState = chipState, extras = {}, city = cityFilter) => {
+      const params = chipStateToParams(overrideState, categories);
+      // MEH-2602: near_city, or delivery_city with the משלוח chip on — see
+      // lib/map-city-params (moved there by MEH-2049, unchanged).
+      return { ...params, ...cityParams(city, overrideState.has_delivery), ...extras };
+    },
+    [chipState, cityFilter, categories],
+  );
 
   // MEH-1075: the sheet's debounced refetch (below) must never outlive a
   // newer instant fetch — a pending timer firing after e.g. a quick-chip
@@ -291,8 +275,46 @@ export function useMapFilters({
   // subsumed by the newer full-state fetch). Exported for MapClient's
   // inline onResetAll, which fetches through feed.loadProducers directly.
   const sheetFetchTimer = useRef(null);
-  const cancelPendingSheetFetch = () => clearTimeout(sheetFetchTimer.current);
-  useEffect(() => cancelPendingSheetFetch, []);
+  const cancelPendingSheetFetch = useCallback(() => clearTimeout(sheetFetchTimer.current), []);
+  useEffect(() => cancelPendingSheetFetch, [cancelPendingSheetFetch]);
+
+  // MEH-2049: when the catalog (/categories) first arrives, a category selection
+  // can finally become ids — a URL category, or a chip tapped before then
+  // (that tap's own fetch had no ids to send). So:
+  //  1. drop keys with no row in THIS catalog. Such a chip is not on screen
+  //     (visibleCategoryChips hides it), so a URL that selected it would leave
+  //     a filter with no way to switch it off; it adds no id to a fetch anyway.
+  //     MEH-4467: done while rendering (React's «adjusting state when a prop
+  //     changes»), not from an effect.
+  //  2. if a selection remains, load with buildParams of the CURRENT state —
+  //     toggles, city and any tap made in between included. The feed's
+  //     latest-wins guard drops the older mount loads behind it. This part
+  //     talks to the server, so it stays an effect (below), with no setState.
+  // The load goes through `loadProducers` like every other handler here.
+  // Whenever a selected key has no row in the loaded catalog (a URL key read
+  // after hydration, or one selected before the catalog came): converges in
+  // one extra render, since the pruned state no longer matches. The catalog
+  // is read once per visit (useProducersFeed's mount effect); if it were ever
+  // reloaded, a key it dropped would need the load below to run again too.
+  const catalogReady = Array.isArray(categories) && categories.length > 0;
+  if (catalogReady && !chipState.categoryKeys.every(inCatalogOf(categories))) {
+    setChipState((prev) => ({ ...prev, categoryKeys: prev.categoryKeys.filter(inCatalogOf(categories)) }));
+  }
+  useEffect(() => {
+    if (skipCatalogOnce.current) {
+      skipCatalogOnce.current = false;
+      return;
+    }
+    if (catalogApplied.current || !catalogReady) return;
+    catalogApplied.current = true;
+    const keys = chipState.categoryKeys.filter(inCatalogOf(categories));
+    if (keys.length === 0) return;
+    // A pending debounced sheet fetch was built without ids; this one covers it.
+    cancelPendingSheetFetch();
+    loadProducers(buildParams({ ...chipState, categoryKeys: keys }));
+    // The refs above make this do its work once; `loadProducers` comes from
+    // the feed hook and may be new on a render, which only re-checks them.
+  }, [categories, catalogReady, chipState, cityFilter, buildParams, cancelPendingSheetFetch, loadProducers]);
 
   const onCategoryChipClick = (key) => {
     cancelPendingSheetFetch();
