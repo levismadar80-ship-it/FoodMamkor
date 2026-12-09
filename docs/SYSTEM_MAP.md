@@ -177,10 +177,12 @@ inventory.
    page on its slug route (`/{slug}`) reads `/events`, `/experiences` and
    `/group-buys` by `producer_id` (MEH-3819) and `/producers/{slug}/recipes`
    (MEH-3836) on the server, plus page 1 of `/producers/{id}/reviews` for a
-   business with reviews (the quote under the header, MEH-3950): up to five
-   reads cached 60 s per business. Under a crawl across many slugs these can
-   hit the 120/min limit, and the reviews read its own 60/min first; the page
-   then falls back to reading the lists, or the quote, in the browser.
+   business with reviews (the quote under the header, MEH-3950), plus two
+   `/producers` list reads for the «similar» and «nearby» band under the fine
+   print (by category and by city, MEH-4452): up to seven reads cached 60 s
+   per business. Under a crawl across many slugs these can hit the 120/min
+   limit, and the reviews read its own 60/min first; the page then falls back
+   to reading the lists, the quote, or the band in the browser.
    The landing pages `/producers/<category>` and `/producers/region/<key>`
    (MEH-4406) add one or two uncached middleware counts per request (the
    category list is memoized 5 min) and about 24 sibling counts per page
