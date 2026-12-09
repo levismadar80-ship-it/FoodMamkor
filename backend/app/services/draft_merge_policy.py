@@ -246,8 +246,18 @@ REPLACE_TABLES = frozenset(
 # preview/claim links minted for her old row (MEH-3896; CASCADE), and an AI
 # app she connected to her old row (owner MCP, refs MEH-2109): she connects
 # again to the merged page, by consent, rather than a grant moving silently.
+# catalog_connections (MEH-4422): re-pointing could break both unique indexes
+# (one live primary; one row per source), and the consent belongs to the page
+# the owner connected. The other page's connections go with it; its moved
+# products keep their values and stop syncing until the owner reconnects.
 LEFT_TABLES = frozenset(
-    {"phone_otp_tokens", "retired_slugs", "share_links", "oauth_grants"}
+    {
+        "phone_otp_tokens",
+        "retired_slugs",
+        "share_links",
+        "oauth_grants",
+        "catalog_connections",
+    }
 )
 
 

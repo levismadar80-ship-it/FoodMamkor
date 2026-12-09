@@ -120,6 +120,8 @@ host:collectivecrop.com	none	a source link on an article
 host:data.gov.il	none	public business registry lookup (a business's licence, not a person)
 host:developer.chrome.com	none	docs link in a comment
 host:developers.facebook.com	none	a docs link
+host:developers.google.com	none	a link on /join to Google's own page on how search works (a source note); the visitor opens it, nothing is sent
+host:developers.openai.com	none	a link on /join to OpenAI's own page on how ChatGPT finds sites (a source note); the visitor opens it, nothing is sent
 host:docs.svix.com	none	a docs link in a comment (Resend webhooks)
 host:enterprise.perplexity.ai	ai_clients	an AI assistant the user connects (OAuth redirect)
 host:eu-assets.i.posthog.com	posthog	PostHog script, consent-gated

@@ -109,7 +109,7 @@
 
 > **MEH-1255 (2026-07-17):** delivery-exclusion mode ("משלוחים לכל הארץ חוץ מ:"). `producers.delivery_excluded_cities` (`TEXT[] NOT NULL DEFAULT '{}'`, migration `e7c4b1f95a2d`) holds the cities a nationwide-delivery producer does NOT ship to (ShipperHQ include/exclude zone model). CHECK `delivery_excluded_requires_nationwide` (`delivery_nationwide OR delivery_excluded_cities = '{}'`) keeps it empty unless nationwide — the sibling of `delivery_nationwide_xor_cities`. Schema (`ProducerUpdate`/`ProducerAdminCreate`) validators reject an exclusion list without nationwide; partial-update effective-state (list sent alone, or nationwide switched off over a stored list) is guarded in the routers (`app/services/delivery_validation.py`) so it 422s instead of a DB CHECK 500 — detail `{code: "excluded_requires_nationwide", message: "ערים מוחרגות אפשריות רק עם משלוחים לכל הארץ", params: {}}` since MEH-1943 chunk 3 (its MEH-1879 sibling: `nationwide_requires_delivery`, and since MEH-3977 `location_mode_required`); the owner DeliveryCard and admin ProducerForm resolve the code to `dashboard.producer.delivery.errors.<code>` (`lib/delivery-errors.js`, whose code list is generated from the three `*_DETAIL` dicts into `frontend/lib/server-constants.json`). **Public** — `ProducerListOut`/`ProducerDetailOut` carry `delivery_excluded_cities` so `DeliveryBlock` renders "משלוחים לכל הארץ (למעט …)". **Consumer filter:** `GET /producers?delivery_city=X` (`producer_listing.py`) switched from an inner `JOIN delivery_areas` to `EXISTS (…) OR (delivery_nationwide AND NOT X = ANY(delivery_excluded_cities))` — a nationwide producer now matches any city except its exclusions (previously nationwide producers were never returned by the city filter, their `delivery_areas` being empty by the XOR).
 
-> **MEH-1291 (2026-07-18):** producer freshness signal. `producers.updated_at` (`TIMESTAMP WITH TIME ZONE`, **nullable**, migration `a3f1c9d2e4b7`, Chunk A) is stamped by the model-level `onupdate=func.now()` (`models.py`) on every real producer UPDATE — owner edits (`producer_me.py:update_my_producer`) and admin edits (`admin.py:admin_update_producer`), both of which load the ORM object + `setattr` + `commit` (a bulk `update()` execute would skip the stamp — no such path exists on producers). **No `server_default`, NO backfill** (ADR-007 Expand-only): the column stays NULL for producers never edited since the migration, so the public "עודכן לאחרונה: {חודש שנה}" line renders nothing for them (honest signal). **Public** — `ProducerDetailOut` (Chunk B) carries `updated_at` read-only; `ProducerListOut`/map do NOT (detail-page-only). Rendered as a modest month-year footnote at the page end (`ProducerSections.jsx`, `frontend/lib/format-date.js` → he-IL/en-US).
+> **MEH-1291 (2026-07-18):** producer freshness signal. `producers.updated_at` (`TIMESTAMP WITH TIME ZONE`, **nullable**, migration `a3f1c9d2e4b7`, Chunk A) is stamped by the model-level `onupdate=func.now()` (`models.py`) on every real producer UPDATE — owner edits (`producer_me.py:update_my_producer`) and admin edits (`admin.py:admin_update_producer`), both of which load the ORM object + `setattr` + `commit` (a bulk `update()` execute would skip the stamp — no such path exists on producers). **No `server_default`, NO backfill** (ADR-007 Expand-only): the column stays NULL for producers never edited since the migration, so the public "עודכן לאחרונה: {חודש שנה}" line renders nothing for them (honest signal). **Public** — `ProducerDetailOut` (Chunk B) carries `updated_at` read-only; since MEH-4455 (08/12) `ProducerListOut` carries it too (the detail inherits it), so `frontend/app/sitemap.js` emits it as `<lastmod>` on business pages — a NULL emits none. Rendered as a modest month-year footnote at the page end (`ProducerSections.jsx`, `frontend/lib/format-date.js` → he-IL/en-US).
 
 > **MEH-1644 (2026-07-27):** structured delivery-day capture. `delivery_areas.delivery_day` (existing column, NO migration) gains a **write-path whitelist**: `DeliveryAreaCreate.delivery_day` is a `DeliveryDayField` (`schemas.py` — canonical bare Hebrew day names `DELIVERY_DAYS = ["ראשון".."שבת"]`; blank → `None`; anything else 422 `יום משלוח לא מוכר`). `None` stays legal = "בתיאום מראש". **Expand-only:** `DeliveryAreaOut` carries NO whitelist — legacy free-text rows still serialize until Sapir runs `scripts/normalize_delivery_days.py` (dry-run by default, `--apply` to write, refuses non-localhost `DATABASE_URL` without `--allow-remote`). **New owner write path:** `PUT /producers/me` now accepts `delivery_areas: [DeliveryAreaCreate]` (structured rows: city · min_order · delivery_day) — takes precedence over the flat `delivery_area_cities` when both are sent; the nationwide-XOR covers the rows field too (`ProducerUpdate._validate_location_mode`). The dashboard `DeliveryCard` saves rows (per-city day select from `frontend/lib/delivery-days.js`, the frontend mirror of `DELIVERY_DAYS`) and preserves registration-captured `min_order` (the flat delete+insert path used to wipe it). Admin form still uses the flat list (no day input). New-city `delivery_area` alerts (MEH-54/MEH-1360) fire identically on both paths.
 
@@ -384,7 +384,7 @@ products       (id, producer_id FK, name, description,
                 price_max Numeric(10,2) NULL,       -- MEH-295: canonical max, optional, validator: >= price_min
                 is_gluten_free Boolean NOT NULL DEFAULT FALSE,   -- MEH-293/MEH-479: single source of truth post column drop. EXISTS subquery powers /producers?gluten_free=true
                 is_vegan Boolean NOT NULL DEFAULT FALSE,         -- MEH-293/MEH-479: same
-                is_vegetarian Boolean NOT NULL DEFAULT FALSE,    -- MEH-1438: 4th dietary axis. ?vegetarian filter matches is_vegetarian OR is_vegan (a vegan product is vegetarian by definition); migration c5d9f3a1b2e8 seeded TRUE for existing vegan rows
+                is_vegetarian Boolean NOT NULL DEFAULT FALSE,    -- MEH-1438: 4th dietary axis. ?vegetarian filter matches is_vegetarian OR is_vegan (a vegan product is vegetarian by definition), or a business whose vegetarian_scope or vegan_scope is 'all' (MEH-1508, MEH-4459); migration c5d9f3a1b2e8 seeded TRUE for existing vegan rows
                 is_lactose_free Boolean NOT NULL DEFAULT FALSE,   -- MEH-293/MEH-479: same
                 is_no_added_sugar Boolean NOT NULL DEFAULT FALSE, -- MEH-1934: 5th dietary axis ("ללא סוכר מוסף"). NO backfill — no existing flag implies it, so seeding would invent a nutrition claim on the business's behalf
                 is_low_carb Boolean NOT NULL DEFAULT FALSE,
@@ -679,7 +679,10 @@ on `/admin/billing`.
 **Terms §11 → code (MEH-3413).** Every paragraph of «terms.sections.pricing»
 is classified in `tests/test_meh3413_terms11_enforcement.py`: kept by a named
 test, or listed in `pricing.SWITCH_ON_BLOCKERS`, which keeps billing off until
-it is built. Price list 1 is frozen by the same file.
+it is built. Price list 1 is frozen by the same file. One more line,
+`launch-copy-still-promises-launch` (MEH-4459), keeps billing off while site
+copy or the chat prompt still promises the launch period
+(`tests/test_meh4459_launch_copy_blocker.py`).
 
 **Capabilities (MEH-3181, `services/capabilities.py`).** What a business may do is
 asked of this module, not read off `producers.plan`. Today it owns one rule, moved
@@ -998,6 +1001,20 @@ product_order_items    (id uuid PK, order_id uuid FK→product_orders CASCADE,
                         variant_id uuid FK→product_variants SET NULL nullable,
                         variant_name varchar(40) nullable,            -- MEH-3617: copied at order time
                         note varchar(140) nullable)                   -- MEH-4073: the buyer's note on this dish
+catalog_connections    (id uuid PK, producer_id uuid FK→producers CASCADE,
+                        kind varchar(20) CHECK sheet|csv|mypips|shopify|woocommerce, source_url text, source_key varchar(300),
+                        status varchar(20) CHECK active|paused|error|revoked default 'active', is_primary bool default false,
+                        consent_at timestamptz NOT NULL, consented_by uuid FK→users SET NULL nullable,
+                        last_run_at, last_ok_at timestamptz nullable, failure_count int default 0, last_error text nullable,
+                        created_at, updated_at; UNIQUE (producer_id, kind, source_key),
+                        UNIQUE (producer_id) WHERE is_primary AND status <> 'revoked')  -- MEH-4422, ADR-044 §7; no writer yet
+catalog_sync_runs      (id uuid PK, connection_id uuid FK→catalog_connections CASCADE, started_at, finished_at nullable,
+                        outcome varchar(20) NULL|ok|aborted|error, items_seen/created/updated/skipped int,
+                        truncated bool, snapshot_hash varchar(64), error text;
+                        INDEX (connection_id, started_at), UNIQUE (connection_id) WHERE finished_at IS NULL)  -- MEH-4422
+                        products gains connection_id FK SET NULL, external_id varchar(200), source_hash varchar(64),
+                        owner_edited_fields text[], source_seen_at; UNIQUE (connection_id, external_id) WHERE both set.
+                        product_variants gains external_id varchar(200); UNIQUE (product_id, external_id) WHERE set.
 product_tags           (id uuid PK, product_id uuid FK→products CASCADE,
                         code text (app/diet_tags.py DIET_TAGS; no CHECK — a new tag is code, not a migration),
                         source text CHECK owner|team|suggested|unknown,
@@ -2979,9 +2996,13 @@ A business owner connects Claude or ChatGPT to her own page. Table: `oauth_grant
 POST /mcp/owner                              bearer (OAuth access token) — the owner MCP server,
                                              same JSON-RPC protocol as /mcp. No/invalid token →
                                              401 + WWW-Authenticate: Bearer resource_metadata=…
-                                             Tools: get_my_business, list_orders, get_order,
-                                             confirm_order, decline_order, propose_order_change
-                                             (writes preview → confirm). 120/minute per connection
+                                             Tools: get_my_business, get_my_page,
+                                             list_my_products, update_page_details,
+                                             set_availability, update_product, create_product,
+                                             list_orders, get_order, confirm_order,
+                                             decline_order, propose_order_change
+                                             (writes preview → confirm; page writes 60/hour
+                                             per business). 120/minute per connection
 GET  /mcp/owner                              405, Allow: POST
 GET  /.well-known/oauth-protected-resource   RFC 9728 metadata (also at …/api/mcp/owner)
 GET  /.well-known/oauth-protected-resource/api/mcp/owner
@@ -3044,9 +3065,13 @@ A business owner connects Claude or ChatGPT to her own page. Table: `oauth_grant
 POST /mcp/owner                              bearer (OAuth access token) — the owner MCP server,
                                              same JSON-RPC protocol as /mcp. No/invalid token →
                                              401 + WWW-Authenticate: Bearer resource_metadata=…
-                                             Tools: get_my_business, list_orders, get_order,
-                                             confirm_order, decline_order, propose_order_change
-                                             (writes preview → confirm). 120/minute per connection
+                                             Tools: get_my_business, get_my_page,
+                                             list_my_products, update_page_details,
+                                             set_availability, update_product, create_product,
+                                             list_orders, get_order, confirm_order,
+                                             decline_order, propose_order_change
+                                             (writes preview → confirm; page writes 60/hour
+                                             per business). 120/minute per connection
 GET  /mcp/owner                              405, Allow: POST
 GET  /.well-known/oauth-protected-resource   RFC 9728 metadata (also at …/api/mcp/owner)
 GET  /.well-known/oauth-protected-resource/api/mcp/owner
