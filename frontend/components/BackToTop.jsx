@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUp } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import { useMediaQuery } from "@/lib/use-client-store";
 
 /**
  * Module:   BackToTop
@@ -46,18 +47,11 @@ const BOTTOM_DESKTOP = "calc(84px + var(--cookie-banner-h, 0px))";
 export default function BackToTop() {
   const t = useTranslations("a11y");
   const [visible, setVisible] = useState(false);
-  const [isDesktop, setIsDesktop] = useState(false);
+  // MEH-4467: a store read, not an effect that sets state after mount.
+  const isDesktop = useMediaQuery("(min-width: 768px)") === true;
 
   // Desktop vs mobile — drives the bottom offset (same md breakpoint as
-  // ChatWidget so the two FABs share a clearance model).
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mq = window.matchMedia("(min-width: 768px)");
-    setIsDesktop(mq.matches);
-    const h = (e) => setIsDesktop(e.matches);
-    mq.addEventListener("change", h);
-    return () => mq.removeEventListener("change", h);
-  }, []);
+  // ChatWidget so the two FABs share a clearance model): isDesktop above.
 
   // rAF-throttled scroll listener — one state write per frame at most.
   // MEH-3983: a change is committed inside the frame that read the scroll

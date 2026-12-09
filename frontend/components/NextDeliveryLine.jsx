@@ -10,11 +10,11 @@
  * History:  MEH-3485 (creation); MEH-3512 (`cutoff` — a pickup point's own
  *           «מזמינים עד» — and `pickup`, which says «האיסוף הבא»).
  */
-import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { nextDeliveryDate } from "@/lib/next-delivery";
 import { isOnVacation } from "@/lib/availability";
 import { formatDate } from "@/lib/format-date";
+import { useHydrated } from "@/lib/use-client-store";
 
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
@@ -78,8 +78,8 @@ export default function NextDeliveryLine({
   const dateText = useNextDateText();
   // Clock-derived, so nothing renders until mounted: the server and the
   // browser would disagree on "now" (same idiom as ProducerCard.jsx:396).
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // MEH-4467: a store read (false on the server and while hydrating).
+  const mounted = useHydrated();
   if (!mounted) return null;
   const next = nextDeliveryDate({
     days,

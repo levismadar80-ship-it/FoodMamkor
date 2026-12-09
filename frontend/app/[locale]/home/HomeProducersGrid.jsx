@@ -12,7 +12,7 @@ import ProducerCard from "@/components/ProducerCard";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 // MEH-2173: the same grouped sheet /map and /producers mount. Its chip SET is
 // a prop (MEH-1862), so no widening was needed for a third surface.
@@ -41,6 +41,7 @@ import { LOAD_MORE_CAP } from "@/lib/use-home-page";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore, { SHOW_MORE_BLOCK_CLASSES } from "@/components/ui/ShowMore";
+import { useMountMoment } from "@/lib/use-client-store";
 
 // 🔒 The axes the home row PROMOTES onto the surface; every other axis stays
 // one tap away inside the FilterSheet. CHANGING THIS LIST IS A SAPIR DECISION,
@@ -173,10 +174,8 @@ export function HomeProducersGrid({
   // and the first client render, filled in afterwards. The chip's PRESENCE
   // depends on it, so reading `new Date()` during render would make the server
   // and client DOM disagree (lib/order-window-status.js header).
-  const [openNowClock, setOpenNowClock] = useState(null);
-  useEffect(() => {
-    setOpenNowClock(new Date());
-  }, []);
+  // MEH-4467: read once on mount as a store, not set from an effect.
+  const openNowClock = useMountMoment();
   // MEH-2173: the GATED axis list. Unchanged in what it computes — both
   // runtime gates below still decide what exists — but it now yields plain chip
   // defs instead of icon-attached ones, because its two consumers attach their

@@ -61,6 +61,7 @@ import ButtonSpinner from "@/components/ButtonSpinner";
 import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
+import { useMountMoment } from "@/lib/use-client-store";
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -121,7 +122,8 @@ export default function ProducersClient({
   // the effect below fills it in afterwards. Reading `new Date()` during render
   // is exactly what lib/order-window-status.js's header warns against — the status is
   // time-derived, so a server pass and hydration can disagree.
-  const [openNowClock, setOpenNowClock] = useState(null);
+  // MEH-4467: read once on mount as a store (see useMountMoment).
+  const openNowClock = useMountMoment();
   // MEH-2767: the unfiltered catalog the chip gate counts (see visibleChipDefs).
   const catalogSnapshot = useCatalogSnapshot();
   const [cityFilter, setCityFilter] = useState(() => searchParams.get("city") || null);
@@ -526,14 +528,6 @@ export default function ProducersClient({
     };
     document.addEventListener("visibilitychange", refresh);
     return () => document.removeEventListener("visibilitychange", refresh);
-  }, []);
-
-  // MEH-2131: read the clock once after mount. Not on an interval — the chip's
-  // visibility changing under the visitor's finger would be worse than a value
-  // that is at most one page-view stale, and the server still decides the
-  // result set either way.
-  useEffect(() => {
-    setOpenNowClock(new Date());
   }, []);
 
   const toggleChip = (key) => {
