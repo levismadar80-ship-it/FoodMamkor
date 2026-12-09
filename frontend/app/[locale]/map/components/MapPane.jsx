@@ -18,6 +18,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import IconButton from "@/components/ui/IconButton";
 import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 
 // NearMePill sits at sheet-edge + 12px and is 44px tall; +12px again clears it.
 const NEAR_ME_STACK_OFFSET_PX = 68;
@@ -182,7 +183,7 @@ export default function MapPane({
           {filtered && onResetFilters ? (
             <>
               <h3 className="font-headline-md text-lg font-bold text-text mb-4" data-testid="map-pane-filtered-empty">{t("map.bottom_sheet.count_filtered_zero")}</h3>
-              <button type="button" onClick={onResetFilters} className="inline-block bg-primary text-white px-4 py-2 rounded-full text-sm hover:bg-primary-dark transition">{t("map.bottom_sheet.reset_filters")}</button>
+              <Button variant="primary" size="sm" type="button" onClick={onResetFilters}>{t("map.bottom_sheet.reset_filters")}</Button>
             </>
           ) : (
             // MEH-2639: the body and the «הוסיפו עסק» link are gone. This

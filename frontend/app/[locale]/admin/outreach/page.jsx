@@ -370,14 +370,13 @@ export default function AdminOutreachPage() {
                     </td>
                     <td className="px-3 py-3" data-cell="actions">
                       <div className="flex flex-wrap gap-1.5">
-                        <button
+                        <Button variant="primary" size="sm"
                           type="button"
                           onClick={() => handleMintToken(lead.id)}
-                          className="text-xs px-2 py-1 rounded-full bg-primary text-white hover:bg-primary-dark min-h-touch md:min-h-8"
                           title={t("outreach.actions.prefill_title")}
                         >
                           {t("outreach.actions.prefill")}
-                        </button>
+                        </Button>
                         {lead.phone && (
                           <Pressable
                             type="button"

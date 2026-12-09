@@ -92,9 +92,9 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
                 />
                 {error && <p className="text-error text-sm mb-3">{error}</p>}
                 <div className="flex gap-3">
-                  <button type="submit" className="bg-danger-500 text-white px-6 py-2 rounded-md hover:bg-danger-600">
+                  <Button variant="danger" size="md" type="submit">
                     {t("submit")}
-                  </button>
+                  </Button>
                   <Pressable
                     type="button"
                     onClick={() => setShowModal(false)}

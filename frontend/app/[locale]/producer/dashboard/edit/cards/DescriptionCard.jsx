@@ -97,15 +97,15 @@ function AssistForm({ t, assist }) {
         optional={t("optional")}
       />
 
-      <button
+      <Button variant="primary" size="sm"
         type="button"
         onClick={generate}
         disabled={!canGenerate || loading}
-        className="w-full bg-primary text-white py-2 rounded-full text-sm font-medium disabled:opacity-50 hover:bg-primary-dark transition flex items-center justify-center gap-2"
+        className="w-full"
       >
         <Sparkle size={16} weight="fill" aria-hidden="true" />
         {loading ? t("generating") : t("generate_cta")}
-      </button>
+      </Button>
       {!canGenerate && (
         <p className="text-2xs text-fg-muted text-center">{t("generate_hint_disabled")}</p>
       )}

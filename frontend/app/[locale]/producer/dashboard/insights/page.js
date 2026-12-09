@@ -44,6 +44,7 @@ import PeriodChange from "@/components/producer/PeriodChange";
 import PageHeader from "@/components/ui/PageHeader";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -94,13 +95,12 @@ export default function ProducerDashboardInsightsPage() {
           role="alert"
         >
           <p className="text-fg-muted mb-4">{t("section_errors.analytics")}</p>
-          <button
+          <Button variant="primary" size="sm"
             type="button"
             onClick={() => setAnalyticsAttempt((n) => n + 1)}
-            className="inline-block bg-primary text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-primary-dark transition"
           >
             {t("section_errors.retry_cta")}
-          </button>
+          </Button>
         </div>
       </div>
     );

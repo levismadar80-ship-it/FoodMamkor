@@ -30,23 +30,12 @@ function recipeOf(cls) {
 
 // file → number of recipe-styled raw <button>s still allowed (ratchet, 06/11).
 const ALLOWED = {
-  "app/[locale]/admin/content/page.js": 1,
-  "app/[locale]/admin/experiences/page.js": 2,
-  "app/[locale]/admin/kashrut/page.js": 1,
-  "app/[locale]/admin/outreach/page.jsx": 1,
-  "app/[locale]/admin/recipes/page.js": 2,
-  "app/[locale]/admin/settings/page.js": 1,
-  "app/[locale]/claim/ClaimClient.jsx": 1,
   "app/[locale]/home/HomeProducersGrid.jsx": 1,
   "app/[locale]/login/LoginClient.jsx": 1,
-  "app/[locale]/map/components/MapPane.jsx": 1,
-  "app/[locale]/producer/dashboard/edit/cards/DescriptionCard.jsx": 1,
-  "app/[locale]/producer/dashboard/insights/page.js": 1,
   "app/[locale]/producer/dashboard/tools/page.js": 1,
   "app/[locale]/register/RegisterClient.jsx": 1,
   "components/ChatWidget.jsx": 1,
   "components/FilterSheet.jsx": 1,
-  "components/InstallPrompt.jsx": 1,
   "components/ProducersClient.jsx": 2,
   "components/dashboard/RescueTab.jsx": 1
 };

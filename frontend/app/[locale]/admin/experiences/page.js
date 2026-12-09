@@ -16,6 +16,7 @@ import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
 import { useAdminList } from "@/lib/use-admin-list";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 
 // Tab values map to admin.experiences.tabs.* keys; labels resolved in render
 const TAB_VALUES = ["pending", "changes_requested", "approved", "rejected", "all"];
@@ -260,13 +261,12 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
         <td className="p-3" data-cell="actions">
           <div className="flex gap-1 flex-wrap">
             {ex.status !== "approved" && (
-              <button
+              <Button variant="primary" size="sm"
                 onClick={() => onApprove(ex)}
                 disabled={busy}
-                className="bg-primary text-white px-3 py-1 rounded-full text-xs hover:bg-primary-dark disabled:opacity-50"
               >
                 {t("experiences.actions.approve")}
-              </button>
+              </Button>
             )}
             {ex.status !== "changes_requested" && (
               <Pressable
@@ -278,13 +278,12 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
               </Pressable>
             )}
             {ex.status !== "rejected" && (
-              <button
+              <Button variant="danger" size="sm"
                 onClick={() => onReject(ex)}
                 disabled={busy}
-                className="bg-danger-600 text-white px-3 py-1 rounded-full text-xs hover:bg-danger-700 disabled:opacity-50"
               >
                 {t("experiences.actions.reject")}
-              </button>
+              </Button>
             )}
             <Link
               href={`/experiences/${ex.id}?preview=1`}

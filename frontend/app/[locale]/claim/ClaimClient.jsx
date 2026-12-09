@@ -456,13 +456,13 @@ function PrimaryLink({ href, children, testid }) {
 
 function SwitchAccount({ onClick, children }) {
   return (
-    <button
+    <Button variant="outlined" size="md"
       type="button"
       onClick={onClick}
       data-testid="claim-switch-account"
-      className="min-h-touch w-full sm:w-auto bg-surface border border-primary text-primary rounded-full px-6 py-2 font-medium hover:bg-background transition"
+      className="w-full sm:w-auto"
     >
       {children}
-    </button>
+    </Button>
   );
 }
