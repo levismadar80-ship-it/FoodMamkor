@@ -54,6 +54,7 @@ from app.services.product_order_customers import list_customers
 from app.services.product_order_history import order_history
 from app.services.product_order_paid import only_unpaid, set_order_paid  # MEH-3962
 from app.services.product_order_repeat import stop_repeat  # MEH-3933
+from app.services.product_order_search import SEARCH_MAX, SEARCH_MIN, matching_orders  # MEH-4518
 from app.services.product_order_state import Actor
 from app.services.order_access import OrderAccess, require_order_access, visible_orders
 from app.services.product_order_views import business_view
@@ -108,20 +109,27 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
     response: Response,
     status_filter: StatusFilter | None = Query(default=None, alias="status"),
     payment: Literal["unpaid"] | None = Query(default=None),
+    q: str | None = Query(default=None, min_length=SEARCH_MIN, max_length=SEARCH_MAX),
     limit: int = Query(default=20, ge=1, le=MAX_PAGE),
     offset: int = Query(default=0, ge=0, le=100_000),
     access: OrderAccess = Depends(require_order_access),
     db: Session = Depends(get_db),
 ) -> Any:
-    """The business's orders, the soonest slot first."""
+    """The business's orders, the soonest slot first; a search (`q`, name or
+    phone) lists every status, the newest slot first (MEH-4518)."""
     query = visible_orders(db.query(ProductOrder), access)
+    if q is not None:
+        query = matching_orders(query, q)
     if status_filter is not None:
         query = query.filter(ProductOrder.status == status_filter)
     if payment == "unpaid":
         query = only_unpaid(query)
     total = query.count()
+    newest_first = q is not None
+    slot = ProductOrder.slot_start.desc() if newest_first else ProductOrder.slot_start.asc()
+    made = ProductOrder.created_at.desc() if newest_first else ProductOrder.created_at.asc()
     orders = (
-        query.order_by(ProductOrder.slot_start.asc(), ProductOrder.created_at.asc())
+        query.order_by(slot, made)
         .offset(offset)
         .limit(limit)
         .all()

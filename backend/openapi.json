@@ -44890,7 +44890,7 @@
     },
     "/producers/me/product-orders": {
       "get": {
-        "description": "The business's orders, the soonest slot first.",
+        "description": "The business's orders, the soonest slot first; a search (`q`, name or\nphone) lists every status, the newest slot first (MEH-4518).",
         "operationId": "list_business_orders_producers_me_product_orders_get",
         "parameters": [
           {
@@ -44935,6 +44935,24 @@
                 }
               ],
               "title": "Payment"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
             }
           },
           {

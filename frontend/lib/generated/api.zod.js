@@ -9487,7 +9487,8 @@ export const SetMyProductOrderProducersMeProductOrderPutResponse = /*#__PURE__*/
 
 
 /**
- * The business's orders, the soonest slot first.
+ * The business's orders, the soonest slot first; a search (`q`, name or
+ * phone) lists every status, the newest slot first (MEH-4518).
  * @summary List Business Orders
  */
 export const listBusinessOrdersProducersMeProductOrdersGetResponseOrdersItemIsCustomDefault = false;
