@@ -629,3 +629,55 @@ def test_a_hidden_product_does_not_count_toward_the_product_cap(
         headers=auth_header(owner),
     )
     assert r.status_code in (200, 201), r.text
+
+
+def test_a_visitor_and_a_customer_are_refused_on_every_catalog_route(client, db):
+    """The five routes are the owner's own: no token → 401, a customer → 403."""
+    customer = make_user(db, role="consumer")
+    db.commit()
+    as_customer = auth_header(customer)
+    sheet = {"url": SHEET_URL, "consent": True}
+    csv_file = {"file": ("c.csv", CSV_OK, "text/csv")}
+
+    assert client.get("/producers/me/catalog-connections").status_code == 401
+    assert (
+        client.get("/producers/me/catalog-connections", headers=as_customer).status_code
+        == 403
+    )
+    assert (
+        client.post("/producers/me/catalog-connections/sheet", json=sheet).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/producers/me/catalog-connections/sheet", json=sheet, headers=as_customer
+        ).status_code
+        == 403
+    )
+    r = client.post(
+        "/producers/me/catalog-connections/csv",
+        files=csv_file,
+        data={"consent": "true"},
+    )
+    assert r.status_code == 401
+    r = client.post(
+        "/producers/me/catalog-connections/csv",
+        files=csv_file,
+        data={"consent": "true"},
+        headers=as_customer,
+    )
+    assert r.status_code == 403
+    assert client.post("/producers/me/catalog-connections/1/run").status_code == 401
+    assert (
+        client.post(
+            "/producers/me/catalog-connections/1/run", headers=as_customer
+        ).status_code
+        == 403
+    )
+    assert client.delete("/producers/me/catalog-connections/1").status_code == 401
+    assert (
+        client.delete(
+            "/producers/me/catalog-connections/1", headers=as_customer
+        ).status_code
+        == 403
+    )
