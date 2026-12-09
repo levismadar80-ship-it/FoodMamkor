@@ -31,6 +31,8 @@ from app.services.job_heartbeat import (
     REGISTRATION_REMINDER_TZ,
     GROUP_BUY_PICKUP_REMINDER_CRON,
     GROUP_BUY_PICKUP_REMINDER_TZ,
+    OWNER_TOMORROW_CRON,
+    OWNER_TOMORROW_TZ,
     RESCUE_EVENING_REMINDER_CRON,
     RESCUE_REMINDER_CRON,
     RESCUE_REMINDER_TZ,
@@ -655,6 +657,29 @@ def _run_group_buy_pickup_reminder_job() -> None:
         db.close()
 
 
+# MEH-3962: «מחר אצלכם», the evening-before email to each business with orders.
+@heartbeat(
+    "owner-orders-tomorrow",
+    cron_monitor_config(OWNER_TOMORROW_CRON, timezone=OWNER_TOMORROW_TZ),
+)
+def _run_owner_tomorrow_job() -> None:
+    """Fresh session per run; any exception is swallowed so the scheduler
+    thread never dies. The service sends only at the weekday's hour, once."""
+    from app.database import SessionLocal
+    from app.services.owner_tomorrow_email import send_tomorrow_emails
+
+    db = SessionLocal()
+    try:
+        count = send_tomorrow_emails(db)
+        log.info("[OWNER-TOMORROW] run complete queued=%s", count)
+    except Exception as exc:
+        db.rollback()
+        capture_background_exception(exc, task="owner_orders_tomorrow")
+        log.error("[OWNER-TOMORROW] run crashed", exc_info=True)
+    finally:
+        db.close()
+
+
 # MEH-3702: the morning-of reminder for a rescue bag reserved on an earlier day.
 @heartbeat(
     "rescue-morning-reminder-daily",
@@ -1145,6 +1170,17 @@ def register_scheduler_jobs(followup_scheduler: Any) -> None:
         max_instances=1,
         coalesce=True,
         misfire_grace_time=3 * 3600,
+    )
+    # MEH-3962: «מחר אצלכם». A late fire past its hour sends nothing (the
+    # service checks the hour), so the grace is under an hour.
+    followup_scheduler.add_job(
+        _run_owner_tomorrow_job,
+        CronTrigger.from_crontab(OWNER_TOMORROW_CRON, timezone=OWNER_TOMORROW_TZ),
+        id="meh_3962_owner_orders_tomorrow",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+        misfire_grace_time=50 * 60,
     )
     # MEH-2756: the rescue pickup-code digest. Registered only when the pilot
     # AND the digest gate are both on — the digest cannot work before Meta
