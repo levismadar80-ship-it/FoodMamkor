@@ -679,7 +679,10 @@ on `/admin/billing`.
 **Terms §11 → code (MEH-3413).** Every paragraph of «terms.sections.pricing»
 is classified in `tests/test_meh3413_terms11_enforcement.py`: kept by a named
 test, or listed in `pricing.SWITCH_ON_BLOCKERS`, which keeps billing off until
-it is built. Price list 1 is frozen by the same file.
+it is built. Price list 1 is frozen by the same file. One more line,
+`launch-copy-still-promises-launch` (MEH-4459), keeps billing off while site
+copy or the chat prompt still promises the launch period
+(`tests/test_meh4459_launch_copy_blocker.py`).
 
 **Capabilities (MEH-3181, `services/capabilities.py`).** What a business may do is
 asked of this module, not read off `producers.plan`. Today it owns one rule, moved
