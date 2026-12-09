@@ -410,7 +410,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/product_order_create.py` | Write one buyer's order request: check that the business takes orders, that the slot, the products and the delivery are still real, price everything from the … |
 | `services/product_order_custom.py` | Write a buyer's custom request («בקשה להזמנה אישית», MEH-4390): an order with no lines, for a whole day with the hour agreed later, at an estimate of 0 that … |
 | `services/product_order_customer_messages.py` | «מה הלקוחות מקבלים» — the exact messages a customer gets about an order from this business, rendered from the same template bodies and builders the sender … |
-| `services/product_order_customers.py` | «הלקוחות שלכם» — who ordered from a business through the site, one row per customer: the name on their latest order, the phone, how many orders and when the … |
+| `services/product_order_customers.py` | «הלקוחות שלכם» — who ordered from a business through the site, one row per customer: the name on their latest order, the phone, how many orders, what they … |
 | `services/product_order_delivery.py` | Decide whether a business delivers an order to a city, and what the delivery costs, from the delivery facts the business already keeps. |
 | `services/product_order_guards.py` | Rules about orders that other parts of the app must respect. Today one: a business with an open order cannot be hard-deleted. |
 | `services/product_order_handover.py` | The hour a business agrees for a day order («יום שלם, השעה בתיאום») when it confirms it: checked, then stored in product_orders.handover_start/end (naive UTC). |

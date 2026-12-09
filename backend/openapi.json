@@ -2738,6 +2738,17 @@
           "phone": {
             "title": "Phone",
             "type": "string"
+          },
+          "total_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Agorot"
           }
         },
         "required": [
@@ -2779,6 +2790,17 @@
           "customer_name": {
             "title": "Customer Name",
             "type": "string"
+          },
+          "customer_orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Orders"
           },
           "customer_phone": {
             "title": "Customer Phone",
@@ -13503,6 +13525,17 @@
           "customer_name": {
             "title": "Customer Name",
             "type": "string"
+          },
+          "customer_orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Orders"
           },
           "customer_phone": {
             "title": "Customer Phone",

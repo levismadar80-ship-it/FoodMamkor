@@ -40,6 +40,7 @@ import OwnerNoteField from "./OwnerNoteField";  // MEH-4038
 import { saveOrderNote } from "@/lib/owner-notes";
 import OrderPaidControl from "./OrderPaidControl";  // MEH-3962
 import { isOwed } from "@/lib/order-paid";  // MEH-3962
+import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
 
 const HTTPS = /^https:\/\//;
 const THUMB_PX = 64;
@@ -173,6 +174,12 @@ function OrderHead({ order }) {
         {order.repeat && (
           <span data-testid="order-repeat-badge">
             <Badge>{tRepeat(order.repeat === "active" ? "badge" : "badge_stopped")}</Badge>
+          </span>
+        )}
+        {/* Refs MEH-3962 (Cake it): she ordered before; the count matches «הלקוחות שלכם». */}
+        {order.customer_orders >= REPEAT_FROM && (
+          <span data-testid="order-repeat-customer">
+            <Badge>{t("customers.repeat_count", { count: order.customer_orders })}</Badge>
           </span>
         )}
         {/* MEH-4200: the business added it itself; the site sends it nothing. */}

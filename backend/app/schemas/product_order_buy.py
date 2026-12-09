@@ -311,6 +311,9 @@ class BusinessOrderOut(_OrderOut):
     owed: bool = False
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added it).
     source: Literal["site", "owner"] = "site"
+    # Refs MEH-3962: the buyer's orders with this business, this one included
+    # (counted as the customers list counts them).
+    customer_orders: int | None = None
 
 
 class OwnerOrderCreatedOut(BusinessOrderOut):
@@ -331,6 +334,8 @@ class BusinessCustomerOut(BaseModel):
     name: str
     phone: str
     order_count: int
+    # Refs MEH-3962: what her orders came to, a no-show counted as 0.
+    total_agorot: int | None = None
     last_order_at: datetime
     # MEH-4038: the business's private note on this customer.
     note: str | None = None
