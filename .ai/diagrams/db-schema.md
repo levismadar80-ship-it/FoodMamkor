@@ -198,6 +198,11 @@ erDiagram
         smallint available_weekdays "MEH-3618: Sun=1..Sat=64, NULL = every day, CHECK 1..127"
         smallint daily_limit "daily stock 27/11: units per pickup day across variants, NULL = no limit, CHECK 1..999"
         smallint lead_days "MEH-3932: pickup Israel day >= today + N, NULL = no product rule, CHECK 1..30 (MEH-4012)"
+        uuid connection_id FK "MEH-4422: catalog_connections, SET NULL; nullable"
+        string external_id "MEH-4422: id in the source; unique with connection_id"
+        string source_hash "MEH-4422: hash of the last synced values"
+        text_array owner_edited_fields "MEH-4422: fields the owner edited; a sync never overwrites them"
+        timestamptz source_seen_at "MEH-4422: last run that saw the item"
     }
 
     producer_order_settings {
@@ -415,6 +420,25 @@ erDiagram
         string note "nullable, 140; the buyer's note on this dish (MEH-4073)"
     }
 
+    catalog_connections {
+        uuid id PK "MEH-4422, ADR-044"
+        uuid producer_id FK "CASCADE"
+        string kind "sheet, csv, mypips, shopify, woocommerce"
+        string source_key "unique with (producer_id, kind)"
+        string status "active, paused, error, revoked"
+        boolean is_primary "one live primary per business (partial unique)"
+        timestamptz consent_at "the owner's consent"
+        uuid consented_by FK "users, SET NULL"
+    }
+
+    catalog_sync_runs {
+        uuid id PK "MEH-4422"
+        uuid connection_id FK "CASCADE"
+        string outcome "NULL while running, ok, aborted, error"
+        int items_seen "plus created, updated, skipped"
+        timestamptz finished_at "NULL while running; one open run per connection"
+    }
+
     product_tags {
         uuid id PK "MEH-4237"
         uuid product_id FK "CASCADE"
@@ -432,6 +456,7 @@ erDiagram
         boolean in_stock "default true"
         int position "order on the page"
         smallint daily_limit "daily stock 27/11: units per pickup day, NULL = no limit, CHECK 1..999"
+        string external_id "MEH-4422: id in the source; unique per product"
     }
 
     product_order_events {
@@ -937,6 +962,9 @@ erDiagram
     products |o--o{ product_order_items : "SET NULL on delete"
     products ||--o{ product_variants : "sizes or flavours, max 10 (MEH-3617)"
     products ||--o{ product_tags : "diet tags + who set them (MEH-4237)"
+    producers ||--o{ catalog_connections : "catalog sources (MEH-4422)"
+    catalog_connections ||--o{ catalog_sync_runs : "run log"
+    catalog_connections |o--o{ products : "synced items, SET NULL"
     product_variants |o--o{ product_order_items : "SET NULL on delete; name copied"
 
     rescue_offers {

@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-77 tables, 970 columns.
+79 tables, 1003 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -29,6 +29,8 @@
 | `alert_log` | 6 | producers, users |
 | `billable_events` | 13 | producers |
 | `business_billing` | 7 | producers |
+| `catalog_connections` | 15 | producers, users |
+| `catalog_sync_runs` | 12 | catalog_connections |
 | `categories` | 6 | — |
 | `category_requests` | 8 | producers |
 | `cities` | 5 | — |
@@ -80,8 +82,8 @@
 | `product_orders` | 44 | producer_locations, producers, product_order_repeats, users |
 | `product_restock_requests` | 4 | products, users |
 | `product_tags` | 7 | products, users |
-| `product_variants` | 7 | products |
-| `products` | 36 | producers |
+| `product_variants` | 8 | products |
+| `products` | 41 | catalog_connections, producers |
 | `registrations` | 17 | events, experiences |
 | `reports` | 14 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 4 | — |
@@ -257,6 +259,67 @@
 **CHECK**
 
 - `ck_business_billing_state`: `state IN ('launch','notice','active','page_only','unpaid')`
+
+### `catalog_connections`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | business |
+| `kind` | `VARCHAR(20)` | NOT NULL |  |  | business |
+| `source_url` | `TEXT` | NOT NULL |  |  | business |
+| `source_key` | `VARCHAR(300)` | NOT NULL |  |  | business |
+| `status` | `VARCHAR(20)` | NOT NULL | server: `'active'` |  | business |
+| `is_primary` | `BOOLEAN` | NOT NULL | server: `false` |  | business |
+| `consent_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
+| `consented_by` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | identity |
+| `last_run_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `last_ok_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `failure_count` | `INTEGER` | NOT NULL | server: `0` |  | business |
+| `last_error` | `TEXT` | yes |  |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>on update: `now()` |  | business |
+
+**CHECK**
+
+- `ck_catalog_connections_failures`: `failure_count >= 0`
+- `ck_catalog_connections_kind`: `kind IN ('sheet', 'csv', 'mypips', 'shopify', 'woocommerce')`
+- `ck_catalog_connections_status`: `status IN ('active', 'paused', 'error', 'revoked')`
+
+**UNIQUE**
+
+- `uq_catalog_connections_source`: (producer_id, kind, source_key)
+
+**Indexes**
+
+- `uq_catalog_connections_primary` UNIQUE (producer_id) WHERE `is_primary AND status <> 'revoked'`
+
+### `catalog_sync_runs`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | not-personal |
+| `connection_id` | `UUID` | NOT NULL |  | FK → `catalog_connections.id` ON DELETE CASCADE | not-personal |
+| `started_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()` |  | not-personal |
+| `finished_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | not-personal |
+| `outcome` | `VARCHAR(20)` | yes |  |  | not-personal |
+| `items_seen` | `INTEGER` | NOT NULL | server: `0` |  | not-personal |
+| `items_created` | `INTEGER` | NOT NULL | server: `0` |  | not-personal |
+| `items_updated` | `INTEGER` | NOT NULL | server: `0` |  | not-personal |
+| `items_skipped` | `INTEGER` | NOT NULL | server: `0` |  | not-personal |
+| `truncated` | `BOOLEAN` | NOT NULL | server: `false` |  | not-personal |
+| `snapshot_hash` | `VARCHAR(64)` | yes |  |  | not-personal |
+| `error` | `TEXT` | yes |  |  | not-personal |
+
+**CHECK**
+
+- `ck_catalog_sync_runs_counts`: `items_seen >= 0 AND items_created >= 0 AND items_updated >= 0 AND items_skipped >= 0`
+- `ck_catalog_sync_runs_outcome`: `outcome IS NULL OR outcome IN ('ok', 'aborted', 'error')`
+
+**Indexes**
+
+- `ix_catalog_sync_runs_connection_started` (connection_id, started_at)
+- `uq_catalog_sync_runs_one_open` UNIQUE (connection_id) WHERE `finished_at IS NULL`
 
 ### `categories`
 
@@ -1646,6 +1709,7 @@
 | `in_stock` | `BOOLEAN` | NOT NULL | server: `true`<br>app: `True` |  | business |
 | `position` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
 | `daily_limit` | `SMALLINT` | yes |  |  | business |
+| `external_id` | `VARCHAR(200)` | yes |  |  | business |
 
 **CHECK**
 
@@ -1655,6 +1719,7 @@
 **Indexes**
 
 - `ix_product_variants_product_id` (product_id)
+- `uq_product_variants_external` UNIQUE (product_id, external_id) WHERE `external_id IS NOT NULL`
 
 ### `products`
 
@@ -1696,6 +1761,11 @@
 | `is_draft` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `source_image_url` | `TEXT` | yes |  |  | business |
 | `source_producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
+| `connection_id` | `UUID` | yes |  | FK → `catalog_connections.id` ON DELETE SET NULL | business |
+| `external_id` | `VARCHAR(200)` | yes |  |  | business |
+| `source_hash` | `VARCHAR(64)` | yes |  |  | business |
+| `owner_edited_fields` | `TEXT[]` | yes |  |  | business |
+| `source_seen_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 
 **CHECK**
 
@@ -1710,6 +1780,7 @@
 - `idx_products_dietary` (producer_id) WHERE `is_gluten_free OR is_vegan OR is_vegetarian OR is_lactose_free OR is_no_added_sugar OR is_low_carb`
 - `ix_products_name_trgm` USING `gin` OPS `{'name': 'gin_trgm_ops'}` (name)
 - `ix_products_source_producer_id` (source_producer_id)
+- `uq_products_connection_external` UNIQUE (connection_id, external_id) WHERE `connection_id IS NOT NULL AND external_id IS NOT NULL`
 
 ### `registrations`
 
