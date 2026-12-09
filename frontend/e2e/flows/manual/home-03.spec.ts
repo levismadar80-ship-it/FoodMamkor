@@ -198,7 +198,12 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
           },
           null,
           { polling: "raf", timeout: 15_000 },
-        );
+        ).catch(async (e) => {
+          // `_hydrated.ts` gates one element; this needs every section and a
+          // stable list, so the same React-props test is inlined above.
+          const last = await page.evaluate(() => (window as unknown as { __secKey?: string }).__secKey ?? "(no hydrated read)");
+          throw new Error(`home sections never hydrated and held still for 10 frames; last list: ${last}. ${e}`);
+        });
         return await page.evaluate(() => {
           const all = Array.from(document.querySelectorAll("#main-content section[data-testid]"));
           const top = all.filter((el) => !el.parentElement?.closest("section[data-testid]"));
