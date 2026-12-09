@@ -8,6 +8,7 @@ import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { MotionConfig } from "framer-motion";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { AuthProvider } from "@/lib/auth-context";
+import { R2_IMAGE_HOST } from "@/lib/cloudinary"; // MEH-4443
 import Header from "@/components/Header";
 import VerifyBanner from "@/components/VerifyBanner";
 import FooterSlot from "@/components/FooterSlot";
@@ -298,7 +299,7 @@ export default async function LocaleLayout({ children, params }) {
             the LCP image on the home grid and producer pages — it had no
             preconnect while unsplash and the three OSM shards did. */}
         {/* MEH-4190: most photos now come from our R2 copies. */}
-        <link rel="preconnect" href="https://img.mehamakor.co.il" crossOrigin="anonymous" />
+        <link rel="preconnect" href={R2_IMAGE_HOST} crossOrigin="anonymous" />
         <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" />
         {/* MEH-2861: no preconnect to the OSM tile host here. It was added for a

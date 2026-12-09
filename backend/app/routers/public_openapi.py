@@ -24,11 +24,12 @@ from typing import Any
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from app.market import MARKET  # MEH-4443
 from app.rate_limit import limiter
 
 router = APIRouter(tags=["meta"])
 
-PUBLIC_API_BASE = "https://mehamakor.co.il/api"
+PUBLIC_API_BASE = f"https://{MARKET.site_domain}/api"
 
 # GET only, no login, the same readers the pages use. Order = the order in the
 # published spec. /search is left out: it can call the AI provider.
@@ -96,12 +97,12 @@ def build_public_spec(full: dict[str, Any]) -> dict[str, Any]:
                 "businesses, order menus, categories, events, experiences, group "
                 "buys, rescue bags and recipes. No login. Text is Hebrew. For AI "
                 "assistants the same data is an MCP server at "
-                "https://mehamakor.co.il/api/mcp."
+                f"https://{MARKET.site_domain}/api/mcp."
             ),
-            "contact": {"url": "https://mehamakor.co.il/mcp"},
+            "contact": {"url": f"https://{MARKET.site_domain}/mcp"},
         },
         "servers": [{"url": PUBLIC_API_BASE}],
-        "externalDocs": {"url": "https://mehamakor.co.il/llms.txt"},
+        "externalDocs": {"url": f"https://{MARKET.site_domain}/llms.txt"},
         "paths": paths,
         "components": {"schemas": {name: all_schemas[name] for name in sorted(wanted)}},
     }

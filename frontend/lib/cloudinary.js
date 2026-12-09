@@ -1,4 +1,6 @@
 // @ts-check
+import { MARKET } from "./site-region.js"; // MEH-4443
+
 // Cloudinary URL helper — injects f_auto,q_auto so images ship as WebP/AVIF
 // with automatic quality. Safe for non-Cloudinary URLs (returned unchanged).
 //
@@ -58,7 +60,7 @@ export function isCloudinaryUrl(url) {
 // copy (infra/cloudflare/image-cache/worker.js; a missing copy is a 302 back to
 // Cloudinary). The key is <crop>/w<width>/<path after /upload/>. Only shapes
 // and widths the backend writes are mapped; anything else stays on Cloudinary.
-export const R2_IMAGE_HOST = "https://img.mehamakor.co.il";
+export const R2_IMAGE_HOST = `https://img.${MARKET.siteDomain}`;
 const OUR_CLOUD = "dfzpscjks";
 const R2_CROPS = { "4:3": "4x3", "16:10": "16x10", "1:1": "1x1", "16:9": "16x9" };
 const R2_WIDTHS = [320, 640, DEFAULT_MAX_WIDTH];

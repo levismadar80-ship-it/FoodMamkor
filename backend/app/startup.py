@@ -10,6 +10,7 @@ import structlog
 from fastapi import FastAPI
 
 from app.config import settings
+from app.market import MARKET  # MEH-4443
 from app.sentry import capture_background_exception
 from app.services.job_heartbeat import (
     ADMIN_PENDING_REMINDER_CRON,
@@ -86,7 +87,7 @@ def _schema_is_alembic_owned(env: str | None) -> bool:
     return (env or "").lower() in _ALEMBIC_OWNED_ENVS
 
 
-_PRODUCTION_HOSTS = ("mehamakor.co.il", "mehamakor.online")
+_PRODUCTION_HOSTS = (MARKET.site_domain, "mehamakor.online")
 
 
 def _check_frontend_url_consistency(env: str, frontend_url: str) -> list[str]:

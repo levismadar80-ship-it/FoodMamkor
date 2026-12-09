@@ -15,6 +15,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Envelope } from "@phosphor-icons/react/ssr";
 import { CONTACT_EMAIL } from "@/lib/env.client";
+import { MARKET } from "@/lib/site-region"; // MEH-4443
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import Link from "@/components/ui/Link";
@@ -22,7 +23,7 @@ import Link from "@/components/ui/Link";
 // @next-codemod-ignore Cache Components adoption: same opt-out as the legal pages.
 export const instant = false;
 
-const MCP_URL = "https://mehamakor.co.il/api/mcp";
+const MCP_URL = `https://${MARKET.siteDomain}/api/mcp`;
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
