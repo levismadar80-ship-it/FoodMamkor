@@ -23,7 +23,10 @@ import { useTranslations } from "next-intl";
 
 import { Link as LocaleLink } from "@/i18n/navigation";
 import api from "@/lib/api";
-import { ListMySchedulesProducersMeRescueSchedulesGetResponse as SchedulesOut } from "@/lib/generated/api.zod";
+import {
+  ListMySchedulesProducersMeRescueSchedulesGetResponse as SchedulesOut,
+  SkipMyRangeProducersMeRescueSchedulesSkipRangePutResponse as SkipRangeOut,
+} from "@/lib/generated/api.zod";
 import { israelToday } from "@/lib/israel-date";
 import useIsraelToday from "@/lib/use-israel-today";
 import { detailToMessage } from "@/lib/errors";
@@ -136,7 +139,10 @@ function HolidayRange({ rows, today, onRows }) {
     setNote(null);
     try {
       const res = await api.put("/producers/me/rescue/schedules/skip-range", { start: from, end: to, skip });
-      onRows(res.data);
+      // Rule 19: the shape is checked before it is read.
+      const parsed = SkipRangeOut.safeParse(res.data);
+      if (!parsed.success) throw new Error("skip-range response shape");
+      onRows(parsed.data);
       if (skip) {
         setStart("");
         setEnd("");
