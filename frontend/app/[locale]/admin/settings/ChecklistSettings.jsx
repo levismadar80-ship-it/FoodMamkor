@@ -232,7 +232,7 @@ export default function ChecklistSettings({ preload } = {}) {
                 >
                   <ArrowUp size={ICON} weight="bold" aria-hidden="true" />
                 </button>
-                <IconButton
+                <button
                   type="button"
                   onClick={() => move(index, 1)}
                   disabled={index === items.length - 1}

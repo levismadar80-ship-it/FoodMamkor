@@ -22,11 +22,7 @@ import { env } from "@/lib/env";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PageTitle from "@/components/ui/PageTitle";
-import SeedMark from "@/components/brand/SeedMark";
 import Pressable from "@/components/ui/Pressable";
-
-// MEH-3676: display-scale size (DESIGN.md Icons), on the photo scrim.
-const HERO_MARK_PX = 40;
 
 /**
  * Module:   LoginClient
