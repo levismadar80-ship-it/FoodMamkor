@@ -401,12 +401,15 @@ const SCOPE_ALL_DECLARED = { vegan_scope: "all", vegetarian_scope: "all" };
 // certificate (filter-taxonomy.js gateMin 1, the server's ?kosher filter), so
 // one row carries one, or the sheet has no kosher row to assert on.
 const KASHRUT_CHECKED = { kashrut_verified_at: "2026-01-01T00:00:00Z" };
+// MEH-4476: «בלי תעודת כשרות» is gated at one business whose owner declared
+// no certificate (filter-taxonomy.js gateMin 1), so one other row carries it.
+const NO_KASHRUT_CERTIFICATE = { no_kashrut_certificate: true };
 const REST = [6, 7, 8, 9, 10].map((n) =>
   producer(
     n,
     `עסק לדוגמה ${n}`,
     CAT_B,
-    n === 6 ? SCOPE_ALL_DECLARED : n === 7 ? KASHRUT_CHECKED : {},
+    n === 6 ? SCOPE_ALL_DECLARED : n === 7 ? KASHRUT_CHECKED : n === 8 ? NO_KASHRUT_CERTIFICATE : {},
   ),
 );
 export const PRODUCERS: Producer[] = [P1, P2, P3, P4, P5, ...REST];
