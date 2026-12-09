@@ -4,15 +4,17 @@
 # black frame). scripts/ios-sim/browserstack_swipe.py.
 #
 # Free-plan minutes are counted (100 at sign-up, 09/12), so it runs by hand
-# and on a release PR to main only. Public URLs only: the address bar is in
+# (and on a push of its script on the MEH-4167 branch). Public URLs only: the address bar is in
 # BrowserStack's video. The keys come from repo secrets and are never printed.
 # Prepared in docs/ci/iphone-real-device.yml; applied by the web editor.
 name: Real iPhone check (BrowserStack)
 
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, ready_for_review]
+  # A push of the script on the MEH-4167 branch runs it before the file is on
+  # staging (workflow_dispatch only lists workflows of the default branch).
+  push:
+    branches: ["feature/meh-4167-**"]
+    paths: ["scripts/ios-sim/browserstack_swipe.py", ".github/workflows/iphone-real-device.yml"]
   workflow_dispatch:
     inputs:
       base_url:
@@ -37,12 +39,10 @@ concurrency:
 
 jobs:
   real-iphone:
-    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      # A release PR checks the staging site it is about to ship.
-      BASE_URL: ${{ inputs.base_url || 'https://staging.mehamakor.co.il' }}
+      BASE_URL: ${{ inputs.base_url || 'https://mehamakor.co.il' }}
       DEVICE: ${{ inputs.device || 'iPhone 17' }}
       OS_VERSION: ${{ inputs.os_version || '26' }}
       BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
