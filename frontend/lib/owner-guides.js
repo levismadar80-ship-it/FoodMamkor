@@ -23,7 +23,7 @@ const GUIDES_INDEX_PATH = "/about/for-businesses/guides";
 export const BUSINESS_GUIDES = Object.freeze([
   { slug: "business-story", nsKey: "business_story", readMinutes: 4, cardKey: "index.card_previews.business_story" },
   { slug: "product-photography", nsKey: "product_photography", readMinutes: 3, cardKey: "product_photography.preview" },
-  { slug: "customer-messages", nsKey: "customer_messages", readMinutes: 6, cardKey: "index.card_previews.customer_messages" },
+  { slug: "customer-messages", nsKey: "customer_messages", readMinutes: 6, cardKey: "customer_messages.preview" },
   { slug: "asking-for-reviews", nsKey: "asking_for_reviews", readMinutes: 3, cardKey: "index.card_previews.asking_for_reviews" },
   // 1/12/2026 (Refs MEH-3429): three topics the big sellers' handbooks cover
   // and ours did not (Etsy: pricing, seasonal; Wolt / Airbnb: getting found).
