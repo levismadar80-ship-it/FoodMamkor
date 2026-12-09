@@ -326,6 +326,24 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
       expect(screen.getAllByTestId("events-add-cta")).toHaveLength(1);
       expect(screen.getByTestId("events-add-footer")).toContainElement(screen.getByTestId("events-add-cta"));
     });
+
+    it("experiences, empty dataset: only the shelf's own add button, no end line", async () => {
+      await mount("experiences");
+      expect(screen.queryByTestId("events-add-footer")).toBeNull();
+      expect(screen.queryByTestId("events-add-cta")).toBeNull();
+      expect(screen.getAllByTestId("events-empty-add-cta")).toHaveLength(1);
+    });
+
+    it("filtered to zero: the add button still ends the page, once", async () => {
+      unfilteredRows = [row(1)];
+      filteredRows = [];
+      params = { city: CITY };
+      setUrl(`/events?city=${CITY}`);
+      await mount();
+      expect(screen.getByTestId("events-no-results")).toBeInTheDocument();
+      expect(screen.getAllByTestId("events-add-cta")).toHaveLength(1);
+      expect(screen.getByTestId("events-add-footer")).toContainElement(screen.getByTestId("events-add-cta"));
+    });
   });
 
   describe("the two zeros are told apart, not conflated", () => {

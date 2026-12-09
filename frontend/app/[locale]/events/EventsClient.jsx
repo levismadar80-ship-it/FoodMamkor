@@ -606,9 +606,10 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           business owners, so it left the tab row at the top, where every
           visitor read it before the first date, for the end of the list. The
           empty experiences shelf already carries its own add button
-          (EmptyState), so the end line is left out there. */}
+          (EmptyState), so the end line is left out there. An admin gets no
+          button (HostAddCta returns null), and empty:hidden drops the strip. */}
       {!(datasetEmpty && isExp) && (
-        <div className="max-w-5xl mx-auto px-4 pt-8 pb-4 flex justify-center" data-testid="events-add-footer">
+        <div className="max-w-5xl mx-auto px-4 pt-8 pb-4 flex justify-center empty:hidden" data-testid="events-add-footer">
           {/* MEH-3969: owner → the dashboard form; anyone else → a short
               dialog to business sign-up. */}
           <HostAddCta
