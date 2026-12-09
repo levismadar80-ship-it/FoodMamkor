@@ -79,3 +79,13 @@ def test_the_list_carries_the_review_count_for_the_card_rating(
     row = _row(client)
     assert row["avg_rating"] == 4.6
     assert row["reviews_count"] == 12
+
+
+def test_a_verified_certificate_with_no_expiry_is_kosher(client, db, shop, rescue_on):
+    producer = shop["location"].producer
+    producer.kashrut_verified_at = utc_now()
+    producer.kashrut_expires_at = None
+    _seed_offer(db, shop["location"])
+    db.commit()
+
+    assert _row(client)["kosher_verified"] is True

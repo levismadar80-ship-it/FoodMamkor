@@ -41,7 +41,10 @@ import { excerptFromReviewsPage } from "@/lib/review-excerpt";
 export default function ReviewExcerpt({ producerId, reviewsCount = 0, initialExcerpt = undefined, href = "#reviews" }) {
   const t = useTranslations();
   const fromServer = initialExcerpt !== undefined;
-  const [excerpt, setExcerpt] = useState(/** @type {string | null} */ (fromServer ? initialExcerpt : null));
+  const [fetched, setExcerpt] = useState(/** @type {string | null} */ (null));
+  // A quote the caller holds is read from the prop each render, so a caller
+  // that reads it again (the bag page after a cancel) is followed.
+  const excerpt = fromServer ? initialExcerpt : fetched;
 
   useEffect(() => {
     // Guard: zero reviews → no fetch at all (Sapir condition a). The server

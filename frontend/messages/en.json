@@ -8725,6 +8725,7 @@
         "title": "Filters",
         "close_aria": "Close filters",
         "clear": "Clear all",
+        "no_match": "No bags match these filters.",
         "group_day": "Pickup day",
         "group_diet": "Kosher & diet",
         "group_type": "Bag type",

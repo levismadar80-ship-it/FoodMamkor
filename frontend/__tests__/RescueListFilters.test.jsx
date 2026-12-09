@@ -24,6 +24,12 @@ vi.mock("@/lib/rescue", async (importOriginal) => {
     fetchOffers: (...a) => fetchOffers(...a),
   };
 });
+// The Israel day, moved by a test to cross midnight (the no-match cell).
+let fakeDay = null;
+vi.mock("@/lib/use-israel-today", async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, default: () => fakeDay ?? israelToday() };
+});
 vi.mock("@/components/CitySearch", () => ({ default: () => null }));
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => (
@@ -67,7 +73,10 @@ const MANY = [
   offer("3", { kosher_verified: true, category_slug: "prepared" }),
 ];
 
-beforeEach(() => fetchOffers.mockReset());
+beforeEach(() => {
+  fetchOffers.mockReset();
+  fakeDay = null;
+});
 
 describe("RescueList filters", () => {
   it("0 bags: no button, the empty state", async () => {
@@ -130,5 +139,28 @@ describe("RescueList filters", () => {
     render(<RescueList limit={3} />);
     await screen.findByTestId("rescue-list-rows");
     expect(screen.queryByTestId("rescue-filters")).toBeNull();
+  });
+
+  it("a choice that the data moved away from: a «no match» line and the way back, never a blank", async () => {
+    const today = israelToday();
+    const tomorrow = new Date(Date.parse(`${today}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+    const rows = [
+      offer("1", { category_slug: "bread" }),
+      { ...offer("2", { category_slug: "veg" }), date: tomorrow },
+    ];
+    fetchOffers.mockResolvedValue(rows);
+    const view = render(<RescueList />);
+    fireEvent.click(await screen.findByTestId("rescue-filters"));
+    fireEvent.click(within(screen.getByTestId("rescue-filters-day")).getByText(f.tomorrow));
+    await waitFor(() => expect(screen.queryByText("עסק 1")).toBeNull());
+    fireEvent.click(screen.getByTestId("rescue-filters-apply"));
+    // Midnight: tomorrow's bag is today's now, so «מחר» matches nothing.
+    fakeDay = tomorrow;
+    view.rerender(<RescueList />);
+    const none = await screen.findByTestId("rescue-list-no-match");
+    expect(none.textContent).toContain(f.no_match);
+    expect(screen.getByTestId("rescue-filters")).toBeTruthy();
+    fireEvent.click(within(none).getByText(f.clear));
+    await screen.findByText("עסק 2");
   });
 });

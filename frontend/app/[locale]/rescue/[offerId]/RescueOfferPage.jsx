@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Basket } from "@phosphor-icons/react";
 
@@ -50,9 +50,12 @@ export default function RescueOfferPage({ offerId }) {
   const [failed, setFailed] = useState(false);
   const [quote, setQuote] = useState(/** @type {string | null} */ (null));
 
+  // A newer load (a reload after a cancel) wins; an older answer is dropped.
+  const latest = useRef(0);
   const load = useCallback(
-    (keepOnError = false) =>
-      fetchOffer(offerId)
+    (keepOnError = false) => {
+      const ticket = ++latest.current;
+      return fetchOffer(offerId)
         // Sapir 09/12: the review quote sits under the business row, so it is
         // read with the bag and drawn in the same frame: nothing below it (the
         // reserve card) moves. No reviews → no read. A failed read → no quote.
@@ -61,19 +64,26 @@ export default function RescueOfferPage({ offerId }) {
             row?.producer?.reviews_count > 0
               ? await readFirstReviewsPage(row.producer.id)
                   .then(excerptFromReviewsPage)
-                  .catch(() => null)
+                  .catch(() => undefined)
               : null;
+          if (ticket !== latest.current) return;
           setOffer(row);
-          setQuote(excerpt);
+          // undefined = the read failed: keep the quote already shown, if any.
+          if (excerpt !== undefined) setQuote(excerpt);
           setFailed(false);
         })
         .catch(() => {
-          if (!keepOnError) setFailed(true);
-        }),
+          if (ticket === latest.current && !keepOnError) setFailed(true);
+        });
+    },
     [offerId],
   );
   useEffect(() => {
     load();
+    // Leaving the page (or another bag) drops the answer still on its way.
+    return () => {
+      latest.current += 1;
+    };
   }, [load]);
 
   const reservation = useRescueReservation({

@@ -744,6 +744,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `register-route.js` | The ONE predicate for "is this pathname inside the registration flow", shared by every surface that has to stay out of its way. |
 | `render-time.js` | The moment the server rendered this HTML, written into <head> by the root layout, so a component that shows something by the clock can hydrate with the … |
 | `replay-prehydration-input.js` | MEH-2602: typing that lands before hydration must not be silently dropped. |
+| `rescue-filters.js` | The /rescue list's filters (Sapir 04/12/2026; drawn by RescueFilterSheet, the «סינון» panel): pickup day, kosher, vegan and bag type. … |
 | `rescue-sort.js` | The /rescue list's sort orders (MEH-3704): by pickup time (the server's order, the default), closest, cheapest, highest rated. |
 | `rescue.js` | The one place the rescue-bags pilot's flag, its fetches and its unit formatting live, so no component re-derives any of them. |
 | `resolved-questions.js` | Resolve WHICH ready-made questions a producer's public page shows right now, and how each one is served (answered in-page vs opens a channel). … |
@@ -1251,6 +1252,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `rescue/BagRow.jsx` | — אין כותרת — |
 | `rescue/RescueConfirmation.jsx` | — אין כותרת — |
 | `rescue/RescueErrorLine.jsx` | — אין כותרת — |
+| `rescue/RescueFilterSheet.jsx` | The /rescue filters as one «סינון» button and a panel, the way Too Good To Go and SpareEat do it (Sapir 04/12/2026): pickup day as one choice, kosher and … |
 | `rescue/RescueHomeModule.jsx` | — אין כותרת — |
 | `rescue/RescueList.jsx` | — אין כותרת — |
 | `rescue/RescueReview.jsx` | — אין כותרת — |

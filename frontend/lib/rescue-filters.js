@@ -2,8 +2,8 @@
 
 /**
  * Module:   rescue-filters
- * Purpose:  The /rescue list's filter chips (Sapir 04/12/2026, placement א:
- *           one chip row under the city field): pickup day, kosher, vegan
+ * Purpose:  The /rescue list's filters (Sapir 04/12/2026; drawn by
+ *           RescueFilterSheet, the «סינון» panel): pickup day, kosher, vegan
  *           and bag type. Pure: which chips exist, which bag matches which,
  *           and how many bags each chip would show.
  * Touches:  nothing.
