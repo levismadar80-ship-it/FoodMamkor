@@ -10208,6 +10208,32 @@
             ],
             "title": "Available Weekdays"
           },
+          "cost_labour_agorot": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Labour Agorot"
+          },
+          "cost_materials_agorot": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Materials Agorot"
+          },
           "description": {
             "anyOf": [
               {
@@ -13987,6 +14013,28 @@
               }
             ],
             "title": "Available Weekdays"
+          },
+          "cost_labour_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Labour Agorot"
+          },
+          "cost_materials_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Materials Agorot"
           },
           "description": {
             "anyOf": [
@@ -23715,6 +23763,32 @@
             ],
             "title": "Available Weekdays"
           },
+          "cost_labour_agorot": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Labour Agorot"
+          },
+          "cost_materials_agorot": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Materials Agorot"
+          },
           "description": {
             "anyOf": [
               {
@@ -24956,6 +25030,32 @@
               }
             ],
             "title": "Available Weekdays"
+          },
+          "cost_labour_agorot": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Labour Agorot"
+          },
+          "cost_materials_agorot": {
+            "anyOf": [
+              {
+                "maximum": 10000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Materials Agorot"
           },
           "description": {
             "anyOf": [

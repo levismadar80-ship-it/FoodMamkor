@@ -26,6 +26,7 @@ import ProductWeekdaysField, { weekdaysMissing } from "@/components/dashboard/Pr
 import Input from "@/components/ui/Input";
 import ShowMore from "@/components/ui/ShowMore";
 import PackagingStampField, { hasStamp } from "@/components/dashboard/PackagingStampField"; // MEH-4254
+import ProductCostFields, { hasCost } from "@/components/dashboard/ProductCostFields"; // MEH-3962
 
 const DIET_FLAGS = /** @type {const} */ (["is_gluten_free", "is_vegan", "is_vegetarian", "is_lactose_free", "is_no_added_sugar"]);
 
@@ -42,7 +43,8 @@ export function hasMoreDetails(f, variants) {
     || (f.price_unit && f.price_unit !== "unit")
     || (f.available_weekdays ?? null) !== null
     || (variants || []).length
-    || hasStamp(f), // MEH-4254
+    || hasStamp(f) // MEH-4254
+    || hasCost(f), // MEH-3962
   );
 }
 
@@ -91,6 +93,7 @@ export default function ProductMoreFields({ idPrefix, form, setForm, tForm, vari
           <StorageField idPrefix={idPrefix} value={form.storage_info || ""} onChange={(v) => set({ storage_info: v })} tForm={tForm} />
           {tErr && <PackagingStampField idPrefix={idPrefix} form={form} set={set} tForm={tForm} tErr={tErr} />}
           <ProductWeekdaysField idPrefix={idPrefix} value={form.available_weekdays} onChange={(m) => set({ available_weekdays: m })} />
+          <ProductCostFields idPrefix={idPrefix} form={form} set={set} tForm={tForm} />
         </div>
       )}
     </div>

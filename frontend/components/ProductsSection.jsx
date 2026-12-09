@@ -35,6 +35,7 @@ import ProductVariantsField from "@/components/dashboard/ProductVariantsField"; 
 import { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField"; // MEH-3618
 import ProductMoreFields, { detailPayload } from "@/components/dashboard/ProductMoreFields"; // MEH-4007
 import { stampPayload } from "@/components/dashboard/PackagingStampField"; // MEH-4254
+import { costErrors, costFormFields, costPayload } from "@/components/dashboard/ProductCostFields"; // MEH-3962
 import ProductPrice from "@/components/ProductPrice";
 import { priceLabelText } from "@/lib/utils"; // MEH-3076
 import EmptyState from "@/components/ui/EmptyState";
@@ -48,8 +49,8 @@ import Button from "@/components/ui/Button";
 
 // MEH-1809: unified submit-validation — every required/range check runs
 // together (not one-at-a-time via a setError chain) and lands on its field.
-const PRODUCT_FIELD_ORDER = ["name", "price_min", "price_max"];
-const PRODUCT_FIELD_ID_SUFFIX = { name: "name", price_min: "price-min", price_max: "price-max" };
+const PRODUCT_FIELD_ORDER = ["name", "price_min", "price_max", "cost_materials", "cost_labour"];
+const PRODUCT_FIELD_ID_SUFFIX = { name: "name", price_min: "price-min", price_max: "price-max", cost_materials: "cost-materials", cost_labour: "cost-labour" };
 
 function validateProductForm(f, tErr) {
   /** @type {Record<string, string>} */
@@ -69,7 +70,7 @@ function validateProductForm(f, tErr) {
     if (maxNum > 10000) errors.price_max = tErr("price_too_high");
     else if (f.price_min !== "" && maxNum < Number(f.price_min)) errors.price_max = tErr("price_max_below_min");
   }
-  return errors;
+  return { ...errors, ...costErrors(f, tErr) }; // MEH-3962: the field shows its own message
 }
 
 // Scroll + focus the first invalid field in form order (GOV.UK pattern).
@@ -354,6 +355,7 @@ export default function ProductsSection({
         may_contain: form.may_contain.length ? form.may_contain : null, // MEH-3439
         storage_info: form.storage_info.trim() || null, // MEH-3444
         ...stampPayload(form), // MEH-4254
+        ...costPayload(form), // MEH-3962
         ...detailPayload(form), // MEH-3442
         no_allergens: !!form.no_allergens, // MEH-3445
         available_weekdays: form.available_weekdays ?? null, // MEH-3618
@@ -398,6 +400,7 @@ export default function ProductsSection({
       nuts_detail: product.nuts_detail || "",
       no_allergens: !!product.no_allergens, // MEH-3445
       available_weekdays: product.available_weekdays ?? null, // MEH-3618
+      ...costFormFields(product), // MEH-3962
     });
     setError("");
     setEditFormErrors({});
@@ -460,7 +463,7 @@ export default function ProductsSection({
   const handleEdit = async (productId, e) => {
     e.preventDefault();
     const errors = validateProductForm(
-      { name: editForm.name || "", price_min: editForm.price_min ?? "", price_max: editForm.price_max ?? "" },
+      { ...editForm, name: editForm.name || "", price_min: editForm.price_min ?? "", price_max: editForm.price_max ?? "" },
       tErr,
     );
     if (Object.keys(errors).length > 0) {
@@ -496,6 +499,7 @@ export default function ProductsSection({
         may_contain: editForm.may_contain?.length ? editForm.may_contain : null, // MEH-3439
         storage_info: (editForm.storage_info || "").trim() || null, // MEH-3444
         ...stampPayload(editForm), // MEH-4254
+        ...costPayload(editForm), // MEH-3962
         ...detailPayload(editForm), // MEH-3442
         no_allergens: !!editForm.no_allergens, // MEH-3445
         available_weekdays: editForm.available_weekdays ?? null, // MEH-3618

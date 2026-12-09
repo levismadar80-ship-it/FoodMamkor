@@ -1,0 +1,80 @@
+"""
+Module:   test_product_cost
+Purpose:  MEH-3962 — a business enters what one unit of a product costs it
+          (materials and packaging, and her own work), so the order card can
+          show «נשאר לכם». The cost is hers: never on a public read.
+Touches:  products.cost_materials_agorot, products.cost_labour_agorot
+          (revision c6d3c555b20c).
+Cells:    no cost by default · create with a cost · edit, and clear with null ·
+          negative or huge refused · the public page never carries it · the
+          CHECK constraint holds without the schema.
+"""
+
+import pytest
+from sqlalchemy.exc import IntegrityError
+
+from app.models.models import Product
+from conftest import auth_header
+from test_meh2662_product_ingredients_allergens import _create, _owner
+
+COST = {"cost_materials_agorot": 1250, "cost_labour_agorot": 800}
+
+
+def _mine(client, user, pid):
+    rows = client.get("/producers/me/products", headers=auth_header(user)).json()
+    return next(p for p in rows if p["id"] == pid)
+
+
+def test_a_new_product_has_no_cost(client, db):
+    user, _ = _owner(db)
+    r = _create(client, user)
+    assert r.status_code == 201, r.text
+    assert (r.json()["cost_materials_agorot"], r.json()["cost_labour_agorot"]) == (
+        None,
+        None,
+    )
+
+
+def test_the_owner_sets_edits_and_clears_the_cost(client, db):
+    user, _ = _owner(db)
+    pid = _create(client, user, **COST).json()["id"]
+    assert _mine(client, user, pid)["cost_materials_agorot"] == 1250
+    r = client.put(
+        f"/producers/me/products/{pid}",
+        json={"cost_labour_agorot": None, "cost_materials_agorot": 1400},
+        headers=auth_header(user),
+    )
+    assert r.status_code == 200, r.text
+    mine = _mine(client, user, pid)
+    assert (mine["cost_materials_agorot"], mine["cost_labour_agorot"]) == (1400, None)
+    # A save that leaves the cost out keeps it (exclude_unset).
+    client.put(
+        f"/producers/me/products/{pid}",
+        json={"name": "לחם מחמצת שיפון"},
+        headers=auth_header(user),
+    )
+    assert _mine(client, user, pid)["cost_materials_agorot"] == 1400
+
+
+@pytest.mark.parametrize("bad", [-1, 10_000_001])
+def test_a_cost_out_of_range_is_refused(client, db, bad):
+    user, _ = _owner(db)
+    assert _create(client, user, cost_materials_agorot=bad).status_code == 422
+
+
+def test_the_public_page_never_shows_the_cost(client, db):
+    user, producer = _owner(db)
+    pid = _create(client, user, **COST).json()["id"]
+    page = client.get(f"/producers/{producer.id}")
+    assert page.status_code == 200, page.text
+    product = next(p for p in page.json()["products"] if p["id"] == pid)
+    assert "cost_materials_agorot" not in product
+    assert "cost_labour_agorot" not in product
+
+
+def test_the_database_refuses_a_negative_cost(db):
+    _, producer = _owner(db)
+    db.add(Product(producer_id=producer.id, name="ריבת תות", cost_labour_agorot=-5))
+    with pytest.raises(IntegrityError, match="products_cost_labour_agorot_check"):
+        db.commit()
+    db.rollback()
