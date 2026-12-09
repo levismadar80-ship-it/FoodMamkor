@@ -3,7 +3,7 @@
 
 /**
  * Module:   OrderCustomersCard
- * Purpose:  «הלקוחות שלכם» in the «הזמנות» tab: who ordered through the site,
+ * Purpose:  «הלקוחות שלכם» in the «לקוחות» tab of orders: who ordered through the site,
  *           how many times and when last, «לקוח חוזר» from two orders, and a
  *           CSV download so the business keeps its own list.
  * Touches:  GET /producers/me/product-orders/customers (lib/order-customers.js).

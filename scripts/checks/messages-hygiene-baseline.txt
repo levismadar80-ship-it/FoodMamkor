@@ -203,6 +203,7 @@ duplicate	2	למה המספר הזה? (למשל: להזמנות)
 duplicate	2	למה לבחור אוכל מקומי?
 duplicate	2	למה מהמקור
 duplicate	2	לפחות {min} תווים
+duplicate	2	לפרטים
 duplicate	2	לקראת {holiday}
 duplicate	2	לתנאי השימוש
 duplicate	2	מאומת: אישור פטור מהרשות המקומית.

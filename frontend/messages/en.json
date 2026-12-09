@@ -580,7 +580,8 @@
       "campaign_send_at_past": "The send time has already passed",
       "campaign_send_at_rest": "The send time falls on Shabbat or a holiday. Choose another time",
       "campaign_not_cancellable": "A campaign that was already sent cannot be cancelled",
-      "unsubscribe_link_invalid": "The link is invalid or has expired."
+      "unsubscribe_link_invalid": "The link is invalid or has expired.",
+      "no_linked_business": "No business is linked to this account"
     }
   },
   "home": {
@@ -5586,7 +5587,7 @@
         "p1": "14.1. You can connect your Mehamakor account to an AI assistant, such as Claude or ChatGPT, and send order requests through it. The connection is made only with your approval. You can disconnect an AI assistant at any time, from the assistant itself or in your Mehamakor account settings (the «Security» tab).",
         "p2": "14.2. A request sent through the assistant is an ordinary order request, and section 12 applies to it.",
         "p3": "14.3. Before sending, the assistant shows a summary of the order and asks for confirmation. The assistant belongs to another company, and Mehamakor is not responsible for its mistakes. So it is worth checking the summary.",
-          "p4": "14.4. Every order sent through an AI assistant is kept by us together with the name of the assistant that sent it."
+        "p4": "14.4. Every order sent through an AI assistant is kept by us together with the name of the assistant that sent it."
       },
       "contact": {
         "title": "15. Contact",
@@ -7257,23 +7258,14 @@
           "slot_30": "Half an hour",
           "slot_60": "An hour",
           "slot_120": "Two hours",
-
           "slot_day": "A whole day, time by arrangement",
-
           "time_coordinated": "Time by arrangement",
-
           "slot_day_hint": "Customers pick a day, and you agree the time with them when you confirm the order.",
-
           "horizon": "How far ahead customers can order",
-
           "horizon_14": "Two weeks",
-
           "horizon_21": "3 weeks",
-
           "horizon_30": "A month",
-
           "horizon_45": "6 weeks",
-
           "horizon_60": "Two months",
           "lead_time": "How far ahead customers must order",
           "lead_hours": "{hours, plural, =0 {No minimum} =72 {3 days ahead} =96 {4 days ahead} =120 {5 days ahead} =168 {A week ahead} one {An hour ahead} other {# hours ahead}}",
@@ -7322,7 +7314,8 @@
         },
         "sections": {
           "aria": "Orders page sections",
-          "messages": "Customer messages"
+          "messages": "Customer messages",
+          "customers": "Customers"
         },
         "empty": "No orders yet. When the first one arrives, we will let you know on WhatsApp and by email.",
         "empty_list": "No orders here right now.",
@@ -7552,16 +7545,40 @@
           "title": "What customers receive",
           "intro": "At every step of an order we send the customer a message. You don't need to send anything yourself. Tap a step to see its message.",
           "steps": {
-            "received": { "title": "The customer sends an order", "when": "Sent automatically" },
-            "confirmed": { "title": "You confirm", "when": "When you tap «Confirm»" },
-            "day_before": { "title": "The day before", "when": "A reminder, sent automatically" },
-            "ready": { "title": "The order is ready", "when": "When you tap «Ready for pickup»" },
-            "review_request": { "title": "The day after hand-over", "when": "A request to write a review, sent automatically" },
-            "change_proposed": { "title": "You suggest a change", "when": "Another time or price. The customer accepts or not" },
-            "closed": { "title": "The order doesn't go ahead", "when": "When you decline, the customer cancels, or you didn't answer in time" }
+            "received": {
+              "title": "The customer sends an order",
+              "when": "Sent automatically"
+            },
+            "confirmed": {
+              "title": "You confirm",
+              "when": "When you tap «Confirm»"
+            },
+            "day_before": {
+              "title": "The day before",
+              "when": "A reminder, sent automatically"
+            },
+            "ready": {
+              "title": "The order is ready",
+              "when": "When you tap «Ready for pickup»"
+            },
+            "review_request": {
+              "title": "The day after hand-over",
+              "when": "A request to write a review, sent automatically"
+            },
+            "change_proposed": {
+              "title": "You suggest a change",
+              "when": "Another time or price. The customer accepts or not"
+            },
+            "closed": {
+              "title": "The order doesn't go ahead",
+              "when": "When you decline, the customer cancels, or you didn't answer in time"
+            }
           },
           "side_heading": "Only if it happens",
-          "channels": { "whatsapp": "WhatsApp", "email": "Email" },
+          "channels": {
+            "whatsapp": "WhatsApp",
+            "email": "Email"
+          },
           "footnote": "Email goes only to customers with an account on the site. WhatsApp goes to everyone.",
           "failed": "We couldn't load the messages. Please try again."
         },
@@ -7620,6 +7637,17 @@
           "empty_day": "No orders on this day.",
           "empty_week": "No orders this week.",
           "empty_month": "No orders this month."
+        },
+        "tools": {
+          "filter": "Show",
+          "kind_all": "All",
+          "kind_order": "Site orders",
+          "line": "{count} × {name}",
+          "pickup_at": "Pickup at {time}",
+          "bags_reserved": "{reserved} of {total} reserved",
+          "bags_done": "{handed} handed over · {no_show} no-show",
+          "codes_link": "Pickup codes",
+          "details_link": "Details"
         }
       },
       "weekly_summary": {
@@ -10547,8 +10575,7 @@
     "customer_scope_read": "See your orders and their status",
     "customer_scope_write": "Prepare an order for you, cancel it, or answer a business about a change. Nothing is sent until you approve it in the chat.",
     "customer_business_note": "The order reaches the business like an order from the site, and the business approves it."
-  }
-,
+  },
   "appearance": {
     "label": "Appearance",
     "light": "Light",

@@ -15,6 +15,7 @@
  *           second page with the same row (rule of two, MEH-3612).
  */
 
+import { useLayoutEffect, useRef } from "react";
 import useTabsKeyboard from "@/hooks/useTabsKeyboard";
 
 /** @param {string} prefix @param {string} value */
@@ -35,9 +36,23 @@ export const pillPanelId = (prefix, value) => `${prefix}-panel-${value}`;
  */
 export default function PillTabs({ label, tabs, value, onChange, idPrefix, className = "" }) {
   const onKeyDown = useTabsKeyboard(onChange);
+  // MEH-4464: on a phone the row scrolls sideways; a tab opened by a link
+  // (?tab=) or picked by keyboard could sit outside it. Bring it in, along
+  // the row only (scrollBy on the row never moves the page).
+  const listRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const tab = list?.querySelector('[aria-selected="true"]');
+    if (!list || !(tab instanceof HTMLElement)) return;
+    const row = list.getBoundingClientRect();
+    const box = tab.getBoundingClientRect();
+    if (box.left < row.left) list.scrollBy({ left: box.left - row.left - 8 });
+    else if (box.right > row.right) list.scrollBy({ left: box.right - row.right + 8 });
+  }, [value]);
   return (
     // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop
     <div
+      ref={listRef}
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}

@@ -580,7 +580,8 @@
       "campaign_send_at_past": "מועד השליחה כבר עבר",
       "campaign_send_at_rest": "מועד השליחה נופל בשבת או בחג. צריך לבחור מועד אחר",
       "campaign_not_cancellable": "אי אפשר לבטל קמפיין שכבר נשלח",
-      "unsubscribe_link_invalid": "הקישור אינו תקין או שפג תוקפו."
+      "unsubscribe_link_invalid": "הקישור אינו תקין או שפג תוקפו.",
+      "no_linked_business": "אין בית עסק מקושר"
     }
   },
   "home": {
@@ -7306,7 +7307,8 @@
         },
         "sections": {
           "aria": "חלקי דף ההזמנות",
-          "messages": "הודעות ללקוחות"
+          "messages": "הודעות ללקוחות",
+          "customers": "לקוחות"
         },
         "empty": "עוד אין הזמנות. כשתגיע הראשונה, נודיע לכם בוואטסאפ ובמייל.",
         "empty_list": "אין כאן הזמנות כרגע.",
@@ -7628,6 +7630,17 @@
           "empty_day": "אין הזמנות ביום הזה.",
           "empty_week": "אין הזמנות בשבוע הזה.",
           "empty_month": "אין הזמנות בחודש הזה."
+        },
+        "tools": {
+          "filter": "מה להציג",
+          "kind_all": "הכל",
+          "kind_order": "הזמנות מהאתר",
+          "line": "{count} × {name}",
+          "pickup_at": "איסוף ב-{time}",
+          "bags_reserved": "שוריינו {reserved} מתוך {total}",
+          "bags_done": "נמסרו {handed} · לא הגיעו {no_show}",
+          "codes_link": "לקודי האיסוף",
+          "details_link": "לפרטים"
         }
       },
       "weekly_summary": {

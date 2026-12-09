@@ -19,8 +19,8 @@ import PillChoice from "@/components/ui/PillChoice";
 import OrdersBoard from "./OrdersBoard";
 import OrdersCalendar from "./OrdersCalendar";
 
-/** @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null }} props */
-export default function OrdersViewSwitch({ orders, onChanged, payLink = null }) {
+/** @param {{ orders: any[], onChanged: (order: any) => void, payLink?: string | null, tools?: any }} props */
+export default function OrdersViewSwitch({ orders, onChanged, payLink = null, tools }) {
   const t = useTranslations("dashboard.producer.orders.calendar");
   const [mode, setMode] = useState("status");
   const options = [
@@ -30,7 +30,7 @@ export default function OrdersViewSwitch({ orders, onChanged, payLink = null }) 
   return (
     <div className="space-y-3">
       <PillChoice label={t("mode_label")} hideLabel value={mode} options={options} onChange={setMode} testId="orders-mode" />
-      {mode === "date" ? <OrdersCalendar payLink={payLink} onChanged={onChanged} /> : <OrdersBoard orders={orders} onChanged={onChanged} payLink={payLink} />}
+      {mode === "date" ? <OrdersCalendar payLink={payLink} onChanged={onChanged} /> : <OrdersBoard orders={orders} onChanged={onChanged} payLink={payLink} tools={tools} />}
     </div>
   );
 }

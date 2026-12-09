@@ -27530,6 +27530,92 @@
         "title": "RescueOrderOut",
         "type": "object"
       },
+      "RescueOwnerHistoryOut": {
+        "description": "One past bag on the business's «סלים קודמים» list (MEH-4461).\n\n`reserved` counts reservations that were not cancelled; `handed` and\n`no_show` are the ones the business marked. No buyer identity.",
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "donated": {
+            "title": "Donated",
+            "type": "integer"
+          },
+          "handed": {
+            "title": "Handed",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
+          "no_show": {
+            "title": "No Show",
+            "type": "integer"
+          },
+          "pickup_end": {
+            "format": "date-time",
+            "title": "Pickup End",
+            "type": "string"
+          },
+          "pickup_start": {
+            "format": "date-time",
+            "title": "Pickup Start",
+            "type": "string"
+          },
+          "producer_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Location Id"
+          },
+          "qty_total": {
+            "title": "Qty Total",
+            "type": "integer"
+          },
+          "reserved": {
+            "title": "Reserved",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "status",
+          "pickup_start",
+          "pickup_end",
+          "qty_total",
+          "reserved",
+          "handed",
+          "no_show",
+          "donated"
+        ],
+        "title": "RescueOwnerHistoryOut",
+        "type": "object"
+      },
       "RescueOwnerOfferOut": {
         "description": "One of today's bags as the business's dashboard sees it (MEH-2703).\n\n`leftover` is what was not collected once the window closed: bags never\nreserved (`qty_left`) plus bags reserved by someone who did not come\n(`no_show` orders). It is 0 until `pickup_end` — before that a bag may\nstill be reserved or picked up — and 0 for a cancelled offer, which\nnever went on sale. `qty_donated` is the business's own report, capped at\n`leftover` by the API.",
         "properties": {
@@ -46944,6 +47030,37 @@
         "summary": "Request Producer Review",
         "tags": [
           "producer-management"
+        ]
+      }
+    },
+    "/producers/me/rescue/history": {
+      "get": {
+        "description": "MEH-4461: «סלים קודמים» — this business's bags of the last 30 days,\nyesterday first. Read only; no buyer identity.",
+        "operationId": "list_my_offer_history_producers_me_rescue_history_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RescueOwnerHistoryOut"
+                  },
+                  "title": "Response List My Offer History Producers Me Rescue History Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List My Offer History",
+        "tags": [
+          "rescue"
         ]
       }
     },
