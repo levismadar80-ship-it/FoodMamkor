@@ -150,7 +150,8 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
   );
 }
 
-export default function AboutPage() {
+/** @param {{ updated?: string }} props  updated: the «עודכן» month, from lib/page-dates (MEH-4459) */
+export default function AboutPage({ updated }) {
   const t = useTranslations("about.consumer");
   // MEH-534: cross-link label to the /about/process page (process namespace).
   const tProcess = useTranslations("process");
@@ -204,7 +205,7 @@ export default function AboutPage() {
             data-testid="about-updated-at"
             className="mt-4 font-body-md text-sm text-fg-muted"
           >
-            {tAbout("updated_at")}
+            {tAbout("updated_at", { date: updated })}
           </p>
         </div>
       </section>
