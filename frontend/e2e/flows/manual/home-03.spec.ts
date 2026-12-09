@@ -161,6 +161,8 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
     // One top-level section list: what is shown, in DOM and in painted order,
     // and whether React owns every shown section yet (`__reactProps$…` is
     // written on a node when React takes it over; the product cannot move it).
+    // Same predicate as flows/_hydrated.ts, inline because that helper takes
+    // one Locator and this checks every shown section in one evaluate.
     const readSections = (page: Page) =>
       page.evaluate(() => {
         const all = Array.from(document.querySelectorAll("#main-content section[data-testid]"));
@@ -186,6 +188,9 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
         await consent(page);
         await stubTiles(page);
         await mockApi(page);
+        // MEH-4504: no admin holiday override from whatever backend this runs
+        // against, so the date alone decides the holiday blocks.
+        await page.route("**/api/holiday-mode**", (route: Route) => route.fulfill({ json: { enabled: false } }));
         await gotoHome(page);
         await expect(scope(page).getByTestId("home-minimap")).toHaveCount(1, FIRST_PAINT);
         // MEH-4504: read only once the page has moved onto THIS context's
@@ -197,7 +202,7 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
         // after that switch and the desktop before it, so one had the holiday
         // blocks and the other did not. Gate: every shown section is owned by
         // React (hydrated), and the list is unchanged across 10 frames.
-        let last = "";
+        let settled: Awaited<ReturnType<typeof readSections>> | null = null;
         await expect
           .poll(
             async () => {
@@ -211,13 +216,14 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
                 }),
               );
               const b = await readSections(page);
-              last = JSON.stringify(b.dom);
-              return b.hydrated && JSON.stringify(a) === JSON.stringify(b) ? "settled" : `moving: ${last}`;
+              if (!b.hydrated || JSON.stringify(a) !== JSON.stringify(b)) return `moving: ${JSON.stringify(b.dom)}`;
+              settled = b;
+              return "settled";
             },
             { message: "the home sections never settled on the browser's clock", timeout: 15_000 },
           )
           .toBe("settled");
-        const { dom, painted } = await readSections(page);
+        const { dom, painted } = settled!;
         return { dom, painted };
       } finally {
         await ctx.close();
