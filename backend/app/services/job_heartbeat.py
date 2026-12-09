@@ -83,6 +83,12 @@ REGISTRATION_REMINDER_TZ = MARKET.time_zone
 # MEH-3610: the group-buy pickup reminder, the same evening hour.
 GROUP_BUY_PICKUP_REMINDER_CRON = "0 17 * * *"
 GROUP_BUY_PICKUP_REMINDER_TZ = MARKET.time_zone
+# MEH-3962: «מחר אצלכם» to each business with orders tomorrow. It fires three
+# times a day; services/owner_tomorrow_email.py sends only at the hour of
+# that weekday (Sunday–Thursday 18:00, Friday 12:00 before Shabbat, Saturday
+# 21:00 after it), so no email goes out on Shabbat.
+OWNER_TOMORROW_CRON = "0 12,18,21 * * *"
+OWNER_TOMORROW_TZ = MARKET.time_zone
 # MEH-3702: the morning-of reminder for a rescue bag reserved on an earlier
 # day, 08:00 on the Israel clock. Once a day: see services/rescue_reminders.py.
 RESCUE_REMINDER_CRON = "0 8 * * *"
