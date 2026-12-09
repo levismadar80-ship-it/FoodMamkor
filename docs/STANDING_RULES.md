@@ -103,7 +103,9 @@ of project memory (03/12/2026) and read by any session on any account.
   thread nothing loads unless **that account's** environment has this setup
   script (each account has its own environments; set it once per account):
   `[ -f FoodMamkor/scripts/hooks/thread-setup.sh ] && bash FoodMamkor/scripts/hooks/thread-setup.sh; exit 0`.
-  Check in a new thread: `ls /etc/claude-code/managed-settings.json`. The
+  **Sapir does not have to remember this:** a session that starts and finds
+  no `/etc/claude-code/managed-settings.json` proposes the line itself with
+  `update_environment` (she only taps approve), and says so in one line. The
   audit log and the weekly report are per account (each project's own
   files).
 
