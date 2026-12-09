@@ -890,6 +890,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
               <p className="text-xs text-fg-muted mt-0.5 m-0">{t("account.sheet.connected")}</p>
             </div>
           </div>
+          {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG menu: the menu only routes arrow keys; each menuitem is the (roving) tab stop */}
           <div role="menu" ref={menuListRef} onKeyDown={onMenuKeyDown}>
             {items.map((item, i) => {
               const Icon = ACCOUNT_MENU_ICONS[item.id];

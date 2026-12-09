@@ -411,6 +411,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   };
 
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- bare-surface tap only; the image and name <Link>s are the keyboard path to the page
     <article
       onClick={handleRootClick}
       data-testid="producer-card"

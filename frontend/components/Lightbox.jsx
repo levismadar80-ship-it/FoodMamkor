@@ -141,7 +141,10 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
     <div
       className="fixed inset-0 z-modal bg-black/95 flex items-center justify-center"
       style={{ animation: "lightboxFadeIn 200ms ease" }}
-      onClick={onClose}
+      // Dismiss only on a click that lands on the backdrop itself. The dialog
+      // fills the screen, so in practice the close button and Escape dismiss;
+      // the dialog no longer needs its own stopPropagation handler.
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="presentation"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
@@ -152,7 +155,6 @@ export default function Lightbox({ images = [], startIndex = 0, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-label={t("aria_label")}
-        onClick={(e) => e.stopPropagation()}
         className="relative flex items-center justify-center w-full h-full"
       >
         {/* Close */}

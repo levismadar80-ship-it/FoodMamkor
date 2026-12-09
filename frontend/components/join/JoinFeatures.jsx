@@ -255,6 +255,7 @@ function GroupCard({ group, selected, active, index, onSelect, copy, media }) {
     // The whole card is a tap target on phone; the header <button> is the
     // accessible control (role, name, aria-pressed), so the div click is a
     // mouse/touch convenience only.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- mouse/touch convenience: the header <button> inside is the keyboard control
     <div
       data-testid="join-group-card"
       data-group={group}
