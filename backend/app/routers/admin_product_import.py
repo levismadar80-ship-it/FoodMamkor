@@ -149,6 +149,7 @@ def admin_delete_product_draft(
             Product.id == product_id,
             Product.producer_id == producer_id,
             Product.is_draft.is_(True),
+            not_owner_removed(),  # ADR-044 §7: deleting it would let a sync re-create it
         )
         .first()
     )

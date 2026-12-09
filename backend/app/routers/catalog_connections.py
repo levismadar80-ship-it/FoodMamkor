@@ -14,6 +14,7 @@ from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import require_producer
@@ -52,17 +53,17 @@ router = APIRouter(prefix="/producers/me", tags=["producer-management"])
 
 CATALOG_CONSENT_REQUIRED = api_error_detail(
     "catalog_consent_required",
-    "צריך לאשר שמהמקור יקרא את רשימת המוצרים מהגיליון או מהקובץ.",
+    "כדי להמשיך, צריך לאשר שהאתר מהמקור יקרא את רשימת המוצרים מהגיליון או מהקובץ.",
 )
 
 CATALOG_CONNECTION_NOT_FOUND = api_error_detail(
     "catalog_connection_not_found",
-    "החיבור לא נמצא.",
+    "לא מצאנו את החיבור הזה. כדאי לרענן את הדף ולנסות שוב.",
 )
 
 CATALOG_CONNECTION_REVOKED = api_error_detail(
     "catalog_connection_revoked",
-    "החיבור לגיליון הזה נותק. כדי לעדכן ממנו שוב, צריך לחבר אותו מחדש.",
+    "הגיליון הזה כבר לא מחובר. כדי לעדכן ממנו מוצרים, מחברים אותו מחדש.",
 )
 
 CATALOG_CSV_NO_RERUN = api_error_detail(
@@ -97,7 +98,7 @@ CATALOG_TOO_BIG = api_error_detail(
 
 CATALOG_BAD_FILE = api_error_detail(
     "catalog_bad_file",
-    "לא הצלחנו לקרוא את הקובץ. צריך לשמור אותו כקובץ CSV ולנסות שוב.",
+    "לא הצלחנו לקרוא את הקובץ. באקסל בוחרים «שמירה בשם» ואז «CSV UTF-8», ומעלים שוב.",
 )
 
 CATALOG_NO_NAME_COLUMN = api_error_detail(
@@ -105,6 +106,14 @@ CATALOG_NO_NAME_COLUMN = api_error_detail(
     "לא מצאנו עמודה של שם המוצר. בשורה הראשונה צריכה להיות הכותרת «שם». אפשר להוסיף גם «מחיר», «יחידה», «במלאי», «תיאור» ו«מק״ט».",
 )
 
+CATALOG_SHEET_TOO_BIG = api_error_detail(
+    "catalog_sheet_too_big",
+    "הגיליון גדול מדי. כדאי להשאיר בלשונית רק את רשימת המוצרים.",
+)
+CATALOG_NO_ITEMS = api_error_detail(
+    "catalog_no_items",
+    "לא מצאנו מוצרים. מתחת לשורת הכותרות צריכה להיות שורה לכל מוצר.",
+)
 _SOURCE_DETAIL = {
     "bad_url": CATALOG_BAD_URL,
     "not_public": CATALOG_NOT_PUBLIC,
@@ -118,8 +127,24 @@ _SOURCE_DETAIL = {
 CSV_SOURCE_KEY = "upload"
 
 
-def _source_error(exc: SourceError) -> HTTPException:
-    return HTTPException(status_code=400, detail=_SOURCE_DETAIL[exc.code])
+# A sheet is not a file the owner saved: its size and format errors say so.
+_SHEET_DETAIL = {
+    **_SOURCE_DETAIL,
+    "too_big": CATALOG_SHEET_TOO_BIG,
+    "bad_file": CATALOG_UNREACHABLE,
+}
+
+
+def _source_error(exc: SourceError, *, sheet: bool) -> HTTPException:
+    table = _SHEET_DETAIL if sheet else _SOURCE_DETAIL
+    return HTTPException(status_code=400, detail=table[exc.code])
+
+
+def _read_sheet(db: Session, url: str) -> ParsedSource:
+    """Fetch and parse a sheet with no transaction open: the fetch can take
+    seconds and must not hold a database connection (ADR-044 §6)."""
+    db.rollback()
+    return parse_csv(fetch_sheet_csv(parse_sheet_url(url)))
 
 
 def _own_connection(db: Session, user: User, connection_id: UUID) -> CatalogConnection:
@@ -178,16 +203,27 @@ def _connect(
     conn.consented_by = user.id
     if not any(c.is_primary for c in live if c is not conn):
         conn.is_primary = True  # type: ignore[assignment]
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:
+        # The same source connected twice at once: the other request won.
+        db.rollback()
+        raise HTTPException(status_code=409, detail=CATALOG_RUN_BUSY)
     return conn
 
 
 def _ingest(
-    db: Session, conn: CatalogConnection, parsed: ParsedSource, now: datetime
+    db: Session,
+    conn: CatalogConnection,
+    parsed: ParsedSource,
+    now: datetime,
+    confirm_shrink: bool,
 ) -> CatalogRunOut:
     items: list[SourceItem] = parsed.items
     try:
-        run: CatalogSyncRun = ingest_snapshot(db, conn, items, now)
+        run: CatalogSyncRun = ingest_snapshot(
+            db, conn, items, now, allow_shrink=confirm_shrink
+        )
     except IngestRefused:
         db.rollback()
         raise HTTPException(status_code=409, detail=CATALOG_RUN_BUSY)
@@ -199,7 +235,14 @@ def _ingest(
         items_updated=int(run.items_updated),
         items_skipped=int(run.items_skipped),
         row_errors=[CatalogRowError(row=r, reason=why) for r, why in parsed.row_errors],
+        row_errors_truncated=parsed.row_errors_truncated,
     )
+
+
+def _require_items(parsed: ParsedSource) -> None:
+    # An empty first read would leave a paused connection holding a cap slot.
+    if not parsed.items:
+        raise HTTPException(status_code=400, detail=CATALOG_NO_ITEMS)
 
 
 @router.get("/catalog-connections", response_model=list[CatalogConnectionOut])
@@ -223,24 +266,27 @@ def connect_sheet(
         raise HTTPException(status_code=400, detail=CATALOG_CONSENT_REQUIRED)
     try:
         ref = parse_sheet_url(body.url)
-        parsed = parse_csv(fetch_sheet_csv(ref))
+        parsed = _read_sheet(db, body.url)
     except SourceError as exc:
-        raise _source_error(exc)
+        raise _source_error(exc, sheet=True)
+    _require_items(parsed)
     now = utc_now()
     conn = _connect(db, user, ("sheet", body.url.strip(), ref.source_key), now)
-    return _ingest(db, conn, parsed, now)
+    return _ingest(db, conn, parsed, now, confirm_shrink=False)
 
 
 @router.post("/catalog-connections/csv", response_model=CatalogRunOut)
 @limiter.limit("20/hour")
-async def upload_catalog_csv(
+async def upload_catalog_csv(  # noqa: PLR0913 — FastAPI params: two form fields + file
     request: Request,  # required by slowapi
     file: UploadFile = File(...),
     consent: bool = Form(...),
+    confirm_shrink: bool = Form(False),
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> CatalogRunOut:
-    """One CSV connection per business: each upload is its next snapshot."""
+    """One CSV connection per business: each upload is its next snapshot.
+    `confirm_shrink`: the owner confirmed the list really got shorter."""
     if not consent:
         raise HTTPException(status_code=400, detail=CATALOG_CONSENT_REQUIRED)
     raw = await file.read(MAX_SOURCE_BYTES + 1)
@@ -249,11 +295,12 @@ async def upload_catalog_csv(
     try:
         parsed = parse_csv(raw)
     except SourceError as exc:
-        raise _source_error(exc)
+        raise _source_error(exc, sheet=False)
+    _require_items(parsed)
     now = utc_now()
     name = (file.filename or "catalog.csv")[:300]
     conn = _connect(db, user, ("csv", name, CSV_SOURCE_KEY), now)
-    return _ingest(db, conn, parsed, now)
+    return _ingest(db, conn, parsed, now, confirm_shrink)
 
 
 @router.post("/catalog-connections/{connection_id}/run", response_model=CatalogRunOut)
@@ -261,25 +308,32 @@ async def upload_catalog_csv(
 def run_catalog_connection(
     request: Request,  # required by slowapi
     connection_id: UUID,
+    confirm_shrink: bool = False,
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> CatalogRunOut:
     """Read a connected sheet again now. A paused connection (the shrink
     guard) or a broken one is the owner's to retry: it goes back to active,
-    and the guard checks this snapshot again."""
+    and the guard checks this snapshot again unless the owner confirmed the
+    list really got shorter (`?confirm_shrink=true`)."""
     conn = _own_connection(db, user, connection_id)
     if conn.status == "revoked":
         raise HTTPException(status_code=409, detail=CATALOG_CONNECTION_REVOKED)
     if conn.kind != "sheet":
         raise HTTPException(status_code=409, detail=CATALOG_CSV_NO_RERUN)
-    now = utc_now()
+    url = str(conn.source_url)
     try:
-        parsed = parse_csv(fetch_sheet_csv(parse_sheet_url(str(conn.source_url))))
+        parsed = _read_sheet(db, url)
     except SourceError as exc:
-        record_failure(db, conn, f"{exc.code}: {exc}", now)
-        raise _source_error(exc)
+        conn = _own_connection(db, user, connection_id)
+        record_failure(db, conn, f"{exc.code}: {exc}", utc_now())
+        raise _source_error(exc, sheet=True)
+    now = utc_now()
+    conn = _own_connection(db, user, connection_id)
+    if conn.status == "revoked":  # disconnected while the sheet was read
+        raise HTTPException(status_code=409, detail=CATALOG_CONNECTION_REVOKED)
     conn.status = "active"  # type: ignore[assignment]
-    return _ingest(db, conn, parsed, now)
+    return _ingest(db, conn, parsed, now, confirm_shrink)
 
 
 @router.delete("/catalog-connections/{connection_id}", status_code=204)

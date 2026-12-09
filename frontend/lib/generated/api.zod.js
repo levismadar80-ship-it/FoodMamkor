@@ -8810,9 +8810,11 @@ export const ListCatalogConnectionsProducersMeCatalogConnectionsGetResponse = /*
 
 /**
  * One CSV connection per business: each upload is its next snapshot.
+ * `confirm_shrink`: the owner confirmed the list really got shorter.
  * @summary Upload Catalog Csv
  */
 export const uploadCatalogCsvProducersMeCatalogConnectionsCsvPostResponseConnectionFailureCountDefault = 0;
+export const uploadCatalogCsvProducersMeCatalogConnectionsCsvPostResponseRowErrorsTruncatedDefault = false;
 
 export const UploadCatalogCsvProducersMeCatalogConnectionsCsvPostResponse = /*#__PURE__*/ zod.object({
   "connection": /*#__PURE__*/ zod.object({
@@ -8833,7 +8835,8 @@ export const UploadCatalogCsvProducersMeCatalogConnectionsCsvPostResponse = /*#_
   "row_errors": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "reason": /*#__PURE__*/ zod.string(),
   "row": /*#__PURE__*/ zod.int()
-})))
+}))),
+  "row_errors_truncated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), uploadCatalogCsvProducersMeCatalogConnectionsCsvPostResponseRowErrorsTruncatedDefault)
 })
 
 
@@ -8843,6 +8846,7 @@ export const UploadCatalogCsvProducersMeCatalogConnectionsCsvPostResponse = /*#_
  * @summary Connect Sheet
  */
 export const connectSheetProducersMeCatalogConnectionsSheetPostResponseConnectionFailureCountDefault = 0;
+export const connectSheetProducersMeCatalogConnectionsSheetPostResponseRowErrorsTruncatedDefault = false;
 
 export const ConnectSheetProducersMeCatalogConnectionsSheetPostResponse = /*#__PURE__*/ zod.object({
   "connection": /*#__PURE__*/ zod.object({
@@ -8863,7 +8867,8 @@ export const ConnectSheetProducersMeCatalogConnectionsSheetPostResponse = /*#__P
   "row_errors": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "reason": /*#__PURE__*/ zod.string(),
   "row": /*#__PURE__*/ zod.int()
-})))
+}))),
+  "row_errors_truncated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), connectSheetProducersMeCatalogConnectionsSheetPostResponseRowErrorsTruncatedDefault)
 })
 
 
@@ -8878,10 +8883,12 @@ export const RevokeCatalogConnectionProducersMeCatalogConnectionsConnectionIdDel
 /**
  * Read a connected sheet again now. A paused connection (the shrink
  * guard) or a broken one is the owner's to retry: it goes back to active,
- * and the guard checks this snapshot again.
+ * and the guard checks this snapshot again unless the owner confirmed the
+ * list really got shorter (`?confirm_shrink=true`).
  * @summary Run Catalog Connection
  */
 export const runCatalogConnectionProducersMeCatalogConnectionsConnectionIdRunPostResponseConnectionFailureCountDefault = 0;
+export const runCatalogConnectionProducersMeCatalogConnectionsConnectionIdRunPostResponseRowErrorsTruncatedDefault = false;
 
 export const RunCatalogConnectionProducersMeCatalogConnectionsConnectionIdRunPostResponse = /*#__PURE__*/ zod.object({
   "connection": /*#__PURE__*/ zod.object({
@@ -8902,7 +8909,8 @@ export const RunCatalogConnectionProducersMeCatalogConnectionsConnectionIdRunPos
   "row_errors": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "reason": /*#__PURE__*/ zod.string(),
   "row": /*#__PURE__*/ zod.int()
-})))
+}))),
+  "row_errors_truncated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), runCatalogConnectionProducersMeCatalogConnectionsConnectionIdRunPostResponseRowErrorsTruncatedDefault)
 })
 
 

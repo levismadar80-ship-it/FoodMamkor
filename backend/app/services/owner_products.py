@@ -24,6 +24,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from app.api_errors import api_error_detail
 from app.allergens import DETAIL_COLUMNS, detail_if_declared, drop_contained
 from app.models import Product
+from app.models.catalog_sync import CatalogConnection
 
 
 # MEH-4425: the columns a catalog source may write (services/catalog_ingest.py).
@@ -56,6 +57,19 @@ def mark_owner_edits(product: Product, payload: dict[str, Any]) -> None:
 # does not create it again. «is_draft» in owner_edited_fields says the owner,
 # not an import, made it a draft: the admin's draft queue never offers it.
 OWNER_REMOVED = "is_draft"
+
+
+def synced_from_live_source(db: Session, product: Product) -> bool:
+    """The product came from a source that is still connected (not revoked).
+    A disconnected source sends nothing, so its products delete as usual."""
+    if product.connection_id is None:
+        return False
+    status = (
+        db.query(CatalogConnection.status)
+        .filter(CatalogConnection.id == product.connection_id)
+        .scalar()
+    )
+    return status is not None and status != "revoked"
 
 
 def remove_synced_product(product: Product) -> None:

@@ -16,6 +16,7 @@ from __future__ import annotations
 import csv
 import io
 import re
+import time
 from dataclasses import dataclass, field
 from urllib.parse import parse_qs, urlsplit
 
@@ -24,9 +25,13 @@ import httpx
 from app.services.catalog_ingest import EXTERNAL_ID_MAX, SourceItem
 from app.services.product_import import _name_key
 
-# ADR-044 §6: 5 MB, 10 s.
+# ADR-044 §6: 5 MB, 10 s. The timeout is per network read; FETCH_DEADLINE_S
+# bounds the whole fetch, every redirect hop included.
 MAX_SOURCE_BYTES = 5 * 1024 * 1024
 FETCH_TIMEOUT_S = 10.0
+FETCH_DEADLINE_S = 20.0
+# Reported bad rows; past this the response says only that there were more.
+MAX_ROW_ERRORS = 50
 # The export answers 307 to a short-lived googleusercontent.com URL; two hops
 # is the most a real export needs.
 MAX_REDIRECTS = 2
@@ -82,10 +87,16 @@ def parse_sheet_url(url: str) -> SheetRef:
     return SheetRef(m.group(1), gid)
 
 
+# The export redirects to doc-<shard>-sheets.googleusercontent.com.
+_SHEETS_CONTENT_HOST = re.compile(
+    r"^doc-[a-z0-9-]{1,40}-sheets\.googleusercontent\.com$"
+)
+
+
 def _host_allowed(url: httpx.URL) -> bool:
     host = (url.host or "").lower()
     return url.scheme == "https" and (
-        host == "docs.google.com" or host.endswith(".googleusercontent.com")
+        host == "docs.google.com" or bool(_SHEETS_CONTENT_HOST.match(host))
     )
 
 
@@ -94,9 +105,10 @@ def fetch_sheet_csv(ref: SheetRef) -> bytes:
     only, every redirect re-checked before it is followed, a timeout, and a
     size cap read from the stream, not from Content-Length."""
     url = httpx.URL(ref.export_url)
+    deadline = time.monotonic() + FETCH_DEADLINE_S
     with httpx.Client(timeout=FETCH_TIMEOUT_S, follow_redirects=False) as client:
         for _ in range(MAX_REDIRECTS + 1):
-            if not _host_allowed(url):
+            if not _host_allowed(url) or time.monotonic() > deadline:
                 raise SourceError(
                     "unreachable", f"redirect to a host off the list: {url.host}"
                 )
@@ -113,18 +125,20 @@ def fetch_sheet_csv(ref: SheetRef) -> bytes:
                     # sign-in page, not with CSV.
                     if "text/html" in resp.headers.get("content-type", ""):
                         raise SourceError("not_public", "sign-in page instead of CSV")
-                    return _read_capped(resp.iter_bytes())
+                    return _read_capped(resp.iter_bytes(), deadline)
             except httpx.HTTPError as exc:
                 raise SourceError("unreachable", type(exc).__name__)
     raise SourceError("unreachable", "too many redirects")
 
 
-def _read_capped(chunks) -> bytes:  # type: ignore[no-untyped-def]
+def _read_capped(chunks, deadline: float) -> bytes:  # type: ignore[no-untyped-def]
     raw = bytearray()
     for chunk in chunks:
         raw += chunk
         if len(raw) > MAX_SOURCE_BYTES:
             raise SourceError("too_big", "over 5 MB")
+        if time.monotonic() > deadline:
+            raise SourceError("unreachable", "the whole fetch took too long")
     return bytes(raw)
 
 
@@ -148,15 +162,35 @@ _HEADERS = {
     "description": ("תיאור", "description"),
 }
 _YES = {"כן", "יש", "במלאי", "זמין", "yes", "y", "true", "v", "x"}
-_NO = {"לא", "אין", "אזל", "חסר", "no", "n", "false"}
+_NO = {
+    "לא",
+    "אין",
+    "אזל",
+    "אזל מהמלאי",
+    "נגמר",
+    "לא זמין",
+    "לא במלאי",
+    "חסר",
+    "no",
+    "n",
+    "false",
+    "out of stock",
+    "sold out",
+}
 
 
 def _header_key(cell: str) -> str:
     return re.sub(r"[\"'״׳]", "", (cell or "").strip().lower())
 
 
-def _stock(raw: str) -> bool | None:
-    v = (raw or "").strip().lower()
+class _UnknownStock(Exception):
+    pass
+
+
+def _stock_word(raw: str) -> bool | None:
+    """Empty → None (the ingest reads it as in stock). A word it does not
+    know is reported, never guessed."""
+    v = " ".join((raw or "").strip().lower().split())
     if not v:
         return None
     if v in _YES:
@@ -166,10 +200,10 @@ def _stock(raw: str) -> bool | None:
     try:
         return float(v.replace(",", "")) > 0
     except ValueError:
-        return None
+        raise _UnknownStock(v)
 
 
-def _decode(raw: bytes) -> str:
+def _decode_csv(raw: bytes) -> str:
     # Excel in Hebrew saves CSV as windows-1255 unless told otherwise.
     for enc in ("utf-8-sig", "cp1255"):
         try:
@@ -184,10 +218,17 @@ class ParsedSource:
     items: list[SourceItem] = field(default_factory=list)
     # (1-based row number as the owner sees it in the sheet, reason code)
     row_errors: list[tuple[int, str]] = field(default_factory=list)
+    row_errors_truncated: bool = False
+
+    def report(self, row: int, reason: str) -> None:
+        if len(self.row_errors) < MAX_ROW_ERRORS:
+            self.row_errors.append((row, reason))
+        else:
+            self.row_errors_truncated = True
 
 
 def _reader(raw: bytes):  # type: ignore[no-untyped-def]
-    text = _decode(raw)
+    text = _decode_csv(raw)
     if "\x00" in text:
         raise SourceError("bad_file", "binary content")
     try:
@@ -224,12 +265,16 @@ def _row_item(row: list[str], columns: dict[str, int]) -> SourceItem | str:
     ext = cell("external_id") or f"name:{_name_key(name)}"
     if len(ext) > EXTERNAL_ID_MAX:
         return "id_too_long"
+    try:
+        in_stock = _stock_word(cell("in_stock"))
+    except _UnknownStock:
+        return "unknown_stock"
     return SourceItem(
         external_id=ext,
         name=name,
         price=cell("price") or None,
         unit=cell("unit") or None,
-        in_stock=_stock(cell("in_stock")),
+        in_stock=in_stock,
         description=cell("description") or None,
     )
 
@@ -255,13 +300,13 @@ def parse_csv(raw: bytes) -> ParsedSource:
             if not any(c.strip() for c in row):
                 continue
             if len(out.items) >= MAX_ROWS:
-                out.row_errors.append((n, "too_many_rows"))
+                out.report(n, "too_many_rows")
                 break
             got = _row_item(row, columns)
             if isinstance(got, SourceItem) and got.external_id in seen:
                 got = "duplicate"
             if isinstance(got, str):
-                out.row_errors.append((n, got))
+                out.report(n, got)
                 continue
             seen.add(got.external_id)
             out.items.append(got)

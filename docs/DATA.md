@@ -2634,10 +2634,10 @@ POST   /admin/producers/{producer_id}/product-import          admin — MEH-2312
 GET    /admin/producers/{producer_id}/catalog-platform        admin — MEH-4415: {website, platform, source_key, import_path} from the website link alone (services/catalog_platform.py, ADR-044 phase 1; nothing fetched)
 GET    /producers/me/catalog-connections                     owner — ADR-044 phase 2: the business's live catalog sources (CatalogConnectionOut[])
 POST   /producers/me/catalog-connections/sheet               owner — {url, consent} → read the Google Sheet once (services/catalog_sources.py: docs.google.com /
-                                                               *.googleusercontent.com only, 5 MB, 10 s), then ingest_snapshot → CatalogRunOut {connection, outcome,
-                                                               items_*, row_errors[]}. consent=false or a failed first read → 400 Hebrew, nothing saved. Cap 3 live → 409. 20/hour
-POST   /producers/me/catalog-connections/csv                 owner — multipart {file ≤5 MB, consent} → one CSV connection per business, each upload is its next snapshot. 20/hour
-POST   /producers/me/catalog-connections/{id}/run            owner — read a sheet again now (paused/error → active); a failed read is counted (record_failure) → 400. 30/hour
+                                                               doc-…-sheets.googleusercontent.com only, 5 MB, 10 s per read / 20 s in all), then ingest_snapshot → CatalogRunOut {connection, outcome,
+                                                               items_*, row_errors[]}. consent=false, a failed or empty first read → 400 Hebrew, nothing saved. Cap 3 live → 409. 20/hour
+POST   /producers/me/catalog-connections/csv                 owner — multipart {file ≤5 MB, consent, confirm_shrink?} → one CSV connection per business, each upload is its next snapshot. 20/hour
+POST   /producers/me/catalog-connections/{id}/run            owner — read a sheet again now (paused/error → active; ?confirm_shrink=true accepts a list >30% shorter); a failed read is counted (record_failure) → 400. 30/hour
 DELETE /producers/me/catalog-connections/{id}                owner — revoke; the primary moves to the oldest live connection. Another business's id → 404. 30/hour
 GET    /admin/producers/{producer_id}/product-drafts          admin — the business's drafts (incl. source_image_url, admin-only; group_id, position — MEH-3472)
 POST   /admin/producers/{producer_id}/product-drafts/approve  admin — {product_ids?} → publish those drafts, or all; filtered on producer_id (never a synced product its owner deleted, ADR-044 §7)

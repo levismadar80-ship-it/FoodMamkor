@@ -76,6 +76,7 @@ from app.services.owner_products import (  # MEH-3569
     apply_product_update,  # noqa: F401 — kept importable from here (MEH-3569)
     own_product_or_404,
     remove_synced_product,  # ADR-044 §7
+    synced_from_live_source,
 )
 from app.services.owner_page_writes import (  # refs MEH-2109 (owner MCP page tools)
     create_owner_product,
@@ -407,7 +408,7 @@ def delete_my_product(
 ) -> None:
     product = own_product_or_404(db, user.producer_id, product_id)  # type: ignore[arg-type]  # MEH-3569
 
-    if product.connection_id is not None:
+    if synced_from_live_source(db, product):
         # ADR-044 §7: a source keeps sending this item; deleting the row would
         # bring it back as a new draft on the next sync. Hide it, keep the
         # row and its photo.
@@ -427,7 +428,7 @@ def delete_my_product(
         from app.cloudinary_utils import destroy_image
 
         destroy_image(
-            old_image_url,
+            old_image_url,  # type: ignore[arg-type, unused-ignore]
             context="producer_me.delete_my_product image",
             db=db,  # MEH-3247
         )
