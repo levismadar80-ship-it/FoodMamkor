@@ -6,10 +6,11 @@ and the RFC 6750 challenge header. Before this file no test asserted, for
 example, that a token whose `tv` is behind the user's token_version is
 refused: `claims.get("tv") → None` survived. Each test names what it kills.
 The codec spellings, the naive `iat`, the `algorithms=` default and the
-fail-open debug line (filtered out below INFO) are
+fail-open debug line (dropped at the suite's INFO level) are
 explained in backend/mutation-survivors.txt.
 """
 
+import os
 import time
 from datetime import timedelta
 from uuid import uuid4
@@ -251,6 +252,7 @@ def test_the_expiry_is_fifteen_minutes_from_now_in_a_non_utc_zone(monkeypatch):
     # Kills `datetime.now(timezone.utc) → now(None)` for exp: joserfc turns a
     # datetime into seconds with utctimetuple(), which leaves a naive local
     # time as is, so in Israel the token would live 2-3 h longer.
+    old_tz = os.environ.get("TZ")
     monkeypatch.setenv("TZ", "Asia/Jerusalem")
     time.tzset()
     try:
@@ -259,7 +261,10 @@ def test_the_expiry_is_fifteen_minutes_from_now_in_a_non_utc_zone(monkeypatch):
             auth.create_access_token(uuid4()), auth._jwt_key()
         ).claims
     finally:
-        monkeypatch.delenv("TZ")
+        if old_tz is None:
+            monkeypatch.delenv("TZ")
+        else:
+            monkeypatch.setenv("TZ", old_tz)
         time.tzset()
     ttl = settings.access_token_expire_minutes * 60
     assert before + ttl - 5 <= claims["exp"] <= before + ttl + 5

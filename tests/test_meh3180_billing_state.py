@@ -12,6 +12,7 @@ import importlib
 import inspect
 import re
 from datetime import timedelta
+from uuid import uuid4
 
 import pytest
 
@@ -121,6 +122,12 @@ def test_only_a_priced_site_form_signup_is_a_paid_tool(price, method, paid):
     assert capabilities.is_paid_site_signup(price, method) is paid
 
 
+def test_with_billing_off_a_paid_tool_check_reads_nothing():
+    # MEH-4448: "Costs no query while billing is off" — with no db at all the
+    # check still returns. Kills `or` → `and`, which goes on to billing_state().
+    assert not pricing.billing_is_on()
+    assert capabilities.require_paid_tool(None, uuid4(), "paid_signup") is None
+
 
 def test_an_edit_that_does_not_say_it_was_running_counts_as_not_running(monkeypatch):
     # MEH-4448: `was_running` defaults to False, so a caller that passes the
@@ -134,6 +141,7 @@ def test_an_edit_that_does_not_say_it_was_running_counts_as_not_running(monkeypa
         None, 1, price=100, method="site_form", was_price=100, was_method="site_form"
     )
     assert asked == ["paid_signup"]
+
 
 # ---------- every listed route asks the authority ----------
 
@@ -153,7 +161,12 @@ def test_each_listed_route_asks_about_its_own_tool(tool, target):
 # to — named one by one (reviewer: a module-wide prefix would admit any
 # sibling whose text happens to carry the check).
 SHARED_WRITERS = frozenset(
-    {"create_event_for", "update_event_row", "submit_experience_for", "update_experience_row"}
+    {
+        "create_event_for",
+        "update_event_row",
+        "submit_experience_for",
+        "update_experience_row",
+    }
 )
 
 
