@@ -47,6 +47,9 @@ export function pageHash(messagesByLocale, { ns, dateKeys }) {
   for (const locale of Object.keys(messagesByLocale).sort()) {
     const sub = { ...(messagesByLocale[locale][ns] ?? {}) };
     for (const k of dateKeys) delete sub[k];
+    // Search-result text (meta_title, meta_description) is not page text: a
+    // new meta description must not move the «עודכן» date the reader sees.
+    for (const k of Object.keys(sub)) if (k.startsWith("meta_")) delete sub[k];
     h.update(`${locale}\n${JSON.stringify(stable(sub))}\n`);
   }
   return h.digest("hex").slice(0, 16);

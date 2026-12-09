@@ -37,9 +37,19 @@ PY
   node "$tmp/scripts/page-dates.mjs" --check >/dev/null 2>&1 \
     && { pass=$((pass+1)); echo "  ok 3  --write stamps the changed page and --check is green again"; } \
     || echo "  FAIL 3  --write did not fix it"
+  # A new meta description is search-result text, not page text: still green.
+  python3 - "$tmp/frontend/messages/he.json" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p, encoding="utf-8"))
+d["terms"]["meta_description"] = "תיאור חדש לתוצאות החיפוש"
+json.dump(d, open(p, "w", encoding="utf-8"), ensure_ascii=False)
+PY
+  node "$tmp/scripts/page-dates.mjs" --check >/dev/null 2>&1 \
+    && { pass=$((pass+1)); echo "  ok 4  a new meta description does not move the date"; } \
+    || echo "  FAIL 4  a meta description change failed --check"
   rm -rf "$tmp"
-  echo "self-test: $pass/3"
-  [ "$pass" -eq 3 ]
+  echo "self-test: $pass/4"
+  [ "$pass" -eq 4 ]
 }
 
 case "${1:-}" in
