@@ -4,7 +4,7 @@
 starts on those Israel days, both ends included.
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from tests import test_meh3263_order_route as route
 from tests.test_meh3263_order_route import Shop, stored_order
@@ -14,7 +14,7 @@ URL = "/producers/me/product-orders"
 
 
 def _at(db, shop, utc: datetime):
-    return stored_order(db, shop, "confirmed", slot_start=utc, slot_end=utc)
+    return stored_order(db, shop, "confirmed", slot_start=utc, slot_end=utc + timedelta(minutes=30))
 
 
 def _ids(res):
