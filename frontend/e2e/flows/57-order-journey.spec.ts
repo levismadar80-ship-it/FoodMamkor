@@ -183,6 +183,9 @@ async function sendOrder(page: Page, who: { name: string; phone: string }): Prom
   await sheet.getByTestId("order-sheet-name").fill(who.name);
   await sheet.getByTestId("order-sheet-phone").fill(who.phone);
   // The WhatsApp code: the test numbers get TEST_CODE, and no message is sent.
+  // POST /product-orders/phone-code is 5/hour per IP (MEH-3263), and each run
+  // of this spec sends two: the PR burn-in's ×10 runs out after two repeats,
+  // so a burn-in red here from the third repeat on is that limit, not a flake.
   await sheet.getByTestId("order-sheet-send-code").click();
   await sheet.getByTestId("order-sheet-code").fill(TEST_CODE);
   const send = sheet.getByTestId("order-sheet-send");
