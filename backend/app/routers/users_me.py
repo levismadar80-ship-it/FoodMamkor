@@ -43,8 +43,10 @@ from app.rate_limit import limiter
 from app.services.account_guards import is_super_admin  # MEH-3104, MEH-3248
 from app.services import email_change_guard  # MEH-3425
 from app.services.signup_race import user_by_email  # Refs MEH-4259
+from app.services.email_failure_digest import email_undeliverable  # Refs MEH-4259
 from app.routers.auth import _set_fingerprint_cookie, _set_refresh_cookie
 from app.schemas.schemas import (
+    EmailStatusOut,
     PasswordChange,
     ProfileUpdate,
     UserOut,
@@ -410,3 +412,20 @@ def confirm_user_phone_otp(
     if not user_phone_verify.confirm(db, user, body.code):
         raise HTTPException(status_code=400, detail=_BAD_CODE)
     return {"detail": "הטלפון אומת"}
+
+
+@router.get("/email-status", response_model=EmailStatusOut)
+@limiter.limit("60/minute")
+def get_email_status(
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> EmailStatusOut:
+    """The owner dashboard's «our emails bounce» banner reads this (Refs
+    MEH-4259, Sapir's choice 09/12/2026). Derived from email_events each
+    time, so it clears on the next delivered email."""
+    return EmailStatusOut(
+        undeliverable=email_undeliverable(db, user.id),  # type: ignore[arg-type]
+        email=user.email,  # type: ignore[arg-type]
+        can_change=not (user.google_id or user.apple_id or is_super_admin(user)),
+    )

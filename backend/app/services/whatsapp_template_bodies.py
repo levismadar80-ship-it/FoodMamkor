@@ -18,6 +18,13 @@ from __future__ import annotations
 SIGNATURE = "צוות מהמקור"
 
 META_BODIES: dict[str, str] = {
+    # 09/12/2026 (Refs MEH-4259): email to the business owner bounces and
+    # Resend stops sending to the address. Copy pending Sapir's word-for-word OK.
+    "owner_email_failing_v1": (
+        "שלום, מיילים שמהמקור שולח לבית העסק {{1}} חוזרים אלינו, ולכן ייתכן "
+        "שתפספסו עדכונים על הזמנות. מה עושים? הכול מוסבר בלוח הבקרה באתר: "
+        "https://mehamakor.co.il/producer/dashboard\n" + SIGNATURE
+    ),
     "product_order_new_v1": (
         "שלום, התקבלה הזמנה חדשה דרך האתר מהמקור.\n"
         "שם הלקוח: {{1}}\n"

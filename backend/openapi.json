@@ -5265,6 +5265,30 @@
         "title": "DraftTwinOut",
         "type": "object"
       },
+      "EmailStatusOut": {
+        "description": "Refs MEH-4259: is our mail reaching this account's address?\nGET /users/me/email-status; the owner dashboard banner reads it.",
+        "properties": {
+          "can_change": {
+            "title": "Can Change",
+            "type": "boolean"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "undeliverable": {
+            "title": "Undeliverable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "undeliverable",
+          "email",
+          "can_change"
+        ],
+        "title": "EmailStatusOut",
+        "type": "object"
+      },
       "EventCreate": {
         "properties": {
           "category": {
@@ -51064,6 +51088,33 @@
           }
         ],
         "summary": "Update Profile",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/users/me/email-status": {
+      "get": {
+        "description": "The owner dashboard's «our emails bounce» banner reads this (Refs\nMEH-4259, Sapir's choice 09/12/2026). Derived from email_events each\ntime, so it clears on the next delivered email.",
+        "operationId": "get_email_status_users_me_email_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Email Status",
         "tags": [
           "users"
         ]
