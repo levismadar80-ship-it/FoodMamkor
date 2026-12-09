@@ -25,10 +25,10 @@ import { useEventLinks } from "@/lib/preview-mode";
 //   page's EventEntryRow, under the existing «אירועים קרובים» heading. They
 //   used to be two lists of grey one-line cards with different headings.
 // - The business name is dropped from each row (it is the page's own title),
-//   and so was the owner photo fallback (it is the page's own hero). Since
-//   MEH-3892 a row with no photo shows one of the business's OTHER photos
-//   instead of a category icon; the API picks it per event, so the event
-//   page opens on the same photo (event_fallback_image).
+//   A photo-less EVENT row shows the owner photo the API picked for that
+//   event (event_fallback_image: one of the business's non-cover photos),
+//   so the event page opens on the same photo. A photo-less experience row
+//   shows the host cover, as its own page does (MEH-4486).
 // - A group buy is a compact card with no photo: the 16:9 photo on the hub
 //   card is the business's own image, which this page already shows at the
 //   top. The hub card (GroupBuysClient.jsx GroupBuyCard) is unchanged.

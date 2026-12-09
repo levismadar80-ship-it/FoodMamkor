@@ -39,8 +39,12 @@ class TestPick:
         assert picks[1] != picks[2]
         assert picks[0] == picks[2]
 
-    def test_same_date_same_photo(self):
-        assert event_fallback_image([P1, P2, P3], SAT) == event_fallback_image([P1, P2, P3], SAT)
+    def test_same_week_same_photo(self):
+        # toordinal() // 7 buckets run Sunday to Saturday (the Israeli week):
+        # Sun 6/12 and Sat 12/12 2026 share a photo, Sun 13/12 starts the next.
+        sun, sat, next_sun = date(2026, 12, 6), date(2026, 12, 12), date(2026, 12, 13)
+        assert event_fallback_image([P1, P2, P3], sun) == event_fallback_image([P1, P2, P3], sat)
+        assert event_fallback_image([P1, P2, P3], sat) != event_fallback_image([P1, P2, P3], next_sun)
 
     def test_blank_entries_skipped_and_trimmed(self):
         assert event_fallback_image(["", f" {P2} "], SAT) == P2
@@ -94,3 +98,19 @@ class TestListAndPageAgree:
         pa = client.get(f"/events/{a.id}").json()["owner_image_url"]
         pb = client.get(f"/events/{b.id}").json()["owner_image_url"]
         assert pa != pb
+
+    def test_organizer_page_rows_match_the_event_page(self, client, db):
+        """The organizer page reads `upcoming_events` from its own endpoint;
+        each row must carry the photo GET /events/{id} returns."""
+        organizer = make_producer(db)
+        organizer.kind = "organizer"
+        organizer.slug = "pardes-test"
+        organizer.images = [P1, P2, P3]
+        db.commit()
+        rows = _weekly(db, organizer, 2)
+        page = client.get("/organizers/pardes-test")
+        assert page.status_code == 200
+        upcoming = {e["id"]: e["owner_image_url"] for e in page.json()["upcoming_events"]}
+        assert set(upcoming) == {str(ev.id) for ev in rows}
+        for ev in rows:
+            assert upcoming[str(ev.id)] == client.get(f"/events/{ev.id}").json()["owner_image_url"]

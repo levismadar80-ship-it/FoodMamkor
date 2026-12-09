@@ -54,7 +54,7 @@ from app.services.booking_cancellations import (  # MEH-3227
 )
 from app.services.date_rules import refuse_past_date  # MEH-3224
 from app.services.image_ownership import assert_own_new_images  # MEH-3247
-from app.services.producer_images import event_fallback_image  # MEH-3894
+from app.services.producer_images import event_fallback_image  # MEH-4486
 from app.services.producer_listing import (  # MEH-2952
     is_live_owner_row,
     not_test_producer,
