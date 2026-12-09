@@ -63,6 +63,10 @@ const PRIMARY_METHODS = [
   "external_order",
 ];
 
+/**
+ * @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void,
+ *   onMethodChange?: (method: any) => void, onPhoneVerified?: () => void, productsCount?: number | null }} props
+ */
 export function ContactChannelsCard({
   profile,
   onSave,

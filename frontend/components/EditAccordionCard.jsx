@@ -120,6 +120,10 @@ export function PreviewEmpty() {
 // Stable English anchor id per card — the public deep-link contract
 // (#contact-channels etc.). Consumed by the page's hash effect; MEH-1106's
 // completeness checklist links here next.
+/**
+ * @param {{ anchorId: string, title: any, summary?: any, marker?: any, preview?: any,
+ *   recommended?: boolean, open?: boolean, onToggle?: () => void, children?: any }} props
+ */
 export default function EditAccordionCard({
   anchorId,
   title,

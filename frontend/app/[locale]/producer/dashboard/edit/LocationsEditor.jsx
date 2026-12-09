@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Module:   LocationsEditor
  * Purpose:  Owner CRUD for producer_locations (branch / pickup / market_stand)
@@ -1243,6 +1244,7 @@ function AddressState({ geocoded, unresolved, confirmLabel, lat, lng, name }) {
 // so an in-label hint would make a screen reader announce the select as
 // "דיוק מדויק — הלקוחות יראו סיכה…". REUSES: edit/cards.jsx:801-802 — same
 // label/`*_where`-sibling split.
+/** @param {{ label: any, hint?: any, children: any }} props */
 function Field({ label, hint, children }) {
   return (
     <div className="text-xs">
@@ -1261,7 +1263,11 @@ function Field({ label, hint, children }) {
 // the disclosure. Written on React 18.3.1, where `ref` was not a plain prop, so
 // forwardRef was required; on 19 (MEH-1522) it still works and is kept. Every
 // existing call site passes no ref and is unaffected.
-const TextInput = forwardRef(function TextInput(
+/**
+ * @typedef {{ value?: any, onChange?: (e: any) => void, type?: string,
+ *   inputMode?: any, testid?: string, placeholder?: string, maxLength?: number }} TextInputProps
+ */
+const TextInput = forwardRef(/** @type {(props: TextInputProps, ref: any) => any} */ (function TextInput(
   { value, onChange, type = "text", inputMode, testid, placeholder, maxLength },
   ref,
 ) {
@@ -1278,4 +1284,4 @@ const TextInput = forwardRef(function TextInput(
       className="w-full"
     />
   );
-});
+}));

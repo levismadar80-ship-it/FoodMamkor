@@ -1,3 +1,4 @@
+// @ts-check
 "use client";
 
 /**
@@ -68,6 +69,7 @@ function whereKey(isPrimary, kind) {
   return WHERE_KEY_BY_KIND[kind] ?? null;
 }
 
+/** @param {{ value?: any, onChange?: (value: any) => void, onValidityChange?: (valid: boolean) => void, isPrimary?: boolean, kind?: string }} props */
 export default function LocationHoursField({
   value,
   onChange,

@@ -1,3 +1,4 @@
+// @ts-check
 "use client";
 
 /**
@@ -48,6 +49,7 @@ import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { useMountMoment } from "@/lib/use-client-store";
 
+/** @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void }} props */
 export default function SpecialHoursEditor({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.special_hours");
   const tClosed = useTranslations("dashboard.producer.closed_day_orders");
