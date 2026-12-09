@@ -16,7 +16,7 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
 
-const T = he.dashboard.producer.email_bounced;
+const T = he.account.email_bounced;
 const CONTACT = he.errors.boundary.contact_link;
 
 const wrap = (onSupport = () => {}) =>

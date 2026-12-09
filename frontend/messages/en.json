@@ -463,6 +463,12 @@
     }
   },
   "account": {
+    "email_bounced": {
+      "title": "Our emails aren't reaching you",
+      "body": "An email we sent to {email} bounced, so we've stopped sending to this address for now. You may miss order updates. Please update your email address.",
+      "body_oauth": "An email we sent to {email} bounced, so we've stopped sending to this address for now. This address belongs to your Google or Apple account, so it can't be changed here. Write to us and we'll help sort it out.",
+      "cta_change": "Update email address"
+    },
     "menu": {
       "settings": "Settings",
       "dashboard": "My Dashboard",
@@ -6410,12 +6416,6 @@
         "zero_activity_title": "Views and clicks",
         "zero_activity": "No views or clicks yet — share your page to get started",
         "share_locked": "You'll be able to share soon — let's finish approval and details first"
-      },
-      "email_bounced": {
-        "title": "Our emails aren't reaching you",
-        "body": "An email we sent to {email} bounced, so we've stopped sending to this address for now. You may miss order updates. Please update your email address.",
-        "body_oauth": "An email we sent to {email} bounced, so we've stopped sending to this address for now. This address belongs to your Google or Apple account, so it can't be changed here. Write to us and we'll help sort it out.",
-        "cta_change": "Update email address"
       },
       "changes_requested": {
         "title": "One detail left to complete",

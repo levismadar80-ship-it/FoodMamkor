@@ -59,12 +59,15 @@ export default function EmailChangeForm() {
   // Focus follows the form: the new-address field when it opens, the open
   // button when it closes after a save (the submit button is gone by then).
   useEffect(() => {
+    // Consume the request only in the state it was made for: on mount the
+    // hash asks for "email" while the form is still closed.
     const target = pendingFocus.current;
-    pendingFocus.current = null;
     if (target === "email" && open && emailRef.current) {
+      pendingFocus.current = null;
       emailRef.current.scrollIntoView?.({ block: "center" });
       emailRef.current.focus();
     } else if (target === "button" && !open) {
+      pendingFocus.current = null;
       closedRef.current?.querySelector("button")?.focus();
     }
   }, [open]);

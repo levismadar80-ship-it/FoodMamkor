@@ -42,7 +42,9 @@ describe("EmailChangeForm", () => {
   it("opens by itself when reached through #email-change", () => {
     window.history.replaceState(null, "", "/settings#email-change");
     wrap();
-    expect(screen.getByLabelText(new RegExp(T.new_label))).toBeTruthy();
+    const field = screen.getByLabelText(new RegExp(T.new_label));
+    // The banner's link lands on the field itself, not only on an open form.
+    expect(document.activeElement).toBe(field);
   });
 
   it("sends the new address with the current password and says where the link went", async () => {
