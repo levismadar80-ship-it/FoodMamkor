@@ -265,6 +265,7 @@ export const ProducerListSchema = z.object({
   has_producer_license: z.boolean().nullable().optional(),   // → license
   is_recommended: z.boolean().nullable().optional(),         // → recommended (בחירת העורכות)
   days_since_created: z.number().nullable().optional(),      // → new (חדש)
+  updated_at: z.string().nullable().optional(),              // → sitemap <lastmod> (app/sitemap.js)
   grass_fed: z.boolean().nullable().optional(),              // → grass_fed
   reservist_owned: z.boolean().nullable().optional(),        // → reservist_owned («עסק של מילואימניקים»)
   rescued_recently: z.boolean().nullable().optional(),       // → rescue_saving («מצילים מזון», MEH-2716)
@@ -282,6 +283,7 @@ export const ProducerListSchema = z.object({
       pickup_start: z.string(),
       pickup_end: z.string(),
       qty_left: z.number().nullable().optional(),
+      item_name: z.string().nullable().optional(), // MEH-4421: a single item
     })
     .nullable()
     .optional()
@@ -307,6 +309,8 @@ export const ProducerListSchema = z.object({
   // payload is JSON and badges.js:216 does its own `new Date(...)` comparison.
   kashrut_verified_at: z.string().nullable().optional(),     // → kosher
   kashrut_expires_at: z.string().nullable().optional(),      // → kosher (expiry)
+  kashrut_dairy: z.string().nullable().optional(),           // MEH-4372: חלבי · בשרי · פרווה
+  cuisine_styles: z.array(z.string()).nullable().optional(), // MEH-4368: סגנון מטבח (codes)
   has_delivery: z.boolean().nullable().optional(),           // → delivery (legacy; no longer read by earnsBadge)
   delivery_count: z.number().nullable().optional(),          // → delivery (legacy; no longer read by earnsBadge)
   // MEH-2046: the eighth recurrence of the note at :182 — server-computed
@@ -471,10 +475,11 @@ export const ProducerListSchema = z.object({
 // declared on a schema that five list feeds parse; this gives them the
 // contract they actually belong to instead of removing them.
 //
-// The other 12 detail-only fields ProducerDetailOut serves — `contact_name`,
+// The other 11 detail-only fields ProducerDetailOut serves — `contact_name`,
 // `created_at`, `custom_questions`, `established_year`, `google_place_id`,
 // `owner_bio`, `owner_photo_url`, `products`, `report_count`,
-// `story_card_url`, `updated_at`, `whatsapp_group` — are still undeclared,
+// `story_card_url`, `whatsapp_group` — are still undeclared (`updated_at` moved
+// to ProducerListSchema with the sitemap lastmod fix),
 // exactly as they were before this split (audit D2). Declaring them would
 // change what the parse sites receive, which this structural PR deliberately
 // does not do.
@@ -521,6 +526,10 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
     .loose()
     .nullable()
     .optional(),
+  // MEH-4390: days ahead a custom request needs; null = the business takes
+  // none. Declared because z.object strips undeclared keys: without it the
+  // «לבקשת הזמנה אישית» row never shows.
+  custom_request_lead_days: z.number().int().nullable().optional(),
   // MEH-3055: the owner's product groups, in her order — the public page turns
   // them into filter chips. Declared because z.object strips undeclared keys:
   // without it, any strict parse of this payload drops every chip.
@@ -531,6 +540,18 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
   // MEH-4271: admin-approved praise screenshots (URLs only). Declared for the
   // same reason: an undeclared key is stripped and the block would never show.
   testimonial_images: z.array(z.string()).nullable().optional(),
+  // MEH-339: the approved video (ProducerDetailOut.video, VideoOut). Declared
+  // because z.object strips undeclared keys: without it the «סרטון» chip
+  // never reaches the page.
+  video: z
+    .object({
+      provider: z.string(),
+      id: z.string(),
+      url: z.string(),
+      plays_in_page: z.boolean(),
+    })
+    .nullable()
+    .optional(),
 });
 
 // MEH-1752: back-compat alias. Every existing importer of `ProducerSchema`
@@ -630,6 +651,8 @@ export const EventMetadataSchema = z.object({
   // MEH-2546: parity with EventOut — the list rows' owner-photo fallback.
   // (Probe only: the page renders the raw payload, never `parsed.data`.)
   owner_image_url: z.string().nullable().optional(),
+  // MEH-4423: buildEventJsonLd leaves the price out for «מחיר בפנייה».
+  price_on_request: z.boolean().optional(),
 });
 
 // MEH-2461: read by app/[locale]/organizers/[slug]/page.js (render + metadata).

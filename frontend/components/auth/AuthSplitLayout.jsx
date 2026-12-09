@@ -33,7 +33,7 @@ export default function AuthSplitLayout({
   const t = useTranslations("auth.login");
   return (
     <div
-      className="min-h-[calc(100vh-180px)] flex flex-col bg-background lg:grid lg:grid-cols-2"
+      className="min-h-[calc(100svh-180px)] flex flex-col bg-background lg:grid lg:grid-cols-2"
       data-testid={testId}
     >
       <div

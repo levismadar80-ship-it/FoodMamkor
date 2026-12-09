@@ -5,6 +5,11 @@ export const BRAND_NAME = "מהמקור";
 // share text, EN-locale page titles). Q6 hybrid rule: UI chrome → BRAND_NAME;
 // outbound prose / non-Hebrew metadata → BRAND_NAME_LATIN. Defined here so
 // the two forms stay locked-step if a rebrand ever happens.
+// MEH-4253: one exception in UI chrome — the footer © line reads
+// «מהמקור · Mehamakor» (Sapir 03/12) so the Latin name Google keys on is
+// visible text, not only JSON-LD alternateName.
+// MEH-4380: a second one — the logo lockup (components/brand/LogoLockup.jsx)
+// and the footer brand name show BRAND_NAME_LATIN on /en (Sapir 06/12).
 export const BRAND_NAME_LATIN = "Mehamakor";
 
 // MEH-2192: the site's canonical one-line description. Lived as a private
@@ -62,3 +67,11 @@ export const FOUNDERS = Object.freeze([
   Object.freeze({ name: "ספיר שנפ" }),
   Object.freeze({ name: "טופז שנפ" }),
 ]);
+
+// MEH-4380: the site name a page announces about itself (og:site_name, the
+// home-screen title) follows the page's language — «Mehamakor» on /en
+// (Sapir 07/12/2026; supersedes the Q6 "siteName stays Hebrew" rule).
+/** @param {string} locale */
+export function brandNameFor(locale) {
+  return locale === "en" ? BRAND_NAME_LATIN : BRAND_NAME;
+}

@@ -244,6 +244,8 @@ _EXEMPT = {
     # MEH-2312: the source store's own image URL (e.g. Firebase Storage), kept
     # for a later import; never uploaded to Cloudinary, so never destroyed.
     ("products", "source_image_url"): "third-party URL, never a Cloudinary asset",
+    # MEH-4422: the address of a business's outside catalog (a sheet, a store).
+    ("catalog_connections", "source_url"): "outside catalog address, never a Cloudinary asset",
 }
 
 

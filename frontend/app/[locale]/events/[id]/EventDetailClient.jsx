@@ -4,9 +4,6 @@
 import SeedMark from "@/components/brand/SeedMark";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import dynamic from "next/dynamic";
-// MEH-3946: an add-on whose chunk fails to load renders nothing, not the error page.
-import { optionalChunk } from "@/lib/optional-chunk";
 // next-intl's Link keeps the /en prefix (next/link drops it under
 // localePrefix: as-needed — MEH-2403 review).
 import { Link } from "@/i18n/navigation";
@@ -46,7 +43,9 @@ import { SkeletonEventDetail } from "@/components/Skeleton";
 
 // MEH-1404: reuse the producer-detail static map + Waze/Gmaps block on events
 // that carry coords. ssr:false — leaflet touches window at module eval.
-const MiniMap = dynamic(optionalChunk(() => import("@/components/MiniMap"), "MiniMap"), { ssr: false });
+// MEH-4452: MiniMapLazy reserves the map's box in the server HTML, so the
+// map's late arrival moves nothing below it.
+import MiniMap from "@/components/MiniMapLazy";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -70,6 +69,7 @@ const DETAIL_DATE_OPTIONS = { weekday: "long" };
  */
 export default function EventDetailClient({ initialEvent = null } = {}) {
   const t = useTranslations("events.detail");
+  const tPrice = useTranslations("product_price"); // MEH-4423
   const locale = useLocale();
   const { id } = useParams();
   // MEH-3861: the Israel day «היום» / «מחר» is read against — the server's
@@ -329,7 +329,12 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
                   row (Frank Ruhl bold, primary) for free and paid alike — minus
                   ms-auto, since here it sits beside its icon, not at the row end. */}
               <p className={`${PRICE_BASE} text-primary`} data-testid="event-detail-price">
-                {event.price > 0 ? <span dir="ltr">{formatPrice(event.price)}</span> : t("free")}
+                {/* MEH-4423: «מחיר בפנייה» (the product wording), never «כניסה חופשית». */}
+                {event.price_on_request
+                  ? tPrice("varies")
+                  : event.price > 0
+                    ? <span dir="ltr">{formatPrice(event.price)}</span>
+                    : t("free")}
               </p>
             </div>
             {event.max_participants && (

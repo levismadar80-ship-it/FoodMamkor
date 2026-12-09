@@ -6,19 +6,21 @@
  *           public page agree on order and shape.
  * Does NOT: validate letters in the note — the API does (MEH-555, 422 Hebrew).
  * Related:  backend/app/schemas/schemas.py PAYMENT_METHODS / PAYMENT_TIMINGS /
- *           _payment_info_validator (the authority; keep these lists equal —
- *           __tests__/PaymentInfoLib.test.js reads both).
+ *           _payment_info_validator (the authority; the lists and caps below
+ *           are read from the generated server-constants.json).
  * History:  MEH-3035 chunk 2 · MEH-3895 (`link`, the business's own prepay
  *           link; prepayLink = backend schemas/payment_link.py prepay_link).
  */
 
-export const PAYMENT_METHODS = ["bit", "paybox", "bank_transfer", "cash", "credit_card"];
-export const PAYMENT_TIMINGS = ["advance", "on_pickup", "deposit"];
-export const PAYMENT_NOTE_MAX = 80;
-export const PAYMENT_LINK_MAX = 300; // = backend schemas/payment_link.py
+import SHARED from "@/lib/server-constants.json";
+
+export const PAYMENT_METHODS = SHARED.payment_methods;
+export const PAYMENT_TIMINGS = SHARED.payment_timings;
+export const PAYMENT_NOTE_MAX = SHARED.payment_note_max;
+export const PAYMENT_LINK_MAX = SHARED.payment_link_max;
 // MEH-3895: the timings in which money moves before pickup — the only ones
 // in which a buyer is shown the link.
-export const PREPAY_TIMINGS = ["advance", "deposit"];
+export const PREPAY_TIMINGS = SHARED.prepay_timings;
 
 /** Stored value (or null) → editor state. Unknown methods are dropped. */
 export function paymentStateFrom(info) {
@@ -82,13 +84,16 @@ export function groupBuyAwaitsPayment(status) {
 /**
  * MEH-3895: what the group-buy member card gets as its `prepay` prop — the
  * business's link and timing once the group is funded, else null (no button,
- * «לא משלמים עכשיו» stays).
- * @param {{ status?: string } | null | undefined} gb
+ * «לא משלמים עכשיו» stays). MEH-4416: a group with price tiers opens payment
+ * only once its price is final; the server says so in `payment_open`
+ * (absent on an older payload = the status rule alone).
+ * @param {{ status?: string, payment_open?: boolean } | null | undefined} gb
  * @param {any} paymentInfo the business's payment_info
  * @returns {{ link: string, timing: string | null } | null}
  */
 export function groupBuyPrepay(gb, paymentInfo) {
   if (!groupBuyAwaitsPayment(gb?.status)) return null;
+  if (gb?.payment_open === false) return null;
   const link = prepayLink(paymentInfo);
   return link ? { link, timing: paymentInfo?.timing ?? null } : null;
 }

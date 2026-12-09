@@ -153,6 +153,7 @@ events.lng	business	an event a business publishes
 events.location	business	an event a business publishes
 events.max_participants	business	an event a business publishes
 events.price	business	an event a business publishes
+events.price_on_request	business	an event a business publishes
 events.producer_id	business	an event a business publishes
 events.registration_method	business	an event a business publishes
 events.registration_url	business	an event a business publishes
@@ -182,6 +183,7 @@ experiences.moderation_status	business	an experience or workshop a host publishe
 experiences.moderation_suggestion	business	an experience or workshop a host publishes
 experiences.participants_count	business	an experience or workshop a host publishes
 experiences.price_per_person	business	an experience or workshop a host publishes
+experiences.price_on_request	business	an experience or workshop a host publishes
 experiences.recurring_schedule	business	an experience or workshop a host publishes
 experiences.registration_method	business	an experience or workshop a host publishes
 experiences.registration_url	business	an experience or workshop a host publishes
@@ -227,6 +229,7 @@ group_buys.created_at	business	a group buy a business publishes
 group_buys.deadline	business	a group buy a business publishes
 group_buys.delivery_note	business	a group buy a business publishes
 group_buys.description	business	a group buy a business publishes
+group_buys.final_price_per_unit	business	a group buy a business publishes
 group_buys.fulfillment_note	business	a group buy a business publishes
 group_buys.funded_notified_at	business	a group buy a business publishes
 group_buys.id	business	a group buy a business publishes
@@ -241,12 +244,25 @@ group_buys.pickup_reminder_sent_at	business	a group buy a business publishes
 group_buys.pickup_starts_at	business	a group buy a business publishes
 group_buys.price_per_unit_group	business	a group buy a business publishes
 group_buys.price_per_unit_regular	business	a group buy a business publishes
+group_buys.price_tiers	business	a group buy a business publishes
 group_buys.producer_id	business	a group buy a business publishes
 group_buys.product_name	business	a group buy a business publishes
 group_buys.refunded_notified_at	business	a group buy a business publishes
 group_buys.status	business	a group buy a business publishes
 group_buys.title	business	a group buy a business publishes
 group_buys.unit	business	a group buy a business publishes
+holiday_campaigns.approved_at	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.approved_by	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.body	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.created_at	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.cta_path	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.holiday_key	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.id	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.recipients_count	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.send_at	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.sent_at	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.status	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
+holiday_campaigns.subject	not-personal	the site's own campaign text and schedule; approved_by names an admin account, not a subscriber
 home_product_ratings.click_id	ugc	a rating of a neighbour's home product
 home_product_ratings.comment	ugc	a rating of a neighbour's home product
 home_product_ratings.created_at	ugc	a rating of a neighbour's home product
@@ -309,6 +325,8 @@ kashrut_badge_requests.notes	business	a business's kashrut badge request
 kashrut_badge_requests.producer_id	business	a business's kashrut badge request
 kashrut_badge_requests.reviewed_by	business	a business's kashrut badge request
 kashrut_badge_requests.status	business	a business's kashrut badge request
+newsletter_subscribers.consent_version	identity	a newsletter subscriber's email
+newsletter_subscribers.consented_at	identity	a newsletter subscriber's email
 newsletter_subscribers.created_at	identity	a newsletter subscriber's email
 newsletter_subscribers.email	identity	a newsletter subscriber's email
 newsletter_subscribers.id	identity	a newsletter subscriber's email
@@ -340,7 +358,9 @@ outreach_leads.suggester_wants_update	outreach	a business that has not joined, f
 outreach_leads.suggestion_reason	outreach	a business that has not joined, from public sources
 outreach_leads.updated_at	outreach	a business that has not joined, from public sources
 outreach_leads.website	outreach	a business that has not joined, from public sources
+phone_otp_tokens.attempts	technical	a one-time code that verifies a business phone
 phone_otp_tokens.code	technical	a one-time code that verifies a business phone
+phone_otp_tokens.code_hash	technical	a one-time code that verifies a business phone
 phone_otp_tokens.created_at	technical	a one-time code that verifies a business phone
 phone_otp_tokens.expires_at	technical	a one-time code that verifies a business phone
 phone_otp_tokens.id	technical	a one-time code that verifies a business phone
@@ -407,6 +427,8 @@ producer_order_settings.auto_confirm_slot_cap	business	a business's order settin
 producer_order_settings.business_id_number	business	a business's order settings
 producer_order_settings.cancel_cutoff_hours	business	a business's order settings
 producer_order_settings.created_at	business	a business's order settings
+producer_order_settings.custom_lead_days	business	a business's order settings
+producer_order_settings.custom_requests	business	a business's order settings
 producer_order_settings.enabled	business	a business's order settings
 producer_order_settings.lead_time_hours	business	a business's order settings
 producer_order_settings.min_order_agorot	business	a business's order settings
@@ -414,6 +436,8 @@ producer_order_settings.producer_id	business	a business's order settings
 producer_order_settings.shabbat_observant	business	a business's order settings
 producer_order_settings.slot_minutes	business	a business's order settings
 producer_order_settings.updated_at	business	a business's order settings
+producer_order_settings.time_mode	business	a business's order settings
+producer_order_settings.horizon_days	business	a business's order settings
 producer_order_windows.created_at	business	a business's order hours
 producer_order_windows.end_time	business	a business's order hours
 producer_order_windows.fulfilment	business	a business's order hours
@@ -497,6 +521,7 @@ producers.contact_email	identity	email of the business's contact person
 producers.contact_name	identity	name of the business's contact person
 producers.coverage_cta_enabled	business	a business page
 producers.created_at	business	a business page
+producers.cuisine_styles	business	a business page (MEH-4368: «סגנון מטבח»)
 producers.custom_questions	business	a business page
 producers.declaration_version	business	a business page
 producers.declared_at	business	a business page
@@ -535,6 +560,7 @@ producers.is_available_today	business	a business page
 producers.is_recommended	business	a business page
 producers.is_test	business	a business page
 producers.kashrut_badges	business	a business page
+producers.kashrut_dairy	business	a business page
 producers.kashrut_expires_at	business	a business page
 producers.kashrut_verified_at	business	a business page
 producers.kind	business	a business page
@@ -588,6 +614,8 @@ producers.resubmitted_at	business	a business page
 producers.reviews_count	business	a business page
 producers.risk_reasoning	business	a business page
 producers.risk_score	business	a business page
+producers.search_embedding	not-personal	numbers derived from the public business page text (MEH-4369)
+producers.search_embedding_hash	not-personal	hash of the public business page text (MEH-4369)
 producers.secondary_phone	business	a business page
 producers.secondary_phone_label	business	a business page
 producers.short_description	business	a business page
@@ -658,6 +686,9 @@ product_orders.estimated_total_agorot	orders	an order from a business
 product_orders.expires_at	orders	an order from a business
 product_orders.final_total_agorot	orders	an order from a business
 product_orders.fulfilment	orders	an order from a business
+product_orders.guests	orders	an order from a business
+product_orders.inspiration_image_url	orders	an order from a business
+product_orders.is_custom	orders	an order from a business
 product_orders.pickup_location_id	orders	which pickup point an order is for
 product_orders.delivery_zone_name	orders	which delivery zone an order is for
 product_orders.place_label	orders	the pickup point or zone text kept on an order (MEH-4180); the street only for an exact point
@@ -678,6 +709,13 @@ product_orders.status	orders	an order from a business
 product_orders.status_token_hash	orders	an order from a business
 product_orders.updated_at	orders	an order from a business
 product_orders.user_id	orders	an order from a business
+product_tags.code	business	a diet tag on a product a business lists (MEH-4237)
+product_tags.confirmed_at	business	when the business declared the diet tag
+product_tags.confirmed_by	business	the account of the business owner who declared the diet tag; kept so a medical tag (gluten-free) shows it came from her
+product_tags.created_at	business	a diet tag on a product a business lists
+product_tags.id	business	a diet tag on a product a business lists
+product_tags.product_id	business	a diet tag on a product a business lists
+product_tags.source	business	who set the diet tag: the business, the team, a suggestion, or unknown; a fixed value
 product_variants.daily_limit	business	a product a business lists
 product_variants.id	business	a product a business lists
 product_variants.in_stock	business	a product a business lists
@@ -708,6 +746,9 @@ products.is_vegetarian	business	a product a business lists
 products.may_contain	business	a product a business lists
 products.name	business	a product a business lists
 products.no_allergens	business	a product a business lists
+products.packaging_stamp_status	business	a product a business lists: the kashrut stamp printed on its package (MEH-4254)
+products.packaging_stamp_url	business	a product a business lists: the kashrut stamp printed on its package (MEH-4254)
+products.packaging_supervisor	business	a product a business lists: the kashrut stamp printed on its package (MEH-4254)
 products.nuts_detail	business	a product a business lists
 products.position	business	a product a business lists
 products.price_max	business	a product a business lists
@@ -758,13 +799,18 @@ rescue_offers.codes_sent_at	business	a surprise bag a business publishes
 rescue_offers.created_at	business	a surprise bag a business publishes
 rescue_offers.date	business	a surprise bag a business publishes
 rescue_offers.id	business	a surprise bag a business publishes
+rescue_offers.item_description	business	a single item a business publishes (MEH-4421)
+rescue_offers.item_image_url	business	a single item a business publishes (MEH-4421)
+rescue_offers.item_name	business	a single item a business publishes (MEH-4421)
 rescue_offers.pickup_end	business	a surprise bag a business publishes
 rescue_offers.pickup_start	business	a surprise bag a business publishes
 rescue_offers.price_agorot	business	a surprise bag a business publishes
 rescue_offers.producer_location_id	business	a surprise bag a business publishes
+rescue_offers.product_id	business	a single item a business publishes (MEH-4421)
 rescue_offers.qty_donated	business	a surprise bag a business publishes
 rescue_offers.qty_left	business	a surprise bag a business publishes
 rescue_offers.qty_total	business	a surprise bag a business publishes
+rescue_offers.reason	business	a single item a business publishes (MEH-4421)
 rescue_offers.status	business	a surprise bag a business publishes
 rescue_offers.value_max_agorot	business	a surprise bag a business publishes
 rescue_offers.value_min_agorot	business	a surprise bag a business publishes
@@ -812,6 +858,7 @@ static_pages.title	not-personal	text of the site's static pages
 static_pages.updated_at	not-personal	text of the site's static pages
 user_phone_otp_tokens.attempts	technical	a one-time code that verifies a user's phone
 user_phone_otp_tokens.code	technical	a one-time code that verifies a user's phone
+user_phone_otp_tokens.code_hash	technical	a one-time code that verifies a user's phone
 user_phone_otp_tokens.created_at	technical	a one-time code that verifies a user's phone
 user_phone_otp_tokens.expires_at	technical	a one-time code that verifies a user's phone
 user_phone_otp_tokens.id	technical	a one-time code that verifies a user's phone
@@ -891,6 +938,15 @@ producer_customer_notes.note	orders	what the business wrote about the customer (
 producer_customer_notes.updated_at	orders	when the business last changed the note
 product_orders.paid_at	orders	an order from a business
 product_orders.source	not-personal	who wrote the order, the buyer on the site or the business itself (MEH-4200); a fixed value, nothing about a person
+producers.video_provider	business	a business page video link and its review state (MEH-339)
+producers.video_id	business	a business page video link and its review state (MEH-339)
+producers.video_verified_at	business	a business page video link and its review state (MEH-339)
+producers.video_pending_provider	business	a business page video link and its review state (MEH-339)
+producers.video_pending_id	business	a business page video link and its review state (MEH-339)
+producers.video_pending_at	business	a business page video link and its review state (MEH-339)
+producers.video_rejection_reason	business	a business page video link and its review state (MEH-339)
+producers.video_status	business	a business page video link and its review state (MEH-339)
+producers.video_checked_at	business	a business page video link and its review state (MEH-339)
 oauth_grants.id	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
 oauth_grants.user_id	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
 oauth_grants.producer_id	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
@@ -911,3 +967,46 @@ oauth_grants.refresh_token_hash	technical	a business owner's connection of an AI
 oauth_grants.refresh_expires_at	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
 oauth_grants.previous_refresh_hash	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
 oauth_grants.refreshed_at	technical	a business owner's connection of an AI app (Claude, ChatGPT) to her page; codes and tokens stored as hashes only; deleted when she disconnects, signs out everywhere or leaves the business (owner MCP)
+product_orders.time_coordinated	orders	an order from a business
+product_orders.handover_start	orders	an order from a business
+product_orders.handover_end	orders	an order from a business
+oauth_grants.audience	not-personal	which MCP server a connection opens, owner or customer (MEH-2109); a fixed value, nothing about a person
+product_orders.via_app	orders	the AI app (e.g. Claude) a buyer sent her order through, part of her order record (MEH-2109)
+catalog_connections.id	business	where a business's catalog syncs from, with its consent (MEH-4422)
+catalog_connections.producer_id	business	where a business's catalog syncs from, with its consent (MEH-4422)
+catalog_connections.kind	business	where a business's catalog syncs from, with its consent (MEH-4422)
+catalog_connections.source_url	business	where a business's catalog syncs from, with its consent (MEH-4422)
+catalog_connections.source_key	business	where a business's catalog syncs from, with its consent (MEH-4422)
+catalog_connections.status	business	where a business's catalog syncs from, with its consent (MEH-4422)
+catalog_connections.is_primary	business	where a business's catalog syncs from, with its consent (MEH-4422)
+catalog_connections.consent_at	business	where a business's catalog syncs from, with its consent (MEH-4422)
+catalog_connections.last_run_at	business	where a business's catalog syncs from, with its consent (MEH-4422)
+catalog_connections.last_ok_at	business	where a business's catalog syncs from, with its consent (MEH-4422)
+catalog_connections.failure_count	business	where a business's catalog syncs from, with its consent (MEH-4422)
+catalog_connections.last_error	business	where a business's catalog syncs from, with its consent (MEH-4422)
+catalog_connections.created_at	business	where a business's catalog syncs from, with its consent (MEH-4422)
+catalog_connections.updated_at	business	where a business's catalog syncs from, with its consent (MEH-4422)
+catalog_connections.consented_by	identity	the account that agreed to connect a catalog source (MEH-4422)
+catalog_sync_runs.id	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
+catalog_sync_runs.connection_id	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
+catalog_sync_runs.started_at	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
+catalog_sync_runs.finished_at	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
+catalog_sync_runs.outcome	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
+catalog_sync_runs.items_seen	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
+catalog_sync_runs.items_created	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
+catalog_sync_runs.items_updated	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
+catalog_sync_runs.items_skipped	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
+catalog_sync_runs.truncated	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
+catalog_sync_runs.snapshot_hash	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
+catalog_sync_runs.error	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
+products.connection_id	business	a product a business lists: where it was synced from (MEH-4422)
+products.external_id	business	a product a business lists: where it was synced from (MEH-4422)
+products.source_hash	business	a product a business lists: where it was synced from (MEH-4422)
+products.owner_edited_fields	business	a product a business lists: where it was synced from (MEH-4422)
+products.source_seen_at	business	a product a business lists: where it was synced from (MEH-4422)
+product_variants.external_id	business	a product a business lists: where it was synced from (MEH-4422)
+agent_usage_daily.day	not-personal	daily count of AI assistant calls, no person or request data
+agent_usage_daily.server	not-personal	daily count of AI assistant calls, no person or request data
+agent_usage_daily.kind	not-personal	daily count of AI assistant calls, no person or request data
+agent_usage_daily.name	not-personal	daily count of AI assistant calls, no person or request data
+agent_usage_daily.calls	not-personal	daily count of AI assistant calls, no person or request data

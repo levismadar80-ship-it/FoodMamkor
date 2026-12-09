@@ -29,7 +29,8 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 const captureMessage = vi.fn();
-vi.mock("@sentry/nextjs", () => ({ captureMessage: (...a) => captureMessage(...a) }));
+// MEH-4277: app code reports through the lazy wrapper, not the SDK.
+vi.mock("@/lib/sentry-capture", () => ({ captureMessage: (...a) => captureMessage(...a) }));
 vi.mock("@/lib/auth-context", () => {
   // MEH-4182: ReportButton reads useOptionalAuth.
   const mod = (() => ({ useAuth: () => ({ user: null, loading: false }) }))();

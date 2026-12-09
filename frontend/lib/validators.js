@@ -5,6 +5,8 @@
  * need client-side validation.
  */
 
+import SHARED from "@/lib/server-constants.json";
+
 /**
  * Israeli cell phone validator.
  * Accepts: 050-1234567 / 0501234567 / +972501234567 / 972501234567 /
@@ -38,11 +40,11 @@ export function validateIsraeliPhone(phone) {
 /**
  * Password policy floor (MEH-306).
  *
- * Single source of truth for the minimum length. Imported by
- * PasswordInput, passwordMessages, and any submit guard so that future
- * bumps stay in lockstep across UI copy + validation.
+ * The server's MIN_LENGTH (services/password_policy.py), read from the
+ * generated server-constants.json. Imported by PasswordInput,
+ * passwordMessages, and any submit guard.
  */
-export const PASSWORD_MIN_LENGTH = 12;
+export const PASSWORD_MIN_LENGTH = SHARED.password_min_length;
 
 /**
  * Password strength rules. MEH-306 (NIST SP 800-63B Rev 4) collapsed

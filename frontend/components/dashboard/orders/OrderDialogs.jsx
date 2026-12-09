@@ -10,7 +10,8 @@
  * Touches:  POST /producers/me/product-orders/{id}/{action} via lib/product-orders.
  * Does NOT: choose which dialog opens (OrderActions does) or validate a move
  *           (the server does; its Hebrew 409/422 is shown in the dialog).
- * History:  MEH-3316 (creation; stage 4 of MEH-3216)
+ * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-4012 (the confirm
+ *           dialog asks the hour of a day order)
  */
 
 import { useState } from "react";
@@ -22,8 +23,9 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
+import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { detailToMessage } from "@/lib/errors";
-import { act, agorotFromInput, dayLabel, estimateKind, hhmm, shekelsText } from "@/lib/product-orders";
+import { act, agorotFromInput, dayLabel, estimateKind, handoverOf, hhmm, shekelsText } from "@/lib/product-orders";
 import SHARED from "@/lib/server-constants.json";
 
 const REASONS = /** @type {const} */ (["reason_stock", "reason_full", "reason_other"]);
@@ -78,22 +80,32 @@ export function ConfirmWeighedDialog({ order, onClose, onDone }) {
   const t = useTranslations("dashboard.producer.orders.actions");
   const [busy, error, run] = useAction({ order, onDone });
   const [price, setPrice] = useState(shekelsText(order.estimated_total_agorot));
+  const [handover, setHandover] = useState("");
+  // MEH-4012: a day order («השעה בתיאום») is confirmed with the hour agreed.
+  const needsHour = handoverOf(order).open;
   // MEH-3974: «אחרי שקילה» only when a line is weighed; a range is just priced.
-  const title = t(estimateKind(order.items) === "range" ? "final_price_range" : "final_price");
+  const priceTitle = t(estimateKind(order.items) === "range" ? "final_price_range" : "final_price");
+  const title = order.has_estimate ? priceTitle : t("handover_time");
   const submit = () => {
     const agorot = agorotFromInput(price);
-    run({ action: "confirm", body: Number.isNaN(agorot) ? {} : { final_total_agorot: agorot } });
+    const body = order.has_estimate && !Number.isNaN(agorot) ? { final_total_agorot: agorot } : {};
+    run({ action: "confirm", body: needsHour && handover ? { ...body, handover_from: handover } : body });
   };
   return (
     <FormDialog id="order-confirm-dialog" title={title} busy={busy} error={error} onClose={onClose} onSubmit={submit}>
-      <Input
-        label={title}
-        inputMode="decimal"
-        dir="ltr"
-        value={price}
-        onChange={(/** @type {any} */ e) => setPrice(e.target.value)}
-        helperText={t("final_price_help", { max: shekelsText(order.estimated_total_agorot) })}
-      />
+      {needsHour && (
+        <TimeOfDaySelect label={t("handover_time")} value={handover} onChange={setHandover} required testId="order-handover-time" />
+      )}
+      {order.has_estimate && (
+        <Input
+          label={priceTitle}
+          inputMode="decimal"
+          dir="ltr"
+          value={price}
+          onChange={(/** @type {any} */ e) => setPrice(e.target.value)}
+          helperText={t("final_price_help", { max: shekelsText(order.estimated_total_agorot) })}
+        />
+      )}
     </FormDialog>
   );
 }
@@ -122,8 +134,9 @@ export function DeclineDialog({ order, onClose, onDone }) {
   );
 }
 
-/** @param {{ slots: any[], value: string, onChange: (value: string) => void }} props */
-function SlotSelect({ slots, value, onChange }) {
+/** @param {{ slots: any[], value: string, onChange: (value: string) => void, dayOnly?: boolean }} props
+ *   dayOnly: a day order (MEH-4012) — its slots are days, the hour is agreed. */
+function SlotSelect({ slots, value, onChange, dayOnly = false }) {
   const t = useTranslations("dashboard.producer.orders.actions");
   const locale = useLocale();
   return (
@@ -131,7 +144,7 @@ function SlotSelect({ slots, value, onChange }) {
       <option value="">{t("propose_same_slot")}</option>
       {slots.map((slot) => (
         <option key={`${slot.fulfilment}-${slot.start}`} value={slot.start}>
-          {`${dayLabel(slot.start, locale)} \u2066${hhmm(slot.start)}–${hhmm(slot.end)}\u2069`}
+          {dayOnly ? dayLabel(slot.start, locale) : `${dayLabel(slot.start, locale)} \u2066${hhmm(slot.start)}–${hhmm(slot.end)}\u2069`}
         </option>
       ))}
     </Select>
@@ -146,19 +159,29 @@ export function ProposeDialog({ order, slots, onClose, onDone }) {
   const [total, setTotal] = useState("");
   const [note, setNote] = useState("");
   const [local, setLocal] = useState(/** @type {string|null} */ (null));
+  const [handover, setHandover] = useState("");
+  // MEH-4012: the buyer's yes confirms a day order, so the hour goes with it.
+  const dayOrder = Boolean(order.time_coordinated);
+  // MEH-4389: a custom request is answered with a price, and only with one.
+  const custom = Boolean(order.is_custom);
   const sameKind = slots.filter((item) => item.fulfilment === order.fulfilment);
   const submit = () => {
     const agorot = agorotFromInput(total);
+    if (custom && !(agorot > 0)) return setLocal(t("price_needed"));
     if (!slot && agorot === null) return setLocal(t("propose_needs_change"));
     setLocal(null);
     const body = { note: note.trim(), slot_start: slot || null, total_agorot: Number.isNaN(agorot) ? null : agorot };
-    return run({ action: "propose-change", body });
+    return run({ action: "propose-change", body: dayOrder && handover ? { ...body, handover_from: handover } : body });
   };
   return (
-    <FormDialog id="order-propose-dialog" title={t("propose_title")} busy={busy} error={local ?? error} onClose={onClose} onSubmit={submit}>
-      <SlotSelect slots={sameKind} value={slot} onChange={setSlot} />
-      <Input label={t("propose_total")} inputMode="decimal" dir="ltr" value={total} onChange={(/** @type {any} */ e) => setTotal(e.target.value)} />
-      <Textarea label={t("propose_note")} required value={note} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setNote(e.target.value)} />
+    <FormDialog id="order-propose-dialog" title={t(custom ? "price_title" : "propose_title")} busy={busy} error={local ?? error} onClose={onClose} onSubmit={submit}>
+      {!custom && <SlotSelect slots={sameKind} value={slot} onChange={setSlot} dayOnly={dayOrder} />}
+      {dayOrder && (
+        <TimeOfDaySelect label={t("handover_time")} value={handover} onChange={setHandover} required testId="order-propose-handover-time" />
+      )}
+      <Input label={t(custom ? "price_total" : "propose_total")} inputMode="decimal" dir="ltr" value={total} required={custom}
+        onChange={(/** @type {any} */ e) => setTotal(e.target.value)} data-testid="order-propose-total" />
+      <Textarea label={t(custom ? "price_note" : "propose_note")} required value={note} maxLength={SHARED.order_note_max} onChange={(/** @type {any} */ e) => setNote(e.target.value)} />
     </FormDialog>
   );
 }

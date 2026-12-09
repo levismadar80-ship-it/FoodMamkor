@@ -45,12 +45,16 @@
 import * as zod from "zod/mini";
 import {
   AdminCreateDraftProductAdminProducersProducerIdProductsPostResponse,
+  GetMyVideoProducersMeVideoGetResponse,
+  ListPendingVideosAdminVideosPendingGetResponse,
   AdminCreateProducerAdminProducersPostResponse,
   AuthorizeApproveOauthAuthorizeApprovePostResponse,
   AuthorizeCheckOauthAuthorizeCheckPostResponse,
   ClaimProducerProducerClaimPostResponse,
   CreateClaimLinkAdminProducersProducerIdClaimLinkPostResponse,
   MergeDraftIntoOwnerAdminProducersDraftIdMergeOwnerPostResponse,
+  MergeOwnedIntoThisAdminProducersKeepIdMergeOwnedPostResponse,
+  AdminIdentityMatchesAdminProducersProducerIdIdentityMatchesGetResponse,
   CreateOwnerInviteAdminProducersProducerIdOwnerInvitePostResponse,
   GetFavoritesUsersMeFavoritesGetResponseItem,
   GetOwnerInviteAuthOwnerInviteTokenGetResponse,
@@ -75,13 +79,17 @@ import {
   ProducerIdentityCheckProducerIdentityCheckPostResponse,
   ProducerAccessRequestProducerAccessRequestPostResponse,
   RandomProducerProducersRandomGetResponse,
+  ListPendingProductStampsAdminProductStampsGetResponse, // MEH-4254
   UpdateGroupBuyStatusGroupBuysGroupBuyIdStatusPatchResponse,
   GoogleCodeAuthGoogleCodePostResponse,
   MatchCitiesCitiesMatchPostResponse,
+  ListPartnerStoresPartnerStoresGetResponse,
   GrantKashrutBadgeAdminProducersProducerIdKashrutPostResponse,
   SmartSearchSearchGetResponse,
   AdminSetProductSourceAdminProducersProducerIdProductsProductIdSourcePutResponse,
   AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponse,
+  ReadKashrutCertAdminKashrutReadCertPostResponse,
+  MyAlertReachProducersMeAlertReachGetResponse,
 } from "@/lib/generated/api.zod";
 
 /** @param {unknown} value */
@@ -108,6 +116,8 @@ export const RandomProducerSchema = RandomProducerProducersRandomGetResponse;
 // --- city fields ----------------------------------------------------------
 // MEH-3867: a pasted list of cities, checked in one request.
 export const CitiesMatchSchema = MatchCitiesCitiesMatchPostResponse;
+// MEH-4272: the «חנויות מוכרות» chips under «שמות החנויות».
+export const KnownPartnerStoresSchema = ListPartnerStoresPartnerStoresGetResponse;
 
 // --- favorites and saved items -------------------------------------------
 // The hearts' cache needs `producer_id` only. Picking it keeps one bad nested
@@ -170,6 +180,9 @@ export const ProducerAdminCreatedSchema = /* @__PURE__ */ zod.pick(AdminCreatePr
 });
 // MEH-3865: the admin's «העברת הטיוטה לבעלים» answer.
 export const DraftMergeSchema = MergeDraftIntoOwnerAdminProducersDraftIdMergeOwnerPostResponse;
+// MEH-3885: the edit page's «pages that look like this one» panel.
+export const OwnedMergeSchema = MergeOwnedIntoThisAdminProducersKeepIdMergeOwnedPostResponse;
+export const IdentityMatchesSchema = AdminIdentityMatchesAdminProducersProducerIdIdentityMatchesGetResponse;
 // MEH-3081: the admin attaches a kashrut certificate (AdminKashrutPanel).
 export const KashrutGrantSchema = GrantKashrutBadgeAdminProducersProducerIdKashrutPostResponse;
 
@@ -256,3 +269,15 @@ export const AdminProductSourceSchema =
 /** Products that name a live business on the site: «אולי מבית» suggestions. */
 export const AdminProductSourceSuggestionsSchema =
   AdminProductSourceSuggestionsAdminProducersProducerIdProductSourceSuggestionsGetResponse;
+/** MEH-4238: what the AI read on a kashrut certificate (approval dialog). */
+export const KashrutCertReadingSchema = ReadKashrutCertAdminKashrutReadCertPostResponse;
+
+// MEH-4254: the package stamps waiting for review (/admin/kashrut).
+export const PendingProductStampsSchema = ListPendingProductStampsAdminProductStampsGetResponse;
+/** MEH-339: the owner's video card (every /producers/me/video answer has this shape). */
+export const OwnerVideoSchema = GetMyVideoProducersMeVideoGetResponse;
+/** MEH-339: the admin's video review queue. */
+export const PendingVideosSchema = ListPendingVideosAdminVideosPendingGetResponse;
+
+/** MEH-4281: how many customers a new product reaches (`AlertReachLine.jsx`). */
+export const AlertReachSchema = MyAlertReachProducersMeAlertReachGetResponse;

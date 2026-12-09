@@ -82,7 +82,6 @@
 3 backend/app/services/email_change_guard.py
 3 backend/app/services/experience_sessions.py
 1 backend/app/services/farmer_declaration.py
-1 backend/app/services/gallery_cap.py
 6 backend/app/services/group_buy_capacity.py
 7 backend/app/services/group_buy_no_show.py
 1 backend/app/services/group_buy_pickup_place.py
@@ -107,6 +106,7 @@
 5 backend/app/services/product_order_repeat.py
 7 backend/app/services/product_organize.py
 1 backend/app/services/registrations.py
+1 backend/app/services/rescue_items.py
 4 backend/app/services/rescue_routine_writes.py
-38 backend/app/services/rescue_writes.py
+37 backend/app/services/rescue_writes.py
 1 backend/app/services/resend_verify_cap.py

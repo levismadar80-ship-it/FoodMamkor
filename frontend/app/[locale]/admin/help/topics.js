@@ -31,6 +31,7 @@ export const HELP_TOPICS = [
   { id: "category_requests", group: "queues", href: "/admin/category-requests", list: "ol" },
   { id: "name_change_requests", group: "queues", href: "/admin/name-change-requests", list: "ol" },
   { id: "testimonials", group: "queues", href: "/admin/testimonials", list: "ol" },
+  { id: "videos", group: "queues", href: "/admin/videos", list: "ol" },
   { id: "whatsapp_failures", group: "queues", href: "/admin/whatsapp-failures", list: "ul" },
   { id: "experiences", group: "queues", href: "/admin/experiences", list: "ol" },
   { id: "recipes", group: "queues", href: "/admin/recipes", list: "ol" },

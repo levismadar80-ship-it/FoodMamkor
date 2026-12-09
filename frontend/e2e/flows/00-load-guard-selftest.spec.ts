@@ -154,12 +154,18 @@ test.describe("load guard self-test (MEH-3809)", () => {
     expect(run(shifted("/recommend", 0.41))).toEqual([]);
     expect(run(shifted("/recommend", 0.7))).toHaveLength(1);
     expect(run(shifted("/recommendx", 0.41))).toHaveLength(1);
-    // A row with a query covers that state only (MEH-3887: home with a city).
-    expect(KNOWN_CLS.some((k) => k.card === "MEH-3887" && k.query)).toBe(true);
-    expect(run(shifted("/?city=haifa", 0.105))).toEqual([]);
-    expect(run(shifted("/en?view=list&city=haifa", 0.105))).toEqual([]);
-    expect(run(shifted("/", 0.105))).toHaveLength(1);
-    expect(run(shifted("/?view=list", 0.105))).toHaveLength(1);
+    // A row removed when its fix merged: home with a city fails at 0.1 again (MEH-3887).
+    expect(KNOWN_CLS.some((k) => k.card === "MEH-3887")).toBe(false);
+    expect(run(shifted("/?city=haifa", 0.105))).toHaveLength(1);
+    // A row with a query covers that state only. No live row uses `query` since
+    // MEH-3887's was removed, so the matching is held with a row of its own.
+    const withQuery = [{ path: /^\/$/, query: /[?&]city=/, ceiling: 0.16, reason: "self-test", card: "SELF-TEST" }];
+    const runQ = (st: ReturnType<typeof shifted>) =>
+      loadGuardFailures(st, { browserName: "chromium", navigated: true, known: withQuery });
+    expect(runQ(shifted("/?city=haifa", 0.105))).toEqual([]);
+    expect(runQ(shifted("/en?view=list&city=haifa", 0.105))).toEqual([]);
+    expect(runQ(shifted("/", 0.105))).toHaveLength(1);
+    expect(runQ(shifted("/?view=list", 0.105))).toHaveLength(1);
     // A listed page never hides an error.
     expect(run(shifted("/producer/dashboard/edit", 0.3, ["pageerror: boom"]))).toEqual(["pageerror: boom"]);
     // "errors" mode (cls: false) drops CLS only.

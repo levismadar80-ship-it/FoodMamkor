@@ -325,6 +325,36 @@ export default [
     rules: { "i18next/no-literal-string": "off" },
   },
 
+  {
+    // MEH-4277: the browser Sentry SDK (about 100KB) loads after the page. One
+    // static import of it from code that reaches the browser puts it back in
+    // every first load, so app code reports through lib/sentry-capture.js.
+    // Server-only files may import the SDK directly: they ship no browser bytes.
+    files: ["app/**/*.{js,jsx}", "components/**/*.{js,jsx}", "lib/**/*.{js,jsx}"],
+    ignores: [
+      "lib/sentry-browser.js",
+      "lib/sentry-replay.js",     // loaded only by import() from sentry-browser.js, never on first load (MEH-4088)
+      "lib/ssr-entity-fetch.js",
+      "app/og/**",
+      "app/\\[locale\\]/\\[slug\\]/page.js",
+      "app/\\[locale\\]/organizers/\\[slug\\]/page.js",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@sentry/nextjs",
+              message:
+                "Import captureException / captureMessage / setTag from @/lib/sentry-capture: a static import of the SDK puts it back in every page's first load (MEH-4277). A server-only file goes in this block's ignores.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+
   // The MEH-1617 files are clean TODAY and must stay clean — error here so a
   // regression on them blocks, while the 139-finding backlog elsewhere stays
   // at warn. This is the "do not let the gate be born red" rollout

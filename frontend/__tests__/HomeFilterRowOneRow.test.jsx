@@ -61,7 +61,7 @@ const props = (overrides = {}) => ({
   visibleProducers: producers,
   hasMore: false,
   visibleCount: producers.length,
-  filters: { category: "", delivery_city: "", delivery_days: [] },
+  filters: { category: [], delivery_city: "", delivery_days: [] },
   chips: {},
   categories: [],
   showNewUserHint: false,

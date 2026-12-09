@@ -12,6 +12,14 @@ import { buildUntranslatedEntityMeta, buildEntityTitle, OG_LOCALE } from "@/lib/
 // type contract under `next build --webpack`. The test imports it from there.
 import { isSlugShaped, decodeSlugParam } from "@/lib/slug";
 import ProducerGone from "./ProducerGone";
+// MEH-4452: the «other businesses» band, read with the page.
+import { getOtherBusinesses } from "./get-other-businesses";
+import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
+import { routePageMessages } from "@/lib/client-messages";
+
+// MEH-4088: the page's messages, mounted below the awaits so they sit in the
+// per-request part — not in the layout segment every business card prefetches.
+const PAGE_MESSAGES = routePageMessages("[slug]");
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -143,6 +151,8 @@ export async function generateMetadata(props) {
   // [locale] loading.js boundary flushes the shell first — bots would keep
   // crawling a soft-404. Only scanner-shaped paths get the hard 404;
   // slug-shaped misses keep the MEH-476 hreflang-carrying 404 metadata.
+  // MEH-2109: that loading.js is gone; a page-level notFound() now answers a
+  // real 404 as well (local build, 03/12). The early call stays: it is cheaper.
   if (!isSlugShaped(slug)) notFound();
   const producer = await getProducerBySlug(slug);
   const path = `/${params.slug}`; // the URL as requested (still encoded)
@@ -202,9 +212,10 @@ export default async function ProducerSlugPage(props) {
   const producer = await getProducerBySlug(slug);
   if (!producer) notFound();
   if (producer === GONE) return <ProducerGone />;
-  const [activities, reviewExcerpt] = await Promise.all([
+  const [activities, reviewExcerpt, otherBusinesses] = await Promise.all([
     getProducerActivities(producer.id, producer.slug),
     getReviewExcerpt(producer),
+    getOtherBusinesses(producer),
   ]);
 
   return (
@@ -220,13 +231,16 @@ export default async function ProducerSlugPage(props) {
         — the page stays stuck on business A while the URL is already B
         (e.g. via a "similar producers" card). Remount re-seeds state fresh.
       */}
-      <ProducerDetail
-        key={slug}
-        initialProducer={producer}
-        initialActivities={activities}
-        initialReviewExcerpt={reviewExcerpt}
-        fetchPath={`/producers/by-slug/${encodeURIComponent(slug)}`}
-      />
+      <RouteMessagesProvider pick={PAGE_MESSAGES}>
+        <ProducerDetail
+          key={slug}
+          initialProducer={producer}
+          initialActivities={activities}
+          initialReviewExcerpt={reviewExcerpt}
+          initialOtherBusinesses={otherBusinesses}
+          fetchPath={`/producers/by-slug/${encodeURIComponent(slug)}`}
+        />
+      </RouteMessagesProvider>
     </>
   );
 }

@@ -16,6 +16,7 @@
  *           GET /admin/producers/{id}/product-groups (MEH-3472: a draft's group).
  * History:  MEH-2312 (creation); MEH-3472 (each draft shows its group; the
  *           page is told the draft list so the organizer can order drafts).
+ *           MEH-3872: the empty line's place is held while the drafts load.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -231,7 +232,15 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
         )}
       </div>
       {loadFailed && <InlineMessage tone="error">{t("load_failed")}</InlineMessage>}
-      {drafts !== null && count === 0 && <p className="text-sm text-fg-muted">{t("drafts_empty")}</p>}
+      {drafts !== null && count === 0 && <p className="text-sm text-fg-muted" data-testid="drafts-empty">{t("drafts_empty")}</p>}
+      {/* MEH-3872: until the drafts answer, the empty line's place is held
+          unseen, so its arrival does not push the form below it down (the
+          load guard measured 36 px, ~1 s after load). */}
+      {drafts === null && !loadFailed && (
+        <p className="text-sm text-fg-muted invisible" aria-hidden="true" data-testid="draft-list-pending">
+          {t("drafts_empty")}
+        </p>
+      )}
       {count > 0 && (
         <ul className="divide-y divide-border text-sm" data-testid="draft-list">
           {drafts?.map((d) => (

@@ -39,10 +39,12 @@ imported because this is Python and that is JavaScript.
 from __future__ import annotations
 
 import math
+from typing import Any
 
+from sqlalchemy import or_
 from sqlalchemy.orm import object_session
 
-from app.models.models import Event, Producer, User
+from app.models.models import Event, Experience, Producer, User
 from app.utils.clock import israel_today
 
 # Machine-readable requirement codes. These cross the API boundary — the
@@ -73,17 +75,16 @@ SUBMISSION_REQUIREMENTS: tuple[str, ...] = (
 # MEH-2460: an organizer (kind='organizer', ADR-036) sells nothing, so the
 # product / category / location requirements do not apply. Its page is a
 # description and its events, so those two are what must exist before review.
-# Prefixed ORGANIZER_ so frontend/__tests__/SubmissionGateParity.test.js's
-# `^MISSING_` parser keeps comparing the business set exactly; the organizer
-# tuple has its own parity check in that same test file (MEH-2460 block).
+# The frontend reads both tuples from frontend/lib/server-constants.json
+# (scripts/shared_constants.py); SubmissionGateParity.test.js checks its named
+# codes against them.
 ORGANIZER_MISSING_DESCRIPTION = "description"
 ORGANIZER_MISSING_EVENT = "upcoming_event"
 
 # Review #3711 F4: the registration STORY step's «אכתוב אחר כך» writes this
 # placeholder (he.json / en.json auth.register.producer.default_description);
-# it is not a description. Mirrors DEFAULT_PRODUCER_DESCRIPTIONS in
-# frontend/lib/producer-completeness.js — SubmissionGateParity.test.js parses
-# this frozenset and compares it to the JS list.
+# it is not a description. frontend/lib/producer-completeness.js reads this set
+# from the generated frontend/lib/server-constants.json (03/12/2026).
 DEFAULT_PRODUCER_DESCRIPTIONS: frozenset[str] = frozenset(
     {
         "בית עסק מקומי. עוד פרטים בקרוב.",
@@ -167,11 +168,21 @@ def _has_location(producer: Producer) -> bool:
     )
 
 
+def _has_offering(producer: Producer, experiences: int | None) -> bool:
+    """A product, or (MEH-4423) a workshop that is not rejected."""
+    if producer.products or []:
+        return True
+    if experiences is None:
+        experiences = owner_experiences_count(producer)
+    return experiences > 0
+
+
 def submission_missing_items(
     producer: Producer,
     *,
     upcoming_events: int | None = None,
     email_verified: bool | None = None,
+    experiences: int | None = None,
 ) -> list[str]:
     """The requirement codes this producer has NOT satisfied, in canonical
     order. An empty list means "ready to submit".
@@ -200,7 +211,12 @@ def submission_missing_items(
     # dashboard checklist's CHECKLIST_PRODUCTS_MIN = 1 — deliberately NOT
     # badges.js PRODUCTS_MIN = 3, which is the auto-badge threshold and was
     # decoupled from onboarding in MEH-1238.
-    if not (producer.products or []):
+    #
+    # MEH-4423 (business types, T8): a workshop host whose offering IS her
+    # workshops has no product to list. A submitted workshop (not rejected)
+    # satisfies the same requirement, the way an Airbnb Experience is itself
+    # the listing. `experiences` lets a list caller pass the count.
+    if not _has_offering(producer, experiences):
         missing.append(MISSING_PRODUCT)
 
     if not (producer.categories or []):
@@ -248,6 +264,42 @@ def owner_email_verified(producer: Producer) -> bool:
     )
 
 
+# MEH-4423: a workshop that still counts as the business's offering. A
+# rejected one does not; one waiting for review or for changes does, because
+# the business page itself is reviewed by hand before it goes live.
+LIVE_EXPERIENCE_STATUSES = ("pending", "approved", "changes_requested")
+
+
+def live_experience_filter() -> tuple[Any, ...]:
+    """Not rejected, not cancelled by the host (is_active), and still ahead:
+    a dated workshop on or after Israel's today, or one that repeats or is
+    booked by arrangement (its event_date is only the first date)."""
+    return (
+        Experience.status.in_(LIVE_EXPERIENCE_STATUSES),
+        Experience.is_active.is_(True),
+        or_(
+            Experience.event_date >= israel_today(),
+            Experience.is_recurring.is_(True),
+            Experience.by_arrangement.is_(True),
+        ),
+    )
+
+
+def owner_experiences_count(producer: Producer) -> int:
+    """Workshops (Experience rows) hosted by a user who owns this business,
+    not rejected. Read through the row's own session. No session, or no owner
+    → 0, i.e. MISSING: fail-closed, like every other check here."""
+    session = object_session(producer)
+    if session is None or producer.id is None:
+        return 0
+    return (
+        session.query(Experience.id)
+        .join(User, User.id == Experience.host_user_id)
+        .filter(User.producer_id == producer.id, *live_experience_filter())
+        .count()
+    )
+
+
 def upcoming_events_count(producer: Producer) -> int:
     """Active events on or after Israel's today — the organizer's one content
     requirement. Read through the row's own session (Event.producer has no
@@ -283,6 +335,8 @@ def attach_owner_email_verified(producer: Producer) -> None:
     email row, so an organizer keeps the schema default without a query."""
     if getattr(producer, "kind", "producer") != "organizer":
         producer.owner_email_verified = owner_email_verified(producer)  # type: ignore[attr-defined]  # transient, read by ProducerOwnerOut
+        # MEH-4423: the client gate counts a workshop as the offering too.
+        producer.owner_experiences_count = owner_experiences_count(producer)  # type: ignore[attr-defined]  # transient, read by ProducerOwnerOut
 
 
 def _organizer_missing_items(

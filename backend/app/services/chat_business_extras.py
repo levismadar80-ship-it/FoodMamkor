@@ -28,6 +28,10 @@ from typing import Any
 from sqlalchemy.orm import object_session
 from sqlalchemy.orm.exc import UnmappedInstanceError
 
+from app.services.group_buy_pricing import (
+    committed_units,
+    group_buy_unit_price,
+)  # MEH-4416
 from app.services.own_page_link import is_mehamakor_link  # MEH-4147
 from app.utils.clock import ISRAEL_TZ, israel_now, israel_today
 
@@ -51,6 +55,12 @@ PRICE_UNIT_HE = {
     "bottle": "לבקבוק",
     "box": "לארגז",
     "pack": "למארז",
+    "jar": "לצנצנת",
+    "liter": "לליטר",
+    "tray": "למגש",
+    "pan": "לתבנית",
+    "loaf": "לכיכר",
+    "person": "לאדם",
 }
 MAX_ACTIVITIES = 10  # per kind; a page's worth
 MAX_REVIEWS = 20  # newest with text; the page's first two pages
@@ -207,7 +217,10 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
                 "date": e.event_date.isoformat(),
                 "time": e.event_time.strftime("%H:%M") if e.event_time else None,
                 "city": e.city,
-                "price": _money(e.price) or "חינם",
+                # MEH-4423: «מחיר בפנייה» — never «חינם».
+                "price": (
+                    "מחיר בפנייה" if e.price_on_request else _money(e.price) or "חינם"
+                ),
             }
             for e in events
         ],
@@ -217,7 +230,11 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
                 "date": None if x.is_recurring else x.event_date.isoformat(),
                 "recurring": x.recurring_schedule if x.is_recurring else None,
                 "city": x.city,
-                "price_per_person": _money(x.price_per_person) or "חינם",
+                "price_per_person": (
+                    "מחיר בפנייה"
+                    if x.price_on_request
+                    else _money(x.price_per_person) or "חינם"
+                ),
             }
             for x in experiences
         ],
@@ -225,7 +242,10 @@ def activities(producer: Any) -> dict[str, list[dict[str, Any]]] | None:
             {
                 "title": g.title,
                 "product": g.product_name,
-                "group_price": _money(g.price_per_unit_group),
+                # MEH-4416: the price now (tiers / frozen).
+                "group_price": _money(
+                    group_buy_unit_price(g, committed_units(g.commits))
+                ),
                 "regular_price": _money(g.price_per_unit_regular),
                 "unit": g.unit,
                 "until": _israel_date(g.deadline),
@@ -281,9 +301,9 @@ def reviews(producer: Any) -> list[dict[str, Any]] | None:
 
 # REUSES: frontend/lib/contact-method.js getResolvedMethod — the declared
 # method if the business has the field it needs, else the first channel in
-# this order that has one. Same order as CONTACT_METHODS there; the pytest
-# tests/test_meh3584_chat_contact_channel.py reads that file and fails when
-# the two orders differ.
+# this order that has one. The order is app.constants.CONTACT_METHODS (the
+# frontend reads the same tuple); tests/test_meh3584_chat_contact_channel.py
+# fails when the keys here leave that order.
 CONTACT_CHANNELS: tuple[tuple[str, str], ...] = (
     ("whatsapp", "phone"),
     ("phone", "phone"),

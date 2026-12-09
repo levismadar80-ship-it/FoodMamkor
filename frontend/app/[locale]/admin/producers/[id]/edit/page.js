@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import AdminProductImport from "@/components/admin/AdminProductImport";
+import AdminCatalogPlatform from "@/components/admin/AdminCatalogPlatform";
 import ProductOrganizer from "@/components/ProductOrganizer";
 import ProducerForm from "@/components/admin/ProducerForm";
 import DraftProductsPanel from "@/components/admin/DraftProductsPanel";
@@ -20,14 +21,11 @@ import AdminDeliveryPaymentPanel, {
 import PageFillPanel from "@/components/PageFillPanel"; // MEH-3483
 import AdminAboutFieldHints from "@/components/admin/AdminAboutFieldHints"; // MEH-3953
 import { showToast } from "@/lib/toast";
-import ClaimLinkPanel from "@/components/admin/ClaimLinkPanel";
+import AccountLinkPanel from "@/components/admin/AccountLinkPanel"; // MEH-4273
 import TestBusinessToggle from "@/components/admin/TestBusinessToggle"; // MEH-2952
 import DraftPreviewLinkPanel from "@/components/admin/DraftPreviewLinkPanel";
 import ReviewLinkPanel from "@/components/admin/ReviewLinkPanel";
 import PublishWithConsentPanel from "@/components/admin/PublishWithConsentPanel";
-import OwnerInvitePanel, {
-  OWNER_INVITABLE_STATUSES,
-} from "@/components/admin/OwnerInvitePanel";
 
 import { SkeletonForm } from "@/components/Skeleton";
 import BackLink from "@/components/ui/BackLink";
@@ -38,6 +36,7 @@ import AdminKashrutPanel from "@/components/admin/AdminKashrutPanel"; // MEH-308
 import AdminBusinessEventsPanel from "@/components/admin/AdminBusinessEventsPanel"; // MEH-3873
 import AdminBusinessExperiencesPanel from "@/components/admin/AdminBusinessExperiencesPanel"; // MEH-3876
 import useDraftImport from "@/components/admin/useDraftImport"; // MEH-4141
+import AdminIdentityMatchesPanel from "@/components/admin/AdminIdentityMatchesPanel"; // MEH-3885
 
 export default function EditProducerPage() {
   const { user, loading } = useAuth();
@@ -150,6 +149,13 @@ export default function EditProducerPage() {
     );
   }
 
+  // MEH-4286: where the admin may add / rename / delete products — a draft,
+  // or a live or hidden page that no account owns yet. Same rule as the
+  // server (producer_claim._admin_products_editable).
+  const productsEditable =
+    producer.status === "draft" ||
+    (["approved", "inactive"].includes(producer.status) && producer.has_owner === false);
+
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="mb-6">
@@ -166,14 +172,26 @@ export default function EditProducerPage() {
         <TestBusinessToggle producerId={String(id)} />
       </div>
       {draftImport.notice}
-      {/* MEH-2326: the catalogue the owner receives with the claim link. Only a
-          draft; once she has claimed it the server answers 409, shown verbatim. */}
-      {producer.status === "draft" && (
-        <DraftProductsPanel producerId={id} initialProducts={producer.products || []} />
+      {/* MEH-2326: the catalogue the owner receives with the claim link. A
+          draft; once she has claimed it the server answers 409, shown verbatim.
+          MEH-4286: also a live page with no owner yet (e.g. published with
+          consent) — strictly `has_owner === false`, so a response that did not
+          hydrate it keeps the read-only panel below. */}
+      {productsEditable && (
+        <DraftProductsPanel
+          // Same key as the read-only panel below: a new product list (after
+          // approving imported products) remounts it, so it is never stale.
+          key={(producer.products || []).map((p) => p.id).join(",")}
+          producerId={String(id)}
+          initialProducts={producer.products || []}
+          // «on the site within minutes» is true of a live page only; a hidden
+          // page reads the draft copy (until she gets the page).
+          live={producer.status === "approved"}
+        />
       )}
-      {/* MEH-3456: any other status (Sandra's page is live) gets the same
-          photo button per product; the draft panel above already carries it. */}
-      {producer.status !== "draft" && (
+      {/* MEH-3456: any other page (Sandra's page is live and hers) gets the
+          same photo button per product; the panel above already carries it. */}
+      {!productsEditable && (
         <AdminProductImagesPanel
           // A new product list (after approving drafts) remounts it, so it
           // never shows a stale list.
@@ -182,12 +200,29 @@ export default function EditProducerPage() {
           initialProducts={producer.products || []}
         />
       )}
-      {/* MEH-2325: only a draft can be handed to its owner. ProducerAdminOut
-          carries no owner id, so a draft she has already claimed still shows
-          the panel — the server answers that one with 409, shown verbatim. */}
-      {producer.status === "draft" && <ClaimLinkPanel producerId={id} />}
+      {/* MEH-4273: ONE hand-over panel, «הקישור לשיוך החשבון». It picks the
+          mechanism by state: an ownerless draft mints the /c/ claim link
+          (MEH-2325), an approved or hidden page gets the owner invite
+          (MEH-2974; `inactive` because the owner's approval is what publishes
+          a hidden page), and a page with an owner shows «יש בעלים». The two
+          server mechanisms stay separate — only the admin's choice is gone.
+          `onChanged` re-fetches: the invite panel's pending / connected line
+          comes from this page's producer. */}
+      <AccountLinkPanel
+        producerId={String(id)}
+        producer={producer}
+        onChanged={() => setReloadKey((k) => k + 1)}
+      />
+      {/* MEH-3885: another page of the same business (same phone, email,
+          website, Instagram or Facebook) — listed on demand, and a
+          never-published one with its own owner merged into this page. */}
+      <AdminIdentityMatchesPanel
+        producerId={String(id)}
+        status={producer.status}
+        onMerged={() => setReloadKey((k) => k + 1)}
+      />
       {/* MEH-3377: the two steps for a business that says yes on WhatsApp
-          without opening an account — show it the page (read-only link), then
+          without opening an account — show it the page (preview link; since MEH-4370 it can also claim), then
           publish with its written consent. Only an OWNERLESS draft: once she
           has claimed it the page is hers to submit, and the server would
           answer both with 409. `has_owner === false` and not `!has_owner`:
@@ -204,25 +239,6 @@ export default function EditProducerPage() {
             }}
           />
         </>
-      )}
-      {/* MEH-2974: the mirror image of the panel above — a business the admin
-          built and finished herself, handed to its owner with a one-time link.
-          The two preconditions stay disjoint by construction (`draft` here
-          vs `approved`/`inactive` there), so exactly one panel can ever
-          render. `inactive` joined the set in the card's v3 revision: a HIDDEN
-          page is now the normal starting point, because the owner's approval
-          is what publishes it — gating the panel on `approved` alone would
-          have made the main flow unreachable from the UI while the API
-          allowed it.
-          `onChanged` re-fetches: the panel's pending / connected line comes
-          from this page's producer, and only the just-minted link is local
-          to the panel. */}
-      {OWNER_INVITABLE_STATUSES.includes(producer.status) && (
-        <OwnerInvitePanel
-          producerId={id}
-          producer={producer}
-          onChanged={() => setReloadKey((k) => k + 1)}
-        />
       )}
       {/* MEH-4026: the owner's «request a review» link, minted here so the
           admin can send it to her ready-made. Approved only — the server
@@ -266,6 +282,8 @@ export default function EditProducerPage() {
       <AdminAlcoholPanel key={`alcohol-${id}`} producerId={String(id)} />
       {/* MEH-2312: catalog import from the business's existing store → drafts
           the admin approves. Any status: Sandra's page is approved and live. */}
+      {/* MEH-4415: which platform the catalog lives on, from the website link. */}
+      <AdminCatalogPlatform key={`catalog-platform-${id}`} producerId={String(id)} />
       <AdminProductImport
         producerId={String(id)}
         onApproved={refreshProducts}

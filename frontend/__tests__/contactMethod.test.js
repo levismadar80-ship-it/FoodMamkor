@@ -146,7 +146,7 @@ describe("getPrimaryContactLabel", () => {
     );
     // MEH-3640: both links leave the site, and the label says so.
     expect(getPrimaryContactLabel({ primary_contact_method: "website" }, tHe)).toBe(
-      "להזמנה באתר של העסק",
+      "לאתר של העסק",
     );
     // MEH-4147 (Sapir 02/12): «באתר של העסק» only when the form is on the
     // business's website; a form elsewhere is «בטופס העסק».

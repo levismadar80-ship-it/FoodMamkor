@@ -21,7 +21,7 @@ from tests.conftest import auth_header, make_user
 URL = "/producers/me/product-orders/customer-messages"
 
 
-def test_the_owner_sees_the_eight_messages_in_order(client, db, flag_on):
+def test_the_owner_sees_the_seven_messages_in_order(client, db, flag_on):
     shop = Shop(db)
     res = client.get(URL, headers=shop.headers)
     assert res.status_code == 200
@@ -32,10 +32,9 @@ def test_the_owner_sees_the_eight_messages_in_order(client, db, flag_on):
         ("confirmed", "whatsapp"),
         ("day_before", "whatsapp"),
         ("ready", "whatsapp"),  # MEH-4113
-        ("ready_email", "email"),  # MEH-4113
         ("change_proposed", "whatsapp"),
         ("closed", "whatsapp"),
-        ("closed_email", "email"),  # MEH-4066
+        # MEH-4345: ready_email / closed_email are a WhatsApp fallback, not listed
         ("review_request", "email"),
     ]
 

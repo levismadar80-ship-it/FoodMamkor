@@ -12,6 +12,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderToString } from "react-dom/server";
 import { render, screen, cleanup } from "@testing-library/react";
 import { PREHYDRATION_FLAGS_SCRIPT } from "@/lib/prehydration-flags-inline";
+import { THEME_KEY, THEME_CHOICES, THEME_ATTRIBUTE_VALUES } from "@/lib/theme-choice";
 import CookieBanner from "@/components/CookieBanner";
 import LoginClient from "@/app/[locale]/login/LoginClient";
 
@@ -48,6 +49,7 @@ beforeEach(() => {
   html.removeAttribute("data-cookie-answered");
   html.removeAttribute("data-has-token");
   html.removeAttribute("data-from-map");
+  html.removeAttribute("data-theme");
   auth.user = null;
   auth.loading = true;
 });
@@ -86,6 +88,23 @@ describe("the inline flags script", () => {
     runScript();
     expect(html.hasAttribute("data-cookie-answered")).toBe(false);
     expect(html.hasAttribute("data-has-token")).toBe(false);
+  });
+
+  // MEH-4353: the chosen colour theme is on <html> before the first paint.
+  it.each(THEME_CHOICES)("theme choice %s: data-theme only for dark and system", (choice) => {
+    localStorage.setItem(THEME_KEY, choice);
+    runScript();
+    expect(html.getAttribute("data-theme")).toBe(
+      THEME_ATTRIBUTE_VALUES.includes(choice) ? choice : null,
+    );
+  });
+
+  it("no theme stored, or an unknown value: no data-theme (light, the default)", () => {
+    runScript();
+    expect(html.hasAttribute("data-theme")).toBe(false);
+    localStorage.setItem(THEME_KEY, "<b>");
+    runScript();
+    expect(html.hasAttribute("data-theme")).toBe(false);
   });
 
   it("reads the same keys the app writes", () => {

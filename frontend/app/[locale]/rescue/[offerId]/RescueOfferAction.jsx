@@ -18,6 +18,8 @@ import { bagDay, rescueCancelText, israelTime, shekels, worthAgorot } from "@/li
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import StruckPrice from "@/components/ui/StruckPrice";
 import { addressLine } from "@/lib/address-line";
+import { useOptionalAuth } from "@/lib/auth-context"; // MEH-3691
+import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 
 const STATE_KEY = {
   sold_out: "offer_page.state_sold_out",
@@ -53,11 +55,16 @@ export default function RescueOfferAction({ offer, reservation }) {
   const t = useTranslations("rescue");
   const { order, busy, errorKey, loginOpen, setLoginOpen, reviewed, setReviewed, cancelled, businessCancelled, businessCancelledDay, reserve, cancel } = reservation;
   const tomorrow = bagDay(offer.date, day) === "tomorrow";
+  const isItem = Boolean(offer.item_name); // MEH-4421: «לשריין», not «לשריין סל»
   // REUSES: components/RegistrationOverlays.jsx useInView — the phone bar
   // comes up only once the card's own button has scrolled away (the event
   // page rule), so the two buttons are never on screen together.
   const buttonRef = useRef(null);
-  const available = !order && offer.state === "available";
+  // MEH-3691 (04/12): the business's own account does not reserve its own
+  // bag (the reserve route answers 403); it gets a line to the dashboard.
+  const user = useOptionalAuth()?.user;
+  const ownBag = ownsBusiness(user, offer.producer?.id);
+  const available = !order && !ownBag && offer.state === "available";
   const buttonInView = useInView(buttonRef, available);
   const pickupLine = addressLine(offer.producer?.location_address, offer.producer?.location_city) || null;
 
@@ -120,17 +127,22 @@ export default function RescueOfferAction({ offer, reservation }) {
 
       <PriceRow offer={offer} price={price} t={t} />
 
-      {available ? (
+      {ownBag && !order ? (
+        <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-own-bag">
+          {t(isItem ? "offer_page.own_item" : "offer_page.own_bag")}{" "}
+          <Link href="/producer/dashboard/rescue" className="text-primary font-semibold underline">{t("offer_page.own_bag_link")}</Link>
+        </p>
+      ) : available ? (
         <>
           <RescueErrorLine errorKey={errorKey} />
-          <div ref={buttonRef}>{button(t("section.cta"), "rescue-reserve")}</div>
+          <div ref={buttonRef}>{button(t(isItem ? "offer_page.item_bar_cta" : "section.cta"), "rescue-reserve")}</div>
           <NotAPartyLine name={offer.producer?.name} testId="rescue-not-a-party" />
           <p className="font-body-sm text-sm text-fg-muted text-center" data-testid="rescue-section-terms">
             {cutoffPassed ? t("section.no_cancel") : t("section.cancel_until", { time: cancelUntil })}
           </p>
           {buttonInView === false && (
             <StickyRegistrationBar note={t("offer_page.bar_note", { price, until })}>
-              {button(t("offer_page.bar_cta"), "rescue-reserve-bar")}
+              {button(t(isItem ? "offer_page.item_bar_cta" : "offer_page.bar_cta"), "rescue-reserve-bar")}
             </StickyRegistrationBar>
           )}
         </>
@@ -170,14 +182,14 @@ function PriceRow({ offer, price, t }) {
         {low !== null && (
           <span className={high === null ? "sr-only" : "block text-sm text-fg-muted"} data-testid="rescue-offer-worth-text">
             {high === null
-              ? t("offer_page.worth_one", { min: shekels(low) })
+              ? t(offer.item_name ? "offer_page.regular_price" : "offer_page.worth_one", { min: shekels(low) })
               : t("offer_page.worth_range", { min: shekels(low), max: shekels(high) })}
           </span>
         )}
       </div>
       {offer.state === "available" && (
         <span className="ms-auto text-xs font-bold text-gold-deep bg-gold-deep/10 rounded-full px-2.5 py-0.5 whitespace-nowrap" data-testid="rescue-offer-stock">
-          {t("row.left", { count: offer.qty_left })}
+          {t(offer.item_name ? "row.left_short" : "row.left", { count: offer.qty_left })}
         </span>
       )}
     </div>

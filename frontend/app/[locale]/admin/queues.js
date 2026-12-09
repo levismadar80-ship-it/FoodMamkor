@@ -7,6 +7,7 @@ import {
   Sparkle,
   Tag,
   TextAa,
+  VideoCamera,
   Warning,
 } from "@phosphor-icons/react";
 
@@ -32,6 +33,7 @@ export const QUEUES = [
   { href: "/admin/name-change-requests", key: "name_change_requests", Icon: TextAa, stat: "pending_name_change_requests" },
   // MEH-4271: businesses with a customer-praise screenshot waiting.
   { href: "/admin/testimonials", key: "testimonials", Icon: Quotes, stat: "pending_testimonials" },
+  { href: "/admin/videos", key: "videos", Icon: VideoCamera, stat: "pending_videos" }, // MEH-339
   { href: "/admin/whatsapp-failures", key: "whatsapp_failures", Icon: ChatCircleSlash, stat: "undelivered_whatsapp_7d" },
   // Admin's-turn counts only (status == "pending"): `pending_experiences` /
   // `pending_recipes` also count the owner's turn (changes_requested /

@@ -9,6 +9,7 @@ from pydantic import (
     Field,
 )
 
+from app.constants import CONTACT_METHODS
 from app.services.sanitization import sanitize_text
 from app.utils.clock import israel_today
 from app.schemas.payment_link import PREPAY_TIMINGS, payment_link
@@ -387,15 +388,7 @@ def _min_alnum_validator(value: str | None) -> str | None:
 # `str | None` (no Pydantic HttpUrl — would change response types repo-wide)
 # but reject non-http(s) schemes (javascript:/data:) as defense-in-depth
 # layered with services/sanitization.py (MEH-329).
-_ALLOWED_CONTACT_METHODS = {
-    "whatsapp",
-    "phone",
-    "instagram",
-    "email",
-    "website",
-    "facebook",
-    "external_order",
-}
+_ALLOWED_CONTACT_METHODS = frozenset(CONTACT_METHODS)
 
 
 def _contact_method_validator(value: str | None) -> str | None:
@@ -978,6 +971,7 @@ from app.schemas.catalog import (  # noqa: E402
     ProducerOfferOut as ProducerOfferOut,
     ProducerRandomOut as ProducerRandomOut,
     AdminProductPriceIn as AdminProductPriceIn,
+    AdminProductRenameIn as AdminProductRenameIn,
     ProductCreate as ProductCreate,
     ProductGroupOut as ProductGroupOut,
     ProductOut as ProductOut,
@@ -1072,6 +1066,7 @@ from app.schemas.recipes_outreach import (  # noqa: E402
     BusinessSuggestionCreate as BusinessSuggestionCreate,
     OutreachLeadCreate as OutreachLeadCreate,
     OutreachLeadOut as OutreachLeadOut,
+    OutreachMatchingPage as OutreachMatchingPage,
     OutreachLeadUpdate as OutreachLeadUpdate,
     OutreachPrefillResponse as OutreachPrefillResponse,
     ProducerRecipeBase as ProducerRecipeBase,
@@ -1097,6 +1092,10 @@ from app.schemas.registration import (  # noqa: E402
     OwnerInviteEmailCodeRequest as OwnerInviteEmailCodeRequest,
     OwnerInvitePublicOut as OwnerInvitePublicOut,
     DraftMergeOut as DraftMergeOut,
+    OwnedMergeRequest as OwnedMergeRequest,
+    OwnedMergeOut as OwnedMergeOut,
+    AdminIdentityMatchOut as AdminIdentityMatchOut,
+    AdminIdentityMatchesOut as AdminIdentityMatchesOut,
     DraftMergeRequest as DraftMergeRequest,
     ProducerClaimLinkOut as ProducerClaimLinkOut,
     ProducerClaimNewLinkOut as ProducerClaimNewLinkOut,
@@ -1127,6 +1126,7 @@ from app.schemas.site import (  # noqa: E402
     AlertContent as AlertContent,
     AlertPrefsIn as AlertPrefsIn,
     AlertPrefsOut as AlertPrefsOut,
+    AlertReachOut as AlertReachOut,
     AvailabilityStateUpdate as AvailabilityStateUpdate,
     BioGenerateIn as BioGenerateIn,
     CHAT_USER_MESSAGE_MAX as CHAT_USER_MESSAGE_MAX,

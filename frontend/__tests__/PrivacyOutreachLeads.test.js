@@ -10,7 +10,8 @@ import en from "../messages/en.json";
  * contact details of businesses that have not joined. The privacy policy must
  * say so — where the details come from, what they are used for, and that a
  * deletion request is honoured. Each claim is asserted separately so a copy
- * edit that drops one goes red naming it.
+ * edit that drops one goes red naming it. MEH-4311: deletion also covers the
+ * internal Google Sheet the leads are synced to (MEH-4310).
  */
 const PAGE_SRC = readFileSync(
   path.resolve(__dirname, "../app/[locale]/privacy/page.js"),
@@ -18,8 +19,8 @@ const PAGE_SRC = readFileSync(
 );
 
 const CLAIMS = {
-  he: { source: "מקורות ציבוריים", purpose: "לפנות לבית העסק", erase: "שנמחק את הפרטים" },
-  en: { source: "public sources", purpose: "reach out to the business", erase: "delete these details" },
+  he: { source: "מקורות ציבוריים", purpose: "לפנות לבית העסק", erase: "שנמחק את הפרטים", sheet: "גם מהגיליון הפנימי שלנו" },
+  en: { source: "public sources", purpose: "reach out to the business", erase: "delete these details", sheet: "including from our internal sheet" },
 };
 
 describe("privacy policy covers the outreach leads list (MEH-3299)", () => {

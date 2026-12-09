@@ -22,7 +22,8 @@ const captureMessage = vi.fn();
 const captureException = vi.fn();
 const apiGet = vi.fn();
 
-vi.mock("@sentry/nextjs", () => ({
+// MEH-4277: app code reports through the lazy wrapper, not the SDK.
+vi.mock("@/lib/sentry-capture", () => ({
   captureMessage: (...a) => captureMessage(...a),
   captureException: (...a) => captureException(...a),
 }));

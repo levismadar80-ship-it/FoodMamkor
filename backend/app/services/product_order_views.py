@@ -80,6 +80,10 @@ def _common(order: ProductOrder) -> dict[str, Any]:
         "fulfilment": order.fulfilment,
         "slot_start": _aware(order.slot_start),  # type: ignore[arg-type]
         "slot_end": _aware(order.slot_end),  # type: ignore[arg-type]
+        # MEH-4012: a day order and the hour agreed for it, if any.
+        "time_coordinated": bool(order.time_coordinated),
+        "handover_start": _aware(order.handover_start),  # type: ignore[arg-type]
+        "handover_end": _aware(order.handover_end),  # type: ignore[arg-type]
         "items": [
             {
                 "product_id": line.product_id,  # MEH-3764
@@ -107,6 +111,10 @@ def _common(order: ProductOrder) -> dict[str, Any]:
         "expires_at": _aware(order.expires_at),  # type: ignore[arg-type]
         # MEH-3933: "active" / "stopped" for an order of a weekly repeat.
         "repeat": order.repeat.state if order.repeat is not None else None,
+        # MEH-4390: a custom request, its guests and the buyer's own photo.
+        "is_custom": bool(order.is_custom),
+        "guests": order.guests,
+        "inspiration_image_url": order.inspiration_image_url,
     }
 
 
@@ -120,20 +128,39 @@ def pickup_address(db: Session, order: ProductOrder) -> str | None:
         return None
     # MEH-4180: an order made at a pickup point is picked up there; a point
     # removed since leaves its text on the order.
-    query = db.query(ProducerLocation).filter(
-        ProducerLocation.producer_id == order.producer_id
-    )
     if order.pickup_location_id is not None:
-        loc = query.filter(ProducerLocation.id == order.pickup_location_id).first()
-    elif order.place_label:
-        return str(order.place_label)
-    else:
         loc = (
-            query.filter(ProducerLocation.is_primary.is_(True))
-            # Deterministic if a business ever ends up with two primary rows.
-            .order_by(ProducerLocation.created_at, ProducerLocation.id)
+            db.query(ProducerLocation)
+            .filter(
+                ProducerLocation.producer_id == order.producer_id,
+                ProducerLocation.id == order.pickup_location_id,
+            )
             .first()
         )
+        return _location_text(loc)
+    if order.place_label:
+        return str(order.place_label)
+    return primary_pickup_address(db, order.producer_id)
+
+
+def primary_pickup_address(db: Session, producer_id: object) -> str | None:
+    """The business's primary location, as public as she made it (city only
+    for an approximate one). MEH-4337: also what the owner's «מה הלקוחות
+    מקבלים» preview shows, without a real order behind it."""
+    loc = (
+        db.query(ProducerLocation)
+        .filter(
+            ProducerLocation.producer_id == producer_id,
+            ProducerLocation.is_primary.is_(True),
+        )
+        # Deterministic if a business ever ends up with two primary rows.
+        .order_by(ProducerLocation.created_at, ProducerLocation.id)
+        .first()
+    )
+    return _location_text(loc)
+
+
+def _location_text(loc: ProducerLocation | None) -> str | None:
     if loc is None:
         return None
     # Legacy untyped model: read the columns as plain values.
@@ -195,7 +222,10 @@ def order_prepay_link(producer: Any, order: ProductOrder) -> str | None:
     Read live, as the rescue page does (rescue_reads)."""
     if producer is None or not is_owed(order):
         return None
-    estimated = any(line.price_is_estimate for line in order.items)
+    # MEH-4390: a custom request has no price until the buyer accepts one.
+    estimated = bool(order.is_custom) or any(
+        line.price_is_estimate for line in order.items
+    )
     if estimated and order.final_total_agorot is None:
         return None
     return stored_prepay_link(producer.payment_info)

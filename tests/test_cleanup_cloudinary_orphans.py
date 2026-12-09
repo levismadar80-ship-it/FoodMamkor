@@ -191,7 +191,7 @@ class TestPrefixDefaultPostFill:
 
 
 class TestSourceConstants:
-    """Lock the source list (12 since MEH-3247). Drift in either tuple = silent miss in cleanup."""
+    """Lock the source list (12 since MEH-3247, 13 since MEH-4254). Drift in either tuple = silent miss in cleanup."""
 
     def test_scalar_sources_is_the_shared_registry(self):
         # Compare on InstrumentedAttribute identity via .key attribute, which
@@ -203,6 +203,7 @@ class TestSourceConstants:
             ("User", "avatar_url"),
             ("Producer", "story_card_url"),
             ("Product", "image_url"),
+            ("Product", "packaging_stamp_url"),  # MEH-4254: the package-stamp photo
             ("HomeProduct", "photo"),
             ("Event", "image_url"),
             ("Experience", "image_url"),
@@ -211,9 +212,12 @@ class TestSourceConstants:
             ("Producer", "logo_url"),  # MEH-3611
             ("ProducerRecipe", "image_url"),
             ("RescueReview", "photo_url"),
+            ("RescueOffer", "item_image_url"),  # MEH-4421: a single item's photo
             ("KashrutBadgeRequest", "cert_url"),
             # MEH-3377: the consent screenshot, an audit record.
             ("Producer", "consent_screenshot_url"),
+            # MEH-4390: the buyer's photo on a custom request.
+            ("ProductOrder", "inspiration_image_url"),
         ]
 
     def test_array_sources_is_two_specific_columns(self):
@@ -223,10 +227,11 @@ class TestSourceConstants:
             ("HomeProduct", "images"),
         ]
 
-    def test_total_source_count_is_fourteen(self):
+    def test_total_source_count_is_seventeen(self):
         # MEH-3247: 10 scalar + 2 array = 12 (was 8). MEH-3377: +1 scalar.
-        # MEH-3611: +1 scalar (the business logo).
-        assert len(SCALAR_URL_SOURCES) + len(ARRAY_URL_SOURCES) == 14
+        # MEH-3611: +1 scalar (the business logo). MEH-4254: +1 (stamp photo).
+        # MEH-4390: +1 (a custom request's photo). MEH-4421: +1 (an item's photo).
+        assert len(SCALAR_URL_SOURCES) + len(ARRAY_URL_SOURCES) == 17
 
 
 class TestAddScalarUrls:

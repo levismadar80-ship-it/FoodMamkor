@@ -1,7 +1,7 @@
 """producers.testimonial_images — customer-praise screenshots (MEH-4271)
 
 Revision ID: f1a3c5e7b9d2
-Revises: e5b8d2f4a6c1
+Revises: fc48a0f70c23
 Create Date: 2026-12-04 12:00:00.000000+00:00
 
 MEH-4271 chunk 1 (Sapir 04/12/2026): a business may upload up to 10 screenshots
@@ -28,7 +28,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "f1a3c5e7b9d2"
-down_revision: Union[str, None] = "e5b8d2f4a6c1"
+down_revision: Union[str, None] = "fc48a0f70c23"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

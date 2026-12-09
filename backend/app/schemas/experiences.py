@@ -15,6 +15,7 @@ from pydantic import AfterValidator, BaseModel, EmailStr, Field, field_validator
 from pydantic import model_validator  # MEH-4019
 from pydantic_core import PydanticCustomError
 from app.services.sanitization import sanitize_text
+from app.services.price_on_request import refuse_negative_price  # MEH-4423
 from app.schemas.schemas import (
     _LETTER_REGEX,
     _image_url_validator,
@@ -28,17 +29,17 @@ from app.schemas.schemas import (
 
 # --- Experiences (community-submitted workshops) ---
 # MEH-2602: the wire values the forms send (frontend/lib/event-categories.js
-# EXPERIENCE_CATEGORIES) — the same Hebrew-enum shape as events.py
+# EXPERIENCE_CATEGORIES, generated from the table below) — the same Hebrew-enum shape as events.py
 # VALID_CATEGORIES. Unchecked, the API stored «workshop» verbatim and the
 # experience page printed that raw word (staging sweep 29/10).
-EXPERIENCE_CATEGORIES = frozenset(
-    {"בישול", "תזונה", "סיור אוכל", "חקלאות", "טעימות", "סדנה", "אחר"}
-)
-
-
+#
 # The English filter keys (messages events.experience_categories) a client
 # may still send, and that rows saved before this check may hold — mapped, so
 # an owner re-saving such a row is not refused for a value she never chose.
+# The same table, in this order, is the form's options and the filter chips:
+# the frontend reads it from frontend/lib/server-constants.json (03/12/2026).
+# DO NOT add a second English alias for a value already here: the site would
+# show two chips for it (frontend/__tests__/ServerCodesHaveCopy.test.js fails).
 _EXPERIENCE_CATEGORY_KEYS = {
     "cooking": "בישול",
     "nutrition": "תזונה",
@@ -48,6 +49,7 @@ _EXPERIENCE_CATEGORY_KEYS = {
     "workshop": "סדנה",
     "other": "אחר",
 }
+EXPERIENCE_CATEGORIES = frozenset(_EXPERIENCE_CATEGORY_KEYS.values())
 
 
 def _experience_category(value: str | None) -> str | None:
@@ -205,6 +207,12 @@ class ExperienceCreate(BaseModel):
     image_url: str | None = None
     category: str | None = None
 
+    # MEH-4423: a negative price reached the price/flag CHECK as a 500.
+    @field_validator("price_per_person")
+    @classmethod
+    def _non_negative_price(cls, v: Decimal | None) -> Decimal | None:
+        return refuse_negative_price(v)
+
     @field_validator("category")
     @classmethod
     def _check_category(cls, v: str | None) -> str | None:
@@ -235,6 +243,8 @@ class ExperienceCreate(BaseModel):
     # MEH-2665: optional minimum to run it; ≤ max is checked in the router.
     min_participants: int | None = Field(None, ge=1, le=500)
     price_per_person: Decimal | None = None  # NULL / 0 = free
+    # MEH-4423: «מחיר בפנייה» — the API then stores no price (never «חינם»).
+    price_on_request: bool = False
     requirements: str | None = None
     is_recurring: bool = False
     recurring_schedule: str | None = None
@@ -311,6 +321,12 @@ class ExperienceUpdate(BaseModel):
     image_url: str | None = None
     category: str | None = None
 
+    # MEH-4423: a negative price reached the price/flag CHECK as a 500.
+    @field_validator("price_per_person")
+    @classmethod
+    def _non_negative_price(cls, v: Decimal | None) -> Decimal | None:
+        return refuse_negative_price(v)
+
     @field_validator("category")
     @classmethod
     def _check_category(cls, v: str | None) -> str | None:
@@ -327,6 +343,7 @@ class ExperienceUpdate(BaseModel):
     max_participants: int | None = Field(None, ge=1, le=500)
     min_participants: int | None = Field(None, ge=1, le=500)  # MEH-2665
     price_per_person: Decimal | None = None
+    price_on_request: bool | None = None  # MEH-4423: null = unchanged
     requirements: str | None = None
     is_recurring: bool | None = None
     by_arrangement: bool | None = None  # MEH-4019: null = unchanged
@@ -398,6 +415,8 @@ class ExperienceValidateRequest(BaseModel):
     city: str | None = Field(None, max_length=100)
     location_type: str | None = Field(None, max_length=200)
     price_per_person: Decimal | None = None
+    # MEH-4423: ticked «מחיר בפנייה» — the model reads it, not «חינם».
+    price_on_request: bool = False
     max_participants: int | None = None
 
 
@@ -459,6 +478,7 @@ class ExperienceListOut(BaseModel):
     registration_method: str = "site_form"
     registration_url: str | None = None
     price_per_person: Decimal | None = None
+    price_on_request: bool = False  # MEH-4423: «מחיר בפנייה», never «חינם»
     is_recurring: bool = False
     # MEH-4019: «בתיאום מראש» — event_date is a placeholder; don't show it.
     by_arrangement: bool = False

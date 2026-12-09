@@ -1,5 +1,5 @@
 // @ts-check
-import { FILTER_AXES, homeParamFor } from "@/lib/filter-taxonomy";
+import { FILTER_AXES, homeParamFor, normalizeAxisState } from "@/lib/filter-taxonomy";
 import { CATEGORY_CHIPS } from "@/lib/map-chips";
 
 /**
@@ -47,7 +47,7 @@ export function chipsFromQuery(query, keys) {
     if (!FILTER_AXES[key]) continue;
     if (isOn(get(key)) || isOn(get(homeParamFor(key)))) out[key] = true;
   }
-  return out;
+  return normalizeAxisState(out); // MEH-4379
 }
 
 /** `?a=1&b=1` for the axes switched on in `chips` (any surface's chip state;

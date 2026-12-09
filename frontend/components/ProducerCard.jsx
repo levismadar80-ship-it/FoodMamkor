@@ -49,6 +49,7 @@ import { hasCardRating } from "@/lib/rating-gate";
 import { producerPath } from "@/lib/producer-path";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import useImageLoads from "@/lib/use-image-loads";
+import { TAGLINE_MAX } from "@/lib/business-text-limits";
 
 /**
  * Card-level heart. Distinct from <FavoriteButton> (producer detail):
@@ -171,12 +172,6 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
 
 // MEH-991 (CARD-09) v4 LOCK: never more than 2 visible badges on a card.
 const BADGE_STRIP_MAX = 2;
-// «+N» keeps a 44px hit area inside its 24px chip with -m-2.5, so the hit area
-// reaches 10px past the chip's end. That reach is invisible: it may overhang
-// the group without the chip — or any pill — being cut, so the overflow check
-// forgives exactly that much while «+N» shows (caught on the preview: «משק
-// ברק» lost a 2nd pill that fits, as staging shows).
-const PLUS_N_REACH_PX = 10;
 
 /**
  * MEH-2856: how many badges fit on the card's ONE badge line.
@@ -202,8 +197,7 @@ function useBadgesThatFit(lineRef, earned) {
   useIsomorphicLayoutEffect(() => {
     const el = lineRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const reach = el.querySelector('[data-testid="badge-overflow"]') ? PLUS_N_REACH_PX : 0;
-    if (shown > 1 && el.scrollWidth > el.clientWidth + 1 + reach) {
+    if (shown > 1 && el.scrollWidth > el.clientWidth + 1) {
       // Idempotent step (from the count this render measured, not "one less
       // than whatever is queued"): StrictMode runs this effect twice against
       // the same DOM, and a relative step took 2 → 1 → 0 pills.
@@ -344,8 +338,10 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   const rawDescription =
     (producer.short_description || producer.top_product_name || "").trim();
   const descriptionText =
-    rawDescription.length > 80
-      ? rawDescription.slice(0, 80).trimEnd() + "…"
+    // MEH-4229: the same number the owner's, the admin's and registration's
+    // tagline field stop at (limits.py BUSINESS_TAGLINE_MAX).
+    rawDescription.length > TAGLINE_MAX
+      ? rawDescription.slice(0, TAGLINE_MAX).trimEnd() + "…"
       : rawDescription;
 
   // MEH-2751: the card no longer draws the availability dot (green = «זמין
@@ -538,12 +534,10 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             .claude/rules/rtl.md (sheet family 1200/1210 > BottomNav 1000). */}
         {/* MEH-1592: the strip is the +N popover's collision boundary — the
             panel is placed so it clears this whole box. */}
-        {/* MEH-1508 chunk 3ב-2: the +N's -m-2.5 (10px) pull-back once covered
-            a badge on a wrapped row above. MEH-3508: the photo strip never
-            wraps, and bottom-3 (12px) ≥ the pull-back keeps the hit area on
-            the photo (ProducerCard.test.jsx pins both). Inline, the 8px end
-            inset leaves ~2px of a full strip's +N reach clipped — as before
-            MEH-3321; see the 12px note below for why it is not wider. */}
+        {/* MEH-4300: «+N»'s hit area is its own 24×24 box (WCAG 2.5.8 AA), like
+            the badge pills beside it (MEH-4162). DO NOT give it a 44px reach
+            back (min-h-touch + -m-2.5, MEH-1508): the invisible 10px ring sat
+            on the photo link and took taps meant for the business page. */}
         {/* MEH-2856 (Sapir 09/11): the badges sit on ONE line. The pills and
             «+N» are a no-wrap group (data-badge-line) capped at the strip's
             width: the photo minus the 12px start inset and an 8px end inset
@@ -606,7 +600,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                   })}
                   data-testid="badge-overflow"
                   dir="ltr"
-                  className="group inline-flex shrink-0 items-center justify-center min-h-touch min-w-touch -m-2.5 focus:outline-none"
+                  className="group inline-flex shrink-0 items-center justify-center min-h-[24px] min-w-[24px] focus:outline-none"
                 >
                   <span className="inline-flex items-center rounded-full bg-surface-card/95 border border-border text-fg-muted px-1.5 py-0.5 text-2xs font-medium group-focus-visible:ring-2 group-focus-visible:ring-primary">
                     +{hiddenBadges}
@@ -663,7 +657,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               <span className="flex flex-col gap-2" role="list">
                 {cardBadges(producer, now)
                   .slice(shownBadges)
-                  .map(withBadgeCopy)
+                  .map((b) => withBadgeCopy(b, { producer, now }))
                   .map((b) => {
                     const icon = badgeIcon(b.key);
                     return (

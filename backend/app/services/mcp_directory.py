@@ -18,12 +18,23 @@ from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.services.mcp_paging import next_offset, offset_of
 from app.config import settings
 from app.data.regions import REGION_WORDS, REGIONS, region_cities
 from app.models import Category
 from app.schemas.schemas import DELIVERY_DAYS, ProducerListOut
 from app.services.producer_detail import detail_payload, producer_by_slug_or_raise
-from app.services.producer_listing import build_producers_query, is_business_row
+from app.services.producer_listing import is_business_row
+from app.services.producer_images import first_image
+from app.services.mcp_business_out import (
+    delivery_extra,
+    detail_extra,
+    product_extra,
+    summary_extra,
+)
+from app.services.mcp_search_args import ARG_SCHEMAS, BASE_ARG_AXES
+from app.services.mcp_search_args import parse as parse_search_args
+from app.services.search_service import SearchFilters, search  # MEH-4366
 
 SEARCH_DEFAULT_LIMIT = 10
 SEARCH_MAX_LIMIT = 20
@@ -61,10 +72,19 @@ def _summary(card: ProducerListOut) -> dict[str, Any]:
         "kosher_certificates": list(card.kashrut_badges),
         "delivers": card.delivers,
         "offers_pickup": card.offers_pickup,
+        # A walk-in store with opening hours — not ordering on the site.
+        # 08/12: the name says it; sells_on_site stays for connected clients.
+        "walk_in_store": card.sells_on_site,
         "sells_on_site": card.sells_on_site,
+        # 08/12: the order sheet's own answer, set on every row by search() ->
+        # build_producers_query (_attach_site_orders); get_order_menu has the menu.
+        "takes_orders": card.takes_site_orders,
         "rating": round(card.avg_rating, 1) if card.reviews_count else None,
         "reviews_count": card.reviews_count,
         "verification": card.verification_tier,
+        # MEH-2109: the MCP Apps card's thumbnail (services/mcp_apps.py).
+        "image": first_image(card.images) or card.logo_url,
+        **summary_extra(card),
     }
 
 
@@ -106,9 +126,8 @@ def _limit(arguments: dict[str, Any]) -> int:
     return max(1, min(value, SEARCH_MAX_LIMIT))
 
 
-SEARCH_ARGS = frozenset(
-    {"query", "category", "city", "region", "kosher", "delivery_day", "limit"}
-)
+# 08/12: the agent's filters mirror the search page's (services/mcp_search_args).
+SEARCH_ARGS = frozenset(BASE_ARG_AXES) | frozenset(ARG_SCHEMAS)
 
 
 def _region_cities(region: str) -> list[str]:
@@ -135,7 +154,7 @@ def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         "search_q": _optional_text(arguments, "query"),
         "near_city": _optional_text(arguments, "city"),
         "limit": _limit(arguments),
-        "offset": 0,
+        "offset": offset_of(arguments),
     }
     region = _optional_text(arguments, "region")
     if region:
@@ -156,17 +175,19 @@ def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
                 "delivery_day must be one of: " + ", ".join(DELIVERY_DAYS) + "."
             )
         filters["delivery_day"] = day
+    filters.update(parse_search_args(arguments))
     return filters
 
 
 def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Approved businesses matching the filters, newest first, at most 20."""
     filters = _search_filters(db, arguments)
-    rows, total = build_producers_query(db, **filters)
+    rows, total = search(db, SearchFilters(**filters))
     results = [_summary(ProducerListOut.model_validate(p)) for p in rows]
     return {
         "total": total,
         "returned": len(results),
+        "next_offset": next_offset(filters["offset"], len(results), total),
         "results": results,
         "more_results_url": site_url("producers"),
     }
@@ -181,23 +202,25 @@ def _product_summary(p: Any) -> dict[str, Any]:
         "name": p.name,
         "description": _clip(p.description, 200),
         "price": price,
-        "allergens": p.allergens or [],
+        **product_extra(p),
     }
 
 
 def _delivery_summary(detail: Any) -> dict[str, Any]:
     return {
+        **delivery_extra(detail),
         "delivers": detail.delivers,
         "nationwide": detail.delivery_nationwide,
         "areas": sorted({a.city for a in detail.delivery_areas})[:50],
         "offers_pickup": detail.offers_pickup,
+        "walk_in_store": detail.sells_on_site,
         "sells_on_site": detail.sells_on_site,
     }
 
 
-def get_business(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
-    """One approved business: what it sells, where, how to reach it."""
-    _reject_unknown(arguments, frozenset({"slug"}))
+def business_by_slug(db: Session, arguments: dict[str, Any]) -> Any:
+    """The approved business named by the tool's `slug` argument, or a tool
+    error; shared by every tool that takes a slug (mcp_orders too)."""
     slug = _optional_text(arguments, "slug")
     if not slug:
         raise ToolInputError("slug is required (the last part of the business URL).")
@@ -208,6 +231,13 @@ def get_business(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     # by-slug serves a seeded test row (MEH-2952); the MCP server never does.
     if not is_business_row(producer):
         raise ToolInputError(f"No business with slug {slug!r}.")
+    return producer
+
+
+def get_business(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
+    """One approved business: what it sells, where, how to reach it."""
+    _reject_unknown(arguments, frozenset({"slug"}))
+    producer = business_by_slug(db, arguments)
     detail = detail_payload(db, producer)
     summary = _summary(detail)
     summary["description"] = _clip(detail.description)
@@ -221,6 +251,7 @@ def get_business(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
             "website": detail.website,
             "instagram": detail.instagram,
         },
+        **detail_extra(detail, _clip),
         "products": [_product_summary(p) for p in detail.products[:PRODUCTS_MAX]],
         "products_total": len(detail.products),
     }
@@ -228,5 +259,6 @@ def get_business(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
 
 def all_categories(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     """Every category, with the name to pass to search_businesses."""
+    _reject_unknown(arguments, frozenset())
     rows = db.query(Category).order_by(Category.id).all()
     return {"categories": [{"name": c.name, "slug": c.slug} for c in rows]}

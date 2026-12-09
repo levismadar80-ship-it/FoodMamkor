@@ -5,8 +5,13 @@ import { render, screen } from "@testing-library/react";
 // "גלו" (readers) and "לבתי עסק" (producers) — each with a real <h3> heading.
 // Return each translation key verbatim so we can assert on the group-heading
 // keys and locate links by href.
+// The footer language switch reads next-intl + the i18n router; stubbed here.
+vi.mock("@/components/LanguageToggle", () => ({
+  default: ({ variant }) => <button type="button" data-testid="language-toggle" data-variant={variant} />,
+}));
 vi.mock("next-intl", () => ({
   useTranslations: () => (key) => key,
+  useLocale: () => "he", // MEH-4380: the footer brand name follows the locale
 }));
 
 vi.mock("next/link", () => ({
@@ -91,7 +96,7 @@ describe("Footer nav split into audience groups (MEH-1177; three since MEH-2858)
     expect(about).toEqual(["/about", "/about/why-local", "/about/badges", "/recommend", "/recommend#share"]);
     // The orders guide sits right after «הוסיפו את העסק שלכם» (Smadar 29/11):
     // a business that already joined looks for it there.
-    expect(business).toEqual(["/join", "/join/orders", "/join/pricing", "/about/process", "/about/for-businesses", "/about/for-businesses/guides"]);
+    expect(business).toEqual(["/join", "/join/orders", "/join/pricing", "/about/process", "/about/for-businesses", "/about/for-businesses/guides", "/mcp#business"]);
   });
 
   it("the groups come in the order גלו · עלינו · לבתי עסק", () => {
@@ -103,13 +108,13 @@ describe("Footer nav split into audience groups (MEH-1177; three since MEH-2858)
 
   // MEH-2858 — «גלו עסקים» → / left on purpose (the logo links home); the
   // brand-column logo link is asserted below so home stays one tap away.
-  it("keeps all 13 ungated nav links exactly once (no link dropped in the split)", () => {
+  it("keeps all 14 ungated nav links exactly once (no link dropped in the split)", () => {
     render(<Footer />);
     const navLinks = Array.from(
       screen.getByRole("navigation", { name: "nav.footer.nav_aria" }).querySelectorAll("a[href]"),
     ).map((a) => a.getAttribute("href"));
     expect(navLinks.sort()).toEqual(
-      ["/about", "/about/badges", "/about/for-businesses", "/about/for-businesses/guides", "/about/why-local", "/about/process", "/join", "/join/orders", "/join/pricing", "/map", "/producers", "/recommend", "/recommend#share"].sort(),
+      ["/about", "/about/badges", "/about/for-businesses", "/about/for-businesses/guides", "/about/why-local", "/about/process", "/join", "/join/orders", "/join/pricing", "/map", "/mcp#business", "/producers", "/recommend", "/recommend#share"].sort(),
     );
   });
 

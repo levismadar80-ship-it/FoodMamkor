@@ -102,7 +102,10 @@ DECLARATION_VERSION: str = "2026-11-v4"
 #   v3 ("2026-11-v3") — MEH-3026: section 2 no longer says the business holds
 #      every required licence; it says the business is responsible for finding
 #      out what it needs, and that a business without «מאומת» was not checked.
-TERMS_VERSION: str = "2026-11-v3"
+#   v4 ("2026-12-v4") — MEH-4432: section 4 adds that a business which sends
+#      its orders to extra addresses answers for who receives them and how
+#      the customer details are kept there (MEH-4424).
+TERMS_VERSION: str = "2026-12-v4"
 
 # MEH-759 Chunk C (ADR-022 gate 2): the agricultural categories that add the
 # conditional GROWER line to the licensing declaration («תוצרת שגידלתי בחלקתי
@@ -159,6 +162,25 @@ REFERRAL_SOURCE_KEYS: tuple[str, ...] = (
     "direct_outreach",
     "other",
     "prefer_not_to_say",
+)
+
+
+# The channels a business may pick as its main contact button
+# (producers.primary_contact_method, MEH-17 / MEH-296). The ORDER is the
+# fallback order of the button: when the chosen channel has no data, the first
+# channel in this order that has data is used (frontend/lib/contact-method.js
+# getResolvedMethod, services/chat_business_extras.py contact_channel). The
+# frontend reads this tuple from frontend/lib/server-constants.json (03/12/2026).
+# DO NOT add a channel here without its href in contact-method.js contactHref
+#        and its label under contact_cta.<key> in messages/{he,en}.json.
+CONTACT_METHODS: tuple[str, ...] = (
+    "whatsapp",
+    "phone",
+    "website",
+    "email",
+    "instagram",
+    "facebook",
+    "external_order",
 )
 
 

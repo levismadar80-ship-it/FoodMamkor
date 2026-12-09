@@ -90,7 +90,7 @@ const propsBase = (overrides = {}) => ({
   visibleProducers: producers,
   hasMore: false,
   visibleCount: producers.length,
-  filters: { category: "", delivery_city: "", delivery_days: [] },
+  filters: { category: [], delivery_city: "", delivery_days: [] },
   chips: {},
   categories: [],
   showNewUserHint: false,
@@ -209,6 +209,8 @@ describe("MEH-2173 — the sheet", () => {
       // Gated axes (zero-data catalog in this fixture) are hidden by design.
       // MEH-2767: read off the taxonomy's `gate` field — the one declaration.
       if (FILTER_AXES[chip.key].gate) continue;
+      // MEH-4379: a refinement is reached through its parent (FilterSheet.test).
+      if (FILTER_AXES[chip.key].parent) continue;
       expect(screen.getByTestId(`chip-${chip.key}`)).toBeTruthy();
     }
   });
@@ -314,6 +316,18 @@ describe("MEH-2173 — the state behind it (useHomePage)", () => {
     act(() => result.current.handleRemoveChip("vegan"));
     act(() => result.current.handleToggleChip("vegan"));
     expect(lastProducersCall()[1].params).toEqual(viaToggle);
+  });
+
+  // MEH-4379: × on the «כשרות מאומתת» tag clears its refinements too, so no
+  // hidden ?kashrut_dairy keeps narrowing the list.
+  it("removing kosher also drops its refinements from the fetch", () => {
+    const { result } = renderHook(() => useHomePage());
+    act(() => result.current.handleToggleChip("kosher"));
+    act(() => result.current.handleToggleChip("kashrut_meat"));
+    expect(lastProducersCall()[1].params).toMatchObject({ kosher: true, kashrut_dairy: "meat" });
+    act(() => result.current.handleRemoveChip("kosher"));
+    expect(result.current.chips.kashrut_meat).toBe(false);
+    expect(lastProducersCall()[1].params.kashrut_dairy).toBeUndefined();
   });
 
   it("a promoted axis uses home's OWN param name in the URL (?delivery=1)", () => {

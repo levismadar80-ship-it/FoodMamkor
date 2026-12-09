@@ -112,7 +112,7 @@ describe("home grid", () => {
     onChipNavigate: () => {},
     onLoadMore: () => {},
   };
-  const noFilters = { category: "", delivery_city: "", has_delivery: false, delivery_days: [] };
+  const noFilters = { category: [], delivery_city: "", has_delivery: false, delivery_days: [] };
 
   it("0 businesses, no city → /recommend; the after-list line is absent", () => {
     render(<HomeProducersGrid {...baseProps} producers={[]} filters={noFilters} />);

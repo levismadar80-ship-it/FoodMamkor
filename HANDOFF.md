@@ -4,6 +4,22 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
+## 2026-12-08 — הודעות וואטסאפ על הזמנות: v2 לשינוי הזמנה, ונקודת האיסוף לבית העסק (PR #6008, #6018, #6038, #6004)
+
+**שורה אחת:** ‏`_buyer_template("change_proposed")` ב-`backend/app/services/product_order_outbox.py` בונה את `ProductOrderChangeV2` (UTILITY, ‏Meta אישרה ב-08/12). ההודעה לבית העסק על הזמנה חדשה מציינת את נקודת האיסוף מתוך `order.place_label`, דרך `business_pickup_place`.
+
+**מה צריך לדעת לפני עבודה:** ‏תבנית חדשה נכנסת קודם ל-`META_BODIES` ולמחלקה, ומוגשת ב-WhatsApp Manager. ה-outbox עובר אליה רק אחרי שהיא אושרה: תבנית שלא אושרה מקבלת 4xx, והשורה נגמרת ב-`failed`. בעורך של Meta, הקלדה של «{{» מוסיפה לבד את המספר של המשתנה הבא. ‏`product_order_tomorrow_v2` כבר אושרה ב-06/12 (PR #5907).
+
+**הצעד הבא:** ‏אם ספיר רוצה: גרסת UTILITY ל-`admin_business_pending_v1`. אחר כך, הרעיונות שנשארו ב-`/mnt/project-files/delivery-days/ideas.md` (5, 8, 9, 10, 11).
+
+## 2026-12-04 — ימי משלוח ונקודות איסוף: בדיקה לכל תפקיד והשקה (PR #5793, #5810)
+
+**שורה אחת:** ‏ארבעה ספקים לכל תפקיד (`frontend/e2e/flows/60-…63-delivery-days-*.spec.ts`) רצים על seed מקומי (`backend/scripts/seed_delivery_days_demo.py`, נטען ב-`scripts/e2e/start-local-backend.sh`). משלוח בשעות המשותפות נושא את שם האזור ב-`place_label`. ההשקה ממתינה כשלוש שורות ב-`docs/release/whats-new-pending.md`.
+
+**מה צריך לדעת לפני עבודה:** ‏הספקים מחכים ל-`LOCAL_BACKEND`, ולכן ב-staging הם מדלגים. ב-staging אין בית עסק עם נקודות. הרצה חוזרת על אותו DB מקומי נתקלת במגבלות: 120 בקריאה לדקה לרשימת ההזמנות, ו-60 בשעה להוספה ידנית. לכן מריצים על DB חדש עם `--workers=2`. `delivery_zone_name` נשאר האזור של המועד, כי מגבלת המועד, שינוי שעה וחזרה שבועית מתאימים לפיו.
+
+**הצעד הבא:** ‏פיילוט עם בית עסק אחד אחרי ש-1.5.x עולה ל-production. לכתוב בכרטיס MEH-4186 איפה נתקעו, ואז לסגור אותו.
+
 ## 2026-12-02 — דיווח על פריטים, ובדיקת AI לאירועים וקבוצות רכישה (PR #5707, #5709, #5711)
 
 **שורה אחת:** ‏מבקרת מחוברת יכולה לדווח על מתכון, חוויה, אירוע או קבוצת רכישה (`backend/app/routers/reports.py`). אירועים וקבוצות רכישה של עסק מאושר עוברים בדיקת AI (`backend/app/services/approved_edit_moderation.py`). כל פרסום אוטומטי מקבל שורה בדייג'סט.

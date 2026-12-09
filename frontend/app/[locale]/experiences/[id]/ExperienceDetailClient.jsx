@@ -4,9 +4,6 @@
 import SeedMark from "@/components/brand/SeedMark";
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import dynamic from "next/dynamic";
-// MEH-3946: an add-on whose chunk fails to load renders nothing, not the error page.
-import { optionalChunk } from "@/lib/optional-chunk";
 // next-intl's Link keeps the /en prefix (next/link drops it).
 import { Link } from "@/i18n/navigation";
 import {
@@ -51,7 +48,9 @@ import Avatar from "@/components/ui/Avatar";
 
 // MEH-1404: reuse the producer-detail static map + Waze/Gmaps block on
 // experiences with coords. ssr:false — leaflet touches window at module eval.
-const MiniMap = dynamic(optionalChunk(() => import("@/components/MiniMap"), "MiniMap"), { ssr: false });
+// MEH-4452: MiniMapLazy reserves the map's box in the server HTML, so the
+// map's late arrival moves nothing below it.
+import MiniMap from "@/components/MiniMapLazy";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -92,6 +91,7 @@ const FEW_SPOTS = 3;
  */
 export default function ExperienceDetailClient({ initialExperience = null } = {}) {
   const t = useTranslations("experiences.detail");
+  const tPrice = useTranslations("product_price"); // MEH-4423
   // MEH-2476: the place-type labels are the form's own («בבית פרטי» / «מקום ציבורי»).
   const tForm = useTranslations("experiences.new");
   // MEH-2549: the event page's shared strings (time chip, calendar).
@@ -123,7 +123,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
   }, [id, initialExperience]);
 
   // MEH-1140: free semantics stay here; numeric formatting is lib/utils canon.
-  const priceDisplay = (p) => {
+  // MEH-4423: «מחיר בפנייה» (the product wording) before the free rule.
+  const priceDisplay = (p, onRequest) => {
+    if (onRequest) return tPrice("varies");
     if (p == null || Number(p) === 0) return t("free");
     return formatPrice(p);
   };
@@ -429,7 +431,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             )}
             <div className={`${infoRow} border-t border-border`}>
               <span className={infoIcon}><CurrencyCircleDollar size={18} aria-hidden="true" /></span>
-              <p className="font-semibold text-accent">{priceDisplay(ex.price_per_person)}</p>
+              <p className="font-semibold text-accent">{priceDisplay(ex.price_per_person, ex.price_on_request)}</p>
             </div>
             {(ex.max_participants != null || showMin) && (
               <div className={`${infoRow} border-t border-border`}>

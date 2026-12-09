@@ -6,7 +6,7 @@ import he from "../../../messages/he.json";
 import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse, GetStatsStatsGetResponse } from "../../../lib/generated/api.zod.js";
 import { ProducersResponseSchema } from "../../../lib/schemas.js";
 import { CategoriesResponseSchema, StatsSchema } from "../../../lib/api-responses.js";
-import { FILTER_AXES } from "../../../lib/filter-taxonomy.js";
+import { CUISINE_STYLE_CODES, FILTER_AXES } from "../../../lib/filter-taxonomy.js";
 import { CHIPS_CONFIG } from "../../../lib/producer-filters.js";
 import { SERVICE_CHIP_KEYS } from "../../../lib/map-chips.js";
 import {
@@ -46,6 +46,8 @@ import {
   cards,
   gotoFixtureFeed,
   activeCategoryFixture,
+  categoryRow,
+  categoryAllChip,
   settledBackgroundColor,
   promotedChip,
   filtersButton,
@@ -93,6 +95,9 @@ test.beforeAll(() => {
   const grassFed = PRODUCERS.filter((p) => p.grass_fed).length;
   if (grassFed < 5)
     throw new Error(`DIET_CHIP_MIN = 5 grass-fed businesses are needed to un-gate grass_fed, got ${grassFed}`);
+  const styles = new Set(PRODUCERS.flatMap((p) => (p.cuisine_styles as string[] | undefined) ?? []));
+  if ((CUISINE_STYLE_CODES as string[]).some((code) => !styles.has(code)))
+    throw new Error("every «סגנון מטבח» code needs one fixture business declaring it, or its gated chip is absent (MEH-4368)");
   const onSite = PRODUCERS.filter((p) => p.sells_on_site).length;
   if (onSite < 5)
     throw new Error(`DIET_CHIP_MIN = 5 businesses selling on site are needed to un-gate on_site, got ${onSite}`);
@@ -374,18 +379,10 @@ test.describe("manual › floating back-to-top (MEH-1309)", () => {
   //   (via `--cookie-banner-h`) and stays clear of the other floating element in
   //   its corner.
   //
-  //   ⚠️ SCOPE, and it is a real finding rather than a convenience. The row as
-  //   written claims that all THREE floating elements never touch. Measured on
-  //   this build at 1440×900 with the banner up:
-  //       cookie banner  y 832 … 900   (--cookie-banner-h = 68px)
-  //       chat FAB       y 830 … 876
-  //       back-to-top    y 768 … 816
-  //   The chat FAB overlaps the banner by ~46px; back-to-top clears both. That
-  //   pair belongs to ChatWidget's own desktop clearance (MEH-850), NOT to
-  //   MEH-1309, and this spec does not assert it green — it is reported as an
-  //   unexplained-and-unfixed observation in docs/qa/conversion-progress.md.
-  //   Asserting the FAB pair here would have reddened chunk 7 for a defect in
-  //   another component; asserting it as passing would have been false.
+  //   On desktop the chat FAB used to overlap the banner by ~46px (measured
+  //   1440×900: banner y 832…900, FAB 830…876). MEH-4282 lifted the FAB (and
+  //   back-to-top with it) by --cookie-banner-h, so all three are asserted
+  //   apart below.
   test("with the cookie banner showing, back-to-top clears the banner and its corner neighbour", async ({ page }, info) => {
     // NO consent seed here — the banner is the subject.
     await stubTiles(page);
@@ -405,6 +402,12 @@ test.describe("manual › floating back-to-top (MEH-1309)", () => {
       : page.getByTestId("bottom-nav");
     const n = await box(neighbour);
     expect(overlaps(btt, n), "back-to-top must not overlap its corner neighbour").toBe(false);
+    // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the project (viewport), which the product cannot move; on the phone the neighbour is BottomNav, not the launcher
+    if (isDesktop(info)) {
+      // MEH-4282: the launcher covered «רק הכרחיים».
+      // eslint-disable-next-line playwright/no-conditional-expect -- same project gate as the line above
+      expect(overlaps(n, bannerBox), "the chat launcher must not overlap the cookie banner").toBe(false);
+    }
   });
 
   // MT:1309:4 — a tap returns the page to the top. The row also names the
@@ -531,9 +534,21 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     const rows = HOME_CHIPS.filter((c) => AXES[c.key]?.group !== "diet");
     expect(diet.length, "the diet group must be non-empty or its branch asserts nothing").toBeGreaterThan(0);
     expect(rows.length, "the row group must be non-empty or its branch asserts nothing").toBeGreaterThan(0);
-    // Every home axis is present and labelled, whichever shape it takes.
-    for (const chip of HOME_CHIPS) {
+    // Every top-level home axis is present and labelled, whichever shape it
+    // takes. A refinement axis (`parent`, MEH-4379) renders only under its
+    // active parent row: closed → absent, open → present and labelled.
+    const children = HOME_CHIPS.filter((c) => AXES[c.key]?.parent);
+    for (const chip of HOME_CHIPS.filter((c) => !AXES[c.key]?.parent)) {
       await expect(panel.getByTestId(`chip-${chip.key}`)).toContainText(chip.label);
+    }
+    const parents = [...new Set(children.map((c) => String(AXES[c.key].parent)))];
+    for (const parent of parents) {
+      const kids = children.filter((c) => AXES[c.key].parent === parent);
+      for (const chip of kids) await expect(panel.getByTestId(`chip-${chip.key}`), `${chip.key} shows before ${parent} is on`).toHaveCount(0);
+      await panel.getByTestId(`chip-${parent}`).click();
+      for (const chip of kids) await expect(panel.getByTestId(`chip-${chip.key}`)).toContainText(chip.label);
+      await panel.getByTestId(`chip-${parent}`).click();
+      await expect(panel.getByTestId(`chip-children-${parent}`)).toHaveCount(0);
     }
     // Non-diet rows: MEH-4237 prints the explanation under the label, no tap.
     const withInfo = rows.find((c) => AXES[c.key]?.subtext);
@@ -688,9 +703,8 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
       scope(page).getByRole("heading", { level: 2, name: PROD.heading_category.replace("{name}", cat.name) }),
       `the page resolved category ${cat.id} («${cat.name}») from its own list`,
     ).toBeVisible();
-    await scope(page)
-      .getByRole("button", { name: `${PROD.clear_filter} ${cat.name}` })
-      .click();
+    // MEH-3080: cleared from the sticky category row, as on /producers.
+    await categoryAllChip(page).click();
     await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
     await expect(promotedChip(page, "has_delivery"), "the chip survives a category clear").toHaveAttribute(
       "aria-pressed",
@@ -715,7 +729,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-test.describe("manual › discovery seam — dynamic heading + removable tag (MEH-1174)", () => {
+test.describe("manual › discovery seam — dynamic heading + the category chip (MEH-1174 · MEH-3080)", () => {
   // MT:1174:2 — no active category ⇒ the default heading.
   test("with no category active the section heading is the default", async ({ page }) => {
     await gotoWithFeed(page);
@@ -723,19 +737,28 @@ test.describe("manual › discovery seam — dynamic heading + removable tag (ME
   });
 
   // MT:1174:3 + MT:1174:4 — `/?category=<id>` ⇒ the category heading and a
-  //   removable tag; the ✕ clears both.
-  test("a category deep-link renames the heading and adds a removable tag whose ✕ clears it", async ({ page }) => {
+  //   mark you can clear. MEH-3080: the mark is the lit chip of the sticky
+  //   category row (no tag), and «כל הקטגוריות» clears both.
+  test("a category deep-link renames the heading and lights its chip; «כל הקטגוריות» clears it", async ({ page }) => {
     const cat = await activeCategoryFixture(page);
     await gotoFixtureFeed(page, `/?category=${cat.id}`, feedForCategory(cat.id));
     const named = PROD.heading_category.replace("{name}", cat.name);
     await expect(scope(page).getByRole("heading", { level: 2, name: named })).toBeVisible(FIRST_PAINT);
     await expect(cards(page)).toHaveCount(CAT_A_MEMBERS.length);
-    const tag = scope(page).getByRole("button", { name: `${PROD.clear_filter} ${cat.name}` });
-    await expect(tag).toBeVisible();
-    await tag.click();
+    // «כל הקטגוריות» reads as pressed while nothing is selected (ChipScrollRow's
+    // category variant), so "lit" counts the category chips only.
+    const lit = categoryRow(page)
+      .locator('button[aria-pressed="true"]')
+      .filter({ hasNotText: he.producers.filters.category_all });
+    await expect(lit).toHaveCount(1);
+    await expect(
+      scope(page).getByRole("button", { name: `${PROD.clear_filter} ${cat.name}` }),
+      "no second mark for the category in the applied-filters row",
+    ).toHaveCount(0);
+    await categoryAllChip(page).click();
     await expect(scope(page).getByRole("heading", { level: 2, name: PROD.heading })).toBeVisible();
-    await expect(tag).toHaveCount(0);
-    // The ✕ drops `category` from the URL. Asserted as the PARAM's absence, not
+    await expect(lit).toHaveCount(0);
+    // The clear drops `category` from the URL. Asserted as the PARAM's absence, not
     // as a whole-URL shape: the old `/\/(he\/?)?(\?|$)/` also matched any URL
     // that still carried a query string, so it could not have distinguished a
     // cleared category from a surviving one.
@@ -746,9 +769,9 @@ test.describe("manual › discovery seam — dynamic heading + removable tag (ME
       .toBe(false);
   });
 
-  // MT:1174:5 — a chip AND a category are both listed in the applied row, and
-  //   the counter keeps counting.
-  test("an active chip and an active category both appear in the applied-filters row", async ({ page }) => {
+  // MT:1174:5 — a chip AND a category are both marked, and the counter keeps
+  //   counting. MEH-3080: the category's mark is its lit chip in the row.
+  test("an active sheet chip is tagged and an active category is lit in its row", async ({ page }) => {
     const cat = await activeCategoryFixture(page);
     await gotoFixtureFeed(page, `/?category=${cat.id}`, feedForCategory(cat.id));
     await expect(cards(page)).toHaveCount(CAT_A_MEMBERS.length, FIRST_PAINT);
@@ -762,7 +785,7 @@ test.describe("manual › discovery seam — dynamic heading + removable tag (ME
     await sheetPanel(page).getByTestId(`chip-${nonPromoted.key}`).click();
     await page.keyboard.press("Escape");
     await expect(scope(page).getByTestId(`home-active-filter-${nonPromoted.key}`)).toBeVisible();
-    await expect(scope(page).getByRole("button", { name: `${PROD.clear_filter} ${cat.name}` })).toBeVisible();
+    await expect(categoryRow(page).locator('button[aria-pressed="true"]')).toHaveCount(1);
     await expect(counter(page)).toBeVisible();
   });
 

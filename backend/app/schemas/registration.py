@@ -560,6 +560,11 @@ class ProducerClaimPreviewOut(BaseModel):
     # outlived publish-with-consent, MEH-3945). The claim page then drops the
     # draft line «העמוד עוד לא באתר».
     is_live: bool = False
+    # MEH-4370: a /v/ preview code claims only after a WhatsApp code to the
+    # phone already on the draft (Sapir 06/12/2026). `phone_hint` is its last
+    # three digits, so she knows which phone to look at; never the number.
+    phone_code_required: bool = False
+    phone_hint: str | None = None
 
 
 class ProducerClaimPreviewRequest(BaseModel):
@@ -576,6 +581,8 @@ class ProducerClaimRequest(BaseModel):
     # MEH-3137: the grower line («גידלתי בחלקתי בלבד») apart from the licensing
     # declaration, required for ירקות/פירות (services/farmer_declaration.py).
     farmer_declaration_accepted: bool = False
+    # MEH-4370: the WhatsApp code, required when `token` is a /v/ preview code.
+    phone_code: str | None = Field(default=None, pattern=r"^\d{6}$")
 
 
 class ProducerClaimOut(BaseModel):
@@ -594,6 +601,39 @@ class DraftMergeOut(BaseModel):
     producer_id: UUID
     status: str
     products_moved: int
+
+
+class OwnedMergeRequest(BaseModel):
+    """MEH-3885: the other page of the same business, to merge INTO the page in
+    the path (both have an owner; routers/admin_owned_merge.py)."""
+
+    other_producer_id: UUID
+
+
+class OwnedMergeOut(BaseModel):
+    producer_id: UUID
+    status: str
+    products_moved: int
+    accounts_unlinked: int
+    # False when the kept page was already reviewed: only the duplicate went.
+    content_moved: bool
+
+
+class AdminIdentityMatchOut(BaseModel):
+    """MEH-3885: one business that shares a strong signal with this one."""
+
+    producer_id: UUID
+    name: str
+    status: str | None
+    owner_email: str | None
+    reasons: list[str]
+    # The server's answer to «may it be merged into this page?», and why not.
+    can_merge: bool
+    merge_blocked: str | None = None
+
+
+class AdminIdentityMatchesOut(BaseModel):
+    matches: list[AdminIdentityMatchOut]
 
 
 class ProducerClaimNewLinkOut(BaseModel):

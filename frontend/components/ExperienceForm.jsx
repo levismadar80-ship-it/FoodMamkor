@@ -27,7 +27,10 @@
  *           that business through POST /admin/producers/{id}/experiences and
  *           PUT /admin/experiences/{id}, with a required «בית העסק אישר» box
  *           whose value goes out as `owner_consent: true` — the EventForm
- *           shape of MEH-3873).
+ *           shape of MEH-3873);
+ *           MEH-3751 follow-up, 04/12 (create mode opens with «יש לכם מודעה
+ *           על החוויה?», FormFillBox form=experience; nothing saved until
+ *           the owner submits).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -48,6 +51,8 @@ import Button from "@/components/ui/Button";
 import ExperienceSessionsField, { isHalfSession, courseMeetingsPayload, COURSE_MIN } from "@/components/ExperienceSessionsField";
 import Checkbox from "@/components/ui/Checkbox";
 import ExperienceWhenField, { whenMode, fieldsForMode } from "@/components/ExperienceWhenField";
+import FormFillBox from "@/components/FormFillBox";
+import { applyExperienceDraft, experienceDraftKeys } from "@/lib/experience-draft";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -73,6 +78,7 @@ const EMPTY = {
   lat: null,
   lng: null,
   price_per_person: "",
+  price_on_request: false, // MEH-4423: «מחיר בפנייה»
   max_participants: "",
   min_participants: "",
   requirements: "",
@@ -133,6 +139,7 @@ function seed(initial) {
     lat: initial.lat ?? null,
     lng: initial.lng ?? null,
     price_per_person: str(initial.price_per_person),
+    price_on_request: Boolean(initial.price_on_request), // MEH-4423
     max_participants: str(initial.max_participants),
     min_participants: str(initial.min_participants),
     requirements: initial.requirements ?? "",
@@ -248,7 +255,7 @@ function validateExperienceForm(f, t, tReg) {
   }
   // price_per_person is a Decimal server-side, so fractions are legitimate here
   // — only the lower bound needs restoring (the schema carries no `ge`).
-  if (f.price_per_person !== "" && Number(f.price_per_person) < 0) {
+  if (f.price_per_person !== "" && !f.price_on_request && Number(f.price_per_person) < 0) {
     errors.price_per_person = t("error_price_negative");
   }
   if (f.max_participants !== "") {
@@ -294,6 +301,8 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
   const tNotice = useTranslations("privacy.collection_notice");
   const tPrivacyLink = useTranslations("auth.register.consumer.terms");
   const tAdmin = useTranslations("admin"); // MEH-3876
+  const tEventForm = useTranslations("events.form"); // the approved fill intro, one key
+  const tPrice = useTranslations("product_price"); // MEH-4423
   // MEH-3876: the admin's confirmation that the business agreed, every save.
   const [ownerConsent, setOwnerConsent] = useState(false);
   const [form, setForm] = useState(() => seed(initial));
@@ -315,6 +324,18 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
     setForm((f) => ({ ...f, [name]: value }));
     // A field being corrected stops shouting at the owner (GOV.UK).
     setFieldErrors((errs) => (errs[name] ? { ...errs, [name]: undefined } : errs));
+  };
+
+  // MEH-3751 follow-up (04/12): a draft replaces what it fills, the same as
+  // EventForm's onDraft; a filled field stops showing its old error.
+  const onDraft = (draft) => {
+    const filled = experienceDraftKeys(draft);
+    setForm((f) => applyExperienceDraft(f, draft));
+    setFieldErrors((errs) => {
+      const next = { ...errs };
+      for (const key of filled) delete next[key];
+      return next;
+    });
   };
 
   const setCityField = useCallback((value) => {
@@ -399,7 +420,10 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       // MEH-2013: omit rather than send "" now that the form starts unselected
       // — matching how category/city above are already sent.
       location_type: form.location_type || undefined,
-      price_per_person: form.price_per_person ? Number(form.price_per_person) : undefined,
+      price_per_person:
+        form.price_per_person && !form.price_on_request ? Number(form.price_per_person) : undefined,
+      // MEH-4423: without it the live check reads an empty price as «חינם».
+      price_on_request: Boolean(form.price_on_request),
       max_participants: form.max_participants ? Number(form.max_participants) : undefined,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -410,6 +434,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
     form.city,
     form.location_type,
     form.price_per_person,
+    form.price_on_request,
     form.max_participants,
   ]);
 
@@ -455,7 +480,9 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       address: form.address || null,
       lat: form.lat ?? null,
       lng: form.lng ?? null,
-      price_per_person: form.price_per_person ? Number(form.price_per_person) : null,
+      // MEH-4423: «מחיר בפנייה» holds no price (the server clears it too).
+      price_per_person: form.price_per_person && !form.price_on_request ? Number(form.price_per_person) : null,
+      price_on_request: Boolean(form.price_on_request),
       max_participants: form.max_participants ? Number(form.max_participants) : null,
       min_participants: form.min_participants ? Number(form.min_participants) : null,
       requirements: form.requirements || null,
@@ -500,6 +527,12 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       {(unverifiedHits > 0 || emailUnverified) && <UnverifiedEmailNotice key={unverifiedHits} live={unverifiedHits > 0} focusOnMount={unverifiedHits > 0} />}
       {serverError && (
         <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-md p-3 text-sm">{serverError}</div>
+      )}
+
+      {/* MEH-3751 follow-up: the paste-to-fill box, where EventForm has it —
+          create only; an admin's copy reads through the admin route. */}
+      {!isEdit && (
+        <FormFillBox form="experience" title={t("fill.title")} intro={tEventForm("fill.intro")} onDraft={onDraft} producerId={adminProducerId} photo />
       )}
 
       <Input
@@ -849,17 +882,36 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Input
-          id="experience-price"
-          label={t("field_price")}
-          type="number"
-          min="0"
-          step="1"
-          value={form.price_per_person}
-          onChange={setField("price_per_person")}
-          placeholder={t("field_price_placeholder")}
-          error={fieldErrors.price_per_person}
-        />
+        <div>
+          <Input
+            id="experience-price"
+            label={t("field_price")}
+            type="number"
+            min="0"
+            step="1"
+            value={form.price_on_request ? "" : form.price_per_person}
+            onChange={setField("price_per_person")}
+            placeholder={form.price_on_request ? undefined : t("field_price_placeholder")}
+            disabled={form.price_on_request}
+            error={form.price_on_request ? undefined : fieldErrors.price_per_person}
+            helperText={form.price_on_request ? undefined : t("field_price_hint")}
+          />
+          {/* MEH-4423: a workshop priced per request (a made-to-order cake
+              class) — the page says «מחיר בפנייה», never «חינם». */}
+          <Checkbox
+            id="experience-price-on-request"
+            className="mt-2 text-sm"
+            checked={form.price_on_request}
+            onChange={(e) => {
+              const on = e.target.checked;
+              setForm((f) => ({ ...f, price_on_request: on, price_per_person: on ? "" : f.price_per_person }));
+              setFieldErrors((errs) => (errs.price_per_person ? { ...errs, price_per_person: undefined } : errs));
+            }}
+            data-testid="experience-price-on-request"
+          >
+            {tPrice("varies")}
+          </Checkbox>
+        </div>
         <Input
           id="experience-max-participants"
           label={t("field_max_participants")}

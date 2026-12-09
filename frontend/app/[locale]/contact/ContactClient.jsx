@@ -4,7 +4,7 @@
 import { useState, useEffect } from "react";
 import { CheckCircle, Leaf, Envelope, Timer, WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { PrivacyNotice } from "@/app/[locale]/recommend/RecommendFormParts";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
 import CollectionNotice from "@/components/CollectionNotice";
@@ -105,7 +105,7 @@ export default function ContactClient() {
   )}`;
 
   return (
-    <section className="min-h-screen">
+    <section className="min-h-svh">
       <div className="max-w-2xl mx-auto px-4 py-16">
         {/* MEH-2565: card from md up only — on a phone the form uses the full width. */}
         <div className="md:bg-surface md:rounded-lg md:p-8 md:border md:border-border md:shadow-sm">
@@ -275,15 +275,7 @@ export default function ContactClient() {
                 {status === "loading" ? t("submit_loading") : t("submit")}
               </Button>
 
-              <p className="text-xs text-fg-muted text-center">
-                {t.rich("privacy_notice", {
-                  link: (chunks) => (
-                    <Link href="/privacy" className="text-primary underline">
-                      {chunks}
-                    </Link>
-                  ),
-                })}
-              </p>
+              <PrivacyNotice className="text-xs text-fg-muted text-center" />
             </form>
           )}
         </div>

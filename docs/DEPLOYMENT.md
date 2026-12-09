@@ -170,6 +170,7 @@ Add a parallel `staging` environment that deploys from the `staging` branch.
    | `ADMIN_EMAIL` | **Set it on staging (MEH-3402).** Outside production every email to an address that is not `ADMIN_EMAIL` / `CONTACT_EMAIL` / `SUPER_ADMIN_EMAIL` (or a `+alias` of one) is **redirected here**, subject `[STAGING → ***@domain] …`, full original recipient on the first body line. Unset on staging = those emails are not sent at all (logged at WARNING). Register test businesses as `you+biz1@…` to receive their mail directly. Timed jobs (daily digests, reminders) send nothing outside production, to staff or anyone (MEH-4146). |
    | `SUPER_ADMIN_EMAIL` | **Required in production — the backend refuses to boot without a valid address** (MEH-2890; production = `ENV=production` or `RAILWAY_ENVIRONMENT=production`). The owner's login email, **exactly as it appears in `/admin/users`** (the match is case-sensitive). That account cannot be demoted or deleted from `/admin/users`. Set the same value on staging; unset on staging only means nobody is protected there (logged). |
    | `CLOUDINARY_*` | Same as production for MVP (same media bucket). |
+   | `R2_ACCOUNT_ID` / `R2_IMAGES_ACCESS_KEY_ID` / `R2_IMAGES_SECRET_ACCESS_KEY` / `R2_IMAGES_BUCKET` | Same as production (same Cloudinary cloud, same bucket `mehamakor-images`). Any one unset = no image copies to R2, the site keeps loading from Cloudinary (MEH-4190, `docs/SECRETS.md`). |
    | `WHATSAPP_PHONE_NUMBER_ID` | Phone Number ID from Meta WhatsApp Manager (see HANDOFF.md → "WhatsApp Cloud API"). Use staging value or leave unset to skip WhatsApp sends on staging. Outside production the backend sends WhatsApp only to `ADMIN_WHATSAPP_TO` and `OTP_TEST_NUMBERS` whatever is configured here (MEH-3402); prefer Meta's free test number for staging (MEH-3405). And even to those numbers, a template whose Meta-registered text links to `mehamakor.co.il` is not sent outside production (MEH-3414 — the link would open production); only templates marked `sends_outside_production` (today: the OTP) go. The matching email still arrives, with staging's own link. Replaces `TWILIO_WHATSAPP_FROM` (MEH-508). |
    | `WHATSAPP_ACCESS_TOKEN` | Never-expiring System User token from Meta Business Suite. Store in Railway variables, never in `.env` files. |
    | `WHATSAPP_BUSINESS_ID` | WhatsApp Business Account ID (WABA). |
@@ -209,7 +210,7 @@ Steps:
    | `BACKEND_URL` | `https://foodmamkor-production.up.railway.app` | `https://foodmamkor-staging.up.railway.app` |
    | `NEXT_PUBLIC_API_URL` | same as production `BACKEND_URL` | same as staging `BACKEND_URL` |
    | `NEXT_PUBLIC_SITE_URL` | `https://mehamakor.co.il` | `https://staging.mehamakor.co.il` |
-   | `NEXT_PUBLIC_SENTRY_DSN` | Production DSN | Empty during MVP, or a separate Sentry project. Empty also means no `Content-Security-Policy-Report-Only` header (MEH-3286), so the MEH-3304 CSP measurement runs only where a DSN is set. |
+   | `NEXT_PUBLIC_SENTRY_DSN` | Production DSN | Empty during MVP, or a separate Sentry project. Empty also means the CSP carries no `report-uri`, so CSP violations are not reported anywhere (MEH-3286; the Report-Only header of MEH-3304 was removed in MEH-4280). |
    | `NEXT_PUBLIC_CLARITY_PROJECT_ID` | Production Clarity ID | Empty (don't pollute heatmaps). |
 
    With a DSN set, `next.config.js` wraps the build with `withSentryConfig` from `@sentry/nextjs/config`, which is the v11 path. From the 11 upgrade until #4827 the old import returned `undefined`, so the wrap was skipped silently: no tunnel route, no debug stripping. With no `SENTRY_AUTH_TOKEN` set, the wrap skips source-map upload and the build continues.
@@ -1025,6 +1026,7 @@ Secrets and variables → Actions → Variables); **public** otherwise.
 | Nightly 01:30 UTC | Chromium + WebKit, skipped when staging is unchanged since a green run (MEH-3507) | Chromium, same skip |
 | WebKit | nightly | weekly, Sunday 02:30 UTC |
 | WebKit core, blocking (MEH-3153) | every push to staging + every `run-e2e` PR | every `run-e2e` PR only |
+| Burn-in of changed specs, non-blocking (MEH-4371) | every PR: the specs it adds or changes (at most 3) ×10, desktop + mobile, retries 0 | none |
 | pytest / vitest | 3 shards each | 1 shard each |
 | Uptime probe (`uptime.yml`) | `ubuntu-latest` | `ubuntu-latest` too (MEH-4071): a probe must not wait behind CI or depend on the PC being on |
 
@@ -1363,6 +1365,10 @@ The only extension we need is `uuid-ossp`, and the backend creates it
 automatically on first boot from `backend/init_db.sql`. You don't have to
 run anything manually.
 
+`pg_trgm` (search spelling correction, MEH-1665) comes from an Alembic revision
+(`b7d3e9a1c5f2`), applied on boot like every other one. It is a trusted extension
+(PostgreSQL 13+), so the app's own role can create it; nothing to run by hand.
+
 ### ✅ Verify
 
 - Service status is **Active** in the Railway dashboard.
@@ -1488,6 +1494,13 @@ GOOGLE_CLIENT_SECRET=<the same client's secret; MEH-3690>
 CLOUDINARY_CLOUD_NAME=<from cloudinary dashboard>
 CLOUDINARY_API_KEY=<from cloudinary dashboard>
 CLOUDINARY_API_SECRET=<from cloudinary dashboard>
+
+# MEH-4190: image copies in Cloudflare R2. Token: R2 → Manage API tokens,
+# Object Read & Write on mehamakor-images only. Unset = no copies.
+R2_ACCOUNT_ID=<cloudflare account id>
+R2_IMAGES_ACCESS_KEY_ID=<from the R2 API token>
+R2_IMAGES_SECRET_ACCESS_KEY=<from the R2 API token>
+R2_IMAGES_BUCKET=mehamakor-images
 
 # Anthropic (home-product moderation + chat widget). Required for the
 # moderation flow to actually hit Claude — without it, moderation

@@ -148,3 +148,36 @@ def test_cert_upload_still_refuses_a_consumer(client, db):
         headers=auth_header(consumer),
     )
     assert r.status_code == 403
+
+
+def test_admin_cannot_grant_the_removed_farm_dairy_code(client, db):
+    """MEH-4352: «מוצרי חלב מהחווה» is not a kashrut level; the code is gone."""
+    producer = make_producer(db, name="חוות בדיקה")
+    admin = make_user(db, role="admin")
+    r = _grant(client, admin, producer, code="artisan-dairy")
+    assert r.status_code == 400, r.text
+    db.refresh(producer)
+    assert "artisan-dairy" not in (producer.kashrut_badges or [])
+    # control: a real code still goes through, so the 400 is about the code
+    assert _grant(client, admin, producer, code="mehadrin").status_code == 201
+
+
+def test_owner_cannot_request_the_removed_farm_dairy_code(client, db):
+    """MEH-4352, owner side: the request form's POST refuses the code too."""
+    producer = make_producer(db, name="חוות בדיקה")
+    owner = make_user(db, role="producer", email="owner4352@example.com")
+    owner.producer_id = producer.id
+    owner.is_producer = True
+    db.commit()
+
+    def ask(code):
+        return client.post(
+            "/producers/me/kashrut-request",
+            # the URL form test_meh4159 uses for an owner (CERT is the admin form)
+            json={"badge_code": code, "cert_url": "https://res.cloudinary.com/demo/image/upload/v1/farm.jpg"},
+            headers=auth_header(owner),
+        )
+
+    assert ask("artisan-dairy").status_code == 400
+    # control: a real code is accepted, so the 400 is about the code
+    assert ask("mehadrin").status_code == 201

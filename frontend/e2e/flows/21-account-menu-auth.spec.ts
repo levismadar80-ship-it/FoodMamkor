@@ -10,7 +10,8 @@ import path from "node:path";
  *   - producer desktop UserMenu: order (dashboard → profile → settings),
  *     profile → the PUBLIC /producer/[id] (a UUID, not /producer/undefined),
  *     settings → plain /settings.
- *   - consumer desktop UserMenu: settings + logout only, no profile row.
+ *   - consumer desktop UserMenu: favorites, settings, language (MEH-4315),
+ *     logout; no profile row.
  *   - producer mobile AccountSheet (375px): first row = dashboard → /producer/dashboard.
  *
  * Runs only against a real staging/preview target: global-setup no-ops on a
@@ -105,8 +106,9 @@ test.describe("consumer account menu — desktop (MEH-1226)", () => {
     const items = menu.getByRole("menuitem");
     await expect(items.nth(0)).toHaveText("מועדפים");
     await expect(items.nth(1)).toHaveText("הגדרות");
-    // Exactly three menuitems: favorites (link) + settings (link) + logout (button).
-    await expect(menu.getByRole("menuitem")).toHaveCount(3);
+    // Exactly four menuitems: favorites (link) + settings (link) + the language
+    // row (MEH-4315, moved from the pill) + logout (button).
+    await expect(menu.getByRole("menuitem")).toHaveCount(4);
   });
 });
 

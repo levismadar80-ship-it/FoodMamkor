@@ -32,7 +32,7 @@
 | לידים | שם עסק, טלפון, רשתות, הערות, מי הציע | `outreach_leads` |
 | תכתובת | הודעות WhatsApp נכנסות ויוצאות, פניות מהאתר | `inbound_messages`, `outbound_messages`, `contact_messages` |
 | תוכן משתמשות | ביקורות ודירוגים | `producer_reviews`, `rescue_reviews` |
-| דיוור | אימייל לניוזלטר | `newsletter_subscribers` |
+| דיוור | אימייל לניוזלטר, מועד אישור ההרשמה ומזהה הנוסח שהוצג (MEH-4210) | `newsletter_subscribers` |
 | טכני | IP מוצפן, קליקים, צפיות, חיפושים | `producer_page_views`, `producer_contact_clicks`, `search_queries` |
 
 **מידע מהרשימה בתוספת הראשונה, פרט 1(3):** אין, פרט להרגלי צריכה שאפשר להסיק מהזמנות
@@ -52,9 +52,12 @@
 | Resend | שליחת מיילים | לאמת |
 | Meta (WhatsApp Cloud API) | שליחת וקבלת הודעות WhatsApp | לאמת |
 | Anthropic | צ'אט, בדיקת תוכן | לאמת |
-| Sentry | ניטור שגיאות (טקסט מוסתר, `frontend/instrumentation-client.js`) | לאמת |
+| Sentry | ניטור שגיאות (טקסט מוסתר, `frontend/lib/sentry-browser.js`, נטען אחרי הדף) | לאמת |
 | PostHog, Microsoft Clarity | אנליטיקה, רק אחרי הסכמה לעוגיות | לאמת |
 | Google, Apple | התחברות | לאמת |
+| Google Sheets | גיליון קשר עם בתי עסק: שם, טלפון, מצב העמוד ומה חסר בו (סנכרון כל 30 דקות, MEH-4310) | `producers`, `share_links` (קריאה בלבד) |
+
+הרשימה המלאה של מי שמקבל מידע אישי מאיתנו, כולל עוזרי AI שמשתמש מחבר לחשבון, Gemini, ‏Cloudflare R2 ו-Web Push, מתוחזקת מול הקוד ב-[`docs/privacy/recipients.tsv`](../privacy/recipients.tsv) ונבדקת בכל PR (`tests/test_privacy_recipients.py`). הטבלה כאן עוקבת רק אחרי הסכמי העיבוד (DPA).
 
 ## 6. מורשי גישה
 

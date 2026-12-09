@@ -8,20 +8,22 @@
  *           EventForm saves through POST /events); geocode — a drafted
  *           address clears lat/lng, so the pin of a saved point is never
  *           kept under an address that is no longer it.
- * Related:  lib/form-draft.js (the shared field rule) ·
+ * Related:  lib/form-draft.js (the shared field rule, and applyPlaceDraft:
+ *           the category and pin checks, shared with the other place form) ·
  *           backend/app/data/form_maps/event.json (the keys) ·
  *           lib/event-categories.js (the category wire values)
- * History:  MEH-3751 (creation)
+ * History:  MEH-3751 (creation) · 04/12 (the category and pin checks moved to
+ *           form-draft.js applyPlaceDraft, shared with experience-draft.js)
  */
 
 import { EVENT_CATEGORIES } from "@/lib/event-categories";
-import { applyDraftFields, filledKeys } from "@/lib/form-draft";
+import { applyPlaceDraft, placeDraftKeys } from "@/lib/form-draft";
 
 const KEYS = {
   text: ["title", "description", "location", "city", "event_date", "event_time", "end_time"],
   number: ["price", "max_participants"],
 };
-const CATEGORIES = new Set(EVENT_CATEGORIES.map((c) => c.key));
+const SPEC = { keys: KEYS, categories: new Set(EVENT_CATEGORIES.map((c) => c.key)), place: ["location", "city"], price: "price" };
 
 /**
  * The form keys a draft fills.
@@ -29,8 +31,7 @@ const CATEGORIES = new Set(EVENT_CATEGORIES.map((c) => c.key));
  * @returns {string[]}
  */
 export function eventDraftKeys(draft) {
-  const category = typeof draft.category === "string" && CATEGORIES.has(draft.category);
-  return [...filledKeys(draft, KEYS), ...(category ? ["category"] : [])];
+  return placeDraftKeys(draft, SPEC);
 }
 
 /**
@@ -40,12 +41,5 @@ export function eventDraftKeys(draft) {
  * @returns {T} the next form state
  */
 export function applyEventDraft(form, draft) {
-  /** @type {Record<string, any>} */
-  const next = applyDraftFields(form, draft, KEYS);
-  if (eventDraftKeys(draft).includes("category")) next.category = draft.category;
-  if (next.location !== form.location || next.city !== form.city) {
-    next.lat = null;
-    next.lng = null;
-  }
-  return /** @type {T} */ (next);
+  return applyPlaceDraft(form, draft, SPEC);
 }

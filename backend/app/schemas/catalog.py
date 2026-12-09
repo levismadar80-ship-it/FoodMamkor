@@ -29,11 +29,17 @@ from app.limits import (  # MEH-3484
     ZONE_CITIES_DETAIL,
     cap_list,
 )
-from app.schemas.product_order_offer import PriceUnit  # MEH-2936
+from app.models.product_orders import PriceUnit  # MEH-2936
 from app.schemas.product_variants import ProductVariantOut  # MEH-3617
+from app.utils.pii import round_coord  # MEH-4423: an approximate point, ~1 km
 from app.data.cities import canonical_city  # MEH-3484
 from app.allergens import detail_if_declared, drop_contained, normalize_allergens
 from app.services.sanitization import sanitize_text
+from app.schemas.packaging_stamp import (  # MEH-4254
+    PackagingStampOut,
+    PackagingStampStatus,
+    PackagingSupervisorField,
+)
 from app.utils.clock import israel_today
 from app.utils.weekdays import weekdays_mask  # MEH-3618
 from app.schemas import order_cutoff  # MEH-3512
@@ -488,6 +494,15 @@ class ProducerLocationOut(BaseModel):
         # approximate point withholds.
         if self.location_precision != "exact":
             self.pickup_note = None
+            # MEH-4423: «משוער» used to change only the pin's style, and the
+            # exact coordinates of a home went out to every visitor (map
+            # centred at zoom 14, Waze button, JSON-LD geo). Coarsen to a
+            # ~1 km grid here, the one public shape; the business-level
+            # lat/lng is derived from this row (producer_out.py). The owner's
+            # editor reads OwnerLocationOut and keeps the exact values.
+            # Idempotent, so a re-validated dump stays on the same grid.
+            self.lat = round_coord(self.lat)
+            self.lng = round_coord(self.lng)
         return self
 
 
@@ -923,6 +938,10 @@ class ProductCreate(BaseModel):
     gluten_detail: AllergenDetailField | None = None  # MEH-3442
     nuts_detail: AllergenDetailField | None = None  # MEH-3442
     no_allergens: bool = False  # MEH-3445: «אין במוצר אלרגנים מהרשימה»
+    # MEH-4254: «על האריזה: בהשגחת X» — the body as printed + the stamp photo.
+    # The review status is never the owner's (services/packaging_stamp.py).
+    packaging_supervisor: PackagingSupervisorField | None = None
+    packaging_stamp_url: str | None = Field(None, max_length=500)
     # MEH-3618: the days the product is made, Sunday = 1 … Saturday = 64.
     # NULL (and 127, every day) = every day.
     available_weekdays: StrictInt | None = None
@@ -937,13 +956,13 @@ class ProductCreate(BaseModel):
     def _validate_weekdays(cls, v: int | None) -> int | None:
         return weekdays_mask(v)
 
-    @field_validator("image_url", mode="before")
+    @field_validator("image_url", "packaging_stamp_url", mode="before")
     @classmethod
     def empty_str_to_none(cls, v: Any) -> Any:
         return None if v == "" else v
 
     # MEH-1222: reject malformed image URLs at the write boundary.
-    @field_validator("image_url")
+    @field_validator("image_url", "packaging_stamp_url")
     @classmethod
     def _validate_image_url(cls, v: str | None) -> str | None:
         return _image_url_validator(v)
@@ -1009,6 +1028,10 @@ class ProductUpdate(BaseModel):
     # MEH-3445: exclude_unset → unsent stays put; null means false (the
     # column is NOT NULL). The router clears it while a code is stored.
     no_allergens: bool | None = None
+    # MEH-4254: exclude_unset → unsent stays put; null clears (and the stamp
+    # leaves the page until both are filled again and admin approves).
+    packaging_supervisor: PackagingSupervisorField | None = None
+    packaging_stamp_url: str | None = Field(None, max_length=500)
     # MEH-3618: exclude_unset → unsent stays put; null = every day again.
     available_weekdays: StrictInt | None = None
 
@@ -1027,13 +1050,13 @@ class ProductUpdate(BaseModel):
     def _null_is_false(cls, v: bool | None) -> bool:
         return bool(v)
 
-    @field_validator("image_url", mode="before")
+    @field_validator("image_url", "packaging_stamp_url", mode="before")
     @classmethod
     def empty_str_to_none(cls, v: Any) -> Any:
         return None if v == "" else v
 
     # MEH-1222: reject malformed image URLs at the write boundary.
-    @field_validator("image_url")
+    @field_validator("image_url", "packaging_stamp_url")
     @classmethod
     def _validate_image_url(cls, v: str | None) -> str | None:
         return _image_url_validator(v)
@@ -1066,6 +1089,15 @@ class AdminProductPriceIn(BaseModel):
     # Omitted = unchanged (exclude_unset); an explicit null is a 422, as on
     # the owner's ProductUpdate — the column is NOT NULL.
     price_unit: PriceUnit = "unit"
+
+
+class AdminProductRenameIn(BaseModel):
+    """MEH-4286: the admin renames a product on a page with no owner yet
+    (draft or live). `name` is required; `description` omitted = unchanged,
+    null clears. Nothing else moves: photo, price and order stay."""
+
+    name: SanitizedLabelField
+    description: SanitizedDescriptionField | None = None
 
 
 class AdminProductSourceIn(BaseModel):
@@ -1127,6 +1159,11 @@ class ProductOut(BaseModel):
     variants: list[ProductVariantOut] = []
     # MEH-3977: «מבית» — null unless the source is a live business.
     source_producer: ProductSourceOut | None = None
+    # MEH-4254: «על האריזה: בהשגחת X» — only once admin approved it; read from
+    # Product.public_packaging_stamp. Never the business's kashrut badge.
+    packaging_stamp: PackagingStampOut | None = Field(
+        None, validation_alias="public_packaging_stamp"
+    )
 
     model_config = {"from_attributes": True}
 
@@ -1139,6 +1176,15 @@ class ProductOut(BaseModel):
         from app.services.product_source import public_source
 
         return public_source(v)
+
+
+class OwnerProductOut(ProductOut):
+    """MEH-4254: the owner's own product — ProductOut plus the stamp as she
+    submitted it and its review state («בבדיקה»). Only the owner routes use it."""
+
+    packaging_supervisor: str | None = None
+    packaging_stamp_url: str | None = None
+    packaging_stamp_status: PackagingStampStatus | None = None
 
 
 class ProductGroupOut(BaseModel):
@@ -1219,3 +1265,15 @@ class ProductDraftApproveRequest(BaseModel):
 
 class ProductDraftApproveResult(BaseModel):
     approved: int
+
+
+class CatalogPlatformOut(BaseModel):
+    """MEH-4415: which platform a business's catalog lives on (admin only).
+
+    Read from its website link alone (services/catalog_platform.py).
+    """
+
+    website: str | None = None
+    platform: str
+    source_key: str | None = None
+    import_path: str

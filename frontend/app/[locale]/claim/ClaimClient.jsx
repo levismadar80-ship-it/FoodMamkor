@@ -21,6 +21,8 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-3662: one consent box on every handover page, one component for it.
 import OwnerInviteConsents from "../owner-invite/OwnerInviteConsents";
+// MEH-4370: a /v/ preview code claims only with the WhatsApp code.
+import ClaimPhoneCode, { CLAIM_PHONE_CODE_LENGTH } from "./ClaimPhoneCode";
 
 /**
  * Module:   ClaimClient
@@ -39,7 +41,8 @@ import OwnerInviteConsents from "../owner-invite/OwnerInviteConsents";
  * Related:  app/[locale]/register/producer/RegisterProducerClient.jsx (the
  *           declaration boxes and their strings, reused verbatim) ·
  *           components/admin/ClaimLinkPanel.jsx (where the link is minted).
- * History:  MEH-2324. MEH-3662: the terms and declaration boxes became one
+ * History:  MEH-4370: a /v/ preview code adds the WhatsApp-code step
+ *           (ClaimPhoneCode). MEH-2324. MEH-3662: the terms and declaration boxes became one
  *           (OwnerInviteConsents, shared with /owner-invite). MEH-3122:
  *           «שלחו לי קישור חדש» on a link that is no longer active (POST /producer-claim/new-link-request — the admin
  *           is told and sends the link; nothing is shown or sent from here).
@@ -84,6 +87,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
   // MEH-3662: one box carries both the terms and the declaration.
   const [consented, setConsented] = useState(false);
   const [farmerConfirmed, setFarmerConfirmed] = useState(false);
+  const [phoneCode, setPhoneCode] = useState("");
   const [validation, setValidation] = useState(null);
   const [submitError, setSubmitError] = useState(null);
   // MEH-4106: the claim needs a verified email; a 403 shows the resend notice.
@@ -155,12 +159,14 @@ export default function ClaimClient({ tokenFromPath = null }) {
   const registerHref = `/register?redirect=${encodeURIComponent(backHere)}`;
 
   const farmerRequired = requiresFarmerDeclaration(preview?.category_names);
+  const phoneRequired = Boolean(preview?.phone_code_required);
 
   const submit = async (e) => {
     e.preventDefault();
     setSubmitError(null);
     if (!consented) return setValidation(tReg("validation.terms_required"));
     if (farmerRequired && !farmerConfirmed) return setValidation(tReg("validation.farmer_required"));
+    if (phoneRequired && phoneCode.length !== CLAIM_PHONE_CODE_LENGTH) return setValidation(tErr("api.claim_phone_code_needed"));
     setValidation(null);
     setSubmitting(true);
     try {
@@ -172,6 +178,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
         terms_accepted: consented,
         // MEH-3137: and on its own, so the server records it apart.
         ...(farmerRequired && { farmer_declaration_accepted: farmerConfirmed }),
+        ...(phoneRequired && { phone_code: phoneCode }),
       });
       // Any 2xx means the draft is already hers. An unexpected body is logged,
       // not shown: calling it a failure would send her into a retry that the
@@ -359,6 +366,16 @@ export default function ClaimClient({ tokenFromPath = null }) {
             onFarmer={setFarmerConfirmed}
           />
 
+          {phoneRequired && (
+            <ClaimPhoneCode
+              token={token}
+              hint={preview.phone_hint ?? null}
+              code={phoneCode}
+              onCode={setPhoneCode}
+              onUnverified={() => setUnverifiedHits((hits) => hits + 1)}
+            />
+          )}
+
           {unverifiedHits > 0 && !validation && (
             <UnverifiedEmailNotice key={unverifiedHits} focusOnMount text={t("verify_gate")} />
           )}
@@ -371,7 +388,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
           <Button
             type="submit"
             data-testid="claim-submit"
-            disabled={submitting}
+            disabled={submitting || (phoneRequired && !preview.phone_hint)}
             variant="primary" size="lg" className="w-full"
           >
             {submitting ? t("eligible.submitting") : t("eligible.submit")}

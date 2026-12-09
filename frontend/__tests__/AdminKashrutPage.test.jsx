@@ -55,6 +55,8 @@ const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi
 vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
 
 vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
+// MEH-4254: the package-stamp section has its own test (AdminPackagingStamps.test.jsx).
+vi.mock("@/components/admin/AdminPackagingStamps", () => ({ default: () => null }));
 vi.mock("@phosphor-icons/react", () => ({
   ArrowSquareOut: (props) => <span {...props} />,
   StarOfDavid: (props) => <span {...props} />,
@@ -64,6 +66,11 @@ vi.mock("@phosphor-icons/react", () => ({
 const K = he.admin.kashrut;
 const COMMON = he.admin.common;
 const BADGES = he.kashrut.badges;
+
+// MEH-4238: opening the approve dialog also asks the AI reader
+// (AdminKashrutCertReading.test.jsx owns that call); these tests count the
+// decision calls only.
+const decisionPosts = () => apiMock.post.mock.calls.filter(([url]) => url !== "/admin/kashrut/read-cert");
 
 const bodyRows = () => document.querySelectorAll("tbody tr");
 const statusSelect = () => screen.getByRole("combobox");
@@ -222,14 +229,14 @@ describe("AdminKashrutPage — decision wiring", () => {
   it("approve opens the date modal; no call until a date is chosen; submit → POST { expires_on }, toast, reload (MEH-2518)", async () => {
     await renderWith([REQUEST]);
     fireEvent.click(screen.getByRole("button", { name: K.actions.approve }));
-    expect(apiMock.post).not.toHaveBeenCalled();
+    expect(decisionPosts()).toEqual([]);
     const submit = within(approvePanel()).getByRole("button", { name: K.approve_modal.submit });
     expect(submit).toBeDisabled();
     fireEvent.change(within(approvePanel()).getByLabelText(K.approve_modal.date_label), {
       target: { value: "2027-03-31" },
     });
     fireEvent.click(within(approvePanel()).getByRole("button", { name: K.approve_modal.submit }));
-    await waitFor(() => expect(apiMock.post).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(decisionPosts()).toHaveLength(1));
     expect(apiMock.post).toHaveBeenCalledWith("/admin/kashrut/k1/approve", { expires_on: "2027-03-31" });
     await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith(K.approved_toast));
     await waitFor(() => expect(apiMock.get).toHaveBeenCalledTimes(2));
@@ -241,7 +248,7 @@ describe("AdminKashrutPage — decision wiring", () => {
     fireEvent.click(screen.getByRole("button", { name: K.actions.approve }));
     fireEvent.click(within(approvePanel()).getByRole("button", { name: COMMON.cancel }));
     expect(screen.queryByRole("heading", { name: K.approve_modal.title })).not.toBeInTheDocument();
-    expect(apiMock.post).not.toHaveBeenCalled();
+    expect(decisionPosts()).toEqual([]);
   });
 
   it("approve failure → error toast with the backend detail, no reload", async () => {

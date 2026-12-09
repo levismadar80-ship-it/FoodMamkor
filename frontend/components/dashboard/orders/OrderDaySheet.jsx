@@ -20,7 +20,11 @@ import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { orderLineName } from "@/lib/product-variants";
 import { isolate } from "@/lib/bidi";
-import OrderDayRow from "./OrderDayRow";
+import OrderDayRow, { PrintCheckbox } from "./OrderDayRow";
+
+/** MEH-4299: section headings in brand green over a light rule, on screen and paper.
+ *  `!` because Heading's own `text-text` is emitted later in the CSS. */
+const SECTION_HEADING = "font-bold text-lg !text-primary border-b border-primary/30 pb-1 print:break-after-avoid";
 
 /** @param {{ lines: any[] | null, failed: boolean }} props */
 function PackList({ lines, failed }) {
@@ -30,15 +34,16 @@ function PackList({ lines, failed }) {
   const rows = (lines ?? []).filter((line) => line.confirmed > 0);
   if (!failed && rows.length === 0) return null;
   return (
-    <section className="space-y-2 break-inside-avoid" aria-labelledby="order-day-pack" data-testid="order-day-pack">
-      <Heading level={2} variant="sans" id="order-day-pack" className="font-bold text-lg text-text">{t("day.pack")}</Heading>
+    <section className="space-y-2 break-inside-avoid rounded-xl bg-background px-4 py-3" aria-labelledby="order-day-pack" data-testid="order-day-pack">
+      <Heading level={2} variant="sans" id="order-day-pack" className={SECTION_HEADING}>{t("day.pack")}</Heading>
       {failed ? (
         <InlineMessage tone="error">{t("prep.load_error")}</InlineMessage>
       ) : (
-        <ul className="text-sm space-y-1">
+        <ul className="text-sm print:text-base space-y-1.5">
           {rows.map((line) => (
-            <li key={`${line.product_id}-${line.variant_id}-${line.name}`} data-testid="order-day-pack-line">
-              {t("prep.line", { count: line.confirmed, name: isolate(orderLineName(line)) })}
+            <li key={`${line.product_id}-${line.variant_id}-${line.name}`} className="flex items-center gap-2" data-testid="order-day-pack-line">
+              <PrintCheckbox />
+              <span>{t("prep.line", { count: line.confirmed, name: isolate(orderLineName(line)) })}</span>
             </li>
           ))}
         </ul>
@@ -55,7 +60,7 @@ function PlaceSection({ id, title, groups }) {
   const named = groups.length > 1;
   return (
     <section className="space-y-2" aria-labelledby={id} data-testid={id}>
-      <Heading level={2} variant="sans" id={id} className="font-bold text-lg text-text">{title}</Heading>
+      <Heading level={2} variant="sans" id={id} className={SECTION_HEADING}>{title}</Heading>
       {groups.map((group, index) => (
         <div key={index} className="rounded-lg border border-border bg-surface px-4" data-testid="order-day-group">
           {named && group.label && (

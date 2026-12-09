@@ -10,4 +10,9 @@ export const routing = defineRouting({
   // intact: hreflang alternates are emitted per page (MEH-476) and /en
   // stays directly reachable via its prefix.
   localeDetection: false,
+  // MEH-4280: no NEXT_LOCALE cookie. With detection off, next-intl never reads
+  // it (middleware/resolveLocale.js reads the cookie only under
+  // `localeDetection`), so it remembered nothing. It was still sent, without
+  // `Secure`, which cost the Mozilla Observatory cookie test.
+  localeCookie: false,
 });

@@ -25,6 +25,7 @@ from app.database import get_db
 from app.models import Producer, Product, User
 from app.rate_limit import get_real_client_ip, limiter
 from app.services.image_ownership import owner_key  # MEH-3247
+from app.services.image_mirror import schedule_mirror  # MEH-4190
 
 log = logging.getLogger("app.upload")
 
@@ -96,7 +97,9 @@ async def read_validated_image(file: UploadFile) -> bytes:
 # they share one IP and hit the 20/hour per-IP limit (429). The admin gets her
 # own bucket on this same route, keyed per admin user; everyone else keeps
 # 20/hour per IP. Admin uploads are exempt from the per-IP bucket only.
-UPLOAD_IMAGE_LIMIT = "20/hour"
+# MEH-4229: 20 → 40. The gallery cap went from 3 to 20, and this bucket is
+# shared with product photos, so 20/hour could not fill one gallery.
+UPLOAD_IMAGE_LIMIT = "40/hour"
 ADMIN_UPLOAD_IMAGE_LIMIT = "200/hour"
 
 
@@ -136,16 +139,16 @@ async def upload_image(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Upload image to Cloudinary. Validates size and real content type.
-    The free-plan gallery cap is NOT here (MEH-3220, services/gallery_cap.py).
+    The gallery cap is NOT here: it is MAX_GALLERY_IMAGES on PUT /producers/me.
     """
     contents = await read_validated_image(
         file
     )  # MEH-3456: shared with every image route
 
-    # MEH-3220: no plan cap here. This endpoint also serves product photos,
-    # event covers, recipes and workshops; the free-plan 3-photo cap is a
-    # GALLERY cap (MEH-1335) and lives in services/gallery_cap.py, called
-    # from PUT /producers/me.
+    # MEH-3220: no gallery cap here. This endpoint also serves product photos,
+    # event covers, recipes and workshops. The gallery cap is the schema's
+    # MAX_GALLERY_IMAGES on PUT /producers/me (MEH-4229: one cap for the
+    # owner and the admin; the free-plan cap of 3 is gone).
 
     return {"url": await _upload_to_own_folder(contents, user)}
 
@@ -183,7 +186,9 @@ async def _upload_to_own_folder(contents: bytes, user: User) -> str:
             resource_type="image",
             transformation=[{"width": 1200, "crop": "limit"}],
         )
-        return str(result["secure_url"])
+        url = str(result["secure_url"])
+        schedule_mirror(url)  # MEH-4190: copy to R2 for delivery
+        return url
     except HTTPException:
         raise
     except Exception as e:
@@ -244,6 +249,7 @@ async def upload_avatar(
         url = result["secure_url"]
         user.avatar_url = url
         db.commit()
+        schedule_mirror(url)  # MEH-4190
         return {"url": url}
     except HTTPException:
         raise
@@ -344,6 +350,7 @@ async def _store_owner_photo(
         url = result["secure_url"]
         producer.owner_photo_url = url
         db.commit()
+        schedule_mirror(url)  # MEH-4190
         return {"url": url}
     except HTTPException:
         raise

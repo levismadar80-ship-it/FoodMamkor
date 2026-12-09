@@ -10,6 +10,7 @@
  *           guides group in «כלים»). Refs MEH-3429.
  */
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
+import { GROUP_BUYS_GUIDE_PATH, RESCUE_GUIDE_PATH, rescueGuideLive } from "@/lib/tool-guides";
 
 const GUIDES_INDEX_PATH = "/about/for-businesses/guides";
 
@@ -31,6 +32,12 @@ export const BUSINESS_GUIDES = Object.freeze([
   { slug: "seasonal-calendar", nsKey: "seasonal_calendar", readMinutes: 3, cardKey: "seasonal_calendar.preview" },
   // MEH-4203: pickup points, delivery zones and handover day (delivery days stage 3e).
   { slug: "delivery-days", nsKey: "delivery_days", readMinutes: 5, cardKey: "delivery_days.preview" },
+  // MEH-4405: the free WhatsApp Business greeting, away message and quick replies.
+  { slug: "whatsapp-replies", nsKey: "whatsapp_replies", readMinutes: 3, cardKey: "whatsapp_replies.preview" },
+  // 8/12/2026 (Refs MEH-4423, owner cold read): hosts with no products, and
+  // how customers pay the business directly (Wolt / Etsy seller help covers both).
+  { slug: "events-workshops", nsKey: "events_workshops", readMinutes: 3, cardKey: "events_workshops.preview" },
+  { slug: "getting-paid", nsKey: "getting_paid", readMinutes: 2, cardKey: "getting_paid.preview" },
 ]);
 
 /** @param {string} slug */
@@ -42,7 +49,7 @@ export const REVIEWS_GUIDE_PATH = guidePath("asking-for-reviews");
 /**
  * The rows of the dashboard «מדריכים» group, in the order an owner meets the
  * tasks: photos, story, orders, pickup points and delivery days (MEH-4203),
- * messages, reviews, then pricing, getting
+ * getting paid (MEH-4423), workshops and events (MEH-4423), messages, WhatsApp ready-made replies (MEH-4405), reviews, then pricing, getting
  * found and the holiday calendar (1/12/2026; not for organizers). The orders guide is a
  * /join page, not an article, and organizers take no orders.
  * @param {{ isOrganizer?: boolean }} [opts]
@@ -63,8 +70,17 @@ export function dashboardGuideRows({ isOrganizer = false } = {}) {
           { key: "orders", href: ORDERS_GUIDE_PATH, readMinutes: 3 },
           // MEH-4203: right after the orders guide it builds on; organizers take no orders.
           article("delivery_days"),
+          // MEH-4316: the two other /join explainer pages, after the orders pair.
+          ...(rescueGuideLive() ? [{ key: "rescue", href: RESCUE_GUIDE_PATH, readMinutes: 2 }] : []),
+          { key: "group_buys", href: GROUP_BUYS_GUIDE_PATH, readMinutes: 2 },
+          // MEH-4423: after the tools that take money; organizers take none.
+          article("getting_paid"),
         ]),
+    // MEH-4423: workshops and events are open to every business, organizers included.
+    article("events_workshops"),
     article("customer_messages"),
+    // MEH-4405: setting up what the messages guide teaches; organizers answer on WhatsApp too.
+    article("whatsapp_replies"),
     article("asking_for_reviews"),
     // An organizer sells no products and has neither the «שיתוף» / Google
     // tiles nor the holiday reminder these three point to (1/12/2026).

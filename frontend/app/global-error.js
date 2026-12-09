@@ -14,7 +14,7 @@
  */
 
 import { useEffect } from "react";
-import * as Sentry from "@sentry/nextjs";
+import * as Sentry from "@/lib/sentry-capture";
 import { COLOR } from "@/lib/color-tokens";
 
 // Hardcoded Hebrew — next-intl is unavailable at this boundary (it replaces
@@ -35,7 +35,7 @@ export default function GlobalError({ error, reset }) {
       <body
         style={{
           margin: 0,
-          minHeight: "100vh",
+          minHeight: "100svh",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",

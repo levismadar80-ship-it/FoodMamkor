@@ -1,0 +1,247 @@
+"""MEH-2109: the public MCP server's two order tools — the order menu and the
+price quote — through the real /mcp route, as an MCP client reads them.
+
+The menu must say no, and nothing else, for every business the order sheet
+says no to; the quote must be the same number the site's quote route gives,
+and refuse in Hebrew what that route refuses.
+"""
+
+import json
+import uuid
+from datetime import datetime, time
+
+import pytest
+
+from app.models.models import Product
+from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
+from app.routers import product_orders as orders_module
+from app.services import mcp_orders
+from tests.conftest import make_producer
+
+MON = 1  # 0 = Sunday, as in producers.order_window
+# Sunday 15/11/2026 10:00 Israel (UTC+2): Monday's 10:00–12:00 window is ahead.
+NOW = datetime(2026, 11, 15, 8, 0)
+
+
+@pytest.fixture
+def flag_on(monkeypatch):
+    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: True)
+    monkeypatch.setattr(mcp_orders, "utc_now", lambda: NOW)
+
+
+def _call(client, name, arguments):
+    body = {
+        "jsonrpc": "2.0",
+        "id": 7,
+        "method": "tools/call",
+        "params": {"name": name, "arguments": arguments},
+    }
+    resp = client.post("/mcp", json=body)
+    assert resp.status_code == 200, resp.text
+    return resp.json()["result"]
+
+
+def _ok(client, name, arguments):
+    result = _call(client, name, arguments)
+    assert result["isError"] is False, result["content"][0]["text"]
+    return result["structuredContent"]
+
+
+def _shop(db, *, enabled=True, business_id_number="512345678", min_order=None):
+    producer = make_producer(db, name=f"מאפייה {uuid.uuid4().hex[:6]}")
+    producer.slug = f"bakery-{uuid.uuid4().hex[:6]}"
+    challah = Product(producer_id=producer.id, name="חלה", price_min=28, price_max=28)
+    db.add_all(
+        [
+            challah,
+            ProducerOrderWindow(
+                producer_id=producer.id,
+                weekday=MON,
+                start_time=time(10),
+                end_time=time(12),
+                fulfilment="pickup",
+            ),
+            ProducerOrderSettings(
+                producer_id=producer.id,
+                enabled=enabled,
+                business_id_number=business_id_number,
+                lead_time_hours=0,
+                min_order_agorot=min_order,
+            ),
+        ]
+    )
+    db.commit()
+    db.refresh(challah)
+    return producer, challah
+
+
+def test_tools_list_has_both_order_tools_read_only(client):
+    resp = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+    tools = {t["name"]: t for t in resp.json()["result"]["tools"]}
+    for name in ("get_order_menu", "quote_order"):
+        hints = tools[name]["annotations"]
+        assert hints["readOnlyHint"] is True and hints["destructiveHint"] is False
+
+
+def test_menu_of_a_business_that_takes_orders(client, db, flag_on):
+    producer, challah = _shop(db)
+    menu = _ok(client, "get_order_menu", {"slug": producer.slug})
+    assert menu["takes_orders"] is True
+    assert menu["url"].endswith(f"/{producer.slug}")
+    assert [(p["id"], p["name"], p["price_ils"]) for p in menu["products"]] == [
+        (str(challah.id), "חלה", 28.0)
+    ]
+    # Monday 16/11 10:00 and 11:00 Israel time, pickup.
+    assert [s["start"] for s in menu["slots"]][:2] == [
+        "2026-11-16T10:00+02:00",
+        "2026-11-16T11:00+02:00",
+    ]
+    assert {s["fulfilment"] for s in menu["slots"]} == {"pickup"}
+    # What a buyer is shown before ordering on the order sheet (§14ג).
+    assert menu["business_id_number"] == "512345678"
+
+
+@pytest.mark.parametrize(
+    "shop_kwargs",
+    [
+        {"enabled": False},
+        {"business_id_number": None},
+    ],
+    ids=["ordering-switched-off", "no-business-number"],
+)
+def test_menu_says_only_no_when_the_order_sheet_says_no(
+    client, db, flag_on, shop_kwargs
+):
+    producer, _ = _shop(db, **shop_kwargs)
+    menu = _ok(client, "get_order_menu", {"slug": producer.slug})
+    assert menu == {
+        "business": producer.name,
+        "url": menu["url"],
+        "takes_orders": False,
+    }
+
+
+def test_menu_says_no_while_the_feature_is_off(client, db, monkeypatch):
+    monkeypatch.setattr(orders_module, "product_orders_enabled", lambda: False)
+    producer, _ = _shop(db)
+    assert (
+        _ok(client, "get_order_menu", {"slug": producer.slug})["takes_orders"] is False
+    )
+
+
+def test_quote_equals_the_sites_quote_route(client, db, flag_on):
+    producer, challah = _shop(db)
+    items = [{"product_id": str(challah.id), "qty": 3}]
+    quote = _ok(
+        client,
+        "quote_order",
+        {"slug": producer.slug, "items": items, "fulfilment": "pickup"},
+    )
+    site = client.post(
+        "/product-orders/quote",
+        json={"producer_id": str(producer.id), "items": items, "fulfilment": "pickup"},
+    )
+    assert site.status_code == 200, site.text
+    assert quote["total_ils"] == 84.0
+    assert quote["total_ils"] * 100 == site.json()["total_agorot"]
+    assert quote["delivery_fee_ils"] == 0.0
+
+
+def test_quote_refuses_in_hebrew_below_the_minimum(client, db, flag_on):
+    producer, challah = _shop(db, min_order=10_000)
+    result = _call(
+        client,
+        "quote_order",
+        {
+            "slug": producer.slug,
+            "items": [{"product_id": str(challah.id), "qty": 1}],
+            "fulfilment": "pickup",
+        },
+    )
+    assert result["isError"] is True
+    text = result["content"][0]["text"]
+    assert any("֐" <= ch <= "׿" for ch in text), text
+
+
+def test_quote_refuses_a_business_that_takes_no_orders(client, db, flag_on):
+    producer, challah = _shop(db, enabled=False)
+    result = _call(
+        client,
+        "quote_order",
+        {
+            "slug": producer.slug,
+            "items": [{"product_id": str(challah.id), "qty": 1}],
+            "fulfilment": "pickup",
+        },
+    )
+    assert result["isError"] is True
+
+
+def test_quote_refuses_an_id_that_is_not_from_the_menu(client, db, flag_on):
+    producer, _ = _shop(db)
+    result = _call(
+        client,
+        "quote_order",
+        {
+            "slug": producer.slug,
+            "items": [{"product_id": "abc", "qty": 1}],
+            "fulfilment": "pickup",
+        },
+    )
+    assert result["isError"] is True
+    assert "get_order_menu" in result["content"][0]["text"]
+
+
+def test_quote_refusal_from_the_schema_is_bare_hebrew(client, db, flag_on):
+    """Delivery with no city is refused by OrderQuoteIn's validator; the tool
+    gives the Hebrew reason alone, as the site route does, not pydantic's
+    «Value error, …» wrapper."""
+    producer, challah = _shop(db)
+    result = _call(
+        client,
+        "quote_order",
+        {
+            "slug": producer.slug,
+            "items": [{"product_id": str(challah.id), "qty": 1}],
+            "fulfilment": "delivery",
+        },
+    )
+    assert result["isError"] is True
+    reason = json.loads(result["content"][0]["text"])["error"]
+    assert reason == "למשלוח צריך לבחור עיר", reason
+
+
+@pytest.fixture
+def site_orders_on(monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
+
+
+def _found(client, producer):
+    results = _ok(client, "search_businesses", {"limit": 20})["results"]
+    return next(r for r in results if r["slug"] == producer.slug)
+
+
+def test_search_and_business_say_which_business_takes_orders(
+    client, db, site_orders_on
+):
+    """08/12: an assistant read sells_on_site (a walk-in store) as «takes
+    orders» and told the user no business takes orders. The search result and
+    the business card now carry the order sheet's own answer."""
+    taker, _ = _shop(db)
+    closed, _ = _shop(db, enabled=False)
+    assert _found(client, taker)["takes_orders"] is True
+    assert _found(client, closed)["takes_orders"] is False
+    one = _ok(client, "get_business", {"slug": taker.slug})
+    assert one["takes_orders"] is True
+    assert _ok(client, "get_business", {"slug": closed.slug})["takes_orders"] is False
+
+
+def test_takes_orders_is_false_while_the_site_flag_is_off(client, db, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "product_orders_enabled", False, raising=False)
+    taker, _ = _shop(db)
+    assert _found(client, taker)["takes_orders"] is False
+    assert _ok(client, "get_business", {"slug": taker.slug})["takes_orders"] is False

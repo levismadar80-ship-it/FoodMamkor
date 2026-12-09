@@ -372,6 +372,10 @@ def test_a_business_that_never_saved_has_ordering_off(client, db, flag_on):
         "min_order_agorot": None,
         "slot_minutes": 60,
         "lead_time_hours": 24,
+        "time_mode": "slots",  # MEH-4012
+        "horizon_days": 14,  # MEH-4012
+        "custom_requests": False,  # MEH-4390
+        "custom_lead_days": 3,  # MEH-4390
         "alcohol_licensed": False,
         "business_id_number": None,
     }

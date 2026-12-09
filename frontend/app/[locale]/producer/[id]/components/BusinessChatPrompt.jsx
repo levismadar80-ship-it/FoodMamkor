@@ -16,8 +16,8 @@ const CHAT_MAX_CHARS = 500;
 /**
  * BusinessChatPrompt — the business page's way into the site chat (MEH-3489).
  *
- * Placement: right after «מוצרים» (Sapir 20/11; was under «שאלות נפוצות»,
- * near the page end). Amazon Rufus
+ * Placement: right after «מוצרים» (Sapir 20/11), under «שאלות נפוצות» since
+ * 07/12 (MEH-4410, BusinessQuestions). Amazon Rufus
  * (product page), Yelp Assistant (business page) and Google Maps «Ask about
  * this place» put the entry INSIDE the page, never as a second floating
  * button. The floating chat button stays off this page (MEH-1168: it covered
@@ -34,9 +34,11 @@ const CHAT_MAX_CHARS = 500;
  * MEH-3505: the panel's suggested questions come from this page's data
  * (lib/business-chat-prompts.js), so they differ per business.
  *
- * @param {{ producer: any, signatureProduct?: any }} props
+ * Rendered by BusinessQuestions, right under «שאלות נפוצות» (MEH-4410).
+ *
+ * @param {{ producer: any, signatureProduct?: any, className?: string }} props
  */
-export default function BusinessChatPrompt({ producer, signatureProduct = null }) {
+export default function BusinessChatPrompt({ producer, signatureProduct = null, className = "mt-8" }) {
   const t = useTranslations("chat.business");
   const tWa = useTranslations("whatsapp.question_chips");
   const preview = usePreviewMode();
@@ -56,22 +58,21 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null }
     <section
       data-testid="business-chat-prompt"
       aria-labelledby="business-chat-title"
-      className="mt-8 rounded-lg border border-border bg-surface p-4 print:hidden"
+      className={`${className} rounded-lg border border-border bg-surface p-4 print:hidden`}
     >
       {/* Sapir 20/11 «האם יבינו שזה עוזרת»: the sparkle is the AI mark people
           learned from Google (Gemini), Amazon (Rufus) and most design systems,
-          and the line under the title says in words that it is an AI that
-          answers from this page (EU AI Act art. 50 asks the same). */}
+          and the title says in words that it is an AI (EU AI Act art. 50
+          asks the same). MEH-4301 (Sapir 04/12 «כתוב פעמיים את אותו דבר»):
+          that used to be a second line under the title, which repeated
+          «עוזרת»; one line now, like «Ask Yelp Assistant». */}
       <div className="flex items-start gap-3">
         <span className="grid size-9 flex-shrink-0 place-items-center rounded-full bg-green-50 text-primary" aria-hidden="true">
           <Sparkle size={18} weight="fill" />
         </span>
-        <div className="min-w-0">
-          <h3 id="business-chat-title" className="text-base font-semibold text-text">
-            {t("page_title", { name })}
-          </h3>
-          <p className="mt-0.5 text-xs text-fg-muted" data-testid="business-chat-ai-note">{t("page_ai_note")}</p>
-        </div>
+        <h3 id="business-chat-title" className="min-w-0 self-center text-base font-semibold text-text">
+          {t("page_title", { name })}
+        </h3>
       </div>
       {/* MEH-3505: the business's own questions on the page, like Google Maps'
           «Ask about this place» and Amazon's Rufus chips — a tap opens the

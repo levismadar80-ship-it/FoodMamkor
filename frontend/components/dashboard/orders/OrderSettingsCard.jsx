@@ -19,7 +19,8 @@
  *           MEH-4009 (in view: on/off, business ID, how far ahead, auto-confirm;
  *           the rest under «הגדרות מתקדמות», OrderSettingsAdvanced.jsx; the
  *           auto-confirm label names a cap only when one is set); MEH-4011
- *           (the `style` prop: an «איך מזמינים אצלכם?» answer fills the form)
+ *           (the `style` prop: an «איך מזמינים אצלכם?» answer fills the form);
+ *           MEH-4389 (custom requests: the switch and their days ahead)
  */
 
 import { useId, useState } from "react";
@@ -31,6 +32,7 @@ import BusinessIdField from "@/components/dashboard/orders/BusinessIdField";
 
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Select from "@/components/ui/Select";
 import { detailToMessage } from "@/lib/errors";
 import { agorotFromInput, saveSettings, shekelsText } from "@/lib/product-orders";
 import { applySettingsDraft } from "@/lib/order-setup-draft";
@@ -45,6 +47,11 @@ import SHARED from "@/lib/server-constants.json";
 // via lib/server-constants.json): a choice above it is never offered.
 const HOUR_CAP = Math.min(SHARED.order_max_cutoff_hours, SHARED.order_max_lead_hours);
 const HOUR_CHOICES = [0, 1, 2, 3, 6, 12, 24, 48, 72, 96, 120, 168].filter((h) => h <= HOUR_CAP);
+// MEH-4012: the server's default, for settings read before the field existed.
+const DEFAULT_HORIZON_DAYS = 14;
+// MEH-4389: how many days ahead a custom request must ask (the server's 1..30, default 3).
+const CUSTOM_DEFAULT_DAYS = 3;
+const CUSTOM_DAY_CHOICES = [1, 2, 3, 5, 7, 10, 14, 21, 30];
 // MEH-4009: a problem with a field under «הגדרות מתקדמות» opens it.
 // Keep in step with the problem keys toBody returns.
 const ADVANCED_PROBLEMS = new Set(["bad_amount", "cap_required"]);
@@ -99,7 +106,13 @@ export function toBody(form) {
       min_order_agorot: minimum,
       slot_minutes: form.slot_minutes,
       lead_time_hours: form.lead_time_hours,
+      // MEH-4012: a day only («השעה בתיאום»), and how far ahead.
+      time_mode: form.time_mode ?? "slots",
+      horizon_days: form.horizon_days ?? DEFAULT_HORIZON_DAYS,
       business_id_number: businessId,
+      // MEH-4389: custom requests (the «משהו שלא ברשימה?» row) and their days ahead.
+      custom_requests: Boolean(form.custom_requests),
+      custom_lead_days: form.custom_lead_days ?? CUSTOM_DEFAULT_DAYS,
     },
   };
 }
@@ -199,6 +212,21 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
           )
         }
       />
+      {/* MEH-4389: a custom request, answered with a price. In view: a business
+          that takes event orders looks for it here, not under «מתקדמות». */}
+      <SwitchRow id="orders-custom" label={t("custom_requests")} checked={Boolean(form.custom_requests)}
+        onChange={(on) => set("custom_requests", on)} />
+      {form.custom_requests ? (
+        <div className="space-y-2" data-testid="orders-custom-panel">
+          <p className="text-xs text-fg-muted">{t("custom_hint")}</p>
+          <Select id={`${uid}custom-days`} label={t("custom_lead_days")} value={form.custom_lead_days ?? CUSTOM_DEFAULT_DAYS}
+            onChange={(e) => set("custom_lead_days", Number(e.target.value))} data-testid="orders-custom-days">
+            {CUSTOM_DAY_CHOICES.map((days) => (
+              <option key={days} value={days}>{t("custom_days", { days })}</option>
+            ))}
+          </Select>
+        </div>
+      ) : null}
       <OrderSettingsAdvanced form={form} set={set} hours={HOUR_CHOICES} open={advanced} onToggle={() => setAdvanced(!advanced)} />
       {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}
       {state.saved && <InlineMessage tone="success">{t("saved")}</InlineMessage>}

@@ -150,8 +150,8 @@ class AvailabilityStateUpdate(BaseModel):
 class BioGenerateIn(BaseModel):
     # MEH-1173: structured input replaces the free-text {source} + Instagram
     # scrape. `sells` is the one field the "צרו תיאור" button gates on
-    # (required); the rest are optional context. `instagram` is inspiration
-    # only — the scrape path is deleted (services/bio_generator.py).
+    # (required); the rest are optional context. MEH-4235: `instagram` is still
+    # accepted so an old client keeps working, and it is not sent to the model.
     sells: str = Field(..., min_length=1, max_length=200)
     area: str | None = Field(default=None, max_length=200)
     special: str | None = Field(default=None, max_length=200)
@@ -240,6 +240,12 @@ class AlertPrefsOut(BaseModel):
     notify_new_rescue: bool
     whatsapp_opt_in: bool
     has_push: bool
+
+
+class AlertReachOut(BaseModel):
+    """MEH-4281: how many customers a new item of each kind would reach now."""
+
+    new_product: int
 
 
 class AlertContent(BaseModel):
@@ -348,9 +354,11 @@ class PageFreshnessConfirmOut(BaseModel):
 # router's label mapping (marketing.py imports this) — avoids the two-parallel-
 # mechanisms drift (workflow Smell #1). No DB column: topic is prepended to the
 # stored message + the email subject. "general" is the missing/None default.
+# The order is the order of the form's topic picker: the frontend reads these
+# keys from frontend/lib/server-constants.json (03/12/2026).
 CONTACT_TOPIC_LABELS = {
-    "business": "פנייה של בית עסק",
     "general": "שאלה כללית",
+    "business": "פנייה של בית עסק",
     "correction": "תיקון מידע באתר",
     "order": "בעיה בהזמנה",  # MEH-4118: from the order page
     "other": "אחר",

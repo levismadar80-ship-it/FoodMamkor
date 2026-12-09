@@ -13,6 +13,7 @@ import pytest
 
 from datetime import timedelta
 
+from app.services import one_time_secret
 from app.models.producer_staff import ProducerStaff
 from app.models import User
 from app.routers import producer_staff as staff_module
@@ -143,7 +144,7 @@ def test_an_unverified_upgrade_keeps_the_invite_until_the_address_is_proved(
 
     db.expire_all()
     user = db.get(User, person.id)
-    user.email_verify_token = "dummy-verify-4138"
+    user.email_verify_token = one_time_secret.token_hash("dummy-verify-4138")
     user.email_verify_expires = utc_now() + timedelta(hours=1)
     db.commit()
     r = client.get("/auth/verify-email", params={"token": "dummy-verify-4138"})
@@ -158,7 +159,7 @@ def test_verifying_a_consumer_address_leaves_invites_alone(client, db, flag_on, 
     person = make_user(
         db, email="still-consumer@example.com", role="consumer", email_verified=False
     )
-    person.email_verify_token = "dummy-verify-4138b"
+    person.email_verify_token = one_time_secret.token_hash("dummy-verify-4138b")
     person.email_verify_expires = utc_now() + timedelta(hours=1)
     db.commit()
     r = client.get("/auth/verify-email", params={"token": "dummy-verify-4138b"})

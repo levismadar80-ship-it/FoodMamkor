@@ -2,7 +2,7 @@
 // MEH-3590: one generateMetadata for the three business guides — they were
 // three copies, and the share image had to be added to each by hand.
 import { getTranslations } from "next-intl/server";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
@@ -11,9 +11,16 @@ import { siteOgImageUrl } from "@/lib/og-site-image";
  * @param {{ namespace: string, path: string }} guide
  */
 export async function buildGuideMetadata(locale, { namespace, path }) {
-  const t = await getTranslations(namespace);
+  const [t, tGuides] = await Promise.all([
+    getTranslations(namespace),
+    getTranslations({ locale, namespace: "guides" }),
+  ]);
   const title = t("title");
-  const description = t("preview");
+  // MEH-4459: the card preview alone was 78–95 characters. The shared line
+  // follows it only while the whole stays within 160.
+  const preview = t("preview");
+  const withSuffix = `${preview} ${tGuides("meta_suffix")}`;
+  const description = withSuffix.length <= 160 ? withSuffix : preview;
   return {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title,
@@ -22,7 +29,7 @@ export async function buildGuideMetadata(locale, { namespace, path }) {
       title: buildEntityTitle(title, locale),
       description,
       type: "article",
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       // MEH-3590: a page-level openGraph replaces the layout's, image included.
       images: [siteOgImageUrl(locale)],

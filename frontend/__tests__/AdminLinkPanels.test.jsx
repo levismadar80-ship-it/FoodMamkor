@@ -2,6 +2,7 @@
 // AdminLinkPanel. Each wrapper still posts to its own endpoint, with its own
 // copy and test-id prefix (AdminClaimLink.test.jsx covers the panel's states).
 // MEH-4026 adds the review-request panel, the third wrapper.
+// MEH-4273: the claim panel's title is the shared «הקישור לשיוך החשבון».
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
@@ -16,11 +17,11 @@ vi.mock("@/lib/api", () => ({ default: { post: vi.fn() } }));
 const LINK = { url: "https://example.test/x/tok", expires_at: "2026-12-03T10:00:00Z" };
 
 describe.each([
-  ["claim", ClaimLinkPanel, "/admin/producers/p-9/claim-link", "claim-link", he.admin.producers.claim],
-  ["preview", DraftPreviewLinkPanel, "/admin/producers/p-9/preview-link", "draft-preview-link", he.admin.producers.draft_preview],
+  ["claim", ClaimLinkPanel, "/admin/producers/p-9/claim-link", "claim-link", he.admin.producers.account_link.label],
+  ["preview", DraftPreviewLinkPanel, "/admin/producers/p-9/preview-link", "draft-preview-link", he.admin.producers.draft_preview.title],
   // MEH-4026
-  ["review", ReviewLinkPanel, "/admin/producers/p-9/review-link", "review-link", he.admin.producers.review_link],
-])("%s panel", (_n, Panel, endpoint, prefix, copy) => {
+  ["review", ReviewLinkPanel, "/admin/producers/p-9/review-link", "review-link", he.admin.producers.review_link.title],
+])("%s panel", (_n, Panel, endpoint, prefix, title) => {
   beforeEach(() => api.post.mockReset());
 
   it("shows its own title and posts to its own endpoint, then shows the link", async () => {
@@ -30,7 +31,7 @@ describe.each([
         <Panel producerId="p-9" />
       </NextIntlClientProvider>,
     );
-    expect(screen.getByTestId(`${prefix}-panel`)).toHaveTextContent(copy.title);
+    expect(screen.getByTestId(`${prefix}-panel`)).toHaveTextContent(title);
     fireEvent.click(screen.getByTestId(`${prefix}-create`));
     await waitFor(() => expect(screen.getByTestId(`${prefix}-url`)).toHaveValue(LINK.url));
     expect(api.post).toHaveBeenCalledWith(endpoint);

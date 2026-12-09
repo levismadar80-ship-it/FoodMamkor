@@ -115,6 +115,9 @@ describe("ClosingCtaBand — the one look", () => {
     expect(band.textContent).toContain(J.meta_line);
     expect(band.textContent).toContain(J.closing.question);
     expect(screen.getByRole("link", { name: J.draft.cta }).getAttribute("href")).toMatch(/\/contact$/);
+    // MEH-4399: the /join card got its own «שלחו קישור» key; this line still
+    // invites a question to /contact, so its link text stays «כתבו לנו».
+    expect(J.draft.cta).toBe("כתבו לנו");
   });
 
   it("call-site attributes reach the section (the /join sticky bar watches data-join-closing)", () => {

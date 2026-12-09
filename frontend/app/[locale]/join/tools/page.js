@@ -35,11 +35,12 @@ export default async function JoinToolsPage({ params }) {
   const t = await getTranslations({ locale, namespace: "join" });
   const tPricing = await getTranslations({ locale, namespace: "pricing.page" });
   return (
-    <div className="min-h-screen bg-background text-text pt-8 sm:pt-12">
+    <div className="min-h-svh bg-background text-text pt-8 sm:pt-12">
       <JoinFeatures headingAs="h1" />
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 text-center">
         <BusinessCtaLink
           href="/register/producer"
+          trackPlacement="join-tools"
           data-testid="join-tools-cta"
           className="inline-flex items-center gap-2 bg-primary text-white rounded-lg px-8 py-3.5 font-medium transition hover:bg-primary-dark"
         >

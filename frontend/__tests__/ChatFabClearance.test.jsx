@@ -76,6 +76,19 @@ describe("ChatWidget publishes --chat-fab-clearance", () => {
     expect(root()).toBe("");
   });
 
+  // MEH-4282: at 1280 the launcher sat 24px from the bottom, over the cookie
+  // banner's «רק הכרחיים». It now clears the banner as it does on phones.
+  it("desktop launcher and panel sit above the cookie banner (MEH-4282)", () => {
+    mockMatchMedia(true);
+    render(withIntl(<ChatWidget />));
+    const launcher = screen.getByTestId("chat-launcher");
+    expect(launcher.style.bottom).toContain("var(--cookie-banner-h, 0px)");
+    expect(launcher.style.bottom).toContain("24px");
+    fireEvent.click(launcher);
+    const panel = screen.getByRole("dialog");
+    expect(panel.style.bottom).toContain("var(--cookie-banner-h, 0px)");
+  });
+
   it("a page that keeps the launcher off phones (hideOnMobile) → not published", () => {
     mockMatchMedia(false);
     render(withIntl(<ChatWidget hideOnMobile />));
@@ -118,5 +131,19 @@ describe("BackToTop takes the launcher's slot when the launcher is away", () => 
     const bottom = screen.getByTestId("back-to-top").style.bottom;
     expect(bottom).toContain("max(var(--chat-fab-clearance, 0px) - 4px, 0px)");
     expect(bottom).not.toMatch(/\+ 60px\)/);
+  });
+
+  // MEH-4282: the desktop launcher rides above the cookie banner now, so the
+  // button stacked over it rides up by the same amount, or the two overlap.
+  it("desktop bottom = 84px + the cookie banner's height, like the launcher it stacks on", () => {
+    mockMatchMedia(true);
+    window.requestAnimationFrame = (cb) => { cb(); return 0; };
+    window.innerHeight = 800;
+    window.scrollY = 5000;
+    render(withIntl(<BackToTop />));
+    act(() => { window.dispatchEvent(new Event("scroll")); });
+    const bottom = screen.getByTestId("back-to-top").style.bottom;
+    expect(bottom).toContain("84px");
+    expect(bottom).toContain("var(--cookie-banner-h, 0px)");
   });
 });

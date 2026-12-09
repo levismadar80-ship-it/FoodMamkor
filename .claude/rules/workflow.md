@@ -193,7 +193,8 @@ comment blocks nothing and is never waited for. The reviewer is rule 5a.
     - **Cancelled ≠ failed:** newer run for the head SHA in progress → wait;
       job hung in setup with no newer run → `rerun_failed_jobs` (not a rule-30
       violation) and confirm real output.
-    - **Draft PRs skip-green** — mark ready before trusting CI.
+    - **Draft PRs skip-green** — mark ready before trusting CI. A draft gets
+      no E2E run and no `E2E gate` at all (MEH-4226).
     - **`enable_auto_merge` on an armed PR is a silent no-op** keeping the old
       method: disable → enable → re-read the method.
     - **`merge_pull_request` squash can land a merge commit** — read the landed
@@ -410,6 +411,15 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (default over rebase; never force-push) → confirm expected deletions came
     through → push. Accept-Both on CHANGELOG/HANDOFF only in docs-only PRs.
     Churn loop → arm auto-merge for the next clean window.
+    **`bash scripts/merge-staging.sh` does the fetch and merge in one step
+    (MEH-4440)** and settles the mechanical conflicts itself: message JSON by
+    key (`scripts/git-json-merge.mjs`), and generated files (`CODE_INDEX.md`,
+    `openapi.json`, `lib/generated/`) by regenerating them after the merge.
+    A real conflict still stops it with git's own markers. If it cannot
+    regenerate (no backend venv or orval), it says so and the branch is not
+    pushed until it is: CI catches a stale `CODE_INDEX.md`, not an
+    `openapi.json` that is stale against the backend. GitHub's merge button and
+    Mergify ignore merge drivers, so this helps where the thread merges locally.
 26. **Verify PR scope before migration or close-without-merge.** List the files
     (`gh pr view N --json files`); anything beyond `*.md`/`docs/` is a code
     change — surface every non-docs file before proceeding.
@@ -621,6 +631,9 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     | Task | Skills |
     |---|---|
     | New / changed page, block, component | `critique`, `design-review:design-principles`; before PR `polish` |
+    | Any feature an owner fills or a customer sees on a business page, an email or a card (MEH-4423) | `business-type-check` — walk it through the ten types of `docs/business-types.md`; PR line `Business types:` (`business-types-guard.sh`, blocking) |
+    | Anything that collects, keeps, sends out or shows personal data: models, migrations, deps, settings, schemas, the AI connector, sign-in, email / WhatsApp / push, analytics (MEH-4435) | `israeli-privacy-shield`; PR line `Privacy:` — the three questions in `docs/privacy/README.md` |
+    | Code that the terms, cookie notice, owner guides or outreach facts sheet describe (MEH-4436) | PR lines `Terms:` / `Cookies:` / `Guides:` / `Outreach:` as `docs/text-map.tsv` maps them (`text-map-guard.sh`, blocking); new copy still needs Sapir's word-for-word OK |
     | Hebrew copy, labels, errors, emails | `hebrew-content-writer`, `clarify` (copy still needs Sapir's word-for-word OK, rule 22) |
     | Accessibility, forms, modals | `israeli-accessibility-compliance` |
     | Signup / registration / onboarding | `signup-flow-cro`, `onboarding-cro`, `form-cro` |
@@ -681,7 +694,9 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     behind the account's cap on concurrent GitHub-hosted jobs. So: open as a
     draft; write the full body (every evidence line the guards read) and add
     every label, `run-e2e` included; then mark it ready, which starts one full
-    run. After that, edit the body or labels only when a guard asks for it, and
+    run, E2E included: E2E skips on a draft since MEH-4226, so never wait for
+    an E2E result before marking ready, and the rule-40 quote is a body edit
+    after it. After that, edit the body or labels only when a guard asks for it, and
     batch the edits. Since MEH-4173 a label or body event reuses the code run
     of the same commit when staging has not moved since it (testing.md
     «Required status checks»): about 7 light jobs instead of 24. After staging

@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app import pricing
 from app.models.models import Producer, ProducerLocation, RescueOffer
+from app.models.product_orders import ProducerOrderSettings
 from app.schemas.rescue_schedule import (
     SKIP_DAYS_AHEAD,
     RescueScheduleIn,
@@ -34,6 +35,7 @@ from app.schemas.rescue_schedule import (
     weekday_bit,
 )
 from app.services.capabilities import billing_state, paid_tools_open
+from app.services.hebrew_calendar import rest_windows
 from app.services.rescue_reads import RESERVE_CLOSES_BEFORE_END, reserve_days
 from app.services.rescue_writes import lock_offer_publishing
 from app.utils.clock import ISRAEL_TZ
@@ -91,6 +93,27 @@ def _due_days(routine: RescueScheduleStored, today: date) -> list[date]:
     ]
 
 
+def _keeps_shabbat(db: Session, producer_id: Any) -> bool:
+    """The business's own «שומרי שבת» switch (order settings, MEH-3296). No
+    settings row reads as not observant, as product orders read it."""
+    return bool(
+        db.query(ProducerOrderSettings.shabbat_observant)
+        .filter(ProducerOrderSettings.producer_id == producer_id)
+        .scalar()
+    )
+
+
+def _window_touches_rest(day: date, routine: RescueScheduleStored) -> bool:
+    """MEH-4423: does the day's pickup window touch Shabbat or a festival?
+    Same rest windows as product-order slots (hebrew_calendar.rest_windows:
+    14:00 on the eve to 21:00 on the day, Israel clock)."""
+    start = datetime.combine(day, time.fromisoformat(routine.pickup_start))
+    end = datetime.combine(day, time.fromisoformat(routine.pickup_end))
+    return any(
+        start < closes and end > opens for opens, closes in rest_windows(day, day)
+    )
+
+
 def can_host(
     db: Session, location: ProducerLocation, in_pilot: Callable[[str | None], bool]
 ) -> bool:
@@ -121,6 +144,8 @@ def cancelled_days_in_reach(db: Session, location_id: Any, today: date) -> list[
             RescueOffer.date >= first,
             RescueOffer.date <= last,
             RescueOffer.status != "active",
+            # MEH-4421: a cancelled single item is not a cancelled bag day.
+            RescueOffer.item_name.is_(None),
         )
         .distinct()
         .all()
@@ -134,7 +159,11 @@ def _has_offer(db: Session, location_id: Any, day: date) -> bool:
     return (
         db.query(RescueOffer.id)
         .filter(
-            RescueOffer.producer_location_id == location_id, RescueOffer.date == day
+            RescueOffer.producer_location_id == location_id,
+            RescueOffer.date == day,
+            # MEH-4421: single items share the table; only a bag blocks the
+            # routine bag of that day.
+            RescueOffer.item_name.is_(None),
         )
         .first()
         is not None
@@ -192,7 +221,13 @@ def _publish_point(
     now: datetime,
 ) -> int:
     count = 0
+    # MEH-4423: a Shabbat-observant business never gets a bag published by the
+    # routine on Shabbat, a festival, or a Friday / eve window inside the rest
+    # time (a festival on a Tuesday is the case a weekday tick cannot avoid).
+    observant = _keeps_shabbat(db, location.producer_id)
     for day in _due_days(routine, today):
+        if observant and _window_touches_rest(day, routine):
+            continue
         bag = _bag_for(location, routine, day)
         # Not offered: a window whose reserve cut-off passed (nobody could
         # take it), or one a clock change folded to nothing (an hour that does

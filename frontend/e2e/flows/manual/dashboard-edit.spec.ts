@@ -165,6 +165,7 @@ async function stubEdit(page: Page, opts: Opts = {}): Promise<void> {
   // The child cards' reads. `**/producers/me` is anchored at both ends and so
   // does NOT match these — they need their own handlers or they fall through to
   // the real backend and 401.
+  await page.route("**/producers/me/video", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ live: null, pending: null, pending_at: null, rejection_reason: null, status: "unchecked" }) })); // MEH-339 VideoCard
   for (const sub of ["products", "locations", "name-change-requests", "kashrut-requests"]) {
     await page.route(`**/producers/me/${sub}**`, (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),

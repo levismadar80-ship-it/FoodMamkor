@@ -77,6 +77,7 @@ cases, always use logical properties.
 tiles:0 → markers:400 → tooltips:500 → bottom-sheet:600 →
 legend:800 → controls/zoom/search:1000 → BottomNav pill:1000 →
 address suggestions:1010 → global header/nav (+ account dropdown, mobile chat launcher):1050 →
+account sheet + scrim:1055–1056 →
 cookie banner:1100 → filter-sheet:1200 → Toaster (toast stack):2000 →
 modals:9000 → interrupt modals:9500 → chat panel + desktop FAB / tooltips:9999 →
 skip link:10000 → custom cursor dot:10001 (top of the scale, MEH-2300)
@@ -112,13 +113,14 @@ brackets (`z-1010`), or the sync test counts a phantom owner (MEH-2115).
 | `popover-sheet-scrim` | 1200 | 1 | `components/ui/Popover.jsx` | Popover mobile sheet scrim |
 | `alerts-sheet` | 1150 | 3 | `favorites/FavoritesClient.jsx` · `producer/[id]/components/ProducerHeader.jsx` | /favorites + business-page alerts sheet (MEH-2770: sheet + its scrim, scrim first so DOM order lifts the sheet) |
 | `minimap-fullscreen` | 1150 | 1 | `components/MiniMap.jsx` | MiniMap fullscreen overlay — a sibling of the isolated map wrapper, so it ranks at the root |
-| `cookie-banner` | 1100 | 1 | `components/CookieBanner.jsx` | cookie banner |
+| `cookie-banner` | 1100 | 3 | `components/CookieBanner.jsx`, `app/[locale]/dev/viewport/ViewportProbe.jsx` (×2, dev-only readout and probe line, MEH-4347) | cookie banner |
 | `product-sheet` | 1060 | 1 | `components/public/ProductSheet.jsx` | product sheet |
-| `header` | 1050 | 1 | `components/Header.jsx` | global sticky header — `sticky`+z ⇒ **its own stacking context** (MEH-1109: 1000 → 1050). It also carries `transform-gpu` (MEH-4161), so it is the containing block of any `fixed` descendant: a sheet or menu that must cover the page is portalled out of it (`HeaderPointerEvents.test.jsx` fails on a `fixed` element inside) |
-| `chat-launcher-mobile` | 1050 | 1 | `components/ChatWidget.jsx` (inline style) | chat launcher below lg (MEH-2499): above BottomNav/BackToTop, below cookie banner / filter sheet / toasts / install prompt |
+| `nav-progress` | 1055 | 1 | `components/NavigationProgress.jsx` | top bar from a link click until the next page is on screen (MEH-2109, replaces the route loaders): above the header, below the product sheet and every sheet or modal |
+| `account-sheet` | 1057 | 1 | `components/AccountSheet.jsx` | account sheet panel — above the phone chat launcher, which floated over it at 1002 (04/12) |
+| `account-scrim` | 1056 | 1 | `components/AccountSheet.jsx` | account sheet overlay; covers the header, the chat launcher and the nav-progress bar like any modal sheet |
+| `header` | 1050 | 1 | `components/Header.jsx` | global sticky header — `sticky`+z ⇒ **its own stacking context** (MEH-1109: 1000 → 1050). It carries no `transform` since MEH-4059 (MEH-4161's `transform-gpu` left the header unpainted for frames on an iPhone); a sheet or menu that must cover the page is still portalled out of it (`HeaderPointerEvents.test.jsx` fails on a `fixed` element inside, or a transform class on the header) |
+| `chat-launcher-mobile` | 1050 | 1 | `components/ChatWidget.jsx` (inline style) | chat launcher below lg (MEH-2499): above BottomNav/BackToTop, below the account sheet / cookie banner / filter sheet / toasts / install prompt |
 | `autocomplete` | 1010 | 3 | `components/AddressSearch.jsx` · `CitiesAutocomplete.jsx` · `CitySearch.jsx` | autocomplete / combobox suggestion lists. Above Leaflet panes (400), controls (1000) and attribution (1001); below the header. **AddressSearch:** MEH-2093 chunk A, fixing an observed clipping. **CitiesAutocomplete:** MEH-2102, *defensive alignment only*. **CitySearch:** MEH-2108, an observed occlusion — at 1000 it tied with the Leaflet controls and DOM order handed the band to the map |
-| `account-sheet` | 1002 | 1 | `components/AccountSheet.jsx` | account sheet panel |
-| `account-scrim` | 1001 | 1 | `components/AccountSheet.jsx` | account sheet overlay |
 | `user-menu` | 1001 | 1 | `components/Header.jsx` | UserMenu dropdown — capped at the header's page-level tier |
 | `map-attribution` | 1001 | 1 | `app/globals.css` `.leaflet-control-attribution` | Leaflet attribution — see the MEH-1365 note below; do not touch |
 | `map-controls` | 1000 | 8 | `map/components/MapPane.jsx` · `MapKey.jsx` · `NearMePill.jsx` · `app/globals.css` (Leaflet zoom + corner controls) | map chrome. MapPane's top-centre stack (MEH-2148: ONE stack for the search-area pill and notices), its empty-state card and desktop GPS button; MapKey's "?" control and its panel (MEH-2424, same token on purpose, rendered last so DOM order lifts it). MiniMap's buttons are NOT here: MEH-2148 close-out took them off the page scale (local `z-10` inside an `isolate` wrapper) after they were measured painting over the producer page's sticky contact bar |

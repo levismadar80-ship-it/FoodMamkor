@@ -17,6 +17,8 @@ import ProductPrice from "@/components/ProductPrice";
 import { PRICE_UNITS } from "@/lib/product-price";
 import { clientMessagesFor } from "@/lib/client-messages";
 
+// MEH-4281: the reach line reads its own API under AuthProvider; its own test is AlertReachLine.test.jsx.
+vi.mock("@/components/producer/AlertReachLine", () => ({ default: () => null }));
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }));
@@ -36,7 +38,8 @@ beforeEach(() => {
 
 describe("labels", () => {
   it("every unit has a Hebrew and an English label", () => {
-    expect(PRICE_UNITS).toEqual(["unit", "kg", "100g", "bottle", "box", "pack"]); // MEH-3474: pack
+    // MEH-3474: pack; MEH-4423: jar, liter, tray, pan, loaf, person.
+    expect(PRICE_UNITS).toEqual(["unit", "kg", "100g", "bottle", "box", "pack", "jar", "liter", "tray", "pan", "loaf", "person"]);
     for (const u of PRICE_UNITS) {
       expect(he.price_unit[u], u).toBeTruthy();
       expect(en.price_unit[u], u).toBeTruthy();
@@ -44,6 +47,8 @@ describe("labels", () => {
     expect(U.bottle).toBe("לבקבוק");
     expect(U.box).toBe("לארגז");
     expect(U.pack).toBe("למארז");
+    expect(U.loaf).toBe("לכיכר");
+    expect(U.jar).toBe("לצנצנת");
     expect(en.price_unit.pack).toBe("per pack");
   });
 });

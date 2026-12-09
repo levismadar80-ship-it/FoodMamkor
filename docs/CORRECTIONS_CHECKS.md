@@ -14,7 +14,7 @@
 
 ---
 
-## The five classes
+## The six classes
 
 | # | מה ספיר תיקנה ביד | מי אוכף את זה עכשיו | איפה זה רץ | היה קיים לפני MEH-3351? |
 |---|---|---|---|---|
@@ -23,6 +23,7 @@
 | 3 | `left-*` / `ml-*` / `pl-*` במקום `start-*` / `ms-*` / `ps-*` | `scripts/checks/rtl-logical-props-guard.sh` | `Repo guards` ← `run-all.sh` | **חלקית** — ראו למטה |
 | 4 | צבעים מחוץ לפלטה | `scripts/checks/raw-color-tokens.sh` (+ `z-index-tokens.sh` לשכבות) | `Repo guards` ← `run-all.sh` | **כן** |
 | 5 | ביטויי שיווק אסורים (BRAND.md §7) | `scripts/checks/brand-lexicon-guard.sh`, שאר הכללים | `Repo guards` ← `run-all.sh` | **לא** |
+| 6 | משטח כהה על האתר הבהיר (תפריט החשבון ירוק-כהה, באנר העוגיות, 04/12) | `scripts/checks/dark-surface-ratchet.sh` | `Repo guards` ← `run-all.sh` | **לא** — `raw-color-tokens.sh` פוטר ירוקים של הטוקנים, ולכן `bg-green-900` עבר |
 
 ### היקף הסריקה
 

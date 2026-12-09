@@ -3,7 +3,7 @@
 **מה הוא עושה.** איך דף נראה לגוגל ולסוכן AI, ואיך הוא נראה כשמישהי משתפת אותו בוואטסאפ: canonical, ‏hreflang, ‏og:url, ‏sitemap, ‏structured data, ‏robots, כרטיסי שיתוף ו-QR.
 
 **Routes**
-* `frontend/app/sitemap.js` — ה-sitemap. ‏robots הוא קובץ סטטי: `frontend/public/robots.txt`. מאז MEH-3638: דפי תוכן נכנסים רק בעברית ובלי hreflang, כל `<loc>` מקודד, ואין `<lastmod>` (לא היה תאריך עדכון אמיתי).
+* `frontend/app/sitemap.js` — ה-sitemap. ‏robots הוא קובץ סטטי: `frontend/public/robots.txt`. מאז MEH-3638: דפי תוכן נכנסים רק בעברית ובלי hreflang, כל `<loc>` מקודד, ו-`<lastmod>` יש רק לעמוד בית עסק, מתוך `updated_at` האמיתי של השורה. לעסק שלא נערך אין `<lastmod>`, ולשאר הכתובות אין בכלל (MEH-4455).
 * `frontend/app/[locale]/layout.js` — ה-metadata הבסיסי וה-`generateMetadata` לכל locale.
 
 **קבצים מרכזיים**
@@ -13,11 +13,12 @@
 * `frontend/lib/sitemap-static.js` — הדפים הסטטיים ב-sitemap, ובהם `/producers`.
 * `frontend/lib/seo.js` — ה-structured data.
 * `frontend/lib/og-site-image.js` — ‏`siteOgImageUrl(locale)`: תמונת השיתוף של האתר (JPEG קל, אנגלית ב-/en). דף שכותב `openGraph` משלו מאבד את התמונה של ה-layout, ולכן נותן אותה בעצמו, מכאן (MEH-3590).
+* `frontend/lib/top-categories.js` — ‏`siteTopCategoryList` / `topCategoryList` (MEH-4459): 4 הקטגוריות שיש בהן הכי הרבה בתי עסק כרגע, בשמות מ-`category_names`. התיאור של דף הבית, של `/producers` ושל עמודי האזור נבנה מהן, כך שהוא מתעדכן לבד כשהקטלוג משתנה. `frontend/__tests__/MetaDescriptionLength.test.js` שומר שכל תיאור של עמוד ב-sitemap הוא 100–160 תווים, בעברית ובאנגלית.
 * `frontend/lib/guide-metadata.js` — ‏`buildGuideMetadata`: ה-metadata של שלושת המדריכים לבתי עסק, במקום שלושה עותקים (MEH-3590). גם דף הסיפור `frontend/app/[locale]/stories/[slug]/page.js` משתמש בו (MEH-3994), ו-`storySitemapPages` מוסיף ל-sitemap כל סיפור מפורסם.
 * `frontend/lib/legal-page-metadata.js` — ‏`buildLegalPageMetadata`: ה-metadata של דפי הפרטיות, התנאים והצהרת הנגישות, במקום שלושה עותקים (MEH-3623).
 * `frontend/components/StoryCardCanvas.jsx` · `frontend/components/ReviewCardCanvas.jsx` — כרטיסי שיתוף.
 * `frontend/components/producer/FeedPostCanvas.jsx` · `frontend/components/producer/feed-post-draw.js` · `frontend/lib/share-post.js` — פוסט 4:5 מוכן לשיתוף, לפי רגע (השבוע · מוצר חדש · חג), עם קישור מתויג `?from=share` (MEH-3330).
-* `frontend/components/producer/LinkEverywhere.jsx` — «קישור אחד לכל מקום»: ארבעה מקומות לקישור, העתקה ו«עשיתי» (localStorage). `frontend/components/producer/ShareVisitsLine.jsx` — שורת «כניסות מהשיתופים» בתובנות, מ-`share_visits` (MEH-3331).
+* `frontend/components/producer/LinkEverywhere.jsx` — «קישור אחד לכל מקום»: חמישה מקומות לקישור, העתקה ו«עשיתי» (localStorage). השורה החמישית, «האתר שלכם», מעתיקה קוד HTML של תג «מופיעים במהמקור» (`badgeSnippet` ב-`frontend/lib/share-post.js`, התמונה `frontend/public/site-badge.svg`): קישור ישר לעמוד הקנוני עם `from=share&utm_source=badge`, בלי סקריפט, ובעוגן רק התמונה (MEH-2854). `frontend/components/producer/ShareVisitsLine.jsx` — שורת «כניסות מהשיתופים» בתובנות, מ-`share_visits` (MEH-3331).
 * `frontend/lib/qr.js` · `frontend/components/producer/BusinessQrCard.jsx`
 * `frontend/public/robots.txt` — מי חסום ומי לא. ‏ClaudeBot חסום, ‏Claude-User מותר; ‏GPTBot חסום, ‏OAI-SearchBot מותר. הדוח: `docs/audits/2026-11-ai-crawler-access.md`.
 

@@ -52,7 +52,7 @@
 | `users` (`:645`) | email, name, city, phone, google_id/apple_id, avatar_url, reset_token, email_verify_token, last_active_at, terms_accepted_at | המשתמשת, בהרשמה | כן — `sections.data.items.identity` |
 | `producers` (`:54`) | פרטי העסק: שם, תיאור, כתובת, טלפון/וואטסאפ, קישורים, מספר רישיון, הצהרות תזונה/כשרות | בעלת העסק | כן — `sections.data.items.business` **(מספר רישיון והצהרות — לא נקובים במפורש; לא אומת שהניסוח מכסה)** |
 | `contact_messages` (`:1626`) | name, email, message | הפונה | חלקית — `items.ugc` («פניות דרך טפסי יצירת קשר») |
-| `newsletter_subscribers` (`:1618`) | email | הנרשמת | כן — `sections.why.items.notifications` («רק אם נרשמת») |
+| `newsletter_subscribers` (`:1618`) | email, consented_at, consent_version (MEH-4210) | הנרשמת | כן — `sections.why.items.notifications` («רק אם נרשמת») |
 | `category_requests` (`:1993`) | requested_name, examples, producer_id | בעלת עסק | **לא נקוב** — מכוסה בשורת היידוע החדשה בלבד |
 | `experiences` (`:1551`) · `events` (`:1483`) | תוכן לפרסום + **כתובת פרטית** בחוויות | בעלת עסק / מארחת | חלקית — `items.ugc`; הכתובת הפרטית לא נקובה |
 | `producer_page_views` (`:1729`) | `viewer_ip_hash` (SHA-256 + salt מ-`settings.secret_key`, `services/analytics.py:158-168`), city (למשתמשת מחוברת), referrer, created_at | נאסף אוטומטית בכל צפייה | `items.technical` («כתובת IP») — **ה-hash אינו נקוב; ראו שאלה 5.3** |
@@ -61,7 +61,7 @@
 | `outreach_leads` (`:771`) | name, phone, instagram, website, city, notes | **אדמין, ממקורות פומביים — לא נושא המידע** | **לא** — ראו `outreach-leads-section-14.md` |
 | צ'אט | תוכן ההודעה | המשתמשת | כן — `third_parties.items.anthropic` פריט 1. **לא נשמר אצלנו** (chat.py ללא DB). |
 
-**צדדים שלישיים** (`privacy.sections.third_parties.items`, נקרא 03/09): Cloudinary · Google · Anthropic · Meta (WhatsApp Cloud API) · Resend · Sentry · Microsoft Clarity · PostHog · Vercel & Railway. הרשימה **תואמת** את הבדיקה של 01/09 בכרטיס. **לא אומת בסשן הזה** שאין ספק עשירי בקוד — הבדיקה של 01/09 היא המקור.
+**צדדים שלישיים** (`privacy.sections.third_parties.items`, נקרא 03/09): Cloudinary · Google · Anthropic · Meta (WhatsApp Cloud API) · Resend · Sentry · Microsoft Clarity · PostHog · Vercel & Railway. Google כולל מ-04/12 גם את גיליון הקשר עם בתי העסק (Google Sheets, MEH-4310 · MEH-4311). הרשימה **תואמת** את הבדיקה של 01/09 בכרטיס. **לא אומת בסשן הזה** שאין ספק עשירי בקוד — הבדיקה של 01/09 היא המקור.
 
 ---
 

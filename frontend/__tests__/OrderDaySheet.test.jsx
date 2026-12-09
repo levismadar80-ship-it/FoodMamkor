@@ -268,4 +268,26 @@ describe("DaySheetClient", () => {
     await waitFor(() => expect(screen.getByTestId("order-day-pack")).toHaveTextContent(t.prep.load_error));
     expect(screen.getAllByTestId("order-day-row")).toHaveLength(1);
   });
+  // MEH-4299: the printed sheet — a box to tick for every order and every
+  // pack line (paper only), and the brand line at its head, paper only too.
+  // jsdom applies no CSS, so «paper only» is read off the classes; the print
+  // look itself is checked on the rendered PDF (PR evidence).
+  it.each([
+    [1, "one order"],
+    [3, "three orders"],
+  ])("prints a tick box per order and per pack line: %i (%s)", async (n) => {
+    accepted.mockResolvedValue(Array.from({ length: n }, () => order()));
+    show();
+    await screen.findByTestId("order-day-sheet");
+    const rows = screen.getAllByTestId("order-day-row");
+    expect(rows).toHaveLength(n);
+    for (const row of rows) expect(within(row).getAllByTestId("order-day-checkbox")).toHaveLength(1);
+    const packLines = screen.getAllByTestId("order-day-pack-line");
+    for (const line of packLines) expect(within(line).getAllByTestId("order-day-checkbox")).toHaveLength(1);
+    expect(screen.getAllByTestId("order-day-checkbox")).toHaveLength(n + packLines.length);
+    for (const box of screen.getAllByTestId("order-day-checkbox")) expect(box.className).toMatch(/\bhidden\b.*\bprint:block\b/);
+    const brand = screen.getByTestId("order-day-brand");
+    expect(brand.className).toMatch(/\bhidden\b.*\bprint:flex\b/);
+    expect(brand.querySelector("[data-seed-mark]")).not.toBeNull();
+  });
 });

@@ -1,0 +1,480 @@
+"""MEH-4190: uploaded images are copied to Cloudflare R2 in the site's crops
+and widths, and the copies are deleted when the original goes.
+
+Runs the real `app.services.image_mirror` against a fake S3 client and a fake
+Cloudinary download; asserts what lands in the bucket, not how it got there.
+"""
+
+import io
+
+import pytest
+from PIL import Image
+
+from app.config import settings
+from app.services import image_mirror
+from app.services.image_mirror import (
+    MIRROR_RATIOS,
+    MIRROR_WIDTHS,
+    mirror_image,
+    mirror_path,
+    render_variants,
+)
+
+KEYS_PER_IMAGE = len(MIRROR_RATIOS) * len(MIRROR_WIDTHS)
+PATH = "v1733/mehamakor/u/ab/cd.jpg"
+DONE = f"done/v1/{PATH}"
+
+CLOUD = "dfzpscjks"
+URL = f"https://res.cloudinary.com/{CLOUD}/image/upload/v1733/mehamakor/u/ab/cd.jpg"
+URL2 = URL.replace("cd.jpg", "ef.jpg")
+
+
+class S3Error(Exception):
+    def __init__(self, status):
+        super().__init__(status)
+        self.response = {"ResponseMetadata": {"HTTPStatusCode": status}}
+
+
+class FakeS3:
+    def __init__(self, existing=(), head_status=404, put_fails_on=None):
+        self.puts = {}
+        self.order = []
+        self.deleted = []
+        self.existing = dict.fromkeys(existing, 10)
+        self.head_status = head_status
+        self.put_fails_on = put_fails_on
+
+    def put_object(self, **kw):
+        if self.put_fails_on and self.put_fails_on in kw["Key"]:
+            raise S3Error(500)
+        self.puts[kw["Key"]] = kw
+        self.order.append(kw["Key"])
+
+    def head_object(self, **kw):
+        if kw["Key"] not in self.existing:
+            raise S3Error(self.head_status)
+
+    def delete_objects(self, **kw):
+        self.deleted += [o["Key"] for o in kw["Delete"]["Objects"]]
+
+    def list_objects_v2(self, **_kw):
+        keys = {**self.existing, **dict.fromkeys(self.puts, 10)}
+        return {"Contents": [{"Key": k, "Size": v} for k, v in keys.items()]}
+
+
+class FakeResp:
+    def __init__(self, content):
+        self.content = content
+
+    def raise_for_status(self):
+        return None
+
+
+def _jpeg(width, height):
+    buf = io.BytesIO()
+    Image.new("RGB", (width, height), (40, 104, 83)).save(buf, "JPEG")
+    return buf.getvalue()
+
+
+def _serve(monkeypatch, body, fetched=None):
+    def get(u, timeout):
+        if fetched is not None:
+            fetched.append(u)
+        return FakeResp(body)
+
+    monkeypatch.setattr(image_mirror.httpx, "get", get)
+
+
+@pytest.fixture
+def r2(monkeypatch):
+    monkeypatch.setattr(settings, "cloudinary_cloud_name", CLOUD)
+    monkeypatch.setattr(settings, "r2_account_id", "acct")
+    monkeypatch.setattr(settings, "r2_images_access_key_id", "key")
+    monkeypatch.setattr(settings, "r2_images_secret_access_key", "secret")
+    monkeypatch.setattr(settings, "r2_images_bucket", "mehamakor-images")
+
+
+@pytest.mark.usefixtures("r2")
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        (URL, "v1733/mehamakor/u/ab/cd.jpg"),
+        (URL.replace(".jpg", ".HEIC"), "v1733/mehamakor/u/ab/cd.HEIC"),
+        # a transformation already in the path: not a stored original
+        (URL.replace("/upload/", "/upload/f_auto,q_auto/"), None),
+        # another cloud: never ours to copy
+        (URL.replace(CLOUD, "demo"), None),
+        # query strings are not part of a stored image
+        (URL + "?x=1", None),
+        (URL.replace("/image/", "/video/"), None),
+        ("https://evil.example/res.cloudinary.com/" + CLOUD, None),
+        # path characters that must never reach an R2 key
+        (URL.replace("ab/cd", "ab/../cd"), None),
+        (URL.replace("ab/cd", "ab/c%2fd"), None),
+        (URL.replace("ab/cd", "ab/c d"), None),
+        (None, None),
+    ],
+)
+def test_mirror_path_only_plain_images_of_our_cloud(url, expected):
+    assert mirror_path(url) == expected
+
+
+def test_render_variants_crops_centred_caps_width_and_never_upscales():
+    out = render_variants(_jpeg(1000, 500))
+    sizes = {k: Image.open(io.BytesIO(b)).size for k, b in out.items()}
+    assert sizes[("o", 320)] == (320, 160)
+    assert sizes[("o", 1200)] == (1000, 500)  # never upscaled
+    assert sizes[("1x1", 320)] == (320, 320)
+    assert sizes[("1x1", 1200)] == (500, 500)  # the crop of a 1000x500
+    assert sizes[("4x3", 640)] == (640, 480)
+    assert sizes[("16x9", 640)] == (640, 360)
+    assert sizes[("16x10", 320)] == (320, 200)
+    assert len(out) == KEYS_PER_IMAGE  # no 1920 for a 1000px source
+    assert all(Image.open(io.BytesIO(b)).format == "WEBP" for b in out.values())
+
+
+def test_a_wide_source_also_gets_1920_for_the_wide_shapes_only():
+    out = render_variants(_jpeg(2400, 1350))
+    wide = sorted(k for k in out if k[1] == 1920)
+    assert wide == [("16x9", 1920), ("o", 1920)]
+    assert Image.open(io.BytesIO(out[("16x9", 1920)])).size == (1920, 1080)
+
+
+@pytest.mark.usefixtures("r2")
+def test_mirror_image_writes_every_width_with_immutable_cache(monkeypatch):
+    fetched = []
+    monkeypatch.setattr(
+        image_mirror.httpx,
+        "get",
+        lambda u, timeout: fetched.append(u) or FakeResp(_jpeg(800, 600)),
+    )
+    s3 = FakeS3()
+    assert mirror_image(URL, client=s3) is True
+    assert fetched == [URL]
+    assert sorted(s3.puts) == sorted(
+        [f"{r}/w{w}/{PATH}" for r in MIRROR_RATIOS for w in MIRROR_WIDTHS] + [DONE]
+    )
+    assert s3.order[-1] == DONE  # the marker only after every copy
+    put = s3.puts[f"4x3/w640/{PATH}"]
+    assert put["ContentType"] == "image/webp"
+    assert put["CacheControl"] == "public, max-age=31536000, immutable"
+    assert put["Bucket"] == "mehamakor-images"
+
+
+@pytest.mark.usefixtures("r2")
+def test_heic_is_fetched_as_jpeg_from_cloudinary(monkeypatch):
+    fetched = []
+    monkeypatch.setattr(
+        image_mirror.httpx,
+        "get",
+        lambda u, timeout: fetched.append(u) or FakeResp(_jpeg(400, 300)),
+    )
+    heic = URL.replace(".jpg", ".heic")
+    assert mirror_image(heic, client=FakeS3()) is True
+    assert fetched == [heic.replace("/image/upload/", "/image/upload/f_jpg,q_95/")]
+
+
+def test_unconfigured_server_copies_nothing(monkeypatch):
+    monkeypatch.setattr(settings, "cloudinary_cloud_name", CLOUD)
+    monkeypatch.setattr(settings, "r2_images_bucket", "")
+    s3 = FakeS3()
+    assert mirror_image(URL, client=s3) is False
+    assert s3.puts == {}
+
+
+@pytest.mark.usefixtures("r2")
+def test_failed_download_is_fail_open(monkeypatch):
+    def down(*_a, **_k):
+        raise OSError("cloudinary unreachable")
+
+    monkeypatch.setattr(image_mirror.httpx, "get", down)
+    s3 = FakeS3()
+    assert mirror_image(URL, client=s3) is False
+    assert s3.puts == {}  # no done marker: the sweep retries it
+
+
+@pytest.mark.usefixtures("r2")
+def test_kashrut_certificates_are_never_copied():
+    cert = URL.replace("mehamakor/u/ab", "mehamakor/kashrut/u/ab")
+    assert mirror_path(cert) is None
+
+
+@pytest.mark.usefixtures("r2")
+def test_a_failed_wide_copy_leaves_the_image_unfinished(monkeypatch):
+    # The old marker was o/w1200, written before o/w1920: a failed 1920 left
+    # the hero marked done forever.
+    _serve(monkeypatch, _jpeg(2400, 1350))
+    s3 = FakeS3(put_fails_on="o/w1920/")
+    assert mirror_image(URL, client=s3) is False
+    assert DONE not in s3.puts
+
+
+def _png16(value):
+    buf = io.BytesIO()
+    Image.new("I;16", (40, 30), value).save(buf, "PNG")
+    return buf.getvalue()
+
+
+def test_16_bit_png_keeps_its_grey():
+    out = render_variants(_png16(32768))
+    pixel = Image.open(io.BytesIO(out[("o", 320)])).convert("RGB").getpixel((5, 5))
+    assert 120 <= pixel[0] <= 135, pixel  # was (255, 255, 255) before the fix
+
+
+def test_a_very_tall_image_is_copied_within_the_webp_limit():
+    out = render_variants(_jpeg(1200, 17000))
+    w, h = Image.open(io.BytesIO(out[("o", 1200)])).size
+    assert h <= 16383 and w < 1200
+
+
+@pytest.mark.parametrize("size", [(1, 400), (9000, 9000)])
+def test_unrenderable_sources_are_rejected(size):
+    with pytest.raises(image_mirror.Unrenderable):
+        render_variants(_jpeg(*size))
+
+
+@pytest.mark.usefixtures("r2")
+def test_unrenderable_image_is_marked_done_so_it_is_not_retried(monkeypatch):
+    _serve(monkeypatch, b"not an image at all")
+    s3 = FakeS3()
+    assert mirror_image(URL, client=s3) is False
+    assert list(s3.puts) == [DONE]
+    assert s3.puts[DONE]["Body"] == b"unrenderable"
+
+
+@pytest.mark.usefixtures("r2")
+def test_schedule_mirror_runs_the_copy_on_its_own_pool(monkeypatch):
+    submitted = []
+
+    class Pool:
+        def submit(self, fn, *args):
+            submitted.append((fn, args))
+
+    monkeypatch.setattr(image_mirror, "_executor", Pool())
+    image_mirror.schedule_mirror(URL)
+    image_mirror.schedule_mirror(URL.replace(CLOUD, "demo"))  # not ours
+    image_mirror.schedule_mirror(None)
+    assert submitted == [(image_mirror.mirror_image, (URL,))]
+
+
+@pytest.mark.usefixtures("r2")
+def test_schedule_mirror_never_fails_the_upload(monkeypatch):
+    class Broken:
+        def submit(self, *_a):
+            raise RuntimeError("can't start new thread")
+
+    monkeypatch.setattr(image_mirror, "_executor", Broken())
+    assert image_mirror.schedule_mirror(URL) is None  # no exception
+
+
+@pytest.mark.usefixtures("r2")
+def test_destroying_the_original_deletes_its_copies(monkeypatch):
+    from app import cloudinary_utils
+
+    s3 = FakeS3()
+    monkeypatch.setattr(image_mirror, "_client", lambda: s3)
+
+    class Now:
+        def submit(self, fn, *args):
+            fn(*args)
+
+    monkeypatch.setattr(image_mirror, "_executor", Now())
+    monkeypatch.setattr(settings, "cloudinary_api_key", "k")
+    monkeypatch.setattr(settings, "cloudinary_api_secret", "s")
+    import cloudinary.uploader
+
+    monkeypatch.setattr(
+        cloudinary.uploader, "destroy", lambda *a, **k: {"result": "ok"}
+    )
+    assert cloudinary_utils.destroy_image(URL) is True
+    assert DONE in s3.deleted
+    assert f"4x3/w640/{PATH}" in s3.deleted
+    assert f"o/w1920/{PATH}" in s3.deleted
+
+
+@pytest.fixture
+def sweep(monkeypatch):
+    monkeypatch.setattr(image_mirror, "check_bucket_size", lambda size: None)
+    reports = []
+    monkeypatch.setattr(image_mirror, "_report_sweep", reports.append)
+
+    def run(stored, s3, **kwargs):
+        monkeypatch.setattr(image_mirror, "_stored_image_urls", lambda: stored)
+        monkeypatch.setattr(image_mirror, "_client", lambda: s3)
+        return image_mirror.sweep_missing(**kwargs)
+
+    run.reports = reports
+    return run
+
+
+@pytest.mark.usefixtures("r2")
+def test_sweep_copies_only_what_is_missing(monkeypatch, sweep):
+    stored = [URL, URL2, URL.replace("mehamakor/u/ab", "mehamakor/kashrut/u/ab")]
+    s3 = FakeS3(existing={DONE})
+    fetched = []
+    _serve(monkeypatch, _jpeg(500, 500), fetched)
+    assert sweep(stored, s3) == (1, 0)
+    assert fetched == [URL2]
+    assert len(s3.puts) == KEYS_PER_IMAGE + 1
+    assert sweep.reports == []
+
+
+@pytest.mark.usefixtures("r2")
+def test_sweep_stops_when_r2_refuses_instead_of_downloading_everything(
+    monkeypatch, sweep
+):
+    # A revoked token answers 403 to every HEAD. The old code read that as
+    # "missing" and downloaded every image from Cloudinary each night.
+    stored = [URL.replace("cd.jpg", f"img{i}.jpg") for i in range(10)]
+    fetched = []
+    _serve(monkeypatch, _jpeg(500, 500), fetched)
+    copied, failed = sweep(stored, FakeS3(head_status=403))
+    assert (copied, failed) == (0, image_mirror.SWEEP_MAX_CONSECUTIVE_FAILURES)
+    assert fetched == []
+    assert sweep.reports  # Sentry hears about it
+
+
+@pytest.mark.usefixtures("r2")
+def test_sweep_copies_at_most_the_nightly_cap(monkeypatch, sweep):
+    monkeypatch.setattr(image_mirror, "SWEEP_MAX_COPIES", 2)
+    stored = [URL.replace("cd.jpg", f"img{i}.jpg") for i in range(5)]
+    _serve(monkeypatch, _jpeg(400, 300))
+    assert sweep(stored, FakeS3()) == (2, 0)
+
+
+@pytest.mark.usefixtures("r2")
+def test_sweep_deletes_copies_whose_original_is_gone(monkeypatch, sweep):
+    gone = PATH.replace("v1733", "v1000")  # an older avatar version
+    s3 = FakeS3(
+        existing={DONE, f"4x3/w320/{PATH}", f"done/v1/{gone}", f"o/w640/{gone}"}
+    )
+    assert sweep([URL], s3) == (0, 0)
+    assert sorted(s3.deleted) == sorted([f"done/v1/{gone}", f"o/w640/{gone}"])
+
+
+@pytest.mark.usefixtures("r2")
+def test_sweep_never_prunes_on_an_empty_listing(sweep):
+    s3 = FakeS3(existing={DONE, f"4x3/w320/{PATH}"})
+    assert sweep([], s3) == (0, 0)
+    assert s3.deleted == []
+
+
+def _bucket_of(n_images):
+    """n_images originals, each with its done marker and one copy: 2n keys."""
+    paths = [PATH.replace("cd.jpg", f"img{i}.jpg") for i in range(n_images)]
+    keys = {f"done/v1/{p}" for p in paths} | {f"4x3/w320/{p}" for p in paths}
+    urls = [URL.replace("cd.jpg", f"img{i}.jpg") for i in range(n_images)]
+    return urls, keys
+
+
+@pytest.mark.usefixtures("r2")
+def test_a_short_listing_deletes_nothing_and_is_reported(sweep):
+    # Cloudinary lists 1 image of 300 (account disabled, a paging bug): 598 of
+    # the 600 keys look like orphans. They are the backup; none is deleted.
+    urls, keys = _bucket_of(300)
+    s3 = FakeS3(existing=keys)
+    sweep(urls[:1], s3)
+    assert s3.deleted == []
+    assert sweep.reports == [
+        "refused to delete 598 of 600 copies (limit 100); nothing deleted"
+    ]
+
+
+@pytest.mark.usefixtures("r2")
+def test_deletes_up_to_the_limit_and_not_one_more(monkeypatch, sweep):
+    monkeypatch.setattr(image_mirror, "SWEEP_MAX_DELETE_KEYS", 4)
+    urls, keys = _bucket_of(10)  # 20 keys: the limit is max(4, 2) = 4
+    s3 = FakeS3(existing=keys)
+    sweep(urls[2:], s3)  # 2 images gone = 4 keys: at the limit, deleted
+    assert len(s3.deleted) == 4
+    assert sweep.reports == []
+    s3 = FakeS3(existing=keys)
+    sweep(urls[3:], s3)  # 3 images gone = 6 keys: over it, nothing deleted
+    assert s3.deleted == []
+    assert len(sweep.reports) == 1
+
+
+@pytest.mark.usefixtures("r2")
+def test_a_dry_run_deletes_nothing(monkeypatch):
+    monkeypatch.setattr(image_mirror, "check_bucket_size", lambda size: None)
+    urls, keys = _bucket_of(10)
+    s3 = FakeS3(existing=keys)
+    monkeypatch.setattr(image_mirror, "_stored_image_urls", lambda: urls[1:])
+    monkeypatch.setattr(image_mirror, "_client", lambda: s3)
+    image_mirror.sweep_missing(dry_run=True)
+    assert s3.deleted == []
+    image_mirror.sweep_missing()
+    assert len(s3.deleted) == 2  # the control: the same input deletes when not dry
+
+
+@pytest.mark.usefixtures("r2")
+def test_a_dry_run_over_the_limit_reports_nothing_and_deletes_nothing(sweep):
+    urls, keys = _bucket_of(300)
+    s3 = FakeS3(existing=keys)
+    sweep(urls[:1], s3, dry_run=True)
+    assert s3.deleted == []
+    assert sweep.reports == []
+
+
+@pytest.mark.usefixtures("r2")
+def test_an_explicit_max_delete_is_the_way_out_of_a_refusal(sweep):
+    # The nightly refusal repeats; one run with a checked number clears it.
+    urls, keys = _bucket_of(300)
+    s3 = FakeS3(existing=keys)
+    sweep(urls[:100], s3, max_delete=400)
+    assert len(s3.deleted) == 400
+    assert sweep.reports == []
+    s3 = FakeS3(existing=keys)
+    sweep(urls[:100], s3, max_delete=399)  # one short: refused as before
+    assert s3.deleted == []
+    assert len(sweep.reports) == 1
+
+
+def test_the_limit_grows_with_the_bucket():
+    assert image_mirror.delete_limit(0) == image_mirror.SWEEP_MAX_DELETE_KEYS
+    assert image_mirror.delete_limit(5_000) == 500
+    assert image_mirror.delete_limit(1_009) == image_mirror.SWEEP_MAX_DELETE_KEYS
+    assert image_mirror.delete_limit(1_019) == 101
+
+
+@pytest.mark.usefixtures("r2")
+def test_a_failed_listing_is_reported(monkeypatch, sweep):
+    def down():
+        raise OSError("cloudinary admin api down")
+
+    monkeypatch.setattr(image_mirror, "_stored_image_urls", down)
+    monkeypatch.setattr(image_mirror, "_client", FakeS3)
+    assert image_mirror.sweep_missing() == (0, 0)
+    assert sweep.reports == ["listing failed: OSError"]
+
+
+@pytest.mark.usefixtures("r2")
+@pytest.mark.parametrize(("gb", "emails"), [(7.9, 0), (8.0, 1), (12, 1)])
+def test_bucket_over_8gb_emails_the_admin(monkeypatch, gb, emails):
+    from app.services import email as email_mod
+
+    sent = []
+    monkeypatch.setattr(email_mod, "send_email", lambda *a, **k: sent.append(a))
+    monkeypatch.setattr(settings, "admin_email", "admin@example.com")
+    image_mirror.check_bucket_size(int(gb * 1024**3))
+    assert len(sent) == emails
+
+
+def test_list_bucket_reads_every_page():
+    class Paged:
+        def __init__(self):
+            self.calls = []
+
+        def list_objects_v2(self, **kw):
+            self.calls.append(kw)
+            if len(self.calls) == 1:
+                return {
+                    "Contents": [{"Key": "a", "Size": 1}],
+                    "IsTruncated": True,
+                    "NextContinuationToken": "t",
+                }
+            return {"Contents": [{"Key": "b", "Size": 2}], "IsTruncated": False}
+
+    s3 = Paged()
+    assert image_mirror.list_bucket(s3) == {"a": 1, "b": 2}
+    assert s3.calls[1]["ContinuationToken"] == "t"

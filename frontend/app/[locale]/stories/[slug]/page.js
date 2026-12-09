@@ -55,9 +55,14 @@ export async function generateMetadata({ params }) {
 }
 
 /**
- * The business the story ends on. A failed or missing read returns null: the
- * story still renders, with the plain link and no card.
+ * The business the story ends on. A failed read (timeout, 5xx) returns
+ * `{ producer: null, missing: false }`: the story still renders, with the
+ * plain link and no card. Only a definite 404 says the business is not there
+ * (`missing: true`), and then the page drops the link too, since it would
+ * lead to a 404 (MEH-4300: on staging the farm does not exist, and the link
+ * crawl went red once the home card made this page reachable).
  * @param {string} slug
+ * @returns {Promise<{ producer: any, missing: boolean }>}
  */
 async function getStoryProducer(slug) {
   try {
@@ -66,10 +71,11 @@ async function getStoryProducer(slug) {
       { next: { revalidate: 60 } },
       { timeoutMs: BY_SLUG_TIMEOUT_MS, retries: 0 },
     );
-    return res.ok ? await res.json() : null;
+    if (res.ok) return { producer: await res.json(), missing: false };
+    return { producer: null, missing: res.status === 404 };
   } catch {
     // MEH-3994: the card is a garnish on the story — never cost the page.
-    return null;
+    return { producer: null, missing: false };
   }
 }
 
@@ -84,11 +90,11 @@ export default async function StoryPage({ params }) {
   const t = await getTranslations({ locale, namespace: story.namespace });
   // Same words as the surprise-bag page's link to its business — one key.
   const tLink = await getTranslations({ locale, namespace: "rescue.offer_page" });
-  const producer = await getStoryProducer(story.producerSlug);
+  const { producer, missing } = await getStoryProducer(story.producerSlug);
   const producerName = producer?.name ?? t("producer_name");
 
   return (
-    <section className="min-h-screen bg-background text-text">
+    <section className="min-h-svh bg-background text-text">
       <article className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
         <div className="relative w-full aspect-[4/3] sm:aspect-[16/9] overflow-hidden rounded-xl mb-8">
           <Image
@@ -119,12 +125,14 @@ export default async function StoryPage({ params }) {
               <ProducerCard producer={producer} referrer="story" />
             </div>
           ) : null}
-          <Link
-            href={`/${story.producerSlug}`}
-            className="inline-flex items-center min-h-touch font-semibold text-primary hover:underline"
-          >
-            {tLink("business_link", { name: producerName })}
-          </Link>
+          {missing ? null : (
+            <Link
+              href={`/${story.producerSlug}`}
+              className="inline-flex items-center min-h-touch font-semibold text-primary hover:underline"
+            >
+              {tLink("business_link", { name: producerName })}
+            </Link>
+          )}
         </footer>
       </article>
     </section>

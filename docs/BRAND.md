@@ -31,7 +31,7 @@ Uniformity where a machine reads, variety where a person reads. Three approved s
 
 | Sentence | Job | Where |
 |---|---|---|
-| **במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.** | What the site is (`SITE_DESCRIPTION`) | Google meta description, Organization JSON-LD `description`, `llms.txt`, PWA manifest |
+| **במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.** | What the site is (`SITE_DESCRIPTION`) | Google meta description, Organization JSON-LD `description`, `llms.txt`, PWA manifest (the /en manifest-en.json carries the English `seo.site.description`, MEH-4380) |
 | **אוכל מבתי עסק מקומיים שבחרנו אישית — קרוב לבית, בלי לחפש שעות.** | The promise to someone looking for food (`CANONICAL_SENTENCE`) | Home hero subheading, the shared-link card (og/twitter), JSON-LD `slogan` |
 | **מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.** | The promise to a business owner (§2) | Footer; presenting the site to a business |
 
@@ -72,6 +72,7 @@ The **tagline** is specced for: footer brand line, `/about` narrative. **Not the
 
 - Primary green `#2e6853` · cream background `#F5F0E8` (warm cream — NEVER pure white) · text `#1C1A17`
 - Seed layer (MEH-2833, 08/11): the logo's five seed colours appear only as decoration in the seed shape — never text/buttons/links/status; green stays the only action colour. Rules: `docs/DESIGN.md` → *Seed layer*
+- Dark mode (Sapir 06/12/2026, MEH-4348): warm brown-black page `#1A1815`, never pure black; cream text; the primary button stays the brand green, one step lighter (`#367A61`). Light stays the default; dark is the visitor's choice (light / dark / automatic, Sapir 06/12, MEH-4353). Palette and rules: `docs/DESIGN.md` → *Dark mode palette*
 - Frank Ruhl Libre 900 for Hebrew headlines · DM Sans for body
 - No pure white `#ffffff` anywhere
 - No gradient orbs, blurred backgrounds, glassmorphism (signals "app", opposite of "magazine")
@@ -130,6 +131,7 @@ Design **patterns** (component-level decisions like navbar shape, hero layout, c
 | Hero direction hierarchy (A canonical, B campaign-only) | ADR-018 + MEH-656 (canceled, content absorbed) | LOCKED |
 | ProducerCard state token compliance (opacity-on-cream + --fg-muted) | ADR-019 + MEH-656 (canceled, content absorbed) | LOCKED |
 | Logo lockup (5-pomegranate-seed) | MEH-637 | Done 2026-05-22 (+ MEH-664 DoD fix). Meaning shown on /about since MEH-3988: five seeds, each its own colour, one flower; the pomegranate is one of the Seven Species; each business its own story, together one whole |
+| English lockup on /en (seeds + «Mehamakor», Frank Ruhl Libre 900; /he keeps the Hebrew images) | MEH-4380 | `frontend/components/brand/LogoLockup.jsx` — header, error page; the footer brand name follows the locale too. The Hebrew wordmark itself stays as ADR-012 locks it |
 | Category glyph system | ADR-013 Amendment + PR #2026 (hand-drawn MEH-683/666 archived) | LOCKED v2.1 |
 | Join page: feature groups (phone shelf / desktop list+stage), tiles, toggletip, sticky join bar | MEH-2799 | Done 2026-11-07 (#4123) |
 | Closing CTA band (site-wide, shared component) — full-green band that ends every page closing on a business call to action | MEH-2824 | In progress |

@@ -8,6 +8,7 @@
  *           build metadata (lib/legal-page-metadata.js), or own the pages'
  *           mailto links (privacy and terms style theirs differently).
  * Related:  app/[locale]/{privacy,terms,accessibility}/page.js (callers);
+ *           app/[locale]/mcp/page.js (the MCP docs page, MEH-2109, same shell);
  *           e2e/flows/manual/legal.spec.ts (the page test ids).
  * History:  MEH-3623 (creation: the three pages carried the same 20-line
  *           shell; clone-baseline listed privacy↔terms at 18 windows).
@@ -24,7 +25,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
  */
 export default function LegalPage({ testId, heading, dateLines, sections }) {
   return (
-    <section className="min-h-screen" data-testid={testId}>
+    <section className="min-h-svh" data-testid={testId}>
       <div className="max-w-3xl mx-auto px-4 py-16">
         <h1 className="font-headline-display text-5xl font-bold text-text mb-2">
           {heading}

@@ -201,7 +201,7 @@ afterEach(() => {
 describe("the bag page — the reserve button and the confirmation", () => {
   it("the CTA says payment is AT THE COUNTER", async () => {
     await renderPage();
-    expect((await screen.findByTestId("rescue-reserve")).textContent).toBe("לשריין את הסל · משלמים בקופה");
+    expect((await screen.findByTestId("rescue-reserve")).textContent).toBe("לשריין סל · משלמים לבית העסק");
   });
 
   it("reserving swaps the button for the code, with no checkout page in between", async () => {
@@ -449,20 +449,29 @@ describe("the bag page — cancelling a reservation (MEH-2737)", () => {
   it("a cancel refused because the cutoff passed says so, and the code stays", async () => {
     // The page loaded before the cutoff; it passes while the request is in
     // flight, and the server refuses with 409.
-    reserveBag.mockResolvedValue(order({ cancel_until: new Date(Date.now() + 400).toISOString() }));
-    cancelOrder.mockImplementation(
-      () => new Promise((_res, rej) => setTimeout(() => rej({ response: { status: 409, data: { detail: "x" } } }), 700)),
-    );
-    await renderPage();
-    fireEvent.click(await screen.findByTestId("rescue-reserve"));
-    await screen.findByTestId("rescue-confirmation-code");
-    fireEvent.click(screen.getByTestId("rescue-confirmation-cancel"));
-    fireEvent.click(screen.getByTestId("rescue-cancel-yes"));
-    expect((await screen.findByTestId("rescue-section-error")).textContent).toBe(
-      "מועד הביטול החינמי כבר עבר, אז השריון נשאר בתוקף.",
-    );
-    expect(screen.getByTestId("rescue-confirmation-code").textContent).toBe("0431");
-    await waitFor(() => expect(screen.queryByTestId("rescue-cancel-ask")).toBeNull());
+    // MEH-4431: the cutoff passes by moving the (frozen) Date inside the
+    // request, not by a real 700 ms wait: that wait spent 70% of findBy's 1 s
+    // budget on wall clock, and a loaded runner could run out of it.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      reserveBag.mockResolvedValue(order({ cancel_until: new Date(Date.now() + 60_000).toISOString() }));
+      cancelOrder.mockImplementation(() => {
+        vi.setSystemTime(Date.now() + 120_000);
+        return Promise.reject({ response: { status: 409, data: { detail: "x" } } });
+      });
+      await renderPage();
+      fireEvent.click(await screen.findByTestId("rescue-reserve"));
+      await screen.findByTestId("rescue-confirmation-code");
+      fireEvent.click(screen.getByTestId("rescue-confirmation-cancel"));
+      fireEvent.click(screen.getByTestId("rescue-cancel-yes"));
+      expect((await screen.findByTestId("rescue-section-error")).textContent).toBe(
+        "מועד הביטול החינמי כבר עבר, אז השריון נשאר בתוקף.",
+      );
+      expect(screen.getByTestId("rescue-confirmation-code").textContent).toBe("0431");
+      await waitFor(() => expect(screen.queryByTestId("rescue-cancel-ask")).toBeNull());
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("a 409 before the cutoff on an order still reserved is not called «too late»", async () => {

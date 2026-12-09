@@ -1,6 +1,6 @@
 // @ts-check
 import { useCallback, useEffect, useRef, useState } from "react";
-import * as Sentry from "@sentry/nextjs";
+import * as Sentry from "@/lib/sentry-capture";
 
 import api from "@/lib/api";
 import { ProducerDetailSchema } from "@/lib/schemas";
@@ -48,12 +48,18 @@ const ProducerDetailLoose = ProducerDetailSchema.loose();
  * producer.id but not on the data this hook returns, so cross-hook ordering
  * shifts are functionally inert.
  */
-export function useProducerData({ params, fetchPath, initialProducer }) {
+// MEH-4452: `initialOtherBusinesses` — the similar + nearby rows read on the
+// server ([slug]/get-other-businesses.js). When given, the two browser reads
+// below are skipped: the band is already in the server HTML, and a second
+// answer would only swap cards under the reader.
+/** @param {{ params: any, fetchPath?: string | null, initialProducer?: any, initialOtherBusinesses?: { similar: any[], nearby: any[] } | null }} args */
+export function useProducerData({ params, fetchPath, initialProducer, initialOtherBusinesses = null }) {
   const [producer, setProducer] = useState(initialProducer);
   const [loading, setLoading] = useState(!initialProducer);
-  const [similarProducers, setSimilarProducers] = useState([]);
+  const [similarProducers, setSimilarProducers] = useState(initialOtherBusinesses?.similar ?? []);
   // MEH-1146 chunk C: discovery loop — more businesses in the same area (city).
-  const [nearbyProducers, setNearbyProducers] = useState([]);
+  const [nearbyProducers, setNearbyProducers] = useState(initialOtherBusinesses?.nearby ?? []);
+  const othersFromServer = initialOtherBusinesses != null;
 
   useEffect(() => {
     if (initialProducer) return;
@@ -130,6 +136,7 @@ export function useProducerData({ params, fetchPath, initialProducer }) {
 
   // MEH-102: fetch similar producers (same first category, excluding self)
   useEffect(() => {
+    if (othersFromServer) return;
     if (!producer?.id || !producer?.categories?.length) return;
     const catId = producer.categories[0]?.id;
     if (!catId) return;
@@ -140,19 +147,20 @@ export function useProducerData({ params, fetchPath, initialProducer }) {
         setSimilarProducers(list.length >= 3 ? list.slice(0, 3) : []);
       })
       .catch(() => setSimilarProducers([]));
-  }, [producer?.id, producer?.categories]);
+  }, [producer?.id, producer?.categories, othersFromServer]);
 
   // MEH-1146 chunk C: discovery loop — fetch more businesses in the same city
   // (the "area" dimension, distinct from the category-based similarProducers).
   // REUSES: backend/app/routers/producers.py:49 (GET /producers city+exclude
   // params). The >= MIN_NEARBY_BUSINESSES render gate lives in ProducerSections.
   useEffect(() => {
+    if (othersFromServer) return;
     if (!producer?.id || !producer?.city) return;
     api
       .get("/producers", { params: { city: producer.city, exclude: producer.id, limit: 12 } })
       .then((r) => setNearbyProducers(Array.isArray(r.data) ? r.data : []))
       .catch(() => setNearbyProducers([]));
-  }, [producer?.id, producer?.city]);
+  }, [producer?.id, producer?.city, othersFromServer]);
 
   // MEH-2705: the reviews section reports its live total; keep the header and
   // the sticky bar in step with it. Same object when nothing changed, so no

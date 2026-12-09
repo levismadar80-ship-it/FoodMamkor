@@ -318,6 +318,14 @@ status = "active"
 set_in = ["railway:api:production", "railway:api:staging"]
 purpose = "Google OAuth client secret for the code exchange (MEH-3690)."
 
+[vars.GEMINI_API_KEY]
+owner = "api"
+integration = "gemini"
+secret = true
+status = "active"
+set_in = ["railway:api:staging"]
+purpose = "Gemini embeddings for the meaning-based search fallback (MEH-4369). Free tier, no-billing project."
+
 [vars.GOOGLE_PLACES_API_KEY]
 owner = "api"
 integration = "google-maps"
@@ -366,6 +374,14 @@ status = "active"
 set_in = []
 purpose = "Optional knob for an ops/docs script (see the script header)."
 
+[vars.LEADS_SYNC_TOKEN]
+owner = "api"
+integration = "admin"
+secret = true
+status = "active"
+set_in = ["railway:api:production", "railway:api:staging"]
+purpose = "Shared secret for GET /internal/leads-sync, pulled by the leads Google Sheet's Apps Script (MEH-4310). Unset or short = route off."
+
 [vars.LINEAR_API_KEY]
 owner = "ci"
 integration = "linear"
@@ -389,6 +405,14 @@ secret = false
 status = "active"
 set_in = []
 purpose = "Log format and level; code defaults used."
+
+[vars.MCP_CUSTOMER_ENABLED]
+owner = "api"
+integration = "feature-flag"
+secret = false
+status = "active"
+set_in = []
+purpose = "Turns on the customer MCP server (/mcp/customer) and customer OAuth grants (MEH-2109). Off when unset; stays off until the consent page has its customer screen."
 
 [vars.MEH_EVAL_ANTHROPIC_API_KEY]
 owner = "ops"
@@ -658,7 +682,7 @@ purpose = "R2 S3 endpoint of the account; account-level, shared with images if #
 owner = "api"
 integration = "r2-images"
 secret = true
-status = "planned"
+status = "active"
 set_in = ["railway:api:production", "railway:api:staging"]
 purpose = "R2 key scoped to the images bucket only (PR #5778). Not the backup key."
 
@@ -666,7 +690,7 @@ purpose = "R2 key scoped to the images bucket only (PR #5778). Not the backup ke
 owner = "api"
 integration = "r2-images"
 secret = true
-status = "planned"
+status = "active"
 set_in = ["railway:api:production", "railway:api:staging"]
 purpose = "Its secret (PR #5778)."
 
@@ -674,7 +698,7 @@ purpose = "Its secret (PR #5778)."
 owner = "api"
 integration = "r2-images"
 secret = false
-status = "planned"
+status = "active"
 set_in = ["railway:api:production", "railway:api:staging"]
 purpose = "Images bucket, mehamakor-images (PR #5778)."
 

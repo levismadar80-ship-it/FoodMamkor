@@ -38,6 +38,7 @@ from app.models.models import (
     ProducerNameChangeRequest,
     ProducerRecipe,
 )
+from app.services import agent_usage
 from app.services.analytics import israel_day_of, server_health, unique_views_count
 from app.services.producer_listing import is_business  # MEH-2459
 from app.services.whatsapp import undelivered_predicate
@@ -198,6 +199,8 @@ def build_analytics(db: Session) -> dict[str, Any]:
         "top_producers": top_producers,
         "map_points": map_points,
         "search_misses": search_misses(db, now),
+        # Refs MEH-2109 (07/12): AI assistants calling the MCP servers.
+        "agent_usage": agent_usage.summary(db),
     }
 
 
@@ -322,6 +325,13 @@ def build_dashboard(db: Session) -> dict[str, Any]:
         .scalar()
         or 0
     )
+    # MEH-339: same predicate as GET /admin/videos/pending.
+    pending_videos = (
+        db.query(func.count(Producer.id))
+        .filter(Producer.video_pending_id.isnot(None))
+        .scalar()
+        or 0
+    )
     undelivered_whatsapp_7d = (
         db.query(func.count(OutboundMessage.id))
         .filter(undelivered_predicate(OutboundMessage, now))  # MEH-2122 Chunk E
@@ -368,6 +378,7 @@ def build_dashboard(db: Session) -> dict[str, Any]:
         "pending_category_requests": int(pending_category_requests),
         "pending_name_change_requests": int(pending_name_change_requests),
         "pending_testimonials": int(pending_testimonials),
+        "pending_videos": int(pending_videos),
         "undelivered_whatsapp_7d": int(undelivered_whatsapp_7d),
         "experiences_awaiting_review": int(experiences_awaiting_review),
         "recipes_awaiting_review": int(recipes_awaiting_review),

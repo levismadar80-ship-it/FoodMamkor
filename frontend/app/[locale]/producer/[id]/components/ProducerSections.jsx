@@ -2,15 +2,14 @@
 import RescueSection from "@/components/rescue/RescueSection";
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
+import { Link as LocaleLink } from "@/i18n/navigation"; // MEH-3691
 import { CaretLeft, Clock, Info, MapPin } from "@phosphor-icons/react";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
-import dynamic from "next/dynamic";
-// MEH-3946: an add-on whose chunk fails to load renders nothing, not the error page.
-import { optionalChunk } from "@/lib/optional-chunk";
 import { useTranslations, useLocale } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import ProductThumb from "@/components/ui/ProductThumb"; // MEH-4002
+import ProductStampLine from "@/components/public/ProductStampLine"; // MEH-4254
 // MEH-1140: canonical shekel format — amount then ₪ ("35₪"), one owner in lib/utils.
 import { formatPriceRange, isPriceLabel, priceLabelText } from "@/lib/utils";
 import ProductPrice from "@/components/ProductPrice";  // MEH-2936
@@ -19,8 +18,7 @@ import { formatEventDate } from "@/lib/format-date";
 import DeliveryBlock from "@/components/DeliveryBlock";
 import { hasDeliverySection, hasPartnerStores } from "@/lib/quick-answers"; // MEH-3460, MEH-3977
 import PartnerStoresLine from "@/components/PartnerStoresLine";
-import WhatsAppQuestionChips from "@/components/WhatsAppQuestionChips";
-import BusinessChatPrompt from "./BusinessChatPrompt";
+import BusinessQuestions from "./BusinessQuestions";
 // MEH-788: scroll-reveal on the description + similar sections (not LCP/gallery).
 import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
 import DirectoryDisclaimer from "@/components/DirectoryDisclaimer";
@@ -32,7 +30,6 @@ import OwnerSectionEditLink from "@/components/OwnerSectionEditLink";
 // MEH-1334 chunk 3: "מאחורי העסק" — data-gated owner card (Z4).
 import OwnerCard from "./OwnerCard";
 import TestimonialShots from "./TestimonialShots"; // MEH-4271
-import ReservistBadgeLine from "./ReservistBadgeLine";
 import ProducerActivities from "./ProducerActivities";
 // MEH-1875: the weekly order-window schedule as a headed Info block. Lives in
 // OrderWindowStrip.jsx beside OrderWindowCtaNote (ContactCard's consumer).
@@ -41,6 +38,7 @@ import RecipeCard from "@/components/public/RecipeCard";
 // MEH-1901: the full product detail (long description, per-product diet flags)
 // as an overlay — no route, no marketplace.
 import ProductSheet, { productDietKeys } from "@/components/public/ProductSheet";
+import CustomRequestRow from "@/components/public/CustomRequestRow"; // MEH-4389
 import RowOrderControl from "@/components/public/RowOrderControl";  // MEH-3617
 import { variantNamesLine, variantsOf } from "@/lib/product-variants";  // MEH-3617
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
@@ -61,24 +59,14 @@ import ShowMore from "@/components/ui/ShowMore";
 import FactLine from "@/components/ui/FactLine";
 import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
 
-// MEH-1853: `loading:` placeholder REVERTED 06/08 — it measurably made CLS
-// WORSE, and the measurement is on the ticket. Reserving a 356px box that
-// matches the component to the pixel (proven: delta=0px at 390 and 1280)
-// did NOT remove the shift on the real page:
-//
-//     desktop-1440   0.8744  ->  1.0929   (+25%)
-//     mobile-375     1.3735  ->  1.3735   (unchanged)
-//
-// Both measured against staging with a verified-fresh deployment and an
-// observer-verified sampler (runs 31005749506 and 31105035597).
-//
-// DO NOT re-add a `loading:` here without re-measuring. The geometry argument
-// is not sufficient and has now been falsified once: `ssr: false` means the
-// placeholder is NOT in the server HTML and mounts at hydration, so it may add
-// a shift rather than replace one. That is a hypothesis, not a finding —
-// entries stayed at 4 on desktop before and after, which does not obviously
-// fit it. See MEH-1853.
-const MiniMap = dynamic(optionalChunk(() => import("@/components/MiniMap"), "MiniMap"), { ssr: false });
+// MEH-4452: MiniMapLazy reserves the map's box (frame + Waze/Google row) in
+// the server HTML. MEH-1853 had reverted a `loading:` box on 06/08 believing
+// an `ssr: false` placeholder is not in the server HTML; in Next 16 it is
+// (the Suspense fallback, next/dist/shared/lib/lazy-dynamic/loadable.js), and
+// re-measured 08/12 with the Leaflet chunk held 4 s: the fine print moved
+// 369 → 737px before (CLS 0.102, 3/3 runs) and 0px after (3/3). Spec
+// flows/68-minimap-reserves-its-box holds it.
+import MiniMap from "@/components/MiniMapLazy";
 
 // MEH-1334 chunk 3: single owner of "does this producer have a mappable
 // location" — gates both the merged location section and the MiniMap mount.
@@ -180,6 +168,7 @@ export default function ProducerSections({
   isOwner = false,
   onReviewsTotalChange,
   orderCart = null,
+  ownerTakesOrders = false,
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -387,9 +376,6 @@ export default function ProducerSections({
           <p className="text-text/85 leading-relaxed whitespace-pre-line">
             {producer.description}
           </p>
-          {/* MEH-2693: «עסק של מילואימניקים» — a claim about the owners, so
-              it sits in «אודות», right above «מאחורי העסק». */}
-          <ReservistBadgeLine producer={producer} className="mt-4" />
           {/* MEH-2592: «מאחורי העסק» lives inside «אודות» — who the business
               is and who is behind it, read as one story. */}
           <OwnerCard producer={producer} nested />
@@ -400,9 +386,6 @@ export default function ProducerSections({
           «אודות» above; without one there is no «אודות» to sit in, so it keeps
           its own section here, in the same place. Self-gates: null only when
           there is no contact_name, owner_bio or owner_photo_url (MEH-2471). */}
-      {/* MEH-2693: no «אודות» section → the reservist pill stands on its own
-          in the same place (self-gates to null when not declared). */}
-      {!producer.description && <ReservistBadgeLine producer={producer} className="mt-8" />}
       {!producer.description && <OwnerCard producer={producer} />}
       {/* MEH-4271: approved praise screenshots, right under «עליי» either way. */}
       <TestimonialShots images={producer.testimonial_images} />
@@ -484,6 +467,7 @@ export default function ProducerSections({
                 {signatureProduct?.description && (
                   <p className="text-sm text-fg-muted mt-0.5 line-clamp-2">{signatureProduct.description}</p>
                 )}
+                {signatureProduct && <ProductStampLine product={signatureProduct} variant="row" />}{/* MEH-4254 */}
                 {signatureNumericPrice ? (
                   <p className="text-gold-deep font-bold mt-1"><ProductPrice product={signatureProduct} /></p>
                 ) : signatureFreeTextPrice ? (
@@ -521,6 +505,16 @@ export default function ProducerSections({
           {gridProducts.length > 0 && orderCart?.menu && (
             <p className="text-sm font-medium text-primary mb-3" data-testid="order-open-line">
               {t("producer.detail.order_cart.open_line")}
+            </p>
+          )}
+          {/* MEH-3691 (04/12): the owner's own page has no cart; an order she
+              took by phone is added in the dashboard (MEH-4200). */}
+          {gridProducts.length > 0 && ownerTakesOrders && (
+            <p className="text-sm text-fg-muted mb-3" data-testid="order-owner-line">
+              {t("producer.detail.order_cart.owner_line")}{" "}
+              <LocaleLink href="/producer/dashboard/orders/new" className="text-primary font-semibold underline">
+                {t("producer.detail.order_cart.owner_link")}
+              </LocaleLink>
             </p>
           )}
           {gridProducts.length > 0 && (
@@ -580,6 +574,8 @@ export default function ProducerSections({
                       {variantsOf(product).length > 0 && (
                         <p className="text-xs text-fg-muted mt-0.5" data-testid="product-variant-names">{variantNamesLine(product)}</p>
                       )}
+                      {/* MEH-4254: «על האריזה: בהשגחת X», only once admin approved the stamp. */}
+                      <ProductStampLine product={product} variant="row" />
                       {/* Same price cell/position for every card. MEH-1168 P1:
                           the ₪-suffixed numeric amount is bidi-isolated so RTL
                           flow can't render "35₪" as "₪35". */}
@@ -672,6 +668,10 @@ export default function ProducerSections({
             </p>
           )}
 
+          {/* MEH-4389: «משהו שלא ברשימה?» after the products (Sapir 07/12),
+              only when the business takes custom requests; not on her own page. */}
+          <CustomRequestRow producer={producer} menu={orderCart?.menu ?? null} hidden={isOwner} />
+
           {/* MEH-1901: mounted inside the products section, rendered only while
               a product is open. `position: fixed` + backdrop, so the DOM
               position has no bearing on where it paints. */}
@@ -683,6 +683,7 @@ export default function ProducerSections({
               producer={producer}
               index={openIndex}
               total={sheetTotal}
+              listHasPhoto={sheetProducts.some((p) => Boolean(p.image_url))}
               onPrev={goPrevProduct}
               onNext={goNextProduct}
               onClose={closeSheet}
@@ -696,13 +697,20 @@ export default function ProducerSections({
         </section>
       )}
 
+      {/* MEH-4389: a business with no product list can still take custom
+          requests (a cake made to order): the row then stands on its own here. */}
+      {!(producer.products?.length > 0 || hasSignature) && (
+        <CustomRequestRow producer={producer} menu={orderCart?.menu ?? null} hidden={isOwner} />
+      )}
+
       {/* MEH-3489: the way into the site chat, scoped to this business — a
           block in the page, not a floating button (MEH-1168). Sapir 20/11:
-          moved up from under «שאלות נפוצות» (after delivery, near the page
-          end) to right after «מוצרים», where most questions come up; Google
-          Maps puts «Ask» in the top action row, so the entry belongs high.
-          BusinessChatPlacement.test.js holds the order. */}
-      <BusinessChatPrompt producer={producer} signatureProduct={signatureProduct} />
+          right after «מוצרים», where most questions come up; Google Maps puts
+          «Ask» in the top action row, so the entry belongs high. MEH-4410
+          (Sapir 07/12): «שאלות נפוצות» joined it here, one question block —
+          it used to sit apart, under «משלוחים». BusinessChatPlacement.test.js
+          holds the order. */}
+      <BusinessQuestions producer={producer} signatureProduct={signatureProduct} />
 
       {/* MEH-591: Producer recipes (chunk 4/4). Section is hidden entirely
           when the producer has no published+approved recipes — empty state
@@ -821,11 +829,6 @@ export default function ProducerSections({
           <PartnerStoresLine producer={producer} standalone={!hasDeliverySection(producer)} />
         </div>
       )}
-
-      {/* MEH-3460 (Sapir 20/11, decision card): «שאלות נפוצות» is its own
-          section right under «משלוחים», not a block in the contact card.
-          Self-gating: renders nothing when no question is left. */}
-      <WhatsAppQuestionChips producer={producer} />
 
       {/* MEH-1875 (history — MEH-2803 below supersedes the placement): the
           weekly order schedule, immediately BEFORE the location

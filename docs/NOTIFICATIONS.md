@@ -10,7 +10,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-94 send sites · 91 on a single channel.
+101 send sites · 98 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -19,7 +19,7 @@
 | `routers/admin_decisions.py` | `request_producer_changes` | מייל | בעלת העסק |
 | `routers/admin_kashrut.py` | `kashrut_expiry_reminders` | וואטסאפ | בעלת העסק |
 | `routers/admin_outreach.py` | `thank_suggester` | מייל | בלי שורת עסק |
-| `routers/alerts.py` | `_fan_out_alerts` | push | לקוחה |
+| `routers/alerts.py` | `_send_to_each` | push | לקוחה |
 | `routers/marketing.py` | `_send_contact_email` | מייל | בלי שורת עסק |
 | `routers/marketing.py` | `_send_newsletter_confirm` | מייל | בלי שורת עסק |
 | `routers/marketing.py` | `_send_newsletter_welcome` | מייל | בלי שורת עסק |
@@ -59,8 +59,12 @@
 | `services/content_notifications.py` | `notify_recipe_changes_requested` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_recipe_rejected` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_reviewer_reply` | מייל | לקוחה |
+| `services/content_notifications.py` | `notify_video_approved` | מייל | בעלת העסק |
+| `services/content_notifications.py` | `notify_video_rejected` | מייל | בעלת העסק |
 | `services/delivery_waitlist.py` | `_notify_cities` | מייל | לקוחה |
 | `services/delivery_waitlist.py` | `send_host_confirmation` | מייל | לקוחה |
+| `services/draft_merge_emails.py` | `send_keep_owner_merged` | מייל | בית עסק / מנהלת |
+| `services/draft_merge_emails.py` | `send_other_owner_merged` | מייל | בית עסק / מנהלת |
 | `services/draft_merge_emails.py` | `send_owner_draft_merged` | מייל | בית עסק / מנהלת |
 | `services/email_outbox.py` | `_handle` | מייל | בלי שורת עסק |
 | `services/experience_notifications.py` | `notify_host_approved` | מייל | בעלת העסק |
@@ -72,6 +76,7 @@
 | `services/group_buy_notifications.py` | `notify_participant_cancelled` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `notify_participant_cancelled_delisted` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `notify_participant_expired` | מייל | לקוחה |
+| `services/group_buy_notifications.py` | `notify_participant_final_price` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `notify_participant_funded` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `notify_participant_joined` | מייל | לקוחה |
 | `services/group_buy_notifications.py` | `notify_pickup_changed` | מייל | לקוחה |
@@ -79,6 +84,8 @@
 | `services/group_buy_notifications.py` | `notify_producer_funded` | מייל | בעלת העסק |
 | `services/group_buy_notifications.py` | `notify_producer_late_joiner` | מייל | בעלת העסק |
 | `services/group_buy_notifications.py` | `notify_waitlist_place` | מייל | לקוחה |
+| `services/holiday_campaigns.py` | `_send_one` | מייל | בלי שורת עסק |
+| `services/image_mirror.py` | `check_bucket_size` | מייל | בלי שורת עסק |
 | `services/job_staleness.py` | `_alert` | מייל | בלי שורת עסק |
 | `services/onboarding_followup.py` | `send_due_followups` | מייל | בעלת העסק |
 | `services/owner_detach.py` | `send_owner_detached_email` | מייל | בעלת העסק |

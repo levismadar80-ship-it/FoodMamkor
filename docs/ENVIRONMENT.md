@@ -51,7 +51,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3598_env_map.py -->
 
-50 Settings fields · 23 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling) · 32 ops scripts · 18 GitHub Actions.
+56 Settings fields · 24 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling) · 32 ops scripts · 18 GitHub Actions.
 
 ### שרת: שדות `Settings` (`backend/app/config.py`)
 
@@ -76,14 +76,20 @@
 | `EMAIL_FROM_ADDRESS` | `str` | יש | MEH-453: extracted from email.py module constant. |
 | `ENV` | `str` | יש | Environment flag (dev\|staging\|production). |
 | `FRONTEND_URL` | `str` | יש | App |
+| `GEMINI_API_KEY` | `str` | ריק | MEH-4369: Gemini API key for the meaning-based search fallback (services/semantic_search.py, gemini-embedding-001, free tier). |
 | `GOOGLE_CLIENT_ID` | `str` | ריק | Google OAuth |
 | `GOOGLE_CLIENT_SECRET` | `str` | ריק | MEH-3690: our own Google button sends an authorization code; the server swaps it at Google's token endpoint, which needs the client secret. |
 | `GOOGLE_PLACES_API_KEY` | `str` | ריק | MEH-1490: server-side Google Maps Platform key for the quiet Google-rating trust line (Places API New, Enterprise SKU: rating/userRatingCount). |
+| `LEADS_SYNC_TOKEN` | `str` | ריק | MEH-4310 — shared secret for GET /internal/leads-sync (the leads Google Sheet's Apps Script). |
 | `OTP_TEST_CODE` | `str` | ריק | — |
 | `OTP_TEST_NUMBERS` | `str` | ריק | MEH-2231: a fixed OTP code for a fixed allow-list of TEST phone numbers, so a harness can pass the `phone_verified` submission gate outside production. |
 | `OUTBOX_EXTERNAL_WORKER` | `bool` | יש | MEH-3535: who runs the outbox dispatchers (the email queue and the on-site order tick). |
 | `PAGE_FRESHNESS_ENABLED` | `bool` | יש | MEH-3393: monthly page-freshness email to owners + the Sunday admin digest of pages unconfirmed for 60 days. |
 | `PRODUCT_ORDERS_ENABLED` | `bool` | יש | MEH-3296: on-site product ordering (stages 2a-4). |
+| `R2_ACCOUNT_ID` | `str` | ריק | MEH-4190: Cloudflare R2 holds a copy of every uploaded image in fixed widths, served from img.mehamakor.co.il, so Cloudinary stops serving (and billing) each... |
+| `R2_IMAGES_ACCESS_KEY_ID` | `str` | ריק | — |
+| `R2_IMAGES_BUCKET` | `str` | ריק | — |
+| `R2_IMAGES_SECRET_ACCESS_KEY` | `str` | ריק | — |
 | `RAILWAY_ENVIRONMENT` | `str` | ריק | Railway injects RAILWAY_ENVIRONMENT ("staging" / "production") into every service; declared here so the OTP test-mode gate reads it through Settings like eve... |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | `int` | יש | — |
 | `RESCUE_BAGS_CITIES` | `str` | ריק | — |
@@ -126,6 +132,7 @@
 | `JWT_SECRET_KEY` | `config.py` |
 | `LOG_FORMAT` | `logging_config.py` |
 | `LOG_LEVEL` | `logging_config.py` |
+| `MCP_CUSTOMER_ENABLED` | `services/oauth_server.py` |
 | `MIGRATION_DATABASE_URL` | `database.py` |
 | `PORT` | `startup.py` |
 | `RAILWAY_ENVIRONMENT` | `services/job_heartbeat.py` |
@@ -154,36 +161,36 @@
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | `lib/places.js` |
 | `NEXT_PUBLIC_POSTHOG_HOST` | `lib/analytics.js` |
 | `NEXT_PUBLIC_POSTHOG_KEY` | `lib/analytics.js` |
-| `NEXT_PUBLIC_RESCUE_BAGS_ENABLED` | `lib/listing-supply.js`, `lib/rescue.js`, `lib/use-hub-nav-gate.js` +1 |
+| `NEXT_PUBLIC_RESCUE_BAGS_ENABLED` | `lib/listing-supply.js`, `lib/rescue.js`, `lib/tool-guides.js` +2 |
 | `NEXT_PUBLIC_SENTRY_DSN` | `instrumentation-client.js`, `next.config.js`, `sentry.edge.config.js` +1 |
-| `NEXT_PUBLIC_SENTRY_ENV` | `instrumentation-client.js` |
+| `NEXT_PUBLIC_SENTRY_ENV` | `lib/sentry-browser.js` |
 | `NEXT_PUBLIC_SITE_URL` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_PUBLIC_SUPPORT_PHONE` | `lib/env.client.js`, `lib/env.server.js` |
 | `NEXT_RUNTIME` | `instrumentation.js` |
-| `NODE_ENV` | `app/[locale]/dev/components/page.jsx`, `app/[locale]/error.js`, `app/[locale]/map/state/useMapSync.js` +8 |
+| `NODE_ENV` | `app/[locale]/dev/components/page.jsx`, `app/[locale]/error.js`, `app/[locale]/map/state/useMapSync.js` +9 |
 | `SENTRY_DSN` | `next.config.js`, `sentry.edge.config.js`, `sentry.server.config.js` |
 | `SENTRY_ENV` | `sentry.edge.config.js`, `sentry.server.config.js` |
 | `SENTRY_ORG` | `next.config.js` |
 | `SENTRY_PROJECT` | `next.config.js` |
 | `SKIP_ENV_VALIDATION` | `lib/env.client.js`, `lib/env.server.js` |
-| `VERCEL_ENV` | `lib/env.client.js`, `next.config.js`, `sentry.edge.config.js` +1 |
+| `VERCEL_ENV` | `app/[locale]/dev/viewport-home/page.jsx`, `app/[locale]/dev/viewport/page.jsx`, `lib/env.client.js` +3 |
 | `VERCEL_GIT_COMMIT_REF` | `sentry.edge.config.js`, `sentry.server.config.js` |
 
 ### אתר: `process.env` בבדיקות ובכלים (`e2e/`, `__tests__/`, `scripts/`, `qa-*`, קובצי config)
 
 | משתנה | קבצים (`frontend/`) |
 |---|---|
-| `CI` | `playwright.config.ts`, `scripts/static-routes-guard.mjs` |
+| `CI` | `playwright.config.ts`, `scripts/icon-weights-build-check.mjs`, `scripts/static-routes-guard.mjs` |
 | `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` +1 |
 | `DEMO_OWNER_PASSWORD` | `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/_delivery-days-shared.ts` +1 |
 | `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/_delivery-days-shared.ts` |
 | `E2E_CLOUDINARY_COUNT` | `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_CLOUDINARY_STUB` | `e2e/flows/_cloudinary-stub.ts` |
-| `EDGE_PROXY_SECRET` | `__tests__/MiddlewareApiEdgeIp.test.js` |
+| `EDGE_PROXY_SECRET` | `__tests__/MiddlewareAgentMcp.test.js`, `__tests__/MiddlewareApiEdgeIp.test.js` |
 | `GITHUB_REPOSITORY` | `e2e/qa-meh1853-cls.mjs` |
 | `GITHUB_SHA` | `e2e/qa-meh1853-cls.mjs` |
 | `NEXT_PUBLIC_RESCUE_BAGS_ENABLED` | `__tests__/MEH3117RescueAlert.test.jsx` |
-| `NEXT_PUBLIC_SENTRY_DSN` | `__tests__/ClaimTelemetryWiring.test.jsx` |
+| `NEXT_PUBLIC_SENTRY_DSN` | `__tests__/ClaimTelemetryWiring.test.jsx`, `__tests__/SentryAfterLoad.test.js` |
 | `NODE_ENV` | `__tests__/ClaimTelemetryWiring.test.jsx` |
 | `PLAYWRIGHT_BASE_URL` | `e2e/flows/21-account-menu-auth.spec.ts`, `e2e/flows/22-register-personas.spec.ts`, `e2e/flows/23-ai-artifact-probe.spec.ts` +5 |
 | `PLAYWRIGHT_CHROMIUM_PATH` | `e2e/marketing/join-screenshots.mjs`, `scripts/qa-ci-screenshots.mjs` |
@@ -197,7 +204,7 @@
 | `UPDATE_HAND_WRITTEN_BASELINE` | `__tests__/HandWrittenRatchet.test.js` |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +7 |
 | `VERCEL_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +2 |
-| `VERCEL_ENV` | `scripts/static-routes-guard.mjs` |
+| `VERCEL_ENV` | `scripts/icon-weights-build-check.mjs`, `scripts/static-routes-guard.mjs` |
 | `WRITE_CHAT_KNOWLEDGE` | `__tests__/ChatKnowledgeSync.test.js` |
 
 ### סקריפטים שרצים מול סביבה אמיתית (`scripts/`, `backend/scripts/`, בלי `scripts/checks/`)
@@ -248,7 +255,7 @@
 | `secrets.K6_CLOUD_PROJECT_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_STACK_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_TOKEN` | `load-test.yml` |
-| `secrets.LINEAR_API_KEY` | `pr-reconcile.yml` |
+| `secrets.LINEAR_API_KEY` | `e2e.yml`, `pr-reconcile.yml` |
 | `secrets.RAILWAY_PRODUCTION_TOKEN` | `deploy.yml` |
 | `secrets.RAILWAY_STAGING_TOKEN` | `deploy.yml`, `staging-smoke.yml` |
 | `secrets.SMOKESHOW_AUTH_KEY` | `pr-checks.yml` |

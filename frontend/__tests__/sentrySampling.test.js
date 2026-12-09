@@ -18,8 +18,10 @@ describe("traces sample rate (MEH-2887)", () => {
     for (const v of ["preview", "development", undefined]) expect(serverTracesSampleRate(v)).toBe(0.01);
   });
 
-  it("all three Sentry inits use the helper, none a hard-coded rate", () => {
-    for (const f of ["sentry.server.config.js", "sentry.edge.config.js", "instrumentation-client.js"]) {
+  // The browser init (lib/sentry-browser.js) is checked by running it, in
+  // SentryAfterLoad.test.js (MEH-4277).
+  it("both server Sentry inits use the helper, none a hard-coded rate", () => {
+    for (const f of ["sentry.server.config.js", "sentry.edge.config.js"]) {
       const src = readFileSync(path.resolve(__dirname, "..", f), "utf8");
       expect(src, f).toMatch(/tracesSampleRate:\s*(server|client)TracesSampleRate\(/);
       expect(src, f).not.toMatch(/tracesSampleRate:\s*0\.\d/);
@@ -27,11 +29,16 @@ describe("traces sample rate (MEH-2887)", () => {
   });
 });
 
-// MEH-3382 (rulings 17/11 §א2): 50 replays a month; one repeating error on one
-// page used to burn all of them at 1.0, leaving none for a new launch-day bug.
-describe("replay-on-error sample rate (MEH-3382)", () => {
-  it("instrumentation-client.js records a replay for 25% of errors, not all", () => {
-    const src = readFileSync(path.resolve(__dirname, "..", "instrumentation-client.js"), "utf8");
-    expect(src).toMatch(/replaysOnErrorSampleRate:\s*0\.25\b/);
-  });
+// MEH-3382 (replays on 25% of errors) is checked by running the browser init,
+// in SentryAfterLoad.test.js (MEH-4277).
+
+// MEH-2324: @sentry/nextjs 11 streams spans by default and then skips
+// beforeSendTransaction, so the claim-token scrub never ran on transactions.
+// Source text, because these configs only run inside Next's server runtime.
+it("both server Sentry inits keep the transaction path the scrub runs on", () => {
+  for (const f of ["sentry.server.config.js", "sentry.edge.config.js"]) {
+    const src = readFileSync(path.resolve(__dirname, "..", f), "utf8");
+    expect(src, f).toMatch(/beforeSendTransaction:/);
+    expect(src, f).toMatch(/traceLifecycle:\s*"static"/);
+  }
 });
