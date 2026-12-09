@@ -18,9 +18,9 @@ import StruckPrice from "@/components/ui/StruckPrice";
 
 // Status class map; labels resolved via t() in render
 const STATUS_CLS = {
-  open: "bg-blue-50 text-blue-700",
+  open: "bg-gold-on-dark/30 text-gold-deep",
   funded: "bg-green-50 text-primary",
-  cancelled: "bg-gray-100 text-gray-500",
+  cancelled: "bg-background-alt text-fg-muted",
   fulfilled: "bg-green-50 text-primary",
 };
 
@@ -124,7 +124,7 @@ export default function AdminGroupBuysPage() {
       ) : (
         <div className="space-y-4">
           {items.map((gb) => {
-            const cls = STATUS_CLS[gb.status] || "bg-gray-100 text-gray-600";
+            const cls = STATUS_CLS[gb.status] || "bg-background-alt text-fg-muted";
             const pct = Math.min(100, Math.round((gb.commits_count / gb.min_participants) * 100));
             return (
               <div key={gb.id} className="bg-surface rounded-lg border border-border p-5">

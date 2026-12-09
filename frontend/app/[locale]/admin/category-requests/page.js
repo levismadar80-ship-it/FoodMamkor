@@ -26,7 +26,7 @@ export default function AdminCategoryRequestsPage() {
     pending: "bg-warning-100 text-warning-800",
     approved: "bg-green-100 text-green-700",
     rejected: "bg-danger-100 text-danger-800",
-    merged: "bg-blue-100 text-blue-800",
+    merged: "bg-gold-on-dark/40 text-gold-deep",
   };
 
   useEffect(() => {
@@ -121,7 +121,7 @@ export default function AdminCategoryRequestsPage() {
                   <td className="px-5 py-3" data-label={t("category_requests.columns.status")}>
                     <span
                       className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                        STATUS_COLORS[req.status] || "bg-gray-100 text-gray-700"
+                        STATUS_COLORS[req.status] || "bg-background-alt text-fg-muted"
                       }`}
                     >
                       {STATUS_LABELS[req.status] || req.status}
@@ -148,7 +148,7 @@ export default function AdminCategoryRequestsPage() {
                           <button
                             onClick={() => updateStatus(req.id, "merged")}
                             disabled={actionLoading === req.id}
-                            className="text-xs bg-blue-50 text-blue-700 border border-blue-200 px-2 py-1 rounded-sm hover:bg-blue-100 transition disabled:opacity-50"
+                            className="text-xs bg-gold-on-dark/30 text-gold-deep border border-gold-on-dark px-2 py-1 rounded-sm hover:bg-gold-on-dark/40 transition disabled:opacity-50"
                           >
                             {t("category_requests.actions.merge")}
                           </button>

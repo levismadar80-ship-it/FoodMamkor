@@ -1080,9 +1080,18 @@ stays `primary` / `green-*`. `yellow-N → warning-N` followed in MEH-3928 (a sm
 hue shift to amber; the before/after swatch sheet and contrast table are in the
 PR), and so did `bg-gray-50`: `bg-background` for admin table heads and row
 hovers on a `bg-surface` card, `hover:bg-background-alt` for button hovers (visible
-on cream and on white). The gray status chips (draft / inactive / unknown,
-told apart by colour, MEH-2126) and `blue-*` are still raw debt — moving them
-changes colour and needs a mock first.
+on cream and on white). **Status chips, 09/12/2026 (MEH-4467, Sapir chose from a
+mock):** «open / info» (an open group buy, a claimed draft, a merged request) is
+the brand gold — `bg-gold-on-dark/30 text-gold-deep border-gold-on-dark` — not a
+blue token, so ADR-019 stands. Neutral chips (cancelled, unknown, pending
+review) are `bg-background-alt text-fg-muted border-border`; the producer
+statuses keep three distinguishable warm neutrals (unknown `bg-background`, draft
+`bg-background-alt`, inactive `bg-border`, MEH-2126). `orange-N → warning-N`. The
+holiday hint card is one gold look for every holiday (it had a colour per holiday,
+Chanuka in blue). What stays raw in `raw-color-baseline.txt` is fixed on purpose:
+third-party marks (Google, WhatsApp, Facebook/Instagram, Apple), Leaflet and
+canvas drawing, the seed art palette, map density colours, print CSS and the
+error page that renders without the app CSS.
 
 ## S4 design tokens (MEH-136)
 

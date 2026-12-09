@@ -156,7 +156,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
       label: t("status_pending"),
     },
     changes_requested: {
-      className: "bg-orange-50 border-orange-300 text-orange-900",
+      className: "bg-warning-50 border-warning-300 text-warning-900",
       label: t("status_changes_requested"),
     },
     rejected: {

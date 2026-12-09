@@ -17,15 +17,15 @@ export const PRODUCER_STATUSES = ["draft", "pending", "approved", "rejected", "i
 // Color tokens — verbatim from admin/producers/page.js:139-143 (pre-MEH-294).
 // Single source of truth — admin chip imports these instead of inlining.
 export const PRODUCER_STATUS_COLORS = {
-  // MEH-2126: deliberately NOT `bg-gray-100` — that is the unknown-status
-  // fallback below, so reusing it would make a known draft and an unrecognised
-  // code look identical, which is half of what this entry exists to fix.
-  // Distinct from `inactive`'s `bg-gray-200` for the same reason.
-  draft: "bg-slate-100 text-slate-700",
+  // MEH-2126: deliberately NOT the unknown-status fallback below
+  // (`bg-background`), so a known draft and an unrecognised code never look
+  // identical. Three warm neutrals, light to dark: unknown → draft → inactive
+  // (MEH-4467: the cool slate/gray palette moved onto the cream tokens).
+  draft: "bg-background-alt text-text",
   approved: "bg-primary text-white",
   pending: "bg-warning-100 text-warning-800",
   rejected: "bg-danger-100 text-danger-700",
-  inactive: "bg-gray-200 text-gray-700",
+  inactive: "bg-border text-fg-muted",
 };
 
 /**
@@ -41,7 +41,7 @@ export function getProducerStatusLabel(status, t) {
 // resolves to something else — with the value hardcoded there, changing this
 // fallback would leave the test green even if a known status started falling
 // through to the new value. (CI review, MEH-2126.)
-export const UNKNOWN_STATUS_COLOR = "bg-gray-100";
+export const UNKNOWN_STATUS_COLOR = "bg-background";
 
 export function getProducerStatusColor(status) {
   return PRODUCER_STATUS_COLORS[status] ?? UNKNOWN_STATUS_COLOR;
