@@ -31,6 +31,7 @@ const AUTH_FILE = process.env.SWEEP_OWNER_STATE || path.join("e2e", ".auth", "pr
 // REUSES: flows/25-role-reachability.spec.ts skipUnlessProvisioned — skip only
 // when the fixture is missing AND the password is unset, so a set password with
 // a missing fixture still fails loud.
+// eslint-disable-next-line playwright/no-skipped-test -- gated on the target's provisioning (fixture + env), which the product cannot move
 test.skip(
   !fs.existsSync(AUTH_FILE) && !process.env.DEMO_OWNER_PASSWORD,
   "no e2e/.auth/producer.json and DEMO_OWNER_PASSWORD is unset — global-setup " +
