@@ -111,3 +111,4 @@ meh-4230-clarity-csp	applied	frontend/next.config.js	https://*.clarity.ms https:
 meh-4422-expected-tables-78	dead	-	-	-	superseded: the CI thread replaces the hand-kept EXPECTED_TABLES with a check against Base.metadata (scripts/ci/schema_tables.py)
 meh-4428-derived-table-count	applied	.github/workflows/pr-checks.yml	MEH-4428: the table set is DERIVED	2026-12-08	two web-editor commits (Claude in Chrome), 0bc1fb985 + f58328638
 migration-timing	pending	.github/workflows/migration-timing.yml	name: Migrations on a copy of staging	2026-12-08	new workflow; paste docs/ci/migration-timing.yml via the web editor (Claude in Chrome)
+golden-path	pending	.github/workflows/golden-path.yml	name: Golden path	2026-12-09	new workflow + one line in scheduled-failure-alert.yml; paste docs/ci/golden-path.yml via the web editor (Claude in Chrome)

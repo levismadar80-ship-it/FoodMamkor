@@ -1,5 +1,23 @@
 # Anchor releases — plan (v1.5.0 is the first)
 
+> **Status 09/12/2026 (MEH-2892, thread «להשלים את גרסת העוגן»).** What each
+> package left, and where its evidence is:
+>
+> | Package | State | Evidence |
+> |---|---|---|
+> | A · record, runbook, downgrade test | done | `anchors/v1.5.0.md` and one file per release since; `ROLLBACK.md`; `tests/test_alembic_roundtrip.py` (MEH-2893) |
+> | A.4 · drill, backend | done on staging, 11/11 | `ROLLBACK.md` §2e (rollback mode, MEH-2903 chunk 2) |
+> | A.4 · drill, frontend | done on staging, 09/12 | `ROLLBACK.md` §2f (alias moved to the previous deployment and back, 19 s, read back by deployment id) |
+> | A.4 · drill, data restore | done, weekly | `backup-restore-verify.yml` job `staging-drill` restores the real staging dump into a scratch database; every row count matches (run 47747711357, 07/12) |
+> | A.4 · manual §2b/§2c, schema downgrade on real rows | not drilled | stays a plan; `alembic downgrade` is denied to CC, and since v1.5.1 rollback mode (§2d) covers expand-only releases |
+> | B · action map + guard | done | `action-map.md`, `scripts/release/action_map.py`, `tests/test_action_map_complete.py` (MEH-2894); top gaps tested (MEH-2899); round-3 leftovers in MEH-2898 |
+> | C · golden path, checklist, `is_test` | built; **no recorded green run yet** | `frontend/e2e/golden/` (MEH-2897), `manual-checklist.md` (MEH-2896), `is_test` (MEH-2952). Personas are seeded on staging (`/api/producers/by-slug/golden-products` → 200, 09/12). Nothing ran the suite: `docs/ci/golden-path.patch.md` adds the workflow (weekly + by hand) |
+> | D · break → Linear | done, 09/12 | see §D «Record» |
+> | E · rules | superseded | E1 was replaced by later rulings (full E2E on every PR that touches `frontend/` or `backend/app`, rule 40; full run per release, MEH-1932; burn-in, MEH-4371). E2 lives in `docs/TESTING.md` «Golden path». Two shards + 429-safe login: MEH-2895 |
+>
+> Left after this PR: paste `golden-path.yml` (Chrome keeper), run it once and
+> record the run in the next release's anchor file.
+
 > **Status: GO from Sapir, 10/11 evening, with three changes (MEH-2892).** They are
 > folded in below:
 >
@@ -271,6 +289,24 @@ The server default fills existing rows with `false` (on PostgreSQL 11+ a constan
 
    Both are Railway settings, so they are Sapir's. CC prepares the exact change and the revert.
 3. **Evidence:** the time from break to issue in Linear, the issue link, and recovery closing it. That goes in `docs/release/anchors/v1.5.0.md`.
+
+**Record (09/12/2026).** Sentry → Linear was not used: the Sentry alerts still enabled
+(MEH-2887) watch the production environment only. The path that does reach Linear
+is `scheduled-failure-alert.yml` → a `ci-alert` GitHub issue → the GitHub →
+Linear sync (a real failure took it on 08/12: #6048 → MEH-4434, the same
+second). Breaking staging itself was not chosen: rule 41 freezes every merge
+while staging is red, so a real break stops every thread for the length of the
+drill. The drill fired the alert layer instead:
+
+| Time (UTC) | Step |
+|---|---|
+| 18:56:20 | GitHub issue [#6206](https://github.com/levismadar80-ship-it/FoodMamkor/issues/6206) «CI alert: Anchor detection drill (MEH-2892, deliberate) failed», with the label, assignee and body `scripts/ci/scheduled-failure-alert.sh` writes (opened through the REST API; the script's `gh issue list` needs GraphQL, which the sandbox refuses) |
+| 18:56:20 | Linear [MEH-4512](https://linear.app/mehamakor/issue/MEH-4512), Triage, the same title |
+| 18:56:40 | Recovery: #6206 closed with the script's «Green again» comment; the sync moved MEH-4512 to Done (read back 18:58) |
+
+What it does not cover: staging had no scheduled job on the alert list, so a
+real staging break reached nobody. `docs/ci/golden-path.patch.md` closes that:
+a weekly golden-path run on staging, added to the list.
 
 ---
 
