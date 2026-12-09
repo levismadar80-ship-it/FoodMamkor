@@ -91,6 +91,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/auth_register_producer.py` | The two routes that create a business account: POST /auth/register/producer (email and password, or an upgrade of a signed-in consumer) and POST … |
 | `routers/billing.py` | Read-only billing summaries (MEH-3181): a business sees what it got through the site this month; the admin sees who passed the results threshold. … |
 | `routers/business_suggestions.py` | Let a visitor suggest a business that is not on Mehamakor yet, and turn that suggestion into an ordinary outreach lead the team works by hand. … |
+| `routers/catalog_connections.py` | The owner's catalog sources under /producers/me/catalog-connections (ADR-044 §8 phase 2): connect a Google Sheet, upload a CSV, read a sheet again now, list, … |
 | `routers/category_requests.py` | MEH-141: Category request flow — public submit + admin review. |
 | `routers/chat.py` | Chat assistant router — answers questions about mehamakor.co.il via Claude. |
 | `routers/chat_owner.py` | POST /chat/owner — the assistant inside the business owner's dashboard. It knows her business (status, what still blocks «שליחה לבדיקה», empty fields), the … |
@@ -171,6 +172,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `schemas/admin_review.py` | Admin review inputs and outputs: kashrut requests and reminders, checklist, review checks, approve / reject / request-changes bodies. |
 | `schemas/billing.py` | Response shapes for the billing summary routes (MEH-3181). |
 | `schemas/catalog.py` | Categories, cities, delivery areas, locations, offers and products as the API reads and writes them. |
+| `schemas/catalog_sync.py` | The owner's catalog connections (ADR-044) as the API reads and writes them: connect a sheet, a connection row, one run's result. |
 | `schemas/cities_match.py` | Body and answer of POST /cities/match — a pasted list of city names checked against the canonical city list in one request (MEH-3867). |
 | `schemas/community.py` | Users, favourites and reports. |
 | `schemas/delivery_time.py` | One rule for «מגיע תוך 3–5 ימי עסקים» wherever it is stored (the business, a delivery zone — MEH-3511): whole business days within bounds, and the shorter end … |
@@ -255,6 +257,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/capabilities.py` | The one place that answers "what may this business do?" — so no route reads 'producer.plan' or a billing column on its own. … |
 | `services/catalog_ingest.py` | The one pipeline of ADR-044: apply a snapshot of a catalog source (a sheet, a CSV, a store) to a business's products under the change policy of ADR-044 §4, … |
 | `services/catalog_platform.py` | Say, from a business's website link alone, which platform its catalog lives on (mypips, Wix, Shopify, yummi, its own site...) and which import path fits it. … |
+| `services/catalog_sources.py` | The Sheet / CSV door of catalog sync (ADR-044 §8 phase 2): turn a Google Sheets link into its CSV export, fetch it safely, and parse a CSV (from that fetch or … |
 | `services/category_slug.py` | Produce the stable ASCII identity for a category row, server-side, so 'categories.slug' can be NOT NULL without any writer having to remember it. |
 | `services/cert_badges.py` | Which certificate badges (organic, olive oil) and which «בעונה» badge a business shows today, set on a page of producers in one query. |
 | `services/chat_business_context.py` | The facts the site chat answers from when a question names ONE business (MEH-3481). … |

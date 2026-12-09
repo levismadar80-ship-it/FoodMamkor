@@ -31,6 +31,7 @@ from app.schemas.catalog import (
     ProductImportResult,
 )
 from app.services.catalog_platform import detect_platform
+from app.services.owner_products import not_owner_removed  # ADR-044 §7
 from app.services.product_import import import_drafts
 
 router = APIRouter(prefix="/admin/producers", tags=["admin-product-import"])
@@ -85,7 +86,11 @@ def admin_list_product_drafts(
     _require_producer_row(db, producer_id)
     return (
         db.query(Product)
-        .filter(Product.producer_id == producer_id, Product.is_draft.is_(True))
+        .filter(
+            Product.producer_id == producer_id,
+            Product.is_draft.is_(True),
+            not_owner_removed(),
+        )
         .order_by(Product.name.asc())
         .all()
     )
@@ -111,7 +116,9 @@ def admin_approve_product_drafts(
     """
     _require_producer_row(db, producer_id)
     q = db.query(Product).filter(
-        Product.producer_id == producer_id, Product.is_draft.is_(True)
+        Product.producer_id == producer_id,
+        Product.is_draft.is_(True),
+        not_owner_removed(),  # the owner deleted it; never republish
     )
     if body.product_ids is not None:
         q = q.filter(Product.id.in_(body.product_ids))

@@ -569,7 +569,18 @@
       "campaign_send_at_past": "The send time has already passed",
       "campaign_send_at_rest": "The send time falls on Shabbat or a holiday. Choose another time",
       "campaign_not_cancellable": "A campaign that was already sent cannot be cancelled",
-      "unsubscribe_link_invalid": "The link is invalid or has expired."
+      "unsubscribe_link_invalid": "The link is invalid or has expired.",
+      "catalog_consent_required": "Please confirm that Mehamakor may read the product list from the sheet or file.",
+      "catalog_connection_not_found": "Connection not found.",
+      "catalog_connection_revoked": "This sheet was disconnected. To update from it again, connect it again.",
+      "catalog_csv_no_rerun": "A CSV file doesn't update by itself. To update your products, upload the new file.",
+      "catalog_run_busy": "Your products are updating right now. Try again in a minute.",
+      "catalog_bad_url": "This isn't a Google Sheets link. Copy the link from the sheet's «Share» button.",
+      "catalog_not_public": "We can't open the sheet. Under «Share» in the sheet, choose «Anyone with the link», then try again.",
+      "catalog_unreachable": "We couldn't read the sheet right now. Try again in a few minutes.",
+      "catalog_too_big": "The file is too big. You can upload up to 5MB.",
+      "catalog_bad_file": "We couldn't read the file. Save it as a CSV file and try again.",
+      "catalog_no_name_column": "We didn't find a product name column. The first row needs the heading «name». You can also add «price», «unit», «in stock», «description» and «sku»."
     }
   },
   "home": {

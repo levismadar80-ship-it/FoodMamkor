@@ -27,6 +27,7 @@ from app.routers import (
     auth_register_producer,
     auth_google_code,
     business_suggestions,
+    catalog_connections,  # ADR-044 phase 2
     category_requests,
     chat,
     chat_owner,
@@ -110,6 +111,7 @@ def _include_producer_me(app: FastAPI) -> None:
     app.include_router(producer_me_analytics.router)
     app.include_router(producer_me_review.router)
     app.include_router(producer_me_locations.router)
+    app.include_router(catalog_connections.router)
     app.include_router(producer_me_weekly_summary.router)  # MEH-3212
     app.include_router(menu_import.router)  # MEH-3430: /producers/me/menu-import
     # MEH-3479: owner + admin «הצעת תיאור» (no /producers/me prefix on the router)

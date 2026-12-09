@@ -1,0 +1,270 @@
+"""
+Module:   catalog_sources
+Purpose:  The Sheet / CSV door of catalog sync (ADR-044 §8 phase 2): turn a
+          Google Sheets link into its CSV export, fetch it safely, and parse a
+          CSV (from that fetch or an owner's upload) into SourceItem rows for
+          services/catalog_ingest.ingest_snapshot.
+Touches:  network (docs.google.com and *.googleusercontent.com only). No DB.
+Does NOT: write products (catalog_ingest does), decide who may connect
+          (routers/catalog_connections.py), or run on a schedule.
+Related:  tests/test_catalog_sheet_door.py · docs/features/catalog-sync.md.
+History:  ADR-044 phase 2, built 09/12/2026 under MEH-4425 (Linear was full).
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+import re
+from dataclasses import dataclass, field
+from urllib.parse import parse_qs, urlsplit
+
+import httpx
+
+from app.services.catalog_ingest import EXTERNAL_ID_MAX, SourceItem
+from app.services.product_import import _name_key
+
+# ADR-044 §6: 5 MB, 10 s.
+MAX_SOURCE_BYTES = 5 * 1024 * 1024
+FETCH_TIMEOUT_S = 10.0
+# The export answers 307 to a short-lived googleusercontent.com URL; two hops
+# is the most a real export needs.
+MAX_REDIRECTS = 2
+# Far above MAX_PRODUCTS (100); a sheet longer than this is not a catalog.
+MAX_ROWS = 2000
+
+_SHEET_ID = re.compile(r"^/spreadsheets/d/([A-Za-z0-9_-]{20,100})(?:/|$)")
+_GID = re.compile(r"^\d{1,12}$")
+
+
+class SourceError(Exception):
+    """The door could not read its source. `code` picks the owner's sentence
+    (routers/catalog_connections.py); the message is for the run log."""
+
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+@dataclass(frozen=True)
+class SheetRef:
+    sheet_id: str
+    gid: str | None
+
+    @property
+    def source_key(self) -> str:
+        return f"{self.sheet_id}:{self.gid or '0'}"
+
+    @property
+    def export_url(self) -> str:
+        url = (
+            f"https://docs.google.com/spreadsheets/d/{self.sheet_id}/export?format=csv"
+        )
+        return url + (f"&gid={self.gid}" if self.gid else "")
+
+
+def parse_sheet_url(url: str) -> SheetRef:
+    """A Google Sheets link as the owner copies it from «שיתוף», or refuse."""
+    try:
+        parts = urlsplit((url or "").strip())
+    except ValueError:
+        raise SourceError("bad_url", "not a URL")
+    if parts.scheme != "https" or (parts.hostname or "").lower() != "docs.google.com":
+        raise SourceError("bad_url", "not a docs.google.com https link")
+    m = _SHEET_ID.match(parts.path)
+    if not m:
+        raise SourceError("bad_url", "no spreadsheet id in the link")
+    gid = None
+    for source in (parse_qs(parts.query), parse_qs(parts.fragment)):
+        values = source.get("gid")
+        if values and _GID.match(values[0]):
+            gid = values[0]
+    return SheetRef(m.group(1), gid)
+
+
+def _host_allowed(url: httpx.URL) -> bool:
+    host = (url.host or "").lower()
+    return url.scheme == "https" and (
+        host == "docs.google.com" or host.endswith(".googleusercontent.com")
+    )
+
+
+def fetch_sheet_csv(ref: SheetRef) -> bytes:
+    """GET the sheet's CSV export. SSRF (ADR-044 §6): https only, Google hosts
+    only, every redirect re-checked before it is followed, a timeout, and a
+    size cap read from the stream, not from Content-Length."""
+    url = httpx.URL(ref.export_url)
+    with httpx.Client(timeout=FETCH_TIMEOUT_S, follow_redirects=False) as client:
+        for _ in range(MAX_REDIRECTS + 1):
+            if not _host_allowed(url):
+                raise SourceError(
+                    "unreachable", f"redirect to a host off the list: {url.host}"
+                )
+            try:
+                with client.stream("GET", url, headers={"accept": "text/csv"}) as resp:
+                    if resp.is_redirect:
+                        url = url.join(resp.headers.get("location", ""))
+                        continue
+                    if resp.status_code in (401, 403, 404):
+                        raise SourceError("not_public", f"HTTP {resp.status_code}")
+                    if resp.status_code != 200:
+                        raise SourceError("unreachable", f"HTTP {resp.status_code}")
+                    # A sheet that is not shared answers 200 with Google's
+                    # sign-in page, not with CSV.
+                    if "text/html" in resp.headers.get("content-type", ""):
+                        raise SourceError("not_public", "sign-in page instead of CSV")
+                    return _read_capped(resp.iter_bytes())
+            except httpx.HTTPError as exc:
+                raise SourceError("unreachable", type(exc).__name__)
+    raise SourceError("unreachable", "too many redirects")
+
+
+def _read_capped(chunks) -> bytes:  # type: ignore[no-untyped-def]
+    raw = bytearray()
+    for chunk in chunks:
+        raw += chunk
+        if len(raw) > MAX_SOURCE_BYTES:
+            raise SourceError("too_big", "over 5 MB")
+    return bytes(raw)
+
+
+# Header → field. Compared after strip + lowercase + dropping quote marks, so
+# «מק"ט», «מק״ט» and «מקט» are one header.
+_HEADERS = {
+    "name": (
+        "שם",
+        "שם מוצר",
+        "שם המוצר",
+        "מוצר",
+        "name",
+        "product",
+        "product name",
+        "title",
+    ),
+    "external_id": ("מקט", "ברקוד", "קוד", "קוד מוצר", "sku", "id", "code", "barcode"),
+    "price": ("מחיר", "price"),
+    "unit": ("יחידה", "יחידת מידה", "unit"),
+    "in_stock": ("במלאי", "מלאי", "זמין", "in stock", "in_stock", "stock", "available"),
+    "description": ("תיאור", "description"),
+}
+_YES = {"כן", "יש", "במלאי", "זמין", "yes", "y", "true", "v", "x"}
+_NO = {"לא", "אין", "אזל", "חסר", "no", "n", "false"}
+
+
+def _header_key(cell: str) -> str:
+    return re.sub(r"[\"'״׳]", "", (cell or "").strip().lower())
+
+
+def _stock(raw: str) -> bool | None:
+    v = (raw or "").strip().lower()
+    if not v:
+        return None
+    if v in _YES:
+        return True
+    if v in _NO:
+        return False
+    try:
+        return float(v.replace(",", "")) > 0
+    except ValueError:
+        return None
+
+
+def _decode(raw: bytes) -> str:
+    # Excel in Hebrew saves CSV as windows-1255 unless told otherwise.
+    for enc in ("utf-8-sig", "cp1255"):
+        try:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    raise SourceError("bad_file", "neither UTF-8 nor windows-1255")
+
+
+@dataclass
+class ParsedSource:
+    items: list[SourceItem] = field(default_factory=list)
+    # (1-based row number as the owner sees it in the sheet, reason code)
+    row_errors: list[tuple[int, str]] = field(default_factory=list)
+
+
+def _reader(raw: bytes):  # type: ignore[no-untyped-def]
+    text = _decode(raw)
+    if "\x00" in text:
+        raise SourceError("bad_file", "binary content")
+    try:
+        dialect: type[csv.Dialect] | csv.Dialect = csv.Sniffer().sniff(
+            text[:4096], delimiters=",;\t"
+        )
+    except csv.Error:
+        dialect = csv.excel
+    return csv.reader(io.StringIO(text), dialect)
+
+
+def _columns(header: list[str]) -> dict[str, int]:
+    columns: dict[str, int] = {}
+    for i, cell in enumerate(header):
+        key = _header_key(cell)
+        for fld, names in _HEADERS.items():
+            if fld not in columns and key in names:
+                columns[fld] = i
+    if "name" not in columns:
+        raise SourceError("no_name_column", "no name header")
+    return columns
+
+
+def _row_item(row: list[str], columns: dict[str, int]) -> SourceItem | str:
+    """One data row → an item, or the reason code it was skipped."""
+
+    def cell(fld: str) -> str:
+        i = columns.get(fld)
+        return row[i].strip() if i is not None and i < len(row) else ""
+
+    name = cell("name")
+    if not name:
+        return "missing_name"
+    ext = cell("external_id") or f"name:{_name_key(name)}"
+    if len(ext) > EXTERNAL_ID_MAX:
+        return "id_too_long"
+    return SourceItem(
+        external_id=ext,
+        name=name,
+        price=cell("price") or None,
+        unit=cell("unit") or None,
+        in_stock=_stock(cell("in_stock")),
+        description=cell("description") or None,
+    )
+
+
+def parse_csv(raw: bytes) -> ParsedSource:
+    """CSV with a header row → SourceItem per row. A bad row is reported and
+    skipped; a file with no name column is refused whole.
+
+    The item's source id is the SKU column when the row has one, otherwise
+    the product name: most small businesses keep no SKU, and the name is what
+    they already use to tell rows apart. Renaming such a product in the sheet
+    therefore makes a new draft and marks the old one out of stock.
+    """
+    out = ParsedSource()
+    seen: set[str] = set()
+    try:
+        reader = _reader(raw)
+        header = next(reader, None)
+        if header is None:
+            raise SourceError("no_name_column", "empty file")
+        columns = _columns(header)
+        for n, row in enumerate(reader, start=2):
+            if not any(c.strip() for c in row):
+                continue
+            if len(out.items) >= MAX_ROWS:
+                out.row_errors.append((n, "too_many_rows"))
+                break
+            got = _row_item(row, columns)
+            if isinstance(got, SourceItem) and got.external_id in seen:
+                got = "duplicate"
+            if isinstance(got, str):
+                out.row_errors.append((n, got))
+                continue
+            seen.add(got.external_id)
+            out.items.append(got)
+    except csv.Error:
+        raise SourceError("bad_file", "unreadable CSV")
+    return out

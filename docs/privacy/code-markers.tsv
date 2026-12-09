@@ -121,6 +121,7 @@ host:data.gov.il	none	public business registry lookup (a business's licence, not
 host:developer.chrome.com	none	docs link in a comment
 host:developers.facebook.com	none	a docs link
 host:developers.google.com	none	a link on /join to Google's own page on how search works (a source note); the visitor opens it, nothing is sent
+host:docs.google.com	none	catalog sync (ADR-044): the server reads a Google Sheet that its owner connected (CSV export, redirect to googleusercontent.com); a read, no personal data is sent
 host:developers.openai.com	none	a link on /join to OpenAI's own page on how ChatGPT finds sites (a source note); the visitor opens it, nothing is sent
 host:docs.svix.com	none	a docs link in a comment (Resend webhooks)
 host:eu-assets.i.posthog.com	posthog	PostHog script, consent-gated

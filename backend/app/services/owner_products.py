@@ -17,7 +17,9 @@ from typing import Any, cast
 from uuid import UUID
 
 from fastapi import HTTPException
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.api_errors import api_error_detail
 from app.allergens import DETAIL_COLUMNS, detail_if_declared, drop_contained
@@ -47,6 +49,29 @@ def mark_owner_edits(product: Product, payload: dict[str, Any]) -> None:
         return
     before = set(cast(list[str] | None, product.owner_edited_fields) or [])
     product.owner_edited_fields = sorted(before | changed)  # type: ignore[assignment]
+
+
+# ADR-044 §7: the owner deleted a product that a source keeps sending. The row
+# stays (as a draft, out of every public read) so the next sync finds it and
+# does not create it again. «is_draft» in owner_edited_fields says the owner,
+# not an import, made it a draft: the admin's draft queue never offers it.
+OWNER_REMOVED = "is_draft"
+
+
+def remove_synced_product(product: Product) -> None:
+    """The owner's delete of a synced product: hide it, keep the row."""
+    product.is_draft = True  # type: ignore[assignment]
+    before = set(cast(list[str] | None, product.owner_edited_fields) or [])
+    product.owner_edited_fields = sorted(before | {OWNER_REMOVED})  # type: ignore[assignment]
+
+
+def not_owner_removed() -> ColumnElement[bool]:
+    """Filter for the admin's draft queue: drafts an import made, never a
+    synced product its owner deleted."""
+    return or_(
+        Product.owner_edited_fields.is_(None),
+        ~Product.owner_edited_fields.any(OWNER_REMOVED),
+    )
 
 
 def own_product_or_404(db: Session, producer_id: UUID, product_id: UUID) -> Product:

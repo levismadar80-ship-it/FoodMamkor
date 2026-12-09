@@ -8791,6 +8791,122 @@ export const GenerateBioEndpointProducersMeBioGeneratePostResponse = /*#__PURE__
 
 
 /**
+ * @summary List Catalog Connections
+ */
+export const listCatalogConnectionsProducersMeCatalogConnectionsGetResponseFailureCountDefault = 0;
+
+export const ListCatalogConnectionsProducersMeCatalogConnectionsGetResponseItem = /*#__PURE__*/ zod.object({
+  "failure_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), listCatalogConnectionsProducersMeCatalogConnectionsGetResponseFailureCountDefault),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "is_primary": /*#__PURE__*/ zod.boolean(),
+  "kind": /*#__PURE__*/ zod.enum(['sheet', 'csv', 'mypips', 'shopify', 'woocommerce']),
+  "last_ok_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "last_run_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "source_url": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.enum(['active', 'paused', 'error', 'revoked'])
+})
+export const ListCatalogConnectionsProducersMeCatalogConnectionsGetResponse = /*#__PURE__*/ zod.array(ListCatalogConnectionsProducersMeCatalogConnectionsGetResponseItem)
+
+
+/**
+ * One CSV connection per business: each upload is its next snapshot.
+ * @summary Upload Catalog Csv
+ */
+export const uploadCatalogCsvProducersMeCatalogConnectionsCsvPostResponseConnectionFailureCountDefault = 0;
+
+export const UploadCatalogCsvProducersMeCatalogConnectionsCsvPostResponse = /*#__PURE__*/ zod.object({
+  "connection": /*#__PURE__*/ zod.object({
+  "failure_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), uploadCatalogCsvProducersMeCatalogConnectionsCsvPostResponseConnectionFailureCountDefault),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "is_primary": /*#__PURE__*/ zod.boolean(),
+  "kind": /*#__PURE__*/ zod.enum(['sheet', 'csv', 'mypips', 'shopify', 'woocommerce']),
+  "last_ok_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "last_run_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "source_url": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.enum(['active', 'paused', 'error', 'revoked'])
+}),
+  "items_created": /*#__PURE__*/ zod.int(),
+  "items_seen": /*#__PURE__*/ zod.int(),
+  "items_skipped": /*#__PURE__*/ zod.int(),
+  "items_updated": /*#__PURE__*/ zod.int(),
+  "outcome": /*#__PURE__*/ zod.string(),
+  "row_errors": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "reason": /*#__PURE__*/ zod.string(),
+  "row": /*#__PURE__*/ zod.int()
+})))
+})
+
+
+/**
+ * Connect a sheet and read it once. Nothing is saved when the first
+ * read fails, so a wrong link leaves no connection behind.
+ * @summary Connect Sheet
+ */
+export const connectSheetProducersMeCatalogConnectionsSheetPostResponseConnectionFailureCountDefault = 0;
+
+export const ConnectSheetProducersMeCatalogConnectionsSheetPostResponse = /*#__PURE__*/ zod.object({
+  "connection": /*#__PURE__*/ zod.object({
+  "failure_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), connectSheetProducersMeCatalogConnectionsSheetPostResponseConnectionFailureCountDefault),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "is_primary": /*#__PURE__*/ zod.boolean(),
+  "kind": /*#__PURE__*/ zod.enum(['sheet', 'csv', 'mypips', 'shopify', 'woocommerce']),
+  "last_ok_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "last_run_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "source_url": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.enum(['active', 'paused', 'error', 'revoked'])
+}),
+  "items_created": /*#__PURE__*/ zod.int(),
+  "items_seen": /*#__PURE__*/ zod.int(),
+  "items_skipped": /*#__PURE__*/ zod.int(),
+  "items_updated": /*#__PURE__*/ zod.int(),
+  "outcome": /*#__PURE__*/ zod.string(),
+  "row_errors": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "reason": /*#__PURE__*/ zod.string(),
+  "row": /*#__PURE__*/ zod.int()
+})))
+})
+
+
+/**
+ * Disconnect. The row stays as history; its products keep their values
+ * and stop syncing (ADR-044 §7).
+ * @summary Revoke Catalog Connection
+ */
+export const RevokeCatalogConnectionProducersMeCatalogConnectionsConnectionIdDeleteResponse = /*#__PURE__*/ zod.void()
+
+
+/**
+ * Read a connected sheet again now. A paused connection (the shrink
+ * guard) or a broken one is the owner's to retry: it goes back to active,
+ * and the guard checks this snapshot again.
+ * @summary Run Catalog Connection
+ */
+export const runCatalogConnectionProducersMeCatalogConnectionsConnectionIdRunPostResponseConnectionFailureCountDefault = 0;
+
+export const RunCatalogConnectionProducersMeCatalogConnectionsConnectionIdRunPostResponse = /*#__PURE__*/ zod.object({
+  "connection": /*#__PURE__*/ zod.object({
+  "failure_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), runCatalogConnectionProducersMeCatalogConnectionsConnectionIdRunPostResponseConnectionFailureCountDefault),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "is_primary": /*#__PURE__*/ zod.boolean(),
+  "kind": /*#__PURE__*/ zod.enum(['sheet', 'csv', 'mypips', 'shopify', 'woocommerce']),
+  "last_ok_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "last_run_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "source_url": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.enum(['active', 'paused', 'error', 'revoked'])
+}),
+  "items_created": /*#__PURE__*/ zod.int(),
+  "items_seen": /*#__PURE__*/ zod.int(),
+  "items_skipped": /*#__PURE__*/ zod.int(),
+  "items_updated": /*#__PURE__*/ zod.int(),
+  "outcome": /*#__PURE__*/ zod.string(),
+  "row_errors": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "reason": /*#__PURE__*/ zod.string(),
+  "row": /*#__PURE__*/ zod.int()
+})))
+})
+
+
+/**
  * Minimal producer dashboard summary — kept stable for backward compat
  * with the existing `/producer/dashboard` UI that already fetches this
  * route. The richer analytics live at /producers/me/analytics.
