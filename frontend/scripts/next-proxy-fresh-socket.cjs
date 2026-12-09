@@ -1,6 +1,6 @@
 /**
  * Module:   next-proxy-fresh-socket
- * Purpose:  In a `next start` server (CI, Docker, local), every /api request
+ * Purpose:  In a server started by `npm run start` (CI, Docker), every /api request
  *           the rewrite proxy forwards opens a fresh connection to the backend
  *           instead of reusing a pooled one the backend's edge may have closed.
  * Touches:  http(s).Agent.prototype.keepSocketAlive in this Node process only.

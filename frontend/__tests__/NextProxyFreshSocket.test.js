@@ -69,6 +69,17 @@ it("with the preload, every proxied request reaches the backend (four 200s)", ()
   expect(run(true)).toEqual([OK, OK, OK, OK]);
 });
 
+it("the https agent (Railway is https) asks the same hook: with the preload it keeps no socket", () => {
+  // https.Agent's own keepSocketAlive ends by calling http.Agent's, looked up
+  // at call time; this runs it rather than reading Node's source.
+  const ask = `const https = require("https"); const net = require("net");
+    process.stdout.write("@@" + JSON.stringify(new https.Agent({ keepAlive: true }).keepSocketAlive(new net.Socket())));`;
+  const answer = (args) =>
+    JSON.parse(execFileSync(process.execPath, [...args, "-e", ask], { timeout: CHILD_TIMEOUT_MS }).toString().split("@@")[1]);
+  expect(answer([])).toBe(true);
+  expect(answer(["--require", PRELOAD])).toBe(false);
+});
+
 it("npm run start loads the preload", () => {
   // A config shape: nothing in the unit suite runs `npm run start`.
   const { scripts } = JSON.parse(readFileSync(path.join(process.cwd(), "package.json"), "utf8"));

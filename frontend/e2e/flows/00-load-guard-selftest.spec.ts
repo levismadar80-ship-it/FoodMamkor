@@ -256,7 +256,7 @@ test.describe("load guard self-test (MEH-3809)", () => {
     await page.goto(SELFTEST);
     await expect.poll(() => (state.apiErrors ?? []).length).toBe(2);
     const by = (p: string) => state.apiErrors?.find((a) => a.path === p)?.madeBy ?? "";
-    expect(by("/api/__lg-proxy")).toContain("the local Next proxy");
+    expect(by("/api/__lg-proxy")).toContain("no backend header came back");
     expect(by("/api/__lg-backend")).toBe("the backend (x-request-id abc123)");
     expect(apiErrorSource({ "x-railway-request-id": "r1" })).toBe("the backend (x-railway-request-id r1)");
   });

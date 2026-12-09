@@ -290,7 +290,7 @@ export function apiErrorSource(headers: Record<string, string>): string {
   const railway = headers["x-railway-request-id"];
   const app = headers["x-request-id"];
   if (railway || app) return `the backend (${railway ? `x-railway-request-id ${railway}` : `x-request-id ${app}`})`;
-  return "the local Next proxy, no backend header came back (see «Failed to proxy» in the next start log)";
+  return "no backend header came back: under next start, the local Next proxy (see «Failed to proxy» in its log)";
 }
 
 /** web-vitals CLS: the largest session window of one document's shifts. */
