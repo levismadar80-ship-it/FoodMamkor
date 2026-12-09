@@ -74,6 +74,40 @@ _BUSINESS_CARD: Docs = {
         "null: neither."
     ),
     "image": "A photo or logo URL.",
+    # 08/12: the marks the search page filters by (services/mcp_business_out).
+    "diet": (
+        "Diet marks at least one of its products carries: gluten_free, "
+        "lactose_free, no_added_sugar, vegan, vegetarian. Not every product: "
+        "check products[].diet. gluten_free, lactose_free and no_added_sugar "
+        "are the business's own declaration; say so, and that someone with a "
+        "medical need should ask it."
+    ),
+    "whole_range": (
+        "vegan / vegetarian when the business declares its WHOLE range so."
+    ),
+    "kashrut_type": "dairy, meat or parve, per its checked kashrut; null when not stated.",
+    "certificates": (
+        "Non-kashrut certificates Mehamakor checked and that are current: "
+        "organic-certified, olive-oil-lab, olive-oil-board. Empty: none on file. "
+        "Only organic-certified supports calling it organic."
+    ),
+    "cuisine": "Cooking styles of its prepared food (codes, e.g. mizrahi).",
+    "offers": (
+        "What it has open now: rescue_today (a rescue bag today), group_buy, "
+        "event, experience. The search_* tools list them."
+    ),
+    "on_break_until": (
+        "Date (YYYY-MM-DD) it returns from a break; null when not on a break. "
+        "On a break it takes no orders."
+    ),
+    "in_season": (
+        "The category slug in season this month for what it sells (e.g. "
+        "honey), from the calendar; null otherwise. Not the in_season search "
+        "filter, which is an editor's mark."
+    ),
+    "grass_fed": "True when the business declares grass-fed animals (its declaration).",
+    "reservist_owned": "True when the business declares it is owned by a reservist (a site badge).",
+    "price_range": "Its starting price as free text (Hebrew, e.g. «מ-₪65/ק״ג»); null when not set.",
 }
 
 _PRODUCT: Docs = {
@@ -85,7 +119,33 @@ _PRODUCT: Docs = {
     "products[].price.max": "Highest price in shekels (sizes); equals min when one price.",
     "products[].price.currency": "Always ILS.",
     "products[].price.unit": "What the price is per (unit, kg, pack...).",
-    "products[].allergens": "Allergens the business listed.",
+    "products[].allergens": (
+        "Allergens the business declared it contains; []: declared none; "
+        "null: not declared (unknown, ask the business)."
+    ),
+    "products[].diet": (
+        "Diet marks of this product (gluten_free, lactose_free, "
+        "no_added_sugar, vegan, vegetarian); gluten_free, lactose_free and "
+        "no_added_sugar are the business's declaration."
+    ),
+    "products[].may_contain": "Allergens it may contain (traces); null when not stated.",
+    "products[].gluten_detail": "The business's note on gluten (Hebrew); null when none.",
+    "products[].nuts_detail": "The business's note on nuts (Hebrew); null when none.",
+    "products[].ingredients": "Ingredients as the business wrote them (Hebrew); null when none.",
+    "products[].storage": "How to keep it (Hebrew); null when none.",
+    "products[].available_days": "Hebrew weekdays it is made; null: every day.",
+    "products[].lead_days": "Days of notice it needs; null for none.",
+    "products[].variants": "Sizes or flavours.",
+    "products[].variants[].name": "The size or flavour.",
+    "products[].variants[].price_ils": "Its price in shekels; null when not set.",
+    "products[].variants[].in_stock": "False: not available now.",
+    "products[].made_by": (
+        "Set when another business makes it and this one sells it: that "
+        "business's name and slug."
+    ),
+    "products[].made_by.name": "The maker's name.",
+    "products[].made_by.slug": "The maker's slug (get_business).",
+    "products[].kosher_stamp": "The kashrut supervisor named on its packaging; null when none.",
 }
 
 _BUYER_ORDER_FIELDS: Docs = {
@@ -196,6 +256,57 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "opening_hours": "Opening hours as the business wrote them (Hebrew).",
         "delivery": "Where it delivers, as the business declared.",
         "delivery.delivers": "Same as delivers.",
+        "delivery.fee": "Delivery fee in shekels; null when not stated (see area_details).",
+        "delivery.min_order": "Minimum order for delivery in shekels; null when none stated.",
+        "delivery.free_above": "Free delivery from this order total in shekels; null when none.",
+        "delivery.days_min": "Fewest days from order to delivery; null when not stated.",
+        "delivery.days_max": "Most days from order to delivery; null when not stated.",
+        "delivery.excluded_cities": "Towns it says it does NOT deliver to (Hebrew).",
+        "delivery.area_details": "Per town or zone, when the business set them (at most 50).",
+        "delivery.area_details[].city": "The town (Hebrew).",
+        "delivery.area_details[].zone": "Its zone name; null when none.",
+        "delivery.area_details[].days": "Hebrew weekdays it delivers there.",
+        "delivery.area_details[].fee": "Fee there in shekels; null: the general fee.",
+        "delivery.area_details[].min_order": "Minimum order there in shekels; null: none stated.",
+        "delivery.area_details[].free_above": "Free from this total there in shekels; null: none.",
+        "delivery.area_details[].order_by_day": "Hebrew weekday by which to order; null: none.",
+        "delivery.area_details[].order_by_time": "HH:MM (Israel time) on order_by_day; null: none.",
+        "delivery.area_details[].days_min": "Fewest days to deliver there; null: not stated.",
+        "delivery.area_details[].days_max": "Most days to deliver there; null: not stated.",
+        "gluten_free_kitchen": (
+            "dedicated: the business declares no gluten in its kitchen; shared: "
+            "gluten is handled there too; unknown: not stated. Its declaration."
+        ),
+        "lactose_free_kitchen": "Same as gluten_free_kitchen, for milk.",
+        "order_hours": (
+            "Hours it takes orders by message or phone, per English weekday: "
+            "lists of {open, close} in Israel time. null: not stated."
+        ),
+        "special_hours": (
+            "Date overrides (YYYY-MM-DD): ranges of {open, close}, [] = closed "
+            "that day, and an optional Hebrew note. null: none."
+        ),
+        "payment": (
+            "How it is paid, as the business declared: methods (bit, paybox, "
+            "bank_transfer, cash, credit_card), timing (advance, on_pickup, "
+            "deposit), a Hebrew note, and its own payment link. Mehamakor takes "
+            "no payment. null: not stated."
+        ),
+        "places": "Its places: branch (a store or site), pickup point or market stand (at most 20).",
+        "places[].kind": "branch, pickup or market_stand.",
+        "places[].main": "True for its main place.",
+        "places[].label": "Its name (Hebrew); null when none.",
+        "places[].city": "Its town (Hebrew).",
+        "places[].opening_hours": "Hours there as written (Hebrew); null when none.",
+        "places[].pickup_days": "Hebrew weekdays to collect there; null when not set.",
+        "places[].order_by_day": "Hebrew weekday by which to order; null: none.",
+        "places[].order_by_time": "HH:MM (Israel time) on order_by_day; null: none.",
+        "places[].note": "A pickup note (Hebrew); null when none.",
+        "sold_in_stores": "Stores that sell its products (Hebrew names).",
+        "external_order_form": "Its own order form URL, outside Mehamakor; null when none.",
+        "story": "The owner's story, shortened (Hebrew); null when none.",
+        "established_year": "Year it was founded; null when not stated.",
+        "video": "A video link about it; null when none.",
         "delivery.nationwide": "True when it says it delivers anywhere in Israel.",
         "delivery.areas": "Towns it says it delivers to (Hebrew, at most 50).",
         "delivery.offers_pickup": "Same as offers_pickup.",
