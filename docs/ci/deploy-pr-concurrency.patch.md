@@ -1,4 +1,4 @@
-> **Status: pending — as-of 09/12/2026.** Applied when `.github/workflows/deploy.yml` on this branch has the `deploy-pr-` concurrency group.
+> **Status: applied — as-of 09/12/2026.** Web-editor commit on the PR branch; sha256 of deploy.yml matched the one below.
 
 # `deploy.yml` — superseded PR runs cancel themselves (MEH-3200)
 
