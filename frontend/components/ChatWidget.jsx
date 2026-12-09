@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChatCircleDots, X, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import { useMediaQuery, useStoredValue } from "@/lib/use-client-store";
 import api from "@/lib/api";
 import CollectionNotice from "@/components/CollectionNotice";
 import ChatMessageText from "@/components/ChatMessageText";
@@ -104,6 +105,17 @@ const ANSWERED_PROMPT_IDS = new Set(["register", "find_nearby"]);
 const CHAT_FAB_CLEARANCE_VAR = "--chat-fab-clearance";
 const CHAT_FAB_CLEARANCE = "64px";
 
+const canObservePage = () => typeof window !== "undefined" && typeof window.IntersectionObserver !== "undefined";
+
+const readChatWasOpened = () => {
+  try {
+    // eslint-disable-next-line no-restricted-syntax -- decides a fixed-position overlay, which floats over the page and cannot move it
+    return localStorage.getItem("chatWasOpened") === "true";
+  } catch {
+    return false; // storage blocked: show the pill text, as before
+  }
+};
+
 /**
  * @param {{ hideOnMobile?: boolean, businessOnly?: boolean }} [props]
  * businessOnly (MEH-3489, the business page): no launcher at all; the panel
@@ -148,20 +160,13 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   for (const id of SUGGESTED_PROMPT_IDS) promptIdByLabel[t(`prompts.${id}`)] = id;
 
   // ── Responsive: desktop vs mobile ──
-  const [isDesktop, setIsDesktop] = useState(false);
-  // MEH-2499: false until the matchMedia read below has run. Without it a
-  // desktop load painted one frame of the MOBILE launcher (isDesktop starts
-  // false) before jumping to the desktop pill.
-  const [viewportKnown, setViewportKnown] = useState(false);
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mq = window.matchMedia("(min-width: 768px)");
-    setIsDesktop(mq.matches);
-    setViewportKnown(true);
-    const h = (e) => setIsDesktop(e.matches);
-    mq.addEventListener("change", h);
-    return () => mq.removeEventListener("change", h);
-  }, []);
+  // MEH-2499: `viewportKnown` is false until the media query has been read.
+  // Without it a desktop load painted one frame of the MOBILE launcher
+  // before jumping to the desktop pill. MEH-4467: read as a store (null on
+  // the server and while hydrating), not set from an effect.
+  const desktopQuery = useMediaQuery("(min-width: 768px)");
+  const viewportKnown = desktopQuery !== null;
+  const isDesktop = desktopQuery === true;
 
   // The mobile launcher used to step aside on scroll-down (MEH-2499). On a
   // phone that read as a button that "does not stay in place" (Sapir, 31/10),
@@ -194,10 +199,10 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
     // Not known yet either: the launcher waits for the viewport, then for the
     // observer (a `false` here is what drew it for a moment on every mount).
     if (!viewportKnown) return undefined;
-    if (isDesktop || typeof window === "undefined" || typeof window.IntersectionObserver === "undefined") {
-      setHiddenByPage(false);
-      return undefined;
-    }
+    // Desktop never steps aside, and without an observer nothing can hide
+    // it: `steppedAside` below reads both as "not hidden" (MEH-4467: derived,
+    // not written from here).
+    if (isDesktop || !canObservePage()) return undefined;
     const observed = new Set();
     const inView = new Set();
     const answered = new Set();
@@ -254,7 +259,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
     };
   }, [viewportKnown, isDesktop]);
   // An open panel stays open: stepping aside only applies to the closed launcher.
-  const steppedAside = hiddenByPage !== false && !isDesktop && !open;
+  const steppedAside = hiddenByPage !== false && !isDesktop && !open && canObservePage();
 
   const launcherOnMobile = viewportKnown && !isDesktop && !hideOnMobile && !open && !steppedAside;
   useEffect(() => {
@@ -271,12 +276,11 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   }, [launcherOnMobile]);
 
   // ── "chatWasOpened" — shrink desktop pill to icon after first use ──
-  const [wasOpened, setWasOpened] = useState(true); // default icon-only until checked
-  useEffect(() => {
-    // eslint-disable-next-line no-restricted-syntax -- decides a fixed-position overlay, which floats over the page and cannot move it
-    try { setWasOpened(localStorage.getItem("chatWasOpened") === "true"); }
-    catch (e) { setWasOpened(false); }
-  }, []);
+  // Icon-only on the server and while hydrating (the default until checked);
+  // MEH-4467: storage read as a store, not set from an effect.
+  const storedWasOpened = useStoredValue(readChatWasOpened, true);
+  const [openedHere, setOpenedHere] = useState(false);
+  const wasOpened = openedHere || storedWasOpened;
 
   // MEH-3489: a business page asked for its chat — a fresh conversation about
   // that business (a site conversation is not carried into it).
@@ -308,7 +312,7 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   const handleOpen = () => {
     setOpen(true);
     if (!wasOpened) {
-      setWasOpened(true);
+      setOpenedHere(true);
       try { localStorage.setItem("chatWasOpened", "true"); } catch (e) {}
     }
   };

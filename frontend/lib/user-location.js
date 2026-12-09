@@ -30,7 +30,7 @@
  * TWO READERS, ONE PARSER. `getUserLocation()` still returns exactly
  * `{lat, lng}` — every existing consumer (card distance labels) wants the
  * coordinates and nothing else, and widening it would have changed a shape
- * asserted in ~10 places for no caller's benefit. `getUserLocationOrigin()`
+ * asserted in ~10 places for no caller's benefit. `useUserLocationOrigin()`
  * returns the same record plus `source`/`city`, for the one surface that has
  * to TELL the user which origin is active. Both project the same parse.
  *
@@ -42,7 +42,7 @@
  *          PR 2 added the origin discriminator).
  */
 
-import { useEffect, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 export const STORAGE_KEY = "user_location";
 export const EVENT_NAME = "mehamakor:user-location";
@@ -63,11 +63,23 @@ export const SOURCE_CITY = "city";
  * reader below is a projection of this, so there is exactly one place that
  * decides what a stored record means.
  */
-function readRecord() {
+function readStoredLocation() {
   if (!hasStorage()) return null;
   try {
     // eslint-disable-next-line no-restricted-syntax -- measured with a returning visitor in e2e/flows/50-returning-visitor-no-shift.spec.ts (MEH-3858)
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    return window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function readRecord() {
+  return parseRecord(readStoredLocation());
+}
+
+/** @param {string | null} raw */
+function parseRecord(raw) {
+  try {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (
@@ -92,18 +104,22 @@ function readRecord() {
  * Safe to call from useEffect, render, or event handlers.
  */
 export function getUserLocation() {
-  const rec = readRecord();
+  return latLngOf(readRecord());
+}
+
+/** @param {ReturnType<typeof parseRecord>} rec */
+function latLngOf(rec) {
   return rec ? { lat: rec.lat, lng: rec.lng } : null;
 }
 
 /**
- * Synchronous read including WHERE the fix came from. Returns
- * {lat, lng, source, city} or null. Only /map needs this — it is the one
- * surface that names the active origin (MEH-2014 PR 2).
+ * The whole record, including WHERE the fix came from: {lat, lng, source,
+ * city} or null. Only /map needs this — it is the one surface that names the
+ * active origin (MEH-2014 PR 2).
+ *
+ * @param {ReturnType<typeof parseRecord>} rec
  */
-function getUserLocationOrigin() {
-  return readRecord();
-}
+const wholeRecord = (rec) => rec;
 
 /**
  * Write + dispatch the cross-component event so useUserLocation hooks
@@ -169,26 +185,26 @@ export function clearUserLocation() {
  * projections above; the listener set is identical either way, so it is
  * written once rather than in each hook (MEH-2014 PR 2).
  */
-function useStoredLocation(read) {
-  const [value, setValue] = useState(null);
+function useStoredLocation(project) {
+  // MEH-4467: a store over the raw string (stable between reads), parsed
+  // here; null on the server and while hydrating, as the effect it replaces.
+  const raw = useSyncExternalStore(subscribeLocation, readStoredLocation, () => null);
+  return useMemo(() => project(parseRecord(raw)), [project, raw]);
+}
 
-  useEffect(() => {
-    setValue(read());
-    const onChange = () => setValue(read());
-    const onStorage = (e) => {
-      // `key` is null when the whole store is cleared — treat that as a change.
-      if (e.key === null || e.key === STORAGE_KEY) onChange();
-    };
-    window.addEventListener(EVENT_NAME, onChange);
-    window.addEventListener("storage", onStorage);
-    return () => {
-      window.removeEventListener(EVENT_NAME, onChange);
-      window.removeEventListener("storage", onStorage);
-    };
-    // `read` is a module-level function reference, stable across renders.
-  }, [read]);
-
-  return value;
+/** @param {() => void} onChange */
+function subscribeLocation(onChange) {
+  /** @param {StorageEvent} e */
+  const onStorage = (e) => {
+    // `key` is null when the whole store is cleared — treat that as a change.
+    if (e.key === null || e.key === STORAGE_KEY) onChange();
+  };
+  window.addEventListener(EVENT_NAME, onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(EVENT_NAME, onChange);
+    window.removeEventListener("storage", onStorage);
+  };
 }
 
 /**
@@ -198,7 +214,7 @@ function useStoredLocation(read) {
  * tab that made the change, which is why both listeners are needed).
  */
 export function useUserLocation() {
-  return useStoredLocation(getUserLocation);
+  return useStoredLocation(latLngOf);
 }
 
 /**
@@ -206,5 +222,5 @@ export function useUserLocation() {
  * to name the active origin rather than just measure from it.
  */
 export function useUserLocationOrigin() {
-  return useStoredLocation(getUserLocationOrigin);
+  return useStoredLocation(wholeRecord);
 }

@@ -4,7 +4,7 @@
 // MEH-2578: locale-aware Link — next/link dropped the /en prefix, and with
 // localeDetection off an /en reader landed on the Hebrew page.
 import { Link } from "@/i18n/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { User, ArrowUpLeft, X } from "@phosphor-icons/react";
 import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
@@ -14,6 +14,7 @@ import ThemePicker, { ThemeIcon } from "@/components/ThemePicker";
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
 import Avatar from "@/components/ui/Avatar";
+import { useHydrated } from "@/lib/use-client-store";
 
 /**
  * Module:   AccountSheet
@@ -90,10 +91,9 @@ export default function AccountSheet({ open, onClose, user, logout }) {
   // MEH-3026 (F2): «כניסה» brings the guest back to the page she opened the
   // sheet on. Read when the sheet opens, not at render: the address is a
   // browser fact and the first render must match the server's bare /login.
-  const [loginHref, setLoginHref] = useState("/login");
-  useEffect(() => {
-    if (open) setLoginHref(loginLinkBackHere());
-  }, [open]);
+  // MEH-4467: computed while open once hydrated, not copied in by an effect.
+  const hydrated = useHydrated();
+  const loginHref = open && hydrated ? loginLinkBackHere() : "/login";
 
   // Modal a11y: Escape closes, Tab is trapped inside the panel, and focus
   // returns to the trigger (the account tab) on close.

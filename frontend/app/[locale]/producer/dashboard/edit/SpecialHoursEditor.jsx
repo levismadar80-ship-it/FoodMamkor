@@ -46,6 +46,7 @@ import Input from "@/components/ui/Input";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
+import { useMountMoment } from "@/lib/use-client-store";
 
 export default function SpecialHoursEditor({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.special_hours");
@@ -60,9 +61,9 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
   // "Today" is read once per mount, after mount: the editor is client-only
   // (the dashboard fetches the profile in the browser), and a stable value
   // keeps every derived list below consistent for the life of the form.
-  const [today, setToday] = useState(null);
-  // eslint-disable-next-line no-restricted-syntax -- MEH-3861: read in an effect, after hydration
-  useEffect(() => setToday(israelToday()), []);
+  // MEH-4467: the mount moment (null on the server), not an effect.
+  const mountMoment = useMountMoment();
+  const today = mountMoment ? israelToday(mountMoment) : null;
 
   const seedRows = useMemo(
     () => (today ? rowsFromSpecialHours(seed, today) : []),
