@@ -37,6 +37,24 @@ export function resolveDeliveryFee(producerFee, areas = []) {
   return { fee: fallback, from: false };
 }
 
+/** @param {Record<string, any>} location */
+function withoutNullFields(location) {
+  if (!location || typeof location !== "object") return location;
+  return Object.fromEntries(Object.entries(location).filter(([, value]) => value !== null));
+}
+
+/**
+ * MEH-4088: a card row without the fields no card reads (see slimCardList).
+ * @param {Record<string, any>} row
+ */
+function dropUnreadCardFields(row) {
+  const out = { ...row };
+  delete out.description;
+  if (Array.isArray(row.images) && row.images.length > 1) out.images = row.images.slice(0, 1);
+  if (Array.isArray(row.locations)) out.locations = row.locations.map(withoutNullFields);
+  return out;
+}
+
 /**
  * MEH-3891: a list page's first paint (home, /producers) carried every card's
  * full delivery_areas, and one business with 191 cities (62 KB) put the home
@@ -58,16 +76,26 @@ export function resolveDeliveryFee(producerFee, areas = []) {
 export function slimCardList(list) {
   if (!Array.isArray(list)) return list;
   return list.map((producer) => {
-    const areas = producer?.delivery_areas;
-    if (!Array.isArray(areas) || areas.length < 2) return producer;
-    const seen = new Set();
-    const kept = areas.filter((area) => {
-      if (!area) return false;
-      const key = area.delivery_fee ?? null;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-    return { ...producer, delivery_areas: kept };
+    if (!producer || typeof producer !== "object") return producer;
+    /** @type {any} */
+    let slim = producer;
+    const areas = producer.delivery_areas;
+    if (Array.isArray(areas) && areas.length >= 2) {
+      const seen = new Set();
+      const kept = areas.filter((area) => {
+        if (!area) return false;
+        const key = area.delivery_fee ?? null;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      slim = { ...slim, delivery_areas: kept };
+    }
+    // MEH-4088: what else a card never reads. The long `description` (a card
+    // shows `short_description`; 12 KB of the home page's 142 KB of rows on
+    // 09/12), every photo after the first (cards, the strips and the map
+    // popup draw `images[0]`), and the empty fields of each location
+    // (all optional in ProducerSchema.locations; nothing compares them to null).
+    return dropUnreadCardFields(slim);
   });
 }
