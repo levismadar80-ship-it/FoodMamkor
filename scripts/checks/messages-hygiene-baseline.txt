@@ -42,6 +42,7 @@ duplicate	2	אין תוצאות עבור
 duplicate	2	איסוף
 duplicate	2	איסוף ומשלוח
 duplicate	2	איפוס סיסמה
+duplicate	2	אירוע חדש
 duplicate	2	אירועים קרובים
 duplicate	2	אירועים של בתי עסק מקומיים — ימים פתוחים, דוכנים בשוק וקטיף
 duplicate	2	אישור הרשמה
@@ -134,6 +135,7 @@ duplicate	2	התקשרו
 duplicate	2	זמינות ב׳–ה׳ 9:00–17:00
 duplicate	2	חובה לבחור עיר
 duplicate	2	חובה לבחור תאריך
+duplicate	2	חוויה חדשה
 duplicate	2	חוויות וסדנאות אוכל אצל בתי עסק מקומיים
 duplicate	2	חזרה לדף הראשי
 duplicate	2	חזרה להתחברות
@@ -365,7 +367,6 @@ duplicate	3	{count} ביקורות
 duplicate	3	אדמין
 duplicate	3	אוכל מבתי עסק מקומיים שבחרנו אישית — קרוב לבית, בלי לחפש שעות.
 duplicate	3	אזורי משלוח
-duplicate	3	אירוע חדש
 duplicate	3	בטלו
 duplicate	3	ביצים
 duplicate	3	גלו בתי עסק במפה
@@ -393,7 +394,6 @@ duplicate	3	הקישור
 duplicate	3	הקישור אינו תקין
 duplicate	3	הקלידו שם עיר…
 duplicate	3	חובה
-duplicate	3	חוויה חדשה
 duplicate	3	חזרה
 duplicate	3	חקלאות
 duplicate	3	טוענת…

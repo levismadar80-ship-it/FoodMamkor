@@ -3940,7 +3940,6 @@
       "usual_days": "Usually: {schedule}"
     },
     "new": {
-      "crumb_current": "New experience",
       "title": "Submit a new experience",
       "subtitle": "All submissions are reviewed by the Mehamakor team. We'll get back to you within 3 business days",
       "field_title": "Experience title",
@@ -7853,7 +7852,6 @@
       "pending_success_hint": "The event will be shown to the public once the business is approved",
       "pending_success_dashboard": "Back to business management",
       "crumb_dashboard": "Business management",
-      "crumb_current": "New event",
       "subtitle": "An open day, a market stall, a harvest or a launch — what happens once",
       "info_paragraph": "An event is something that happens once, on a specific date — an open day, a market stall, a seasonal harvest or a launch. It appears on the events page and on your business page. A regular activity people sign up for, like a workshop or a tour, belongs under experiences.",
       "field_title_placeholder": "For example: an open day at the dairy",

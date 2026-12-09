@@ -71,6 +71,7 @@ import EditAccordionCard, {
   PreviewEmpty,
 } from "@/components/EditAccordionCard";
 import EditHubCard from "@/components/EditHubCard";
+import PageTitle from "@/components/ui/PageTitle";
 import ProductsSection from "@/components/ProductsSection";
 import PageFillPanel from "@/components/PageFillPanel"; // MEH-3483
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
@@ -744,9 +745,7 @@ function EditPageInner() {
 
       {/* ===== HUB (default — no ?group) ===== */}
       <div hidden={effectiveGroup !== null} className="space-y-6" data-testid="edit-hub">
-        <h1 className="font-headline-lg text-xl font-bold text-text">
-          {tAcc("hub_title")}
-        </h1>
+        <PageTitle kind="tool">{tAcc("hub_title")}</PageTitle>
         {/* Locations as the page shows them (an edit this session wins over the loaded profile). */}
         {showFill && (<PageFillPanel profile={{ ...profile, locations: currentLocations }} readUrl="/producers/me/page-fill/read" saveUrl="/producers/me" blocked={anyDirty}
           onSaved={() => api.get("/producers/me").then((r) => { setProfile(r.data); setLiveLocations(null); if (!anyDirty) setFillKey((k) => k + 1); })} />)}
