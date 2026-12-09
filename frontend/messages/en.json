@@ -3875,7 +3875,7 @@
         "end_time": "When the event ends, if known.",
         "location": "The address or the name of the place, so it is easy to get there.",
         "city": "The city where the event takes place.",
-        "price": "The price per participant. If the event is free, leave 0.",
+        "price": "The price per participant. If the event is free, leave 0. If the price is set with each customer, tick «Price on request».",
         "max_participants": "How many people can take part. When the places run out, sign-up closes.",
         "image_url": "A photo from a past event or of the place."
       },
@@ -3966,7 +3966,8 @@
       "field_city_placeholder": "Search city…",
       "field_address": "Address (private — only you and the team see it)",
       "field_address_placeholder": "Street, number",
-      "field_price": "Price per person (₪) — leave empty for free",
+      "field_price": "Price per person (₪)",
+      "field_price_hint": "Empty = free",
       "field_price_placeholder": "150",
       "field_max_participants": "Maximum participants",
       "field_max_participants_placeholder": "10",
@@ -5100,6 +5101,8 @@
       "q_updates": "Is this one more place I need to keep updated?",
       "a_google": "It is in addition to Google and Instagram, not instead of them. On Google, small businesses get buried under the big ones. Here people search by area and by type of food, and every page is built so Google can find it. You can put the link to your page in your Instagram bio.",
       "a_updates": "Hardly. You only update when something permanent changes, like a new product or a price. When a product runs out you mark it «Sold out for now» in one tap, and anyone who wants can get a message when it's back.",
+      "q_integrations": "I already have a website or an online shop. Does this connect to it?",
+      "a_integrations": "Your page here doesn't replace your website, and you can add a link to your shop on it. Your products can be moved over from your existing shop without typing everything again, and we help with that. There is no automatic sync of prices and stock between the sites yet, so when a price changes you update it here too.",
       "q_revenue": "If everything is free, how do you make money?",
       "a_revenue": "Right now we don't. Later, income will come from a subscription and a small commission on bookings that came through the site, and only from a business that already sees results. Not from selling a place at the top of the list, not from ads and not from selling data.",
       "q_customers": "Who gets the customers?",
@@ -5329,7 +5332,7 @@
           },
           "orders": {
             "label": "Orders and surprise bags:",
-            "value": "Name, phone, and for delivery also address and city, notes for the order and its dishes, and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer."
+            "value": "Name, phone, and for delivery also address and city, notes for the order and its dishes, and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. The business may also ask for each new order to be sent by WhatsApp or email to extra addresses it chose, such as a staff member or a branch, so they can handle the order. That message carries the order details, name, phone, address and notes. It is sent only after the person receiving it has agreed, and they can ask at any time to stop receiving them. We keep these addresses and a record of the orders sent to them, so we know who received each order. Messages already sent stay with whoever received them, and Mehamakor cannot delete them there. The business may use these details only to handle the order, and not to send you advertising without your consent. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer."
           },
           "ai_connect": {
             "label": "Connecting an AI assistant:",
@@ -5375,8 +5378,8 @@
           "google": "<b>Google</b> — Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its phone number, the status of its page on the site and what it is still missing. And search by meaning (Gemini API): when a search on the site finds no results by its words, the search words are sent to Google to find businesses close in meaning. No identifying detail is sent. Google may use this text to improve its services.",
           "osm": "<b>OpenStreetMap</b> — the site's maps, and address search when no other provider is available. When a map loads, your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
           "anthropic": "<b>Anthropic</b> — artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat — to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews) — for automated content moderation before publication; (3) business-registration details — for automated risk screening and to generate a business description (if you requested it). The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
-          "meta": "<b>Meta (WhatsApp Cloud API)</b> — operational WhatsApp messages (signup confirmations, status updates, notifications).",
-          "resend": "<b>Resend</b> — operational email (account verification, password reset, updates).",
+          "meta": "<b>Meta (WhatsApp Cloud API)</b> — operational WhatsApp messages (signup confirmations, status updates, notifications, order messages).",
+          "resend": "<b>Resend</b> — operational email (account verification, password reset, updates, order messages).",
           "sentry": "<b>Sentry</b> — technical error monitoring for fixing issues.",
           "clarity": "<b>Microsoft Clarity</b> — site usage analytics. Loaded only after analytics-cookie consent in the cookie banner.",
           "posthog": "<b>PostHog</b> — product analytics (which screens were viewed, which registration steps were completed). Loaded only after analytics-cookie consent in the cookie banner, with data stored on EU servers by default.",
@@ -5469,7 +5472,7 @@
       },
       "responsibility": {
         "title": "4. Product and transaction responsibility",
-        "body": "Every product listed on the site is the sole responsibility of the seller. Mehamakor is not responsible for product quality, safety, freshness, kashrut, fit to description, delivery times, or any damage — direct or indirect — arising from use or reliance on them. The buyer purchases at her own responsibility directly from the seller."
+        "body": "Every product listed on the site is the sole responsibility of the seller. Mehamakor is not responsible for product quality, safety, freshness, kashrut, fit to description, delivery times, or any damage — direct or indirect — arising from use or reliance on them. The buyer purchases at her own responsibility directly from the seller. A seller that adds addresses for receiving orders is responsible for making sure only people who handle orders on its behalf receive them, and that whoever receives them keeps customer details with the same care the seller itself gives them. A seller may use a customer's details only to handle the order, and may not send them advertising without their consent."
       },
       "verified": {
         "title": "5. Verification & display tiers",
@@ -6238,6 +6241,10 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_38": {
+            "i0": "You can now add up to 3 price tiers to a group buy: once the total ordered reaches the quantity you set, the price drops for every participant.",
+            "i1": "Products have new price units: per jar, per liter, per tray, per pan, per loaf and per person. Workshops and events can show «Price on request» when the price is set with each customer."
+          },
           "v1_5_37": {
             "i0": "Your business page now has a «Something not on the list?» row, where customers ask for a custom order (a cake for an event, a platter). Turn it on in the order settings, and send a price for each request for the customer to approve.",
             "i1": "Insights now has a line with the number of joins to your group buys in the last 30 days, and how many units they ordered. With no joins, the line stays hidden."
@@ -6489,8 +6496,7 @@
           "reviews_heading": "Customer reviews",
           "reach_heading": "Bring in customers",
           "staff_heading": "Team",
-          "events_sub": "A one-time event, or an experience people sign up for",
-          "opportunities_sub": "A group buy, or surprise bags from what is left today"
+          "events_sub": "A one-time event, or an experience people sign up for"
         },
         "group_buys": {
           "title": "Manage group buys",
@@ -7094,7 +7100,7 @@
         "empty": "No kosher badge yet. You can request one here.",
         "filter_hint": "To appear in the \"Kosher\" filter, upload a kashrut certificate for verification.",
         "missing_cert": "The \"{badge}\" badge shows on your business page without a certificate. Upload a photo of it below so customers can tap the badge and see it.",
-        "kitchen_label": "Your kitchen",
+        "kitchen_label": "Where the food is made",
         "kitchen_helper": "Shown on your business page beside the kashrut badge and in filters, only once kashrut is verified.",
         "kitchen_placeholder": "Not chosen"
       },
@@ -7844,7 +7850,6 @@
       "field_description_full_placeholder": "Describe what will happen: what's included, who it suits and what to bring. For example: an open day at the dairy — tastings of every cheese and a look at the barn.",
       "field_city_placeholder": "Search a city…",
       "field_location_simple_placeholder": "At our farm / full address",
-      "field_price_label_full": "Price (0 = free)",
       "field_max_participants_label_full": "Max participants",
       "save": "Save",
       "saving": "Saving…",
@@ -9193,7 +9198,7 @@
   "contact_cta": {
     "whatsapp": "Message on WhatsApp",
     "phone": "Call",
-    "website": "Order on the business's site",
+    "website": "Visit the business's site",
     "email": "Send an email",
     "instagram": "Message on Instagram",
     "facebook": "Message on Facebook",
@@ -9976,7 +9981,7 @@
   "page_freshness": {
     "meta_title": "Page check",
     "ask_title": "Is everything on your page still correct?",
-    "ask_body": "Hours, delivery, prices and contact details.",
+    "ask_body": "Hours, pickup or delivery, prices and contact details.",
     "cta_yes": "Yes, all correct",
     "cta_update": "I want to update",
     "sending": "Saving…",
@@ -10118,7 +10123,13 @@
     "100g": "per 100 g",
     "bottle": "per bottle",
     "box": "per box",
-    "pack": "per pack"
+    "pack": "per pack",
+    "jar": "per jar",
+    "liter": "per liter",
+    "tray": "per tray",
+    "pan": "per pan",
+    "loaf": "per loaf",
+    "person": "per person"
   },
   "product_price": {
     "varies": "Price on request"

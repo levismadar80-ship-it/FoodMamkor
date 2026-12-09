@@ -317,6 +317,11 @@
             "title": "Price",
             "type": "integer"
           },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
+          },
           "registration_method": {
             "default": "site_form",
             "enum": [
@@ -528,6 +533,17 @@
             ],
             "title": "Price"
           },
+          "price_on_request": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price On Request"
+          },
           "registration_method": {
             "anyOf": [
               {
@@ -736,6 +752,11 @@
           "owner_consent": {
             "const": true,
             "title": "Owner Consent",
+            "type": "boolean"
+          },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
             "type": "boolean"
           },
           "price_per_person": {
@@ -1049,6 +1070,17 @@
               }
             ],
             "title": "Participants Count"
+          },
+          "price_on_request": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price On Request"
           },
           "price_per_person": {
             "anyOf": [
@@ -1454,7 +1486,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -5221,6 +5259,11 @@
             "title": "Price",
             "type": "integer"
           },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
+          },
           "registration_method": {
             "default": "site_form",
             "enum": [
@@ -5429,6 +5472,11 @@
           "price": {
             "title": "Price",
             "type": "integer"
+          },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
           },
           "producer_id": {
             "format": "uuid",
@@ -5669,6 +5717,11 @@
             "title": "Price",
             "type": "integer"
           },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
+          },
           "producer_id": {
             "format": "uuid",
             "title": "Producer Id",
@@ -5894,6 +5947,17 @@
             ],
             "title": "Price"
           },
+          "price_on_request": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price On Request"
+          },
           "registration_method": {
             "anyOf": [
               {
@@ -6112,6 +6176,11 @@
               }
             ],
             "title": "Min Participants"
+          },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
           },
           "price_per_person": {
             "anyOf": [
@@ -6433,6 +6502,11 @@
             "title": "Participants Count",
             "type": "integer"
           },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
+          },
           "price_per_person": {
             "anyOf": [
               {
@@ -6749,6 +6823,11 @@
             "default": 0,
             "title": "Participants Count",
             "type": "integer"
+          },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
           },
           "price_per_person": {
             "anyOf": [
@@ -7145,6 +7224,17 @@
             ],
             "title": "Participants Count"
           },
+          "price_on_request": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price On Request"
+          },
           "price_per_person": {
             "anyOf": [
               {
@@ -7303,6 +7393,11 @@
               }
             ],
             "title": "Max Participants"
+          },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
           },
           "price_per_person": {
             "anyOf": [
@@ -10272,7 +10367,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -10412,7 +10513,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -10634,7 +10741,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -11682,7 +11795,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -23644,7 +23763,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -24231,7 +24356,13 @@
                   "100g",
                   "bottle",
                   "box",
-                  "pack"
+                  "pack",
+                  "jar",
+                  "liter",
+                  "tray",
+                  "pan",
+                  "loaf",
+                  "person"
                 ],
                 "type": "string"
               },
@@ -24313,7 +24444,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -24917,7 +25054,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -28450,6 +28593,11 @@
             "title": "Price",
             "type": "integer"
           },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
+          },
           "producer_id": {
             "format": "uuid",
             "title": "Producer Id",
@@ -28684,6 +28832,11 @@
             "default": 0,
             "title": "Participants Count",
             "type": "integer"
+          },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
           },
           "price_per_person": {
             "anyOf": [

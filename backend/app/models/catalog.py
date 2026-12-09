@@ -267,7 +267,8 @@ class Product(Base):
             postgresql_ops={"name": "gin_trgm_ops"},
         ),
         CheckConstraint(
-            "price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack')",
+            "price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack', "
+            "'jar', 'liter', 'tray', 'pan', 'loaf', 'person')",
             name="products_price_unit_check",
         ),
         CheckConstraint(

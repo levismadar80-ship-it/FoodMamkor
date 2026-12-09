@@ -134,9 +134,6 @@ CUSTOM_NEW_BODY = (
     "{fulfilment} ב{day}.\nמה ביקשו: {note}\n"
     "כדי לענות שולחים מחיר, והלקוחה מאשרת אותו.\nלבקשה: {link}"
 )
-# Flip to True in the PR that follows Meta's approval of product_order_custom_v1
-# (WhatsApp Manager, category UTILITY). Until then sending it would fail.
-CUSTOM_NEW_WHATSAPP = False
 CUSTOM_WAITING_SUBJECT = "בקשה אישית מחכה למחיר"
 CUSTOM_WAITING_BODY = (
     "בקשה אישית עדיין מחכה למחיר. אם לא תענו עד {deadline}, היא תתבטל.\nלבקשה: {link}"
@@ -289,13 +286,11 @@ def _buyer_cancelled(to_status: str, actor_kind: str) -> bool:
 
 def _owe_born(db: Session, order: ProductOrder, now: datetime) -> None:
     """A new order: the business hears now and is reminded later."""
-    # MEH-4390: a custom request's first message is email only until Meta
-    # approves product_order_custom_v1 (CUSTOM_NEW_WHATSAPP). Its reminder
-    # already goes by WhatsApp too, on the approved product_order_waiting_v1
-    # (8/12/2026, Refs MEH-4423).
+    # MEH-4390: a custom request is owed on both channels too. Its first
+    # message uses product_order_custom_v1 and its reminder
+    # product_order_waiting_v1, both approved by Meta 8/12/2026 (MEH-4423).
     business: tuple[str, ...] = ("whatsapp", "email")
-    first = business if (CUSTOM_NEW_WHATSAPP or not order.is_custom) else ("email",)
-    _owe(db, order, "new_order", first, now)
+    _owe(db, order, "new_order", business, now)
     if order.user_id is not None:
         # MEH-4066: the buyer hears her order went out; a guest has no
         # address on file. Dropped in _still_relevant once answered.
@@ -491,8 +486,8 @@ def _business_text(
     link = business_link()
     customer = wa_param(str(order.customer_name))
     if kind == "new_order" and order.is_custom:
-        # MEH-4390: the email always goes; the WhatsApp template only once
-        # CUSTOM_NEW_WHATSAPP is True (Meta approval of product_order_custom_v1).
+        # MEH-4390: email in request words; WhatsApp on product_order_custom_v1
+        # (approved by Meta 8/12/2026).
         body = CUSTOM_NEW_BODY.format(
             customer=_no_links(customer),  # security review: no button from a name
             guests=order.guests,
@@ -581,7 +576,7 @@ def _buyer_template(
             link=link,
         )
     if kind == "change_proposed":
-        return wt.ProductOrderChangeV1(business_name=name, link=link)
+        return wt.ProductOrderChangeV2(business_name=name, link=link)
     if kind == "day_before":
         return wt.ProductOrderTomorrowV1(
             fulfilment=_FULFILMENT[str(order.fulfilment)],
