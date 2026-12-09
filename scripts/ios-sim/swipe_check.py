@@ -85,6 +85,50 @@ def start_companion(udid, out):
     return proc
 
 
+def start_appium(udid, out):
+    """09/12 runs 48375538735 and 48377047152: idb's swipe from x=2 and from
+    x=0 never made Safari go Back (4 of 4 rounds each). XCUITest synthesises
+    touches through XCTest, the path UI tests use for edge gestures; Appium's
+    XCUITest driver is the scriptable way to it. Native session on Safari:
+    no web automation is attached to the page."""
+    # Appium 4 needs Node 22.22+ / 24.15+; the runner's default may be older.
+    sh(["brew", "install", "node@24"], check=False, timeout=900)
+    os.environ["PATH"] = "/opt/homebrew/opt/node@24/bin:" + os.environ["PATH"]
+    sh(["node", "--version"], check=False)
+    sh([sys.executable, "-m", "pip", "install", "Appium-Python-Client==6.7.0"])
+    sh(["npm", "install", "-g", "appium@4.1.0"], timeout=600)
+    sh(["appium", "driver", "install", "xcuitest@13.9.1"], check=False, timeout=600)
+    log = open(os.path.join(out, "appium.log"), "w")  # noqa: SIM115 — lives as long as the server
+    server = subprocess.Popen(["appium", "--port", "4723"], stdout=log, stderr=subprocess.STDOUT)
+    time.sleep(8)
+    from appium import webdriver
+    from appium.options.ios import XCUITestOptions
+
+    o = XCUITestOptions()
+    o.udid = udid
+    o.bundle_id = "com.apple.mobilesafari"
+    o.set_capability("appium:wdaLaunchTimeout", 600000)
+    o.set_capability("appium:newCommandTimeout", 600)
+    o.set_capability("appium:noReset", True)
+    driver = webdriver.Remote("http://127.0.0.1:4723", options=o)
+    return server, driver
+
+
+def appium_edge_swipe(driver, w, h):
+    """One finger from the left edge to 90% of the width over 300 ms."""
+    from selenium.webdriver.common.actions import interaction
+    from selenium.webdriver.common.actions.action_builder import ActionBuilder
+    from selenium.webdriver.common.actions.pointer_input import PointerInput
+
+    y = int(h * 0.5)
+    finger = PointerInput(interaction.POINTER_TOUCH, "finger")
+    ab = ActionBuilder(driver, mouse=finger, duration=300)
+    ab.pointer_action.move_to_location(0, y).pointer_down()
+    ab.pointer_action.move_to_location(int(w * 0.9), y)
+    ab.pointer_action.release()
+    ab.perform()
+
+
 def idb(udid, *args):
     return sh(["idb", *args, "--udid", udid], timeout=60)
 
@@ -168,6 +212,7 @@ def run(udid, base, out):
     sh(["xcrun", "simctl", "ui", udid, "appearance", "dark"], check=False)
     origin, share = split_base(base)
     w, h = screen_points(udid)
+    server, driver = start_appium(udid, out)
     video = os.path.join(out, "swipe.mp4")
     if share:
         open_url(udid, share)
@@ -199,16 +244,18 @@ def run(udid, base, out):
             time.sleep(6)
             opened = shot(udid, os.path.join(out, f"r{i}-page.png"))
             t = time.monotonic() - t0
-            # 09/12 run 48374732124: from x=2, 0.35 s, the page did not go Back
-            # in 4 of 4 rounds. The edge gesture starts at x=0; slower steps.
-            idb(udid, "ui", "swipe", "0", str(int(h * 0.5)), str(int(w * 0.9)), str(int(h * 0.5)),
-                "--duration", "0.6", "--delta", "4")
+            appium_edge_swipe(driver, w, h)
             time.sleep(4)
             back = shot(udid, os.path.join(out, f"r{i}-back.png"))
             went, came = differs(listed, opened), differs(listed, back)
             print(f"swipe_check: round {i}: list→page diff {went:.1f}, list→after-swipe diff {came:.1f}", file=sys.stderr)
             swipes.append({"t": round(t, 2), "opened": went > 12, "back": came < went / 3})
     finally:
+        for stop in (driver.quit, server.terminate):
+            try:
+                stop()
+            except Exception as exc:  # noqa: BLE001 — cleanup; logged
+                print(f"swipe_check: cleanup — {exc}", file=sys.stderr)
         wk.terminate()
         companion.terminate()
         proc.send_signal(2)
