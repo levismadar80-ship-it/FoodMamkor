@@ -30,11 +30,11 @@ from datetime import date
 
 def first_image(images: Iterable[str | None] | None) -> str | None:
     """First non-blank photo URL, stripped; None when there is none."""
-    photos = _clean(images)
+    photos = _photo_urls(images)
     return photos[0] if photos else None
 
 
-def _clean(images: Iterable[str | None] | None) -> list[str]:
+def _photo_urls(images: Iterable[str | None] | None) -> list[str]:
     """Non-blank photo URLs, stripped, in order."""
     return [u.strip() for u in (images or ()) if u and u.strip()]
 
@@ -50,7 +50,7 @@ def event_fallback_image(images: Iterable[str | None] | None, event_date: date |
     MEH-3892), and the same event always gets the same photo, wherever it is
     shown. One photo → that one. None → None.
     """
-    photos = _clean(images)
+    photos = _photo_urls(images)
     if not photos:
         return None
     pool = photos[1:] if len(photos) > 1 else photos
