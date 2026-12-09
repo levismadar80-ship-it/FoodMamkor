@@ -142,6 +142,28 @@ These are the cross-cutting rules:
   extra map prominence for baskets. No emoji in UI that doesn't match the
   design. Solid top bar, no `backdrop-filter` in sticky elements (03/12).
 
+## Switching between accounts (Sapir, 09/12/2026)
+
+Each account has its own project memory, project files, threads, scheduled
+tasks, environment and Claude docs. The other account sees none of them.
+Shared by both: this repo, Linear, GitHub, Google Drive and the leads sheet.
+
+- **Before she switches,** Sapir writes «עוברת חשבון» in any thread. That
+  thread writes one Google Doc in the Drive folder «מהמקור · פניות וסושיאל»,
+  titled «איפה עצרנו – <date> <time>». It has one block per open thread:
+  what is done, what is open, the next step, and links (PRs, cards, files).
+  Every pending rule or decision of hers goes into this file the same day,
+  not only into memory.
+- **On the other account,** the first session reads the newest «איפה עצרנו»
+  doc, this file and `HANDOFF.md` before any work. Task state stays in
+  Linear.
+- **A rule, protocol or register lives in the repo,** never only in memory
+  or project files. Examples: `docs/ops/recurring-checks.md` (every
+  recurring check) and `docs/ops/ai-visibility-protocol.md`.
+- **Each scheduled task runs on one account only.** The «חשבון» column of
+  `docs/ops/recurring-checks.md` says which. A task enabled on both accounts
+  runs twice.
+
 ## Where things live
 
 - Leads and outreach state: Google Sheet `mehamekor_producers`. Add rows with
