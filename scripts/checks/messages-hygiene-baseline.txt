@@ -189,7 +189,6 @@ duplicate	2	לבטל את ההזמנה
 duplicate	2	לבתי העסק
 duplicate	2	לבתי עסק
 duplicate	2	לדוגמה: תוכן לא רלוונטי לפלטפורמה
-duplicate	2	להזמנה באתר של העסק
 duplicate	2	להרשמה ←
 duplicate	2	לוח שנה
 duplicate	2	לחם מחמצת
@@ -231,6 +230,7 @@ duplicate	2	מוצר ראשון בקטלוג
 duplicate	2	מוצרים מוכנים
 duplicate	2	מותססים וכבושים
 duplicate	2	מזומן
+duplicate	2	מחיר ליחידה
 duplicate	2	מחפשת…
 duplicate	2	מחקו
 duplicate	2	מחקי
@@ -249,6 +249,7 @@ duplicate	2	מעלים…
 duplicate	2	מפעילת האתר:
 duplicate	2	מפת בתי עסק מקומיים
 duplicate	2	מפתח גישה
+duplicate	2	מקום איסוף
 duplicate	2	מקסימום משתתפים
 duplicate	2	מרחק
 duplicate	2	משלוח חינם מעל (₪)
@@ -441,7 +442,7 @@ duplicate	3	קרוב אליי
 duplicate	3	קרוב לבית
 duplicate	3	שאלו אותנו
 duplicate	3	שגיאה בשליחה
-duplicate	3	שמרו במועדפים
+duplicate	3	שמרו אתכם במועדפים
 duplicate	3	שעות פתיחה
 duplicate	3	שתפו בוואטסאפ
 duplicate	3	תג מאומת

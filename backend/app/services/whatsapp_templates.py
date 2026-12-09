@@ -330,7 +330,8 @@ class AdminBusinessPendingV1(WhatsAppTemplate):
 # --- MEH-3296: on-site product orders ---------------------------------------
 #
 # Submitted as UTILITY, no buttons. WhatsApp Manager shows five of the six as
-# UTILITY and product_order_change_v1 as MARKETING (read 21/11/2026, MEH-3596);
+# UTILITY and product_order_change_v1 as MARKETING (read 21/11/2026, MEH-3596;
+# replaced by product_order_change_v2, UTILITY, from 08/12/2026, MEH-4157);
 # each class's meta_category says which. Bodies are the approved copy table of 14/11
 # (/mnt/project-files/product-ordering/copy-table-he.md), one {{n}} per field
 # in field order. The exact bodies submitted to Meta (18/11) live in
@@ -403,7 +404,8 @@ class ProductOrderChangeV1(WhatsAppTemplate):
 class ProductOrderChangeV2(WhatsAppTemplate):
     """To the buyer, as UTILITY (MEH-4157); v1 was categorised MARKETING.
 
-    Not sent until Meta approves it; the outbox still sends v1 until then.
+    Approved by Meta as UTILITY 08/12/2026; the outbox sends it for
+    change_proposed since then (v1 is no longer sent).
     Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
     """
 
@@ -438,6 +440,23 @@ class ProductOrderReadyV1(WhatsAppTemplate):
     day: str
     starts: str
     ends: str
+    link: str
+
+
+class ProductOrderCustomV1(WhatsAppTemplate):
+    """To the business: a custom request («משהו שלא ברשימה?») waits for a price.
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    Submitted and approved by Meta 8/12/2026 (owner cold read; before that a
+    request reached the business by email only). Refs MEH-4423.
+    """
+
+    name: ClassVar[str] = "product_order_custom_v1"
+    meta_category: ClassVar[str] = "UTILITY"  # submitted as UTILITY 8/12/2026
+    customer_name: str
+    guests: str
+    fulfilment: str
+    day: str
     link: str
 
 

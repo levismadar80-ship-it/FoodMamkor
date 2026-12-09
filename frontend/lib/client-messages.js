@@ -66,8 +66,8 @@ export const CORE_NAMESPACES = ["a11y", "account", "appearance", "auth", "chat",
  * a one-line list over 400 characters.
  */
 export const ROUTE_NAMESPACES = {
-  "(whats-on)": ["category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "kashrut", "map", "map_category_chips", "search"],
-  "/": ["badges", "category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "process", "recommend", "rescue", "reviews", "search", "stories", "trust"],
+  "(whats-on)": ["category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "kashrut", "map", "map_category_chips", "product_price", "search"],
+  "/": ["badges", "category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "process", "product_price", "recommend", "rescue", "reviews", "search", "stories", "trust"],
   "[slug]": [
     "badges",
     "category_names",
@@ -113,7 +113,9 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/business-story": ["google_profile", "settings"],
   "about/for-businesses/guides/customer-messages": ["google_profile", "settings"],
   "about/for-businesses/guides/delivery-days": ["google_profile", "settings"],
+  "about/for-businesses/guides/events-workshops": ["google_profile", "settings"],
   "about/for-businesses/guides/getting-found": ["google_profile", "settings"],
+  "about/for-businesses/guides/getting-paid": ["google_profile", "settings"],
   "about/for-businesses/guides/product-photography": ["google_profile", "settings"],
   "about/for-businesses/guides/product-pricing": ["google_profile", "settings"],
   "about/for-businesses/guides/seasonal-calendar": ["google_profile", "settings"],
@@ -128,7 +130,7 @@ export const ROUTE_NAMESPACES = {
   "delivery-waitlist/unsubscribe": ["delivery_waitlist_unsubscribe"],
   "dev/components": ["common", "group_buys", "process", "reviews", "time_of_day"],
   // MEH-4347: the home page with the iPhone viewport readout over it.
-  "dev/viewport-home": ["badges", "category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "process", "recommend", "rescue", "reviews", "search", "stories", "trust"],
+  "dev/viewport-home": ["badges", "category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "process", "product_price", "recommend", "rescue", "reviews", "search", "stories", "trust"],
   "draft-preview/[token]": [
     "badges",
     "category_names",
@@ -167,12 +169,12 @@ export const ROUTE_NAMESPACES = {
     "trust",
     "whatsapp",
   ],
-  "events/[id]": ["badges", "category_names", "common", "directory", "events", "experiences", "favorites", "forms", "map", "map_category_chips", "registration", "report"],
-  "experiences/[id]": ["badges", "category_names", "common", "directory", "events", "experiences", "favorites", "forms", "map", "map_category_chips", "registration", "report"],
-  "favorites": ["badges", "category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "group_buys", "kashrut", "map", "map_category_chips", "phone_verify", "process", "recipes", "rescue", "trust"],
+  "events/[id]": ["badges", "category_names", "common", "directory", "events", "experiences", "favorites", "forms", "map", "map_category_chips", "product_price", "registration", "report"],
+  "experiences/[id]": ["badges", "category_names", "common", "directory", "events", "experiences", "favorites", "forms", "map", "map_category_chips", "product_price", "registration", "report"],
+  "favorites": ["badges", "category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "group_buys", "kashrut", "map", "map_category_chips", "phone_verify", "process", "product_price", "recipes", "rescue", "trust"],
   "freshness/confirm": ["page_freshness"],
   "group-buys": ["category_names", "common", "cuisine", "events", "filter_axes", "group_buys", "home", "hub_alert_hint", "hub_faq", "kashrut", "map", "map_category_chips", "process", "rescue", "search"],
-  "group-buys/[id]": ["badges", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "report", "settings", "whatsapp"],
+  "group-buys/[id]": ["badges", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "product_price", "report", "settings", "whatsapp"],
   // MEH-4407: /join/check, the free presence check (a client quiz).
   "join/check": ["presence_check"],
   "join/pricing": ["process", "rescue"],
@@ -182,7 +184,7 @@ export const ROUTE_NAMESPACES = {
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],
   "order/[id]": ["common", "events", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "prepay", "product_weekdays"],
-  "organizers/[slug]": ["badges", "events", "experiences", "favorites", "gallery", "group_buys", "handover_choice", "opening_hours"],
+  "organizers/[slug]": ["badges", "events", "experiences", "favorites", "gallery", "group_buys", "handover_choice", "opening_hours", "product_price"],
   "owner-invite": ["forms", "owner_invite"],
   "producer/[id]": [
     "badges",

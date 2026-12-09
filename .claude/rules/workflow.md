@@ -411,6 +411,15 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     (default over rebase; never force-push) → confirm expected deletions came
     through → push. Accept-Both on CHANGELOG/HANDOFF only in docs-only PRs.
     Churn loop → arm auto-merge for the next clean window.
+    **`bash scripts/merge-staging.sh` does the fetch and merge in one step
+    (MEH-4440)** and settles the mechanical conflicts itself: message JSON by
+    key (`scripts/git-json-merge.mjs`), and generated files (`CODE_INDEX.md`,
+    `openapi.json`, `lib/generated/`) by regenerating them after the merge.
+    A real conflict still stops it with git's own markers. If it cannot
+    regenerate (no backend venv or orval), it says so and the branch is not
+    pushed until it is: CI catches a stale `CODE_INDEX.md`, not an
+    `openapi.json` that is stale against the backend. GitHub's merge button and
+    Mergify ignore merge drivers, so this helps where the thread merges locally.
 26. **Verify PR scope before migration or close-without-merge.** List the files
     (`gh pr view N --json files`); anything beyond `*.md`/`docs/` is a code
     change — surface every non-docs file before proceeding.
@@ -623,6 +632,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     |---|---|
     | New / changed page, block, component | `critique`, `design-review:design-principles`; before PR `polish` |
     | Any feature an owner fills or a customer sees on a business page, an email or a card (MEH-4423) | `business-type-check` — walk it through the ten types of `docs/business-types.md`; PR line `Business types:` (`business-types-guard.sh`, blocking) |
+    | Anything that collects, keeps, sends out or shows personal data: models, migrations, deps, settings, schemas, the AI connector, sign-in, email / WhatsApp / push, analytics (MEH-4435) | `israeli-privacy-shield`; PR line `Privacy:` — the three questions in `docs/privacy/README.md` |
+    | Code that the terms, cookie notice, owner guides or outreach facts sheet describe (MEH-4436) | PR lines `Terms:` / `Cookies:` / `Guides:` / `Outreach:` as `docs/text-map.tsv` maps them (`text-map-guard.sh`, blocking); new copy still needs Sapir's word-for-word OK |
     | Hebrew copy, labels, errors, emails | `hebrew-content-writer`, `clarify` (copy still needs Sapir's word-for-word OK, rule 22) |
     | Accessibility, forms, modals | `israeli-accessibility-compliance` |
     | Signup / registration / onboarding | `signup-flow-cro`, `onboarding-cro`, `form-cro` |

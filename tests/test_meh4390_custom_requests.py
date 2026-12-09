@@ -35,6 +35,7 @@ from app.services import image_ownership
 from app.services import product_order_actions as actions
 from app.services import product_order_custom as custom
 from app.services import product_order_outbox as outbox
+from app.services import whatsapp_templates as wt
 from app.services.product_order_privacy import release_buyer_orders
 from app.utils.clock import ISRAEL_TZ, israel_today
 from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
@@ -306,7 +307,7 @@ def test_the_business_page_carries_the_lead_days_only_while_the_switch_is_on(
 # --- the messages ---------------------------------------------------------------
 
 
-def test_the_business_hears_of_a_request_by_email_only_in_request_words(
+def test_the_business_hears_of_a_request_by_email_and_whatsapp_in_request_words(
     client, db, flag_on, sent
 ):
     shop = _shop(db)
@@ -316,8 +317,10 @@ def test_the_business_hears_of_a_request_by_email_only_in_request_words(
         for row in db.query(ProductOrderNotification).filter_by(order_id=created["id"])
     }
     assert ("new_order", "email") in owed
-    assert ("new_order", "whatsapp") not in owed
-    assert ("business_reminder", "whatsapp") not in owed
+    # 8/12/2026: product_order_custom_v1 approved, so WhatsApp is owed too.
+    assert ("new_order", "whatsapp") in owed
+    # 8/12/2026: the reminder goes by WhatsApp too, on the approved template.
+    assert ("business_reminder", "whatsapp") in owed
 
     order = _row(db, created["id"])
     _template, subject, body = outbox._business_text("new_order", order, datetime.now(UTC))
@@ -483,3 +486,29 @@ def test_the_request_is_stored_over_the_israel_day_span(day):
     local = start.replace(tzinfo=UTC).astimezone(ISRAEL_TZ)
     assert (local.date(), local.hour, local.minute) == (day, 8, 0)
     assert end - start == timedelta(hours=12)
+
+
+# --- WhatsApp for a request (8/12/2026, Refs MEH-4423) -------------------------
+
+
+def test_a_request_reminder_uses_the_approved_waiting_template(client, db, flag_on, sent):
+    shop = _shop(db)
+    created = _send(client, shop, sent).json()
+    order = _row(db, created["id"])
+    template, subject, _body = outbox._business_text(
+        "business_reminder", order, datetime.now(UTC)
+    )
+    assert subject == outbox.CUSTOM_WAITING_SUBJECT
+    assert isinstance(template, wt.ProductOrderWaitingV1)
+    assert template.hours == str(outbox.REMIND_BUSINESS_AFTER_HOURS)
+
+
+def test_a_request_first_message_has_its_own_template(client, db, flag_on, sent):
+    shop = _shop(db)
+    created = _send(client, shop, sent).json()
+    order = _row(db, created["id"])
+    template, _subject, _body = outbox._business_text("new_order", order, datetime.now(UTC))
+    assert isinstance(template, wt.ProductOrderCustomV1)
+    assert template.guests == "30"
+    assert template.fulfilment in ("איסוף", "משלוח")
+    assert template.link

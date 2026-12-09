@@ -28,7 +28,7 @@ changes or after CONFIRM_TTL.
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Callable
 from uuid import UUID
 
@@ -36,6 +36,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy.orm import Session, selectinload
 
+from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models.product_orders import ProductOrder
 from app.schemas.product_order_buy import (
     ORDER_NOTE_MAX,
@@ -109,7 +110,13 @@ def _shekels(agorot: Any) -> str | None:
 
 
 def _iso_time(value: Any) -> str | None:
-    return value.isoformat() if value is not None else None
+    """The columns are naive UTC; say so with an offset, so an agent never
+    reads 14:00 UTC as 14:00 in Israel (08/12, mcp_output_docs)."""
+    if value is None:
+        return None
+    if getattr(value, "tzinfo", None) is None and hasattr(value, "hour"):
+        value = value.replace(tzinfo=UTC)
+    return str(value.isoformat())
 
 
 def _order_summary(order: ProductOrder) -> dict[str, Any]:
@@ -170,7 +177,7 @@ def _order_detail(order: ProductOrder) -> dict[str, Any]:
 
 
 def list_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    _known(arguments, {"status", "limit"})
+    _known(arguments, {"status", "limit", "offset"})
     access = _access(ctx, "business:read")
     status = arguments.get("status")
     limit = arguments.get("limit", 20)
@@ -182,6 +189,7 @@ def list_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         or not 1 <= limit <= LIST_MAX
     ):
         raise ToolInputError(f"limit must be a whole number from 1 to {LIST_MAX}")
+    offset = offset_of(arguments)
     query = visible_orders(ctx.db.query(ProductOrder), access)
     if status is None:
         query = query.filter(ProductOrder.status.in_(OPEN_STATUSES))
@@ -191,6 +199,7 @@ def list_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     orders = (
         query.options(selectinload(ProductOrder.items))
         .order_by(ProductOrder.slot_start.asc(), ProductOrder.created_at.asc())
+        .offset(offset)
         .limit(limit)
         .all()
     )
@@ -198,6 +207,7 @@ def list_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         "orders": [_order_summary(order) for order in orders],
         "total": total,
         "shown": len(orders),
+        "next_offset": next_offset(offset, len(orders), total),
         "dashboard_url": site_url(_ORDERS_URL),
     }
 
@@ -450,6 +460,7 @@ ORDER_TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "status": {"type": "string", "enum": list(ALL_STATUSES)},
                 "limit": {"type": "integer", "minimum": 1, "maximum": LIST_MAX},
+                "offset": OFFSET_SCHEMA,
             },
             "additionalProperties": False,
         },
