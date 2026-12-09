@@ -89,12 +89,23 @@ _HE: dict[str, str] = {
     # MEH-3605: never submitted before 21/11 (Meta had no template by this
     # name). {{1}} business, {{2}} "HH:MM–HH:MM", {{3}} "0431 (2), 0887 (1)".
     "rescue_codes_digest_v1": (
-        "שלום, אלה קודי האיסוף של סלי ההפתעה להיום בבית העסק {{1}}.\n"
+        # 9/12/2026 (MEH-4443): the text Meta holds (last edited there 21/11);
+        # the repo had drifted to «קודי האיסוף», which Meta never received.
+        "שלום, אלה ההזמנות של סלי ההפתעה לאיסוף היום בבית העסק {{1}}.\n"
         "חלון האיסוף: {{2}}\n"
-        "הקודים, ובסוגריים מספר הסלים בכל הזמנה: {{3}}\n"
-        "הלקוחות יציגו את הקוד בזמן האיסוף. כל ההזמנות מופיעות גם בלוח הבקרה באתר.\n"
+        "מספרי ההזמנות, ובסוגריים מספר הסלים בכל הזמנה: {{3}}\n"
+        "הלקוחות יציגו את מספר ההזמנה בזמן האיסוף. כל ההזמנות מופיעות גם בלוח הבקרה באתר.\n"
         "תודה, צוות מהמקור"
     ),
+    # MEH-4443 (9/12/2026): copied from WhatsApp Manager, where these were
+    # approved before this file existed (their text was never in the repo).
+    "producer_welcome_v2": "שלום {{1}}\nברוכה הבאה למהמקור 💚\nהחשבון נפתח. כדי שהעמוד יעלה, נשאר להשלים כמה פרטים בלוח הבקרה וללחוץ «שליחה לבדיקה». אחרי השליחה נחזור אלייך תוך עד 3 ימי עסקים.\nmehamakor.co.il/producer/dashboard",  # guard-ok: Meta-approved copy
+    "producer_changes_requested_v1": 'שלום\nהבקשה לרישום "{{1}}" במהמקור נבדקה. כדי שנוכל לאשר ולפרסם את בית העסק, נשאר להשלים:\n\n{{2}}\n\nתוכלי להשלים בלוח הבקרה: mehamakor.online/producer/dashboard\nאחרי ההשלמה נמשיך באישור ונעדכן אותך.',
+    "producer_otp_v1": "\u200f*{{1}}*\u200f הוא קוד האימות שלך. מטעמי אבטחה, אין לשתף את הקוד הזה.",
+    "kashrut_expiry_reminder": "שלום {{1}}, תעודת הכשרות של {{2}} במהמקור בתוקף עד {{3}}. אחרי חידוש אצל הגוף המנפיק אפשר להעלות תעודה מעודכנת מהדשבורד, וה-badge יישאר רציף.",
+    "favorite_alert_he_v1": "שמרת את {{1}} במועדפים, ויש עדכון:\n\n{{2}}\n\nאפשר לשנות את הגדרות ההתראות בעמוד המועדפים באתר.",
+    "vacation_response_he_v2": "שלום,\n\nהודעתך ל{{1}} התקבלה. בית העסק כעת בהפסקה ולא זמין למענה. נחזור אלייך בהקדם.",
+    "after_hours_response_he": "שלום,\n\nהודעתך התקבלה במהמקור. אנחנו מחוץ לשעות הפעילות כרגע ונחזור אלייך בהקדם בשעות הפעילות.",
 }
 
 # MEH-4443: Meta's model is one template name with one approved translation

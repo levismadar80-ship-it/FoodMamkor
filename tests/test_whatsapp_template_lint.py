@@ -15,6 +15,16 @@ from app.services import whatsapp_templates
 from app.services.whatsapp_template_bodies import META_BODIES_BY_LANGUAGE
 from app.services.whatsapp_template_lint import VAR, lint
 
+_CLASSES = {
+    cls.name: cls
+    for cls in vars(whatsapp_templates).values()
+    if isinstance(cls, type)
+    and issubclass(cls, whatsapp_templates.WhatsAppTemplate)
+    and getattr(cls, "name", None)
+}
+# Fields that fill a URL button, not the body (see each class's to_components).
+_BUTTON_ONLY_FIELDS = {"favorite_alert_he_v1": {"url_path"}}
+
 ROUND_1 = {
     "product_order_new_v1": (
         "הזמנה חדשה ממהמקור מאת {{1}}: {{2}} פריטים בסך {{3}} ₪, {{4}} ב{{5}} "
@@ -80,6 +90,10 @@ def test_a_body_with_no_variables_passes():
     ),
 )
 def test_every_submitted_body_passes(language, name):
+    if _CLASSES[name].meta_category == "AUTHENTICATION":
+        # Meta writes an authentication template's text itself; the
+        # utility-copy rules do not apply (producer_otp_v1 starts with {{1}}).
+        return
     assert lint(META_BODIES_BY_LANGUAGE[language][name]) == []
 
 
@@ -101,16 +115,10 @@ def test_every_market_language_has_every_template():
     sorted((lang, n) for lang, bodies in META_BODIES_BY_LANGUAGE.items() for n in bodies),
 )
 def test_every_body_matches_its_template_class(language, name):
-    classes = {
-        cls.name: cls
-        for cls in vars(whatsapp_templates).values()
-        if isinstance(cls, type)
-        and issubclass(cls, whatsapp_templates.WhatsAppTemplate)
-        and getattr(cls, "name", None)
-    }
-    assert name in classes, f"no template class named {name}"
+    assert name in _CLASSES, f"no template class named {name}"
     body = META_BODIES_BY_LANGUAGE[language][name]
-    assert len(VAR.findall(body)) == len(classes[name].model_fields)
+    fields = set(_CLASSES[name].model_fields) - _BUTTON_ONLY_FIELDS.get(name, set())
+    assert len(VAR.findall(body)) == len(fields)
 
 
 @pytest.mark.parametrize("market", sorted(MARKETS))

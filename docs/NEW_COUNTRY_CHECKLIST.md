@@ -93,13 +93,12 @@ stops a new literal. For a new country: add its row, set `MARKET_CODE` /
       and domain are part of that copy), submit every translation in
       WhatsApp Manager, and check each URL button's base domain there.
       `tests/test_whatsapp_template_lint.py` fails a market language that
-      lacks an order template. Only the `product_order_*` bodies live in that
-      file today; the other templates (welcome, approved, OTP, rescue digest,
-      admin alert…) are written only in their class docstrings in
-      `backend/app/services/whatsapp_templates.py`, so move their bodies in
-      first. Two names carry the language (`vacation_response_he_v2`,
-      `favorite_alert_he_v1`) and need a language-free name for a new
-      language.
+      lacks an order template. Since 9/12/2026 the file holds the Hebrew
+      text of every template that has a class, copied from WhatsApp Manager
+      (the authentication template `producer_otp_v1` is Meta's own text: a
+      new language picks it in WhatsApp Manager, nothing to write). Two names
+      carry the language (`vacation_response_he_v2`, `favorite_alert_he_v1`)
+      and need a language-free name for a new language.
 - [ ] **Email sender domain, support hours, outreach send hours** (outreach
       starts at 09:00 Israel time).
 - [ ] **Accounts:** Google Business Profile, Meta / Instagram, analytics, ads
