@@ -42,15 +42,15 @@ export function useCategoryChips({ categories, visibleCategories, selected }) {
     { key: "all", label: tRoot("producers.filters.category_all") },
     ...row.map((g) => {
       const c = g.dbCategory;
-      // MEH-2163: resolveCategoryGlyph takes a category object OR its name key.
-      const { glyph: Glyph, isFallback } = resolveCategoryGlyph(c ?? g.iconName ?? "");
+      // MEH-2163: resolveCategoryGlyph takes a category object OR its slug.
+      const { glyph: Glyph, isFallback } = resolveCategoryGlyph(c ?? g.iconKey ?? "");
       const style = c ? CATEGORY_STYLES[c.name] : null;
       const iconColor = c ? (style ? (style.textColor ?? style.color) : undefined) : g.iconColor;
       const label = c ? categoryLabel(tRoot, c) : withChipCopy({ key: g.key }).label;
       return {
         key: g.key,
         label,
-        ...(isFallback || (!c && !g.iconName) ? {} : { icon: <Glyph size={16} />, ...(iconColor ? { iconColor } : {}) }),
+        ...(isFallback || (!c && !g.iconKey) ? {} : { icon: <Glyph size={16} />, ...(iconColor ? { iconColor } : {}) }),
       };
     }),
   ];

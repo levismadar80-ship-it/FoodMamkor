@@ -38,7 +38,7 @@ import { Leaf } from "@phosphor-icons/react";
 // MEH-3076: glyphs are keyed by slug (CATEGORY_GLYPHS, next to their
 // components). The name-keyed CATEGORY_ICONS below is DERIVED from it through
 // the one taxonomy list, kept for the callers that still hold a bare name
-// string (a map chip's iconName) — it is no longer a second hand-kept table.
+// string (the seed drift test) — it is no longer a second hand-kept table.
 import { CATEGORY_GLYPHS } from "@/components/CategoryIcons";
 import { CATEGORY_GROUPS, CATEGORY_TAXONOMY, taxonomyEntry } from "./category-taxonomy";
 import { COLOR } from "./color-tokens";
@@ -101,7 +101,7 @@ export const CATEGORY_GROUP_STYLES = Object.freeze({
  * the taxonomy + the group colours + the slug glyphs (MEH-3076). It replaced
  * a hand-kept 8-key table, 2 of whose keys matched no live category (MEH-1453),
  * so vegetables, fruit, soaps and 8 more categories fell to the default pin.
- * Name-keyed because the chip rows (map-chips, ProducersClient) hold names.
+ * Name-keyed because the chip rows read a DB row's colour by its name.
  * Not frozen: the colour-injection guard test adds a hostile row to it.
  *
  * @type {Record<string, {color: string, textColor?: string, icon: import("react").ComponentType<any>, group: string}>}
@@ -147,7 +147,8 @@ export const DEFAULT_CATEGORY_STYLE = {
  */
 export function categoryGlyphKey(category) {
   // MEH-3076: the key is the slug (MEH-1456's swap). A bare string or a row
-  // with no slug is matched to its slug through the taxonomy by name; a
+  // with no slug is matched to its slug through the taxonomy (a bare string
+  // may be a slug, e.g. a map chip's iconKey, or a name); a
   // category the taxonomy does not know keys on nothing (fallback glyph).
   return taxonomyEntry(category)?.slug ?? "";
 }

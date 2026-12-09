@@ -19,7 +19,7 @@ describe("MEH-3911 cakes and desserts category", () => {
   });
 
   it("lands in exactly one /map group, the bread group", () => {
-    const hits = CATEGORY_CHIPS.filter((g) => g.matches)
+    const hits = CATEGORY_CHIPS.filter((g) => g.slugs)
       .filter((g) => resolveCategoryIds(g, [CAKES]).includes(CAKES.id))
       .map((g) => g.key);
     expect(hits).toEqual(["bread"]);

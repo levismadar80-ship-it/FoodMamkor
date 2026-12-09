@@ -19,7 +19,7 @@ describe("MEH-3738 cooked-to-order category", () => {
   });
 
   it("lands in exactly one /map group, the pantry", () => {
-    const hits = CATEGORY_CHIPS.filter((g) => g.matches)
+    const hits = CATEGORY_CHIPS.filter((g) => g.slugs)
       .filter((g) => resolveCategoryIds(g, [COOKED]).includes(COOKED.id))
       .map((g) => g.key);
     expect(hits).toEqual(["pantry"]);

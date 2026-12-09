@@ -32,7 +32,7 @@ import { TOGGLE_CHIPS, chipStateToParams } from "@/lib/map-chips";
 import { useMapFilters } from "@/app/[locale]/map/state/useMapFilters";
 import { useProducersFeed } from "@/app/[locale]/map/state/useProducersFeed";
 
-// Names taken from CATEGORY_CHIPS' `matches` (lib/map-chips.js).
+// Canonical names with no slug: matched through lib/category-taxonomy.js.
 const DB_CATEGORIES = [
   { id: 3, name: "בשר" },
   { id: 7, name: "חלב וגבינות" },

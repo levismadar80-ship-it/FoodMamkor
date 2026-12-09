@@ -60,9 +60,9 @@ export default function FilterChipsBar({
   const t = useTranslations();
   const withChipCopy = useChipCopy(); // MEH-2748: tag words from messages
   const [sheetOpen, setSheetOpen] = useState(false);
-  // MEH-1441: attach a 16px CATEGORY_ICONS glyph (via the chip's `iconName`) to
+  // MEH-1441: attach a 16px category glyph (resolveCategoryGlyph) (via the chip's `iconKey`, a slug) to
   // each category chip at the render site — map-chips.js stays React-free (only
-  // the string key lives there). "כל" has no iconName → text-only (reset). Memo
+  // the string key lives there). "כל" has no iconKey → text-only (reset). Memo
   // keyed on visibleCategoryChips (stable ref from useMapFilters) so a chipState
   // toggle re-render doesn't rebuild the glyph elements.
   // Category-tint: the chip's `iconColor` (declared in map-chips.js) flows
@@ -72,12 +72,12 @@ export default function FilterChipsBar({
   const categoryChipsWithIcons = useMemo(
     () =>
       visibleCategoryChips.map((chip) => {
-        // MEH-2163: one total lookup. The "כל" reset chip declares no iconName
+        // MEH-2163: one total lookup. The "כל" reset chip declares no iconKey
         // and stays text-only; an aggregate chip whose declared key is not in
         // the registry keeps the chip-row policy — NO icon rather than the
         // fallback glyph (same call as ProducersClient's category chips).
-        if (!chip.iconName) return chip;
-        const { glyph: Glyph, isFallback } = resolveCategoryGlyph(chip.iconName);
+        if (!chip.iconKey) return chip;
+        const { glyph: Glyph, isFallback } = resolveCategoryGlyph(chip.iconKey);
         return isFallback ? chip : { ...chip, icon: <Glyph size={16} /> };
       }),
     [visibleCategoryChips],

@@ -28,7 +28,7 @@ const RENAMES_BLOCK = RENAMES_PY.slice(RENAMES_PY.indexOf("RENAMES"), RENAMES_PY
 const ADMIN_SLUGS = [...RENAMES_BLOCK.matchAll(/\("[a-z-]+",\s*"([a-z-]+)"\)/g)].map((m) => m[1]);
 
 const slugs = CATEGORY_TAXONOMY.map((c) => c.slug);
-const groupKeys = CATEGORY_CHIPS.filter((c) => c.matches).map((c) => c.key);
+const groupKeys = CATEGORY_CHIPS.filter((c) => c.slugs).map((c) => c.key);
 
 describe("category taxonomy = the backend's categories (MEH-3076)", () => {
   it("control: both backend files were parsed", () => {

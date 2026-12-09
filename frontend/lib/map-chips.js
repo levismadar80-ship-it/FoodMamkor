@@ -3,8 +3,8 @@
  * Map filter chips (MEH-14). Category chips: all · meat · produce · dairy ·
  * bread (keys). MEH-2748: the words a reader sees are `map_category_chips.<key>`
  * (and `filter_axes.<key>` for TOGGLE_CHIPS) in messages/{he,en}.json, attached
- * at render time by lib/use-chip-copy.js. The Hebrew left in this file is DB
- * category names in `matches` / `iconName` — data, not copy.
+ * at render time by lib/use-chip-copy.js. MEH-1456 chunk 3: chips resolve to
+ * DB categories by `slug` only — no Hebrew category name is kept here.
  *   (MEH-1259: the "אורגני" quality toggle was removed — see TOGGLE_CHIPS.)
  *
  * Layout:
@@ -13,7 +13,7 @@
  *   - delivery is an independent toggle (on top of the above).
  *
  * Category chips map to real DB category IDs at runtime via the
- * Hebrew-name lookup below. If a chip has no matching category in the DB,
+ * slug lookup below. If a chip has no matching category in the DB,
  * it is hidden — so the chip bar silently adapts to whatever categories
  * exist without throwing.
  */
@@ -38,49 +38,43 @@ import {
 } from "@/lib/producer-filters";
 import { COLOR } from "./color-tokens";
 // MEH-3076: group membership comes from the one taxonomy list, by slug.
-import { slugsInGroup } from "./category-taxonomy";
+import { slugsInGroup, taxonomyEntry } from "./category-taxonomy";
 
-// `matches` lists every DB category.name variant the chip should resolve to.
-// Names drift between seed_data.py, CATEGORY_STYLES (map-categories.js), and
-// older admin-created rows — covering all known variants means the chip shows
-// whenever any of them exists, instead of silently disappearing.
-// MEH-1441: `iconName` is the canonical CATEGORY_ICONS key (components/
-// CategoryIcons.jsx) a chip's 16px leading glyph resolves to at the render site.
-// These aggregate map chips ("בשר ודגים" etc.) don't equal a single DB name, so
-// the glyph key is declared explicitly here (kept a plain STRING so this module
-// stays React-free — the JSX element is built by the render site, mirroring how
-// MEH-1418 threads toggle-chip icons via withChipIcons). The "כל" reset chip has
-// no iconName → it renders text-only (the reset differentiator).
-// Category-tint: `iconColor` tints the INACTIVE chip's glyph with the category
+// MEH-1456 chunk 3: a chip resolves to DB rows by `slugs` only (the stable
+// `categories.slug`, MEH-2139; group membership from lib/category-taxonomy.js).
+// The per-chip `matches` lists of Hebrew name variants are gone: measured
+// 09/12 on prod and staging /api/categories, every row carries a slug and none
+// of the old variant names («בשר ודגים», «ירקות, פירות ומשקים», «לחם» …)
+// exists, so they resolved to nothing.
+// MEH-1441: `iconKey` is the glyph key (a slug — resolveCategoryGlyph takes a
+// slug) a chip's 16px leading glyph resolves to at the render site. Kept a
+// plain STRING so this module stays React-free (MEH-1418). The "כל" reset chip
+// has no iconKey → it renders text-only (the reset differentiator).
+// Category-tint: `iconColor` tints the INACTIVE chip's glyph with the group
 // colour (ChipScrollRow applies it only when !active; the active chip stays
-// white). Declared explicitly for the same reason as iconName — an aggregate
-// chip has no single CATEGORY_STYLES key — and kept a plain STRING (React-free).
-// Values mirror lib/map-categories.js CATEGORY_STYLES (.textColor ?? .color):
-//   meat "בשר"/"דגים" #c04040 · dairy "חלב וגבינות" textColor #3b72ad ·
-//   bread "לחמים ואפייה" #896714 · produce = produce-green #2e6853 (the
-//   "ירקות, פירות ומשקים" style / DEFAULT / primary — same as the map's DEFAULT
-//   pin for the aggregate produce chip). All values ≥3:1 on white (WCAG 1.4.11);
-//   no new palette colour is introduced. "כל" has no iconColor (iconless reset).
+// white). Values mirror CATEGORY_GROUP_STYLES (.textColor ?? .color) in
+// lib/category-registry.js: meat #c04040 · produce primary #2e6853 · dairy
+// textColor #3b72ad · bread accent. All ≥3:1 on white (WCAG 1.4.11); no new
+// palette colour. "כל" has no iconColor (iconless reset).
 export const CATEGORY_CHIPS = [
-  { key: "all", matches: null },
-  // MEH-927: "בשר ודגים" split into "בשר" + "דגים"; "דגים" folded into the meat
-  // chip for launch (legacy "בשר ודגים" kept for any pre-migration admin rows).
-  { key: "meat", matches: ["בשר ועוף", "בשר", "דגים", "בשר ודגים", "בשר, עוף ודגים"], slugs: slugsInGroup("meat"), iconName: "בשר", iconColor: "#c04040" },
-  { key: "produce", matches: ["ירקות ופירות", "ירקות", "ירקות, פירות ומשקים"], slugs: slugsInGroup("produce"), iconName: "ירקות", iconColor: COLOR.primary },
+  { key: "all", slugs: null },
+  // MEH-927: fish is in the meat group (category-taxonomy.js).
+  { key: "meat", slugs: slugsInGroup("meat"), iconKey: "meat", iconColor: "#c04040" },
+  { key: "produce", slugs: slugsInGroup("produce"), iconKey: "veg", iconColor: COLOR.primary },
   // MEH-2783: eggs join dairy («חלב וביצים», the Market Wagon "Dairy & Eggs" department).
-  { key: "dairy", matches: ["חלב וגבינות", "חלב"], slugs: slugsInGroup("dairy"), iconName: "חלב וגבינות", iconColor: "#3b72ad" },
-  { key: "bread", matches: ["לחם ומאפה", "לחם", "לחמים ואפייה", "לחמים"], slugs: slugsInGroup("bread"), iconName: "לחמים ואפייה", iconColor: COLOR.accent },
+  { key: "dairy", slugs: slugsInGroup("dairy"), iconKey: "dairy", iconColor: "#3b72ad" },
+  { key: "bread", slugs: slugsInGroup("bread"), iconKey: "bread", iconColor: COLOR.accent },
   // MEH-2783 (Sapir 06/11, «6 קבוצות שמכסות הכל»): two departments so every DB
   // category has a chip — the farm-marketplace pattern (Market Wagon: Pantry +
   // Non-Food). categoryGroupCoverage.test.js pins that each canonical category
   // lands in exactly one group. New memberships match on the STABLE `slug`
   // (backend category_slug.NAME_TO_SLUG, serialized on CategoryOut since
   // MEH-2139), not the Hebrew name, so the Hebrew-literal ratchet does not grow;
-  // `iconSlug` is resolved to the glyph's name key from the loaded DB categories
-  // (withResolvedIcons) instead of a frontend slug→name table; the tint comes
+  // `iconSlug` becomes the chip's `iconKey` only when the loaded DB categories
+  // hold that slug (withResolvedIcons); the tint comes
   // from that category's CATEGORY_STYLES row (no new palette colour).
-  { key: "pantry", matches: [], slugs: slugsInGroup("pantry"), iconSlug: "honey" },
-  { key: "care", matches: [], slugs: slugsInGroup("care"), iconSlug: "care" },
+  { key: "pantry", slugs: slugsInGroup("pantry"), iconSlug: "honey" },
+  { key: "care", slugs: slugsInGroup("care"), iconSlug: "care" },
 ];
 
 // MEH-58 Phase 3: RTL order right→left. Boolean toggles are
@@ -179,46 +173,46 @@ const MAP_PARAM_KEYS = TOGGLE_CHIPS.map((c) => c.key).filter(mapEmitsParam);
 // consumers left. The MEH-1461 "quick row capped at 2" LOCK is retired with them.
 
 /**
- * Resolve a category chip's `matches` array against the loaded DB
- * categories (`[{id, name, emoji}, ...]`) to EVERY matching ID.
+ * Resolve a category chip's `slugs` against the loaded DB categories
+ * (`[{id, name, slug}, ...]`) to EVERY matching ID.
  *
- * MEH-1465: an aggregate chip ("בשר ודגים") covers several DB category rows
- * (בשר ועוף · דגים · …). The public ?category filter is OR over the whole
- * list, so the chip must contribute ALL of them — sending only the first
- * matched id (the pre-1465 behaviour) hid producers filed under the chip's
- * other names. Returns [] when nothing matches.
+ * MEH-1465: an aggregate chip (meat) covers several DB category rows (meat ·
+ * fish). The public ?category filter is OR over the whole list, so the chip
+ * must contribute ALL of them. MEH-1456 chunk 3: a row is matched by its
+ * `slug`; a row with no slug (a fixture, a payload from before MEH-2139) is
+ * matched through the taxonomy by its canonical name (one rule:
+ * taxonomyEntry, as categoryGlyphKey uses). Ids come in the chip's slug order.
+ * Returns [] when nothing matches.
  */
 export function resolveCategoryIds(chip, dbCategories) {
-  if (!chip?.matches) return [];
+  if (!chip?.slugs) return [];
   const ids = [];
-  for (const candidate of chip.matches) {
-    const hit = dbCategories.find((c) => c.name === candidate);
-    if (hit) ids.push(hit.id);
-  }
-  // MEH-2783: slug memberships (see CATEGORY_CHIPS).
-  for (const slug of chip.slugs ?? []) {
-    const hit = dbCategories.find((c) => c.slug === slug);
-    if (hit && !ids.includes(hit.id)) ids.push(hit.id);
+  // Taxonomy order (chip.slugs), not payload order: the ids land in the
+  // ?category= URL, which must not change with the DB's id order.
+  for (const slug of chip.slugs) {
+    for (const row of dbCategories) {
+      if ((taxonomyEntry(row)?.slug ?? row.slug) === slug && !ids.includes(row.id)) ids.push(row.id);
+    }
   }
   return ids;
 }
 
 /**
- * MEH-2783 — a chip that names its glyph by `iconSlug` gets the matching
- * `iconName` (the CATEGORY_ICONS name key) from the loaded DB categories.
+ * MEH-2783 — a chip that names its glyph by `iconSlug` gets it as its
+ * `iconKey` only when the loaded DB categories hold a row with that slug.
  * No DB row for the slug → the chip stays text-only.
  */
 export function withResolvedIcons(chips, dbCategories = [], styles = {}) {
   return chips.map((chip) => {
-    if (!chip.iconSlug || chip.iconName) return chip;
-    const name = dbCategories.find((c) => c.slug === chip.iconSlug)?.name;
-    if (!name) return chip;
+    if (!chip.iconSlug || chip.iconKey) return chip;
+    const row = dbCategories.find((c) => c.slug === chip.iconSlug);
+    if (!row) return chip;
     // The tint is the category's own CATEGORY_STYLES colour (WCAG-safe
     // textColor first), passed in by the caller so this module stays
     // React-free; a category with no style row stays untinted (MEH-763 lock).
-    const style = styles[name];
+    const style = styles[row.name];
     const iconColor = style ? (style.textColor ?? style.color) : undefined;
-    return { ...chip, iconName: name, ...(iconColor ? { iconColor } : {}) };
+    return { ...chip, iconKey: chip.iconSlug, ...(iconColor ? { iconColor } : {}) };
   });
 }
 
@@ -332,9 +326,8 @@ export function categoryGroupRow(dbCategories = [], visibleCategories = dbCatego
   const claimed = new Set();
   const rows = [];
   for (const chip of withResolvedIcons(CATEGORY_CHIPS, dbCategories, styles)) {
-    if (!chip.matches) continue;
-    // An id claimed by an earlier group is not re-offered (a legacy admin row
-    // could match one group by name and another by slug).
+    if (!chip.slugs) continue;
+    // An id claimed by an earlier group is not re-offered.
     const ids = resolveCategoryIds(chip, dbCategories).map(String).filter((id) => !claimed.has(id));
     ids.forEach((id) => claimed.add(id));
     if (ids.some((id) => visible.has(id))) rows.push({ ...chip, ids });

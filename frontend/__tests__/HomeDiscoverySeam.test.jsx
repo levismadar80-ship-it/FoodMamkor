@@ -10,7 +10,9 @@ import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 //     applied-filters row is gone, as on /producers.
 
 vi.mock("next-intl", () => ({
-  useTranslations: () => (k, v) => (v ? `${k}:${JSON.stringify(v)}` : k),
+  // `has` → false: a category label falls back to its DB name (category-label.js).
+  useTranslations: () =>
+    Object.assign((k, v) => (v ? `${k}:${JSON.stringify(v)}` : k), { has: () => false }),
 }));
 vi.mock("next/link", () => ({
   default: ({ children, href, ...p }) => <a href={href} {...p}>{children}</a>,
@@ -53,9 +55,9 @@ const baseProps = {
   // Two departments (lib/map-chips.js CATEGORY_CHIPS): dairy, and bread with
   // two DB categories in one chip.
   categories: [
-    { id: 3, name: "חלב וגבינות" },
-    { id: 4, name: "לחם" },
-    { id: 5, name: "לחמים ואפייה" },
+    { id: 3, name: "חלב וגבינות", slug: "dairy" },
+    { id: 4, name: "עוגות וקינוחים", slug: "cakes-desserts" },
+    { id: 5, name: "לחמים ואפייה", slug: "bread" },
   ],
   showNewUserHint: false,
   fridayMode: false,
@@ -115,7 +117,8 @@ describe("HomeProducersGrid discovery seam (MEH-1174)", () => {
     // The bread chip carries both of its categories.
     const bread = chips.find((b) => !b.textContent.includes("category_all") && b !== chips[1]);
     fireEvent.click(bread);
-    expect(onCategorySelect).toHaveBeenLastCalledWith(["4", "5"]);
+    // Taxonomy order (bread before cakes-desserts), not id order.
+    expect(onCategorySelect).toHaveBeenLastCalledWith(["5", "4"]);
     // Many selected: tapping the lit bread chip drops only its ids.
     rerender(<HomeProducersGrid {...baseProps} filters={twoGroups} onCategorySelect={onCategorySelect} />);
     fireEvent.click(screen.getAllByRole("button", { name: /^chip:/ })[2]);

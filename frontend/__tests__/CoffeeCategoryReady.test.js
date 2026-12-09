@@ -17,7 +17,7 @@ describe("MEH-3401 coffee category", () => {
   });
 
   it("lands in exactly one /map group, the pantry", () => {
-    const hits = CATEGORY_CHIPS.filter((g) => g.matches)
+    const hits = CATEGORY_CHIPS.filter((g) => g.slugs)
       .filter((g) => resolveCategoryIds(g, [COFFEE]).includes(COFFEE.id))
       .map((g) => g.key);
     expect(hits).toEqual(["pantry"]);
