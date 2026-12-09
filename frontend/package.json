@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "postinstall": "node -e \"const f='scripts/build-copy-screens.mjs';require('fs').existsSync(f)&&require('child_process').execFileSync(process.execPath,[f],{stdio:'inherit'})\"",
-    "predev": "node scripts/build-copy-screens.mjs",
+    "postinstall": "node -e \"const f='scripts/postinstall.mjs';require('fs').existsSync(f)&&require('child_process').execFileSync(process.execPath,[f],{stdio:'inherit'})\"",
+    "predev": "node scripts/postinstall.mjs",
     "dev": "next dev -p 3000",
-    "prebuild": "node scripts/build-copy-screens.mjs",
+    "prebuild": "node scripts/postinstall.mjs",
     "build": "next build",
     "postbuild": "node scripts/static-routes-guard.mjs && node scripts/icon-weights-build-check.mjs",
     "start": "node --require ./scripts/next-proxy-fresh-socket.cjs ./node_modules/next/dist/bin/next start -p 3000",

@@ -108,7 +108,7 @@ cause was that the existing thing could not be found.
 
 | Kind of thing | The list (one home) | What fails when the list and the code part |
 |---|---|---|
-| Code module (helper, hook, component, service, router) | `docs/CODE_INDEX.md` — generated from each file's header | `tests/test_meh3604_code_index.py` |
+| Code module (helper, hook, component, service, router) | `docs/CODE_INDEX.md` — how to search; the rows are computed from each file's header by `scripts/code_index.py` (not kept in git, MEH-4440) | `tests/test_meh3604_code_index.py` |
 | Which shared UI component to use | `frontend/components/CLAUDE.md` «Shared components» | `frontend/__tests__/ComponentCatalogGuard.test.js` |
 | Central components (extra review) | `.claude/central-components.json` | `scripts/validate-registry-paths.py` |
 | Page on the site | `docs/FEATURES.md` «route inventory» | `scripts/checks/features-route-guard.sh` |
