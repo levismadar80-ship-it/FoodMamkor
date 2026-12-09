@@ -334,6 +334,9 @@ export function producer(
     // loaded business takes orders on the site (gateMin 1), so every row takes
     // them and the promoted row and the sheet carry it.
     takes_site_orders: true,
+    // MEH-4475: `open_saturday` («פתוח בשבת») shows once one loaded business
+    // is open on Saturday (gateMin 1), so every row is; censused in beforeAll.
+    open_saturday: true,
     // MEH-4368: each «סגנון מטבח» axis shows once one loaded business declares
     // that style (gateMin 1). Rows take a third of the closed list each (at most
     // 3, the server cap), so P1–P3 already cover every style; censused in

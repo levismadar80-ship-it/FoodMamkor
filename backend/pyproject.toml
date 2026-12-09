@@ -238,6 +238,7 @@ files = [
     "app/services/mcp_paging.py",  # MEH-2109 one paging for every MCP list tool
     "app/services/mcp_search_args.py",  # MEH-2109 the search page filters, for agents
     "app/services/mcp_business_out.py",  # MEH-2109 the business page fields, for agents
+    "app/services/open_saturday.py",  # MEH-4475 «פתוח בשבת» rule
     "app/routers/mcp_customer.py",  # MEH-2109 customer MCP
     "app/services/mcp_activities.py",  # MEH-2109
     "app/services/mcp_orders.py",  # MEH-2109

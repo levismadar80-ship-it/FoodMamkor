@@ -48,6 +48,7 @@ describe("MEH-2170 — visibleMapToggleChips", () => {
       "event",
       "experience",
       "site_orders", // MEH-4000: gated at 1 (gateMin), on takes_site_orders
+      "open_saturday", // MEH-4475: gated at 1 (gateMin), on open_saturday
       // MEH-4237: a badge switch with no business behind it is gated at 1 too
       // (prod 03/12: «מאומת» matched 0 businesses).
       "verified",
