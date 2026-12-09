@@ -1,4 +1,3 @@
-# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3326 PR). mypy run clean on it by hand.
 """
 Module:   routers/producer_social
 Purpose:  The owner's toggle «פרסום באינסטגרם של מהמקור» and the admin's

@@ -1,4 +1,3 @@
-# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3325 PR)
 """
 Module:    models/social_posts
 Purpose:   The queue of «בית עסק חדש במהמקור» posts on Mehamakor's own
