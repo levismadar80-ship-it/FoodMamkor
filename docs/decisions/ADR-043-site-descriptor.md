@@ -54,6 +54,9 @@ A page with its own share copy (`/join`, `/about` and others) keeps it; the tabl
 - `frontend/__tests__/organization-jsonld.test.js` pins the JSON-LD `description` and `slogan`, the `llms.txt` summary, the layout fallback and the manifest.
 - `frontend/__tests__/CanonicalSentenceCopy.test.js` keeps the canonical sentence's wording pinned.
 
+## Amendment 08/12/2026 (MEH-4459)
+`seo.site.description` (the meta description of every page without its own) is no longer the bare descriptor. Sapir approved, word for word, a version that opens with the descriptor and then says what we check: «במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית. כל בית עסק נבדק לפני שעלה, ופונים אליו ישירות, בלי מתווך.» (Bing flagged the old one as too short). `seo.home.description`, the JSON-LD `description` and the `llms.txt` summary keep `SITE_DESCRIPTION`. `adr011-tagline.test.js` holds both.
+
 ## Alternatives considered
 - **One sentence everywhere** (this ADR's first version). For it: the simplest rule, and a search result and a shared link always match. Against: it throws away two approved sentences Sapir likes, and a shared link is read by a person, where a promise does more than a definition.
 - **Leave it as it was.** For it: nothing to change, and every sentence was already approved. Against: no rule said which sentence goes where, so a shared link spoke to business owners and the machine-facing surfaces could drift apart.
