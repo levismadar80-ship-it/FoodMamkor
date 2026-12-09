@@ -126,17 +126,19 @@ export default function RecommendClient() {
 
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
 
-  // Seeded in render once per query string, not via useSearchParams: that
+  // Seeded in render, not via useSearchParams: that
   // hook would need a Suspense boundary in page.js, which is outside this
   // change. A prefill never overwrites what the visitor already typed.
-  const urlSearch = useUrlSearch();
+  // Keyed on the two prefill values, so another param added to the address
+  // (utm, replaceState) does not seed again.
+  const q = new URLSearchParams(useUrlSearch());
+  const name = prefillValue(q.get("name"), PREFILL_CAP.name);
+  const city = prefillValue(q.get("city"), PREFILL_CAP.city);
+  const prefillKey = name || city ? `${name}\n${city}` : "";
   const [seededFrom, setSeededFrom] = useState("");
-  if (urlSearch !== seededFrom) {
-    setSeededFrom(urlSearch);
-    const q = new URLSearchParams(urlSearch);
-    const name = prefillValue(q.get("name"), PREFILL_CAP.name);
-    const city = prefillValue(q.get("city"), PREFILL_CAP.city);
-    if (name || city) {
+  if (prefillKey !== seededFrom) {
+    setSeededFrom(prefillKey);
+    if (prefillKey) {
       setForm((prev) => ({
         ...prev,
         name: prev.name || name,

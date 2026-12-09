@@ -9,6 +9,7 @@ import {
   useMountMoment,
   useStoredValue,
   notifyClientStore,
+  useUrlSearch,
 } from "@/lib/use-client-store";
 
 // MEH-4467: the store hooks that replace `useEffect(() => setX(read()), [])`.
@@ -150,5 +151,20 @@ describe("useMountMoment", () => {
     const dates = seen.filter(Boolean);
     expect(dates.length).toBeGreaterThan(0);
     expect(new Set(dates.map((d) => d.getTime())).size).toBe(1);
+  });
+});
+
+describe("useUrlSearch", () => {
+  afterEach(() => window.history.replaceState({}, "", "/"));
+
+  it("is empty in the server HTML, the query string after hydration, with no mismatch", async () => {
+    window.history.replaceState({}, "", "/contact?topic=business");
+    function Probe() {
+      return <p>{useUrlSearch() || "none"}</p>;
+    }
+    const { html, host, recoverable } = await hydrate(Probe);
+    expect(html).toContain("none");
+    expect(recoverable).toEqual([]);
+    expect(host.textContent).toBe("?topic=business");
   });
 });

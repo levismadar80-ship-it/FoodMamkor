@@ -47,12 +47,13 @@ export default function ContactClient() {
   // render once per query string, so a topic she picks herself stays —
   // useSearchParams would need a Suspense boundary in page.js (the
   // RecommendClient prefill pattern).
-  const urlSearch = useUrlSearch();
-  const [seededFrom, setSeededFrom] = useState("");
-  if (urlSearch !== seededFrom) {
-    setSeededFrom(urlSearch);
-    const topic = new URLSearchParams(urlSearch).get("topic");
-    if (topic) setForm((prev) => ({ ...prev, topic: contactTopicFrom(topic) }));
+  // Keyed on the topic value itself, so another param added to the address
+  // (utm, replaceState) never resets a topic she picked.
+  const urlTopic = new URLSearchParams(useUrlSearch()).get("topic");
+  const [seededTopic, setSeededTopic] = useState(/** @type {string | null} */ (null));
+  if (urlTopic && urlTopic !== seededTopic) {
+    setSeededTopic(urlTopic);
+    setForm((prev) => ({ ...prev, topic: contactTopicFrom(urlTopic) }));
   }
   const [status, setStatus] = useState("idle"); // idle | loading | success | error
   const [errorMsg, setErrorMsg] = useState("");
