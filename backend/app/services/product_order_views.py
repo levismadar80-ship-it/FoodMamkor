@@ -265,10 +265,13 @@ def business_view(
     order: ProductOrder,
     only: dict[str, str] | None = None,
     payments: dict[str, list[dict[str, Any]]] | None = None,
+    *,
+    owner: bool = False,
 ) -> dict[str, Any]:
     """The owner's view. `only` is order_places.only_places for the order's
     business and `payments` product_order_payments.payments_by_order; a list
-    passes both once for all its orders."""
+    passes both once for all its orders. `owner` is the business owner herself:
+    only she gets `margin`, never her order staff (MEH-3962)."""
     if only is None:
         only = order_places.only_places(db, order.producer)
     if payments is None:
@@ -298,5 +301,5 @@ def business_view(
         # MEH-3962: the business's payment log (a deposit, the balance).
         "payments": logged,
         "paid_agorot": sum(p["amount_agorot"] for p in logged),
-        "margin": order_margin(order),  # MEH-3962: «נשאר לכם»
+        "margin": order_margin(order) if owner else None,  # MEH-3962: «נשאר לכם»
     }

@@ -20,14 +20,16 @@ from typing import Any
 
 from app.models.product_orders import WEIGHED_PRICE_UNITS, ProductOrder
 
-# A cancelled, refused or lapsed order earned nothing to keep.
-_NO_SALE = ("declined", "cancelled", "expired")
+# A cancelled, refused, lapsed or not-collected order earned nothing to keep.
+_NO_SALE = ("declined", "cancelled", "expired", "no_show")
 
 
 def line_cost(product: Any, variant: Any) -> dict[str, int | None]:
     """The unit cost to copy onto a new order line. A size or flavour has its
     own price but the product has one cost (Sapir 9/12: one cost per product
-    first), so a size line copies none rather than a wrong one."""
+    first), so a size line copies none rather than a wrong one. That holds
+    for a product with a single size too: its size may cost more than the
+    plain product the owner priced."""
     if variant is not None:
         return {"unit_materials_agorot": None, "unit_labour_agorot": None}
     return {
@@ -50,6 +52,10 @@ def _line_costs(order: ProductOrder) -> tuple[int, int] | None:
     return materials, labour
 
 
+def _lines_total(order: ProductOrder) -> int:
+    return sum(int(line.unit_price_agorot) * int(line.qty) for line in order.items)
+
+
 def order_margin(order: ProductOrder) -> dict[str, int] | None:
     """{materials_agorot, labour_agorot, left_agorot} for the goods of the
     order, or None when the figure would be a guess."""
@@ -64,6 +70,11 @@ def order_margin(order: ProductOrder) -> dict[str, int] | None:
     goods = order.final_total_agorot
     if goods is None:
         goods = order.estimated_total_agorot
+    elif not has_estimate and goods > _lines_total(order):
+        # A total raised above the lines (extras agreed in a proposal) sells
+        # something whose cost was never copied: no figure rather than a
+        # flattering one. A lower total (a discount) is exact.
+        return None
     materials, labour = costs
     return {
         "materials_agorot": materials,

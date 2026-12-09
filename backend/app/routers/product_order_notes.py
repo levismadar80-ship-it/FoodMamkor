@@ -163,4 +163,4 @@ def put_order_owner_note(  # noqa: PLR0913 — FastAPI dependencies, not argumen
     order.owner_note = body.note
     db.commit()
     response.headers["Cache-Control"] = "no-store"
-    return business_view(db, order)
+    return business_view(db, order, owner=access.is_owner)

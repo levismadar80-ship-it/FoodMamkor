@@ -14,18 +14,18 @@ Cells:    the copy at ordering · a later edit of the product leaves the
 from types import SimpleNamespace as NS
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 from sqlalchemy.exc import IntegrityError
 
-from _test_meh3263_order_route__common import (  # noqa: F401
-    Shop,
-    flag_on,
-    send,
-    sent,
-    stored_order,
-)
+from tests import test_meh3263_order_route as route
+from tests._test_meh3263_order_route__common import Shop, send, stored_order
 from app.models.product_orders import ProductOrderItem
 from app.services.product_order_margin import line_cost, order_margin
 from app.services.product_order_views import buyer_view
+
+flag_on = route.flag_on
+sent = route.sent
 
 ORDERS = "/producers/me/product-orders"
 
@@ -33,6 +33,7 @@ ORDERS = "/producers/me/product-orders"
 def _line(**over):
     fields = {
         "qty": 2,
+        "unit_price_agorot": 2800,
         "price_unit": "unit",
         "price_is_estimate": False,
         "unit_materials_agorot": 1200,
@@ -80,6 +81,27 @@ def test_the_final_total_wins_over_the_estimate():
     assert margin is not None and margin["left_agorot"] == 5000 - 4000
 
 
+def test_a_discount_in_the_final_total_is_exact():
+    margin = order_margin(_order(final_total_agorot=5000))
+    assert margin is not None and margin["left_agorot"] == 5000 - 4000
+
+
+@given(
+    qty=st.integers(min_value=1, max_value=99),
+    price=st.integers(min_value=0, max_value=1_000_000),
+    materials=st.one_of(st.none(), st.integers(min_value=0, max_value=1_000_000)),
+    labour=st.integers(min_value=0, max_value=1_000_000),
+)
+def test_the_parts_always_add_up_to_the_goods(qty, price, materials, labour):
+    line = _line(qty=qty, unit_price_agorot=price, unit_materials_agorot=materials, unit_labour_agorot=labour)
+    goods = price * qty
+    margin = order_margin(_order(line, estimated_total_agorot=goods))
+    assert margin is not None
+    assert margin["left_agorot"] + margin["materials_agorot"] + margin["labour_agorot"] == goods
+    assert margin["materials_agorot"] == (materials or 0) * qty
+    assert margin["labour_agorot"] == labour * qty
+
+
 @pytest.mark.parametrize(
     "order",
     [
@@ -90,6 +112,8 @@ def test_the_final_total_wins_over_the_estimate():
         _order(status="declined"),
         _order(status="cancelled"),
         _order(status="expired"),
+        _order(status="no_show"),
+        _order(final_total_agorot=7000),
         _order(items=[]),
     ],
     ids=[
@@ -100,6 +124,8 @@ def test_the_final_total_wins_over_the_estimate():
         "declined",
         "cancelled",
         "expired",
+        "not collected",
+        "a total raised above the lines",
         "a custom request",
     ],
 )
@@ -149,10 +175,54 @@ def test_a_product_without_cost_gives_no_figure(client, db, flag_on, sent):
     assert next(o for o in mine if o["id"] == res.json()["id"])["margin"] is None
 
 
+def test_order_staff_never_see_the_figure(client, db, flag_on, sent):
+    from datetime import timedelta
+
+    from app.models.producer_staff import ProducerStaff
+    from app.utils.clock import utc_now
+    from tests.conftest import auth_header, make_user
+
+    shop = Shop(db)
+    shop.bread.cost_materials_agorot = 1000
+    db.commit()
+    res = send(client, shop, sent)
+    assert res.status_code == 201, res.text
+    person = make_user(db, email="staff-margin@example.com", name="נועה כהן")
+    db.add(
+        ProducerStaff(
+            producer_id=shop.producer.id,
+            user_id=person.id,
+            invited_email=person.email,
+            expires_at=utc_now() + timedelta(days=7),
+            status="active",
+        )
+    )
+    db.commit()
+    owner = client.get(ORDERS, headers=shop.headers).json()["orders"]
+    staff = client.get(ORDERS, headers=auth_header(person)).json()["orders"]
+    assert owner[0]["margin"] is not None
+    assert staff and staff[0]["margin"] is None
+
+
 def test_the_buyer_never_sees_the_figure(db):
     shop = Shop(db)
     order = stored_order(db, shop, "confirmed")
-    assert "margin" not in buyer_view(db, order)
+    db.add(
+        ProductOrderItem(
+            order_id=order.id,
+            name="חלה",
+            unit_price_agorot=2800,
+            qty=2,
+            unit_materials_agorot=1000,
+            unit_labour_agorot=500,
+        )
+    )
+    db.commit()
+    view = buyer_view(db, order)
+    assert "margin" not in view
+    assert view["items"]
+    for line in view["items"]:
+        assert not [key for key in line if key.startswith(("unit_materials", "unit_labour", "cost_"))]
 
 
 @pytest.mark.parametrize("column", ["unit_materials_agorot", "unit_labour_agorot"])
