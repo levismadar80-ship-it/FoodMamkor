@@ -754,7 +754,10 @@ export default function ProducerGroupBuysPage() {
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div>
                     <h2 className="font-semibold text-text">{gb.title}</h2>
-                    <p className="text-xs text-fg-muted mt-0.5">{gb.product_name}</p>
+                    {/* MEH-4467: a title that is the product name is not written twice. */}
+                    {gb.product_name && gb.product_name.trim() !== gb.title?.trim() && (
+                      <p className="text-xs text-fg-muted mt-0.5">{gb.product_name}</p>
+                    )}
                   </div>
                   <span className={`text-xs border px-2 py-0.5 rounded-full whitespace-nowrap ${cls}`}>
                     {deadlinePassed ? t("status_deadline_passed") : statusLabel(gb.status)}

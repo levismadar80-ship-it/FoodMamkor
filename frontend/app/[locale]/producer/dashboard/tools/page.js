@@ -191,15 +191,20 @@ export default function ProducerDashboardToolsPage() {
                 bought through them is in «הזמנות». MEH-2649: bags are
                 flag-gated (the route 404s while the pilot is off), so their
                 tile is too. Copy: business_features (the /join tiles). */}
-            <ToolGroupCard
-              testId="tool-group-group-buys"
-              Icon={UsersThree}
-              title={tFeat("group_buys.tile_title")}
-              sub={tFeat("group_buys.tile_line")}
-              items={[{ href: "/producer/dashboard/group-buys", title: t("quick_links.group_buys.title"), sub: t("quick_links.group_buys.sub") }]}
-              footer={lockedLine}
-            />
-            {rescueOn && (
+            {/* MEH-4467: an organizer sells nothing (ADR-036) — the server
+                refuses her a group buy (group_buys.py, MEH-2459), so neither
+                selling tile is offered to her. */}
+            {!isOrganizer && (
+              <ToolGroupCard
+                testId="tool-group-group-buys"
+                Icon={UsersThree}
+                title={tFeat("group_buys.tile_title")}
+                sub={tFeat("group_buys.tile_line")}
+                items={[{ href: "/producer/dashboard/group-buys", title: t("quick_links.group_buys.title"), sub: t("quick_links.group_buys.sub") }]}
+                footer={lockedLine}
+              />
+            )}
+            {rescueOn && !isOrganizer && (
               <ToolGroupCard
                 testId="tool-group-rescue"
                 Icon={Basket}

@@ -22,10 +22,10 @@ const line = () => screen.queryByTestId("period-change");
 describe("periodChange (MEH-4036)", () => {
   it("classifies every state", () => {
     expect(periodChange(0, 0)).toBeNull();
-    expect(periodChange(5, 0)).toEqual({ kind: "from_zero", percent: null });
+    expect(periodChange(5, 0)).toEqual({ kind: "previous_count", percent: null });
     expect(periodChange(12, 10)).toEqual({ kind: "up", percent: 20 });
     expect(periodChange(5, 10)).toEqual({ kind: "down", percent: 50 });
-    expect(periodChange(0, 4)).toEqual({ kind: "down", percent: 100 });
+    expect(periodChange(0, 4)).toEqual({ kind: "previous_count", percent: null });
     expect(periodChange(10, 10)).toEqual({ kind: "same", percent: 0 });
     // Rounds to 0% → unchanged, never "+0%".
     expect(periodChange(1001, 1000)).toEqual({ kind: "same", percent: 0 });
@@ -63,6 +63,16 @@ describe("<PeriodChange> (MEH-4036)", () => {
     show({ current: 3, previous: { last_30d: 0 }, period: "last_30d" });
     expect(line().textContent).toBe("ב־30 הימים הקודמים: 0");
     expect(line().textContent).not.toContain("%");
+  });
+  // MEH-4467 persona walkthrough: 713 views against 1 read «+71,200%».
+  // Under 10 in the period before, the count says more than a percent.
+  it("a small previous count: the count, no percent", () => {
+    show({ current: 713, previous: { last_30d: 1 }, period: "last_30d" });
+    expect(line().textContent).toBe("ב־30 הימים הקודמים: 1");
+  });
+  it("10 or more before: the percent stays", () => {
+    show({ current: 20, previous: { last_30d: 10 }, period: "last_30d" });
+    expect(line().textContent).toBe("+100% לעומת 30 הימים הקודמים");
   });
   it("both 0: nothing", () => {
     show({ current: 0, previous: { last_30d: 0 }, period: "last_30d" });
