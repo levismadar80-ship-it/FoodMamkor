@@ -30,6 +30,7 @@ import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { Eye, MagnifyingGlass, ChatCircle, Phone, Leaf, Star } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useAuth } from "@/lib/auth-context";
 import InfoTooltip from "@/components/InfoTooltip";
 import { SITE_URL } from "@/lib/env";
@@ -46,14 +47,18 @@ export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
   const t = useTranslations("dashboard.producer");
   const { user, loading: authLoading } = useAuth();
-  const [analytics, setAnalytics] = useState(null);
+  const isProducer = !authLoading && user?.role === "producer";
   // MEH-1777: a rejected analytics fetch used to leave `analytics` null
   // forever, and the loading gate below can't tell "still in flight" from
   // "failed" apart — so it rendered the loading string permanently, with no
-  // way out. analyticsError + analyticsAttempt is the same distinct-error +
-  // retry-counter shape dashboard/page.js already uses for this exact class.
-  const [analyticsError, setAnalyticsError] = useState(false);
+  // way out. A distinct error + a retry counter (the read is keyed on it, so
+  // a retry starts without the old error; lib/use-keyed-read.js).
   const [analyticsAttempt, setAnalyticsAttempt] = useState(0);
+  const analyticsRead = useKeyedRead(isProducer ? `${user.id}|${analyticsAttempt}` : null, () =>
+    api.get("/producers/me/analytics").then((r) => r.data),
+  );
+  const analytics = analyticsRead.data;
+  const analyticsError = Boolean(analyticsRead.error);
   // MEH-1101: the analytics payload has no approved/published flag — the
   // status signal comes from /producers/me (same source as the Overview's
   // isApproved, page.js). null = unknown → banner stays hidden (fail-quiet).
@@ -62,29 +67,17 @@ export default function ProducerDashboardInsightsPage() {
   // A rejected /producers/me fetch is left as this fail-quiet null on
   // purpose (MEH-1777 audit): it only hides the pre-publish banner below,
   // never blocks the page, so it does not get the same error+retry treatment.
-  const [profile, setProfile] = useState(null);
-  const [profileSettled, setProfileSettled] = useState(false);
+  // Read once per signed-in producer (an analytics retry does not re-read it).
+  const profileRead = useKeyedRead(isProducer ? String(user.id) : null, () =>
+    api.get("/producers/me").then((r) => r.data).catch(() => null),
+  );
+  const profile = profileRead.data;
+  const profileSettled = !profileRead.loading;
 
   useEffect(() => {
     if (authLoading) return;
-    if (!user || user.role !== "producer") {
-      router.push("/login");
-      return;
-    }
-    setAnalyticsError(false);
-    api
-      .get("/producers/me/analytics")
-      .then((r) => setAnalytics(r.data))
-      .catch(() => {
-        setAnalytics(null);
-        setAnalyticsError(true);
-      });
-    api
-      .get("/producers/me")
-      .then((r) => setProfile(r.data))
-      .catch(() => setProfile(null))
-      .finally(() => setProfileSettled(true));
-  }, [user, authLoading, router, analyticsAttempt]);
+    if (!user || user.role !== "producer") router.push("/login");
+  }, [user, authLoading, router]);
 
   if (authLoading || !user || user.role !== "producer") return null;
 
