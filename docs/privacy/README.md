@@ -28,8 +28,8 @@ If any answer is new, `/privacy` gets a line in the same PR (Hebrew copy through
 ## Known gaps
 
 Rows marked `pending:<card>` in `recipients.tsv` are recipients the page does not
-name yet (web push, YouTube video embeds and the Have I Been Pwned password
-check, MEH-4214). Rows marked `off:<card>` are code that production does not run:
+name yet (none since MEH-4214 named web push, YouTube and Have I Been Pwned,
+09/12/2026). Rows marked `off:<card>` are code that production does not run:
 Apple sign-in is built but not offered (Sapir 08/12/2026), so the page does not
 name Apple; whoever switches it on names Apple on /privacy in the same PR.
 Both kinds count toward one ceiling, and their number only goes down.
