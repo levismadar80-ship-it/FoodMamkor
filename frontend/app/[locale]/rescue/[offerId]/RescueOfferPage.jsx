@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Basket } from "@phosphor-icons/react";
 
@@ -12,10 +12,13 @@ import HistoryBackLink from "@/components/HistoryBackLink";
 import OwnerRow from "@/components/OwnerRow";
 import PickupLine from "@/components/offer-detail/PickupLine"; // MEH-3610
 import ShareButton from "@/components/ShareButton";
+import ReviewExcerpt from "@/app/[locale]/producer/[id]/components/ReviewExcerpt";
 import RatingCompact from "@/components/ui/RatingCompact";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { bagDay, fetchOffer, israelTime } from "@/lib/rescue";
+import { readFirstReviewsPage } from "@/lib/reviews-page";
+import { excerptFromReviewsPage } from "@/lib/review-excerpt";
 import useIsraelToday from "@/lib/use-israel-today";
 import { producerPath } from "@/lib/producer-path";
 import useRescueReservation from "@/lib/use-rescue-reservation";
@@ -46,21 +49,42 @@ export default function RescueOfferPage({ offerId }) {
   const tHome = useTranslations("rescue.home");
   const [offer, setOffer] = useState(/** @type {any} */ (undefined));
   const [failed, setFailed] = useState(false);
+  const [quote, setQuote] = useState(/** @type {string | null} */ (null));
 
+  // A newer load (a reload after a cancel) wins; an older answer is dropped.
+  const latest = useRef(0);
   const load = useCallback(
-    (keepOnError = false) =>
-      fetchOffer(offerId)
-        .then((row) => {
+    (keepOnError = false) => {
+      const ticket = ++latest.current;
+      return fetchOffer(offerId)
+        // Sapir 09/12: the review quote sits under the business row, so it is
+        // read with the bag and drawn in the same frame: nothing below it (the
+        // reserve card) moves. No reviews → no read. A failed read → no quote.
+        .then(async (row) => {
+          const excerpt =
+            row?.producer?.reviews_count > 0
+              ? await readFirstReviewsPage(row.producer.id)
+                  .then(excerptFromReviewsPage)
+                  .catch(() => undefined)
+              : null;
+          if (ticket !== latest.current) return;
           setOffer(row);
+          // undefined = the read failed: keep the quote already shown, if any.
+          if (excerpt !== undefined) setQuote(excerpt);
           setFailed(false);
         })
         .catch(() => {
-          if (!keepOnError) setFailed(true);
-        }),
+          if (ticket === latest.current && !keepOnError) setFailed(true);
+        });
+    },
     [offerId],
   );
   useEffect(() => {
     load();
+    // Leaving the page (or another bag) drops the answer still on its way.
+    return () => {
+      latest.current += 1;
+    };
   }, [load]);
 
   const reservation = useRescueReservation({
@@ -155,6 +179,14 @@ export default function RescueOfferPage({ offerId }) {
               )}
             </span>
           </OwnerRow>
+          {/* Sapir 05/12 · 09/12: what buyers say, beside who packs the bag, as
+              Too Good To Go and Wolt put it — the business page's own quote,
+              linked to its reviews. Read with the bag (load), never after. */}
+          <ReviewExcerpt
+            producerId={producer.id}
+            initialExcerpt={quote}
+            href={producerPath(producer, "reviews") || "#reviews"}
+          />
         </div>
 
         <aside className="mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24">

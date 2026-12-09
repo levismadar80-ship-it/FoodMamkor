@@ -117,7 +117,9 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
         .join(ProducerLocation, RescueOffer.producer_location_id == ProducerLocation.id)
         .join(Producer, ProducerLocation.producer_id == Producer.id)
         .options(
-            selectinload(RescueOffer.location).selectinload(ProducerLocation.producer),
+            selectinload(RescueOffer.location)
+            .selectinload(ProducerLocation.producer)
+            .selectinload(Producer.categories),
             selectinload(RescueOffer.product),  # MEH-4421
         )
         .filter(
@@ -190,6 +192,16 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
     return out
 
 
+def kosher_verified(producer: Producer) -> bool:
+    """The certificate test of `producer_listing._kosher_condition`, on one
+    loaded row: verified by an admin and not past its expiry (legacy rows
+    without an expiry stay valid). Naive UTC, as that condition compares."""
+    if producer.kashrut_verified_at is None:
+        return False
+    expires: datetime | None = producer.kashrut_expires_at  # type: ignore[assignment]
+    return expires is None or expires > utc_now()
+
+
 def _public_row(
     offer: RescueOffer,
     location: ProducerLocation,
@@ -222,6 +234,15 @@ def _public_row(
             "location_address": location.address,
             # MEH-3704: the list sorts by it; the bag page shows it (MEH-3586).
             "avg_rating": producer.avg_rating or None,
+            "reviews_count": producer.reviews_count or 0,
+            # The list's filter chips (rescue-filters): kosher is the verified
+            # certificate only, never the free-text `kosher` column; vegan is
+            # «הכל טבעוני» only, because «חלק» says nothing about this bag.
+            "kosher_verified": kosher_verified(producer),
+            "vegan_all": producer.vegan_scope == "all",
+            "category_slug": producer.categories[0].slug
+            if producer.categories
+            else None,
         },
         "typical_items": [] if offer.item_name else list(typical[0] or []),
         "allergens": _allergens(offer, typical),
@@ -315,7 +336,6 @@ def offer_detail(
     out["lng"] = location.lng if exact else None
     # MEH-3593: the point's own; withheld with the pin on an approximate point.
     out["pickup_note"] = location.pickup_note if exact else None
-    out["producer"]["reviews_count"] = producer.reviews_count or 0
     out["producer"]["short_description"] = (
         producer.short_description or ""
     ).strip() or None

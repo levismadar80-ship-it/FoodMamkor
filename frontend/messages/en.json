@@ -8881,7 +8881,20 @@
       "sort_time": "By pickup time",
       "sort_near": "Closest",
       "sort_cheap": "Cheapest",
-      "sort_rating": "Highest rated"
+      "sort_rating": "Highest rated",
+      "filters": {
+        "all": "All",
+        "kosher": "Kosher",
+        "meal": "Meals",
+        "bakery": "Pastry & cakes",
+        "deli": "Deli",
+        "no_match": "No bags match these filters.",
+        "group_day": "Pickup day",
+        "group_diet": "Kosher & diet",
+        "group_type": "Bag type",
+        "kosher_note": "«Kosher» shows only businesses whose kashrut certificate we checked.",
+        "apply": "{count, plural, one {Show 1 bag} other {Show # bags}}"
+      }
     },
     "row": {
       "left": "{count, plural, one {one left} other {# left}}",

@@ -8874,7 +8874,20 @@
       "sort_time": "לפי שעת האיסוף",
       "sort_near": "הכי קרוב",
       "sort_cheap": "הכי זול",
-      "sort_rating": "הדירוג הכי גבוה"
+      "sort_rating": "הדירוג הכי גבוה",
+      "filters": {
+        "all": "הכל",
+        "kosher": "כשר",
+        "meal": "ארוחות",
+        "bakery": "מאפים ועוגות",
+        "deli": "מעדנייה",
+        "no_match": "אין סלים שמתאימים לסינון.",
+        "group_day": "יום איסוף",
+        "group_diet": "כשרות ותזונה",
+        "group_type": "סוג הסל",
+        "kosher_note": "«כשר» מציג רק בתי עסק שתעודת הכשרות שלהם נבדקה.",
+        "apply": "{count, plural, one {הצגת סל אחד} two {הצגת שני סלים} other {הצגת # סלים}}"
+      }
     },
     "row": {
       "left": "{count, plural, one {נשאר סל אחד} two {נשארו שני סלים} other {נשארו # סלים}}",
