@@ -3,7 +3,7 @@
 **מה הוא עושה.** איך דף נראה לגוגל ולסוכן AI, ואיך הוא נראה כשמישהי משתפת אותו בוואטסאפ: canonical, ‏hreflang, ‏og:url, ‏sitemap, ‏structured data, ‏robots, כרטיסי שיתוף ו-QR.
 
 **Routes**
-* `frontend/app/sitemap.js` — ה-sitemap. ‏robots הוא קובץ סטטי: `frontend/public/robots.txt`. מאז MEH-3638: דפי תוכן נכנסים רק בעברית ובלי hreflang, כל `<loc>` מקודד, ואין `<lastmod>` (לא היה תאריך עדכון אמיתי).
+* `frontend/app/sitemap.js` — ה-sitemap. ‏robots הוא קובץ סטטי: `frontend/public/robots.txt`. מאז MEH-3638: דפי תוכן נכנסים רק בעברית ובלי hreflang, כל `<loc>` מקודד, ו-`<lastmod>` יש רק לעמוד בית עסק, מתוך `updated_at` האמיתי של השורה. לעסק שלא נערך אין `<lastmod>`, ולשאר הכתובות אין בכלל (MEH-4455).
 * `frontend/app/[locale]/layout.js` — ה-metadata הבסיסי וה-`generateMetadata` לכל locale.
 
 **קבצים מרכזיים**

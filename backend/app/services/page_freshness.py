@@ -39,6 +39,7 @@ from sqlalchemy.orm import Session
 from app.auth import _jwt_key
 from app.config import settings
 from app.models import Producer, User
+from app.services.send_stamp import send_stamp
 from app.services.email import send_email
 from app.services.customer_questions import email_question  # MEH-4463
 from app.services import freshness_month_numbers as monthly
@@ -338,7 +339,7 @@ def _claim(db: Session, producer_id: Any, now: datetime) -> bool:
     stmt = (
         update(Producer)
         .where(Producer.id == producer_id, _due(now))
-        .values(freshness_email_sent_at=now)
+        .values(**send_stamp(freshness_email_sent_at=now))  # MEH-4455: holds updated_at
         .returning(Producer.id)
         .execution_options(synchronize_session=False)
     )
@@ -351,7 +352,8 @@ def _unclaim(db: Session, producer_id: Any, now: datetime, previous: Any) -> Non
     db.execute(
         update(Producer)
         .where(Producer.id == producer_id, Producer.freshness_email_sent_at == now)
-        .values(freshness_email_sent_at=previous)
+        # MEH-4455: send_stamp holds updated_at.
+        .values(**send_stamp(freshness_email_sent_at=previous))
         .execution_options(synchronize_session=False)
     )
     db.commit()
