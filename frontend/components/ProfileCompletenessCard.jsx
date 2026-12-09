@@ -23,6 +23,7 @@ import {
   submissionMissingItems,
 } from "@/lib/submission-gate";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * ProfileCompletenessCard — MEH-288.
@@ -281,7 +282,7 @@ function EmailResend({ t }) {
       {resendError && (
         <InlineMessage data-testid="completeness-email-error">{resendError}</InlineMessage>
       )}
-      <button
+      <Pressable
         type="button"
         onClick={handleResend}
         disabled={resendSending}
@@ -289,7 +290,7 @@ function EmailResend({ t }) {
         className={`${PRIMARY_BTN} disabled:opacity-50`}
       >
         {t("email_resend")}
-      </button>
+      </Pressable>
     </div>
   );
 }

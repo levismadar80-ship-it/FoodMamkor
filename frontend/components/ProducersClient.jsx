@@ -64,6 +64,7 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 import { useMountMoment } from "@/lib/use-client-store";
 import PageTitle from "@/components/ui/PageTitle";
 import SortSelect from "@/components/ui/SortSelect";
+import Pressable from "@/components/ui/Pressable";
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -1047,7 +1048,7 @@ export default function ProducersClient({
             phone, 44-text-scale). A plain button with «סינון»'s own chip classes:
             one control, nothing to scroll. me-2 clears the block's -ms-4. */}
         {matchOn && (
-        <button
+        <Pressable
           type="button"
           onClick={() => match.setOpen(true)}
           aria-haspopup="dialog"
@@ -1055,7 +1056,7 @@ export default function ProducersClient({
           className={`shrink-0 me-2 lg:me-0 inline-flex items-center whitespace-nowrap px-4 min-h-11 py-2.5 rounded-md text-sm font-medium border transition ${match.profile ? "bg-primary text-background border-primary" : "bg-surface text-text border-border hover:border-primary hover:text-primary"}`}
         >
           {t(match.profile ? "personal_match.edit" : "personal_match.entry")}
-        </button>
+        </Pressable>
         )}
         {matchOn && match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
         {/* Anchor wrapper — the sheet's lg+ panel positions off it (sticky is
@@ -1066,7 +1067,7 @@ export default function ProducersClient({
             trigger while the rail scrolls. lg:z-auto keeps the lg+ anchored sheet
             panel out of a z-10 stacking context, as it was before. */}
         <div className="sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0">
-          <button
+          <Pressable
             type="button"
             onClick={() => setSheetOpen((v) => !v)}
             aria-expanded={sheetOpen}
@@ -1081,7 +1082,7 @@ export default function ProducersClient({
             {activeAttributeCount > 0 && (
               <span className="numeric">{` · ${activeAttributeCount}`}</span>
             )}
-          </button>
+          </Pressable>
           <FilterSheet
             open={sheetOpen}
             onClose={closeSheet}
@@ -1179,7 +1180,7 @@ export default function ProducersClient({
               attribute/city/search chips remain removable here; "נקו הכל" still
               clears both dimensions. */}
           {activeChipDefs.map(withChipCopy).map((chip) => (
-            <button
+            <Pressable
               key={chip.key}
               type="button"
               onClick={() => toggleChip(chip.key)}
@@ -1187,14 +1188,14 @@ export default function ProducersClient({
             >
               <span aria-hidden="true" className="text-2xs font-bold">×</span>
               {chip.label}
-            </button>
+            </Pressable>
           ))}
           {/* MEH-2428: no city × here. The city chip in the row above is
               lit with the city's name and is its one control — tapping it
               clears the city AND its delivery day (MEH-1825). The tag that
               stood here repeated the filter and cleared only the city. */}
           {searchQ && (
-            <button
+            <Pressable
               type="button"
               data-testid="active-search-chip"
               onClick={() => {
@@ -1208,17 +1209,17 @@ export default function ProducersClient({
             >
               <span aria-hidden="true" className="text-2xs font-bold">×</span>
               <MagnifyingGlass size={14} weight="bold" aria-hidden="true" />{searchQ}
-            </button>
+            </Pressable>
           )}
           {hasActiveChips && (
-            <button
+            <Pressable
               type="button"
               onClick={clearAll}
               data-testid="producers-clear-all"
               className="text-xs text-primary underline whitespace-nowrap shrink-0 ms-1"
             >
               {t("filters.clear_all")}
-            </button>
+            </Pressable>
           )}
           {/* MEH-1483: backend-driven sort — pushed to the inline-end. Changing
               it re-syncs ?sort=, resets pagination, and refetches (both the

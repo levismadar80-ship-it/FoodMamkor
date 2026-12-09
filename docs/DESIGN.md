@@ -1312,6 +1312,12 @@ A button that is only an icon is `ui/IconButton.jsx` (MEH-3832): `label` is
 required and becomes its name, and it carries `.tap-area`, so a 24px «×» keeps
 its look and still takes a 44px tap. Its look stays the caller's `className`.
 
+A button with words whose look is a row, a card, a custom chip or a text link
+(not a pill) is `ui/Pressable.jsx` (MEH-4467): it draws nothing, so the
+caller's `className` is the whole look; it defaults to `type="button"`, and
+`tapArea` adds `.tap-area`. `scripts/codemods/button.mjs` moved the raw ones
+onto it and IconButton; pills stay raw until they move to `ui/Button`.
+
 When the control must keep its drawn size (an «i» button, a badge chip, a
 crumb, a back link: growing the box would move the line), give it the
 `.tap-area` utility (`app/globals.css`, MEH-3827): an invisible `::before`

@@ -21,6 +21,7 @@
 
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import Pressable from "@/components/ui/Pressable";
 
 const STAGES = /** @type {const} */ (["draft", "pending", "live"]);
 
@@ -122,14 +123,14 @@ export default function OwnerWelcomeCard({ onClose, onSupport, stage = null, pag
             {t("question")}
           </button>
         )}
-        <button
+        <Pressable
           type="button"
           onClick={onClose}
           data-testid="owner-welcome-close"
           className="ms-auto min-h-touch inline-flex items-center px-2 rounded text-sm text-fg-muted hover:text-text focus-ring"
         >
           {t("close")}
-        </button>
+        </Pressable>
       </div>
     </section>
   );

@@ -21,6 +21,7 @@ import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import GroupBuyPickupWindowFields, { pickupWindowPayload } from "@/components/group-buy/GroupBuyPickupWindowFields"; // MEH-3597
 import { pickupWindowFields } from "@/lib/group-buy-pickup";
+import Pressable from "@/components/ui/Pressable";
 import GroupBuySafetyFields from "@/components/group-buy/GroupBuySafetyFields"; // MEH-3610
 
 /** @param {number | string | null | undefined} v */
@@ -95,7 +96,7 @@ export default function GroupBuyOwnerSettings({ gb, onSaved }) {
       {gb.joins_closed && (
         <p className="mb-2 text-sm text-fg-muted" data-testid="group-buy-joins-closed-owner">{t("closed_note")}</p>
       )}
-      <button
+      <Pressable
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
@@ -103,7 +104,7 @@ export default function GroupBuyOwnerSettings({ gb, onSaved }) {
         data-testid="group-buy-settings-toggle"
       >
         {t("toggle")}
-      </button>
+      </Pressable>
       {open && (
         <div className="mt-3 space-y-3">
           <div className="grid grid-cols-2 gap-3">

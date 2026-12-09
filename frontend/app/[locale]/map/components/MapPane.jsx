@@ -17,6 +17,7 @@ import MapKey from "./MapKey";
 import { SkeletonBlock } from "@/components/Skeleton";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import IconButton from "@/components/ui/IconButton";
+import Pressable from "@/components/ui/Pressable";
 
 // NearMePill sits at sheet-edge + 12px and is 44px tall; +12px again clears it.
 const NEAR_ME_STACK_OFFSET_PX = 68;
@@ -162,10 +163,10 @@ export default function MapPane({
       {mapMoved && (
         <div className="absolute top-4 inset-x-0 z-map-controls px-4 flex flex-col items-center gap-2 pointer-events-none">
           <div className="pointer-events-auto">
-            <button type="button" data-testid="map-search-this-area" onClick={(e) => { e.stopPropagation(); onSearchThisArea(); }} className="bg-surface-floating border border-border rounded-full px-5 py-2.5 text-sm font-medium hover:bg-green-50 transition flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-primary">
+            <Pressable type="button" data-testid="map-search-this-area" onClick={(e) => { e.stopPropagation(); onSearchThisArea(); }} className="bg-surface-floating border border-border rounded-full px-5 py-2.5 text-sm font-medium hover:bg-green-50 transition flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-primary">
                 <MagnifyingGlass size={16} weight="bold" className="text-primary" />
                 {t("map.pane.search_this_area")}
-              </button>
+              </Pressable>
           </div>
         </div>
       )}
@@ -202,7 +203,7 @@ export default function MapPane({
           `dir` and re-collide with the legend in /en (LTR). The map-controls z
           tier + bottom-24 unchanged; the right corner has no growable chrome, so
           no measured offset is needed (the opposite-corner move removes it). */}
-      <button
+      <Pressable
         type="button"
         onClick={onGpsClick}
         disabled={gpsLoading}
@@ -215,7 +216,7 @@ export default function MapPane({
           ? <ButtonSpinner size={20} />
           : <NavigationArrow size={20} weight="fill" aria-hidden="true" />
         }
-      </button>
+      </Pressable>
 
       {/* Collapsible category legend — desktop only (mobile reads identity off the photo markers). */}
       {/* MEH-979: lg:block (not md:block) — the mobile shell is lg:hidden (MapClient.jsx:336),
@@ -252,7 +253,7 @@ export default function MapPane({
                 // (F1) — no shadow. Click/aria/opacity behavior unchanged.
                 const Icon = cat.icon;
                 return (
-                  <button key={cat.key} type="button" data-testid="map-legend-row" data-group={cat.key} onClick={disabled ? undefined : () => toggleCategory(cat.key)} disabled={disabled} aria-disabled={disabled} className={`w-full flex items-center gap-2 px-1.5 py-1 rounded-md text-start transition ${opacity} ${disabled ? "cursor-not-allowed" : "hover:bg-green-50"}`} aria-pressed={catActive}>
+                  <Pressable key={cat.key} type="button" data-testid="map-legend-row" data-group={cat.key} onClick={disabled ? undefined : () => toggleCategory(cat.key)} disabled={disabled} aria-disabled={disabled} className={`w-full flex items-center gap-2 px-1.5 py-1 rounded-md text-start transition ${opacity} ${disabled ? "cursor-not-allowed" : "hover:bg-green-50"}`} aria-pressed={catActive}>
                     <span
                       className="shrink-0 w-5 h-5 rounded-full flex items-center justify-center"
                       style={{ backgroundColor: `${cat.color}1A` }}
@@ -262,11 +263,11 @@ export default function MapPane({
                       <Icon size={12} weight="fill" style={{ color: cat.textColor ?? cat.color }} />
                     </span>
                     <span className="text-xs text-text">{t(`map_category_chips.${cat.key}`)}</span>
-                  </button>
+                  </Pressable>
                 );
               })}
               {activeCategoryNames !== null && (
-                <button type="button" onClick={() => setActiveCategoryNames(null)} className="w-full text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current mt-1 pt-1 border-t border-border">{t("map.pane.show_all")}</button>
+                <Pressable type="button" onClick={() => setActiveCategoryNames(null)} className="w-full text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current mt-1 pt-1 border-t border-border">{t("map.pane.show_all")}</Pressable>
               )}
             </div>
           </div>

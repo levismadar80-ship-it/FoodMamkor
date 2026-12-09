@@ -42,6 +42,7 @@ import HostAddCta from "@/components/HostAddCta";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-134: S10 "The Almanac" visual port. Events API + filter logic +
 // date formatting (lib/format-date.js) untouched — layout layer only.
@@ -528,7 +529,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 className="inline-flex shrink-0 rounded-full border border-border bg-surface-card overflow-hidden"
                 onKeyDown={onViewTabsKeyDown}
               >
-                <button
+                <Pressable
                   role="tab"
                   data-tab-value="list"
                   aria-selected={view === "list"}
@@ -543,8 +544,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 >
                   <Rows size={18} weight={view === "list" ? "fill" : "regular"} />
                   <span className="hidden sm:inline">{t("view_list")}</span>
-                </button>
-                <button
+                </Pressable>
+                <Pressable
                   role="tab"
                   data-tab-value="calendar"
                   aria-selected={view === "calendar"}
@@ -557,7 +558,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 >
                   <CalendarBlank size={18} weight={view === "calendar" ? "fill" : "regular"} />
                   <span className="hidden sm:inline">{t("view_calendar")}</span>
-                </button>
+                </Pressable>
               </div>
             </div>
           </div>

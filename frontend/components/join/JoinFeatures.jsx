@@ -47,6 +47,7 @@ import { Link } from "@/i18n/navigation";
 import FeatureTip from "./FeatureTip";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { useMediaQuery } from "@/lib/use-client-store";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   JoinFeatures
@@ -205,7 +206,7 @@ function GroupClip({ group, alt, labels, paused, setPaused }) {
         playsInline
         preload="none"
       />
-      <button
+      <Pressable
         type="button"
         data-testid="join-clip-toggle"
         aria-label={paused ? labels.play : labels.pause}
@@ -217,7 +218,7 @@ function GroupClip({ group, alt, labels, paused, setPaused }) {
         className="absolute bottom-2 end-2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-background/90 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         {paused ? <Play size={20} aria-hidden="true" /> : <Pause size={20} aria-hidden="true" />}
-      </button>
+      </Pressable>
     </>
   );
 }
@@ -264,7 +265,7 @@ function GroupCard({ group, selected, active, index, onSelect, copy, media }) {
       onClick={() => onSelect(group, index)}
       className="w-[78%] shrink-0 snap-center overflow-hidden rounded-md border border-border bg-surface-card min-[700px]:w-auto"
     >
-      <button
+      <Pressable
         type="button"
         aria-pressed={selected}
         aria-controls="join-panel"
@@ -284,7 +285,7 @@ function GroupCard({ group, selected, active, index, onSelect, copy, media }) {
           <Icon size={20} aria-hidden="true" />
         </span>
         <span className="font-semibold leading-tight">{copy.title}</span>
-      </button>
+      </Pressable>
       {/* Phone only: media + caption + "more" line. Desktop keeps the list compact. */}
       <div className="min-[700px]:hidden">
         {media}

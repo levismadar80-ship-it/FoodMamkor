@@ -16,6 +16,8 @@ import Checkbox from "@/components/ui/Checkbox";
 import PlaceWhenField from "@/components/PlaceWhenField";
 import { CROSS_STEP_REQUIRED, STEP, fulfilmentHasAxis, fulfilmentHasPlace, marketStandsProblem, toggleFulfilmentPlace, toggleFulfilmentAxis } from "../registerProducerShared";
 import MarketStandsField from "./MarketStandsField"; // MEH-4423
+import { CROSS_STEP_REQUIRED, STEP, fulfilmentHasAxis, fulfilmentHasPlace, toggleFulfilmentPlace, toggleFulfilmentAxis } from "../registerProducerShared";
+import Pressable from "@/components/ui/Pressable";
 
 /** @param {Record<string, any>} props */
 export default function DetailsStep({ accountRequester, clearFieldError, fieldErrors, form, fulfilment, fulfilmentError, handleCityKnownChange, isOrganizer, isUpgrade, numberedTitle, phoneErrorMessage, runRequiredGate, set, setAndSave, setError, setFulfilmentError, setStep, setStepError, t }) {
@@ -223,7 +225,7 @@ export default function DetailsStep({ accountRequester, clearFieldError, fieldEr
 
             <div className="flex gap-3">
               {!isUpgrade && (
-                <button data-testid="register-details-back" onClick={() => { setStepError(""); setError(""); setStep(STEP.ACCOUNT); }} className="text-muted">{t("auth.register.producer.actions.back")}</button>
+                <Pressable data-testid="register-details-back" onClick={() => { setStepError(""); setError(""); setStep(STEP.ACCOUNT); }} className="text-muted">{t("auth.register.producer.actions.back")}</Pressable>
               )}
               <Button
                 data-testid="register-details-next"

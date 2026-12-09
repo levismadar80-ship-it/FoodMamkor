@@ -37,6 +37,7 @@ import { useMapSync } from "./state/useMapSync";
 import { useProducersFeed } from "./state/useProducersFeed";
 import { MARKET } from "@/lib/site-region";
 import SortSelect from "@/components/ui/SortSelect";
+import IconButton from "@/components/ui/IconButton";
 
 // MEH-970 chunk 2-lite — "קרוב אליי" near-me pill tuning.
 // Distance filter runs CLIENT-SIDE over the already-loaded producer set:
@@ -642,16 +643,16 @@ export default function MapPage({ initialChipGate = null }) {
             <span className="min-w-0 truncate" data-testid="sort-origin-label">
               {originLabel}
             </span>
-            <button
+            <IconButton
               type="button"
               onClick={handleClearLocation}
               data-testid="clear-user-location"
-              aria-label={t("map.client.sort.clear_location")}
+              label={t("map.client.sort.clear_location")}
               title={t("map.client.sort.clear_location")}
               className="inline-flex shrink-0 items-center justify-center w-11 h-11 -my-3 rounded-full hover:opacity-80 focus-ring"
             >
               <X size={12} weight="bold" aria-hidden="true" />
-            </button>
+            </IconButton>
           </span>
         )}
       </div>
@@ -942,12 +943,12 @@ export default function MapPage({ initialChipGate = null }) {
           <div className="p-4 pb-2 flex items-center justify-between shrink-0">
             <h1 className="font-headline-md text-xl font-bold text-text">{t("map.client.title")}</h1>
             <div className="flex gap-1">
-              <button type="button" onClick={() => hints.setSplitRatio("50fr 50fr")} aria-label={t("map.client.aria.split_50_50")} className={`p-1.5 rounded-md transition ${hints.splitRatio.startsWith("50") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
+              <IconButton type="button" onClick={() => hints.setSplitRatio("50fr 50fr")} label={t("map.client.aria.split_50_50")} className={`p-1.5 rounded-md transition ${hints.splitRatio.startsWith("50") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
                 <Rows size={18} weight="bold" />
-              </button>
-              <button type="button" onClick={() => hints.setSplitRatio("25fr 75fr")} aria-label={t("map.client.aria.split_25_75")} className={`p-1.5 rounded-md transition ${hints.splitRatio.startsWith("25") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
+              </IconButton>
+              <IconButton type="button" onClick={() => hints.setSplitRatio("25fr 75fr")} label={t("map.client.aria.split_25_75")} className={`p-1.5 rounded-md transition ${hints.splitRatio.startsWith("25") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
                 <MapPinLine size={18} weight="bold" />
-              </button>
+              </IconButton>
             </div>
           </div>
           <div className="px-4 pb-3 shrink-0">

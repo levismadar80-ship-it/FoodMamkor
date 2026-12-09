@@ -12,6 +12,7 @@ import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
 import { useAdminList } from "@/lib/use-admin-list";
 import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-4182: report target kind → the existing he.json key that names it.
 const KIND_LABEL_KEYS = {
@@ -120,20 +121,20 @@ export default function AdminReportsPage() {
                           {t("reports.page_hidden")}
                         </span>
                       ) : (
-                      <button
+                      <Pressable
                         onClick={() => suspendProducer(r)}
                         disabled={isBusy(`suspend:${r.producer_id}`)}
                         className="bg-warning-500 text-text px-3 py-1.5 rounded-md text-xs disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {t("reports.actions.suspend")}
-                      </button>
+                      </Pressable>
                       )}
-                      <button
+                      <Pressable
                         onClick={() => setDismissTarget(r)}
                         className="bg-surface border border-border px-3 py-1.5 rounded-md text-xs"
                       >
                         {t("reports.actions.ignore")}
-                      </button>
+                      </Pressable>
                     </div>
                   </div>
                   <ul className="mt-3 space-y-2">
@@ -191,13 +192,13 @@ export default function AdminReportsPage() {
                   ? t("reports.actions.dismissing")
                   : t("reports.actions.ignore")}
               </Button>
-              <button data-autofocus
+              <Pressable data-autofocus
                 disabled={isBusy(`dismiss:${dismissTarget.producer_id}`)}
                 onClick={() => setDismissTarget(null)}
                 className="px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition disabled:opacity-50"
               >
                 {t("common.cancel")}
-              </button>
+              </Pressable>
             </div>
         </Dialog>
       )}

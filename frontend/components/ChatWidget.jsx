@@ -12,6 +12,7 @@ import { INERT_PRESENT } from "@/lib/inert-attr";
 import { COLOR } from "@/lib/color-tokens";
 import { useBusinessChatRequest } from "@/lib/business-chat";
 import BusinessChatAfterAnswer from "@/components/BusinessChatAfterAnswer";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * ChatWidget — floating Q&A bot, all screen sizes.
@@ -510,14 +511,14 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
                 {business ? tBusiness("panel_title", { name: business.name }) : t("panel_title")}
               </span>
             </div>
-            <button
+            <Pressable
               type="button"
               onClick={() => setOpen(false)}
               className="p-2 rounded-full hover:bg-white/10 transition focus-visible:ring-2 focus-visible:ring-white/70"
               aria-label={t("panel_close_label")}
             >
               <X size={18} weight="bold" />
-            </button>
+            </Pressable>
           </div>
 
           {/* Messages */}
@@ -562,9 +563,9 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
                   : SUGGESTED_PROMPT_IDS.map((id) => ({ id, label: t(`prompts.${id}`) }))
                 ).map(({ id, label }) => {
                   return (
-                    <button key={id} type="button" onClick={() => sendMessage(label, business ? undefined : id)}
+                    <Pressable key={id} type="button" onClick={() => sendMessage(label, business ? undefined : id)}
                       className="text-start text-xs text-primary bg-green-50 hover:bg-green-50/70 border border-border rounded-sm px-3 py-2 transition focus-visible:ring-2 focus-visible:ring-primary"
-                    >{label}</button>
+                    >{label}</Pressable>
                   );
                 })}
               </div>

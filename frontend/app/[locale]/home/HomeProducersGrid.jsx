@@ -42,6 +42,7 @@ import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore, { SHOW_MORE_BLOCK_CLASSES } from "@/components/ui/ShowMore";
 import { useMountMoment } from "@/lib/use-client-store";
+import Pressable from "@/components/ui/Pressable";
 
 // 🔒 The axes the home row PROMOTES onto the surface; every other axis stays
 // one tap away inside the FilterSheet. CHANGING THIS LIST IS A SAPIR DECISION,
@@ -413,7 +414,7 @@ export function HomeProducersGrid({
             sibling it would paint OVER this trigger (as on /producers);
             lg:z-auto keeps the lg+ anchored sheet out of a z-10 context. */}
         <div className="sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0">
-          <button
+          <Pressable
             type="button"
             onClick={onToggleFilterSheet}
             aria-expanded={filterSheetOpen}
@@ -435,7 +436,7 @@ export function HomeProducersGrid({
             {sheetOnlyCount > 0 && (
               <span className="numeric">{` · ${sheetOnlyCount}`}</span>
             )}
-          </button>
+          </Pressable>
           <FilterSheet
             open={filterSheetOpen}
             onClose={onCloseFilterSheet}
@@ -525,7 +526,7 @@ export function HomeProducersGrid({
               accessible name is just "× {label}", which does not say what the
               button does. It reuses an existing key, so no new i18n twin. */}
           {tagChips.map(withChipCopy).map((chip) => (
-              <button
+              <Pressable
                 key={chip.key}
                 type="button"
                 onClick={() => onRemoveChip(chip.key)}
@@ -542,7 +543,7 @@ export function HomeProducersGrid({
               >
                 <span aria-hidden="true" className="text-2xs font-bold">×</span>
                 {chip.label}
-              </button>
+              </Pressable>
           ))}
         </div>
       )}
@@ -632,13 +633,13 @@ export function HomeProducersGrid({
                     paragraph, not the width-constrained chip, so it never
                     truncates the way ActiveFilterChip's label does. */}
                 {t("home.producers.day_empty_suggestion", { day: daysActive.join(" · "), city: filters.delivery_city })}{" "}
-                <button
+                <Pressable
                   type="button"
                   onClick={onClearDays}
                   className="underline text-primary hover:text-primary-dark transition font-medium"
                 >
                   {t("home.producers.day_empty_clear_cta")}
-                </button>
+                </Pressable>
               </p>
             </div>
           )}
@@ -787,13 +788,13 @@ export function HomeProducersGrid({
               Reuses t("home.hero.surprise_me"). */}
           {hasProducers && (
             <div className="text-center mt-3">
-              <button
+              <Pressable
                 type="button"
                 onClick={onSurprise}
                 className="inline-block px-4 py-3 text-primary hover:text-primary-dark underline underline-offset-4 text-sm transition-colors duration-base ease-quart focus-ring rounded"
               >
                 {t("home.hero.surprise_me")}
-              </button>
+              </Pressable>
             </div>
           )}
           {/* MEH-2827 PR 4: one quiet line after the list — no card, no button —

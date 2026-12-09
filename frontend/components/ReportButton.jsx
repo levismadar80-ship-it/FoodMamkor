@@ -9,6 +9,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-2999: `quiet` = the business page's fine-print row — same small grey
 // underlined link as its neighbours, led by a « · » separator. The red trigger
@@ -52,7 +53,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
   return (
     <>
       {quiet && !kind && <span aria-hidden="true" className="me-2">·</span>}
-      <button
+      <Pressable
         type="button"
         onClick={() => setShowModal(true)}
         data-testid={kind ? `report-${kind}` : undefined}
@@ -63,7 +64,7 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
         } ${className}`.trim()}
       >
         {label}
-      </button>
+      </Pressable>
 
       {showModal && (
         <Dialog labelledBy="report-dialog-title" onClose={() => setShowModal(false)}>
@@ -94,13 +95,13 @@ export default function ReportButton({ producerId, quiet = false, kind, itemId, 
                   <button type="submit" className="bg-danger-500 text-white px-6 py-2 rounded-md hover:bg-danger-600">
                     {t("submit")}
                   </button>
-                  <button
+                  <Pressable
                     type="button"
                     onClick={() => setShowModal(false)}
                     className="text-muted hover:text-text"
                   >
                     {t("cancel")}
-                  </button>
+                  </Pressable>
                 </div>
               </form>
             )}

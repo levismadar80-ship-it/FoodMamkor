@@ -16,6 +16,7 @@ import { approveConfirmMessage } from "@/lib/admin-review-checklist";
 import { SkeletonTable } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
 
 function SuspenseFallback() {
   const t = useTranslations("admin");
@@ -64,12 +65,12 @@ function ApproveConfirmDialog({ approveConfirm, onConfirm, onCancel }) {
           >
             {t("confirm")}
           </Button>
-          <button data-autofocus
+          <Pressable data-autofocus
             onClick={onCancel}
             className="px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition"
           >
             {t("cancel")}
-          </button>
+          </Pressable>
         </div>
     </Dialog>
   );

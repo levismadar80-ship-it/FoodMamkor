@@ -28,6 +28,7 @@ import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import useIsraelToday from "@/lib/use-israel-today";
 import { SkeletonList } from "@/components/Skeleton";
 import RegistrationsList from "@/components/RegistrationsList";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-3753: the not-live note above the events list, per producer status.
 const NOT_LIVE_NOTE_KEY = {
@@ -186,7 +187,7 @@ export default function ManageEventsPage() {
                     {t("action_duplicate")}
                   </Link>
                   {!past && (
-                  <button
+                  <Pressable
                     type="button"
                     onClick={() => toggleActive(ev)}
                     disabled={busyId === ev.id}
@@ -203,9 +204,9 @@ export default function ManageEventsPage() {
                         {t("action_activate")}
                       </>
                     )}
-                  </button>
+                  </Pressable>
                   )}
-                  <button
+                  <Pressable
                     type="button"
                     onClick={() => remove(ev)}
                     disabled={busyId === ev.id}
@@ -214,7 +215,7 @@ export default function ManageEventsPage() {
                   >
                     <Trash size={16} aria-hidden="true" />
                     {t("action_delete")}
-                  </button>
+                  </Pressable>
                 </div>
               </div>
               {/* MEH-2766: «טופס הרשמה באתר» sign-ups, closed by default. */}

@@ -67,7 +67,9 @@ function count(src) {
     JSXOpeningElement(p) {
       const n = p.node.name.name;
       if (n === "Button") prim += 1;
-      if (n !== "button") return;
+      // MEH-4467: ui/Pressable draws nothing, so a recipe class on it is the
+      // same hand-styled pill as on a raw <button>.
+      if (n !== "button" && n !== "Pressable") return;
       const ca = p.node.attributes.find((a) => a.type === "JSXAttribute" && a.name.name === "className");
       if (ca?.value?.type === "StringLiteral" && recipeOf(ca.value.value)) raw += 1;
     },

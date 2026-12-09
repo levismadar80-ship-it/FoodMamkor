@@ -24,6 +24,7 @@ import OwnerInviteConsents from "../owner-invite/OwnerInviteConsents";
 // MEH-4370: a /v/ preview code claims only with the WhatsApp code.
 import ClaimPhoneCode, { CLAIM_PHONE_CODE_LENGTH } from "./ClaimPhoneCode";
 import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   ClaimClient
@@ -348,14 +349,14 @@ export default function ClaimClient({ tokenFromPath = null }) {
               addr: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
             })}{" "}
             {t("eligible.not_you")}{" "}
-            <button
+            <Pressable
               type="button"
               onClick={logout}
               data-testid="claim-switch-account"
               className="text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
             >
               {t("eligible.switch_account")}
-            </button>
+            </Pressable>
           </p>
 
           <OwnerInviteConsents

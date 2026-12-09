@@ -43,6 +43,7 @@ import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
 import PageHeader from "@/components/ui/PageHeader";
 import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -295,14 +296,14 @@ function DeepAnalyticsSection({ analytics, profile }) {
                 {/* MEH-2884 (audit item 9): «שתפו את העמוד» SHARES the page
                     (share sheet, else copy) — it used to navigate to it. */}
                 {shareUrl ? (
-                  <button
+                  <Pressable
                     type="button"
                     onClick={shareFollowersPage}
                     data-testid="followers-share"
                     className="text-primary underline underline-offset-2"
                   >
                     {t("simple_cards.followers_zero_share")}
-                  </button>
+                  </Pressable>
                 ) : (
                   t("simple_cards.followers_zero_share")
                 )}
@@ -313,14 +314,14 @@ function DeepAnalyticsSection({ analytics, profile }) {
           // the count AND the share action.
           action={
             follower_count > 0 && shareUrl ? (
-              <button
+              <Pressable
                 type="button"
                 onClick={shareFollowersPage}
                 data-testid="followers-share"
                 className="mt-3 tap-area text-sm text-primary underline underline-offset-2"
               >
                 {tShare("trigger")}
-              </button>
+              </Pressable>
             ) : null
           }
         />

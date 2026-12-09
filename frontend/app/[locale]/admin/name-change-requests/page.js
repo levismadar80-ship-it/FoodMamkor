@@ -29,6 +29,7 @@ import { showToast } from "@/lib/toast";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
 
 export default function AdminNameChangeRequestsPage() {
   const t = useTranslations("admin.name_change_requests");
@@ -163,7 +164,7 @@ export default function AdminNameChangeRequestsPage() {
               >
                 {t("approve")}
               </Button>
-              <button
+              <Pressable
                 type="button"
                 onClick={() => review(r.id, "rejected")}
                 disabled={actionLoading === r.id}
@@ -171,7 +172,7 @@ export default function AdminNameChangeRequestsPage() {
                 data-testid="name-change-reject"
               >
                 {t("reject")}
-              </button>
+              </Pressable>
             </div>
           )}
         </div>

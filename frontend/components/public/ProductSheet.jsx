@@ -39,6 +39,7 @@ import {
 import { markWhatsAppClickedLocal, pingWhatsAppBeacon, trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import IconButton from "@/components/ui/IconButton";
 import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
 import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
 
 /**
@@ -529,7 +530,7 @@ export default function ProductSheet({
             {canPage && (
               <>
                 {canPrev && (
-                  <button
+                  <Pressable
                     ref={prevRef}
                     type="button"
                     onClick={onPrev}
@@ -541,11 +542,11 @@ export default function ProductSheet({
                     className={`absolute z-10 start-2 ${chevronY} ${OVERLAY_CONTROL_CLS}`}
                   >
                     <PrevIcon size={20} weight="bold" aria-hidden="true" />
-                  </button>
+                  </Pressable>
                 )}
 
                 {canNext && (
-                  <button
+                  <Pressable
                     ref={nextRef}
                     type="button"
                     onClick={onNext}
@@ -557,7 +558,7 @@ export default function ProductSheet({
                     className={`absolute z-10 end-2 ${chevronY} ${OVERLAY_CONTROL_CLS}`}
                   >
                     <NextIcon size={20} weight="bold" aria-hidden="true" />
-                  </button>
+                  </Pressable>
                 )}
 
                 {/* Centred with inset-x-0 + mx-auto + w-fit rather than the

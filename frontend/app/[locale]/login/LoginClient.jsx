@@ -22,6 +22,7 @@ import { env } from "@/lib/env";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import InlineMessage from "@/components/ui/InlineMessage";
 import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   LoginClient
@@ -450,7 +451,7 @@ function LoginPageBody() {
                 }`}
               />
               {/* rtl-ok: eye toggle pinned to the inline-end of a dir="ltr" field (logical end-, documented exception) */}
-              <button
+              <Pressable
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 className="absolute end-2 top-1/2 -translate-y-1/2 grid place-items-center w-11 h-11 rounded-full text-fg-muted hover:text-primary transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -462,7 +463,7 @@ function LoginPageBody() {
                 ) : (
                   <Eye size={20} weight="regular" aria-hidden="true" />
                 )}
-              </button>
+              </Pressable>
             </div>
             {passwordInvalid && (
               <InlineMessage id="login-password-error" size="xs" className="text-start">{t("password_required")}</InlineMessage>

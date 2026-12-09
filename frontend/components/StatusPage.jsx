@@ -4,6 +4,7 @@
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
 import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   StatusPage
@@ -40,9 +41,9 @@ function Action({ action, className }) {
     );
   }
   return (
-    <button type="button" onClick={action.onClick} data-testid={action.testid} className={className}>
+    <Pressable type="button" onClick={action.onClick} data-testid={action.testid} className={className}>
       {action.label}
-    </button>
+    </Pressable>
   );
 }
 

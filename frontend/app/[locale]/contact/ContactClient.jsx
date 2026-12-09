@@ -23,6 +23,7 @@ import ExternalLink from "@/components/ui/ExternalLink";
 import PageTitle from "@/components/ui/PageTitle";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -175,13 +176,13 @@ export default function ContactClient() {
                 {t("success_message")}
                 <Leaf size={14} className="text-primary" aria-hidden="true" />
               </p>
-              <button
+              <Pressable
                 type="button"
                 onClick={() => setStatus("idle")}
                 className="mt-6 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-sm"
               >
                 {t("success_send_another")}
-              </button>
+              </Pressable>
             </div>
           ) : (
             <form onSubmit={handleSubmit} data-chat-hide="" noValidate className="space-y-4">

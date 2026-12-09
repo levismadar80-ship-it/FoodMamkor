@@ -7,6 +7,7 @@ import QRCode from "qrcode";
 
 import { Link as LocaleLink } from "@/i18n/navigation";
 import { buildBusinessQrUrl, QR_RENDER_OPTIONS, qrFileName } from "@/lib/qr";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   BusinessQrCard
@@ -108,7 +109,7 @@ export default function BusinessQrCard({ producer, isComplete, isApproved, isOrg
         />
 
         <div className="flex flex-col gap-2 flex-1">
-          <button
+          <Pressable
             type="button"
             onClick={downloadSvg}
             disabled={!svg}
@@ -116,8 +117,8 @@ export default function BusinessQrCard({ producer, isComplete, isApproved, isOrg
             className="min-h-touch md:min-h-8 text-sm border border-border rounded-sm px-3 py-1.5 hover:border-primary transition disabled:opacity-50 disabled:hover:border-border"
           >
             {t("download_svg")}
-          </button>
-          <button
+          </Pressable>
+          <Pressable
             type="button"
             onClick={downloadPng}
             disabled={!svg}
@@ -125,7 +126,7 @@ export default function BusinessQrCard({ producer, isComplete, isApproved, isOrg
             className="min-h-touch md:min-h-8 text-sm border border-border rounded-sm px-3 py-1.5 hover:border-primary transition disabled:opacity-50 disabled:hover:border-border"
           >
             {t("download_png")}
-          </button>
+          </Pressable>
           <LocaleLink
             href="/producer/dashboard/qr-card"
             data-testid="business-qr-print-card"

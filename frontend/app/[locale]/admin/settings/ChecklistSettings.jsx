@@ -33,6 +33,7 @@ import api from "@/lib/api";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
 import Checkbox from "@/components/ui/Checkbox";
+import Pressable from "@/components/ui/Pressable";
 
 const ICON = 16;
 
@@ -179,7 +180,7 @@ export default function ChecklistSettings({ preload } = {}) {
       <div className="bg-surface border border-border rounded-lg p-4">
         <h2 className="font-semibold mb-2">{t("title")}</h2>
         <p className="text-sm text-muted mb-3">{t("load_error")}</p>
-        <button
+        <Pressable
           type="button"
           onClick={() => {
             setLoadError(false);
@@ -188,7 +189,7 @@ export default function ChecklistSettings({ preload } = {}) {
           className="text-sm text-primary underline"
         >
           {t("retry")}
-        </button>
+        </Pressable>
       </div>
     );
   }
@@ -275,14 +276,14 @@ export default function ChecklistSettings({ preload } = {}) {
       </ul>
 
       <div className="flex items-center gap-3 mt-4">
-        <button
+        <Pressable
           type="button"
           onClick={addItem}
           className="tap-area inline-flex items-center gap-1 text-sm text-primary hover:underline"
         >
           <Plus size={ICON} weight="bold" aria-hidden="true" />
           {t("add")}
-        </button>
+        </Pressable>
 
         <Button
           type="button"
