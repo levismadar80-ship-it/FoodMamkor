@@ -48,6 +48,7 @@ import IconButton from "@/components/ui/IconButton";
 import AvailabilityStillRight from "@/components/dashboard/AvailabilityStillRight"; // MEH-2697
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import OwnerAssistantNudge from "@/components/owner-assistant/OwnerAssistantNudge";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 /**
  * Module:   producer/dashboard/page (Overview / סקירה index)
@@ -997,16 +998,15 @@ function WeekWhatsappNudge({ count }) {
   return (
     <div data-testid="week-whatsapp-nudge" className="bg-surface border border-border rounded-lg p-4 space-y-3">
       <p className="font-semibold text-text">{t("hero", { count })}</p>
-      <a
+      <ExternalLink
         href={getWhatsAppChatHref()}
-        target="_blank"
-        rel="noopener noreferrer"
+        newTab
         data-testid="week-whatsapp-cta"
         className="btn-whatsapp inline-flex items-center justify-center gap-2 min-h-touch px-6 rounded-full text-sm font-medium"
       >
         <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
         {t("cta")}
-      </a>
+      </ExternalLink>
     </div>
   );
 }

@@ -21,6 +21,7 @@ import { CONTACT_EMAIL } from "@/lib/env.client";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
 import { siteOgImageUrl } from "@/lib/og-site-image";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -332,13 +333,13 @@ export default async function FaqForBusinessesPage({ params }) {
               {t("footer_form_link")}
             </Link>{" "}
             {t("footer_or_email")}{" "}
-            <a
+            <ExternalLink
               href={`mailto:${CONTACT_EMAIL}`}
               className="underline text-primary break-all"
               dir="ltr"
             >
               <bdi>{CONTACT_EMAIL}</bdi>
-            </a>
+            </ExternalLink>
           </p>
           {/* MEH-2824: the green «הוסיפו את העסק שלכם» button that sat here is
               gone — the closing band below carries the page's one join button

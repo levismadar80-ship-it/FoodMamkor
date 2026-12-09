@@ -19,6 +19,7 @@ import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
 import { env } from "@/lib/env";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import { getWhatsAppChatHref } from "@/lib/utils";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 const ROW =
   "flex items-center gap-3 rounded-lg border border-border px-4 py-3 hover:bg-green-50 transition";
@@ -43,10 +44,9 @@ export default function SupportContactSheet({ onClose }) {
       <div className="vv-pin bg-surface rounded-t-xl sm:rounded-xl w-full max-w-sm p-6 space-y-4">
         <h2 className="font-semibold text-text text-lg">{t("heading")}</h2>
         <p className="text-sm text-fg-muted">{t("body")}</p>
-        <a
+        <ExternalLink
           href={getWhatsAppChatHref(env.NEXT_PUBLIC_SUPPORT_PHONE || "972500000000")}
-          target="_blank"
-          rel="noopener noreferrer"
+          newTab
           data-testid="support-whatsapp"
           className={ROW}
         >
@@ -55,14 +55,14 @@ export default function SupportContactSheet({ onClose }) {
             <p className="text-sm font-medium">{t("whatsapp_label")}</p>
             <p className="text-xs text-fg-muted">{t("whatsapp_hours")}</p>
           </div>
-        </a>
-        <a href={`mailto:${CONTACT_EMAIL}`} data-testid="support-email" className={ROW}>
+        </ExternalLink>
+        <ExternalLink href={`mailto:${CONTACT_EMAIL}`} data-testid="support-email" className={ROW}>
           <EnvelopeSimple size={24} className="text-primary shrink-0" aria-hidden="true" />
           <div>
             <p className="text-sm font-medium">{t("email_label")}</p>
             <p className="text-xs text-fg-muted" dir="ltr">{CONTACT_EMAIL}</p>
           </div>
-        </a>
+        </ExternalLink>
         <LocaleLink href="/contact?topic=business" data-testid="support-form" className={ROW}>
           <ChatText size={24} className="text-primary shrink-0" aria-hidden="true" />
           <p className="text-sm font-medium">{t("form_label")}</p>

@@ -24,6 +24,7 @@ import Dialog from "@/components/ui/Dialog";
 import Input from "@/components/ui/Input";
 import KashrutCertReading from "@/components/admin/KashrutCertReading";
 import { useAdminList } from "@/lib/use-admin-list";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 function shortDate(iso, locale) {
   if (!iso) return "—";
@@ -153,15 +154,14 @@ export default function AdminKashrutPage() {
         </p>
         {/* MEH-1271: manual cross-check of the kashrut certificate against the
             official gov.il kashrut business portal (by business name / validity). */}
-        <a
+        <ExternalLink
           href={KASHRUT_BUSINESS_PORTAL_URL}
-          target="_blank"
-          rel="noopener noreferrer"
+          newTab
           className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-2"
         >
           <ArrowSquareOut size={14} weight="bold" aria-hidden="true" />
           {t("kashrut.portal_link")}
-        </a>
+        </ExternalLink>
       </div>
       {/* MEH-4254: product package stamps — a product fact, not the badge below. */}
       <AdminPackagingStamps />
@@ -281,14 +281,13 @@ export default function AdminKashrutPage() {
                   </td>
                   <td className="px-4 py-3" data-label={t("kashrut.columns.cert")}>
                     {row.cert_url ? (
-                      <a
+                      <ExternalLink
                         href={row.cert_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                        newTab
                         className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs"
                       >
                         {t("kashrut.cert_view")}
-                      </a>
+                      </ExternalLink>
                     ) : (
                       <span className="text-fg-muted text-xs">{t("kashrut.no_cert")}</span>
                     )}

@@ -21,6 +21,7 @@ import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { siteOgImageUrl } from "@/lib/og-site-image";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -128,14 +129,13 @@ export default async function WhyLocalPage({ params }) {
                 {s.rich
                   ? t.rich(s.body, {
                       nef: (chunks) => (
-                        <a
+                        <ExternalLink
                           href={NEF_URL}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          newTab
                           className="underline text-primary hover:opacity-90 focus-ring rounded-sm"
                         >
                           {chunks}
-                        </a>
+                        </ExternalLink>
                       ),
                     })
                   : t(s.body)}
@@ -175,23 +175,21 @@ export default async function WhyLocalPage({ params }) {
         <footer data-testid="why-local-sources" className="mt-10 border-t border-border pt-6">
           <p className="text-sm leading-relaxed text-fg-muted">
             {t("sources_prefix")}{" "}
-            <a
+            <ExternalLink
               href={NEF_URL}
-              target="_blank"
-              rel="noopener noreferrer"
+              newTab
               className="underline hover:text-primary focus-ring rounded-sm"
             >
               {t("source_sustain")}
-            </a>{" "}
+            </ExternalLink>{" "}
             (2025) <span aria-hidden="true">·</span>{" "}
-            <a
+            <ExternalLink
               href={COLLECTIVECROP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
+              newTab
               className="underline hover:text-primary focus-ring rounded-sm"
             >
               {t("source_collectivecrop")}
-            </a>{" "}
+            </ExternalLink>{" "}
             (2026)
           </p>
         </footer>

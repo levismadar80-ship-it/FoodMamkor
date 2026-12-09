@@ -19,6 +19,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
 import { useUrlSearch } from "@/lib/use-client-store";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -132,27 +133,26 @@ export default function ContactClient() {
                 carries its own keys. */}
             <p className="flex items-center gap-2 flex-wrap mb-2">
               <WhatsappLogo size={16} weight="fill" className="text-[#25D366]" aria-hidden="true" />
-              <a
+              <ExternalLink
                 href={getWhatsAppChatHref(env.NEXT_PUBLIC_SUPPORT_PHONE || "972500000000")}
-                target="_blank"
-                rel="noopener noreferrer"
+                newTab
                 data-testid="contact-whatsapp"
                 className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium"
               >
                 {t("whatsapp_label")}
-              </a>
+              </ExternalLink>
               <span className="text-fg-muted">{t("whatsapp_hours")}</span>
             </p>
             <p className="flex items-center gap-2 flex-wrap">
               <Envelope size={16} className="text-primary" aria-hidden="true" />
               <span>{t("email_label")}</span>
-              <a
+              <ExternalLink
                 href={`mailto:${CONTACT_EMAIL}`}
                 className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium break-all"
                 dir="ltr"
               >
                 {CONTACT_EMAIL}
-              </a>
+              </ExternalLink>
             </p>
             <p className="flex items-center gap-2 mt-2">
               <Timer size={16} className="text-primary" aria-hidden="true" />
@@ -264,12 +264,12 @@ export default function ContactClient() {
               {status === "error" && (
                 <div className="text-sm text-danger-600 bg-danger-50 rounded-md p-3">
                   <p>{errorMsg}</p>
-                  <a
+                  <ExternalLink
                     href={mailtoHref}
                     className="text-primary hover:underline inline-block mt-2"
                   >
                     {t("open_mail_fallback")}
-                  </a>
+                  </ExternalLink>
                 </div>
               )}
 
