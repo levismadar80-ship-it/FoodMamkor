@@ -30,7 +30,7 @@ export default function ProducersPageWrapper() {
   );
 }
 
-function PageHeader({ count }) {
+function ProducersListHeader({ count }) {
   const t = useTranslations("admin");
   return (
     <div className="flex items-center justify-between">
@@ -88,7 +88,7 @@ function ProducersAdminPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader count={h.visible.length} />
+      <ProducersListHeader count={h.visible.length} />
 
       {/* MEH-2138 chunk E: how many are waiting and how old the oldest is.
           `h.visible` — the full filtered set — NOT `h.pagedVisible`: pagination
