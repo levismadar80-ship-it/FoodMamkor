@@ -64,7 +64,7 @@ def build(out):
     return app
 
 
-def session(udid, out, name, url, rounds, selector, env=None):
+def session(udid, out, name, url, rounds, selector, env=None, mode="plain"):
     """One launch: record, stream WebKit's swipe log, return (app log, frames)."""
     video = os.path.join(out, f"host-{name}.mp4")
     wk_path = os.path.join(out, f"host-{name}-webkit.log")
@@ -81,7 +81,7 @@ def session(udid, out, name, url, rounds, selector, env=None):
     t_rec = time.monotonic()
     try:
         res = subprocess.run(["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process",
-                              udid, BUNDLE, url, str(rounds), selector],
+                              udid, BUNDLE, url, str(rounds), selector, mode],
                              capture_output=True, text=True, timeout=60 + rounds * 30, env=env)
         app_log = res.stdout + res.stderr
     except subprocess.TimeoutExpired as exc:
@@ -223,11 +223,16 @@ def one_device(label, udid, env, app, origin, share, out):
     subprocess.run(["xcrun", "simctl", "ui", udid, "appearance", "dark"], env=env)
     subprocess.run(["xcrun", "simctl", "install", udid, app], env=env, check=True)
     reports = []
-    for name, url, rounds, sel in (
-        ("baseline", BASELINE[0], 2, BASELINE[1]),
-        ("site", (share or origin + "/producers"), ROUNDS, '[data-testid="producer-card"]'),
+    site = share or origin + "/producers"
+    card = '[data-testid="producer-card"]'
+    # site-cache: the same pages with every Intl formatter built once (an
+    # A/B of lib/intl-cache.js on the live site, MEH-4167)
+    for name, url, rounds, sel, mode in (
+        ("baseline", BASELINE[0], 2, BASELINE[1], "plain"),
+        ("site", site, ROUNDS, card, "plain"),
+        ("site-cache", site, ROUNDS, card, "cache"),
     ):
-        lines, a, wk_lines = session(udid, out, f"{label}-{name}", url, rounds, sel, env)
+        lines, a, wk_lines = session(udid, out, f"{label}-{name}", url, rounds, sel, env, mode)
         rep = analyse(f"{label}-{name}", lines, a)
         rep["webkit"] = wk_swipes(wk_lines)
         for k, sw in enumerate(rep["webkit"]):
@@ -262,7 +267,7 @@ def run(udid, base, out):
     # WebKit's log is the instrument (the screen recorder misses short gaps:
     # 09/12 it never showed the control). A swipe the log does not cover
     # proves nothing.
-    sites = [r for r in reports if r["name"].endswith("-site")]
+    sites = [r for r in reports if "-site" in r["name"]]
     timed = [sw for r in sites for sw in r["webkit"] if "gap_ms" in sw]
     if not timed or any(r["missing"] for r in reports) or any("gap_ms" not in sw for r in sites for sw in r["webkit"]):
         print("swipe_host: a testing selector is missing or a swipe has no WebKit timing — this run proves nothing",

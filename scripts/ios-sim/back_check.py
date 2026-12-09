@@ -137,6 +137,10 @@ def one_round(driver, base, path, grid, scroll_y, t0):
     STEP["name"] = f"{path}: business page h1"
     wait.until(EC.visibility_of_element_located((By.TAG_NAME, "h1")))
     time.sleep(2)
+    # MEH-4167: the home round's Back landed on /producers (09/12); log the
+    # history around it so the next run says whether that is the site or the check
+    print(f"back_check: {path}: opened {driver.current_url} from {start_url}, history.length "
+          f"{driver.execute_script('return history.length')}", file=sys.stderr)
     t_back = time.monotonic() - t0
     STEP["name"] = f"{path}: Back to the list"
     driver.back()
@@ -165,7 +169,8 @@ def _read_page(driver, box):
             "return {url: location.href, title: document.title, ready: document.readyState,"
             " grids: document.querySelectorAll('[data-testid$=producers-grid]').length,"
             " cards: document.querySelectorAll('[data-testid=producer-card]').length,"
-            " h1: document.querySelectorAll('h1').length}")
+            " h1: document.querySelectorAll('h1').length, history: history.length,"
+            " referrer: document.referrer}")
     except Exception as exc:
         box["error"] = exc
 

@@ -18,6 +18,7 @@ final class Host: UIResponder, UIApplicationDelegate {
     var web: WKWebView!
     var rounds = 4
     var selector = "[data-testid=\"producer-card\"]"
+    var cacheIntl = false
     var round = 0
     var link: CADisplayLink?
     var hiddenTicks = 0
@@ -50,12 +51,20 @@ final class Host: UIResponder, UIApplicationDelegate {
         let url = URL(string: args.count > 1 ? args[1] : "https://mehamakor.co.il/he/producers")!
         if args.count > 2, let n = Int(args[2]) { rounds = n }
         if args.count > 3 { selector = args[3] }
+        if args.count > 4 { cacheIntl = args[4] == "cache" }
         let magenta = UIColor(red: 1, green: 0, blue: 1, alpha: 1)
         window = UIWindow(frame: UIScreen.main.bounds)
         window!.backgroundColor = magenta
         let vc = UIViewController()
         vc.view.backgroundColor = magenta
-        web = WKWebView(frame: vc.view.bounds, configuration: WKWebViewConfiguration())
+        let cfg = WKWebViewConfiguration()
+        if cacheIntl {
+            // A/B on the live site: the same pages with every Intl formatter
+            // built once per (locale, options), what lib/intl-cache.js does.
+            cfg.userContentController.addUserScript(WKUserScript(source: Host.intlCache,
+                injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        web = WKWebView(frame: vc.view.bounds, configuration: cfg)
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         web.allowsBackForwardNavigationGestures = true
         web.underPageBackgroundColor = magenta
@@ -63,7 +72,7 @@ final class Host: UIResponder, UIApplicationDelegate {
         vc.view.addSubview(web)
         window!.rootViewController = vc
         window!.makeKeyAndVisible()
-        log("LOAD \(url.absoluteString) rounds \(rounds)")
+        log("LOAD \(url.absoluteString) rounds \(rounds) intl-cache \(cacheIntl)")
         web.load(URLRequest(url: url))
         after(15) { self.control() }
         return true
@@ -126,6 +135,13 @@ final class Host: UIResponder, UIApplicationDelegate {
       }, {capture: true, once: true});
       const loop = (t) => { if (L.raf.length < 600) { L.raf.push(t); requestAnimationFrame(loop); } };
       requestAnimationFrame(loop); return 'armed'; })()
+    """
+    static let intlCache = """
+    (() => { for (const k of ['DateTimeFormat', 'NumberFormat', 'Collator', 'ListFormat', 'PluralRules']) {
+      const C = Intl[k]; if (!C) continue; const m = new Map();
+      const W = function (l, o) { const key = JSON.stringify([l, o]); let f = m.get(key);
+        if (!f) { f = new C(l, o); m.set(key, f); } return f; };
+      W.prototype = C.prototype; W.supportedLocalesOf = C.supportedLocalesOf.bind(C); Intl[k] = W; } })();
     """
     static let report = """
     (() => { const L = window.__sw; if (!L || !L.t0) return 'no popstate';
