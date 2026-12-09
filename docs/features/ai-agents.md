@@ -4,7 +4,7 @@
 
 **Routes**
 * `POST /mcp` בשרת (‏`https://mehamakor.co.il/api/mcp`) — שרת MCP: `search_businesses`, `get_business`, `list_categories`, ומ-03/12 גם `search_events`, `search_experiences`, `search_group_buys`, `search_rescue_bags`, `search_recipes` (MEH-2109), ומ-04/12 גם `get_order_menu` ו-`quote_order` (תפריט הזמנה והצעת מחיר, קריאה בלבד). פירוט: `docs/MCP.md`.
-* `frontend/app/[locale]/mcp/page.js` — ‏`/mcp`, דף התיעוד הציבורי של השרת: הכתובת, איך מחברים, הכלים, מה השרת מראה. זו כתובת התיעוד שמדריכי ה-connectors של Claude ו-ChatGPT מקבלים (MEH-2109).
+* `frontend/app/[locale]/mcp/page.js` — ‏`/mcp`, דף התיעוד הציבורי של השרת: הכתובת, איך מחברים, הכלים, מה השרת מראה, ומ-09/12 גם «ללקוחות» (כתובת `/api/mcp/customer`) ו«לבתי עסק» (כתובת `/api/mcp/owner`), שהקישור «מנהלים את העמוד מתוך Claude או ChatGPT» בטור «לבתי עסק» של הפוטר (`frontend/components/Footer.jsx`) מוביל אליו. זו כתובת התיעוד שמדריכי ה-connectors של Claude ו-ChatGPT מקבלים (MEH-2109).
 * `POST /mcp/owner` בשרת (‏`https://mehamakor.co.il/api/mcp/owner`) — שרת MCP של בעלת העסק, אחרי חיבור OAuth 2.1: הכלי `get_my_business`, כלי העמוד `get_my_page`, `list_my_products`, `update_page_details`, `set_availability`, `update_product`, `create_product` (08/12), וכלי ההזמנות `list_orders`, `get_order`, `confirm_order`, `decline_order`, `propose_order_change` (כל שינוי: תצוגה מקדימה ואז אישור). השרת שמאשר: `/oauth/register`, `/oauth/token`, `/oauth/revoke`, `/.well-known/oauth-*`.
 * `frontend/app/[locale]/oauth/authorize/` — ‏`/oauth/authorize`, מסך ההסכמה שבו בעלת העסק מאשרת את החיבור לעמוד שלה, או לקוחה מאשרת חיבור להזמנות שלה (‏`audience` מהבדיקה של השרת). השומר: `frontend/__tests__/OAuthAuthorizePage.test.jsx`.
 * `frontend/app/llms.txt/route.js` — ‏`/llms.txt`, כל בתי העסק המאושרים (MEH-3953).
@@ -60,5 +60,6 @@
 * `frontend/__tests__/OAuthAuthorizePage.test.jsx` — מסך ההסכמה.
 * `tests/test_meh2109_mcp_orders.py` — כלי ההזמנה: עסק שלא מקבל הזמנות עונה רק `takes_orders: false`, מחירים בשקלים, הצעת מחיר זהה ל-route, סירוב בעברית.
 * `tests/test_meh2109_mcp_output_docs.py` + הבדיקה ב-`tests/conftest.py` — לכל שדה שכלי MCP מחזיר יש תיאור ב-`backend/app/services/mcp_output_docs.py` (ה-outputSchema), ושדה חדש בלי תיאור מפיל את הטסט שקרא לו. ‏`can_order_now` / `why_not` בתפריט. כל כלי רשימה מדפדף (`offset` / `next_offset`, `backend/app/services/mcp_paging.py`), וכל שדה כן/לא חדש צריך שאלה ב-`scripts/mcp/agent_questions.py`.
+* `tests/test_meh2109_mcp_parity.py` — כל סינון של דף החיפוש (`SearchFilters`) הוא ארגומנט של `search_businesses` או מופיע ב-`NOT_EXPOSED` עם סיבה (`backend/app/services/mcp_search_args.py`), וכל שדה של דף העסק ושל מוצר מוצג לסוכן או מופיע עם סיבה (`backend/app/services/mcp_business_out.py`).
 * `tests/test_meh2109_mcp_activities.py` — כלי הפעילות: רק מה שהרשימה הציבורית מראה, כתובות הדפים, ארגומנט לא מוכר נדחה.
 * `tests/test_meh2109_mcp_contract.py` — חוזה אחד על כל כלי בכל שרת MCP באתר (השרתים נמצאים לבד, כך ששרת חדש נכנס בלי שורה כאן): שם snake_case, כלי ↔ handler, כותרת ותיאור, ארבעת רמזי ה-annotations, סכמה שדוחה מפתח לא מוכר ומגבילה כל מחרוזת ורשימה; ובשרת הציבורי, ארגומנט לא מוכר מחזיר שגיאת כלי ולא קריסה.

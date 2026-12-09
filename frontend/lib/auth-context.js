@@ -29,7 +29,7 @@ export class PasskeyStepRequired extends Error {
     this.name = "PasskeyStepRequired";
   }
 }
-import { DRAFT_KEY } from "./register-draft"; // MEH-2915
+import { CONTACT_SESSION_KEY, DRAFT_KEY } from "./register-draft"; // MEH-2915
 import {
   USER_CITY_CHANGED_EVENT,
   readUserCity,
@@ -284,7 +284,7 @@ export function AuthProvider({ children }) {
     // MEH-2915: same reasoning as logout below, and more plainly so — an
     // account that has just been deleted must not leave an unfinished
     // registration draft behind on the device.
-    try { localStorage.removeItem(DRAFT_KEY); } catch {}
+    try { localStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem(CONTACT_SESSION_KEY); } catch {}
     resetFavoritesCache();
     resetSavedCache();
     resetRestockRequests();
@@ -306,7 +306,7 @@ export function AuthProvider({ children }) {
     // sitting in front of the wizard — a token that lapsed mid-fill would eat
     // her work, which is the opposite of what the draft is for. Signing out is
     // a deliberate "I am done here"; an expiry is not.
-    try { localStorage.removeItem(DRAFT_KEY); } catch {}
+    try { localStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem(CONTACT_SESSION_KEY); } catch {}
     resetFavoritesCache();
     resetSavedCache();
     resetRestockRequests();
