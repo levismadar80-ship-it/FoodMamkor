@@ -521,6 +521,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 placeholder={t("filter_city_placeholder")}
                 className="flex-1 md:max-w-xs"
               />
+              {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
               <div
                 role="tablist"
                 aria-label={t("view_mode_label")}

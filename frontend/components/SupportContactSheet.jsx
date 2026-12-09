@@ -30,6 +30,7 @@ export default function SupportContactSheet({ onClose }) {
   useDialogFocus(dialogRef, true);
   useDialogEscape(true, onClose);
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- backdrop-click dismiss; Escape (useDialogEscape) and the close button are the keyboard path
     <div
       ref={dialogRef}
       className="fixed inset-0 z-modal flex items-end sm:items-center justify-center bg-black/40 px-4"
