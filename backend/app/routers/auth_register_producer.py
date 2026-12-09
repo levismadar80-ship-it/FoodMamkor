@@ -67,6 +67,8 @@ from app.services.license_validation import ensure_license_for_categories
 from app.services.producer_queries import (
     create_primary_branch_location,
     persist_registration_delivery_areas,
+    create_market_stand_locations,
+    market_stand_centroids,
 )
 from app.services.password_policy import validate_password
 from app.services.review_conflicts import recompute_after_owner_linked  # MEH-3258
@@ -231,6 +233,9 @@ async def register_producer(
     farmer_stamp = farmer_declaration_stamp(
         db, data.category_ids, data.farmer_declaration_accepted
     )
+    # MEH-4423 (review F3): a stand in a town with no known centre would have
+    # no point on the map — refused here, before any row is written.
+    market_stand_centroids(db, data.market_stands)
 
     if upgrade_path:
         # ---- UPGRADE PATH (UNCHANGED in MEH-328) -----------------------
@@ -331,6 +336,7 @@ async def register_producer(
             offers_delivery=data.offers_delivery,
             by_arrangement=data.by_arrangement,  # MEH-2447
             delivery_nationwide=data.delivery_nationwide,
+            sells_at_markets=data.sells_at_markets,  # MEH-4423
         )
         db.add(producer)
         db.flush()
@@ -368,6 +374,7 @@ async def register_producer(
         # Both branches of this route therefore need the call; covering only
         # the new-email one below would leave OAuth signups with no location.
         create_primary_branch_location(db, producer)
+        create_market_stand_locations(db, producer, data.market_stands)  # MEH-4423
         # Link producer to existing user, upgrade role + flag.
         user.producer_id = producer.id
         user.role = "producer"  # type: ignore[assignment]
@@ -569,6 +576,7 @@ async def register_producer(
             offers_delivery=data.offers_delivery,
             by_arrangement=data.by_arrangement,  # MEH-2447
             delivery_nationwide=data.delivery_nationwide,
+            sells_at_markets=data.sells_at_markets,  # MEH-4423
         )
         db.add(producer)
         db.flush()
@@ -598,6 +606,7 @@ async def register_producer(
         # upgrade branch above; the two are the only Producer writers on this
         # route, and both need it.
         create_primary_branch_location(db, producer)
+        create_market_stand_locations(db, producer, data.market_stands)  # MEH-4423
 
         verify_token = secrets.token_urlsafe(32)
         verify_expires = utc_now() + timedelta(hours=24)

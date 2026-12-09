@@ -307,6 +307,7 @@ def admin_create_producer_row(
         # rejected excluded-without-nationwide on create.
         delivery_excluded_cities=data.delivery_excluded_cities,
         partner_stores=data.partner_stores,  # MEH-3977
+        sells_at_markets=data.sells_at_markets,  # MEH-4423
         # MEH-903 A: the legacy delivery_cities column is no longer written —
         # delivery_areas (via _apply_delivery_cities below) is the single store.
         # Column stays declared (drop = Chunk C); new rows keep the [] default.

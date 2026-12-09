@@ -107,8 +107,13 @@ export function isDeliveryOnly(producer) {
  */
 function hasLocation(producer) {
   // MEH-3977: sold only through other stores — the names are the signal.
+  // MEH-4423 (T9): or a market stand — a market_stand location with a town
+  // (submission_gate._has_location agrees).
   if (producer?.has_physical_location === false && !producer?.offers_delivery) {
-    return (producer?.partner_stores || []).some((name) => (name || "").trim());
+    if ((producer?.partner_stores || []).some((name) => (name || "").trim())) return true;
+    return (producer?.locations || []).some(
+      (loc) => loc?.kind === "market_stand" && (loc?.city || "").trim(),
+    );
   }
   if (isDeliveryOnly(producer)) {
     if (producer?.delivery_nationwide) return true;

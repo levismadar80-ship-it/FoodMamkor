@@ -19,6 +19,7 @@ import ConfirmInboxStep from "./steps/ConfirmInboxStep";
 import {
   STEP,
   fulfilmentBooleans,
+  marketStandsForPayload,
   STEP_NAME,
   safeResumeStep,
   EMPTY_FORM,
@@ -680,6 +681,9 @@ function RegisterProducerPageBody({ routeKind }) {
         // in by a shared draft must not ride along — send the default shape.
         ...fulfilmentBooleans(isOrganizer ? "" : form.fulfilment),
       };
+      // MEH-4423: the «דוכן בשוק» rows, only with the box ticked (the server
+      // drops stands sent without it, and an unticked box posts none).
+      if (body.sells_at_markets) body.market_stands = marketStandsForPayload(form.market_stands);
       // Sent only when non-empty: a physical-only registration posts no empty
       // array (the card's own acceptance criterion) and the server default is
       // `[]` regardless. The router folds a non-empty list into delivery_areas

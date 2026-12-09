@@ -600,7 +600,7 @@ describe("primary-location errors render from code (MEH-1943)", () => {
     return waitFor(() => screen.getByTestId("location-form-error"));
   }
 
-  for (const code of ["one_primary_required", "primary_must_be_branch"]) {
+  for (const code of ["one_primary_required", "primary_must_be_branch", "last_market_stand"]) {
     it(`${code} → settings.locations.errors.${code}`, async () => {
       const box = await submitAndFail({
         response: { status: 422, data: { detail: { code, message: "SERVER-SENTENCE", params: {} } } },

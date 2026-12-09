@@ -148,6 +148,9 @@ class ProducerAdminCreate(BaseModel):
     partner_stores: list[str] = Field(
         default_factory=list, max_length=MAX_PARTNER_STORES
     )
+    # MEH-4423 (T9): «דוכן בשוק» — sells at a market stand; satisfies the
+    # location mode alone. The stands are producer_locations rows.
+    sells_at_markets: bool = False
 
     @field_validator("partner_stores", mode="before")
     @classmethod
@@ -251,6 +254,7 @@ class ProducerAdminCreate(BaseModel):
             not self.has_physical_location
             and not self.offers_delivery
             and not self.partner_stores
+            and not self.sells_at_markets  # MEH-4423
         ):
             raise ValueError(LOCATION_MODE_MESSAGE)
         if self.by_arrangement and not self.has_physical_location:
@@ -500,6 +504,8 @@ class ProducerUpdate(BaseModel):
     # MEH-3977: «נמכר דרך חנויות אחרות». [] clears; explicit null is refused
     # (NOT NULL column) by the validator below.
     partner_stores: list[str] | None = Field(None, max_length=MAX_PARTNER_STORES)
+    # MEH-4423: «דוכן בשוק». Explicit null is refused (NOT NULL column).
+    sells_at_markets: bool | None = None
     # MEH-4368: «סגנון מטבח» — codes from app/cuisine_styles.py, up to
     # MAX_CUISINE_STYLES; an unknown code is a 422. [] or null clears.
     cuisine_styles: list[CuisineStyle] | None = Field(
@@ -803,8 +809,18 @@ class ProducerUpdate(BaseModel):
             and od is False
             and "partner_stores" in self.model_fields_set
             and not self.partner_stores
+            # MEH-4423 (review F8): only a flag sent false here; when it is
+            # absent the stored value decides (ensure_location_mode).
+            and "sells_at_markets" in self.model_fields_set
+            and self.sells_at_markets is not True
         ):
             raise ValueError(LOCATION_MODE_MESSAGE)
+        # MEH-4423: explicit null would hit the NOT NULL column as a 500.
+        if (
+            "sells_at_markets" in self.model_fields_set
+            and self.sells_at_markets is None
+        ):
+            raise ValueError("ערך לא תקין ל«דוכן בשוק»")
         if self.by_arrangement and hp is False:
             raise ValueError("«בתיאום מראש» מסמנים רק כשיש מקום שהלקוחות מגיעים אליו")
         # MEH-2447: explicit null would hit the NOT NULL column as a 500.

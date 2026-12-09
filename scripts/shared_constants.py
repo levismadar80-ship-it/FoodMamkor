@@ -43,6 +43,7 @@ def build() -> dict[str, object]:
         cities_match,
         delivery_time,
         experiences,
+        market_stands,
         partner_stores,
         payment_link,
         product_order_buy,
@@ -107,6 +108,7 @@ def build() -> dict[str, object]:
                 delivery_validation.EXCLUDED_REQUIRES_NATIONWIDE_DETAIL,
                 delivery_validation.NATIONWIDE_REQUIRES_DELIVERY_DETAIL,
                 delivery_validation.LOCATION_MODE_DETAIL,
+                delivery_validation.MARKET_STAND_REQUIRED_DETAIL,  # MEH-4423
             )
         },
         # Contact-form topics, in picker order.
@@ -156,6 +158,7 @@ def build() -> dict[str, object]:
         "delivery_days": list(schemas.DELIVERY_DAYS),
         "pickup_note_max": catalog.PICKUP_NOTE_MAX,
         "max_partner_stores": partner_stores.MAX_PARTNER_STORES,  # MEH-4272
+        "max_market_stands": market_stands.MAX_MARKET_STANDS,  # MEH-4423
         "max_pasted_cities": cities_match.MAX_PASTED_CITIES,
         "max_city_name": cities_match.MAX_CITY_NAME,
         "zone_name_max": catalog.ZONE_NAME_MAX,

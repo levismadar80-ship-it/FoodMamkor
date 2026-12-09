@@ -80,6 +80,7 @@
  "delivery_cities": [],
  "delivery_excluded_cities": [],
  "partner_stores": [],
+ "sells_at_markets": false,
  "delivery_areas": [],
  "delivery_fee": null,
  "free_delivery_above": null,
