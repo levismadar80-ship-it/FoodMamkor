@@ -9,8 +9,8 @@ Does NOT: decide whether a number is "valid". libphonenumber's validity
           check rejects numbers this site uses every day (0501234567 measured
           invalid on 8/12/2026), so the length rules each caller had are
           kept in that caller (MEH-4449).
-          Not the frontend twin: frontend/lib/utils.js normalizePhone and
-          lib/validators.js (MEH-4443 part B2).
+          The frontend twin is frontend/lib/phone.js (MEH-4465); both read
+          tests/fixtures/phone-notations.json the same way.
 Related:  app/routers/whatsapp_webhook.py (opt-out matching, MEH-1339),
           app/services/producer_duplicates.py (phone_key),
           app/services/google_profile.py (national_digits),

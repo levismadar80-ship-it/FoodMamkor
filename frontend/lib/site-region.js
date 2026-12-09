@@ -30,6 +30,20 @@
  * @property {string} phoneCountryCode E.164 calling code, digits only
  * @property {string} geocodeCountry ISO 3166-1 alpha-2, lower case (Nominatim countrycodes)
  * @property {string} locale BCP 47, for number and date formatting
+ * @property {PhoneRules} phone how a phone number of this market is written (MEH-4465)
+ */
+
+/**
+ * MEH-4465: the phone rules of a market. Each pattern is a national
+ * significant number (no calling code, no trunk prefix), as a RegExp source,
+ * and names the one question it answers. lib/phone.js reads them.
+ * @typedef {object} PhoneRules
+ * @property {string} trunkPrefix dialled before a national number at home («0»)
+ * @property {string} any any number of the market (schema.org telephone)
+ * @property {string} whatsapp a number a wa.me link may open
+ * @property {string} mobile a mobile, the key two notations are matched by
+ * @property {string} signup a number the sign-up forms accept
+ * @property {number[]} localGroups digit groups of a mobile as people read it at home
  */
 
 /**
@@ -47,6 +61,16 @@ export const REGIONS = {
     phoneCountryCode: "972",
     geocodeCountry: "il",
     locale: "he-IL",
+    // MEH-4465: the rules each frontend phone helper had of its own, by name.
+    // Backend twin: backend/app/utils/phone.py (libphonenumber with "IL").
+    phone: {
+      trunkPrefix: "0",
+      any: "[2-9]\\d{7,8}",
+      whatsapp: "[5-9]\\d{8}",
+      mobile: "5\\d{8}",
+      signup: "(?:5\\d|7[2-9])\\d{7}",
+      localGroups: [2, 3, 4],
+    },
   },
 };
 

@@ -9,7 +9,8 @@ landline in international form not brought home) and the comment keeps the
 old value. Every unmarked entry is unchanged.
 
 chat_business_extras._has is not here on purpose: it must agree with the
-frontend's normalizePhone, which moves in MEH-4443 part B2.
+frontend's normalizePhone, and tests/test_meh4465_phone_parity.py holds the
+two equal (MEH-4465).
 """
 
 from __future__ import annotations
