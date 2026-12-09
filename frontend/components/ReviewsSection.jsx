@@ -29,6 +29,7 @@ import ShowMore from "@/components/ui/ShowMore";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { avatarInitial } from "@/components/ui/Avatar";
 import { COLOR } from "@/lib/color-tokens";
+import Textarea from "@/components/ui/Textarea";
 import AiTextSuggest from "@/components/AiTextSuggest"; // MEH-3480
 
 // MEH-2833 (seed layer, board 4): a reviewer's initial sits on a soft tint of
@@ -236,14 +237,14 @@ export function ReviewReply({ review, isOwner, onSaved }) {
         <label htmlFor={`reply-${review.id}`} className="block text-sm font-semibold text-primary-dark mb-1 mt-3">
           {t("reply_heading")}
         </label>
-        <textarea
+        <Textarea inline size="sm"
           id={`reply-${review.id}`}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           rows={2}
           maxLength={1000}
           placeholder={t("reply_placeholder")}
-          className="w-full border border-border rounded-sm px-3 py-2 bg-surface resize-none focus-visible:ring-2 focus-visible:ring-primary outline-none text-sm"
+          className="w-full resize-none"
         />
         {error && (
           <InlineMessage className="mt-1">{error}</InlineMessage>
@@ -794,13 +795,13 @@ export default function ReviewsSection({
               <label htmlFor="review-body" className="block text-sm text-text mb-1">
                 {t("body_label")}
               </label>
-              <textarea
+              <Textarea inline size="sm"
                 id="review-body"
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 rows={4}
                 maxLength={500}
-                className="w-full border border-border rounded-sm px-3 py-2.5 bg-surface-card resize-none focus-visible:ring-2 focus-visible:ring-primary outline-none"
+                className="w-full resize-none"
                 placeholder={t("body_placeholder")}
               />
               <p className="text-xs text-fg-muted mt-1">{body.length}/500</p>

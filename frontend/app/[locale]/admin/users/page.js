@@ -18,6 +18,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { showToast } from "@/lib/toast";
 import PageTitle from "@/components/ui/PageTitle";
+import Select from "@/components/ui/Select";
 
 export default function AdminUsersPage() {
   const t = useTranslations("admin");
@@ -158,7 +159,7 @@ export default function AdminUsersPage() {
           onKeyDown={(e) => e.key === "Enter" && searchUsers()}
           className="flex-1"
         />
-        <select
+        <Select inline size="sm"
           value={role}
           onChange={(e) => {
             // A role change reads with the text in the box, as before, and
@@ -168,13 +169,12 @@ export default function AdminUsersPage() {
             setPage(1);
           }}
           aria-label={t("users.columns.role")}
-          className="border border-border rounded-sm px-3 py-2 bg-surface focus-ring"
         >
           <option value="all">{t("users.role_filter.all")}</option>
           <option value="consumer">{t("users.role_filter.consumer")}</option>
           <option value="producer">{t("users.role_filter.producer")}</option>
           <option value="admin">{t("users.role_filter.admin")}</option>
-        </select>
+        </Select>
         <Button onClick={searchUsers} variant="primary" size="sm">
           {t("common.search")}
         </Button>
@@ -382,15 +382,14 @@ export default function AdminUsersPage() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-sm">
           <label className="flex items-center gap-2 text-muted">
             {t("users.pagination.page_size")}
-            <select
+            <Select inline size="xs"
               value={pageSize}
               onChange={(e) => changePageSize(Number(e.target.value))}
-              className="min-h-touch md:min-h-8 border border-border rounded-sm px-2 py-1 bg-surface focus-ring"
             >
               <option value={25}>25</option>
               <option value={50}>50</option>
               <option value={100}>100</option>
-            </select>
+            </Select>
           </label>
           <div className="flex items-center gap-3">
             <button

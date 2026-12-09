@@ -37,6 +37,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
 import DeliveryFill from "./DeliveryFill"; // MEH-4057
 import SHARED from "@/lib/server-constants.json";
+import Select from "@/components/ui/Select";
 
 // MEH-1577: backend schemas.py MAX_DELIVERY_MONEY (generated copy). The ceiling
 // exists to catch a typo before the round-trip 422, not as security.
@@ -615,14 +616,13 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                             className="w-20"
                           />
                           </label>
-                          <select
+                          <Select inline size="xs"
                             value={form.days[c] || ""}
                             aria-label={t("day_select_aria", { city: c })}
                             data-testid={`delivery-day-select-${c}`}
                             onChange={(e) =>
                               set({ days: { ...form.days, [c]: e.target.value } })
                             }
-                            className="border border-border rounded-sm px-2 py-1 text-sm bg-surface focus-ring"
                           >
                             <option value="">{t("day_arranged")}</option>
                             {DELIVERY_DAYS.map((d) => (
@@ -630,7 +630,7 @@ export function DeliveryCard({ profile, onSave, reportDirty = () => {}, saveUrl 
                                 {d}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                           {/* MEH-1821: declares what an unstated row inherits.
                               `w-full` makes it wrap onto its own line inside
                               the flex row rather than competing for width with

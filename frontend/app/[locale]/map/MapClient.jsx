@@ -3,7 +3,7 @@
 
 import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CaretDown, MapPin, MapPinLine, Rows, X } from "@phosphor-icons/react";
+import { MapPin, MapPinLine, Rows, X } from "@phosphor-icons/react";
 
 import CitySearch from "@/components/CitySearch";
 import LocationModal from "@/components/LocationModal";
@@ -36,6 +36,7 @@ import { sortProducers, useMapFilters } from "./state/useMapFilters";
 import { useMapSync } from "./state/useMapSync";
 import { useProducersFeed } from "./state/useProducersFeed";
 import { MARKET } from "@/lib/site-region";
+import SortSelect from "@/components/ui/SortSelect";
 
 // MEH-970 chunk 2-lite — "קרוב אליי" near-me pill tuning.
 // Distance filter runs CLIENT-SIDE over the already-loaded producer set:
@@ -994,18 +995,14 @@ export default function MapPage({ initialChipGate = null }) {
                   is the AA tap floor and -my-2.5 keeps the count row compact
                   (MEH-825 pattern). Keyboard focus uses a ring (box-shadow),
                   NOT text-decoration — underline is unreliable on native <select>. */}
-              <div className="relative inline-flex items-center shrink-0 -my-2.5">
-                {/* Static label so the control reads as "מיון: <mode>" — the
-                    select's own value alone looked like a caption, not a control */}
-                <span className="text-sm text-fg-muted" aria-hidden="true">{t("map.client.sort.label")}</span>
-                <select
+              <SortSelect
+                label={t("map.client.sort.label")} className="-my-2.5" textClassName="text-sm"
                   value={effectiveSort}
                   data-testid="map-sort-select"
                   onChange={(e) => handleSortChange(e.target.value)}
                   disabled={geoSortPending}
                   aria-label={t("map.client.sort.aria_label")}
                   aria-busy={geoSortPending || undefined}
-                  className="appearance-none bg-transparent border-0 text-sm font-medium text-primary min-h-touch ps-1 pe-6 cursor-pointer rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-50"
                 >
                   {/* MEH-2014: never `disabled`. Choosing it without a known
                       location ASKS for one (handleSortChange) instead of
@@ -1018,14 +1015,7 @@ export default function MapPage({ initialChipGate = null }) {
                     <option value="rating">{t("map.client.sort.top_rated")}</option>
                   )}
                   <option value="newest">{t("map.client.sort.newest")}</option>
-                </select>
-                <CaretDown
-                  size={14}
-                  weight="bold"
-                  aria-hidden="true"
-                  className="pointer-events-none absolute end-1 text-primary"
-                />
-              </div>
+              </SortSelect>
             </div>
             {/* MEH-2014: announces the pending state for screen readers, which
                 cannot see the greyed <select>. The visible way out (the origin

@@ -51,6 +51,7 @@ import {
 } from "@/components/StoryCardCanvas";
 import { copyOrThrow } from "@/lib/clipboard";
 import { COLOR } from "@/lib/color-tokens";
+import Select from "@/components/ui/Select";
 
 const W = 1080;
 const H = 1920;
@@ -454,12 +455,12 @@ export default function ReviewCardCanvas({ producer }) {
               >
                 {t("owner.pick_review")}
               </label>
-              <select
+              <Select inline size="sm"
                 id="share-kit-review-pick"
                 data-testid="review-card-pick"
                 value={index}
                 onChange={(e) => setIndex(Number(e.target.value))}
-                className="w-full max-w-sm border border-border rounded-sm px-3 py-2 text-sm bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="w-full max-w-sm"
               >
                 {reviews.map((rv, i) => (
                   <option key={rv.id} value={i}>
@@ -475,7 +476,7 @@ export default function ReviewCardCanvas({ producer }) {
                     {`${rv.stars}/${MAX_STARS} · ⁨${(rv.body || "").trim().slice(0, 40)}⁩`}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
 

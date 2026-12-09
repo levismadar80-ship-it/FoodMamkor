@@ -14,6 +14,7 @@
  *           dialog; clone-baseline listed the pair at 14 windows).
  */
 import Dialog from "@/components/ui/Dialog";
+import Textarea from "@/components/ui/Textarea";
 
 /**
  * @param {{
@@ -49,11 +50,11 @@ export default function AdminFeedbackModal({
         <label className="block text-sm font-medium text-text mb-1">
           {changes ? t(`${ns}.modal.changes_label`) : t(`${ns}.modal.reject_label`)}
         </label>
-        <textarea
+        <Textarea inline size="sm"
           value={feedback}
           onChange={(e) => onFeedback(e.target.value)}
           rows={5}
-          className="w-full border border-border rounded-sm px-3 py-2 text-sm bg-surface focus-ring"
+          className="w-full"
           placeholder={
             changes ? t(`${ns}.modal.changes_placeholder`) : t(`${ns}.modal.reject_placeholder`)
           }

@@ -16,6 +16,7 @@ import Input from "@/components/ui/Input";
 import AdminReviewReply from "@/components/admin/AdminReviewReply";
 import Checkbox from "@/components/ui/Checkbox";
 import PageTitle from "@/components/ui/PageTitle";
+import Select from "@/components/ui/Select";
 
 /**
  * Admin moderation page for producer reviews (MEH-10).
@@ -257,10 +258,9 @@ export default function AdminReviewsPage() {
           onChange={(e) => setSearch(e.target.value)}
           className="flex-1"
         />
-        <select
+        <Select inline size="sm"
           value={starFilter}
           onChange={(e) => setStarFilter(e.target.value)}
-          className="border border-border rounded-sm px-3 py-2 bg-surface focus-ring"
           aria-label={t("reviews.filter_aria")}
         >
           <option value="all">{t("reviews.all_ratings")}</option>
@@ -272,7 +272,7 @@ export default function AdminReviewsPage() {
           <option value="3">★ 3</option>
           <option value="4">★ 4</option>
           <option value="5">★ 5</option>
-        </select>
+        </Select>
         <Checkbox
           className="inline-flex items-center gap-2 text-sm text-muted whitespace-nowrap"
           checked={flaggedOnly}
