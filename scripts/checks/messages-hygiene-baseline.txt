@@ -13,9 +13,9 @@ duplicate	10	פייסבוק
 duplicate	11	משלוח
 duplicate	12	השמירה נכשלה. נסו שוב.
 duplicate	13	אינסטגרם
-duplicate	14	בטעינה…
 duplicate	14	נשמר
 duplicate	14	שמירה
+duplicate	15	בטעינה…
 duplicate	15	טלפון
 duplicate	18	מייל
 duplicate	2	(חובה)
@@ -38,6 +38,7 @@ duplicate	2	איך מזמינים
 duplicate	2	איך נוכל לעזור?
 duplicate	2	אין במוצר אלרגנים מהרשימה
 duplicate	2	אין בקשות ממתינות
+duplicate	2	אין הזמנות בחודש הזה.
 duplicate	2	אין תוצאות עבור
 duplicate	2	איסוף
 duplicate	2	איסוף ומשלוח
@@ -206,6 +207,7 @@ duplicate	2	למה לבחור אוכל מקומי?
 duplicate	2	למה מהמקור
 duplicate	2	לפחות {min} תווים
 duplicate	2	לפרטים
+duplicate	2	לקודי האיסוף
 duplicate	2	לקראת {holiday}
 duplicate	2	לתנאי השימוש
 duplicate	2	מאומת: אישור פטור מהרשות המקומית.
@@ -282,6 +284,7 @@ duplicate	2	סיבה אחרת
 duplicate	2	סיבת הדחייה
 duplicate	2	סיפור
 duplicate	2	סיפור קצר על העסק
+duplicate	2	סכום ההזמנות: {total} ₪
 duplicate	2	סננו לפי עיר
 duplicate	2	ספרו לנו עליו. אנחנו בודקים כל המלצה, פונים לבית העסק ומצרפים אותו רק אחרי שבדקנו את הפרטים.
 duplicate	2	סרטון

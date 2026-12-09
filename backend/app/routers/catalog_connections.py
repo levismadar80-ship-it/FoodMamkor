@@ -161,7 +161,7 @@ def _own_connection(db: Session, user: User, connection_id: UUID) -> CatalogConn
     return conn
 
 
-def _live(db: Session, producer_id: UUID) -> list[CatalogConnection]:
+def _live_connections(db: Session, producer_id: UUID) -> list[CatalogConnection]:
     return (
         db.query(CatalogConnection)
         .filter(
@@ -180,7 +180,7 @@ def _connect(
     new one (cap ADR-044 §7). Consent is recorded every time.
     `source` is (kind, source_url, source_key)."""
     kind, source_url, source_key = source
-    live = _live(db, user.producer_id)  # type: ignore[arg-type]
+    live = _live_connections(db, user.producer_id)  # type: ignore[arg-type]
     conn = (
         db.query(CatalogConnection)
         .filter(
@@ -249,7 +249,7 @@ def _require_items(parsed: ParsedSource) -> None:
 def list_catalog_connections(
     user: User = Depends(require_producer), db: Session = Depends(get_db)
 ) -> list[CatalogConnection]:
-    return _live(db, user.producer_id)  # type: ignore[arg-type]
+    return _live_connections(db, user.producer_id)  # type: ignore[arg-type]
 
 
 @router.post("/catalog-connections/sheet", response_model=CatalogRunOut)
@@ -353,7 +353,7 @@ def revoke_catalog_connection(
     db.flush()
     if was_primary:
         # The oldest live source takes over, so products keep syncing.
-        rest = _live(db, user.producer_id)  # type: ignore[arg-type]
+        rest = _live_connections(db, user.producer_id)  # type: ignore[arg-type]
         if rest:
             rest[0].is_primary = True  # type: ignore[assignment]
     db.commit()

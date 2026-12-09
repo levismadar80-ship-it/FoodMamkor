@@ -16,6 +16,7 @@ pair	admin.producers.consent_publish.intro
 pair	admin.producers.draft_preview.intro
 pair	admin.producers.form.fields.recommended_note_hint
 pair	admin.producers.kashrut_grant.intro
+pair	auth.register.producer.description_placeholder.winter
 pair	auth.register.producer.validation.license_required
 pair	chat.answers.find_nearby
 pair	dashboard.producer.delivery.errors.nationwide_requires_delivery
@@ -28,19 +29,17 @@ pair	dashboard.producer.whats_new.releases.v1_5_27.i2
 pair	diet_pages.pages.vegetarian.intro_types
 pair	events.list.subtitle
 pair	group_buys_guide.setup_2_body
-pair	guides.business_story.body.b17
-pair	guides.business_story.body.b46
-pair	guides.customer_messages.body.b2
-pair	guides.customer_messages.preview
-pair	guides.delivery_days.body.b1.i0
-pair	guides.delivery_days.body.b13.i2
-pair	guides.delivery_days.body.b18.i1
-pair	guides.delivery_days.body.b20.i0
+pair	guides.customer_messages.body.s8
+pair	guides.delivery_days.body.s1.i0
+pair	guides.delivery_days.body.s18.i2
+pair	guides.delivery_days.body.s23.i1
+pair	guides.delivery_days.body.s25.i0
+pair	guides.getting_found.body.b10
+pair	guides.getting_found.body.s0.i0
 pair	guides.pricing_calculator.empty_event
-pair	guides.seasonal_calendar.body.b3.i4
-pair	guides.whatsapp_replies.body.b1
-pair	guides.whatsapp_replies.body.b6
+pair	guides.seasonal_calendar.body.s2.i4
 pair	holiday_pages.empty
+pair	join.faq.a_google
 pair	mcp_docs.sections.about.body
 pair	mcp_docs.sections.data.body
 pair	oauth_authorize.customer_business_note
@@ -178,8 +177,6 @@ sibling	guides.index.meta_title	guides.index.intro
 sibling	guides.index.meta_title	guides.index.meta_description
 sibling	guides.index.meta_title	guides.index.og_description
 sibling	home.hero.search_area_label	home.hero.subtitle
-sibling	mcp_docs.date_label	mcp_docs.meta_description
-sibling	mcp_docs.meta_title	mcp_docs.meta_description
 sibling	mcp_docs.sections.data.title	mcp_docs.sections.data.body
 sibling	modals.install_prompt.aria_label	modals.install_prompt.android_subtitle
 sibling	my_orders.guest_link.title	my_orders.guest_link.verify_description
@@ -188,8 +185,12 @@ sibling	phone_verify.code_label	phone_verify.description
 sibling	phone_verify.reverify_title	phone_verify.description
 sibling	phone_verify.title	phone_verify.description
 sibling	pricing.page.fee_title	pricing.page.early_body
+sibling	pricing.page.h1	pricing.page.free_lead
 sibling	pricing.page.notice_title	pricing.page.dispute_body
 sibling	pricing.page.notice_title	pricing.page.early_body
+sibling	pricing.page.step2_title	pricing.page.launch_body
+sibling	pricing.page.step2_title	pricing.page.step2_body
+sibling	pricing.page.step2_title	pricing.page.step3_body
 sibling	pricing.page.sub_title	pricing.page.early_body
 sibling	pricing.page.sub_title	pricing.page.step3_body
 sibling	privacy.heading	privacy.meta_description

@@ -22,17 +22,14 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { isolate } from "@/lib/bidi";
 import { useOptionalAuth } from "@/lib/auth-context";
+import { groupBuyHref } from "@/lib/owner-tool-items"; // the group buy's own card (MEH-4462: the codes are there)
 
-const GROUP_BUYS_PATH = "/producer/dashboard/group-buys";
 const RESCUE_PATH = "/producer/dashboard/rescue";
 
 /** @param {{ day: { group_buys?: any[], bags?: any[] } | null | undefined }} props */
 export function hasToolLines({ day }) {
   return Boolean(day && ((day.group_buys?.length ?? 0) > 0 || (day.bags?.length ?? 0) > 0));
 }
-
-/** The group buy's own card on its screen (MEH-4462: the codes are there). */
-const groupBuyHref = (/** @type {string} */ id) => `${GROUP_BUYS_PATH}?gb=${encodeURIComponent(id)}`;
 
 /**
  * One line. For the owner the whole line is one link to the item itself, so

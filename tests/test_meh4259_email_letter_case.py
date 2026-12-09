@@ -13,7 +13,7 @@ from app.routers import auth as auth_router
 from app.config import settings
 from tests.conftest import auth_header, make_user
 
-PASSWORD = "Zx7Yp9Mq2Lr4"
+PASSWORD = "example-Pass-9087"
 
 
 def _set_stored_email(db, user, value):
