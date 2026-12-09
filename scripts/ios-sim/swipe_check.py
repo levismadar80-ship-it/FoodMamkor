@@ -199,8 +199,10 @@ def run(udid, base, out):
             time.sleep(6)
             opened = shot(udid, os.path.join(out, f"r{i}-page.png"))
             t = time.monotonic() - t0
-            idb(udid, "ui", "swipe", "2", str(int(h * 0.5)), str(int(w * 0.85)), str(int(h * 0.5)),
-                "--duration", "0.35", "--delta", "10")
+            # 09/12 run 48374732124: from x=2, 0.35 s, the page did not go Back
+            # in 4 of 4 rounds. The edge gesture starts at x=0; slower steps.
+            idb(udid, "ui", "swipe", "0", str(int(h * 0.5)), str(int(w * 0.9)), str(int(h * 0.5)),
+                "--duration", "0.6", "--delta", "4")
             time.sleep(4)
             back = shot(udid, os.path.join(out, f"r{i}-back.png"))
             went, came = differs(listed, opened), differs(listed, back)
