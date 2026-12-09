@@ -76,3 +76,28 @@ export function AddressNavLinks({ links, testId }) {
     </div>
   );
 }
+
+// MEH-4452: MiniMap's Waze / Google row, moved here (Leaflet-free) so the
+// map and its SSR placeholder (MiniMapLazy) render the very same row and the
+// box cannot change height when the map's chunk arrives. Brand pill buttons
+// (mockup .navbtn anatomy); MEH-1233 B5: Waze next to Google on all viewports.
+/** @param {{ links: { waze?: string, google?: string } }} props */
+export function MiniMapNavRow({ links }) {
+  const t = useTranslations("map.mini");
+  const btn =
+    "flex-1 flex items-center justify-center gap-2 border border-border bg-surface text-text px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary";
+  return (
+    <div className="flex gap-3 mt-3">
+      <a href={links.waze} target="_blank" rel="noopener noreferrer" aria-label={t("open_in_waze_aria")} className={btn}>
+        <WazeGlyph />
+        {t("open_in_waze")}
+      </a>
+      {/* MEH-2308: no aria-label — the visible "מפות Google" is the name
+          (axe label-content-name-mismatch, WCAG 2.5.3). */}
+      <a href={links.google} target="_blank" rel="noopener noreferrer" className={btn}>
+        <GoogleMapsGlyph />
+        {t("open_in_google")}
+      </a>
+    </div>
+  );
+}

@@ -65,6 +65,25 @@ _UNIT_MAP: dict[str, str] = {
     "box": "box",
     "ארגז": "box",
     "לארגז": "box",
+    # MEH-4423: what eggs, honey, cooked food, oil, bread and catering sell by.
+    "jar": "jar",
+    "צנצנת": "jar",
+    "לצנצנת": "jar",
+    "liter": "liter",
+    "ליטר": "liter",
+    "לליטר": "liter",
+    "tray": "tray",
+    "מגש": "tray",
+    "למגש": "tray",
+    "pan": "pan",
+    "תבנית": "pan",
+    "לתבנית": "pan",
+    "loaf": "loaf",
+    "כיכר": "loaf",
+    "לכיכר": "loaf",
+    "person": "person",
+    "לאדם": "person",
+    "לסועד": "person",
 }
 
 _PRICE_NOISE = re.compile(r"[₪\s]|ש\"ח|ש״ח")
