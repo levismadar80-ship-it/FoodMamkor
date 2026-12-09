@@ -93,7 +93,7 @@ describe("Footer nav split into audience groups (MEH-1177; three since MEH-2858)
     // "who we are" links moved to their own «עלינו» group.
     expect(discover).toEqual(["/producers", "/map"]);
     // «המליצו על בית עסק» sits next to «ספרו עלינו» (Sapir 13/11).
-    expect(about).toEqual(["/about", "/about/why-local", "/about/badges", "/recommend", "/recommend#share", "/mcp"]);
+    expect(about).toEqual(["/about", "/about/why-local", "/about/badges", "/recommend", "/recommend#share", "/developers"]);
     // The orders guide sits right after «הוסיפו את העסק שלכם» (Smadar 29/11):
     // a business that already joined looks for it there.
     expect(business).toEqual(["/join", "/join/orders", "/join/pricing", "/about/process", "/about/for-businesses", "/about/for-businesses/guides", "/mcp#business"]);
@@ -114,7 +114,7 @@ describe("Footer nav split into audience groups (MEH-1177; three since MEH-2858)
       screen.getByRole("navigation", { name: "nav.footer.nav_aria" }).querySelectorAll("a[href]"),
     ).map((a) => a.getAttribute("href"));
     expect(navLinks.sort()).toEqual(
-      ["/about", "/about/badges", "/about/for-businesses", "/about/for-businesses/guides", "/about/why-local", "/about/process", "/join", "/join/orders", "/join/pricing", "/map", "/mcp", "/mcp#business", "/producers", "/recommend", "/recommend#share"].sort(),
+      ["/about", "/about/badges", "/about/for-businesses", "/about/for-businesses/guides", "/about/why-local", "/about/process", "/join", "/join/orders", "/join/pricing", "/developers", "/map", "/mcp#business", "/producers", "/recommend", "/recommend#share"].sort(),
     );
   });
 

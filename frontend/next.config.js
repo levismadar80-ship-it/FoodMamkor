@@ -294,6 +294,19 @@ const nextConfig = {
         destination: "/producer/dashboard/experiences/new",
         permanent: true,
       },
+      // MEH-2109: agent scanners (ora.ai «Public API/docs linked from
+      // homepage») probe /docs, /api and /developers for API docs and look
+      // for a homepage link to them. All three lead to the /mcp docs page;
+      // the footer links /developers. Bare /api had answered an error page
+      // with 200, which the scan took for docs. permanent: false — a real
+      // developers page may replace the redirect.
+      // Hebrew has no prefix (localePrefix "as-needed"), so /he/* goes
+      // straight to the bare page instead of a second hop.
+      { source: "/en/:p(developers|docs)", destination: "/en/mcp", permanent: false },
+      { source: "/he/:p(developers|docs)", destination: "/mcp", permanent: false },
+      { source: "/developers", destination: "/mcp", permanent: false },
+      { source: "/docs", destination: "/mcp", permanent: false },
+      { source: "/api", destination: "/mcp", permanent: false },
     ];
   },
   async rewrites() {

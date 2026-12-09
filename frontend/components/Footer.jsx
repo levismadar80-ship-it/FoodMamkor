@@ -184,7 +184,9 @@ export default function Footer({ year }) {
     { href: "/recommend#share", label: t("share_page.footer_link") },
     // MEH-2109 (ora `api-docs-link`, 09/12): the public API and MCP docs, one
     // tap from every page, where sites put «Developers» in their footer.
-    { href: "/mcp", label: t("nav.footer.developers") },
+    // /developers: the path agent scanners (ora.ai) look for; next.config
+    // redirects it to the /mcp docs page, MEH-2109.
+    { href: "/developers", label: t("nav.footer.developers") },
   ];
   const businessLinks = [
     // MEH-721/995: the canonical recruitment door; the wizard stays one tap
