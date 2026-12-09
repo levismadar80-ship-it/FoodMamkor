@@ -38,6 +38,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Dropdown · multi-line text, same label + error wiring | `ui/Select.jsx`, `ui/Textarea.jsx` | `FieldLookGuard` (look) |
 | Field look + label shell behind those three (don't use directly in a page) | `ui/field.jsx` | — |
 | Centred modal (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` |
+| Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways) | `ui/DialogFooter.jsx` | `57-order-journey` (landscape) |
 | Error / «נשמר» message inside a page or form | `ui/InlineMessage.jsx` | `InlineMessageGuard` |
 | A field that saves on change: «נשמר» for 3 s, or the error (with `lib/use-instant-profile-save.js`) | `ui/InstantSaveStatus.jsx` | `KashrutKitchenField` |
 | Green «this is a preview» strip with the eye, above a page shown as someone else sees it | `ui/PreviewBanner.jsx` | — |

@@ -84,6 +84,8 @@ test.describe("order journey (MEH-4084)", () => {
     const context = await browser.newContext({ storageState: fixturePath("consumer"), ...mobileOf(test.info()) });
     try {
       const page = await context.newPage();
+      // A retry starts from an account with no phone, as the first try did.
+      await clearAccountPhone(page);
       const buyerName = `מחוברת ${Date.now()}`;
       const orderUrl = await sendOrder(page, { name: buyerName, phone: SIGNED_IN_PHONE });
       const orderId = new URL(orderUrl, "http://x").pathname.split("/").pop();
@@ -94,11 +96,51 @@ test.describe("order journey (MEH-4084)", () => {
       await row.click();
       await expect(page.getByTestId("order-status")).toHaveAttribute("data-status", "pending");
       await cancel(page);
+
+      // The code proved her phone, so her account kept it: the next sheet
+      // fills it in and asks no code (Sapir 09/12, «למה לא נשמר המספר»).
+      await page.goto(`/${SLUG}`);
+      await page.getByTestId("order-add").first().click();
+      await page.getByTestId("order-bar-open").click();
+      const sheet = page.getByTestId("order-sheet");
+      await expect(sheet.getByTestId("order-sheet-phone")).toHaveValue(SIGNED_IN_PHONE);
+      await expect(sheet.getByTestId("order-sheet-send-code")).toHaveCount(0);
     } finally {
       await context.close();
     }
   });
+
+  test("on a phone turned sideways the send row does not cover the form", async ({ page }) => {
+    // 844 × 390: an iPhone 13 held sideways (Sapir's second screenshot, 09/12).
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto(`/${SLUG}`);
+    await page.getByTestId("order-add").first().click();
+    await page.getByTestId("order-bar-open").click();
+    const footer = page.getByTestId("order-sheet-footer");
+    await expect(footer).toBeVisible();
+    // Static, not sticky: the row is the last part of the form, after the
+    // name and the phone, instead of a band over half the sheet.
+    await expect(footer).toHaveCSS("position", "static");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(footer).toHaveCSS("position", "sticky");
+  });
 });
+
+/** Clear the signed-in account's phone through the API the site itself calls. */
+async function clearAccountPhone(page: Page): Promise<void> {
+  await page.goto("/");
+  const status = await page.evaluate(async () => {
+    // eslint-disable-next-line no-restricted-syntax -- the session token, read to send one request
+    const token = localStorage.getItem("token");
+    const res = await fetch("/api/users/me", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ phone: null }),
+    });
+    return res.status;
+  });
+  expect(status).toBe(200);
+}
 
 /** Pick one of each product, open the sheet, fill it, send. Returns the status page URL. */
 async function sendOrder(page: Page, who: { name: string; phone: string }): Promise<string> {
