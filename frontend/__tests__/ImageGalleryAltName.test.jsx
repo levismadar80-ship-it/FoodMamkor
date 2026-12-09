@@ -11,7 +11,7 @@ import { render, screen } from "@testing-library/react";
 vi.mock("next-intl", () => ({
   useTranslations: () => (key, vars) => {
     const flat = {
-      open_aria: `הגדלו תמונה ${vars?.current ?? ""}`.trim(),
+      open_aria: `הגדילו תמונה ${vars?.current ?? ""}`.trim(),
       image_alt: `תמונה ${vars?.current ?? ""}`.trim(),
       image_alt_named: `${vars?.name}, תמונה ${vars?.current}`,
       prev_aria: "תמונה קודמת",
