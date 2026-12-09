@@ -30,11 +30,12 @@
  *   href?: string,
  *   newTab?: boolean,
  *   rel?: string,
+ *   target?: import("react").HTMLAttributeAnchorTarget,
  *   children?: import("react").ReactNode,
  *   [key: string]: unknown,
  * }} props
  */
-export default function ExternalLink({ href, newTab = false, rel = undefined, children = null, ...rest }) {
+export default function ExternalLink({ href, newTab = false, rel = undefined, target = undefined, children = null, ...rest }) {
   const tokens = new Set(String(rel ?? "").split(/\s+/).filter(Boolean));
   if (newTab) {
     tokens.add("noopener");
@@ -42,7 +43,7 @@ export default function ExternalLink({ href, newTab = false, rel = undefined, ch
   }
   return (
     // rest first: newTab and rel always win over a stray prop of the same name.
-    <a {...rest} href={href} target={newTab ? "_blank" : rest.target} rel={tokens.size ? [...tokens].join(" ") : undefined}>
+    <a {...rest} href={href} target={newTab ? "_blank" : target} rel={tokens.size ? [...tokens].join(" ") : undefined}>
       {children}
     </a>
   );
