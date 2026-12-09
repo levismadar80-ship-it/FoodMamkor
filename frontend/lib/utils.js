@@ -154,7 +154,6 @@ export function toE164Phone(phone) {
  *
  * Canon (DECIDED in the ticket — do not re-litigate per surface):
  *   formatPrice(35)                       → "35₪"        (amount then shekel, no space)
- *   formatPrice(35, { from: true })       → "מ-35₪"
  *   formatPrice(35, { unit: "יחידה" })    → "35₪ / יחידה"
  *   formatPrice(0)                        → "0₪"          (gift/free semantics stay at
  *                                                          the call site — e.g. events
@@ -170,15 +169,18 @@ export function toE164Phone(phone) {
  * or a number range, which priceLabelText() hands over (MEH-3076).
  *
  * @param {number|string|null|undefined} amount
- * @param {{ from?: boolean, unit?: string|null }} [opts]
+ * A «from» price («מ-35₪») is copy, not formatting: it lives in the messages
+ * of the surface that shows it (the old `from` option had no caller, MEH-3158).
+ *
+ * @param {{ unit?: string|null }} [opts]
  * @returns {string|null}
  */
-export function formatPrice(amount, { from = false, unit = null } = {}) {
+export function formatPrice(amount, { unit = null } = {}) {
   if (amount == null || amount === "") return null;
   const n = Number(amount);
   if (Number.isNaN(n)) return null;
   const digits = n.toLocaleString("he-IL", { maximumFractionDigits: 2 });
-  const base = `${from ? "מ-" : ""}${digits}₪`;
+  const base = `${digits}₪`;
   return unit ? `${base} / ${unit}` : base;
 }
 
