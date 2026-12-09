@@ -6,6 +6,9 @@
  * no cost at all (no cost or «נשאר» line) / «החודש הקודם» reads the month
  * before and «החודש הבא» appears only then. Rendered with the real he.json.
  *
+ * Also: another month's numbers never sit under a month's name while it
+ * loads, and a failed read shows the error with a retry (review findings).
+ *
  * Discrimination: drop the without_cost note → that case goes red; show the
  * cost line when cost is null → the «no cost» case goes red; build the month
  * by string slicing that wraps wrong in January → the shiftMonth case goes red.
@@ -56,7 +59,7 @@ describe("OrderMonthCard", () => {
   it("an empty month says so and offers no file", async () => {
     api.get.mockResolvedValue({ data: month() });
     renderCard();
-    expect(await screen.findByTestId("orders-month-empty")).toHaveTextContent("עוד אין הזמנות החודש.");
+    expect(await screen.findByTestId("orders-month-empty")).toHaveTextContent("אין הזמנות בחודש הזה.");
     expect(api.get).toHaveBeenCalledWith("/producers/me/product-orders/month", { params: { month: "2026-12" } });
     expect(screen.queryByTestId("orders-month-csv")).toBeNull();
   });
@@ -111,6 +114,31 @@ describe("OrderMonthCard", () => {
       expect(api.get).toHaveBeenLastCalledWith("/producers/me/product-orders/month", { params: { month: "2026-11" } }),
     );
     expect(screen.getByTestId("orders-month-next")).toBeInTheDocument();
+  });
+});
+
+describe("OrderMonthCard: never another month's numbers", () => {
+  beforeEach(() => api.get.mockReset());
+
+  it("while November loads, December's numbers are gone", async () => {
+    api.get.mockResolvedValueOnce({ data: month({ orders: 4, total_agorot: 40000 }) });
+    api.get.mockReturnValueOnce(new Promise(() => {})); // November never answers
+    renderCard();
+    await screen.findByTestId("orders-month-orders");
+    fireEvent.click(screen.getByTestId("orders-month-prev"));
+    expect(await screen.findByTestId("orders-month-loading")).toBeInTheDocument();
+    expect(screen.queryByTestId("orders-month-orders")).toBeNull();
+    expect(screen.getByTestId("orders-month-label")).toHaveTextContent("נובמבר");
+  });
+
+  it("a failed read says so, and «לנסות שוב» reads again", async () => {
+    api.get.mockRejectedValueOnce(new Error("429"));
+    api.get.mockResolvedValueOnce({ data: month() });
+    renderCard();
+    expect(await screen.findByTestId("orders-month-error")).toHaveTextContent("לא הצלחנו לטעון את ההזמנות. נסו שוב.");
+    fireEvent.click(screen.getByRole("button", { name: "לנסות שוב" }));
+    expect(await screen.findByTestId("orders-month-empty")).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledTimes(2);
   });
 });
 

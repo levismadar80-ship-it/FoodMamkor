@@ -177,3 +177,56 @@ def test_a_malformed_month_is_refused(client, db, flag_on):
     for bad in ("2026-13", "26-12", "2026-1", "2019-12"):
         res = client.get(MONTH, params={"month": bad}, headers=shop.headers)
         assert res.status_code == 422, bad
+
+
+def test_the_month_is_dark_while_ordering_is_off(client, db):
+    shop = Shop(db)
+    res = client.get(MONTH, params={"month": "2026-12"}, headers=shop.headers)
+    assert res.status_code == 404, res.text
+
+
+def test_no_one_signed_out_reads_a_month(client, db, flag_on):
+    res = client.get(MONTH, params={"month": "2026-12"})
+    assert res.status_code in (401, 403), res.text
+
+
+def test_the_month_is_never_cached(client, db, flag_on):
+    shop = Shop(db)
+    res = client.get(MONTH, params={"month": "2026-12"}, headers=shop.headers)
+    assert res.headers["Cache-Control"] == "no-store"
+
+
+def test_money_received_on_a_cancelled_order_is_still_received(client, db, flag_on):
+    # Cash basis: the deposit came in, so it is income that month, even if the
+    # order was cancelled later (a refund is the business's own entry).
+    shop = Shop(db)
+    gone = _order(
+        db, shop, date(2026, 12, 8), status="cancelled", estimated_total_agorot=20000
+    )
+    _pay(db, gone, 5000, date(2026, 12, 2))
+    got = client.get(MONTH, params={"month": "2026-12"}, headers=shop.headers).json()
+    assert got["orders"] == 0
+    assert got["received_agorot"] == 5000
+
+
+def test_the_month_the_clocks_go_back_keeps_its_edges(client, db, flag_on):
+    # Israel leaves summer time on 25/10/2026: October has a 25-hour day, and
+    # its first and last evenings sit at different UTC offsets.
+    shop = Shop(db)
+    _order(db, shop, date(2026, 10, 1), hour=0)
+    _order(db, shop, date(2026, 10, 31), hour=23)
+    _order(db, shop, date(2026, 9, 30), hour=23)
+    _order(db, shop, date(2026, 11, 1), hour=0)
+    got = client.get(MONTH, params={"month": "2026-10"}, headers=shop.headers).json()
+    assert got["orders"] == 2
+
+
+def test_a_month_past_the_cap_is_refused_not_cut(client, db, flag_on, monkeypatch):
+    from app.services import product_order_month_report as report
+
+    monkeypatch.setattr(report, "MAX_ORDERS", 1)
+    shop = Shop(db)
+    _order(db, shop, date(2026, 12, 3))
+    _order(db, shop, date(2026, 12, 4))
+    res = client.get(MONTH, params={"month": "2026-12"}, headers=shop.headers)
+    assert res.status_code == 409, res.text

@@ -19,6 +19,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { DownloadSimple } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
+import InlineMessage from "@/components/ui/InlineMessage";
+import { SkeletonBlock } from "@/components/Skeleton";
 import { formatDate } from "@/lib/format-date";
 import { downloadCsv } from "@/lib/order-customers";
 import { loadMonth, paymentsCsv, shiftMonth } from "@/lib/order-month";
@@ -85,26 +87,53 @@ function AccountantFile({ data }) {
   );
 }
 
+/** @param {{ shown: import("@/lib/order-month").OrdersMonth | null, failed: boolean, retry: () => void }} props */
+function MonthBody({ shown, failed, retry }) {
+  const t = useTranslations("dashboard.producer.orders.month");
+  const tOrders = useTranslations("dashboard.producer.orders");
+  if (failed) {
+    return (
+      <div className="space-y-2" data-testid="orders-month-error">
+        <InlineMessage>{tOrders("load_error")}</InlineMessage>
+        <Button variant="outlined" size="sm" onClick={retry}>{tOrders("retry")}</Button>
+      </div>
+    );
+  }
+  if (shown === null) return <SkeletonBlock className="h-16 w-full" data-testid="orders-month-loading" />;
+  if (shown.orders === 0 && shown.payments.length === 0) {
+    return <p className="text-sm text-fg-muted" data-testid="orders-month-empty">{t("empty")}</p>;
+  }
+  return (
+    <>
+      <MonthFacts data={shown} />
+      <AccountantFile data={shown} />
+    </>
+  );
+}
+
 export default function OrderMonthCard() {
   const t = useTranslations("dashboard.producer.orders.month");
   const locale = useLocale();
   const current = useIsraelToday().slice(0, MONTH_CHARS);
   const [back, setBack] = useState(0);
   const [data, setData] = useState(/** @type {import("@/lib/order-month").OrdersMonth | null} */ (null));
+  const [failed, setFailed] = useState(/** @type {string | null} */ (null));
+  const [attempt, setAttempt] = useState(0);
   const month = shiftMonth(current, -back);
 
   useEffect(() => {
     let live = true;
     loadMonth(month)
       .then((got) => live && setData(got))
-      .catch(() => {}); // the card stays as it was; the orders above still work
+      .catch(() => live && setFailed(month));
     return () => {
       live = false;
     };
-  }, [month]);
+  }, [month, attempt]);
 
-  if (data === null) return null;
-  const empty = data.orders === 0 && data.payments.length === 0;
+  // Never another month's numbers under this month's name (review, MEH-3962).
+  const shown = data?.month === month ? data : null;
+  if (data === null && failed === null) return null; // first load: the card appears with its numbers
   return (
     <section
       className="rounded-lg border border-border bg-surface p-4 space-y-3"
@@ -125,14 +154,7 @@ export default function OrderMonthCard() {
           </Button>
         )}
       </div>
-      {empty ? (
-        <p className="text-sm text-fg-muted" data-testid="orders-month-empty">{t("empty")}</p>
-      ) : (
-        <>
-          <MonthFacts data={data} />
-          <AccountantFile data={data} />
-        </>
-      )}
+      <MonthBody shown={shown} failed={failed === month} retry={() => { setFailed(null); setAttempt(attempt + 1); }} />
     </section>
   );
 }
