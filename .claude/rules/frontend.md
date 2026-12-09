@@ -70,7 +70,7 @@ defined in more files than `duplicate-name-baseline.txt` allows fails
 | Login link that returns here · safe redirect target | `safe-redirect.js` | `loginHrefBackHere`, `safeInternalRedirect` |
 | Image URL / ratio | `cloudinary.js` | `optimizeCloudinary`, `IMAGE_RATIOS` |
 | Read from the API in a client component (MEH-3536) | `use-api.js` | `useApi`, `useUserApi`, `invalidateApi` |
-| A browser-only value in a component: mounted yet, a media query, localStorage, "now" once on mount (MEH-4467; never `useEffect(() => setX(read()), [])`) | `use-client-store.js` | `useHydrated`, `useMediaQuery`, `useStoredValue`, `notifyClientStore`, `useMountMoment` |
+| A browser-only value in a component: mounted yet, a media query, localStorage, "now" once on mount, the query string a form prefills from (MEH-4467; never `useEffect(() => setX(read()), [])`) | `use-client-store.js` | `useHydrated`, `useMediaQuery`, `useStoredValue`, `notifyClientStore`, `useMountMoment`, `useUrlSearch` |
 | Fetch in a server component | `server-fetch.js` | `serverFetch` |
 
 ---
