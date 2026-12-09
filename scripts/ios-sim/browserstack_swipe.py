@@ -73,7 +73,8 @@ def edge_swipe(driver):
     y = int(size["height"] * 0.5)
     finger = PointerInput(interaction.POINTER_TOUCH, "finger")
     ab = ActionBuilder(driver, mouse=finger)
-    ab.pointer_action.move_to_location(1, y).pointer_down()
+    print(f"browserstack_swipe: contexts {driver.contexts}, native size {size}", file=sys.stderr)
+    ab.pointer_action.move_to_location(3, y).pointer_down()
     ab.pointer_action.pause(0.05).move_to_location(int(size["width"] * 0.85), y)
     ab.pointer_action.release()
     ab.perform()
@@ -89,15 +90,25 @@ def one_round(driver, origin, i):
     if not links:
         raise RuntimeError("no card in view")
     start = driver.current_url
-    links[i % len(links)].click()  # a real tap: the forward path that takes Safari's snapshot
-    for _ in range(40):
+    try:
+        links[i % len(links)].click()  # a real tap: the forward path that takes Safari's snapshot
+    except Exception as exc:  # noqa: BLE001 — logged; the JS click below is the fallback
+        print(f"browserstack_swipe: tap failed ({exc})", file=sys.stderr)
+    for _ in range(20):
         if driver.current_url != start:
             break
         time.sleep(0.25)
+    if driver.current_url == start:  # MEH-4167 sim run 3: a WebDriver click may not navigate
+        driver.execute_script("arguments[0].click()", links[i % len(links)])
+        time.sleep(3)
+    opened = driver.current_url
+    print(f"browserstack_swipe: round {i}: {start} -> {opened}", file=sys.stderr)
     time.sleep(4)
     edge_swipe(driver)
     time.sleep(4)
-    return driver.current_url == start
+    back = driver.current_url
+    print(f"browserstack_swipe: round {i}: after the swipe {back}", file=sys.stderr)
+    return opened != start and back == start
 
 
 def main():
