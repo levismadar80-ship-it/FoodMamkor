@@ -471,6 +471,12 @@
     }
   },
   "account": {
+    "email_bounced": {
+      "title": "Our emails aren't reaching you",
+      "body": "An email we sent to {email} bounced, so we've stopped sending to this address for now. You may miss order updates. Please update your email address.",
+      "body_oauth": "An email we sent to {email} bounced, so we've stopped sending to this address for now. This address belongs to your Google or Apple account, so it can't be changed here. Write to us and we'll help sort it out.",
+      "cta_change": "Update email address"
+    },
     "menu": {
       "settings": "Settings",
       "dashboard": "My Dashboard",
@@ -2741,6 +2747,7 @@
       }
     },
     "users": {
+      "email_bounced_badge": "Emails don't arrive",
       "title": "Users",
       "count": "{count} users",
       "search_placeholder": "Search by email or name…",
@@ -6400,12 +6407,6 @@
         "zero_activity": "No views or clicks yet — share your page to get started",
         "share_locked": "You'll be able to share soon — let's finish approval and details first"
       },
-      "email_bounced": {
-        "title": "Our emails aren't reaching you",
-        "body": "An email we sent to {email} bounced, so we've stopped sending to this address for now. You may miss order updates. Please update your email address.",
-        "body_oauth": "An email we sent to {email} bounced, so we've stopped sending to this address for now. This address belongs to your Google or Apple account, so it can't be changed here. Write to us and we'll help sort it out.",
-        "cta_change": "Update email address"
-      },
       "changes_requested": {
         "title": "One detail left to complete",
         "cta": "Complete the details",
@@ -7979,7 +7980,12 @@
       "field_email_label": "Email",
       "email_oauth_hint": "The email is linked to a {provider} account — to change, update your name",
       "email_oauth_provider_fallback": "external",
-      "email_change_hint": "To change email, contact support",
+      "email_change": {
+        "open": "Change email address",
+        "new_label": "New email address",
+        "save": "Save address",
+        "sent": "We sent a verification email to {email}. Click the link in it, and from then on our emails will go to the new address."
+      },
       "field_phone_label": "Phone",
       "field_phone_hint": "For WhatsApp updates from businesses you follow",
       "field_phone_error": "Invalid phone number",

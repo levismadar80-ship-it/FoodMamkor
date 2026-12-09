@@ -34,6 +34,8 @@ import ConnectedAiAppsCard from "@/components/ConnectedAiAppsCard"; // MEH-2109
 import ButtonSpinner from "@/components/ButtonSpinner";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
+import EmailChangeForm from "@/components/EmailChangeForm"; // Refs MEH-4259
 
 function SettingsLoadingFallback() {
   const tCommon = useTranslations("settings.common");
@@ -333,6 +335,8 @@ export function ProfileTab() {
             {t("field_city_hint")}
           </p>
         </div>
+        {/* Refs MEH-4259: our emails to this address bounce (every account). */}
+        <EmailBouncedBanner onSettings />
         <div>
           <Input
             id="profile-email"
@@ -343,11 +347,15 @@ export function ProfileTab() {
             disabled
             dir="ltr"
           />
-          <p className="text-xs text-fg-muted mt-1 text-right">
-            {isOAuth
-              ? t("email_oauth_hint", { provider: oAuthProvider ?? t("email_oauth_provider_fallback") })
-              : t("email_change_hint")}
-          </p>
+          {/* Refs MEH-4259: self-serve change, Sapir 09/12 (decision card), so
+              «לשינוי מייל, פנו לתמיכה» is gone; a Google / Apple account keeps its hint. */}
+          {isOAuth ? (
+            <p className="text-xs text-fg-muted mt-1 text-right">
+              {t("email_oauth_hint", { provider: oAuthProvider ?? t("email_oauth_provider_fallback") })}
+            </p>
+          ) : (
+            <EmailChangeForm />
+          )}
         </div>
         {/* MEH-1145 Wave E3: plain tel field → ui/Input; the optional-suffix
             label passes as a node and the hint folds into helperText (wired to

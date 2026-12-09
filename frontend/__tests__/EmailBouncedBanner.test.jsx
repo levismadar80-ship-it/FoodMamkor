@@ -16,7 +16,7 @@ vi.mock("@/i18n/navigation", () => ({
   Link: ({ children, href, ...props }) => <a href={href} {...props}>{children}</a>,
 }));
 
-const T = he.dashboard.producer.email_bounced;
+const T = he.account.email_bounced;
 const CONTACT = he.errors.boundary.contact_link;
 
 const wrap = (onSupport = () => {}) =>
@@ -29,7 +29,7 @@ const wrap = (onSupport = () => {}) =>
 const answer = (data) => useUserApi.mockReturnValue({ data });
 
 describe("EmailBouncedBanner", () => {
-  beforeEach(() => useUserApi.mockReset());
+  beforeEach(() => { useUserApi.mockReset(); });
 
   it("renders nothing while the address is fine", () => {
     answer({ undeliverable: false, email: "a@example.com", can_change: true });
@@ -51,7 +51,7 @@ describe("EmailBouncedBanner", () => {
     expect(banner.textContent).toContain(T.title);
     expect(banner.textContent).toContain("golan@example.com");
     const link = screen.getByRole("link", { name: T.cta_change });
-    expect(link.getAttribute("href")).toBe("/settings#profile-email");
+    expect(link.getAttribute("href")).toBe("/settings#email-change");
     expect(screen.queryByRole("button", { name: CONTACT })).toBeNull();
   });
 
@@ -63,5 +63,29 @@ describe("EmailBouncedBanner", () => {
     expect(screen.queryByRole("link", { name: T.cta_change })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: CONTACT }));
     expect(onSupport).toHaveBeenCalledTimes(1);
+  });
+
+  // Refs MEH-4259 PR 3: on /settings (every account) the banner sits above the
+  // field itself — no «update» link, and /contact instead of the support sheet.
+  const onSettings = () =>
+    render(
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+        <EmailBouncedBanner onSettings />
+      </NextIntlClientProvider>,
+    );
+
+  it("on settings drops the update link (the form is right below)", async () => {
+    answer({ undeliverable: true, email: "buyer@example.com", can_change: true });
+    onSettings();
+    const banner = await screen.findByTestId("email-bounced-banner");
+    expect(banner.textContent).toContain("buyer@example.com");
+    expect(screen.queryByRole("link", { name: T.cta_change })).toBeNull();
+  });
+
+  it("on settings sends a Google or Apple account to the contact page", async () => {
+    answer({ undeliverable: true, email: "buyer@example.com", can_change: false });
+    onSettings();
+    await screen.findByTestId("email-bounced-banner");
+    expect(screen.getByRole("link", { name: CONTACT }).getAttribute("href")).toBe("/contact");
   });
 });
