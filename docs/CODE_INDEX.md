@@ -1278,6 +1278,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `ui/PillTabs.jsx` | A row of pill tabs inside one page (the selected one filled green), with the APG tabs keyboard layer: arrows move and select, Home / End, one tab stop on the … |
 | `ui/Popover.jsx` | — אין כותרת — |
 | `ui/PrepayButton.jsx` | «לתשלום» — opens the business's own prepay link (Bit / PayBox / its clearing) in a new tab, with the host printed under it so the buyer sees where she is … |
+| `ui/Pressable.jsx` | The shared home for a button whose look is a row, a card, a custom chip or a text link: the caller's 'className' is the whole look, exactly as on the raw … |
 | `ui/PreviewBanner.jsx` | The one green «you are looking at a preview» strip, with the eye, above a page shown as someone else would see it. |
 | `ui/ProductThumb.jsx` | A product's square photo at thumbnail size, or — when it has none or the photo fails to load — the typographic no-photo cell: the product's initial on a light … |
 | `ui/RatingCompact.jsx` | — אין כותרת — |
