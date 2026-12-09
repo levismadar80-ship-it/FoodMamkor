@@ -27,6 +27,9 @@ import swipe_check
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUNDLE = "com.mehamakor.swipehost"
 ROUNDS = 4
+# Seconds of simulator sessions before the rest are skipped: the job has 30
+# minutes, ~3 go to setup and the Safari rounds of back_check run after this.
+BUDGET_S = 18 * 60
 # A page with no framework: if the gap shows here too, it is WebKit's own and
 # not something the site does.
 BASELINE = ("https://example.com/", "a")
@@ -219,7 +222,7 @@ def ios26(out):
     return udid, env
 
 
-def one_device(label, udid, env, app, origin, share, out):
+def one_device(label, udid, env, app, origin, share, out, deadline=None):
     subprocess.run(["xcrun", "simctl", "ui", udid, "appearance", "dark"], env=env)
     subprocess.run(["xcrun", "simctl", "install", udid, app], env=env, check=True)
     reports = []
@@ -232,6 +235,9 @@ def one_device(label, udid, env, app, origin, share, out):
         ("site", site, ROUNDS, card, "plain"),
         ("site-cache", site, ROUNDS, card, "cache"),
     ):
+        if deadline is not None and time.monotonic() > deadline:
+            print(f"swipe_host [{label}-{name}]: skipped — over budget", file=sys.stderr)
+            continue
         lines, a, wk_lines = session(udid, out, f"{label}-{name}", url, rounds, sel, env, mode)
         rep = analyse(f"{label}-{name}", lines, a)
         rep["webkit"] = wk_swipes(wk_lines)
@@ -248,17 +254,28 @@ def run(udid, base, out):
     except Exception as exc:  # noqa: BLE001 — the rest of the check still runs
         print(f"swipe_host: build failed — {exc}", file=sys.stderr)
         return 2
-    devices = [("default", udid, None)]
-    try:
-        extra = ios26(out)
-        if extra:
-            devices.append(("ios26", *extra))
-    except Exception as exc:  # noqa: BLE001 — iOS 26 is extra evidence
-        print(f"swipe_host: iOS 26 device failed — {exc}", file=sys.stderr)
+    # The default device runs before the iOS 26 one is created: booting a
+    # simulator of the other Xcode first left the default one unable to
+    # launch the app (run 48416288313, every default session timed out).
+    # A budget keeps the job inside its 30-minute limit.
+    deadline = time.monotonic() + BUDGET_S
     reports = []
-    for label, dev, env in devices:
+    for label in ("default", "ios26"):
+        if time.monotonic() > deadline:
+            print(f"swipe_host [{label}]: skipped — over the {BUDGET_S // 60}-minute budget", file=sys.stderr)
+            break
+        dev, env = udid, None
+        if label == "ios26":
+            try:
+                extra = ios26(out)
+            except Exception as exc:  # noqa: BLE001 — iOS 26 is extra evidence
+                print(f"swipe_host: iOS 26 device failed — {exc}", file=sys.stderr)
+                extra = None
+            if not extra:
+                continue
+            dev, env = extra
         try:
-            reports += one_device(label, dev, env, app, origin, share, out)
+            reports += one_device(label, dev, env, app, origin, share, out, deadline)
         except Exception as exc:  # noqa: BLE001 — logged; the other device runs
             print(f"swipe_host [{label}]: stopped — {type(exc).__name__}: {exc}", file=sys.stderr)
     import json
