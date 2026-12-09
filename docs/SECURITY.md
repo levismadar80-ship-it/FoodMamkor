@@ -1206,6 +1206,10 @@ The environment decides, not the row. `is_test` (MEH-2952) drops sends caused by
 - **Other devices signed out (MEH-3425):** a real change bumps `token_version`, as `/auth/logout-all-devices` does; the caller's device gets fresh refresh + fingerprint cookies and recovers via `/auth/refresh`.
 - **No password on the account (MEH-3425):** a non-OAuth account with no `password_hash` gets its own 403, which points to «שכחתי סיסמה», instead of «הסיסמה הנוכחית שגויה».
 
+## 17d-1. One address in any letter case is one account (Refs MEH-4259, 09/12/2026)
+
+A capital letter used to open a second account (`Golan@` next to `golan@`), because signup, login and the Google / Apple fallback matched the address exactly. Since then `users.email` is stored trimmed and lowercased on every write (`User._canonical_email`), and every lookup by address goes through `signup_race.user_by_email`: one query on `lower(email)`, the exact spelling first, so a known and an unknown address take the same time (MEH-626). The OAuth fallback still never links by email: a different provider id is 409. Every mail goes to the stored address, never the typed one. `is_super_admin` stays exact (plus the setting's lowercased form), so an old case-variant row does not inherit the owner's protection. Old pairs still exist until they are merged; a unique `lower(email)` index follows that. Guard: `tests/test_meh4259_email_letter_case.py`.
+
 ## 17e. Password changed notice (MEH-3591)
 
 A successful `PATCH /users/me/password` or `POST /auth/reset-password` queues one email to the account address after the commit (`services/auth_emails.py::send_password_changed_notice`): no password, no token, no name, with links to `/forgot-password` and `/contact`. A refused request (wrong current password, bad or expired token, policy failure) raises before the task is queued. Spam is bounded by the routes themselves: a reset needs a single-use token, a change needs a session and the current password (5/hour).

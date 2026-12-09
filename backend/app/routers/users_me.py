@@ -42,6 +42,7 @@ from app.rate_limit import limiter
 # move both helpers to app/auth_cookies.py.
 from app.services.account_guards import is_super_admin  # MEH-3104, MEH-3248
 from app.services import email_change_guard  # MEH-3425
+from app.services.signup_race import user_by_email  # Refs MEH-4259
 from app.routers.auth import _set_fingerprint_cookie, _set_refresh_cookie
 from app.schemas.schemas import (
     PasswordChange,
@@ -78,7 +79,8 @@ def _change_email(
     proved and keep every verified-only action. A new token also kills any link
     still pending for the old address.
     """
-    if new_email == user.email:
+    # Refs MEH-4259: a change of letter case only is no change (one address).
+    if new_email.strip().lower() == (user.email or "").strip().lower():
         return None
     # An account that signs in with Google or Apple keeps the provider's
     # address (the settings page already says so). The OAuth sign-in falls back
@@ -107,7 +109,7 @@ def _change_email(
         user.password_hash,  # type: ignore[arg-type]
         current_password,
     )
-    existing = db.query(User).filter(User.email == new_email).first()
+    existing = user_by_email(db, new_email)
     if existing and existing.id != user.id:
         raise HTTPException(status_code=409, detail="המייל כבר בשימוש")
     user.email = new_email  # type: ignore[assignment]
