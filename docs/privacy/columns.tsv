@@ -657,6 +657,8 @@ product_order_items.price_unit	orders	a line in an order
 product_order_items.product_id	orders	a line in an order
 product_order_items.qty	orders	a line in an order
 product_order_items.unit_price_agorot	orders	a line in an order
+product_order_items.unit_labour_agorot	business	the business's own cost for one unit, copied at order time; shown only to the business owner, not to order staff
+product_order_items.unit_materials_agorot	business	the business's own cost for one unit, copied at order time; shown only to the business owner, not to order staff
 product_order_items.variant_id	orders	a line in an order
 product_order_items.variant_name	orders	a line in an order
 product_order_notifications.attempts	orders	a notification about an order

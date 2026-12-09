@@ -101,10 +101,12 @@ def _own_order_id(db: Session, order_id: UUID, access: OrderAccess) -> Any:
     return found[0]
 
 
-def _done(db: Session, response: Response, order: ProductOrder) -> dict[str, Any]:
+def _done(
+    db: Session, response: Response, order: ProductOrder, access: OrderAccess
+) -> dict[str, Any]:
     db.commit()
     response.headers["Cache-Control"] = "no-store"
-    return business_view(db, order)
+    return business_view(db, order, owner=access.is_owner)
 
 
 @router.get("", response_model=BusinessOrdersOut)
@@ -150,7 +152,16 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
     for order in orders:
         if order.producer_id not in only:
             only[order.producer_id] = order_places.only_places(db, order.producer)
-        views.append(business_view(db, order, only[order.producer_id], counts, paid))
+        views.append(
+            business_view(
+                db,
+                order,
+                only[order.producer_id],
+                counts=counts,
+                payments=paid,
+                owner=access.is_owner,
+            )
+        )
     return {"orders": views, "total": total}
 
 
@@ -267,7 +278,7 @@ def confirm_order(  # noqa: PLR0913
         body.final_total_agorot,
         (body.handover_from, body.handover_to),  # MEH-4012
     )
-    return _done(db, response, order)
+    return _done(db, response, order, access)
 
 
 @router.post("/{order_id}/propose-change", response_model=BusinessOrderOut)
@@ -290,7 +301,7 @@ def propose_order_change(  # noqa: PLR0913
         body.note,
         (body.handover_from, body.handover_to),
     )
-    return _done(db, response, order)
+    return _done(db, response, order, access)
 
 
 @router.post("/{order_id}/handed", response_model=BusinessOrderOut)
@@ -305,7 +316,7 @@ def hand_order_over(  # noqa: PLR0913
 ) -> Any:
     own = _own_order_id(db, order_id, access)
     order = actions.business_hand_over(db, own, _actor(access), body.pickup_code)
-    return _done(db, response, order)
+    return _done(db, response, order, access)
 
 
 @router.post("/{order_id}/no-show", response_model=BusinessOrderOut)
@@ -318,7 +329,9 @@ def report_no_show(
     db: Session = Depends(get_db),
 ) -> Any:
     own = _own_order_id(db, order_id, access)
-    return _done(db, response, actions.business_no_show(db, own, _actor(access)))
+    return _done(
+        db, response, actions.business_no_show(db, own, _actor(access)), access
+    )
 
 
 def _simple_move(  # noqa: PLR0913
@@ -331,7 +344,7 @@ def _simple_move(  # noqa: PLR0913
 ) -> Any:
     own = _own_order_id(db, order_id, access)
     order = actions.business_simple_move(db, own, _actor(access), to_status, body.note)
-    return _done(db, response, order)
+    return _done(db, response, order, access)
 
 
 # decline, ready, cancel: one shape — a move with an optional note. Written as
@@ -391,7 +404,7 @@ def stop_order_repeat(
     order = db.get(ProductOrder, own)
     assert order is not None  # _own_order_id found it
     stop_repeat(db, order, "business")
-    return _done(db, response, order)
+    return _done(db, response, order, access)
 
 
 @router.post("/{order_id}/paid", response_model=BusinessOrderOut)
@@ -407,4 +420,4 @@ def mark_order_paid(  # noqa: PLR0913
     """MEH-3962: the business got the money (or takes the mark back). Its own
     record; the site moves no money."""
     own = _own_order_id(db, order_id, access)
-    return _done(db, response, set_order_paid(db, own, body.paid))
+    return _done(db, response, set_order_paid(db, own, body.paid), access)

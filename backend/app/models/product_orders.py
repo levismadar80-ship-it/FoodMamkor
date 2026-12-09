@@ -624,6 +624,15 @@ class ProductOrderItem(Base):
         Index("ix_product_order_items_product_id", "product_id"),
         # MEH-3617: deleting a variant (or its product) SETs NULL here.
         Index("ix_product_order_items_variant_id", "variant_id"),
+        # MEH-3962 (revision fd1da04f4c60): a unit's cost, 0..10,000 ₪.
+        CheckConstraint(
+            "unit_materials_agorot >= 0 AND unit_materials_agorot <= 1000000",
+            name="product_order_items_unit_materials_agorot_check",
+        ),
+        CheckConstraint(
+            "unit_labour_agorot >= 0 AND unit_labour_agorot <= 1000000",
+            name="product_order_items_unit_labour_agorot_check",
+        ),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -660,6 +669,12 @@ class ProductOrderItem(Base):
     # MEH-4073: the buyer's note on this dish («בלי כוסברה»). Cleared with
     # the order's own note when the buyer deletes her account.
     note = Column(String(LINE_NOTE_MAX), nullable=True)
+    # MEH-3962: what one unit cost the business (materials and packaging, and
+    # its own work), copied from the product at ordering like the price, so a
+    # later edit of the product does not rewrite «נשאר לכם». Null = unknown:
+    # no cost on the product, a size line, or an order from before.
+    unit_materials_agorot = Column(Integer, nullable=True)
+    unit_labour_agorot = Column(Integer, nullable=True)
 
     order = relationship("ProductOrder", back_populates="items")
     product = relationship("Product")

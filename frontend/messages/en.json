@@ -7402,6 +7402,8 @@
           "estimate_range": "Estimated price, set on confirming",
           "total": "To pay: {total} ₪",
           "delivery_fee": "Includes delivery {fee} ₪",
+          "margin_left": "Left after your cost: {left} ₪",
+          "margin_loss": "Your cost is {loss} ₪ more than the order",
           "address": "Delivery address: {address}",
           "note": "Note from the customer: {note}",
           "age": "The order has alcohol · ask for ID at hand-over",

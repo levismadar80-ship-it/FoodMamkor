@@ -38,6 +38,7 @@ from app.services.address_line import address_line  # MEH-3959
 from app.services import order_places  # MEH-4205
 from app.services.product_order_customers import customer_order_counts  # MEH-3962
 from app.services.product_order_payments import payments_by_order  # MEH-3962
+from app.services.product_order_margin import order_margin  # MEH-3962
 
 # A token never expires on its own, so the page behind it stops answering a
 # while after the order closed: it holds a name and a city. Except by id for
@@ -260,17 +261,20 @@ def buyer_view(db: Session, order: ProductOrder) -> dict[str, Any]:
     }
 
 
-def business_view(
+def business_view(  # noqa: PLR0913 — a list prefetches counts and payments once for all orders
     db: Session,
     order: ProductOrder,
     only: dict[str, str] | None = None,
+    *,
     counts: dict[str, int] | None = None,
     payments: dict[str, list[dict[str, Any]]] | None = None,
+    owner: bool = False,
 ) -> dict[str, Any]:
     """The owner's view. `only` is order_places.only_places for the order's
     business, `counts` product_order_customers.customer_order_counts and
     `payments` product_order_payments.payments_by_order; a list passes all
-    three once for all its orders."""
+    three once for all its orders. `owner` is the business owner herself:
+    only she gets `margin`, never her order staff (MEH-3962)."""
     if only is None:
         only = order_places.only_places(db, order.producer)
     if counts is None:
@@ -307,4 +311,5 @@ def business_view(
         # MEH-3962: the business's payment log (a deposit, the balance).
         "payments": logged,
         "paid_agorot": sum(p["amount_agorot"] for p in logged),
+        "margin": order_margin(order) if owner else None,  # MEH-3962: «נשאר לכם»
     }

@@ -65,6 +65,7 @@ from app.services import product_weekdays  # MEH-3618
 from app.services import product_lead_days  # MEH-3932
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services.product_order_actions import assign_pickup_code
+from app.services.product_order_margin import line_cost  # MEH-3962
 from app.services.product_order_clock import answer_deadline, rest_end_if_inside
 from app.services.one_time_secret import token_hash  # MEH-4258: the one sha256 helper
 from app.services.product_order_menu import offered_slots, takes_orders
@@ -274,6 +275,7 @@ def order_lines(
                 qty=line.qty,
                 contains_alcohol=bool(product.contains_alcohol),
                 note=line.note,  # MEH-4073
+                **line_cost(product, variant),  # MEH-3962
             )
         )
     return lines

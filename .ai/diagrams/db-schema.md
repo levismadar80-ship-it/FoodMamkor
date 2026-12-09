@@ -430,6 +430,8 @@ erDiagram
         uuid variant_id FK "nullable, SET NULL (MEH-3617)"
         string variant_name "copied at order time (MEH-3617)"
         string note "nullable, 140; the buyer's note on this dish (MEH-4073)"
+        int unit_materials_agorot "nullable, cost copied at order time (MEH-3962)"
+        int unit_labour_agorot "nullable, cost copied at order time (MEH-3962)"
     }
 
     catalog_connections {

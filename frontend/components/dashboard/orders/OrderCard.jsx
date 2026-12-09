@@ -22,7 +22,6 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { Phone, WhatsappLogo } from "@phosphor-icons/react";
-
 import Badge from "@/components/ui/Badge";
 import Link from "@/components/ui/Link";
 import ImageWithFallback from "@/components/ImageWithFallback";
@@ -41,6 +40,7 @@ import { saveOrderNote } from "@/lib/owner-notes";
 import OrderPaidControl from "./OrderPaidControl";  // MEH-3962
 import { isOwed } from "@/lib/order-paid";  // MEH-3962
 import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
+import OrderMarginLine from "./OrderMarginLine";  // MEH-3962
 
 const HTTPS = /^https:\/\//;
 const THUMB_PX = 64;
@@ -115,6 +115,7 @@ function OrderFacts({ order }) {
         </p>
       )}
       {fee > 0 && <p>{t("delivery_fee", { fee: shekelsText(fee) })}</p>}
+      <OrderMarginLine margin={order.margin} />
       {order.has_estimate && !order.is_custom && (order.final_total_agorot ?? null) === null && (
         <p>{t(estimateKind(order.items) === "range" ? "estimate_range" : "estimate")}</p>
       )}
