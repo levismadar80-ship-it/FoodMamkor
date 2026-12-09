@@ -117,6 +117,7 @@ function ServingsStepper({ value, onChange, t }) {
 
 export default function RecipeDetail({ recipe, producer, relatedProducts }) {
   const t = useTranslations("recipes.detail");
+  const tCrumb = useTranslations("common.breadcrumb"); // one breadcrumb label site-wide
   const ingredients = splitRecipeLines(recipe.ingredients);
   const steps = splitRecipeLines(recipe.instructions);
 
@@ -227,7 +228,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
         {/* MEH-2857: «→ חזרה» to the page the visitor came from, when there is
             one inside the site; the business › recipes trail stays as is. */}
         <HistoryBackLink className="mt-2" />
-        <nav className="text-sm text-fg-muted mt-4" aria-label={t("breadcrumb_aria")}>
+        <nav className="text-sm text-fg-muted mt-4" aria-label={tCrumb("aria")}>
           <Link href={`/${producer.slug}`} className={`hover:underline ${LINK_FOCUS}`}>
             {producer.name}
           </Link>
