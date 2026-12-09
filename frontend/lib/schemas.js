@@ -265,6 +265,7 @@ export const ProducerListSchema = z.object({
   has_producer_license: z.boolean().nullable().optional(),   // → license
   is_recommended: z.boolean().nullable().optional(),         // → recommended (בחירת העורכות)
   days_since_created: z.number().nullable().optional(),      // → new (חדש)
+  updated_at: z.string().nullable().optional(),              // → sitemap <lastmod> (app/sitemap.js)
   grass_fed: z.boolean().nullable().optional(),              // → grass_fed
   reservist_owned: z.boolean().nullable().optional(),        // → reservist_owned («עסק של מילואימניקים»)
   rescued_recently: z.boolean().nullable().optional(),       // → rescue_saving («מצילים מזון», MEH-2716)
@@ -476,10 +477,11 @@ export const ProducerListSchema = z.object({
 // declared on a schema that five list feeds parse; this gives them the
 // contract they actually belong to instead of removing them.
 //
-// The other 12 detail-only fields ProducerDetailOut serves — `contact_name`,
+// The other 11 detail-only fields ProducerDetailOut serves — `contact_name`,
 // `created_at`, `custom_questions`, `established_year`, `google_place_id`,
 // `owner_bio`, `owner_photo_url`, `products`, `report_count`,
-// `story_card_url`, `updated_at`, `whatsapp_group` — are still undeclared,
+// `story_card_url`, `whatsapp_group` — are still undeclared (`updated_at` moved
+// to ProducerListSchema with the sitemap lastmod fix),
 // exactly as they were before this split (audit D2). Declaring them would
 // change what the parse sites receive, which this structural PR deliberately
 // does not do.

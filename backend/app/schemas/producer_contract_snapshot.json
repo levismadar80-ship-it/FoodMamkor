@@ -94,6 +94,7 @@
     "top_product_id",
     "top_product_name",
     "trust_tier",
+    "updated_at",
     "vacation_until",
     "vegan_scope",
     "vegetarian_scope",
