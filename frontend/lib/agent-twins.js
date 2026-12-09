@@ -15,13 +15,13 @@
 import { SITE_URL } from "@/lib/env";
 import { producerPath } from "@/lib/producer-path";
 import { CONTACT_EMAIL } from "@/lib/env.client";
+import { join, pageUrl } from "@/lib/page-md";
+import { oneLine } from "@/lib/llms-txt";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 
 const CATEGORY_NAMES = { he: he.category_names ?? {}, en: en.category_names ?? {} };
 
-const join = (lines) => `${lines.join("\n").trim()}\n`;
-const oneLine = (s) => String(s || "").replace(/\s+/g, " ").trim();
 /** Owner-written text as plain Markdown text: no heading, quote or list of its own. */
 const asText = (s) => oneLine(s).replace(/^([#>*+-]|\d+\.)/, "\\$1");
 
@@ -34,11 +34,6 @@ function plain(text) {
     // bracket survives (CodeQL js/incomplete-multi-character-sanitization).
     .replace(/[<>]/g, "")
     .replace(/‏/g, "");
-}
-
-/** @param {"he" | "en"} locale @param {string} path */
-function pageUrl(locale, path) {
-  return locale === "he" ? `${SITE_URL}/${path}` : `${SITE_URL}/${locale}/${path}`;
 }
 
 /** The server address each section of /mcp names, shown after its text. */
