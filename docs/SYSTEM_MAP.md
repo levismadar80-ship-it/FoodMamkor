@@ -218,7 +218,8 @@ inventory.
    among its fetches (the home page, `/events`, `/experiences`, `/group-buys`
    and the stories at 60 s in the route table of 01/12; `/about` at an hour).
    A `"use cache"` function adds its own (`cacheLife`): the sitemap and
-   `/llms.txt` for an hour, the top-categories line of the home, `/producers`
+   `/llms.txt`, its Markdown twins and the Schema Feed (`/schema-feed.jsonl`,
+   MEH-2109) for an hour, the top-categories line of the home, `/producers`
    and region descriptions (`frontend/lib/top-categories.js`, MEH-4459; one
    walk of every business per locale) for an hour, and in the locale layout the nav supply and the
    render time for an hour (the supply a minute while an answer is unknown).

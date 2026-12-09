@@ -2986,6 +2986,10 @@ GET /openapi-public.json   public — OpenAPI 3 of the public read-only catalog 
 
 Served at `https://mehamakor.co.il/openapi.json` by `frontend/app/openapi.json/route.js`
 (JSON 503 when the API does not answer). The full internal spec at `/api/openapi.json` is unchanged.
+Since 09/12 every operation carries `security: []` (public), and `components.securitySchemes`
+declares `mehamakorOAuth` (oauth2, authorization code + PKCE) with the four scopes the
+authorization server enforces (`business:read/write` from `SCOPES`, `orders:read/write` from
+`CUSTOMER_SCOPES` in `app/services/oauth_server.py`), for the owner and customer MCP servers.
 
 ### Owner MCP server + its OAuth 2.1 server (`app/routers/mcp_owner.py`, `app/routers/oauth.py`)
 

@@ -4,17 +4,21 @@
 
 **Routes**
 * `POST /mcp` בשרת (‏`https://mehamakor.co.il/api/mcp`) — שרת MCP: `search_businesses`, `get_business`, `list_categories`, ומ-03/12 גם `search_events`, `search_experiences`, `search_group_buys`, `search_rescue_bags`, `search_recipes` (MEH-2109), ומ-04/12 גם `get_order_menu` ו-`quote_order` (תפריט הזמנה והצעת מחיר, קריאה בלבד). פירוט: `docs/MCP.md`.
-* `frontend/app/[locale]/mcp/page.js` — ‏`/mcp`, דף התיעוד הציבורי של השרת: הכתובת, איך מחברים, הכלים, מה השרת מראה, ומ-09/12 גם «ללקוחות» (כתובת `/api/mcp/customer`) ו«לבתי עסק» (כתובת `/api/mcp/owner`), שהקישור «מנהלים את העמוד מתוך Claude או ChatGPT» בטור «לבתי עסק» של הפוטר (`frontend/components/Footer.jsx`) מוביל אליו. זו כתובת התיעוד שמדריכי ה-connectors של Claude ו-ChatGPT מקבלים (MEH-2109).
+* `frontend/app/[locale]/mcp/page.js` — ‏`/mcp`, דף התיעוד הציבורי של השרת: הכתובת, איך מחברים, הכלים, מה השרת מראה, ומ-09/12 גם «ללקוחות» (כתובת `/api/mcp/customer`) ו«לבתי עסק» (כתובת `/api/mcp/owner`), שהקישור «מנהלים את העמוד מתוך Claude או ChatGPT» בטור «לבתי עסק» של הפוטר, ומ-09/12 גם «API ו-MCP למפתחים» בטור «עלינו», (`frontend/components/Footer.jsx`) מוביל אליו. זו כתובת התיעוד שמדריכי ה-connectors של Claude ו-ChatGPT מקבלים (MEH-2109).
 * `POST /mcp/owner` בשרת (‏`https://mehamakor.co.il/api/mcp/owner`) — שרת MCP של בעלת העסק, אחרי חיבור OAuth 2.1: הכלי `get_my_business`, כלי העמוד `get_my_page`, `list_my_products`, `update_page_details`, `set_availability`, `update_product`, `create_product` (08/12), וכלי ההזמנות `list_orders`, `get_order`, `confirm_order`, `decline_order`, `propose_order_change` (כל שינוי: תצוגה מקדימה ואז אישור). השרת שמאשר: `/oauth/register`, `/oauth/token`, `/oauth/revoke`, `/.well-known/oauth-*`.
 * `frontend/app/[locale]/oauth/authorize/` — ‏`/oauth/authorize`, מסך ההסכמה שבו בעלת העסק מאשרת את החיבור לעמוד שלה, או לקוחה מאשרת חיבור להזמנות שלה (‏`audience` מהבדיקה של השרת). השומר: `frontend/__tests__/OAuthAuthorizePage.test.jsx`.
 * `frontend/app/llms.txt/route.js` — ‏`/llms.txt`, כל בתי העסק המאושרים (MEH-3953).
 * `frontend/public/.well-known/mcp/server-card.json` — כרטיס השרת (SEP-2127): הכתובת, הגרסאות, שם, תיאור, אייקון, ומ-07/12 גם `tools` (שם, כותרת ותיאור של כל כלי; `tests/test_meh2109_agent_site.py` מחזיק אותו שווה לשרת).
-* `backend/app/routers/public_openapi.py` · `frontend/app/openapi.json/route.js` — ‏‎/openapi.json, מפרט OpenAPI של נתיבי הקריאה הציבוריים בלבד (רשימה סגורה), לסוכנים ולכלי API (07/12, שלב 1 של ציון ora). השומר: `tests/test_meh2109_public_openapi.py`.
+* `backend/app/routers/public_openapi.py` · `frontend/app/openapi.json/route.js` — ‏‎/openapi.json, מפרט OpenAPI של נתיבי הקריאה הציבוריים בלבד (רשימה סגורה), לסוכנים ולכלי API (07/12, שלב 1 של ציון ora). מ-09/12 מכריז גם על סכמת OAuth (‏`mehamakorOAuth`) עם ארבעת ה-scopes מ-`oauth_server.py`, וכל נתיב ציבורי אומר `security: []`. השומר: `tests/test_meh2109_public_openapi.py`.
 * `frontend/middleware.js` (`isAgentMcpRequest`) — ‏`/mcp` עונה לסוכן כשרת MCP ולאדם כדף התיעוד (07/12). השומר: `frontend/__tests__/MiddlewareAgentMcp.test.js`.
 * `frontend/public/.well-known/ard.json` ו-`frontend/public/.well-known/ai-catalog.json` — קטלוג משאבים לסוכנים (ARD): השרת, `llms.txt` ודף הבית.
 * `frontend/app/pricing.md/route.js` — ‏/pricing.md, המחירון בטקסט Markdown, מאותם טקסטים ומספרים של `/join/pricing`.
 * `frontend/app/index.md/route.js` ו-`frontend/app/llms.md/route.js` — אותו טקסט של `llms.txt` כ-Markdown.
-* `frontend/app/agent-md/[...path]/route.js` — תאום Markdown לדף תוכן: ‏/about.md, ‏/en/about.md, ‏/map.md, ‏/join/pricing.md (כלל rewrite ב-`frontend/next.config.js`). נתיב `.md` אחר עונה 404 עם גוף Markdown.
+* `frontend/app/agent-md/[...path]/route.js` — תאום Markdown לדף תוכן: ‏/about.md, ‏/en/about.md, ‏/map.md, ‏/join/pricing.md, ומ-09/12 גם ‏/mcp.md, כל דף ש-`llms.txt` מונה (‏/events.md, ‏/producers.md עם רשימת בתי העסק) ובית עסק לפי ה-slug (‏/honey-farm.md לדוגמה) (כלל rewrite ב-`frontend/next.config.js`). נתיב `.md` אחר עונה 404 עם גוף Markdown.
+* `frontend/middleware.js` (`markdownTwin`) — מ-09/12: סוכן שמבקש `Accept: text/markdown`, או עוזר שגולש בשביל אדם (ChatGPT-User, Claude-User, Perplexity-User) בלי לבקש HTML, מקבל את תאום ה-Markdown באותה כתובת, עם `Vary: Accept`. מי מבקש ואיזה דף יש לו תאום: `frontend/lib/md-twins.js`. השומר: `frontend/__tests__/AgentMarkdownNegotiation.test.js`.
+* `frontend/public/.well-known/agent-skills/index.json` · `frontend/public/.well-known/agent-skills/mehamakor/SKILL.md` — skill לסוכנים (Agent Skills discovery 0.2.0): איך משתמשים בשרת הציבורי. ה-digest באינדקס הוא sha256 של הקובץ; שינוי ב-SKILL.md דורש לחשב אותו מחדש. השומר: `frontend/__tests__/AgentReadyFiles.test.js`.
+* `frontend/app/auth.md/route.js` — ‏/auth.md, איך סוכן מקבל גישה: קריאה בלי התחברות, ו-OAuth 2.1 לשרתי בעלת העסק והלקוחה (09/12).
+* `frontend/app/schema-feed.jsonl/route.js` · `frontend/app/schemamap.xml/route.js` — Schema Feed: ‏FoodEstablishment אחד לכל בית עסק מאושר, מאותו `buildJsonLd` של דף העסק, ו-schemamap ששורת `Schemamap:` ב-robots.txt מפנה אליו (09/12). בנייה: `frontend/lib/schema-feed.js`.
 * `frontend/public/.well-known/api-catalog` — קטלוג API (‏RFC 9727) שמפנה לכרטיס השרת.
 * `frontend/public/robots.txt` — סורקי חיפוש של AI מותרים, סורקי אימון חסומים (MEH-1045, MEH-2786).
 
@@ -38,6 +42,8 @@
 * `frontend/lib/llms-txt.js` — בניית `llms.txt`; ‏`frontend/lib/llms-text.js` — הגרסה השמורה במטמון, ל-`llms.txt` ולתאומי ה-Markdown.
 * `frontend/lib/pricing-md.js` — בניית ‏/pricing.md.
 * `frontend/lib/page-md.js` — בניית תאומי הדפים ודף ה-404 ב-Markdown, מאותן הודעות שהדפים מציגים.
+* `frontend/lib/agent-twins.js` — תאומי ‏/mcp, הדפים ש-`llms.txt` מונה ובתי העסק (09/12).
+* `frontend/lib/md-twins.js` — מי מבקש Markdown ואיזה דף יש לו תאום, משותף ל-middleware ולנתיב.
 * `frontend/lib/agent-links.cjs` — כותרת ה-Link של דף הבית.
 * `frontend/components/WebMcpTools.jsx` — WebMCP: אותו `search_businesses` לסוכן שרץ בדפדפן של המבקרת.
 * `backend/app/services/agent_usage.py` — סופר כמה פעמים עוזרי AI פונים לשרתי ה-MCP (לפי עוזר ולפי כלי, ביום) לטבלה `agent_usage_daily`; נקרא בכרטיס «סוכני AI באתר» ב-`/admin/analytics` (‏`frontend/components/admin/AdminAgentUsage.jsx`, 07/12, MEH-2109).
@@ -49,6 +55,8 @@
 * `frontend/__tests__/AgentDiscovery.test.js` — תאומי ה-Markdown, כותרת ה-Link, קטלוג ה-API ו-Agentmap מפנים לדברים שקיימים.
 * `frontend/__tests__/PricingMd.test.js` — כל המספרים של המחירון, בלי שקיות כשהן כבויות.
 * `frontend/__tests__/PageMdTwins.test.js` — כל תאום הוא הדף שלו ובשפה שלו, ונתיב לא מוכר עונה 404 ב-Markdown.
+* `frontend/__tests__/AgentMarkdownNegotiation.test.js` — מי מקבל Markdown ומי HTML, והתאומים החדשים.
+* `frontend/__tests__/AgentReadyFiles.test.js` — ה-digest של ה-skill, ‏/auth.md, ה-Schema Feed ושורת robots.txt.
 * `frontend/__tests__/WebMcpTools.test.jsx` — רישום, ביטול ברישום, קריאה לשרת.
 * `tests/test_meh2109_agent_usage.py` · `frontend/__tests__/AdminAgentUsage.test.jsx` — הספירה: כל פנייה לפי עוזר, כל כלי, כלי לא מוכר לא נשמר, ספירה שנכשלת לא מפילה את הפנייה, 30 ימים בלבד, והכרטיס במצבי 0 / 1 / רבים.
 * `tests/test_meh2109_mcp_server.py` — הפרוטוקול, רק בתי עסק מאושרים, מגבלה של 60 בדקה.

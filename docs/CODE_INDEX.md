@@ -513,6 +513,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin-billing-export.js` | MEH-3189 — the monthly billing CSV for the bookkeeper: one row per business with a counted booking in the month, built from the SAME answer the /admin/billing … |
 | `admin-producers-export.js` | CSV export for the admin producers table. |
 | `admin-review-checklist.js` | The one copy helper of the pre-approval review checklist: which approve-confirm message to show (MEH-2175). |
+| `agent-twins.js` | The Markdown twins that are not written page by page (MEH-2109, Ora 'markdown-url-fallback'): /mcp.md from the docs page's own messages, one twin per page … |
 | `all-producers.js` | Every approved business, walked page by page over GET /producers. One owner for the walk that /sitemap.xml and /llms.txt both need. |
 | `allergens.js` | — אין כותרת — |
 | `analytics.js` | MEH-435: PostHog is loaded lazily the first time a production event fires with a key configured, then reused. … |
@@ -640,7 +641,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `legal-page-metadata.js` | MEH-3623: one generateMetadata for the three legal pages (privacy, terms, accessibility) — they were three copies of the same openGraph + twitter block. … |
 | `license-required-categories.js` | MEH-530: client-side copy of backend/app/constants.py LICENSE_REQUIRED_CATEGORIES (Hebrew category NAMES). |
 | `listing-supply.js` | — אין כותרת — |
-| `llms-text.js` | The cached text of /llms.txt, shared by its Markdown twins /index.md and /llms.md (MEH-2109), so all three say the same. |
+| `llms-text.js` | The cached text of /llms.txt, shared by its Markdown twins /index.md and /llms.md (MEH-2109), so all three say the same; … |
 | `llms-txt.js` | The text of /llms.txt (llmstxt.org): the site summary, the main pages, and one line per approved business, so an AI assistant finds each business page by … |
 | `locate-city.js` | The device's location → the name of the city it is in, for a «קרוב אליי» / «המיקום שלי» button. One flow for every caller. |
 | `map-chips.js` | Map filter chips (MEH-14). Category chips: all · meat · produce · dairy · bread (keys). … |
@@ -650,6 +651,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `map-ssr-producers.js` | Fetch a representative batch of businesses server-side, for the sr-only index /map renders so Googlebot can see the businesses the interactive map holds … |
 | `map-view-state.js` | MEH-1414 — persist the /map camera (center + zoom) across navigation so back-navigation from a producer page lands on the spot the visitor left, not the … |
 | `marker-glyph.js` | Stringify a Phosphor icon component to a white, fill-weight SVG for the Leaflet divIcon marker fallback on /map (MEH-936). |
+| `md-twins.js` | Which page paths have a Markdown twin, and whether a request asks for Markdown (MEH-2109, Ora 'markdown-negotiation', 'agent-ua-markdown', … |
 | `menu-image.js` | Shrink a menu photo in the browser before it is sent (MEH-3430). A phone photo is 3–6 MB; … |
 | `middleware-exists.js` | Existence checks the middleware runs so a missing recipe or an unservable category × region page answers a REAL 404 instead of a streamed 200 (their … |
 | `mini-map-points.js` | The Leaflet-free half of MiniMap: which points it draws, where it centres, and whether it shows the Waze / Google row. … |
@@ -755,6 +757,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `route-memory.js` | Small facts about client-side navigation that the page components cannot learn on their own, and one use of them: 1. … |
 | `safe-redirect.js` | Clamp a post-login '?redirect=' value to an internal, same-origin path so an attacker-supplied param can't bounce the user off-site. |
 | `saved-cache.js` | In-memory set of the current user's saved recipes / events / experiences (MEH-2558), keyed "<type>:<id>". … |
+| `schema-feed.js` | The schema.org Schema Feed of the catalog (MEH-2109, Ora 'schemamap'): one JSON-LD FoodEstablishment per approved business, one per line, and the schemamap … |
 | `schemas.js` | — אין כותרת — |
 | `sentry-browser.js` | Start the browser Sentry SDK: init with the claim-token scrub, the sampling and the environment, and the consent-gated replay. … |
 | `sentry-capture.js` | The calls the app makes into Sentry (captureException, captureMessage, setTag), without importing the SDK. … |

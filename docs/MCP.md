@@ -277,8 +277,29 @@ and 2,000/min per IP): ours are per connection and per IP.
   (`/about.md`, `/en/about.md`, `/map.md`, `/join/pricing.md`): an afterFiles
   rewrite in `frontend/next.config.js` sends `/<path>.md` to
   `frontend/app/agent-md/[...path]/route.js`, which builds it from the page's
-  own messages (`frontend/lib/page-md.js`). A `.md` path with no twin answers
-  404 with a Markdown body.
+  own messages (`frontend/lib/page-md.js`). Since 09/12 `/mcp.md`, every page
+  `/llms.txt` lists, and each business (`/<slug>.md`) have a twin too
+  (`frontend/lib/agent-twins.js`). A `.md` path with no twin answers 404 with a
+  Markdown body.
+- **Content negotiation (09/12).** A page URL itself answers Markdown when the
+  request asks for it (`Accept: text/markdown` preferred over HTML), or when a
+  user-driven assistant fetch (ChatGPT-User, Claude-User, Perplexity-User)
+  does not ask for HTML. The middleware (`markdownTwin`) rewrites to the twin
+  and sets `Vary: Accept`; the HTML answer carries `Vary: Accept` too. A
+  browser always asks for HTML, so people see no change. Rules:
+  `frontend/lib/md-twins.js`.
+  Known limits: `/en` asks go to the Hebrew `/index.md` (as `/llms.txt`), the
+  twin of a listed page is its Hebrew `/llms.txt` line in either locale, and a
+  moved business slug answers the Markdown 404 (the HTML path redirects it).
+- **Skill, auth and Schema Feed (09/12).** `/.well-known/agent-skills/index.json`
+  (Agent Skills discovery 0.2.0) lists one skill, `mehamakor/SKILL.md`, with
+  its sha256 digest; `frontend/__tests__/AgentReadyFiles.test.js` fails when
+  the file changes and the digest does not. `/auth.md` explains in prose the
+  no-login reads and the OAuth 2.1 flow of the owner and customer servers; the
+  public OpenAPI declares the same flow as `components.securitySchemes`
+  (scopes from `oauth_server.py`). `/schema-feed.jsonl` is one schema.org
+  FoodEstablishment per approved business (the node the business page
+  carries), and `/schemamap.xml`, named by robots.txt `Schemamap:`, points at it.
 - **Link header and API catalog.** `/`, `/he` and `/en` answer with an RFC 8288
   `Link` header (Markdown twin, llms.txt, sitemap, ARD, API catalog), from
   `frontend/lib/agent-links.cjs`. `/.well-known/api-catalog` (RFC 9727) points

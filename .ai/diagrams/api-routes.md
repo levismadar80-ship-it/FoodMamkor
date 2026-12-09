@@ -69,7 +69,7 @@ graph LR
     App --> BizSuggest[business_suggestions.router<br/>POST /business-suggestions]
     App --> Chat[chat.router<br/>/chat/*]
     App --> Mcp[mcp.router<br/>POST /mcp — public read-only MCP server for AI assistants, MEH-2109<br/>8 tools over the catalog and public-list readers · 60/min per IP]
-    App --> PublicOpenApi[public_openapi.router<br/>GET /openapi-public.json — OpenAPI of the public catalog reads only, served at /openapi.json, MEH-2109]
+    App --> PublicOpenApi[public_openapi.router<br/>GET /openapi-public.json — OpenAPI of the public catalog reads only, served at /openapi.json; declares the OAuth scheme + 4 scopes of the owner/customer MCP servers, MEH-2109]
     App --> McpOwner[mcp_owner.router<br/>POST /mcp/owner — the owner MCP server, OAuth bearer token<br/>tools act on the connected owner's business only · 120/min per connection]
     Mcp -.->|Origin · protocol version · body| McpTransport[services/mcp_transport<br/>shared by both MCP routes, MEH-2109]
     McpOwner -.-> McpTransport
