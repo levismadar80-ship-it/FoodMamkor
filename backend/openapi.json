@@ -2908,6 +2908,16 @@
             "title": "Items",
             "type": "array"
           },
+          "margin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderMarginOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "note": {
             "anyOf": [
               {
@@ -11649,6 +11659,30 @@
         "title": "OrderLineOut",
         "type": "object"
       },
+      "OrderMarginOut": {
+        "description": "MEH-3962: the order's goods less their cost. Business view only.",
+        "properties": {
+          "labour_agorot": {
+            "title": "Labour Agorot",
+            "type": "integer"
+          },
+          "left_agorot": {
+            "title": "Left Agorot",
+            "type": "integer"
+          },
+          "materials_agorot": {
+            "title": "Materials Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "materials_agorot",
+          "labour_agorot",
+          "left_agorot"
+        ],
+        "title": "OrderMarginOut",
+        "type": "object"
+      },
       "OrderMenuOut": {
         "properties": {
           "business_id_number": {
@@ -13759,6 +13793,16 @@
             },
             "title": "Items",
             "type": "array"
+          },
+          "margin": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderMarginOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "note": {
             "anyOf": [

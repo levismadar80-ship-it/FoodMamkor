@@ -298,6 +298,14 @@ class BuyerOrdersOut(BaseModel):
     orders: list[BuyerOrderOut]
 
 
+class OrderMarginOut(BaseModel):
+    """MEH-3962: the order's goods less their cost. Business view only."""
+
+    materials_agorot: int
+    labour_agorot: int
+    left_agorot: int
+
+
 class BusinessOrderOut(_OrderOut):
     customer_phone: str
     delivery_address: str | None
@@ -316,6 +324,10 @@ class BusinessOrderOut(_OrderOut):
     # its sum. None on a shape that does not load it.
     payments: list[OrderPaymentOut] | None = None
     paid_agorot: int | None = None
+    # MEH-3962: «נשאר לכם» — the goods total less what the lines cost the
+    # business (services/product_order_margin.py). None when a line has no
+    # cost, is a size or weighed, or the final price is not set yet.
+    margin: OrderMarginOut | None = None
 
 
 class OwnerOrderCreatedOut(BusinessOrderOut):

@@ -37,6 +37,7 @@ from app.utils.clock import utc_now
 from app.services.address_line import address_line  # MEH-3959
 from app.services import order_places  # MEH-4205
 from app.services.product_order_payments import payments_by_order  # MEH-3962
+from app.services.product_order_margin import order_margin  # MEH-3962
 
 # A token never expires on its own, so the page behind it stops answering a
 # while after the order closed: it holds a name and a city. Except by id for
@@ -297,4 +298,5 @@ def business_view(
         # MEH-3962: the business's payment log (a deposit, the balance).
         "payments": logged,
         "paid_agorot": sum(p["amount_agorot"] for p in logged),
+        "margin": order_margin(order),  # MEH-3962: «נשאר לכם»
     }

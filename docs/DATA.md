@@ -1002,7 +1002,9 @@ product_order_items    (id uuid PK, order_id uuid FK→product_orders CASCADE,
                         contains_alcohol bool,                        -- MEH-3218
                         variant_id uuid FK→product_variants SET NULL nullable,
                         variant_name varchar(40) nullable,            -- MEH-3617: copied at order time
-                        note varchar(140) nullable)                   -- MEH-4073: the buyer's note on this dish
+                        note varchar(140) nullable,                   -- MEH-4073: the buyer's note on this dish
+                        unit_materials_agorot int nullable,           -- MEH-3962: the product's cost copied at order time,
+                        unit_labour_agorot int nullable)              --   CHECK 0..1,000,000; null on a size line; feeds BusinessOrderOut.margin. Migration fd1da04f4c60
 catalog_connections    (id uuid PK, producer_id uuid FK→producers CASCADE,
                         kind varchar(20) CHECK sheet|csv|mypips|shopify|woocommerce, source_url text, source_key varchar(300),
                         status varchar(20) CHECK active|paused|error|revoked default 'active', is_primary bool default false,

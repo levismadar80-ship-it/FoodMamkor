@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-80 tables, 1012 columns.
+80 tables, 1014 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -75,7 +75,7 @@
 | `producer_whatsapp_clicks` | 5 | producers, users |
 | `producers` | 138 | products, users |
 | `product_order_events` | 8 | product_orders, users |
-| `product_order_items` | 12 | product_orders, product_variants, products |
+| `product_order_items` | 14 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
 | `product_order_payments` | 7 | product_orders, users |
 | `product_order_phone_codes` | 7 | — |
@@ -1490,12 +1490,16 @@
 | `variant_id` | `UUID` | yes |  | FK → `product_variants.id` ON DELETE SET NULL | orders |
 | `variant_name` | `VARCHAR(40)` | yes |  |  | orders |
 | `note` | `VARCHAR(140)` | yes |  |  | orders |
+| `unit_materials_agorot` | `INTEGER` | yes |  |  | business |
+| `unit_labour_agorot` | `INTEGER` | yes |  |  | business |
 
 **CHECK**
 
 - `product_order_items_price_check`: `unit_price_agorot >= 0`
 - `product_order_items_price_unit_check`: `price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack', 'jar', 'liter', 'tray', 'pan', 'loaf', 'person')`
 - `product_order_items_qty_check`: `qty >= 1 AND qty <= 99`
+- `product_order_items_unit_labour_agorot_check`: `unit_labour_agorot >= 0 AND unit_labour_agorot <= 1000000`
+- `product_order_items_unit_materials_agorot_check`: `unit_materials_agorot >= 0 AND unit_materials_agorot <= 1000000`
 
 **Indexes**
 
