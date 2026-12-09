@@ -29,17 +29,9 @@ export async function generateMetadata({ params }) {
 }
 
 const BLOCKS_STRUCTURE = [
-  { type: "h3", key: "b0" },
-  { type: "p", key: "b1" },
-  { type: "h3", key: "b2" },
-  { type: "p", key: "b3" },
-  { type: "h3", key: "b4" },
-  { type: "p", key: "b5" },
-  { type: "h3", key: "b6" },
-  { type: "ul", key: "b7", count: 3 },
-  { type: "h3", key: "b8" },
-  { type: "p", key: "b9" },
-  // 8/12/2026: points to the self-check guide (also its first related card).
+  // 9/12/2026: steps first, depth in closed sections (Google / Mozilla / Zendesk help-article shape).
+  { type: "ol", key: "s0", count: 5 },
+  { type: "details", key: "s1", list: { type: "p", key: "s2" } },
   { type: "p", key: "b10" },
 ];
 
