@@ -7,7 +7,7 @@
  *           customer-praise screenshots the admin approved (MEH-4271), as a
  *           side-scrolling row of tall cards; a tap opens them full size.
  * Does NOT: count as reviews. It never touches the rating, the review count
- *           or the review JSON-LD, and the label under the heading says the
+ *           or the review JSON-LD, and the «!» beside the heading says the
  *           business chose them and mehamakor did not check them (CPFTA draft
  *           guidance on online reviews, א.2 / ג.2). It renders nothing with 0.
  * Design:   the row idiom of image-testimonial walls (Superhuman, Startup
@@ -26,6 +26,28 @@ import Lightbox from "@/components/Lightbox";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import IconButton from "@/components/ui/IconButton";
 import SectionHeading from "@/components/ui/SectionHeading";
+import Popover from "@/components/ui/Popover";
+import { WarningCircle } from "@phosphor-icons/react";
+
+/** The «!» beside the heading. @param {{ text: string }} props */
+function NotVerifiedNote({ text }) {
+  return (
+    // ui/Popover, not ui/Tooltip: Tooltip opens on focus AND toggles on click,
+    // so a tap on a focusable button opens and closes it in one go.
+    <Popover
+      trigger={
+        <IconButton label={text} data-testid="testimonial-shots-note" className="inline-flex text-fg-muted hover:text-text rounded-full">
+          <WarningCircle size={18} aria-hidden="true" />
+        </IconButton>
+      }
+      overlay
+      contentClassName="w-60"
+      contentTestId="testimonial-shots-note-text"
+    >
+      {text}
+    </Popover>
+  );
+}
 
 /** @param {{ images?: string[] | null }} props */
 export default function TestimonialShots({ images }) {
@@ -38,8 +60,12 @@ export default function TestimonialShots({ images }) {
 
   return (
     <section className="mt-8" data-testid="testimonial-shots" aria-labelledby="testimonial-shots-heading">
-      <SectionHeading size="content" id="testimonial-shots-heading">{t("heading")}</SectionHeading>
-      <p className="text-xs text-fg-muted mt-1 mb-3">{t("label")}</p>
+      {/* Sapir 09/12: the disclosure opens from a small «!» (tap / hover /
+          focus); the button is named with the full sentence for screen readers. */}
+      <div className="flex items-center gap-1.5 mb-3">
+        <SectionHeading size="content" id="testimonial-shots-heading">{t("heading")}</SectionHeading>
+        <NotVerifiedNote text={t("label")} />
+      </div>
       {/* -mx/px: the row bleeds to the screen edge so the next card peeks. */}
       <ul className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 md:mx-0 md:px-0" data-testid="testimonial-shots-row">
         {list.map((src, i) => (

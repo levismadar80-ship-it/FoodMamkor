@@ -40,7 +40,12 @@ describe("TestimonialShots", () => {
   it("1 screenshot: heading, the not-checked label, one card, closed", () => {
     renderShots([url(1)]);
     expect(screen.getByText(copy.heading)).toBeTruthy();
-    expect(screen.getByText(copy.label)).toBeTruthy();
+    // The disclosure is behind the «!»: named for screen readers, shown on tap.
+    const note = screen.getByTestId("testimonial-shots-note");
+    expect(note.getAttribute("aria-label")).toBe(copy.label);
+    expect(screen.queryByTestId("testimonial-shots-note-text")).toBeNull();
+    fireEvent.click(note);
+    expect(screen.getByTestId("testimonial-shots-note-text").textContent).toBe(copy.label);
     expect(screen.getAllByTestId("testimonial-shot")).toHaveLength(1);
     expect(screen.queryByTestId("lightbox")).toBeNull();
   });
