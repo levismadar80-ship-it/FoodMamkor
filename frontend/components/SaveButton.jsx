@@ -53,11 +53,12 @@ export default function SaveButton({ itemType, itemId, variant = "overlay" }) {
   const [showLoginModal, setShowLoginModal] = useState(false);
   const pendingType = `save:${itemType}`;
 
+  // Signed out: nothing is saved. Reset during render, not in the load
+  // effect (react-hooks/set-state-in-effect).
+  if (!user && saved) setSaved(false);
+
   useEffect(() => {
-    if (!user) {
-      setSaved(false);
-      return undefined;
-    }
+    if (!user) return undefined;
     let alive = true;
     ensureSavedLoaded().then(() => {
       if (alive) setSaved(isSaved(itemType, itemId));
