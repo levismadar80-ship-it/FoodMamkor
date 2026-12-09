@@ -49,7 +49,7 @@ class OwnerToTell(NamedTuple):
 
     producer_name: str
     phone: str | None
-    is_test: bool = False  # MEH-2952: carried to send_template's test_cause
+    test_cause: bool = False  # MEH-2952: carried to send_template (False: note_failure skips test rows)
 
 
 def note_failure(
@@ -108,7 +108,7 @@ def note_failure(
     return OwnerToTell(
         producer_name=name or "",
         phone=business.phone,
-        is_test=bool(business.is_test or owner.is_test),
+        test_cause=bool(business.is_test or owner.is_test),
     )
 
 
@@ -135,7 +135,7 @@ def tell_owner(owner: OwnerToTell) -> bool:
         return send_template(
             _normalize_il_phone(owner.phone),
             OwnerEmailFailingV1(producer_name=name),
-            test_cause=owner.is_test,  # MEH-2952
+            test_cause=owner.test_cause,  # MEH-2952
         )
     except Exception:  # noqa: BLE001 — send_template is fail-open; belt and braces
         logger.warning("[EMAIL-FAILURE] owner WhatsApp failed")
