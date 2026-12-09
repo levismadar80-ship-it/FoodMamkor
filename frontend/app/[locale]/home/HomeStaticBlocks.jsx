@@ -107,6 +107,7 @@ function HomeProducerStrip({
 }) {
   // Hook must run unconditionally (rules of hooks) — before the empty-list return.
   const affordance = useScrollAffordance();
+  const { scrollRef } = affordance;
   // MEH-1976: producer id → the image src that failed to load. Keyed rather
   // than a single boolean because these render inside a .map() — one shared
   // flag would blank every sibling when a single image 401s (MEH-1925).
@@ -139,7 +140,7 @@ function HomeProducerStrip({
         <div className="relative">
           <ScrollArrows affordance={affordance} />
           <div
-            ref={affordance.scrollRef}
+            ref={scrollRef}
             data-testid={testIds.rail}
             className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-1 ps-1 after:content-[''] after:shrink-0 after:w-4"
           >

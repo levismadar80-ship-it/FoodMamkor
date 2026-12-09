@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { HeartStraight } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
@@ -22,6 +22,7 @@ import {
 } from "@/lib/pending-action";
 import LoginPromptModal from "./LoginPromptModal";
 import AlertPrefsPanel from "./AlertPrefsPanel";
+import { useLatestRef } from "@/lib/use-latest-ref";
 import { labelInName } from "@/lib/label-in-name";
 import {
   OVERLAY_ICON_BUTTON,
@@ -82,21 +83,6 @@ export default function FavoriteButton({
     // GET /users/me/favorites — mirrors CardHeart (ProducerCard.jsx). The cache
     // hydrates once; subscribing keeps this button in sync with card hearts.
     return watchFavorited(producerId, setFavorited);
-  }, [user, producerId]);
-
-  // MEH-1334 (revision-2 #7): finish a guest's save intent after sign-in.
-  // consumePendingAction is one-shot (key removed on first match), so a
-  // StrictMode double-effect or re-mount can't save twice; scroll restores
-  // to where the guest tapped — no dead-end at the login screen.
-  const toggleRef = useRef(null);
-  useEffect(() => {
-    if (!user) return;
-    const intent = consumePendingAction("favorite", producerId);
-    if (!intent) return;
-    ensureFavoritesLoaded().then(() => {
-      if (!isFavoritedCache(producerId)) toggleRef.current?.();
-    });
-    window.scrollTo({ top: intent.scrollY });
   }, [user, producerId]);
 
   const toggle = async () => {
@@ -166,7 +152,20 @@ export default function FavoriteButton({
     setLoading(false);
   };
 
-  toggleRef.current = toggle;
+  // MEH-1334 (revision-2 #7): finish a guest's save intent after sign-in.
+  // consumePendingAction is one-shot (key removed on first match), so a
+  // StrictMode double-effect or re-mount can't save twice; scroll restores
+  // to where the guest tapped — no dead-end at the login screen.
+  const toggleRef = useLatestRef(toggle);
+  useEffect(() => {
+    if (!user) return;
+    const intent = consumePendingAction("favorite", producerId);
+    if (!intent) return;
+    ensureFavoritesLoaded().then(() => {
+      if (!isFavoritedCache(producerId)) toggleRef.current?.();
+    });
+    window.scrollTo({ top: intent.scrollY });
+  }, [user, producerId, toggleRef]);
 
   const label = favorited ? t("remove_aria") : t("add_aria");
   const commonProps = {
