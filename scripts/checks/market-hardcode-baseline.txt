@@ -50,7 +50,7 @@
 1	phone-code	backend/app/utils/pii.py
 1	currency-sign	frontend/app/[locale]/admin/group-buys/page.js
 1	phone-code	frontend/app/[locale]/contact/ContactClient.jsx
-3	currency-sign	frontend/app/[locale]/dev/components/page.jsx
+1	currency-sign	frontend/app/[locale]/dev/components/page.jsx
 1	currency-sign	frontend/app/[locale]/events/[id]/EventDetailClient.jsx
 1	currency-sign	frontend/app/[locale]/experiences/[id]/ExperienceDetailClient.jsx
 2	currency-sign	frontend/app/[locale]/group-buys/GroupBuysClient.jsx
@@ -62,7 +62,7 @@
 1	currency-sign	frontend/app/[locale]/producer/[id]/lib/section-nav.js
 2	currency-sign	frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx
 2	currency-sign	frontend/app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx
-5	currency-sign	frontend/app/[locale]/producer/dashboard/group-buys/page.js
+3	currency-sign	frontend/app/[locale]/producer/dashboard/group-buys/page.js
 13	currency-sign	frontend/components/DeliveryBlock.jsx
 2	currency-sign	frontend/components/DeliveryChecker.jsx
 2	currency-sign	frontend/components/DeliveryTerms.jsx
@@ -71,16 +71,14 @@
 4	tz	frontend/components/HomeWhatsOn.jsx
 1	currency-sign	frontend/components/MenuReviewRow.jsx
 1	currency-sign	frontend/components/OfferBadge.jsx
-6	currency-sign	frontend/components/PricingCalculator.jsx
+2	currency-sign	frontend/components/PricingCalculator.jsx
 2	currency-sign	frontend/components/ProductPrice.jsx
-7	currency-sign	frontend/components/ProductsSection.jsx
+6	currency-sign	frontend/components/ProductsSection.jsx
 1	phone-code	frontend/components/SupportContactSheet.jsx
-1	currency-sign	frontend/components/admin/AdminProductImport.jsx
 1	currency-sign	frontend/components/dashboard/ProductVariantsField.jsx
-1	currency-sign	frontend/components/dashboard/RescueScheduleStrip.jsx
 2	currency-sign	frontend/components/dashboard/orders/OrderCard.jsx
 1	currency-sign	frontend/components/group-buy/GroupBuyLineTotal.jsx
-2	currency-sign	frontend/components/group-buy/GroupBuyPriceTiersFields.jsx
+1	currency-sign	frontend/components/group-buy/GroupBuyPriceTiersFields.jsx
 1	currency-sign	frontend/components/public/OrderBar.jsx
 2	currency-sign	frontend/components/public/OrderSheet.jsx
 2	currency-sign	frontend/components/public/ProductSheet.jsx

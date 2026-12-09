@@ -2,6 +2,7 @@
 "use client";
 
 import { distinctFrom } from "@/lib/distinct-text";
+import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { Link } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
@@ -252,7 +253,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           value={form.price_per_unit_regular}
           onChange={set("price_per_unit_regular")}
           required
-          startAdornment="₪"
+          startAdornment={MARKET.currencySymbol}
           className="text-end"
           dir="ltr"
         />
@@ -265,7 +266,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
             value={form.price_per_unit_group}
             onChange={set("price_per_unit_group")}
             required
-            startAdornment="₪"
+            startAdornment={MARKET.currencySymbol}
             className="text-end"
             dir="ltr"
           />
