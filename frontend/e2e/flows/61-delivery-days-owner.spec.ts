@@ -52,10 +52,18 @@ test.describe("delivery days: the business owner (MEH-4186)", () => {
       await expect(board.getByTestId("order-windows-point")).toHaveCount(2, { timeout: 20_000 });
       // MEH-4233: and both zones; «הקריות» opens with the hours of its own
       // (seeded through the API), «הכרמל» uses the shared delivery hours.
+      // The hours card is in the «הגדרות» panel and folds once ordering is set
+      // up (this business is), so a role query sees its checkboxes only after
+      // both are opened.
       const zone = (name: string) => board.getByTestId("order-windows-zone").filter({ hasText: name });
       await expect(board.getByTestId("order-windows-zone")).toHaveCount(2);
+      await board.getByTestId("orders-section-tab-settings").click();
+      const hours = board.getByTestId("order-windows");
+      await hours.locator("summary").click();
+      await expect(hours).toHaveAttribute("open", "");
       await expect(zone(ZONE_KRAYOT.name).getByRole("checkbox")).toBeChecked();
       await expect(zone(ZONE_CARMEL.name).getByRole("checkbox")).not.toBeChecked();
+      await board.getByTestId("orders-section-tab-orders").click();
       await board.getByTestId("orders-tab-confirmed").click();
       await expect(cardOf(board, names.a).getByTestId("order-place")).toContainText(POINT_A.label, { timeout: 20_000 });
       await expect(cardOf(board, names.b).getByTestId("order-place")).toContainText(POINT_B.label);
