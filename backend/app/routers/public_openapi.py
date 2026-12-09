@@ -13,7 +13,8 @@ Does NOT: describe admin, owner, auth or write routes (an allowlist, not a
 Related:  frontend/public/.well-known/api-catalog · docs/MCP.md · ora.ai
           agent-readiness scan of 07/12/2026 ("No OpenAPI/Swagger
           specification found").
-History:  MEH-2109 (ora score phase 1, 07/12/2026).
+History:  MEH-2109 (ora score phase 1, 07/12/2026); MEH-2109 (OAuth
+          scheme and scopes, 09/12/2026).
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from fastapi.responses import JSONResponse
 
 from app.market import MARKET  # MEH-4443
 from app.rate_limit import limiter
+from app.services.oauth_server import CUSTOMER_SCOPES, SCOPES
 
 router = APIRouter(tags=["meta"])
 
@@ -47,6 +49,40 @@ PUBLIC_GET_PATHS: tuple[str, ...] = (
 )
 
 _REF_PREFIX = "#/components/schemas/"
+
+# MEH-2109 (ora `oauth-scopes`, 09/12): the OAuth an agent uses to act for a
+# signed-in person. No route in this spec needs it (each says `security: []`);
+# it describes the owner and customer MCP servers, from the scope lists the
+# authorization server itself enforces.
+_SCOPE_TEXT = {
+    "business:read": "Read the signed-in owner's business page and orders.",
+    "business:write": "Change the owner's page and orders, after she approves each change.",
+    "orders:read": "Read the signed-in customer's own orders.",
+    "orders:write": "Place or change the customer's own orders, after she approves.",
+}
+
+
+def _security_schemes() -> dict[str, Any]:
+    site = PUBLIC_API_BASE.removesuffix("/api")
+    return {
+        "mehamakorOAuth": {
+            "type": "oauth2",
+            "description": (
+                "OAuth 2.1 with PKCE (S256) and dynamic client registration, for "
+                "the owner MCP server (" + site + "/api/mcp/owner) and the "
+                "customer one (" + site + "/api/mcp/customer). Metadata: "
+                + site + "/.well-known/oauth-authorization-server"
+            ),
+            "flows": {
+                "authorizationCode": {
+                    "authorizationUrl": site + "/oauth/authorize",
+                    "tokenUrl": PUBLIC_API_BASE + "/oauth/token",
+                    "refreshUrl": PUBLIC_API_BASE + "/oauth/token",
+                    "scopes": {s: _SCOPE_TEXT[s] for s in (*SCOPES, *CUSTOMER_SCOPES)},
+                }
+            },
+        }
+    }
 
 
 def _refs(node: Any) -> set[str]:
@@ -72,7 +108,8 @@ def build_public_spec(full: dict[str, Any]) -> dict[str, Any]:
         if operation is None:
             continue
         operation = copy.deepcopy(operation)
-        operation.pop("security", None)
+        # MEH-2109: public, said explicitly next to the declared OAuth scheme.
+        operation["security"] = []
         # Handler docstrings are notes for developers, not public copy.
         operation.pop("description", None)
         paths[path] = {"get": operation}
@@ -104,7 +141,10 @@ def build_public_spec(full: dict[str, Any]) -> dict[str, Any]:
         "servers": [{"url": PUBLIC_API_BASE}],
         "externalDocs": {"url": f"https://{MARKET.site_domain}/llms.txt"},
         "paths": paths,
-        "components": {"schemas": {name: all_schemas[name] for name in sorted(wanted)}},
+        "components": {
+            "schemas": {name: all_schemas[name] for name in sorted(wanted)},
+            "securitySchemes": _security_schemes(),
+        },
     }
 
 

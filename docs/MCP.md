@@ -126,7 +126,7 @@ every tool (`tools[]`), held equal to the server by `tests/test_meh2109_agent_si
 
 | Directory | State | How |
 |---|---|---|
-| Official MCP Registry | **published** 03/12/2026, `io.github.levismadar80-ship-it/mehamakor` 1.1.0; source now at 1.2.0 (the two order tools), to publish after the release that ships them ([entry](https://registry.modelcontextprotocol.io/v0.1/servers?search=mehamakor)); source `docs/mcp/server.json` (#5769). The server card (`frontend/public/.well-known/mcp/server-card.json`) and the server's `initialize` answer carry the same name and version (`tests/test_meh2109_agent_site.py`). | `mcp-publisher login github` as the repo owner, then, from `docs/mcp/`, `mcp-publisher publish` (it reads `server.json` in the current folder). An update = a new `version` (a published version is never edited or deleted). |
+| Official MCP Registry | **renamed 09/12/2026 to `il.co.mehamakor/mehamakor`** (domain namespace, HTTP auth: the public key is `frontend/public/.well-known/mcp-registry-auth`, the private key stays on Sapir's PC in `~/.mehamakor-registry/`; Ora's «Listed in MCP registries» counts only a domain-verified entry, and the GitHub name no longer shows). Before that: published 03/12/2026 as `io.github.levismadar80-ship-it/mehamakor` 1.1.0, which stays in the registry under the old name; source now at 1.2.0 (the two order tools), to publish after the release that ships them ([entry](https://registry.modelcontextprotocol.io/v0.1/servers?search=mehamakor)); source `docs/mcp/server.json` (#5769). The server card (`frontend/public/.well-known/mcp/server-card.json`) and the server's `initialize` answer carry the same name and version (`tests/test_meh2109_agent_site.py`). | `mcp-publisher login github` as the repo owner, then, from `docs/mcp/`, `mcp-publisher publish` (it reads `server.json` in the current folder). An update = a new `version` (a published version is never edited or deleted). |
 | Claude Connectors Directory | form, by Sapir | claude.ai/directory/manage → Submit new → MCP connector (needs a paid claude.ai plan). Auth: none. Documentation URL: `https://mehamakor.co.il/he/mcp` (the public docs page, #5770). |
 | ChatGPT apps / plugins | form, by Sapir | platform.openai.com, after individual verification of the OpenAI organization. Needs a domain token at `/.well-known/openai-apps-challenge` (a frontend route, added once OpenAI issues the token). |
 
@@ -277,8 +277,29 @@ and 2,000/min per IP): ours are per connection and per IP.
   (`/about.md`, `/en/about.md`, `/map.md`, `/join/pricing.md`): an afterFiles
   rewrite in `frontend/next.config.js` sends `/<path>.md` to
   `frontend/app/agent-md/[...path]/route.js`, which builds it from the page's
-  own messages (`frontend/lib/page-md.js`). A `.md` path with no twin answers
-  404 with a Markdown body.
+  own messages (`frontend/lib/page-md.js`). Since 09/12 `/mcp.md`, every page
+  `/llms.txt` lists, and each business (`/<slug>.md`) have a twin too
+  (`frontend/lib/agent-twins.js`). A `.md` path with no twin answers 404 with a
+  Markdown body.
+- **Content negotiation (09/12).** A page URL itself answers Markdown when the
+  request asks for it (`Accept: text/markdown` preferred over HTML), or when a
+  user-driven assistant fetch (ChatGPT-User, Claude-User, Perplexity-User)
+  does not ask for HTML. The middleware (`markdownTwin`) rewrites to the twin
+  and sets `Vary: Accept`; the HTML answer carries `Vary: Accept` too. A
+  browser always asks for HTML, so people see no change. Rules:
+  `frontend/lib/md-twins.js`.
+  Known limits: `/en` asks go to the Hebrew `/index.md` (as `/llms.txt`), the
+  twin of a listed page is its Hebrew `/llms.txt` line in either locale, and a
+  moved business slug answers the Markdown 404 (the HTML path redirects it).
+- **Skill, auth and Schema Feed (09/12).** `/.well-known/agent-skills/index.json`
+  (Agent Skills discovery 0.2.0) lists one skill, `mehamakor/SKILL.md`, with
+  its sha256 digest; `frontend/__tests__/AgentReadyFiles.test.js` fails when
+  the file changes and the digest does not. `/auth.md` explains in prose the
+  no-login reads and the OAuth 2.1 flow of the owner and customer servers; the
+  public OpenAPI declares the same flow as `components.securitySchemes`
+  (scopes from `oauth_server.py`). `/schema-feed.jsonl` is one schema.org
+  FoodEstablishment per approved business (the node the business page
+  carries), and `/schemamap.xml`, named by robots.txt `Schemamap:`, points at it.
 - **Link header and API catalog.** `/`, `/he` and `/en` answer with an RFC 8288
   `Link` header (Markdown twin, llms.txt, sitemap, ARD, API catalog), from
   `frontend/lib/agent-links.cjs`. `/.well-known/api-catalog` (RFC 9727) points
