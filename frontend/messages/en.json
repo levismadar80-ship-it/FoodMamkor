@@ -7559,6 +7559,7 @@
         },
         "history": {
           "title": "Order history",
+          "short": "History",
           "created": "Order received",
           "meta": "{who} · {when}",
           "who_customer": "Customer",

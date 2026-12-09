@@ -169,7 +169,8 @@ describe("board: 0 / 1 / many × the four lists", () => {
     expect(card).toHaveTextContent("כתובת למשלוח: \u2068הרצל 1\u2069");
     const phone = within(card).getByRole("link", { name: "טלפון" });
     expect(phone).toHaveAttribute("href", "tel:+972501234567");
-    expect(phone).toHaveTextContent("050-123-4567");
+    // MEH-4518: the link is a round icon; the number is written beside it.
+    expect(phone.parentElement).toHaveTextContent("050-123-4567");
   });
 });
 

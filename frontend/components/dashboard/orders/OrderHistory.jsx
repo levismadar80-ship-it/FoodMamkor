@@ -10,10 +10,11 @@
  *           first name only for the business's own people).
  * Related:  backend/app/services/product_order_history.py, OrderCard.jsx
  * History:  MEH-4033 (creation; Shopify order timeline); MEH-4034 (rows drawn
- *           on ui/Timeline, 04/12/2026)
+ *           on ui/Timeline, 04/12/2026); MEH-4518 (the card's footer can
+ *           hold it open: `open` given → no own toggle, read on first open)
  */
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -54,19 +55,23 @@ function HistoryRows({ events }) {
   );
 }
 
-/** @param {{ orderId: string }} props */
-export default function OrderHistory({ orderId }) {
+/**
+ * @param {{ orderId: string, open?: boolean, panelId?: string }} props
+ * `open` given: the caller owns the toggle (the order card's footer).
+ */
+export default function OrderHistory({ orderId, open: openProp, panelId: panelIdProp }) {
   const t = useTranslations("dashboard.producer.orders.history");
   const tA11y = useTranslations("a11y");
-  const panelId = useId();
-  const [open, setOpen] = useState(false);
+  const ownId = useId();
+  const panelId = panelIdProp ?? ownId;
+  const [ownOpen, setOpen] = useState(false);
+  const controlled = openProp !== undefined;
+  const open = controlled ? openProp : ownOpen;
   const [state, setState] = useState(/** @type {{ events?: any[], failed?: boolean }} */ ({}));
   const inFlight = useRef(false);
 
-  const toggle = () => {
-    const next = !open;
-    setOpen(next);
-    if (!next || state.events || inFlight.current) return;
+  const load = () => {
+    if (state.events || inFlight.current) return;
     inFlight.current = true;
     setState({});
     loadOrderHistory(orderId)
@@ -76,10 +81,20 @@ export default function OrderHistory({ orderId }) {
         inFlight.current = false;
       });
   };
+  const toggle = () => {
+    const next = !open;
+    setOpen(next);
+    if (next) load();
+  };
+  // Controlled: read on the first open, as the own toggle does.
+  const onOpen = useEffectEvent(load);
+  useEffect(() => {
+    if (controlled && open) onOpen();
+  }, [controlled, open]);
 
   return (
-    <div data-testid="order-history">
-      <ShowMore size="inline" label={t("title")} expanded={open} onClick={toggle} aria-controls={panelId} />
+    <div data-testid={controlled ? "order-history-panel" : "order-history"}>
+      {!controlled && <ShowMore size="inline" label={t("title")} expanded={open} onClick={toggle} aria-controls={panelId} />}
       <div id={panelId} className="pt-1" hidden={!open}>
         {open && state.failed && <InlineMessage>{t("failed")}</InlineMessage>}
         {open && !state.failed && !state.events && (

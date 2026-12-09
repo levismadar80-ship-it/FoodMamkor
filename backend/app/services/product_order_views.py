@@ -64,6 +64,18 @@ def buyer_view_expired(order: ProductOrder, now: datetime) -> bool:
     )
 
 
+def _line_image(line: Any) -> str | None:
+    """MEH-4518: the line's product photo as it is now, https only.
+
+    The photo is read live, not stored on the line: a product's picture is not
+    part of what was agreed, so the owner and the buyer see the current one.
+    The lookup is a lazy many-to-one, so one product is fetched once per
+    session however many orders name it."""
+    product = line.product if line.product_id is not None else None
+    url = getattr(product, "image_url", None)
+    return url if isinstance(url, str) and url.startswith("https://") else None
+
+
 def _common(order: ProductOrder) -> dict[str, Any]:
     proposal = None
     if order.status == "change_proposed":
@@ -96,6 +108,7 @@ def _common(order: ProductOrder) -> dict[str, Any]:
                 "price_unit": line.price_unit,
                 "price_is_estimate": line.price_is_estimate,
                 "contains_alcohol": line.contains_alcohol,
+                "image_url": _line_image(line),  # MEH-4518
             }
             for line in order.items
         ],

@@ -223,6 +223,9 @@ class OrderLineOut(BaseModel):
     price_unit: str
     price_is_estimate: bool
     contains_alcohol: bool
+    # MEH-4518: the product's photo today (https only), null for a free line,
+    # a product with no photo, or one deleted since.
+    image_url: str | None = None
 
 
 class ProposalOut(BaseModel):

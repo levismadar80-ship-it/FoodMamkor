@@ -12,7 +12,8 @@
  *           need a table, MEH-4035 over_engineering_guard). Renders nothing for
  *           an order with no phone (the buyer deleted her account).
  * Related:  OrderCard.jsx (the «וואטסאפ ללקוח» link above it)
- * History:  MEH-4035 (creation; Shopify Inbox quick replies)
+ * History:  MEH-4035 (creation; Shopify Inbox quick replies); MEH-4518 (the
+ *           card's footer can hold it open: `open` given → no own toggle)
  */
 
 import { useId, useState } from "react";
@@ -30,17 +31,26 @@ export const QUICK_REPLIES = /** @type {const} */ (["ready", "sold_out", "late",
 // MEH-4202: replyName lives in lib/order-reminder.js; re-exported for callers here.
 export { replyName };
 
-/** @param {{ order: { customer_phone?: string | null, customer_name?: string | null } }} props */
-export default function OrderQuickReplies({ order }) {
+/**
+ * @param {{
+ *   order: { customer_phone?: string | null, customer_name?: string | null },
+ *   open?: boolean,
+ *   panelId?: string,
+ * }} props `open` given: the caller owns the toggle (the order card's footer).
+ */
+export default function OrderQuickReplies({ order, open: openProp, panelId }) {
   const t = useTranslations("dashboard.producer.orders.quick_replies");
-  const listId = useId();
-  const [open, setOpen] = useState(false);
+  const ownId = useId();
+  const listId = panelId ?? ownId;
+  const [ownOpen, setOpen] = useState(false);
+  const controlled = openProp !== undefined;
+  const open = controlled ? openProp : ownOpen;
   if (!order.customer_phone) return null;
   const name = replyName(order.customer_name);
 
   return (
     <div data-testid="order-quick-replies">
-      <ShowMore size="inline" label={t("title")} expanded={open} onClick={() => setOpen(!open)} aria-controls={listId} />
+      {!controlled && <ShowMore size="inline" label={t("title")} expanded={open} onClick={() => setOpen(!open)} aria-controls={listId} />}
       <ul id={listId} hidden={!open} className="pt-1 space-y-1">
         {QUICK_REPLIES.map((key) => (
           <li key={key}>

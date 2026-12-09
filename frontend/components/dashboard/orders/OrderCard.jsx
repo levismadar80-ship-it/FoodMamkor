@@ -17,13 +17,18 @@
  *           MEH-4205 (the pickup point or delivery zone under the slot);
  *           MEH-3962 («לא שולם» badge, OrderPaidControl);
  *           MEH-4200 («נוספה ידנית» badge); MEH-4389 (a custom request:
- *           its badge, guests, request text and photo, no «0 ₪»)
+ *           its badge, guests, request text and photo, no «0 ₪»);
+ *           MEH-4518 (Sapir 09/12, «לבנות כמו בהדמיה»: the total beside the
+ *           name, one status pill and a muted meta line in place of a row of
+ *           look-alike badges, the lines in a cream block with a 40px photo of
+ *           the first product that has one, the contact as two round icons,
+ *           and quick replies / private note / history as one footer bar)
  */
 
+import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Phone, WhatsappLogo } from "@phosphor-icons/react";
+import { Clock, Phone, WhatsappLogo } from "@phosphor-icons/react";
 
-import Badge from "@/components/ui/Badge";
 import Link from "@/components/ui/Link";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import { getWhatsAppHref } from "@/lib/utils";
@@ -43,6 +48,7 @@ import { isOwed } from "@/lib/order-paid";  // MEH-3962
 
 const HTTPS = /^https:\/\//;
 const THUMB_PX = 64;
+const LINE_THUMB_PX = 40;  // MEH-4518: the first product photo beside the lines
 
 /**
  * MEH-4389: a custom request has no lines: what was asked, for how many, and
@@ -77,19 +83,62 @@ function OrderLines({ order }) {
   return <ItemLines order={order} />;
 }
 
+/**
+ * MEH-4518: the photo of the first line whose product has one (https only).
+ * A free line or a product with no photo adds nothing: no empty box.
+ * @param {any[]} items
+ */
+export function firstLinePhoto(items) {
+  const line = (items ?? []).find((item) => HTTPS.test(item?.image_url ?? ""));
+  return line ? line.image_url : null;
+}
+
 /** @param {{ order: any }} props */
 function ItemLines({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
   const tStatus = useTranslations("order_status");  // MEH-4073: one «הערה: {note}» key for business and buyer
+  const photo = firstLinePhoto(order.items);
   return (
-    <ul className="text-sm text-text space-y-0.5" data-testid="order-lines">
-      {order.items.map((line, index) => (
-        <li key={`${line.name}-${index}`}>
-          {t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
-          {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{tStatus("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
-        </li>
-      ))}
-    </ul>
+    <div className="flex items-start gap-3 rounded-lg bg-background-alt p-3">
+      {photo && (
+        <ImageWithFallback
+          src={photo}
+          alt=""
+          width={LINE_THUMB_PX}
+          height={LINE_THUMB_PX}
+          optimizeWidth={LINE_THUMB_PX * 2}
+          className="h-10 w-10 shrink-0 rounded-md object-cover"
+          data-testid="order-line-photo"
+        />
+      )}
+      <ul className="min-w-0 flex-1 text-sm text-text space-y-0.5" data-testid="order-lines">
+        {order.items.map((line, index) => (
+          <li key={`${line.name}-${index}`}>
+            {t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
+            {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{tStatus("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** MEH-4389: a custom request owes nothing until a price: «0 ₪» would mislead. @param {any} order */
+function isUnpriced(order) {
+  return order.is_custom && order.status === "pending";
+}
+
+/** MEH-4518: the total, at the end of the name row. @param {{ order: any }} props */
+function OrderTotal({ order }) {
+  const t = useTranslations("dashboard.producer.orders.card");
+  if (isUnpriced(order)) return null;
+  const fee = order.delivery_fee_agorot ?? 0;
+  // MEH-4389: a proposed custom price is shown until the buyer accepts it.
+  const proposed = order.is_custom && order.status === "change_proposed" ? order.proposal?.total_agorot ?? null : null;
+  return (
+    <p className="shrink-0 whitespace-nowrap font-bold text-text" data-testid="order-total">
+      {t("total", { total: shekelsText(proposed !== null ? proposed + fee : toPayAgorot(order)) })}
+    </p>
   );
 }
 
@@ -97,20 +146,12 @@ function ItemLines({ order }) {
 function OrderFacts({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
   const fee = order.delivery_fee_agorot ?? 0;
-  // MEH-4389: a custom request owes nothing until a price: «0 ₪» would mislead.
-  // Pending: none yet. Proposed: the price sent, until the buyer accepts it.
-  const unpriced = order.is_custom && order.status === "pending";
-  const proposed = order.is_custom && order.status === "change_proposed" ? order.proposal?.total_agorot ?? null : null;
   return (
-    <div className="text-sm text-fg-muted space-y-1">
+    <div className="text-sm text-fg-muted space-y-1 empty:hidden">
       {/* MEH-4389: the one thing she has to do, in a warm strip of its own. */}
-      {unpriced ? (
+      {isUnpriced(order) && (
         <p className="inline-flex rounded-md bg-warning-50 px-2.5 py-1 font-semibold text-warning-800" data-testid="order-total">
           {t("custom_no_price")}
-        </p>
-      ) : (
-        <p className="font-medium text-text" data-testid="order-total">
-          {t("total", { total: shekelsText(proposed !== null ? proposed + fee : toPayAgorot(order)) })}
         </p>
       )}
       {fee > 0 && <p>{t("delivery_fee", { fee: shekelsText(fee) })}</p>}
@@ -125,18 +166,80 @@ function OrderFacts({ order }) {
   );
 }
 
+/**
+ * MEH-4518: one pill tone per stage, so the status reads before its word.
+ * New and waiting on the buyer → warm; taken on → green; ended → quiet.
+ */
+const STATUS_TONE = {
+  pending: "warm",
+  change_proposed: "warm",
+  confirmed: "green",
+  ready: "green",
+};
+const TONE_CLASSES = {
+  warm: { pill: "bg-warning-50 text-warning-800", dot: "bg-warning-500" },
+  green: { pill: "bg-green-50 text-green-700", dot: "bg-primary" },
+  quiet: { pill: "bg-surface-card text-fg-muted", dot: "bg-fg-muted" },
+};
+
+/** @param {{ status: string }} props */
+function StatusPill({ status }) {
+  const t = useTranslations("dashboard.producer.orders");
+  const tone = TONE_CLASSES[/** @type {keyof typeof STATUS_TONE} */ (status) in STATUS_TONE ? STATUS_TONE[/** @type {keyof typeof STATUS_TONE} */ (status)] : "quiet"];
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone.pill}`}
+      data-testid="order-status"
+    >
+      <span className={`h-2 w-2 shrink-0 rounded-full ${tone.dot}`} aria-hidden="true" />
+      {t(`status.${status}`)}
+    </span>
+  );
+}
+
+/**
+ * MEH-4518: what else is true of the order, as one muted line («לא שולם ·
+ * נוספה ידנית») instead of a row of badges that look like the status.
+ * @param {{ order: any }} props
+ */
+function OrderMeta({ order }) {
+  const t = useTranslations("dashboard.producer.orders");
+  const tRepeat = useTranslations("order_repeat");
+  const tPaid = useTranslations("dashboard.producer.orders.paid");
+  const parts = [
+    // MEH-3962: taken on and not marked paid; the one fact here that asks for money.
+    isOwed(order) && <span key="unpaid" className="font-semibold text-error" data-testid="order-unpaid-badge">{tPaid("unpaid")}</span>,
+    // MEH-4389: asked for outside the list, answered with a price.
+    order.is_custom && <span key="custom" data-testid="order-custom-badge">{t("card.custom_badge")}</span>,
+    // MEH-3933: an order of a weekly repeat.
+    order.repeat && (
+      <span key="repeat" data-testid="order-repeat-badge">{tRepeat(order.repeat === "active" ? "badge" : "badge_stopped")}</span>
+    ),
+    // MEH-4200: the business added it itself; the site sends it nothing.
+    order.source === "owner" && <span key="manual" data-testid="order-manual-badge">{t("manual_badge")}</span>,
+  ].filter(Boolean);
+  if (parts.length === 0) return null;
+  return (
+    <p className="text-xs text-fg-muted" data-testid="order-meta">
+      {parts.flatMap((part, index) => (index === 0 ? [part] : [<span key={`sep-${index}`} aria-hidden="true"> · </span>, part]))}
+    </p>
+  );
+}
+
 /** @param {{ order: any }} props */
 function OrderHead({ order }) {
   const t = useTranslations("dashboard.producer.orders");
   const tWindows = useTranslations("dashboard.producer.orders.windows");
-  const tRepeat = useTranslations("order_repeat");
-  const tPaid = useTranslations("dashboard.producer.orders.paid");
   const locale = useLocale();
   return (
-    <div className="flex flex-wrap items-start justify-between gap-2">
-      <div className="min-w-0">
-        <p className="font-bold text-text">{order.customer_name}</p>
-        <p className="text-sm text-fg-muted" data-testid="order-slot">
+    <div className="space-y-1.5">
+      <div className="flex items-start justify-between gap-3">
+        <p className="min-w-0 break-words text-lg font-bold leading-tight text-text">{order.customer_name}</p>
+        <OrderTotal order={order} />
+      </div>
+      <p className="flex items-center gap-1.5 text-sm font-medium text-text" data-testid="order-slot">
+        <Clock size={16} className="shrink-0 text-primary" aria-hidden="true" />
+        <span>
           {/* MEH-4012: a day order shows its agreed hour, or «השעה בתיאום». */}
           {handoverOf(order).open
             ? t("card.slot_day", { kind: tWindows(order.fulfilment), day: dayLabel(order.slot_start, locale) })
@@ -145,44 +248,108 @@ function OrderHead({ order }) {
                 day: dayLabel(order.slot_start, locale),
                 ...rangeEnds(handoverOf(order).start, handoverOf(order).end),
               })}
-        </p>
-        {/* MEH-4205: the owner view sends place_label only when it tells orders apart (order_places.only_places) */}
-        {order.place_label && (
-          <p className="text-sm text-fg-muted" data-testid="order-place">
-            {t(order.fulfilment === "delivery" ? "card.place_delivery" : "card.place_pickup", { place: isolate(order.place_label) })}
-          </p>
-        )}
-      </div>
-      <div className="flex flex-wrap gap-1.5">
-        <span data-testid="order-status">
-          <Badge>{t(`status.${order.status}`)}</Badge>
         </span>
-        {/* MEH-4389: asked for outside the list, answered with a price. */}
-        {order.is_custom && (
-          <span data-testid="order-custom-badge">
-            <Badge>{t("card.custom_badge")}</Badge>
-          </span>
-        )}
-        {/* MEH-3962: taken on and not marked paid. */}
-        {isOwed(order) && (
-          <span data-testid="order-unpaid-badge">
-            <Badge>{tPaid("unpaid")}</Badge>
-          </span>
-        )}
-        {/* MEH-3933: an order of a weekly repeat. */}
-        {order.repeat && (
-          <span data-testid="order-repeat-badge">
-            <Badge>{tRepeat(order.repeat === "active" ? "badge" : "badge_stopped")}</Badge>
-          </span>
-        )}
-        {/* MEH-4200: the business added it itself; the site sends it nothing. */}
-        {order.source === "owner" && (
-          <span data-testid="order-manual-badge">
-            <Badge>{t("manual_badge")}</Badge>
-          </span>
-        )}
+      </p>
+      {/* MEH-4205: the owner view sends place_label only when it tells orders apart (order_places.only_places) */}
+      {order.place_label && (
+        <p className="text-sm text-fg-muted" data-testid="order-place">
+          {t(order.fulfilment === "delivery" ? "card.place_delivery" : "card.place_pickup", { place: isolate(order.place_label) })}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
+        <StatusPill status={order.status} />
+        <OrderMeta order={order} />
       </div>
     </div>
+  );
+}
+
+const ROUND_ICON =
+  "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-primary focus-ring";
+
+/** MEH-4518: phone and WhatsApp as two round icons, then the number. @param {{ order: any }} props */
+function ContactRow({ order }) {
+  const t = useTranslations("dashboard.producer.orders.card");
+  if (!order.customer_phone) return null;
+  return (
+    <div className="flex items-center gap-2">
+      <a href={telHref(`+${order.customer_phone}`) || undefined} className={ROUND_ICON} aria-label={t("phone")} data-testid="order-phone">
+        <Phone size={20} aria-hidden="true" />
+      </a>
+      <a
+        href={getWhatsAppHref(order.customer_phone)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={ROUND_ICON}
+        data-testid="order-whatsapp"
+      >
+        <WhatsappLogo size={20} aria-hidden="true" />
+        <span className="sr-only">{t("whatsapp")}</span>
+      </a>
+      <span dir="ltr" className="text-sm text-fg-muted">{localPhone(order.customer_phone)}</span>
+    </div>
+  );
+}
+
+const FOOT_BUTTON =
+  "flex-1 min-h-touch px-1 text-center text-sm font-semibold text-primary focus-ring aria-expanded:bg-background-alt";
+
+/**
+ * MEH-4518: the three things she opens now and then, as one bar at the foot
+ * of the card; one panel open at a time, under the bar.
+ * @param {{ order: any, onChanged: (order: any) => void }} props
+ */
+function CardFooter({ order, onChanged }) {
+  const tReplies = useTranslations("dashboard.producer.orders.quick_replies");
+  const tNote = useTranslations("dashboard.producer.orders.owner_note");
+  const tHistory = useTranslations("dashboard.producer.orders.history");
+  const base = useId();
+  const [panel, setPanel] = useState(/** @type {"replies" | "note" | "history" | null} */ (null));
+  const toggle = (/** @type {"replies" | "note" | "history"} */ key) => setPanel(panel === key ? null : key);
+  const hasNote = Boolean(order.owner_note);
+  const ids = { replies: `${base}-replies`, note: `${base}-note`, history: `${base}-history` };
+  return (
+    <>
+      {/* MEH-4038: a saved note stays in view; the bar opens it for editing. */}
+      <div id={ids.note} className="empty:hidden">
+        <OwnerNoteField
+          kind="order"
+          note={order.owner_note ?? null}
+          open={panel === "note"}
+          onOpenChange={(open) => setPanel(open ? "note" : null)}
+          onSave={async (text) => {
+            const updated = await saveOrderNote(order.id, text);
+            onChanged(updated);
+            return updated.owner_note ?? null;
+          }}
+        />
+      </div>
+      <div className="-mx-4 -mb-4 border-t border-border">
+        <div className="flex [&>*+*]:border-s [&>*+*]:border-border" data-testid="order-card-footer">
+          {order.customer_phone && (
+            <button type="button" className={FOOT_BUTTON} aria-expanded={panel === "replies"} aria-controls={ids.replies}
+              onClick={() => toggle("replies")} data-testid="order-quick-replies-toggle">
+              {tReplies("title")}
+            </button>
+          )}
+          <button type="button" className={FOOT_BUTTON} aria-expanded={panel === "note"} aria-controls={ids.note}
+            onClick={() => toggle("note")} data-testid={hasNote ? "order-note-toggle" : "owner-note-add"}>
+            {tNote("order_title")}
+          </button>
+          <div className="flex flex-1" data-testid="order-history">
+            <button type="button" className={FOOT_BUTTON} aria-expanded={panel === "history"} aria-controls={ids.history}
+              onClick={() => toggle("history")}>
+              {tHistory("short")}
+            </button>
+          </div>
+        </div>
+        {/* MEH-4035 / MEH-4033: the panels, under the bar that opens them. */}
+        <div className={`px-4 ${panel === "replies" || panel === "history" ? "pb-3" : ""}`}>
+          <OrderQuickReplies order={order} open={panel === "replies"} panelId={ids.replies} />
+          <OrderHistory orderId={order.id} open={panel === "history"} panelId={ids.history} />
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -192,58 +359,26 @@ export default function OrderCard({ order, onChanged, payLink = null }) {
   const locale = useLocale();
   return (
     <li
-      className="rounded-lg border border-border bg-surface p-4 space-y-3"
+      className="rounded-xl border border-border bg-surface p-4 space-y-3 overflow-hidden"
       data-testid="order-card"
       data-status={order.status}
     >
       <OrderHead order={order} />
       <OrderLines order={order} />
       <OrderFacts order={order} />
-      <div className="flex flex-wrap items-center gap-x-4">
-        <a
-          href={(order.customer_phone && telHref(`+${order.customer_phone}`)) || undefined}
-          dir="ltr"
-          className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium text-primary focus-ring rounded-sm"
-          aria-label={t("phone")}
-        >
-          <Phone size={16} aria-hidden="true" />
-          {localPhone(order.customer_phone)}
-        </a>
-        <a
-          href={getWhatsAppHref(order.customer_phone)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium text-primary focus-ring rounded-sm"
-          data-testid="order-whatsapp"
-        >
-          <WhatsappLogo size={16} aria-hidden="true" />
-          {t("whatsapp")}
-        </a>
-      </div>
-      {/* MEH-4035: fixed WhatsApp replies, under the contact row they extend. */}
-      <OrderQuickReplies order={order} />
       {order.status === "change_proposed" && (
         <p className="text-sm text-fg-muted">{t("proposal_sent")}</p>
       )}
       {order.status === "pending" && order.expires_at && (
-        <p className="text-sm text-fg-muted">
+        <p className="text-sm text-warning-800">
           {t(order.is_custom ? "custom_expires" : "expires", { when: `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` })}
         </p>
       )}
-      {/* MEH-4038: the business's private note; the buyer never sees it. */}
-      <OwnerNoteField
-        kind="order"
-        note={order.owner_note ?? null}
-        onSave={async (text) => {
-          const updated = await saveOrderNote(order.id, text);
-          onChanged(updated);
-          return updated.owner_note ?? null;
-        }}
-      />
       <OrderRepeatControl order={order} onChanged={onChanged} />
       <OrderPaidControl order={order} onChanged={onChanged} payLink={payLink} />
       <OrderActions order={order} onChanged={onChanged} />
-      <OrderHistory orderId={order.id} />
+      <ContactRow order={order} />
+      <CardFooter order={order} onChanged={onChanged} />
     </li>
   );
 }
