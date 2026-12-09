@@ -493,18 +493,19 @@ export default function ReviewsSection({
     return () => io.disconnect();
   }, [producerId, eager]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Pre-fill form if user already has a review (passed WA gate before).
-  useEffect(() => {
-    if (!user) return;
-    // MEH-3221 (B10): the server says which review is mine — no user_id in
-    // the public payload any more.
-    const mine = reviews.find((r) => r.is_mine);
-    if (mine) {
-      setStars(mine.stars);
-      setBody(mine.body || "");
-      setHasClickedWa(true);
-    }
-  }, [reviews, user]);
+  // Pre-fill form if user already has a review (passed WA gate before), in
+  // render, once per review read (the effect this replaced re-ran on the same
+  // `reviews` change).
+  // MEH-3221 (B10): the server says which review is mine — no user_id in
+  // the public payload any more.
+  const mine = user ? reviews.find((r) => r.is_mine) : undefined;
+  const [prefilledFrom, setPrefilledFrom] = useState(/** @type {any} */ (null));
+  if (mine && mine !== prefilledFrom) {
+    setPrefilledFrom(mine);
+    setStars(mine.stars);
+    setBody(mine.body || "");
+    setHasClickedWa(true);
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();

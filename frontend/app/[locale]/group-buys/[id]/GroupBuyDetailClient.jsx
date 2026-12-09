@@ -164,9 +164,9 @@ export default function GroupBuyDetailClient({ id }) {
   const producerId = gb?.producer_id;
   const producer = producerEntry && producerEntry.id === producerId ? producerEntry.data : null;
   useEffect(() => {
-    // Drop the previous business first: if this instance is reused for another
-    // group, its link and checker must not sit beside the new group meanwhile.
-    setProducerEntry(null);
+    // The entry carries its business id and `producer` above reads it only
+    // for this group's business: if this instance is reused for another
+    // group, the previous link and checker never sit beside the new group.
     if (!producerId) return undefined;
     let alive = true;
     api

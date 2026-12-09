@@ -130,7 +130,6 @@ frontend/app/[locale]/events/EventsClient.jsx	jsx-a11y/interactive-supports-focu
 frontend/app/[locale]/events/EventsClient.jsx	react-hooks/immutability	1
 frontend/app/[locale]/events/[id]/EventDetailClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/events/[id]/EventDetailClient.jsx	eqeqeq	3
-frontend/app/[locale]/events/[id]/EventDetailClient.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/experiences/[id]/ExperienceDetailClient.jsx	design-system/no-html-button	1
 frontend/app/[locale]/experiences/[id]/ExperienceDetailClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/experiences/[id]/ExperienceDetailClient.jsx	eqeqeq	9
@@ -142,7 +141,7 @@ frontend/app/[locale]/group-buys/GroupBuysClient.jsx	design-system/no-html-headi
 frontend/app/[locale]/group-buys/GroupBuysClient.jsx	react-hooks/immutability	1
 frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	design-system/no-html-button	1
 frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	design-system/no-html-heading	2
-frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	react-hooks/set-state-in-effect	3
+frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	react-hooks/set-state-in-effect	2
 frontend/app/[locale]/home/ActiveFilterChip.jsx	design-system/no-html-button	1
 frontend/app/[locale]/home/HomeCategoryGrid.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/home/HomeCategoryGrid.jsx	eqeqeq	1
@@ -516,7 +515,7 @@ frontend/components/ReviewsSection.jsx	design-system/no-html-button	5
 frontend/components/ReviewsSection.jsx	design-system/no-html-heading	1
 frontend/components/ReviewsSection.jsx	design-system/no-html-textarea	2
 frontend/components/ReviewsSection.jsx	react-hooks/refs	1
-frontend/components/ReviewsSection.jsx	react-hooks/set-state-in-effect	3
+frontend/components/ReviewsSection.jsx	react-hooks/set-state-in-effect	2
 frontend/components/SaveButton.jsx	design-system/no-html-button	1
 frontend/components/SaveButton.jsx	react-hooks/refs	1
 frontend/components/SaveButton.jsx	react-hooks/set-state-in-effect	1
