@@ -632,7 +632,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `hub-layout.js` | MEH-3013: the content width every «מה קורה» hub tab uses below the shared head (components/HubShell.jsx) — the same width the tab row and hero text use. … |
 | `i18n-seo.js` | Shared i18n SEO helpers — MEH-476 PR 3b2. |
 | `inert-attr.js` | MEH-2253 — the prop value that makes the 'inert' attribute PRESENT depends on which React is rendering, and this repo runs two of them: |
-| `intl-cache.js` | One Intl.DateTimeFormat per (locale, options), built once and reused, so a list that formats a date per card does not build a new formatter per call. |
+| `intl-cache.js` | One Intl formatter (date, number, list, collator) per (locale, options), built once and reused, so a list that formats a date or a price per card does not … |
 | `israel-date.js` | One owner for "what calendar day is it in Israel" on the client, so a date the UI offers is a date the server will accept. |
 | `keep-focused-chip-clear.js` | MEH-2537 (home) → shared with /producers by MEH-2569: a filter rail whose «סינון» trigger is sticky at its inline-start edge. … |
 | `label-in-name.js` | WCAG 2.5.3 Label in Name (axe 'label-content-name-mismatch'). |

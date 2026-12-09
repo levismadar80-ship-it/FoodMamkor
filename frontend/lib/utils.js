@@ -5,6 +5,8 @@
  * for form validators, `cloudinary.js` for image URL builders, etc).
  */
 
+import { numberFormat } from "./intl-cache.js";
+
 /**
  * Build a WhatsApp direct-message URL for a normalised phone number.
  * ONE form, every environment: `wa.me`.
@@ -186,7 +188,7 @@ export function formatPrice(amount, { from = false, unit = null } = {}) {
   if (amount == null || amount === "") return null;
   const n = Number(amount);
   if (Number.isNaN(n)) return null;
-  const digits = n.toLocaleString("he-IL", { maximumFractionDigits: 2 });
+  const digits = numberFormat("he-IL", { maximumFractionDigits: 2 }).format(n);
   const base = `${from ? "מ-" : ""}${digits}₪`;
   return unit ? `${base} / ${unit}` : base;
 }

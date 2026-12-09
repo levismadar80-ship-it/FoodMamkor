@@ -46,3 +46,25 @@ describe("intl-cache", () => {
     expect(israelNowParts(now).dayIndex).toBe(4);
   });
 });
+
+describe("intl-cache: numbers", () => {
+  // A spy sees `new Intl.X(...)` only. `toLocaleString(locale, …)` and
+  // `localeCompare(b, locale)` build their formatter inside the engine, out
+  // of a spy's sight; formatPrice and the city sorts moved off them in the
+  // same change, and are pinned here by their output only.
+  it("formatCompact builds no number formatter after the first", async () => {
+    const { formatCompact } = await import("@/lib/format");
+    formatCompact(2540, "he");
+    const spy = vi.spyOn(Intl, "NumberFormat");
+    for (let i = 0; i < 50; i++) formatCompact(2540 + i, "he");
+    expect(spy).toHaveBeenCalledTimes(0);
+  });
+
+  it("formatPrice and a Hebrew sort give the same answers as before", async () => {
+    const { formatPrice } = await import("@/lib/utils");
+    const { collator } = await import("@/lib/intl-cache");
+    expect(formatPrice(1234.5)).toBe((1234.5).toLocaleString("he-IL", { maximumFractionDigits: 2 }) + "₪");
+    const cities = ["תל אביב-יפו", "אשדוד", "באר שבע", "חיפה", "ירושלים"];
+    expect([...cities].sort(collator("he").compare)).toEqual([...cities].sort((a, b) => a.localeCompare(b, "he")));
+  });
+});

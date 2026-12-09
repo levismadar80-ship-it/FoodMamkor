@@ -15,6 +15,7 @@
  */
 
 import { handoverOf, israelDay } from "@/lib/product-orders";
+import { collator } from "@/lib/intl-cache";
 
 /**
  * The Israel days that have an accepted order, from `today` on, soonest first.
@@ -36,7 +37,7 @@ export function orderDays(orders, today) {
  * @param {string | null | undefined} b
  */
 function byText(a, b) {
-  return (a ?? "").localeCompare(b ?? "", "he", { numeric: true });
+  return collator("he", { numeric: true }).compare(a ?? "", b ?? "");
 }
 
 /** Soonest slot first (a day order: its agreed hour, MEH-4012), then by name,
