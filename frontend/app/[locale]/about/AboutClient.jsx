@@ -24,8 +24,7 @@ import { Link as LocaleLink } from "@/i18n/navigation";
 import Image from "next/image";
 import { useState } from "react";
 import { ArrowLeft, Check, Minus } from "@phosphor-icons/react";
-import { useLocale, useTranslations } from "next-intl";
-import { pageUpdated } from "@/lib/page-dates";
+import { useTranslations } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 // MEH-788: gentle scroll-reveal on the content sections (hero excluded — LCP).
 import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
@@ -151,7 +150,8 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
   );
 }
 
-export default function AboutPage() {
+/** @param {{ updated?: string }} props  updated: the «עודכן» month, from lib/page-dates (MEH-4459) */
+export default function AboutPage({ updated }) {
   const t = useTranslations("about.consumer");
   // MEH-534: cross-link label to the /about/process page (process namespace).
   const tProcess = useTranslations("process");
@@ -161,7 +161,6 @@ export default function AboutPage() {
   // build-time date, which would re-stamp on every deploy and signal a review
   // that never happened.
   const tAbout = useTranslations("about");
-  const locale = useLocale();
   // MEH-2827: the trust group's chapter mark and the real badge labels.
   const tBadges = useTranslations("about_badges");
   const tBadgeCopy = useTranslations("badges");
@@ -206,7 +205,7 @@ export default function AboutPage() {
             data-testid="about-updated-at"
             className="mt-4 font-body-md text-sm text-fg-muted"
           >
-            {tAbout("updated_at", { date: pageUpdated("about", locale) })}
+            {tAbout("updated_at", { date: updated })}
           </p>
         </div>
       </section>
