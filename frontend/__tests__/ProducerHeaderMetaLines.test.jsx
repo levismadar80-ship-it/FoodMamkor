@@ -434,11 +434,14 @@ describe("ProducerHeader status line only when meaningful (MEH-4052)", () => {
     expect(screen.queryByTestId("producer-header-status-reserve")).toBeNull();
   });
 
-  it("order window, server render: the line's height is reserved, with no status text", () => {
+  // MEH-4452 follow-up: the status is decided from the render moment
+  // (useNow), so the server HTML already carries the line — nothing arrives
+  // after the paint, and no reserved slot is needed.
+  it("order window, server render: the status line is already in the HTML", () => {
     const html = renderToString(<ProducerHeader producer={windowed} primaryCategory={category} hasImages />);
-    expect(html).toContain('data-testid="producer-header-status-reserve"');
-    expect(html).not.toContain('data-testid="producer-header-status-line"');
-    expect(html).not.toContain("producer.detail.header.status.");
+    expect(html).toContain('data-testid="producer-header-status-line"');
+    expect(html).toContain("producer.detail.header.status.");
+    expect(html).not.toContain("producer-header-status-reserve");
   });
 
   it("no order window, server render: nothing reserved", () => {

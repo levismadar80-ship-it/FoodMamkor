@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import ProducerCard from "@/components/ProducerCard";
 import { ProducersResponseSchema } from "@/lib/schemas";
 
@@ -123,6 +124,15 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
     // 13:00 comes from the fixture via the real derivation — not a literal
     // echoed back by a mock.
     expect(el.textContent).toContain("13:00");
+  });
+
+  // MEH-4452 follow-up: the line is in the server HTML, so an open card does
+  // not grow after the paint (spec 68: the business page footer moved 24px).
+  it("an open window is in the server HTML already, not added after mount", () => {
+    vi.setSystemTime(SUNDAY_1000_ISRAEL);
+    const html = renderToString(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW }} />);
+    expect(html).toContain('data-testid="card-order-window"');
+    expect(html).toContain("13:00");
   });
 
   it("renders NOTHING when the window is closed now — discriminating case", () => {

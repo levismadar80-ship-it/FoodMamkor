@@ -357,17 +357,14 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
 
   // MEH-1880 — derived "open for orders" line.
   //
-  // Time-derived, so it must not run during SSR: the server and the client
-  // would disagree and React would flag a hydration mismatch. Until mounted,
-  // `orderStatus` stays null and NOTHING renders — the same guard idiom
-  // ProducerHeader.jsx:118-120 uses for the identical value.
-  const [orderWindowMounted, setOrderWindowMounted] = useState(false);
-  useEffect(() => setOrderWindowMounted(true), []);
+  // Time-derived, so it reads `now` from useNow (line above): the server
+  // render and the hydration use the moment the page was rendered, and the
+  // visitor's own clock right after. MEH-4452 follow-up: it used to wait for
+  // mount, so an open card gained this line after the paint and pushed what
+  // was below it (spec 68: the business page footer moved 24px at 09:00).
   // MEH-2264: today's special_hours override (if any) wins over the weekly day
   // — a card must not say "open" on a date the owner marked closed.
-  const orderStatus = orderWindowMounted
-    ? getOrderWindowStatus(producer.order_window, new Date(), producer.special_hours)
-    : null;
+  const orderStatus = getOrderWindowStatus(producer.order_window, now, producer.special_hours);
 
   // Only the OPEN half is shown. `closing_soon` is folded in deliberately —
   // order-status.js:62 records that it is not a separate visual state, and the
@@ -789,9 +786,9 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         />
 
         {/* MEH-1880: rendered ONLY when the declared window is open right now.
-            Closed, absent, or pre-mount → this whole node is absent, so a card
-            without an open window is byte-identical to before this ticket (no
-            reserved space, no layout shift). Copy is reused verbatim from the
+            Closed or absent → this whole node is absent. Decided from the
+            render moment (useNow), so it is in the server HTML already and
+            never arrives after the paint. Copy is reused verbatim from the
             producer page's status branch — zero new keys in either locale. */}
         {showOrderWindowLine && (
           // `text-primary` is not a free choice: it is the tone the producer
