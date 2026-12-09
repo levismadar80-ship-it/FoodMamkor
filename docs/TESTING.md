@@ -92,6 +92,16 @@ card. What it does not cover is listed in the spec's header.
   (`y h w → y h w`) plus the viewport and scroll offset (MEH-3893), so the CI
   log alone tells a late block above it from the element resizing.
 
+When a test fails the guard, every `/api` answer of 500 or more is printed under
+the failures with who made it (MEH-4502): the backend (its `X-Request-ID`, or
+`x-railway-request-id` through Railway's edge) or not; under `next start` a 5xx
+with neither header is the local proxy's own bare 500. A proxy-made 500 means the backend never
+answered; its cause is in the job's `next start` log («Failed to proxy»). Since
+MEH-4502 `npm run start` (every CI and VRT job, the Docker image) preloads `frontend/scripts/next-proxy-fresh-socket.cjs`,
+so that proxy no longer sends a request down a pooled connection Railway's edge
+closed after 60 s idle, which was the cause of those 500s. `scripts/local-frontend.sh` and
+`scripts/link-check.sh` call `npx next start` directly and run without it.
+
 CLS runs on Chromium only: WebKit has no `layout-shift` entries. On Chromium a
 page whose observer never reported fails the test, so a dead probe cannot read
 green. A spec that provokes errors on purpose opts out with
