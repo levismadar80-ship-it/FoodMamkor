@@ -303,11 +303,31 @@ asks. The public server above is untouched and stays anonymous.
 | Tool | Scope | What it does |
 |---|---|---|
 | `get_my_business` | `business:read` | name, page URL, live or not, dashboard link |
+| `get_my_page` | `business:read` | what the page tools can change: order hours per weekday, special dates, payment, delivery fee / free-delivery threshold / minimum order, pause or vacation |
+| `list_my_products` | `business:read` | her non-draft products (`limit` ≤ 50, `offset`): price, unit, stock, ingredients, allergens, storage |
+| `update_page_details` | `business:write` | order hours, special dates, payment, delivery costs; `clear` removes a value |
+| `set_availability` | `business:write` | a break with a return date (`on_vacation`), or taking orders again |
+| `update_product` | `business:write` | one product's name, description, price, unit, ingredients, allergens, storage; `in_stock` only while ordering is open |
+| `create_product` | `business:write` | a new product, without a photo (added in the dashboard) |
 | `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |
 | `get_order` | `business:read` | one order: items, totals, slot, notes, proposal |
 | `confirm_order` | `business:write` | confirm, optionally with a final total |
 | `decline_order` | `business:write` | decline, with an optional note to the customer |
 | `propose_order_change` | `business:write` | propose a new slot and/or total, with a note |
+
+The page tools (`services/mcp_owner_page.py`, `services/mcp_owner_page_writes.py`,
+08/12/2026) run the dashboard's own saves: `update_owner_producer` (the same
+as `PUT /producers/me`, which the dashboard assistant's drafts also save
+through) and `services/owner_page_writes.py` (product create/update, the
+availability switch), so the same validation, AI review of changed text,
+admin pings and alerts apply. They are preview then confirm, as below; the
+token binds the tool, the exact arguments and the values they replace as they
+stood at the preview, checked under the save's own lock (a new product binds
+the product count). A token is spent when its save succeeds, so it cannot be
+replayed even after the values it bound come back. They cannot reach the
+name, phone, address, photos or categories, delete anything, or touch a
+draft product or another business's. Applied writes share one budget per
+business, 60 an hour across all of its apps.
 
 The order tools answer only when ordering is switched on
 (`product_orders_enabled()`), and run the same moves as the dashboard
