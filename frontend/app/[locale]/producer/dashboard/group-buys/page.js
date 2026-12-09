@@ -2,7 +2,7 @@
 "use client";
 
 import { distinctFrom } from "@/lib/distinct-text";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import { useTranslations, useLocale } from "next-intl";
@@ -35,6 +35,8 @@ import Button from "@/components/ui/Button";
 import GroupBuyProductPicker from "@/components/GroupBuyProductPicker";
 import GroupBuyOwnerSettings from "@/components/group-buy/GroupBuyOwnerSettings"; // MEH-3592
 import GroupBuyPickupList from "@/components/group-buy/GroupBuyPickupList"; // MEH-3735
+import useLinkedCard from "@/lib/use-linked-card"; // MEH-4462
+import { loginHrefBackHere } from "@/lib/safe-redirect"; // MEH-4466
 import GroupBuySafetyFields from "@/components/group-buy/GroupBuySafetyFields"; // MEH-3610
 import GroupBuyPickupWindowFields, { pickupWindowPayload } from "@/components/group-buy/GroupBuyPickupWindowFields"; // MEH-3597
 import GroupBuyPriceTiersFields, { priceTiersPayload } from "@/components/group-buy/GroupBuyPriceTiersFields"; // slk item 2 stage C
@@ -499,7 +501,6 @@ export default function ProducerGroupBuysPage() {
   const tWhat = useTranslations("whats_this");
   const tJoin = useTranslations("join");
   const locale = useLocale();
-  const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [items, setItems] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -517,15 +518,18 @@ export default function ProducerGroupBuysPage() {
   const [actionStale, setActionStale] = useState(false);
   const tActions = useTranslations("group_buys.dashboard.actions");
   const tError = useTranslations("error");
+  // MEH-4462: «מה להכין» opens one group buy (?gb=<id>) — its codes are here.
+  const linked = useLinkedCard("gb", items ? items.length : null);
 
   useEffect(() => {
     if (authLoading) return;
     if (!user || user.role !== "producer") {
-      router.push("/login");
+      // MEH-4466: an owner arriving from an email link (?gb=<id>) signed out
+      // comes back to the same card after signing in.
+      globalThis.location.assign(loginHrefBackHere());
       return;
     }
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, authLoading]);
 
   const load = async () => {
@@ -750,7 +754,7 @@ export default function ProducerGroupBuysPage() {
                 // whose action buttons are gone (useDialogFocus fallback).
                 data-group-buy-card={gb.id}
                 tabIndex={-1}
-                className="bg-surface rounded-lg border border-border p-5 focus:outline-none"
+                className={`bg-surface rounded-lg border p-5 focus:outline-none scroll-mt-40 ${linked === gb.id ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
               >
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div>
