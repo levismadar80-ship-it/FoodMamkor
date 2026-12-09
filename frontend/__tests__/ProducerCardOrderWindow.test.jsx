@@ -155,6 +155,16 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
     expect(el.textContent).toBe("ההזמנות סגורות עכשיו · נפתחות opening_hours.weekdays.sun ב־9:00");
   });
 
+  it("closed is muted and open is primary, the page header's tones", () => {
+    vi.setSystemTime(SUNDAY_2200_ISRAEL);
+    const { unmount } = render(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW }} />);
+    expect(CLOSED().className).toContain("text-muted");
+    unmount();
+    vi.setSystemTime(SUNDAY_1000_ISRAEL);
+    render(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW }} />);
+    expect(LINE().className).toContain("text-primary");
+  });
+
   it("a closed window is in the server HTML too, so both states take one line", () => {
     vi.setSystemTime(SUNDAY_2200_ISRAEL);
     const html = renderToString(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW }} />);

@@ -20,8 +20,7 @@ import { resolveDeliveryFee } from "@/lib/delivery-fee";
 // MEH-1880: imported from the producer PAGE's lib on purpose. The card shows
 // the same status, in the same words, as the page header — a second copy here
 // would be two owners for one status, and they would drift on the first change.
-// The alternative (relocating it to lib/) touches a file outside this ticket's
-// scope. Nothing is mutated there; this is a read-only reuse of a pure helper.
+// Nothing is mutated there; this is a read-only reuse of pure helpers.
 import { orderStatusLabel, resolveHeaderStatus } from "@/app/[locale]/producer/[id]/lib/order-status";
 import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, formatDistance } from "@/lib/distance";
