@@ -118,18 +118,18 @@ def _round(db, shops, buyer):
     db.commit()
 
 
-def _selects_for(client, db, rounds: int) -> tuple[int, list]:
+def _selects_for(client, db, rounds: int, shops: int = 2) -> tuple[int, list]:
     buyer = make_user(db, email=f"q4126{uuid.uuid4().hex[:6]}@example.com")
-    shops = [_shop(db, approved=True), _shop(db, approved=False)]
+    made = [_shop(db, approved=n == 0) for n in range(shops)]
     for _ in range(rounds):
-        _round(db, shops, buyer)
+        _round(db, made, buyer)
     headers = auth_header(buyer)
     client.get(LIST, headers=headers)  # warm the auth path once
     with _count_selects() as seen:
         res = client.get(LIST, headers=headers)
     assert res.status_code == 200, res.text
     rows = res.json()["orders"]
-    assert len(rows) == rounds * 10
+    assert len(rows) == rounds * shops * 5
     return len(seen), rows
 
 
@@ -139,6 +139,15 @@ def test_the_list_costs_the_same_selects_for_one_round_and_for_four(
     one, _ = _selects_for(client, db, 1)
     four, _ = _selects_for(client, db, 4)
     assert four == one, f"10 orders → {one} SELECTs, 40 orders → {four}"
+
+
+def test_the_list_costs_the_same_selects_for_two_businesses_and_for_five(
+    client, db, flag_on
+):
+    """A read per business (not per order) would pass the test above."""
+    two, _ = _selects_for(client, db, 1, shops=2)
+    five, _ = _selects_for(client, db, 1, shops=5)
+    assert five == two, f"2 businesses → {two} SELECTs, 5 businesses → {five}"
 
 
 def test_each_row_says_what_the_one_order_helpers_say(client, db, flag_on):
@@ -156,6 +165,7 @@ def test_each_row_says_what_the_one_order_helpers_say(client, db, flag_on):
     created = [by_id[r["id"]].created_at for r in rows]
     assert created == sorted(created, reverse=True)
     seen_note = seen_point = seen_review = 0
+    addresses: dict[str | None, int] = {}
     for row in rows:
         order = by_id[row["id"]]
         assert row["pickup_address"] == views.pickup_address(db, order)
@@ -174,7 +184,12 @@ def test_each_row_says_what_the_one_order_helpers_say(client, db, flag_on):
             )
             seen_review += 1
         assert [i["name"] for i in row["items"]] == ["חלה"]
-        seen_note += row["business_note"] is not None
+        if row["business_note"] is not None:
+            assert row["business_note"].startswith("אזל ")
+            seen_note += 1
         seen_point += row["pickup_address"] == "חדרה"
-    # each branch the helpers take was really exercised, not vacuously equal
+        addresses[row["pickup_address"]] = addresses.get(row["pickup_address"], 0) + 1
+    # Each branch was really exercised, not vacuously equal: per shop one order
+    # at the primary, one at the point, three with no pickup address yet.
     assert (seen_note, seen_point, seen_review) == (2, 2, 1)
+    assert addresses == {"הראשי 9, חיפה": 2, "חדרה": 2, None: 6}
