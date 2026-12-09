@@ -2,7 +2,7 @@
 "use client";
 
 import Dialog from "@/components/ui/Dialog";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
@@ -10,6 +10,7 @@ import { useAdminAction } from "@/lib/use-admin-action";
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
+import { useAdminList } from "@/lib/use-admin-list";
 
 // MEH-4182: report target kind → the existing he.json key that names it.
 const KIND_LABEL_KEYS = {
@@ -25,30 +26,21 @@ export default function AdminReportsPage() {
   const tRoot = useTranslations();
   const locale = useLocale();
   const { run, isBusy } = useAdminAction();
-  const [reports, setReports] = useState([]);
+  // MEH-4467: the open reports are a cached read (useAdminList), not a
+  // loadReports() that an effect calls.
+  const list = useAdminList("/admin/reports");
+  const reports = list.rows;
   // MEH-1266: dialog state replaces the in-memory "ignore" and the native
   // window.prompt. dismissTarget = a producer group.
   const [dismissTarget, setDismissTarget] = useState(null);
-  // MEH-2096: setReports([]) on failure rendered "no reports" — a moderation
-  // queue that looks handled when it is simply unreadable.
-  const [loadError, setLoadError] = useState(false);
+  // MEH-2096: a failed read shows the error, never "no reports" — a
+  // moderation queue that looks handled when it is simply unreadable.
+  const loadError = Boolean(list.error);
 
   // MEH-1266: reload from the server so closed reports actually disappear
   // (the endpoint returns open reports only) — no more optimistic-only removal.
-  const loadReports = () => {
-    setLoadError(false);
-    return api
-      .get("/admin/reports")
-      .then((r) => { setReports(r.data); setLoadError(false); })
-      .catch(() => setLoadError(true));
-  };
-
-  // MEH-1406: the AI-flagged + auto-hidden home-product tabs were removed with
-  // the home-products feature (brand LOCK). Only the producer-reports queue
-  // remains — no more /admin/home-products fetches here.
-  useEffect(() => {
-    loadReports();
-  }, []);
+  // MEH-1406: only the producer-reports queue remains on this page.
+  const loadReports = list.reload;
 
   // MEH-3524: hiding the page is the action taken, so its open reports are
   // closed as «resolved» (the route had no caller; they stayed in the queue
