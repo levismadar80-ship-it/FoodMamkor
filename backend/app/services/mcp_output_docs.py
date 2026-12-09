@@ -122,7 +122,7 @@ _BUSINESS_CARD: Docs = {
     ),
     "grass_fed": "True when the business declares grass-fed animals (its declaration).",
     "reservist_owned": "True when the business declares it is owned by a reservist (a site badge).",
-    "price_range": "Its starting price as free text (Hebrew, e.g. «מ-₪65/ק״ג»); null when not set.",
+    "price_range": "Its starting price as free text (Hebrew, e.g. «מ-₪65/ק״ג»); null when not set.",  # guard-ok: an example of the stored text, read by AI clients
 }
 
 _PRODUCT: Docs = {

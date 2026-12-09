@@ -18,13 +18,13 @@
 
 import { useTranslations } from "next-intl";
 import { Link as LocaleLink } from "@/i18n/navigation";
-import { agorotFromInput, shekelsText } from "@/lib/product-orders"; // REUSES: the dashboard's one ₪-field reader
+import { agorotFromInput, shekelsText } from "@/lib/product-orders"; // REUSES: the dashboard's one money-field reader
 import Input from "@/components/ui/Input";
 
 const MAX_SHEKELS = 10_000; // = backend le=1_000_000 agorot, the same cap as a product's price
 const CALCULATOR_HREF = "/about/for-businesses/guides/product-pricing";
 
-/** ₪ string → agorot, null when blank, NaN when not an amount (lib/product-orders).
+/** Money string → agorot, null when blank, NaN when not an amount (lib/product-orders).
  * @param {unknown} raw */
 export const costFieldAgorot = (raw) => agorotFromInput(raw, MAX_SHEKELS);
 
@@ -50,7 +50,7 @@ export function costPayload(form) {
   };
 }
 
-/** Field → error message for a cost that is not a ₪ amount.
+/** Field → error message for a cost that is not a money amount.
  * @param {Record<string, any>} form @param {(k: string) => string} tErr */
 export function costErrors(form, tErr) {
   return {
@@ -91,7 +91,7 @@ export default function ProductCostFields({ idPrefix, form, set, tForm }) {
 }
 
 /**
- * One ₪ field; `name` is the form key, and the id / test id / copy keys follow it.
+ * One money field; `name` is the form key, and the id / test id / copy keys follow it.
  * @param {{ idPrefix: string, name: "cost_materials" | "cost_labour", value: unknown, error?: string, set: (patch: Record<string, any>) => void, tForm: (k: string) => string }} props
  */
 function CostInput({ idPrefix, name, value, error, set, tForm }) {

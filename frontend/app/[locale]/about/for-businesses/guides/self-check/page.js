@@ -14,6 +14,7 @@
  * History:  8/12/2026 (creation; Sapir approved the text). Refs MEH-3429.
  */
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { MARKET } from "@/lib/site-region"; // MEH-4444: the site's host is the market's
 import GuideArticle from "@/components/GuideArticle";
 import { buildGuideMetadata } from "@/lib/guide-metadata";
 import { buildGuideBlocks } from "@/lib/guide-blocks";
@@ -40,15 +41,15 @@ const GOOGLE_LOCAL_RANKING = "https://support.google.com/business/answer/7091?hl
 // that explains it in a sentence.
 const SITE_TERMS = [
   { key: "terms.internal_links", tip: "term_tips.internal_links" },
-  { label: "Sitemap", href: "https://mehamakor.co.il/sitemap.xml", tip: "term_tips.sitemap" },
+  { label: "Sitemap", href: `https://${MARKET.siteDomain}/sitemap.xml`, tip: "term_tips.sitemap" },
   { label: "IndexNow", href: "https://www.indexnow.org/", tip: "term_tips.indexnow" },
   {
     label: "Schema.org",
     href: "https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data?hl=he",
     tip: "term_tips.schema",
   },
-  { label: "robots.txt", href: "https://mehamakor.co.il/robots.txt", tip: "term_tips.robots" },
-  { label: "llms.txt", href: "https://mehamakor.co.il/llms.txt", tip: "term_tips.llms" },
+  { label: "robots.txt", href: `https://${MARKET.siteDomain}/robots.txt`, tip: "term_tips.robots" },
+  { label: "llms.txt", href: `https://${MARKET.siteDomain}/llms.txt`, tip: "term_tips.llms" },
   { label: "MCP", href: "https://modelcontextprotocol.io/", tip: "term_tips.mcp" },
 ];
 

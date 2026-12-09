@@ -24,6 +24,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
 
+from app.market import MARKET  # MEH-4444: the calling code is the market's
 from app.models import InboundMessage, User, UserPhoneOtpToken
 from app.services import one_time_secret
 from app.utils.clock import utc_now
@@ -205,7 +206,8 @@ def keep_order_proved_phone(user: User, proved: str) -> None:
             return
     else:
         # The local form the profile field shows (972501234567 → 0501234567).
-        local = "0" + proved[3:] if proved.startswith("972") else proved
+        cc = MARKET.phone_country_code
+        local = "0" + proved[len(cc):] if proved.startswith(cc) else proved
         user.phone = local  # type: ignore[assignment]
     user.phone_verified_at = datetime.now(timezone.utc)  # type: ignore[assignment]
 

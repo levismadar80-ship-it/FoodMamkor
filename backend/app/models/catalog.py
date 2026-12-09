@@ -289,7 +289,7 @@ class Product(Base):
             "lead_days >= 1 AND lead_days <= 30",  # MEH-4012 (revision f4b8d2a6c1e9)
             name="products_lead_days_check",
         ),
-        # MEH-3962 (revision c6d3c555b20c): a cost is 0..10,000 ₪ in agorot (a price caps at 10,000 ₪ too).
+        # MEH-3962 (revision c6d3c555b20c): a cost is 0..10,000 shekels in agorot (a price caps at 10,000 too).
         CheckConstraint(
             "cost_materials_agorot >= 0 AND cost_materials_agorot <= 1000000",
             name="products_cost_materials_agorot_check",

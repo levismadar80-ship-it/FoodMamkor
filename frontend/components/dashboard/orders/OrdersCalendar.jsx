@@ -20,6 +20,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { MARKET } from "@/lib/site-region"; // MEH-4444: the currency sign is the market's
 import { useLocale, useTranslations } from "next-intl";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 
@@ -52,8 +53,8 @@ function Stats({ orders }) {
   return (
     <div className="grid grid-cols-3 gap-2">
       <Stat label={tOrders("title")} value={String(s.count)} testId="calendar-stat-count" />
-      <Stat label={t("stat_total")} value={`${shekelsText(s.totalAgorot)} ₪`} testId="calendar-stat-total" />
-      <Stat label={t("stat_to_collect")} value={`${shekelsText(s.toCollectAgorot)} ₪`} tone="bg-primary/5" testId="calendar-stat-to-collect" />
+      <Stat label={t("stat_total")} value={`${shekelsText(s.totalAgorot)} ${MARKET.currencySymbol}`} testId="calendar-stat-total" />
+      <Stat label={t("stat_to_collect")} value={`${shekelsText(s.toCollectAgorot)} ${MARKET.currencySymbol}`} tone="bg-primary/5" testId="calendar-stat-to-collect" />
     </div>
   );
 }

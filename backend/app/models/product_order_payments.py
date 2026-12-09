@@ -34,7 +34,7 @@ from app.utils.clock import utc_now
 # A payment log is a few rows (deposit, balance, a correction); 20 is far past
 # any real order and stops a runaway client (MEH-3022).
 MAX_PAYMENTS_PER_ORDER = 20
-MAX_PAYMENT_AGOROT = 10_000_000  # 100,000 ₪
+MAX_PAYMENT_AGOROT = 10_000_000  # 100,000 in the major unit
 # The same methods a business picks on its page («איך משלמים לעסק?»,
 # schemas.PAYMENT_METHODS). Not imported from there: a model must not pull the
 # schemas package in. tests/test_order_payments.py holds the two equal.

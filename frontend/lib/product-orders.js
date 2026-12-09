@@ -27,7 +27,7 @@ import {
   ListBusinessOrdersProducersMeProductOrdersGetResponse,
 } from "@/lib/generated/api.zod";
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
-import { parseCostInput } from "@/lib/pricing-calculator"; // REUSES: how a ₪ field reads «1,250.5»
+import { parseCostInput } from "@/lib/pricing-calculator"; // REUSES: how a money field reads «1,250.5»
 import { loadOwedOrders, withOwed } from "@/lib/order-paid";  // MEH-3962
 
 import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
@@ -207,7 +207,7 @@ export function localPhone(digits) {
 
 /**
  * Shekels typed by the owner → agorot: null when empty, NaN when not an
- * amount. The one ₪-field reader of the dashboard (MEH-3962): «12,50» and
+ * amount. The one money-field reader of the dashboard (MEH-3962): «12,50» and
  * «1,250» read as the pricing calculator reads them, a third decimal or an
  * amount over `maxShekels` is refused rather than rounded or clipped.
  * @param {unknown} text @param {number} [maxShekels]

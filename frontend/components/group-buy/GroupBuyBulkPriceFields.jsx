@@ -11,6 +11,7 @@
  *          components/group-buy/GroupBuyPriceTiersFields.jsx (same layout).
  */
 import { useTranslations } from "next-intl";
+import { MARKET } from "@/lib/site-region"; // MEH-4444: the currency sign is the market's
 import { X, Plus } from "@phosphor-icons/react";
 import Input from "@/components/ui/Input";
 import Button from "@/components/ui/Button";
@@ -88,7 +89,7 @@ export default function GroupBuyBulkPriceFields({ value, onChange }) {
             value={value.price}
             onChange={setField("price")}
             required={started}
-            startAdornment="₪"
+            startAdornment={MARKET.currencySymbol}
             className="text-end"
             dir="ltr"
             data-testid="gb-bulk-price"

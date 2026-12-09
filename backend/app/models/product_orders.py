@@ -624,7 +624,7 @@ class ProductOrderItem(Base):
         Index("ix_product_order_items_product_id", "product_id"),
         # MEH-3617: deleting a variant (or its product) SETs NULL here.
         Index("ix_product_order_items_variant_id", "variant_id"),
-        # MEH-3962 (revision fd1da04f4c60): a unit's cost, 0..10,000 ₪.
+        # MEH-3962 (revision fd1da04f4c60): a unit's cost, 0..10,000 in the major unit.
         CheckConstraint(
             "unit_materials_agorot >= 0 AND unit_materials_agorot <= 1000000",
             name="product_order_items_unit_materials_agorot_check",

@@ -15,6 +15,7 @@
  */
 
 import { Fragment, useState } from "react";
+import { MARKET } from "@/lib/site-region"; // MEH-4444: the currency sign is the market's
 import { useLocale, useTranslations } from "next-intl";
 
 import Badge from "@/components/ui/Badge";
@@ -65,7 +66,7 @@ function CalendarOrderRow({ order, open, onToggle }) {
         <span className="block text-sm text-fg-muted truncate">{linesText(order)}</span>
       </span>
       <span className="flex flex-col items-end gap-0.5 shrink-0">
-        <span className="font-semibold tabular-nums text-text">{shekelsText(toPayAgorot(order))} ₪</span>
+        <span className="font-semibold tabular-nums text-text">{shekelsText(toPayAgorot(order))} {MARKET.currencySymbol}</span>
         <PaidLine order={order} />
       </span>
     </button>
