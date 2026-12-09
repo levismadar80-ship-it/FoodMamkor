@@ -27,6 +27,15 @@ describe("the gate counts what the server filter returns", () => {
     expect(GATED_AXIS_PREDICATES.vegetarian({ has_vegetarian_products: false, vegetarian_scope: "unknown" })).toBe(false);
   });
 
+  it("counts a «הכל טבעוני» declaration as vegetarian too (MEH-4459)", () => {
+    expect(
+      GATED_AXIS_PREDICATES.vegetarian({ has_vegetarian_products: false, vegetarian_scope: "unknown", vegan_scope: "all" }),
+    ).toBe(true);
+    expect(
+      GATED_AXIS_PREDICATES.vegetarian({ has_vegetarian_products: false, vegetarian_scope: "unknown", vegan_scope: "some" }),
+    ).toBe(false);
+  });
+
   it("shows «מתאים לטבעונים» for the prod shape: 1 tagged + 4 declared", () => {
     const catalog = [
       { has_vegan_products: true, vegan_scope: "unknown" },

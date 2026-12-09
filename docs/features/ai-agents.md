@@ -5,7 +5,7 @@
 **Routes**
 * `POST /mcp` בשרת (‏`https://mehamakor.co.il/api/mcp`) — שרת MCP: `search_businesses`, `get_business`, `list_categories`, ומ-03/12 גם `search_events`, `search_experiences`, `search_group_buys`, `search_rescue_bags`, `search_recipes` (MEH-2109), ומ-04/12 גם `get_order_menu` ו-`quote_order` (תפריט הזמנה והצעת מחיר, קריאה בלבד). פירוט: `docs/MCP.md`.
 * `frontend/app/[locale]/mcp/page.js` — ‏`/mcp`, דף התיעוד הציבורי של השרת: הכתובת, איך מחברים, הכלים, מה השרת מראה. זו כתובת התיעוד שמדריכי ה-connectors של Claude ו-ChatGPT מקבלים (MEH-2109).
-* `POST /mcp/owner` בשרת (‏`https://mehamakor.co.il/api/mcp/owner`) — שרת MCP של בעלת העסק, אחרי חיבור OAuth 2.1: הכלי `get_my_business`, וכלי ההזמנות `list_orders`, `get_order`, `confirm_order`, `decline_order`, `propose_order_change` (כל שינוי: תצוגה מקדימה ואז אישור). השרת שמאשר: `/oauth/register`, `/oauth/token`, `/oauth/revoke`, `/.well-known/oauth-*`.
+* `POST /mcp/owner` בשרת (‏`https://mehamakor.co.il/api/mcp/owner`) — שרת MCP של בעלת העסק, אחרי חיבור OAuth 2.1: הכלי `get_my_business`, כלי העמוד `get_my_page`, `list_my_products`, `update_page_details`, `set_availability`, `update_product`, `create_product` (08/12), וכלי ההזמנות `list_orders`, `get_order`, `confirm_order`, `decline_order`, `propose_order_change` (כל שינוי: תצוגה מקדימה ואז אישור). השרת שמאשר: `/oauth/register`, `/oauth/token`, `/oauth/revoke`, `/.well-known/oauth-*`.
 * `frontend/app/[locale]/oauth/authorize/` — ‏`/oauth/authorize`, מסך ההסכמה שבו בעלת העסק מאשרת את החיבור לעמוד שלה, או לקוחה מאשרת חיבור להזמנות שלה (‏`audience` מהבדיקה של השרת). השומר: `frontend/__tests__/OAuthAuthorizePage.test.jsx`.
 * `GET /oauth/connections`, `DELETE /oauth/connections/{grant_id}` — הכרטיס «עוזרי AI מחוברים» בהגדרות, לשונית «אבטחה» (‏`frontend/components/ConnectedAiAppsCard.jsx`): רשימת העוזרים שחוברו לחשבון, וניתוק של כל אחד מהם באתר עצמו. השומרים: `tests/test_meh2109_connected_apps.py`, `frontend/__tests__/ConnectedAiAppsCard.test.jsx`.
 * `frontend/app/llms.txt/route.js` — ‏`/llms.txt`, כל בתי העסק המאושרים (MEH-3953).
@@ -34,6 +34,7 @@
 * `backend/app/routers/mcp_customer.py` · `backend/app/services/mcp_customer_tools.py` — השרת של הלקוחה (`/api/mcp/customer`, MEH-2109): הזמנה מתוך הצ'אט, כבוי עד `MCP_CUSTOMER_ENABLED`. השומר: `tests/test_meh2109_customer_server.py`.
 * `backend/app/services/mcp_customer_orders.py` — כלי ההזמנות של הלקוחה (MEH-2109 שלב 3): ההזמנות שלה, שליחת הזמנה, ביטול ואישור שינוי. כל פעולה היא תצוגה ואז אישור עם טוקן. השומר: `tests/test_meh2109_customer_order_tools.py`.
 * `backend/app/services/mcp_owner_orders.py` — כלי ההזמנות של בעלת העסק.
+* `backend/app/services/mcp_owner_page.py` · `backend/app/services/mcp_owner_page_writes.py` — כלי העמוד של בעלת העסק: קריאה, ושינוי שעות, תשלום, משלוח, הפסקה ומוצרים דרך השמירה של לוח הבקרה (`backend/app/services/owner_page_writes.py`).
 * `backend/app/models/oauth.py` — הטבלה `oauth_grants`.
 * `frontend/lib/llms-txt.js` — בניית `llms.txt`; ‏`frontend/lib/llms-text.js` — הגרסה השמורה במטמון, ל-`llms.txt` ולתאומי ה-Markdown.
 * `frontend/lib/pricing-md.js` — בניית ‏/pricing.md.
@@ -56,6 +57,7 @@
 * `tests/test_meh2109_mcp_core.py` — מה ששני השרתים עושים אותו דבר: ‏Origin, גרסה, בדיקת קלט, קריסה, שורת לוג.
 * `tests/test_owner_mcp_oauth.py` — כל החיבור מקצה לקצה: רישום, הסכמה, PKCE, רענון, ניתוק, ומה שמסיים חיבור.
 * `tests/test_owner_mcp_orders.py` — כלי ההזמנות: רק הזמנות של העסק, אסימון האישור, בלי טלפון וכתובת.
+* `tests/test_owner_mcp_page.py` · `tests/test_owner_mcp_page_writes.py` — כלי העמוד: רק העמוד והמוצרים שלה, תצוגה ואז אישור, אסימון שמת כשהערך השתנה, בלי שדה מחוץ לרשימה.
 * `frontend/__tests__/OAuthAuthorizePage.test.jsx` — מסך ההסכמה.
 * `tests/test_meh2109_mcp_orders.py` — כלי ההזמנה: עסק שלא מקבל הזמנות עונה רק `takes_orders: false`, מחירים בשקלים, הצעת מחיר זהה ל-route, סירוב בעברית.
 * `tests/test_meh2109_mcp_output_docs.py` + הבדיקה ב-`tests/conftest.py` — לכל שדה שכלי MCP מחזיר יש תיאור ב-`backend/app/services/mcp_output_docs.py` (ה-outputSchema), ושדה חדש בלי תיאור מפיל את הטסט שקרא לו. ‏`can_order_now` / `why_not` בתפריט. כל כלי רשימה מדפדף (`offset` / `next_offset`, `backend/app/services/mcp_paging.py`), וכל שדה כן/לא חדש צריך שאלה ב-`scripts/mcp/agent_questions.py`.

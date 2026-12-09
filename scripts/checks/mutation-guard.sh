@@ -85,8 +85,18 @@ while IFS= read -r f; do
 done <<<"$files"
 if [ -z "$hit" ]; then
   echo "mutation-guard: OK — no money-or-permissions file changed"
-elif grep -qiE '^##[[:space:]]+Mutation[[:space:]]*$|^Mutation:[[:space:]]*n/a' <<<"$body"; then
-  echo "mutation-guard: OK — PR body has the Mutation section"
+elif grep -qiE '^Mutation:[[:space:]]*n/a' <<<"$body"; then
+  echo "mutation-guard: OK — PR body says Mutation: n/a"
+elif grep -qiE '^##[[:space:]]+Mutation[[:space:]]*$' <<<"$body" \
+  && grep -qE '^[[:space:]]*TOTAL[[:space:]]*\|' <<<"$body" \
+  && ! grep -qE 'MUTATION (VOID|INCOMPLETE|RUN FAILED)' <<<"$body"; then
+  echo "mutation-guard: OK — PR body has the Mutation table"
+elif grep -qiE '^##[[:space:]]+Mutation[[:space:]]*$' <<<"$body" && ! release_or_bot; then
+  # MEH-4448: «## Mutation — not measured locally» passed this guard while
+  # every local run was void (#6010, #6027). The section must carry the table
+  # run.sh printed (its «TOTAL |» line), never a VOID/INCOMPLETE verdict.
+  echo "mutation-guard: FAIL — $hit is in the mutation set, and the «## Mutation» section has no report table («TOTAL |» line from bash scripts/mutation/run.sh), or quotes a VOID / INCOMPLETE run. Fix the run; a section that says it was not measured is not evidence (MEH-4448)"
+  exit 1
 elif release_or_bot; then
   echo "mutation-guard: skipped — release or dependabot PR"
 elif blocking_now; then

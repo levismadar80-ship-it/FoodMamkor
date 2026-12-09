@@ -6,8 +6,8 @@
  * Cells covered (5-state rule, count × open/closed):
  *   many × closed — «אירועים» shows no tool link until opened
  *   many × open   — «אירועים» opened shows exactly its two tools
- *   1             — «הזדמנויות» with bags off is a plain link to group buys
- *   many (rescue) — «הזדמנויות» with bags on opens to its two tools
+ *   1             — MEH-4461: group buys and bags are a tile each, a plain
+ *                   link; bags off → no bags tile
  *   0             — a pending business has no «ביקורות מלקוחות» section
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -143,22 +143,24 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
     expect(hrefs(card)).toEqual([]);
   });
 
-  it("bags off: «הזדמנויות» is one link straight to group buys, sub «קבוצת רכישה» (1 item)", async () => {
+  it("MEH-4461: group buys are a tile of their own, one link; bags off → no bags tile", async () => {
     render(<ToolsPage />);
-    const card = await screen.findByTestId("tool-group-opportunities");
+    const card = await screen.findByTestId("tool-group-group-buys");
     expect(within(card).queryByRole("button")).toBeNull();
     expect(hrefs(card)).toEqual(["/producer/dashboard/group-buys"]);
-    expect(within(card).getByText("home.whats_on.type.group_buy")).toBeInTheDocument();
-    expect(within(card).queryByText(`${G}.opportunities_sub`)).toBeNull();
+    expect(within(card).getByText("business_features.items.group_buys.tile_title")).toBeInTheDocument();
+    expect(screen.queryByTestId("tool-group-rescue")).toBeNull();
+    expect(screen.queryByTestId("tool-group-opportunities")).toBeNull();
   });
 
-  it("bags on: «הזדמנויות» opens to group buys and bags", async () => {
+  it("MEH-4461: bags on → a bags tile beside it, one link each", async () => {
     state.rescue = true;
     render(<ToolsPage />);
-    const card = await screen.findByTestId("tool-group-opportunities");
-    expect(within(card).getByText(`${G}.opportunities_sub`)).toBeInTheDocument();
-    fireEvent.click(within(card).getByRole("button", { name: /nav\.opportunities/ }));
-    expect(hrefs(card)).toEqual(["/producer/dashboard/group-buys", "/producer/dashboard/rescue"]);
+    const bags = await screen.findByTestId("tool-group-rescue");
+    expect(within(bags).queryByRole("button")).toBeNull();
+    expect(hrefs(bags)).toEqual(["/producer/dashboard/rescue"]);
+    expect(within(bags).getByText("business_features.items.rescue_bags.tile_title")).toBeInTheDocument();
+    expect(hrefs(screen.getByTestId("tool-group-group-buys"))).toEqual(["/producer/dashboard/group-buys"]);
   });
 
   it("the reviews group holds the reviews tile and the request-a-review card", async () => {
@@ -173,7 +175,7 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
   it("a pending business has no reviews group, and «הזדמנויות» carries the locked line (0 items)", async () => {
     state.status = "pending";
     render(<ToolsPage />);
-    const card = await screen.findByTestId("tool-group-opportunities");
+    const card = await screen.findByTestId("tool-group-group-buys");
     expect(within(card).getByTestId("tool-locked-line")).toBeInTheDocument();
     expect(screen.queryByTestId("tools-group-reviews")).toBeNull();
   });
@@ -183,7 +185,7 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
   it("a draft business also sees the locked line", async () => {
     state.status = "draft";
     render(<ToolsPage />);
-    const card = await screen.findByTestId("tool-group-opportunities");
+    const card = await screen.findByTestId("tool-group-group-buys");
     expect(within(card).getByTestId("tool-locked-line")).toBeInTheDocument();
   });
 
@@ -198,14 +200,14 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
   ])("a %s business sees %s", async (status, key) => {
     state.status = status;
     render(<ToolsPage />);
-    const card = await screen.findByTestId("tool-group-opportunities");
+    const card = await screen.findByTestId("tool-group-group-buys");
     expect(within(card).getByTestId("tool-locked-line")).toHaveTextContent(key);
   });
 
   it.each([["approved"], [undefined]])("no locked line when the status is %s", async (status) => {
     state.status = status;
     render(<ToolsPage />);
-    const card = await screen.findByTestId("tool-group-opportunities");
+    const card = await screen.findByTestId("tool-group-group-buys");
     expect(within(card).queryByTestId("tool-locked-line")).toBeNull();
   });
 
@@ -224,7 +226,7 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
   it("a one-tool group (bags off) shows «חדש» when that tool is new", async () => {
     state.newTools = new Set(["/producer/dashboard/group-buys"]);
     render(<ToolsPage />);
-    const card = await screen.findByTestId("tool-group-opportunities");
+    const card = await screen.findByTestId("tool-group-group-buys");
     expect(within(card).getAllByTestId("new-tool-pill")).toHaveLength(1);
     expect(within(screen.getByTestId("tool-group-events")).queryByTestId("new-tool-pill")).toBeNull();
   });
