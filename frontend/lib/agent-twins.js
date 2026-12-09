@@ -29,10 +29,10 @@ const asText = (s) => oneLine(s).replace(/^([#>*+-]|\d+\.)/, "\\$1");
 function plain(text) {
   return String(text)
     .replace(/<code>(.*?)<\/code>/g, "`$1`")
-    .replace(/<\/?[a-z]+>/g, "")
-    // A nested tag ("<scr<b>ipt>") leaves a new one behind; no angle
-    // bracket survives (CodeQL js/incomplete-multi-character-sanitization).
-    .replace(/[<>]/g, "")
+    // One pass that drops every tag and every stray angle bracket, so a
+    // nested tag ("<scr<b>ipt>") cannot leave a new one behind (CodeQL
+    // js/incomplete-multi-character-sanitization).
+    .replace(/<\/?[a-z]+>|[<>]/g, "")
     .replace(/‏/g, "");
 }
 
