@@ -302,13 +302,12 @@ export default function AdminKashrutPage() {
                   {statusFilter === "pending" && (
                     <td className="px-4 py-3" data-cell="actions">
                       <div className="flex gap-2">
-                        <button
+                        <Button variant="primary" size="sm"
                           onClick={() => { setApproveModal(row.id); setApproveDate(""); }}
                           disabled={busy}
-                          className="bg-primary text-white text-xs px-3 py-1.5 rounded-full hover:bg-primary-dark transition disabled:opacity-50"
                         >
                           {t("kashrut.actions.approve")}
-                        </button>
+                        </Button>
                         <Pressable
                           onClick={() => { setRejectModal(row.id); setRejectNotes(""); }}
                           disabled={busy}
@@ -417,13 +416,13 @@ export default function AdminKashrutPage() {
               >
                 {t("common.cancel")}
               </Pressable>
-              <button
+              <Button variant="danger" size="sm"
                 onClick={() => revoke(revokeModal)}
                 disabled={busy}
-                className="flex-1 bg-danger-500 text-white rounded-full py-2 text-sm disabled:opacity-50"
+                className="flex-1"
               >
                 {busy ? t("kashrut.revoke_modal.submitting") : t("kashrut.revoke_modal.submit")}
-              </button>
+              </Button>
             </div>
         </Dialog>
       )}
@@ -450,13 +449,13 @@ export default function AdminKashrutPage() {
               >
                 {t("common.cancel")}
               </Pressable>
-              <button
+              <Button variant="danger" size="sm"
                 onClick={() => reject(rejectModal)}
                 disabled={busy}
-                className="flex-1 bg-danger-500 text-white rounded-full py-2 text-sm disabled:opacity-50"
+                className="flex-1"
               >
                 {busy ? t("kashrut.reject_modal.submitting") : t("kashrut.reject_modal.submit")}
-              </button>
+              </Button>
             </div>
         </Dialog>
       )}

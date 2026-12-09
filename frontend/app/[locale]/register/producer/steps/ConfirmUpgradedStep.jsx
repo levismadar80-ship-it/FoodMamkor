@@ -7,6 +7,7 @@
  */
 import { CheckCircle, ShareNetwork } from "@phosphor-icons/react";
 import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 
 /** @param {Record<string, any>} props */
 export default function ConfirmUpgradedStep({ router, shareRegisterInvite, t, whatsappSent }) {
@@ -41,13 +42,13 @@ export default function ConfirmUpgradedStep({ router, shareRegisterInvite, t, wh
           signature + tier_trust follow the buttons instead of splitting
           the box from the action it points at. */}
       <div className="flex flex-col gap-3 mb-6 sm:mx-auto sm:max-w-xs">
-        <button
+        <Button variant="primary" size="sm"
           data-testid="register-success-dashboard-cta"
           onClick={() => router.push("/producer/dashboard")}
-          className="w-full bg-primary-dark text-white px-6 py-3 rounded-full hover:bg-primary transition font-medium text-sm"
+          className="w-full"
         >
           {t("auth.register.producer.success.cta")}
-        </button>
+        </Button>
         {/* MEH-2827 PR 8: the phone's own share sheet, not WhatsApp only.
             The message's link goes as `url`, the rest as text. */}
         <Pressable

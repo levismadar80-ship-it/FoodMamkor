@@ -307,14 +307,13 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
         </span>
       ) : (
         <>
-          <button
+          <Button variant="primary" size="sm"
             onClick={() => onSave(cat.id, name)}
             disabled={!dirty || saving}
             data-testid={`category-save-${cat.id}`}
-            className="text-xs bg-primary text-white px-3 py-1 rounded-full disabled:opacity-50"
           >
             {t("content.categories.save")}
-          </button>
+          </Button>
           <Pressable type="submit"
             onClick={() => onDelete(cat)}
             data-testid={`category-delete-${cat.id}`}
