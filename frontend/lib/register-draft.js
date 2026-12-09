@@ -272,6 +272,7 @@ const SESSION_CONTACT_FIELDS = Object.freeze(["name", "email", "phone"]);
 
 /** The tab-session value for `form`: only SESSION_CONTACT_FIELDS, only non-empty strings. */
 export function packContact(form) {
+  /** @type {Record<string, string>} */
   const out = {};
   for (const field of SESSION_CONTACT_FIELDS) {
     const value = form?.[field];
@@ -296,6 +297,7 @@ export function parseContact(raw) {
     return {};
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+  /** @type {Record<string, string>} */
   const out = {};
   for (const field of SESSION_CONTACT_FIELDS) {
     if (typeof parsed[field] === "string" && parsed[field].trim() !== "") out[field] = parsed[field];
