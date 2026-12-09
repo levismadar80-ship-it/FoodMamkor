@@ -35,6 +35,7 @@ from sqlalchemy.orm import Session
 
 from app.limits import MAX_PRODUCTS
 from app.models import Product
+from app.services.owner_products import not_owner_removed  # ADR-044 §7
 from app.models.catalog_sync import CatalogConnection, CatalogSyncRun
 from app.schemas.catalog import ProductCreate
 from app.services.product_import import _name_key, _parse_price, _unit
@@ -282,6 +283,24 @@ def _create_draft_product(
     return product
 
 
+def _rekey(
+    synced: dict[str, Product],
+    by_name: dict[str, Product],
+    sent: set[str],
+    new_id: str,
+    name: str,
+) -> Product | None:
+    """The synced product of this name whose old id the snapshot no longer
+    sends, moved to `new_id`; or None."""
+    product = by_name.get(_name_key(name))
+    if product is None or str(product.external_id) in sent:
+        return None
+    del synced[str(product.external_id)]
+    product.external_id = new_id  # type: ignore[assignment]
+    synced[new_id] = product
+    return product
+
+
 def _apply_snapshot(
     db: Session,
     conn: CatalogConnection,
@@ -301,8 +320,15 @@ def _apply_snapshot(
     }
     room = (
         MAX_PRODUCTS
-        - db.query(Product).filter(Product.producer_id == conn.producer_id).count()
+        - db.query(Product)
+        .filter(Product.producer_id == conn.producer_id, not_owner_removed())
+        .count()
     )
+    # A product synced under one id and sent under another with the same
+    # name (the owner added a SKU column, ids went from the name to the SKU)
+    # is the same product: re-key it instead of a «gone» plus a twin.
+    by_name = {_name_key(str(p.name)): p for p in synced.values()}
+    sent = {i.external_id for i in items}
     present: set[str] = set()
     for item in items:
         if item.external_id in present:
@@ -314,6 +340,8 @@ def _apply_snapshot(
             counts.skipped += 1
             continue
         existing = synced.get(item.external_id)
+        if existing is None:
+            existing = _rekey(synced, by_name, sent, item.external_id, checked.name)
         if existing is not None:
             _update(existing, checked, now, counts)
             continue
@@ -365,8 +393,13 @@ def ingest_snapshot(
     conn: CatalogConnection,
     items: list[SourceItem],
     now: datetime,
+    *,
+    allow_shrink: bool = False,
 ) -> CatalogSyncRun:
     """Apply one snapshot of `conn`'s source. Commits once, at the end.
+
+    `allow_shrink`: the owner confirmed that the list really got shorter, so
+    the 70% guard is skipped for this run (an empty snapshot still aborts).
 
     Raises IngestRefused before writing anything when the connection is not
     active or another run of it is open. The shrink guard (an empty snapshot,
@@ -378,7 +411,7 @@ def ingest_snapshot(
     run = _open_run(db, conn, now)
     counts = _Counts(seen=len(items))
     run.snapshot_hash = _snapshot_hash(items)  # type: ignore[assignment]
-    if _shrunk(db, conn, len(items)):
+    if (not items) or (not allow_shrink and _shrunk(db, conn, len(items))):
         conn.status = "paused"  # type: ignore[assignment]
         run.error = (
             "shrink guard: the snapshot is empty or much smaller than the last good one"  # type: ignore[assignment]

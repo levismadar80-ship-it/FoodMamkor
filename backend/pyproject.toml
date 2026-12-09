@@ -198,6 +198,9 @@ plugins = ["pydantic.mypy"]
 # Scoped to auth.py only per MEH-562 spec §STOP-a. schemas/ deferred to follow-up ticket.
 files = [
     "app/market.py",  # MEH-4444
+    "app/services/catalog_sources.py",  # ADR-044 phase 2
+    "app/routers/catalog_connections.py",  # ADR-044 phase 2
+    "app/schemas/catalog_sync.py",  # ADR-044 phase 2
     "app/services/group_buy_pricing.py",  # MEH-4416
     "app/services/claim_phone_code.py",  # MEH-4370
     "app/routers/leads_sync.py",  # MEH-4310
