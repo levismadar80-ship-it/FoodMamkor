@@ -23,7 +23,8 @@ import OrderCard from "./OrderCard";
 export function OrderSearchField({ search }) {
   const t = useTranslations("dashboard.producer.orders.search");
   return (
-    <Input
+    <>
+      <Input
       type="search"
       size="sm"
       label={t("label")}
@@ -34,8 +35,29 @@ export function OrderSearchField({ search }) {
       autoComplete="off"
       onChange={(/** @type {any} */ e) => search.setQuery(e.target.value)}
       data-testid="orders-search"
-    />
+      />
+      {/* Mounted before the first search, so a screen reader hears each change. */}
+      <p className="sr-only" role="status" data-testid="orders-search-status">{announcement(search, t)}</p>
+    </>
   );
+}
+
+/**
+ * What the live region says: nothing while the board shows, else the state.
+ * @param {ReturnType<typeof import("@/lib/order-search").useOrderSearch>} search
+ * @param {(key: string, values?: Record<string, any>) => string} t
+ */
+function announcement(search, t) {
+  if (!search.active) return "";
+  if (search.loading) return t("loading");
+  if (search.failed) return t("failed");
+  const count = t("count", { count: search.orders.length });
+  return search.total > search.orders.length ? `${count}. ${more(search, t)}` : count;
+}
+
+/** @param {{ orders: any[], total: number }} search @param {(key: string, values?: Record<string, any>) => string} t */
+function more(search, t) {
+  return t("more", { shown: search.orders.length, total: search.total });
 }
 
 /** @param {{ text: string, testId: string }} props */
@@ -62,19 +84,17 @@ export function OrderSearchResults({ search, onChanged, payLink = null }) {
   else if (search.orders.length === 0) body = <Note text={t("empty")} testId="orders-search-empty" />;
   else {
     body = (
-      <ul className="space-y-3">
-        {search.orders.map((order) => (
-          <OrderCard key={order.id} order={order} onChanged={changed} payLink={payLink} />
-        ))}
-      </ul>
+      <>
+        {search.total > search.orders.length ? (
+          <p className="text-sm text-fg-muted" data-testid="orders-search-more">{more(search, t)}</p>
+        ) : null}
+        <ul className="space-y-3">
+          {search.orders.map((order) => (
+            <OrderCard key={order.id} order={order} onChanged={changed} payLink={payLink} />
+          ))}
+        </ul>
+      </>
     );
   }
-  return (
-    <div data-testid="orders-search-results">
-      <p className="sr-only" role="status">
-        {search.loading || search.failed ? "" : t("count", { count: search.orders.length })}
-      </p>
-      {body}
-    </div>
-  );
+  return <div className="space-y-3" data-testid="orders-search-results">{body}</div>;
 }

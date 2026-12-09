@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from sqlalchemy import false
+
 from app.models.product_orders import ProductOrder
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
@@ -39,12 +41,18 @@ def _phone_digits(raw: str) -> str | None:
         return None
     if digits.startswith("0"):
         return "972" + digits[1:]
+    if digits.startswith("9720"):
+        # "+972 054…": the country code and the trunk 0 together.
+        return "972" + digits[4:]
     return digits
 
 
 def matching_orders(query: Any, raw: str) -> Any:
     """`query` narrowed to orders whose name or phone holds `raw`."""
     text = _SPACES.sub(" ", raw).strip()
+    if len(text) < SEARCH_MIN:
+        # Blank padding would make "%%", every order: a search for nothing finds nothing.
+        return query.filter(false())
     digits = _phone_digits(text)
     if digits is not None:
         # REUSES: backend/app/utils/sql.py:20 — escape_like + LIKE_ESCAPE.

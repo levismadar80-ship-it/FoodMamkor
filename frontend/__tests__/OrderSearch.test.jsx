@@ -61,7 +61,7 @@ const field = () => screen.getByTestId("orders-search");
 const type = (text) => fireEvent.change(field(), { target: { value: text } });
 /** The typing pause passes and the answer is drawn. */
 const settle = () => act(() => vi.advanceTimersByTimeAsync(300));
-const answer = (orders) => api.get.mockResolvedValue({ data: { orders, total: orders.length } });
+const answer = (orders, total = orders.length) => api.get.mockResolvedValue({ data: { orders, total } });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -73,6 +73,8 @@ describe("order search", () => {
   it("is labelled, and one character keeps the tabs and asks nothing", async () => {
     wrap(<OrdersBoard orders={[order()]} onChanged={vi.fn()} />);
     expect(screen.getByLabelText(T.label)).toBe(field());
+    // The live region is there before any search, and silent.
+    expect(screen.getByRole("status").textContent).toBe("");
     type("ד");
     expect(screen.getByTestId("orders-tab-waiting")).toBeTruthy();
     expect(screen.queryByTestId("orders-search-results")).toBeNull();
@@ -97,18 +99,55 @@ describe("order search", () => {
     type("רותם");
     await settle();
     screen.getByText("רותם כהן");
-    expect(screen.getByRole("status").textContent).toBe("נמצאה הזמנה אחת");
+    expect(screen.getByTestId("orders-search-status").textContent).toBe("נמצאה הזמנה אחת");
 
     answer([order({ customer_name: "רותם א" }), order({ customer_name: "רותם ב" }), order({ customer_name: "רותם ג" })]);
     type("רות");
     await settle();
     screen.getByText("רותם ג");
     expect(screen.getByTestId("orders-search-results").querySelectorAll(":scope > ul > li")).toHaveLength(3);
-    expect(screen.getByRole("status").textContent).toBe("נמצאו 3 הזמנות");
+    expect(screen.getByTestId("orders-search-status").textContent).toBe("נמצאו 3 הזמנות");
 
     type("");
     expect(screen.getByTestId("orders-tab-waiting")).toBeTruthy();
     expect(screen.queryByTestId("orders-search-results")).toBeNull();
+  });
+
+  it("more matches than one page: says how many are shown", async () => {
+    answer([order({ customer_name: "רותם א" }), order({ customer_name: "רותם ב" })], 80);
+    wrap(<OrdersBoard orders={[order()]} onChanged={vi.fn()} />);
+    type("רותם");
+    await settle();
+    const more = "מוצגות 2 מתוך 80. אפשר להקליד עוד כדי לצמצם.";
+    expect(screen.getByTestId("orders-search-more").textContent).toBe(more);
+    expect(screen.getByTestId("orders-search-status").textContent).toBe(`נמצאו 2 הזמנות. ${more}`);
+  });
+
+  it("a slow answer to an older query never shows over the newer one", async () => {
+    let first;
+    api.get
+      .mockImplementationOnce(() => new Promise((resolve) => { first = resolve; }))
+      .mockResolvedValueOnce({ data: { orders: [order({ customer_name: "רותם חדש" })], total: 1 } });
+    wrap(<OrdersBoard orders={[order()]} onChanged={vi.fn()} />);
+    type("רות");
+    await settle();
+    type("רותם");
+    await settle();
+    await act(async () => first({ data: { orders: [order({ customer_name: "רות ישן" })], total: 1 } }));
+    screen.getByText("רותם חדש");
+    expect(screen.queryByText("רות ישן")).toBeNull();
+  });
+
+  it("a search typed again after clearing reads afresh", async () => {
+    answer([order({ customer_name: "רותם כהן" })]);
+    wrap(<OrdersBoard orders={[order()]} onChanged={vi.fn()} />);
+    type("רותם");
+    await settle();
+    type("");
+    type("רותם");
+    expect(screen.getByTestId("orders-search-loading")).toBeTruthy();
+    await settle();
+    expect(api.get).toHaveBeenCalledTimes(2);
   });
 
   it("a failed read says so", async () => {

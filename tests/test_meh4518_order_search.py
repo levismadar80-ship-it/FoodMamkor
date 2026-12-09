@@ -58,6 +58,8 @@ def test_search_by_phone_in_any_form(client, db, flag_on):
     stored_order(db, shop, customer_phone="972529999999")
     assert _ids(client, shop, "054-123-4567") == [str(order.id)]
     assert _ids(client, shop, "+972 54 1234567") == [str(order.id)]
+    # The country code and the trunk 0 together.
+    assert _ids(client, shop, "+972 054 123 4567") == [str(order.id)]
     # The tail of the number is enough.
     assert _ids(client, shop, "4567") == [str(order.id)]
 
@@ -67,6 +69,13 @@ def test_search_wildcards_are_plain_text(client, db, flag_on):
     stored_order(db, shop, customer_name="דנה לוי")
     assert _ids(client, shop, "%%") == []
     assert _ids(client, shop, "__") == []
+
+
+def test_blank_padding_finds_nothing(client, db, flag_on):
+    shop = Shop(db)
+    stored_order(db, shop, customer_name="דנה לוי")
+    assert _ids(client, shop, "  ") == []
+    assert _ids(client, shop, "ד ") == []
 
 
 def test_search_is_bounded(client, db, flag_on):
