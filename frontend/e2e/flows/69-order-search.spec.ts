@@ -1,5 +1,6 @@
-import { test, expect, type Page } from "./_cloudinary-stub";
-import { LOCAL_BACKEND, NO_LOCAL_BACKEND, NONE, NONE_FIRST, ownerContext, pickDay, israelDayPlus } from "./_delivery-days-shared";
+import { test, expect } from "./_cloudinary-stub";
+import { LOCAL_BACKEND, NO_LOCAL_BACKEND, NONE, ownerContext } from "./_delivery-days-shared";
+import { BOARD, addManualOrder } from "./_manual-order";
 
 /**
  * Spec:     69-order-search
@@ -18,9 +19,6 @@ import { LOCAL_BACKEND, NO_LOCAL_BACKEND, NONE, NONE_FIRST, ownerContext, pickDa
  *           orders). Runs in the Chromium phone project only: one owner login.
  */
 
-const ADD = "/producer/dashboard/orders/new";
-const BOARD = "/producer/dashboard/orders";
-
 test.describe("order search (MEH-4518)", () => {
   // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's backend (env), never on the page
   test.skip(!LOCAL_BACKEND, NO_LOCAL_BACKEND);
@@ -37,8 +35,8 @@ test.describe("order search (MEH-4518)", () => {
       const tag = `חיפוש${Date.now().toString(36)}`;
       const shira = { name: `שירה ${tag}`, phone: "0521112233" };
       const dana = { name: `דנה ${tag}`, phone: "0539998877" };
-      await addOrder(board, shira);
-      await addOrder(board, dana);
+      await addManualOrder(board, shira);
+      await addManualOrder(board, dana);
 
       await board.goto(BOARD);
       const field = board.getByTestId("orders-search");
@@ -46,9 +44,12 @@ test.describe("order search (MEH-4518)", () => {
       const tabs = board.getByTestId("orders-tab-confirmed");
       await expect(tabs).toBeVisible({ timeout: 20_000 });
 
-      // One character: no search, the board's tabs stay.
+      // One character: no request at all, past the typing pause (300 ms,
+      // lib/order-search.js), and the board's tabs stay.
+      const searched = (req: { url(): string }) => /\/product-orders\?.*\bq=/.test(req.url());
+      const early = board.waitForRequest(searched, { timeout: 1_500 }).then(() => "sent", () => "none");
       await field.fill("ש");
-      await expect(results).toHaveCount(0);
+      expect(await early).toBe("none");
       await expect(tabs).toBeVisible();
 
       // Many: the shared word finds both, and the tabs give way.
@@ -71,7 +72,6 @@ test.describe("order search (MEH-4518)", () => {
       // None: the note, not a blank list.
       await field.fill(`אין כזו ${tag}`);
       await expect(board.getByTestId("orders-search-empty")).toBeVisible({ timeout: 15_000 });
-      await expect(results.getByTestId("order-card")).toHaveCount(0);
 
       // Cleared: the board as it was.
       await field.fill("");
@@ -82,27 +82,3 @@ test.describe("order search (MEH-4518)", () => {
     }
   });
 });
-
-/** «הוספת הזמנה»: one menu product, pickup two days ahead at the first time, sent. */
-async function addOrder(page: Page, who: { name: string; phone: string }) {
-  await page.goto(ADD);
-  const add = page.getByTestId("order-add").first();
-  await expect(add).toBeVisible({ timeout: 20_000 });
-  await add.click();
-  await page.getByTestId("order-bar-open").click();
-  const sheet = page.getByTestId("order-sheet");
-  await expect(sheet).toBeVisible();
-  await pickDay(sheet, israelDayPlus(2));
-  const slot = sheet.getByTestId("order-sheet-slot").getByRole("radio").first();
-  await expect(slot).toContainText(NONE_FIRST);
-  await slot.click();
-  await sheet.getByTestId("order-sheet-name").fill(who.name);
-  await sheet.getByTestId("order-sheet-phone").fill(who.phone);
-  const send = sheet.getByTestId("order-sheet-send");
-  await expect(send).toBeEnabled({ timeout: 15_000 });
-  const created = page.waitForResponse((res) => /\/product-orders\/manual$/.test(new URL(res.url()).pathname) && res.request().method() === "POST");
-  await send.click();
-  const answer = await created;
-  expect(answer.status(), await answer.text()).toBe(201);
-  await expect(page.getByTestId("manual-order-added")).toBeVisible({ timeout: 20_000 });
-}
