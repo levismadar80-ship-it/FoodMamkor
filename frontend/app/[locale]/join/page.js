@@ -295,7 +295,7 @@ export default async function JoinPage({ params }) {
                         withTip(
                           tFullFaq("new_site.a"),
                           tFullFaq("chatgpt_tip_after"),
-                          <FeatureTip label={tWhatsThis("trigger")} text={tFullFaq("chatgpt_how")} source={{ href: guidePath("self-check"), label: tFullFaq("chatgpt_how_link") }} />,
+                          <FeatureTip label={tWhatsThis("trigger")} text={tFullFaq("chatgpt_how")} source={{ href: `${guidePath("self-check")}#what-we-do`, label: tFullFaq("chatgpt_how_link") }} />,
                         )
                       : SHARED_FAQ.has(key)
                         ? tFullFaq(`${key}.a`)

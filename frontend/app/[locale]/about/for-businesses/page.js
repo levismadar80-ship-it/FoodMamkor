@@ -244,7 +244,7 @@ export default async function FaqForBusinessesPage({ params }) {
                             source={{ href: GOOGLE_TIMING_SOURCE, label: t("faq.google_how_source") }}
                           />
                           ) : item.key === "new_site" ? (
-                            <FeatureTip label={tWhatsThis("trigger")} text={t("faq.chatgpt_how")} source={{ href: guidePath("self-check"), label: t("faq.chatgpt_how_link") }} />
+                            <FeatureTip label={tWhatsThis("trigger")} text={t("faq.chatgpt_how")} source={{ href: `${guidePath("self-check")}#what-we-do`, label: t("faq.chatgpt_how_link") }} />
                           ) : null,
                           item.key === "new_site" ? t("faq.chatgpt_tip_after") : "",
                         )}
