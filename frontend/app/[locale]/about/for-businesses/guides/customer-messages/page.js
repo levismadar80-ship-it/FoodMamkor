@@ -17,11 +17,16 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import GuideArticle from "@/components/GuideArticle";
 import { buildGuideMetadata } from "@/lib/guide-metadata";
 import { buildGuideBlocks } from "@/lib/guide-blocks";
+import { BUSINESS_GUIDES } from "@/lib/owner-guides";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
+
+// 9/12/2026: one source for the reading time, the guide list (it fed the
+// dashboard 2 while this page said 6).
+const READ_MINUTES = BUSINESS_GUIDES.find((g) => g.slug === "customer-messages")?.readMinutes;
 
 // MEH-476 PR 3b2: per-page hreflang via buildAlternates; og:locale per locale.
 export async function generateMetadata({ params }) {
@@ -53,7 +58,7 @@ export default async function CustomerMessagesGuidePage({ params }) {
     <GuideArticle
       title={t("title")}
       subtitle={t("subtitle")}
-      readMinutes={6}
+      readMinutes={READ_MINUTES}
       blocks={buildGuideBlocks(BLOCKS_STRUCTURE, t)}
       slug="customer-messages"
     />

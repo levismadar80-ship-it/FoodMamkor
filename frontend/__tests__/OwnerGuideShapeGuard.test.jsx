@@ -59,7 +59,9 @@ describe("every business guide keeps the approved shape (9/12/2026)", () => {
 
   for (const g of BUSINESS_GUIDES) {
     it(g.slug, async () => {
-      const { subtitle, blocks } = await blocksOf(g.slug);
+      const { subtitle, blocks, readMinutes } = await blocksOf(g.slug);
+      // The page and the dashboard list show one reading time (9/12: two pages said 4 and 6).
+      expect(readMinutes, "reading time comes from lib/owner-guides.js").toBe(g.readMinutes);
       expect(subtitle.length, "an opening that says why").toBeGreaterThan(20);
       expect(subtitle.length, "the opening is one or two sentences").toBeLessThanOrEqual(MAX_SUBTITLE);
 
