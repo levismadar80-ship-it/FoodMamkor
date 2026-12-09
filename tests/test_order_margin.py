@@ -93,11 +93,19 @@ def test_a_discount_in_the_final_total_is_exact():
     labour=st.integers(min_value=0, max_value=1_000_000),
 )
 def test_the_parts_always_add_up_to_the_goods(qty, price, materials, labour):
-    line = _line(qty=qty, unit_price_agorot=price, unit_materials_agorot=materials, unit_labour_agorot=labour)
+    line = _line(
+        qty=qty,
+        unit_price_agorot=price,
+        unit_materials_agorot=materials,
+        unit_labour_agorot=labour,
+    )
     goods = price * qty
     margin = order_margin(_order(line, estimated_total_agorot=goods))
     assert margin is not None
-    assert margin["left_agorot"] + margin["materials_agorot"] + margin["labour_agorot"] == goods
+    assert (
+        margin["left_agorot"] + margin["materials_agorot"] + margin["labour_agorot"]
+        == goods
+    )
     assert margin["materials_agorot"] == (materials or 0) * qty
     assert margin["labour_agorot"] == labour * qty
 
@@ -164,7 +172,11 @@ def test_the_cost_is_copied_at_ordering_and_kept(client, db, flag_on, sent):
     db.commit()
     mine = client.get(ORDERS, headers=shop.headers).json()["orders"]
     margin = next(o for o in mine if o["id"] == order_id)["margin"]
-    assert margin == {"materials_agorot": 2000, "labour_agorot": 1000, "left_agorot": 2600}
+    assert margin == {
+        "materials_agorot": 2000,
+        "labour_agorot": 1000,
+        "left_agorot": 2600,
+    }
 
 
 def test_a_product_without_cost_gives_no_figure(client, db, flag_on, sent):
@@ -222,7 +234,11 @@ def test_the_buyer_never_sees_the_figure(db):
     assert "margin" not in view
     assert view["items"]
     for line in view["items"]:
-        assert not [key for key in line if key.startswith(("unit_materials", "unit_labour", "cost_"))]
+        assert not [
+            key
+            for key in line
+            if key.startswith(("unit_materials", "unit_labour", "cost_"))
+        ]
 
 
 @pytest.mark.parametrize("column", ["unit_materials_agorot", "unit_labour_agorot"])
@@ -242,3 +258,47 @@ def test_the_database_refuses_a_line_cost_out_of_range(db, column, value):
     with pytest.raises(IntegrityError, match=f"product_order_items_{column}_check"):
         db.commit()
     db.rollback()
+
+
+def test_a_payment_reply_hides_the_figure_from_staff(client, db, flag_on, sent):
+    # The payments routes answer with the order too: the owner sees the
+    # figure there, order staff do not (Fable on E2: _done needs the access).
+    from datetime import timedelta
+
+    from app.models.producer_staff import ProducerStaff
+    from app.utils.clock import israel_today, utc_now
+    from tests.conftest import auth_header, make_user
+
+    shop = Shop(db)
+    shop.bread.cost_materials_agorot = 1000
+    db.commit()
+    res = send(client, shop, sent)
+    assert res.status_code == 201, res.text
+    order_id = res.json()["id"]
+    from app.models.product_orders import ProductOrder
+
+    db.query(ProductOrder).filter_by(id=order_id).one().status = "confirmed"
+    person = make_user(db, email="staff-pay@example.com", name="נועה כהן")
+    db.add(
+        ProducerStaff(
+            producer_id=shop.producer.id,
+            user_id=person.id,
+            invited_email=person.email,
+            expires_at=utc_now() + timedelta(days=7),
+            status="active",
+        )
+    )
+    db.commit()
+    body = {
+        "amount_agorot": 1000,
+        "method": "cash",
+        "paid_on": israel_today().isoformat(),
+    }
+    mine = client.post(f"{ORDERS}/{order_id}/payments", json=body, headers=shop.headers)
+    theirs = client.post(
+        f"{ORDERS}/{order_id}/payments", json=body, headers=auth_header(person)
+    )
+    assert mine.status_code == 200, mine.text
+    assert theirs.status_code == 200, theirs.text
+    assert mine.json()["margin"] is not None
+    assert theirs.json()["margin"] is None

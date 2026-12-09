@@ -55,7 +55,7 @@ def add_order_payment(  # noqa: PLR0913 — FastAPI dependencies, not arguments
     order = payments.add_payment(
         db, own, body.amount_agorot, body.method, body.paid_on, access.user.id
     )
-    return _done(db, response, order)
+    return _done(db, response, order, access)
 
 
 @router.delete("/{order_id}/payments/{payment_id}", response_model=BusinessOrderOut)
@@ -70,4 +70,4 @@ def delete_order_payment(  # noqa: PLR0913 — FastAPI dependencies, not argumen
 ) -> Any:
     """Delete a mis-typed payment."""
     own = _own_order_id(db, order_id, access)
-    return _done(db, response, payments.delete_payment(db, own, payment_id))
+    return _done(db, response, payments.delete_payment(db, own, payment_id), access)
