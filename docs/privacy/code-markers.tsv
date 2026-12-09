@@ -207,6 +207,7 @@ pip:httpx	none	generic HTTP client; each outside host it calls has its own host:
 pip:joserfc	none	tokens
 pip:jsonschema-rs	none	validation
 pip:mcp	ai_clients	MCP servers that connected AI assistants call
+pip:phonenumberslite	none	phone number parsing (offline, no network; MEH-4449)
 pip:pillow	none	image processing on our server
 pip:psycopg2-binary	none	database driver
 pip:pydantic	none	validation

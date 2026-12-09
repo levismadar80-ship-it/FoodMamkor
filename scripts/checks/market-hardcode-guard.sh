@@ -2,7 +2,8 @@
 #
 # Module:   market-hardcode-guard.sh
 # Purpose:  Ratchet: the count of market literals (the Israel time zone, the
-#           ILS currency code, the ₪ sign, a place-search country filter) per
+#           ILS currency code, the ₪ sign, a place-search country filter, the
+#           972 calling code as a string) per
 #           source file may only go down. A new one reads from the market
 #           settings instead.
 # Touches:  nothing — reads the tree and scripts/checks/market-hardcode-baseline.txt.
@@ -50,6 +51,8 @@ PATTERNS = {
     "tz": re.compile(r"Asia/Jerusalem"),
     "currency-code": re.compile(r"""["']ILS["']"""),
     "currency-sign": re.compile("₪"),
+    # MEH-4449: a calling code written as a string («"972"», «"+972"»).
+    "phone-code": re.compile(r"""["'`]\+?972"""),
     "geocode-country": re.compile(r"countrycodes=[a-zA-Z]|[Rr]egionCodes?[\"']?\s*:\s*\[?[\"'][a-zA-Z]{2}[\"']"),
 }
 ROOTS = [
