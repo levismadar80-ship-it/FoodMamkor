@@ -247,5 +247,6 @@ describe("AdminUsersPage — compact phone rows", () => {
     expect(cell(fullRow, "עיר")).not.toHaveAttribute("data-empty");
     expect(cell(fullRow, "מועדפים")).not.toHaveAttribute("data-empty");
     expect(fullRow.querySelector('td[data-cell="primary"]')).toHaveTextContent("משתמש 2");
+    expect(fullRow.closest("table")).toHaveClass("table-stack", "table-stack--compact");
   });
 });

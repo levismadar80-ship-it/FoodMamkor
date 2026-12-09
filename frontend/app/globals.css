@@ -1178,11 +1178,11 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
      lines, not a label-per-line card. The «label: value» gutter cost 6rem
      and one line per column: /admin/users ran 6,819px at 390 (09/12). Line 1 is the
      row's name (`data-cell="primary"`) with the actions at the end; line 2
-     is the meta cells side by side in small muted text, no labels (the
-     values say what they are). A cell marked `data-line="full"` (a review's
-     text) gets its own line after the meta.
-     Gmail and Linear's mobile lists use the same shape: title + actions,
-     then one meta line. */
+     is the meta cells side by side in small muted text, their labels kept
+     for screen readers only (the values say what they are). A cell marked
+     `data-line="full"` (a review's text) gets its own line after the meta.
+     Row-only cells (`colspan`: loading, empty, error, an expanded row) keep
+     the plain stacked look. */
   .table-stack--compact tr {
     display: flex;
     flex-wrap: wrap;
@@ -1197,7 +1197,7 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
     flex-basis: 100%;
     height: 0;
   }
-  .table-stack--compact td:not(.hidden) {
+  .table-stack--compact td:not(.hidden):not([colspan]) {
     width: auto;
     padding: 0;
     order: 3;
@@ -1209,27 +1209,35 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
     padding-inline-start: 0;
     min-height: 0;
   }
+  /* The label leaves the screen but stays in the accessibility tree: below
+     md the table is display:block, so the hidden thead no longer names a
+     cell for a screen reader. */
   .table-stack--compact td[data-label]::before {
-    content: none;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
-  .table-stack--compact td[data-cell="primary"] {
+  .table-stack--compact td[data-cell="primary"]:not(.hidden) {
     order: 0;
     flex: 1 1 0;
     min-width: 0;
     font-size: 0.875rem;
     color: inherit;
   }
-  .table-stack--compact td[data-cell="actions"] {
+  .table-stack--compact td[data-cell="actions"]:not(.hidden) {
     order: 1;
+    flex-shrink: 0;
     padding-top: 0;
     align-self: center;
   }
-  .table-stack--compact td[data-line="full"],
-  .table-stack--compact td[colspan] {
+  .table-stack--compact td[data-line="full"]:not(.hidden),
+  .table-stack--compact td[colspan]:not(.hidden) {
     order: 4;
     flex-basis: 100%;
   }
-  .table-stack--compact td[data-cell="actions"][data-line="full"] {
+  .table-stack--compact td[data-cell="actions"][data-line="full"]:not(.hidden) {
     order: 5;
   }
 }
