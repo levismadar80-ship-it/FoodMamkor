@@ -156,7 +156,7 @@ def _in_days(query: Any, slot_from: date | None, slot_to: date | None) -> Any:
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=api_error_detail(
                 "orders_range_invalid",
-                "צריך תאריך התחלה ותאריך סיום, והסיום לא לפני ההתחלה",
+                "צריך לבחור תאריך התחלה ותאריך סיום, והסיום לא יכול להיות לפני ההתחלה",
             ),
         )
     if (slot_to - slot_from).days >= MAX_RANGE_DAYS:
