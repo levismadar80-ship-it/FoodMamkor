@@ -264,11 +264,16 @@ export const I18N_KEY_PATH = /group_buys\.friday_delivery/;
 // Categories carry the FIRST TWO names lib/home-categories.js declares, so the
 // category grid resolves real ids for its two hero cards (MEH-1080: a card whose
 // id does not resolve renders inert, with no link) and the MT:1174 heading rows
-// have a category to select. Names come from CATEGORY_CARDS, not from literals.
-export type CategoryCard = { key: string; name: string; image?: string };
-export const CARDS = CATEGORY_CARDS as CategoryCard[];
-export const CAT_A = { id: 101, name: CARDS[0].name, requires_license: false };
-const CAT_B = { id: 102, name: CARDS[1].name, requires_license: false };
+// have a category to select. Slugs come from CATEGORY_CARDS, not from literals;
+// a card's shown name is he.json category_names.<slug> (MEH-4467: the cards
+// carry no Hebrew name of their own).
+export type CategoryCard = { key: string; slug: string; name: string; image?: string };
+export const CARDS: CategoryCard[] = (CATEGORY_CARDS as Omit<CategoryCard, "name">[]).map((c) => ({
+  ...c,
+  name: (he.category_names as Record<string, string>)[c.slug],
+}));
+export const CAT_A = { id: 101, name: CARDS[0].name, slug: CARDS[0].slug, requires_license: false };
+const CAT_B = { id: 102, name: CARDS[1].name, slug: CARDS[1].slug, requires_license: false };
 /** A category id no fixture business carries — the MT:1085 zero-result branch. */
 export const CAT_EMPTY = { id: 199, name: "קטגוריה ריקה", requires_license: false };
 export const CATEGORIES = [CAT_A, CAT_B, CAT_EMPTY];

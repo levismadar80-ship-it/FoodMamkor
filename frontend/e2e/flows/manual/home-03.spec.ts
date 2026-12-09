@@ -767,7 +767,7 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     await mockApi(page, PRODUCERS, {
       search: {
         producers: [{ id: P1.id, name: P1.name, city: CITY, slug: P1.slug }],
-        categories: [{ id: CAT_A.id, name: CAT_A.name }],
+        categories: [{ id: CAT_A.id, name: CAT_A.name, slug: CAT_A.slug }],
         cities: [CITY],
       },
     });
@@ -789,7 +789,7 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     await mockApi(page, PRODUCERS, {
       search: {
         producers: [{ id: P1.id, name: P1.name, city: CITY, slug: P1.slug }],
-        categories: [{ id: CAT_A.id, name: CAT_A.name }],
+        categories: [{ id: CAT_A.id, name: CAT_A.name, slug: CAT_A.slug }],
         cities: [CITY],
       },
     });

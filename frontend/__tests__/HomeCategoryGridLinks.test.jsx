@@ -9,8 +9,14 @@ import { CATEGORY_CARDS, matchCategoryId } from "@/lib/home-categories";
 // unresolved-id placeholder (no dead link), and the exact-name matcher that
 // structurally kills the old first-match bug.
 
-// MEH-3076: `has` → false, so the grid falls back to the DB name these tests assert.
-vi.mock("next-intl", () => ({ useTranslations: () => Object.assign((k, v) => (v?.name ? `${k}:${v.name}` : k), { has: () => false }) }));
+// MEH-4467: the cards carry a slug only; the shown name is the real
+// he.json category_names.<slug>, every other key echoes itself.
+vi.mock("next-intl", async () => {
+  const he = (await import("@/messages/he.json")).default;
+  const name = (k) => (k.startsWith("category_names.") ? he.category_names[k.slice(15)] : undefined);
+  const t = (k, v) => name(k) ?? (v?.name ? `${k}:${v.name}` : k);
+  return { useTranslations: () => Object.assign(t, { has: (k) => name(k) !== undefined }) };
+});
 vi.mock("next/link", () => ({
   default: ({ children, href, ...p }) => <a href={href} {...p}>{children}</a>,
 }));
@@ -24,19 +30,18 @@ vi.mock("framer-motion", () => ({
 }));
 vi.mock("@/components/FadeInSection", () => ({ default: ({ children }) => <div>{children}</div> }));
 
+// MEH-4467: rows as the API sends them — every one carries its slug.
 const DB_CATEGORIES = [
-  { id: 1, name: "בשר" },
-  { id: 2, name: "דגים" },
-  { id: 3, name: "חלב וגבינות" },
-  { id: 5, name: "לחמים ואפייה" },
-  { id: 6, name: "שמנים" },
-  { id: 7, name: "ירקות" },
-  { id: 8, name: "פירות" },
-  { id: 12, name: "סבונים טבעיים" },
-  // MEH-1104 (contract phase): production rename confirmed; the fixture tracks
-  // the post-rename DB state — the "cream" card resolves on the new value only.
-  { id: 13, name: "קוסמטיקה טבעית" },
-  { id: 15, name: "יין, בירה ומשקאות" },
+  { id: 1, name: "בשר", slug: "meat" },
+  { id: 2, name: "דגים", slug: "fish" },
+  { id: 3, name: "חלב וגבינות", slug: "dairy" },
+  { id: 5, name: "לחמים ואפייה", slug: "bread" },
+  { id: 6, name: "שמנים", slug: "oil" },
+  { id: 7, name: "ירקות", slug: "veg" },
+  { id: 8, name: "פירות", slug: "fruit" },
+  { id: 12, name: "סבונים טבעיים", slug: "care" },
+  { id: 13, name: "קוסמטיקה טבעית", slug: "cosmetics" },
+  { id: 15, name: "יין, בירה ומשקאות", slug: "drinks" },
 ];
 
 describe("homepage category cards → links (MEH-1080)", () => {
@@ -59,19 +64,20 @@ describe("homepage category cards → links (MEH-1080)", () => {
     expect(screen.getByText("פירות")).toBeInTheDocument(); // still visible, just not a link
   });
 
-  it("matchCategoryId is exact-name — the old first-match bug is structurally gone", () => {
+  it("matchCategoryId is exact-slug — the old first-match bug is structurally gone", () => {
     const cards = matchCategoryId(CATEGORY_CARDS, DB_CATEGORIES);
-    const byName = Object.fromEntries(cards.map((c) => [c.name, c.categoryId]));
-    expect(byName["בשר"]).toBe(1);
-    expect(byName["דגים"]).toBe(2); // previously swallowed by the "בשר, עוף ודגים" first-match
+    const bySlug = Object.fromEntries(cards.map((c) => [c.slug, c.categoryId]));
+    expect(bySlug.meat).toBe(1);
+    expect(bySlug.fish).toBe(2); // previously swallowed by the "בשר, עוף ודגים" first-match
     // every card maps to exactly one distinct category
     const ids = cards.map((c) => c.categoryId);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
   // MEH-2441 (Sapir 27/10): same ten labels; ירקות + לחמים ואפייה lead (the two large tiles).
-  it("the 10-card set matches the Sapir-approved labels verbatim", () => {
-    expect(CATEGORY_CARDS.map((c) => c.name)).toEqual([
+  it("the 10-card set renders the Sapir-approved labels verbatim, in order", () => {
+    render(<HomeCategoryGrid categoryCards={matchCategoryId(CATEGORY_CARDS, DB_CATEGORIES)} />);
+    expect(screen.getAllByRole("link").map((a) => a.textContent.trim())).toEqual([
       "ירקות",
       "לחמים ואפייה",
       "בשר",
@@ -85,13 +91,12 @@ describe("homepage category cards → links (MEH-1080)", () => {
     ]);
   });
 
-  it("MEH-1104 (contract): the cream card resolves on the new DB name only", () => {
+  it("MEH-4467: a card resolves by slug, so a renamed DB row keeps its card", () => {
     const cream = CATEGORY_CARDS.find((c) => c.key === "cream");
-    expect(cream.name).toBe("קוסמטיקה טבעית");
-    // contract phase removed the transitional alias — no matchAliases remain
-    expect(cream.matchAliases).toBeUndefined();
-    // post-rename DB → primary name resolves it
-    const [resolved] = matchCategoryId([cream], [{ id: 13, name: "קוסמטיקה טבעית" }]);
-    expect(resolved.categoryId).toBe(13);
+    const [renamed] = matchCategoryId([cream], [{ id: 13, name: "שם חדש", slug: "cosmetics" }]);
+    expect(renamed.categoryId).toBe(13);
+    // a name alone no longer matches
+    const [byName] = matchCategoryId([cream], [{ id: 14, name: "קוסמטיקה טבעית" }]);
+    expect(byName.categoryId).toBeNull();
   });
 });

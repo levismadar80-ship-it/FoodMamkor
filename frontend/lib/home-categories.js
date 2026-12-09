@@ -6,16 +6,15 @@
 // without creating an app/ → lib/ import direction.
 
 // MEH-1080 [T-A]: 1:1 card↔DB-category set (Sapir-locked 10/07/26). Each
-// card names exactly one DB category (`name` = DB value verbatim, both
-// locales — mirrors the /producers chips convention) and links to
+// card names exactly one DB category (by `slug` since MEH-4467) and links to
 // /producers?category=<id>. The previous 6 merged-label cards
 // ("בשר, עוף ודגים" etc.) with fuzzy `match` arrays are gone — the
 // includes()-first-match mapping silently hid producers whose category
 // appeared later in a card's label (MEH-1077 DISC-03).
 // Ordering: hero cards lead (first 2); the rest follow. Cards render photos
 // (MEH-1183); the geometric glyph is the no-photo fallback only.
-// MEH-683: the CATEGORY_ICONS fallback is keyed by `name` (canonical DB value),
-// not `key` — `key` remains the stable React key + link slug.
+// MEH-683: the glyph fallback is keyed by `slug` (MEH-4467), not `key` — `key`
+// remains the stable React key.
 //
 // MEH-1183: `image` is a TEMPORARY bridge asset — Unsplash free-license
 // stock (MEH-1182 wired the `images.unsplash.com` remotePattern + CSP
@@ -38,31 +37,29 @@ const unsplash = (id) =>
 // NAME_TO_SLUG), so the tile's shown name comes from messages
 // `category_names.<slug>` (lib/category-label.js) on every locale.
 export const CATEGORY_CARDS = [
-  { key: "veg",   slug: "veg",    name: "ירקות",            image: unsplash("photo-1575218823251-f9d243b6f720") },
-  { key: "bread", slug: "bread",  name: "לחמים ואפייה",     image: unsplash("photo-1509440159596-0249088772ff") },
-  { key: "meat",  slug: "meat",   name: "בשר",              image: unsplash("photo-1613454320437-0c228c8b1723") },
-  { key: "dairy", slug: "dairy",  name: "חלב וגבינות",      image: unsplash("photo-1667645895855-2d3f7000a7be") },
-  { key: "oil",   slug: "oil",    name: "שמנים",            image: unsplash("photo-1474979266404-7eaacbcd87c5") },
-  { key: "care",  slug: "care",   name: "סבונים טבעיים",    image: unsplash("photo-1614806687007-2215a9db3b1c") },
-  { key: "fish",  slug: "fish",   name: "דגים",             image: unsplash("photo-1500732917506-30dc38b6477f") },
-  { key: "fruit", slug: "fruit",  name: "פירות",            image: unsplash("photo-1610832958506-aa56368176cf") },
-  { key: "drinks", slug: "drinks", name: "יין, בירה ומשקאות", image: unsplash("photo-1556442281-77c90134c61f") },
-  // MEH-1098 (A1): DB category renamed → "קוסמטיקה טבעית". MEH-1104 (contract
-  // phase, ADR-007): production rename confirmed, transitional matchAliases
-  // removed — the card now resolves on the new DB value only.
-  { key: "cream", slug: "cosmetics",  name: "קוסמטיקה טבעית",   image: unsplash("photo-1612817288484-6f916006741a") },
+  { key: "veg",   slug: "veg", image: unsplash("photo-1575218823251-f9d243b6f720") },
+  { key: "bread", slug: "bread", image: unsplash("photo-1509440159596-0249088772ff") },
+  { key: "meat",  slug: "meat", image: unsplash("photo-1613454320437-0c228c8b1723") },
+  { key: "dairy", slug: "dairy", image: unsplash("photo-1667645895855-2d3f7000a7be") },
+  { key: "oil",   slug: "oil", image: unsplash("photo-1474979266404-7eaacbcd87c5") },
+  { key: "care",  slug: "care", image: unsplash("photo-1614806687007-2215a9db3b1c") },
+  { key: "fish",  slug: "fish", image: unsplash("photo-1500732917506-30dc38b6477f") },
+  { key: "fruit", slug: "fruit", image: unsplash("photo-1610832958506-aa56368176cf") },
+  { key: "drinks", slug: "drinks", image: unsplash("photo-1556442281-77c90134c61f") },
+  // MEH-1098 (A1): the DB category was renamed to natural cosmetics; the
+  // card resolves by slug, so a rename no longer moves it (MEH-4467).
+  { key: "cream", slug: "cosmetics", image: unsplash("photo-1612817288484-6f916006741a") },
 ];
 
-// Exact-name resolution — category ids differ per environment
+// Exact-slug resolution — category ids differ per environment
 // (autoincrement), so they resolve at runtime against GET /categories.
 // A card whose category is absent gets categoryId:null and renders
 // inert (no dead link).
-// MEH-1080: exact `===` match replaced includes()-first-match (DISC-03).
+// MEH-1080: exact match replaced includes()-first-match (DISC-03).
+// MEH-4467: by `slug` (NOT NULL in the DB), not the Hebrew display name.
 export function matchCategoryId(cards, categories) {
   return cards.map((card) => {
-    // Primary name first, then any transitional aliases (MEH-1098 expand phase).
-    const names = [card.name, ...(card.matchAliases || [])];
-    const found = categories.find((c) => names.includes(c.name));
+    const found = categories.find((c) => c.slug === card.slug);
     return { ...card, categoryId: found ? found.id : null };
   });
 }

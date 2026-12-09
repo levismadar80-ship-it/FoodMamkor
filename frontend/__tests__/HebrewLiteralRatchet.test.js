@@ -10,6 +10,25 @@
  * articles, admin screens (Hebrew-only, ADR-037), app/global-error.js (renders
  * outside the i18n provider), Hebrew-valued enums the API matches on.
  *
+ * MEH-4467: category names left the code (lib/category-taxonomy.js,
+ * lib/map-chips.js, lib/home-categories.js) — every match is by the stable
+ * `slug`, the shown name is messages `category_names.<slug>`.
+ *
+ * The Hebrew that stays ON PURPOSE, and why (a new allowance needs a line here):
+ *   - lib/holidays.js — the `q` search words of each holiday shelf. They are
+ *     sent to the search API and matched against Hebrew business text, so they
+ *     are data in the language of the catalog, not copy.
+ *   - lib/holiday-shelf-rows.js — Hebrew negation words («בלי», «ללא», …) and
+ *     prefix letters, used to parse Hebrew product text («בלי גלוטן» must not
+ *     count as gluten). A parser of Hebrew needs the Hebrew words.
+ *   - lib/constants.js — the brand name «מהמקור», the two brand lines and the
+ *     founders' names: proper nouns and the brand's fixed voice, the same in
+ *     every locale.
+ *   - lib/admin-producers-export.js — the admin CSV export columns. Admin is
+ *     Hebrew-only (ADR-037) and the file is read in Hebrew spreadsheets.
+ *   - app/global-error.js — renders when the root layout itself failed, i.e.
+ *     outside the next-intl provider, so it cannot read messages.
+ *
  * 09/12/2026 (MEH-3158): 150 left in 21 files, sorted file by file. None is
  * screen copy that the English locale could translate today:
  *   - Data the server or the search matches on: category names
