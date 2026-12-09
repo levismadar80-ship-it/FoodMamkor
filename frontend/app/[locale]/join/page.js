@@ -1,7 +1,7 @@
 // @ts-check
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { ArrowLeft, CaretDown, ListChecks, PencilSimple } from "@phosphor-icons/react/ssr";
+import { ArrowLeft, ArrowRight, CaretDown, ListChecks, PencilSimple } from "@phosphor-icons/react/ssr";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
@@ -156,9 +156,15 @@ export default async function JoinPage({ params }) {
               href="/register/producer"
               trackPlacement="join-hero"
               data-testid="join-cta"
-              className="inline-flex items-center gap-2 bg-primary text-white rounded-lg px-8 py-3.5 font-medium transition hover:bg-primary-dark"
+              // Design pass 09/12 (Sapir: «את הכפתור אפשר לשפר»): the house
+              // pill (ui/Button's primary look: buttonLook() lives in a client
+              // module, so this server page spells the same classes), taller
+              // and wider than the old rounded-lg box, with a forward arrow.
+              className="inline-flex items-center justify-center gap-2 rounded-full min-h-[52px] min-w-[200px] px-10 text-lg font-semibold bg-action-primary hover:bg-action-primary-hover active:bg-action-primary-hover text-white transition-colors duration-fast ease-quart focus-ring"
             >
               {t("cta")}
+              {/* MEH-938: ArrowRight + rtl:rotate-180 = reading-forward in both locales */}
+              <ArrowRight size={20} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
             </BusinessCtaLink>
           </span>
           <p className="text-sm text-fg-muted mt-3">{t("trust_hint")}</p>
