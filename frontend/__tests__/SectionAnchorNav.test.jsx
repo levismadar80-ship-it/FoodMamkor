@@ -126,7 +126,7 @@ function renderSections(producer) {
       producer={producer}
       events={[]}
       similarProducers={[]}
-      sectionRefs={{ current: {} }}
+     
       reviewsContainerRef={{ current: null }}
       reviewsVisible={false}
     />,
