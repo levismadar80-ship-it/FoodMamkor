@@ -13,7 +13,8 @@
  *           write (a write stays `api.post`, then `reload()`).
  * Related:  lib/use-api.js (the read layer).
  * History:  MEH-4467 (creation; the admin recipes, experiences, reports,
- *           kashrut, users, outreach and businesses queues).
+ *           kashrut, users, outreach and businesses queues; then group
+ *           buys, reviews and the owner's recipes list).
  *
  * One behaviour differs from the effect version, on purpose: after a write,
  * `reload()` keeps the list on screen while the new answer loads, instead of
