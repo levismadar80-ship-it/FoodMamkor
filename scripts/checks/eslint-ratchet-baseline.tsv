@@ -34,7 +34,6 @@ frontend/app/[locale]/admin/copy/CopyScreenClient.jsx	design-system/no-html-head
 frontend/app/[locale]/admin/dashboard-data.js	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/admin/experiences/page.js	design-system/no-html-button	5
 frontend/app/[locale]/admin/experiences/page.js	design-system/no-html-heading	1
-frontend/app/[locale]/admin/experiences/page.js	eqeqeq	1
 frontend/app/[locale]/admin/experiences/page.js	no-restricted-syntax	2
 frontend/app/[locale]/admin/experiences/page.js	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/admin/group-buys/page.js	design-system/no-html-button	3
@@ -134,15 +133,12 @@ frontend/app/[locale]/contact/ContactClient.jsx	sonarjs/super-linear-regex	1
 frontend/app/[locale]/dev/components/page.jsx	design-system/no-readonly-or-disabled-inputs	1
 frontend/app/[locale]/error.js	design-system/no-html-heading	1
 frontend/app/[locale]/events/EventsClient.jsx	design-system/no-html-button	2
-frontend/app/[locale]/events/EventsClient.jsx	eqeqeq	1
 frontend/app/[locale]/events/EventsClient.jsx	jsx-a11y/interactive-supports-focus	1
 frontend/app/[locale]/events/EventsClient.jsx	react-hooks/immutability	1
 frontend/app/[locale]/events/[id]/EventDetailClient.jsx	design-system/no-html-heading	1
-frontend/app/[locale]/events/[id]/EventDetailClient.jsx	eqeqeq	3
 frontend/app/[locale]/events/[id]/EventDetailClient.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/experiences/[id]/ExperienceDetailClient.jsx	design-system/no-html-button	1
 frontend/app/[locale]/experiences/[id]/ExperienceDetailClient.jsx	design-system/no-html-heading	1
-frontend/app/[locale]/experiences/[id]/ExperienceDetailClient.jsx	eqeqeq	9
 frontend/app/[locale]/experiences/[id]/ExperienceDetailClient.jsx	no-restricted-syntax	2
 frontend/app/[locale]/favorites/FavoritesClient.jsx	design-system/no-html-button	3
 frontend/app/[locale]/favorites/FavoritesClient.jsx	design-system/no-html-heading	1
@@ -154,7 +150,6 @@ frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	design-system/no-
 frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	react-hooks/set-state-in-effect	3
 frontend/app/[locale]/home/ActiveFilterChip.jsx	design-system/no-html-button	1
 frontend/app/[locale]/home/HomeCategoryGrid.jsx	design-system/no-html-heading	1
-frontend/app/[locale]/home/HomeCategoryGrid.jsx	eqeqeq	1
 frontend/app/[locale]/home/HomeHero.jsx	design-system/no-html-button	2
 frontend/app/[locale]/home/HomeProducersGrid.jsx	design-system/no-html-button	5
 frontend/app/[locale]/home/HomeProducersGrid.jsx	design-system/no-html-heading	2
@@ -171,7 +166,6 @@ frontend/app/[locale]/login/LoginClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/map/MapClient.jsx	design-system/no-html-button	3
 frontend/app/[locale]/map/MapClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/map/MapClient.jsx	design-system/no-html-select	1
-frontend/app/[locale]/map/MapClient.jsx	eqeqeq	2
 frontend/app/[locale]/map/MapClient.jsx	react-hooks/exhaustive-deps	1
 frontend/app/[locale]/map/MapClient.jsx	react-hooks/preserve-manual-memoization	2
 frontend/app/[locale]/map/components/CityPickerModal.jsx	design-system/no-html-button	2
@@ -185,7 +179,6 @@ frontend/app/[locale]/map/components/MapPane.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/map/components/MapPane.jsx	no-restricted-syntax	1
 frontend/app/[locale]/map/components/MobileSheetSelectedCard.jsx	design-system/no-html-button	1
 frontend/app/[locale]/map/page.js	design-system/no-html-heading	1
-frontend/app/[locale]/map/state/useMapFilters.js	eqeqeq	3
 frontend/app/[locale]/map/state/useMapFilters.js	react-hooks/exhaustive-deps	2
 frontend/app/[locale]/map/state/useMapFilters.js	react-hooks/immutability	2
 frontend/app/[locale]/map/state/useMapFilters.js	react-hooks/set-state-in-effect	3
@@ -215,7 +208,6 @@ frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	design-system/
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	react-hooks/set-state-in-effect	2
 frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx	design-system/no-html-button	3
-frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx	eqeqeq	7
 frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx	react-hooks/immutability	4
 frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/producer/[id]/components/ReviewExcerpt.jsx	design-system/no-html-anchor	1
@@ -225,14 +217,12 @@ frontend/app/[locale]/producer/[id]/components/StickyContactBar.jsx	jsx-a11y/no-
 frontend/app/[locale]/producer/dashboard/ChangesRequestedBanner.jsx	design-system/no-html-button	1
 frontend/app/[locale]/producer/dashboard/DashboardLayoutClient.jsx	design-system/no-html-button	1
 frontend/app/[locale]/producer/dashboard/RejectedBanner.jsx	design-system/no-html-button	1
-frontend/app/[locale]/producer/dashboard/RejectedBanner.jsx	eqeqeq	1
 frontend/app/[locale]/producer/dashboard/edit/HoursCard.jsx	design-system/no-html-button	1
 frontend/app/[locale]/producer/dashboard/edit/HoursCard.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/producer/dashboard/edit/LocationHoursField.jsx	design-system/no-html-button	2
 frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx	design-system/no-html-button	4
 frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx	design-system/no-html-select	2
 frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx	design-system/no-placeholder-as-label	1
-frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx	eqeqeq	6
 frontend/app/[locale]/producer/dashboard/edit/LocationsEditor.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/producer/dashboard/edit/OrderWindowEditor.jsx	design-system/no-html-button	3
 frontend/app/[locale]/producer/dashboard/edit/OrderWindowEditor.jsx	react-hooks/set-state-in-effect	1
@@ -247,7 +237,6 @@ frontend/app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx	desi
 frontend/app/[locale]/producer/dashboard/edit/cards/CustomQuestionsCard.jsx	design-system/no-placeholder-as-label	1
 frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryBulkDay.jsx	design-system/no-html-select	1
 frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx	design-system/no-html-select	1
-frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx	eqeqeq	1
 frontend/app/[locale]/producer/dashboard/edit/cards/DescriptionCard.jsx	design-system/no-html-button	2
 frontend/app/[locale]/producer/dashboard/edit/cards/DescriptionCard.jsx	design-system/no-html-textarea	1
 frontend/app/[locale]/producer/dashboard/edit/cards/DescriptionCard.jsx	design-system/no-placeholder-as-label	3
@@ -268,7 +257,6 @@ frontend/app/[locale]/producer/dashboard/experiences/[id]/edit/page.js	design-sy
 frontend/app/[locale]/producer/dashboard/experiences/new/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/producer/dashboard/experiences/page.js	design-system/no-html-button	2
 frontend/app/[locale]/producer/dashboard/experiences/page.js	design-system/no-html-heading	2
-frontend/app/[locale]/producer/dashboard/experiences/page.js	eqeqeq	1
 frontend/app/[locale]/producer/dashboard/experiences/page.js	no-restricted-syntax	1
 frontend/app/[locale]/producer/dashboard/google-profile/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/producer/dashboard/group-buys/page.js	design-system/no-html-button	3
@@ -355,7 +343,6 @@ frontend/components/AppleAuthButton.jsx	react-hooks/refs	1
 frontend/components/BackToTop.jsx	design-system/no-html-button	1
 frontend/components/BackToTop.jsx	react-hooks/set-state-in-effect	1
 frontend/components/BadgeRow.jsx	design-system/no-html-button	2
-frontend/components/BadgeRow.jsx	eqeqeq	1
 frontend/components/BottomNav.jsx	design-system/no-html-button	1
 frontend/components/BusinessChatAfterAnswer.jsx	design-system/no-html-anchor	1
 frontend/components/BusinessChatAfterAnswer.jsx	design-system/no-html-button	1
@@ -385,7 +372,6 @@ frontend/components/CookieSettingsButton.jsx	design-system/no-html-button	1
 frontend/components/CoverageRequestCta.jsx	design-system/no-html-anchor	1
 frontend/components/CustomCursor.jsx	react-hooks/set-state-in-effect	1
 frontend/components/DeliveryBlock.jsx	design-system/no-html-anchor	3
-frontend/components/DeliveryBlock.jsx	eqeqeq	5
 frontend/components/DeliveryDayRow.jsx	design-system/no-html-button	3
 frontend/components/DeliveryWaitlistForm.jsx	design-system/no-html-button	2
 frontend/components/DeliveryWaitlistForm.jsx	react-hooks/set-state-in-effect	1
@@ -403,7 +389,6 @@ frontend/components/ExperienceForm.jsx	design-system/no-html-button	2
 frontend/components/ExperienceForm.jsx	design-system/no-html-select	1
 frontend/components/ExperienceForm.jsx	design-system/no-html-textarea	2
 frontend/components/ExperienceForm.jsx	design-system/no-placeholder-as-label	3
-frontend/components/ExperienceForm.jsx	eqeqeq	1
 frontend/components/ExperienceForm.jsx	no-restricted-syntax	2
 frontend/components/ExperienceSessionsField.jsx	design-system/no-html-button	2
 frontend/components/FavoriteButton.jsx	design-system/no-html-button	4
@@ -411,7 +396,6 @@ frontend/components/FavoriteButton.jsx	react-hooks/refs	1
 frontend/components/FieldHelpLabel.jsx	design-system/no-html-button	1
 frontend/components/FilterSheet.jsx	design-system/no-html-button	8
 frontend/components/FilterSheet.jsx	design-system/no-html-heading	2
-frontend/components/FilterSheet.jsx	eqeqeq	1
 frontend/components/Footer.jsx	design-system/no-html-anchor	1
 frontend/components/Footer.jsx	design-system/no-html-button	3
 frontend/components/Footer.jsx	design-system/no-html-heading	3
@@ -422,7 +406,6 @@ frontend/components/FridayDeliveryStrip.jsx	react-hooks/refs	1
 frontend/components/GalleryViewAllButton.jsx	design-system/no-html-button	1
 frontend/components/GoogleAuthButton.jsx	react-hooks/refs	1
 frontend/components/GoogleRatingLine.jsx	design-system/no-html-anchor	1
-frontend/components/GoogleRatingLine.jsx	eqeqeq	1
 frontend/components/GoogleRatingLine.jsx	react-hooks/set-state-in-effect	1
 frontend/components/GuideArticle.jsx	design-system/no-html-heading	2
 frontend/components/Header.jsx	design-system/no-html-button	4
@@ -443,7 +426,6 @@ frontend/components/InfoTooltip.jsx	design-system/no-html-button	1
 frontend/components/InstallPrompt.jsx	design-system/no-html-button	2
 frontend/components/InstallPrompt.jsx	react-hooks/refs	1
 frontend/components/InstallPrompt.jsx	react-hooks/set-state-in-effect	1
-frontend/components/IosViewportPin.jsx	eqeqeq	2
 frontend/components/KashrutBadgeStrip.jsx	@next/next/no-img-element	1
 frontend/components/KashrutBadgeStrip.jsx	design-system/no-html-button	3
 frontend/components/LanguageToggle.jsx	design-system/no-html-button	1
@@ -463,7 +445,6 @@ frontend/components/LoginPromptModal.jsx	design-system/no-html-heading	1
 frontend/components/LoginPromptModal.jsx	jsx-a11y/click-events-have-key-events	1
 frontend/components/LoginPromptModal.jsx	jsx-a11y/no-noninteractive-element-interactions	1
 frontend/components/MapBottomSheet.jsx	design-system/no-html-button	1
-frontend/components/MapBottomSheet.jsx	eqeqeq	2
 frontend/components/MapComponent.jsx	react-hooks/exhaustive-deps	1
 frontend/components/MapComponent.jsx	react-hooks/immutability	2
 frontend/components/MapComponent.jsx	react-hooks/refs	6
@@ -473,10 +454,8 @@ frontend/components/MapProducerCard.jsx	jsx-a11y/no-noninteractive-element-inter
 frontend/components/MenuReviewRow.jsx	design-system/no-html-button	1
 frontend/components/MiniMap.jsx	design-system/no-html-anchor	2
 frontend/components/MiniMap.jsx	design-system/no-html-button	2
-frontend/components/MiniMap.jsx	eqeqeq	2
 frontend/components/NavAppGlyphs.jsx	design-system/no-html-anchor	2
 frontend/components/NextDeliveryLine.jsx	react-hooks/set-state-in-effect	1
-frontend/components/OfferBadge.jsx	eqeqeq	2
 frontend/components/PageFillPanel.jsx	design-system/no-html-heading	3
 frontend/components/Pagination.jsx	design-system/no-html-button	3
 frontend/components/Pagination.jsx	design-system/no-html-select	1
@@ -488,7 +467,6 @@ frontend/components/PhoneVerifyCard.jsx	react-hooks/set-state-in-effect	1
 frontend/components/PrimaryContactButton.jsx	design-system/no-html-anchor	1
 frontend/components/ProducerCard.jsx	design-system/no-html-button	2
 frontend/components/ProducerCard.jsx	design-system/no-html-heading	1
-frontend/components/ProducerCard.jsx	eqeqeq	2
 frontend/components/ProducerCard.jsx	jsx-a11y/click-events-have-key-events	1
 frontend/components/ProducerCard.jsx	jsx-a11y/no-noninteractive-element-interactions	1
 frontend/components/ProducerCard.jsx	react-hooks/set-state-in-effect	4
@@ -504,7 +482,6 @@ frontend/components/ProducersClient.jsx	design-system/no-html-select	1
 frontend/components/ProducersClient.jsx	react-hooks/exhaustive-deps	1
 frontend/components/ProducersClient.jsx	react-hooks/refs	2
 frontend/components/ProducersClient.jsx	react-hooks/set-state-in-effect	4
-frontend/components/ProductDescriptionSuggest.jsx	eqeqeq	1
 frontend/components/ProductGroupSuggest.jsx	design-system/no-html-button	1
 frontend/components/ProductGroupSuggest.jsx	design-system/no-html-select	1
 frontend/components/ProductOrganizer.jsx	design-system/no-html-button	9
@@ -514,7 +491,6 @@ frontend/components/ProductOrganizer.jsx	react-hooks/set-state-in-effect	1
 frontend/components/ProductsSection.jsx	design-system/no-html-button	13
 frontend/components/ProductsSection.jsx	design-system/no-html-heading	1
 frontend/components/ProductsSection.jsx	design-system/no-html-textarea	2
-frontend/components/ProductsSection.jsx	eqeqeq	9
 frontend/components/ProductsSection.jsx	no-restricted-syntax	2
 frontend/components/ProductsSection.jsx	react-hooks/set-state-in-effect	1
 frontend/components/ProfileCompletenessCard.jsx	design-system/no-html-button	1
@@ -577,7 +553,6 @@ frontend/components/UnverifiedEmailNotice.jsx	design-system/no-html-button	1
 frontend/components/VerifyBanner.jsx	design-system/no-html-button	2
 frontend/components/WhatsAppQuestionChips.jsx	design-system/no-html-anchor	1
 frontend/components/WhatsAppQuestionChips.jsx	design-system/no-html-button	2
-frontend/components/WhatsAppQuestionChips.jsx	eqeqeq	1
 frontend/components/WhatsAppShareButton.jsx	design-system/no-html-anchor	1
 frontend/components/WhatsAppUpdatesPill.jsx	design-system/no-html-anchor	1
 frontend/components/WhatsThis.jsx	design-system/no-html-button	1
@@ -639,7 +614,6 @@ frontend/components/dashboard/orders/OrderWindowsCard.jsx	design-system/no-html-
 frontend/components/dashboard/orders/OrdersBoard.jsx	design-system/no-html-button	1
 frontend/components/dashboard/orders/OrdersBoard.jsx	jsx-a11y/interactive-supports-focus	1
 frontend/components/group-buy/GroupBuyOwnerSettings.jsx	design-system/no-html-button	1
-frontend/components/group-buy/GroupBuyOwnerSettings.jsx	eqeqeq	1
 frontend/components/group-buy/GroupBuyWaitlistPanel.jsx	design-system/no-html-button	1
 frontend/components/join/FeatureTip.jsx	design-system/no-html-button	1
 frontend/components/join/JoinFeatures.jsx	design-system/no-html-button	2
@@ -680,14 +654,12 @@ frontend/components/public/ProductGroupChips.jsx	design-system/no-html-button	1
 frontend/components/public/ProductSheet.jsx	design-system/no-html-anchor	2
 frontend/components/public/ProductSheet.jsx	design-system/no-html-button	2
 frontend/components/public/ProductSheet.jsx	design-system/no-html-heading	1
-frontend/components/public/ProductSheet.jsx	eqeqeq	1
 frontend/components/public/ProductSheet.jsx	jsx-a11y/click-events-have-key-events	1
 frontend/components/public/ProductSheet.jsx	jsx-a11y/no-noninteractive-element-interactions	1
 frontend/components/public/ProductVariantsBlock.jsx	design-system/no-html-heading	1
 frontend/components/public/RecipeCard.jsx	design-system/no-html-heading	1
 frontend/components/public/RecipeDetail.jsx	design-system/no-html-button	1
 frontend/components/public/RecipeDetail.jsx	design-system/no-html-heading	1
-frontend/components/public/RecipeDetail.jsx	eqeqeq	1
 frontend/components/rescue/RescueConfirmation.jsx	design-system/no-html-button	1
 frontend/components/rescue/RescueList.jsx	react-hooks/set-state-in-effect	1
 frontend/components/rescue/RescueReview.jsx	design-system/no-html-button	2
@@ -699,28 +671,9 @@ frontend/components/ui/Popover.jsx	react-hooks/refs	1
 frontend/components/ui/Tooltip.jsx	jsx-a11y/click-events-have-key-events	1
 frontend/components/ui/Tooltip.jsx	jsx-a11y/no-static-element-interactions	1
 frontend/components/ui/Tooltip.jsx	react-hooks/preserve-manual-memoization	1
-frontend/lib/chip-copy.js	eqeqeq	1
 frontend/lib/dashboard-status-classes.js	no-restricted-syntax	3
-frontend/lib/delivery-fee.js	eqeqeq	1
-frontend/lib/distance.js	eqeqeq	4
-frontend/lib/favorites-cache.js	eqeqeq	2
-frontend/lib/featured-producer.js	eqeqeq	4
-frontend/lib/filter-url.js	eqeqeq	1
-frontend/lib/group-buy-progress.js	eqeqeq	1
-frontend/lib/map-pin-labels.js	eqeqeq	1
-frontend/lib/map-view-state.js	eqeqeq	3
 frontend/lib/map-view-state.js	sonarjs/no-unused-vars	2
-frontend/lib/nav-links.js	eqeqeq	2
-frontend/lib/page-fill.js	eqeqeq	1
-frontend/lib/places.js	eqeqeq	4
 frontend/lib/producer-status.js	no-restricted-syntax	4
-frontend/lib/product-display-order.js	eqeqeq	3
-frontend/lib/rating-gate.js	eqeqeq	1
-frontend/lib/recently-viewed.js	eqeqeq	2
-frontend/lib/replay-prehydration-input.js	eqeqeq	1
-frontend/lib/saved-cache.js	eqeqeq	2
-frontend/lib/seo.js	eqeqeq	7
-frontend/lib/toast.js	eqeqeq	2
 frontend/lib/use-account-prefill.js	react-hooks/refs	1
 frontend/lib/use-admin-action.js	react-hooks/exhaustive-deps	1
 frontend/lib/use-events-nav-gate.js	react-hooks/set-state-in-effect	1
@@ -730,5 +683,4 @@ frontend/lib/use-home-page.js	react-hooks/exhaustive-deps	1
 frontend/lib/use-rescue-reservation.js	react-hooks/refs	1
 frontend/lib/use-user-city.js	react-hooks/set-state-in-effect	1
 frontend/lib/user-location.js	react-hooks/set-state-in-effect	1
-frontend/lib/utils.js	eqeqeq	1
 frontend/lib/validators.js	sonarjs/super-linear-regex	1
