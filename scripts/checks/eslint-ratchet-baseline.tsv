@@ -210,13 +210,11 @@ frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	design-syste
 frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	react-hooks/set-state-in-effect	3
 frontend/app/[locale]/producer/[id]/components/OwnerCard.jsx	design-system/no-html-heading	2
-frontend/app/[locale]/producer/[id]/components/ProducerActivities.jsx	react-hooks/immutability	1
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	design-system/no-html-anchor	2
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	react-hooks/set-state-in-effect	2
 frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx	design-system/no-html-button	3
 frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx	eqeqeq	7
-frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx	react-hooks/immutability	4
 frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/producer/[id]/components/ReviewExcerpt.jsx	design-system/no-html-anchor	1
 frontend/app/[locale]/producer/[id]/components/StickyContactBar.jsx	design-system/no-html-anchor	1
