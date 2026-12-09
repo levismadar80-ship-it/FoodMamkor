@@ -67,7 +67,7 @@ export const CORE_NAMESPACES = ["a11y", "account", "appearance", "auth", "chat",
  */
 export const ROUTE_NAMESPACES = {
   "(whats-on)": ["category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "kashrut", "map", "map_category_chips", "product_price", "search"],
-  "/": ["badges", "category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "process", "product_price", "recommend", "rescue", "reviews", "search", "stories", "trust"],
+  "/": ["badges", "category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "process", "product_price", "recipes", "recommend", "rescue", "reviews", "search", "stories", "trust"],
   "[slug]": [
     "badges",
     "category_names",
@@ -130,7 +130,7 @@ export const ROUTE_NAMESPACES = {
   "delivery-waitlist/unsubscribe": ["delivery_waitlist_unsubscribe"],
   "dev/components": ["common", "group_buys", "process", "reviews", "time_of_day"],
   // MEH-4347: the home page with the iPhone viewport readout over it.
-  "dev/viewport-home": ["badges", "category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "process", "product_price", "recommend", "rescue", "reviews", "search", "stories", "trust"],
+  "dev/viewport-home": ["badges", "category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "process", "product_price", "recipes", "recommend", "rescue", "reviews", "search", "stories", "trust"],
   "draft-preview/[token]": [
     "badges",
     "category_names",
