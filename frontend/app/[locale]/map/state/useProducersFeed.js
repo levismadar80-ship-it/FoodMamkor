@@ -223,6 +223,9 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
         then: hasInitial ? () => loadProducers(initialParams) : null,
       },
     );
+    // Mount only: the first load of /map. Running it again (a new
+    // `loadProducers` each render, or the reader) would fetch the snapshot again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only first load (MEH-2598/2049)
   }, []);
 
   return {
