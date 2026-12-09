@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { REGIONS } from "@/data/regions";
@@ -58,7 +58,7 @@ export default function CitiesAutocomplete({
   const debounceRef = useRef(null);
   const inputRef = useRef(null);
   const listRef = useRef(null);
-  const listboxId = useRef(`cities-listbox-${Math.random().toString(36).slice(2)}`).current;
+  const listboxId = `cities-listbox-${useId()}`;
   const { pasteResult, onPaste, clearPasteResult } = useCitiesPaste({ value, onChange });
 
   const fetchSuggestions = useCallback((q) => {

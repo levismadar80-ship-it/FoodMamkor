@@ -112,6 +112,7 @@ import { CustomQuestionsCard } from "./cards/CustomQuestionsCard";
 import { autoOpenKeyFor } from "@/lib/edit-auto-open"; // MEH-3762
 import { ContactChannelsCard, METHOD_FIELD } from "./cards/ContactChannelsCard";
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
+import { useLatestRef } from "@/lib/use-latest-ref";
 
 // MEH-1158: Phosphor glyph per primary contact channel — feeds the contact
 // card's header preview (icon + existing channel_* label, no new i18n).
@@ -279,8 +280,7 @@ function EditPageInner() {
   // MEH-1408: fresh `group` for the hash resolver, whose effect deliberately
   // does NOT depend on `group` (so a group change never re-reads a stale hash
   // and bounces back into the group — the "back to hub" trap).
-  const groupRef = useRef(group);
-  groupRef.current = group;
+  const groupRef = useLatestRef(group);
   // Live product count for the products summary: seeded from the page profile
   // (/producers/me joins products), then kept live by ProductsSection's
   // onCountChange as the owner adds/removes inside the card.
@@ -410,7 +410,7 @@ function EditPageInner() {
     applyHash();
     window.addEventListener("hashchange", applyHash);
     return () => window.removeEventListener("hashchange", applyHash);
-  }, [profile, router, pathname]);
+  }, [profile, router, pathname, groupRef]);
 
   // MEH-1408: drain a pending anchor once its group has become active — the
   // second half of a cross-group deep link / banner jump. Only fires when the
