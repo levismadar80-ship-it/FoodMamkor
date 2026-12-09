@@ -1,9 +1,6 @@
 "use client";
 // @ts-check
 
-import { forwardRef } from "react";
-import { CaretDown } from "@phosphor-icons/react";
-
 /**
  * SortSelect — the borderless «מיון: <mode>» control over a list (MEH-4467).
  *
@@ -30,6 +27,9 @@ import { CaretDown } from "@phosphor-icons/react";
  *   [key: string]: any,
  * }} props
  */
+
+import { forwardRef } from "react";
+import { CaretDown } from "@phosphor-icons/react";
 const SortSelect = forwardRef(function SortSelect(
   { label, className = "", textClassName = "", children, ...rest },
   ref,

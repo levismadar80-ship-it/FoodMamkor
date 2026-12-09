@@ -1287,6 +1287,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `ui/SeedProgressMark.jsx` | — אין כותרת — |
 | `ui/Select.jsx` | — אין כותרת — |
 | `ui/ShowMore.jsx` | — אין כותרת — |
+| `ui/SortSelect.jsx` | One home for the sort control that /map and /producers each wrote by hand (MEH-1110): a static label, a native <select> with no border and no native arrow, … |
 | `ui/StruckPrice.jsx` | The one way a crossed-out price is drawn: an <s>, left-to-right so ₪ and the digits keep their order inside RTL, muted, struck. … |
 | `ui/Switch.jsx` | Every role="switch" draws the same track: 40×24, a 16px knob that sits at the inline-START when off and the inline-END when on (logical insets, so it moves … |
 | `ui/Textarea.jsx` | — אין כותרת — |
