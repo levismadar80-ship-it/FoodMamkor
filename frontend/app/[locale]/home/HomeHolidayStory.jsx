@@ -24,6 +24,7 @@ import useActiveHoliday from "@/lib/use-active-holiday";
 import useInBrowser from "@/lib/use-in-browser";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import { storyForHoliday, storyPath, STORIES } from "@/lib/stories";
+import { israelToday } from "@/lib/israel-date";
 
 const CARD_IMAGE_WIDTH = 900;
 
@@ -40,7 +41,10 @@ export default function HomeHolidayStory({ stories = STORIES, initialSeed = null
   // MEH-3993, 05/12: with the server's holiday both renders already agree, so the
   // card is drawn in the first HTML and never pushes the page after load.
   const inBrowser = useInBrowser();
-  const holiday = initialSeed ? initialSeed.holiday : clientHoliday;
+  // After hydration a seed from an earlier Israel day (a cached page past
+  // midnight) gives way to the browser's own holiday.
+  const seedHolds = !!initialSeed && (!inBrowser || initialSeed.day === israelToday());
+  const holiday = seedHolds ? initialSeed.holiday : clientHoliday;
   const story = storyForHoliday(holiday?.key, stories);
   if ((!initialSeed && !inBrowser) || !story) return null;
   return <StoryCard story={story} />;

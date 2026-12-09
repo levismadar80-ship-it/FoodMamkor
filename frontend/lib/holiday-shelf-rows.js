@@ -29,6 +29,17 @@ const TEXT_CANDIDATES = 20;
 export const HOLIDAY_SHELF_MAX = 5;
 
 /**
+ * What the shelf's rows answer: the category when the holiday has one, else
+ * its search. The server seed and the shelf compare it to know the rows are
+ * this holiday's (one owner, so the two can never drift into a re-read).
+ * @param {{ categorySlug?: string, searchParams?: { q?: string } } | null | undefined} holiday
+ * @returns {string | null}
+ */
+export function holidayShelfQuery(holiday) {
+  return holiday?.categorySlug ? `category:${holiday.categorySlug}` : holiday?.searchParams?.q ?? null;
+}
+
+/**
  * The fields a card's list payload carries that a business writes itself.
  * Products are not in the list payload; `top_product_name` is.
  */

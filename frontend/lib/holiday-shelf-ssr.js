@@ -19,7 +19,8 @@
  */
 import { serverFirstJson } from "@/lib/server-first-json";
 import { getActiveHoliday } from "@/lib/holidays";
-import { HOLIDAY_SHELF_MAX, loadHolidayShelfRows } from "@/lib/holiday-shelf-rows";
+import { HOLIDAY_SHELF_MAX, holidayShelfQuery, loadHolidayShelfRows } from "@/lib/holiday-shelf-rows";
+import { israelToday } from "@/lib/israel-date";
 import { slimCardList } from "@/lib/delivery-fee";
 import { cacheLife } from "next/cache";
 
@@ -33,13 +34,10 @@ const MINUTE = { stale: 60, revalidate: 60, expire: 31536000 };
 
 /**
  * @typedef {{ query: string, href: string | null, rows: any[], categoryCount: number }} HolidayShelfSeed
- * @typedef {{ holiday: Record<string, any> | null, shelf: HolidayShelfSeed | null }} HolidaySeed
+ * @typedef {{ day: string, holiday: Record<string, any> | null, shelf: HolidayShelfSeed | null }} HolidaySeed
+ *   `day` is the Israel day the holiday was decided for: a page served from
+ *   the cache after midnight is checked against the browser's day.
  */
-
-/** @param {Record<string, any> | null} holiday */
-function holidayShelfQuery(holiday) {
-  return holiday?.categorySlug ? `category:${holiday.categorySlug}` : holiday?.searchParams?.q ?? null;
-}
 
 /**
  * The seed for the home page. The holiday comes from the clock, and under
@@ -63,10 +61,14 @@ export async function buildHolidaySeed(now) {
     // MEH-882: the admin override replaces the date; a failed read leaves the
     // date standing (the browser did the same).
     const mode = await serverFirstJson("/holiday-mode", (j) => !!j && typeof j === "object");
+    // Without the override the server cannot know the holiday for sure; the
+    // browser decides it, as before, instead of a guess frozen for a minute.
+    if (mode === null) return null;
+    const day = israelToday(now);
     const forced = mode?.enabled && mode?.key ? getActiveHoliday(mode.key, now) : null;
     const holiday = forced || getActiveHoliday(null, now);
     const query = holidayShelfQuery(holiday);
-    if (!holiday || !query) return { holiday, shelf: null };
+    if (!holiday || !query) return { day, holiday, shelf: null };
 
     let failed = false;
     /** @type {import("@/lib/holiday-shelf-rows").ReadJson} */
@@ -82,8 +84,8 @@ export async function buildHolidaySeed(now) {
     };
     const result = await loadHolidayShelfRows(holiday, HOLIDAY_SHELF_MAX, read).catch(() => null);
     // A half-read shelf is not frozen into the page: the browser reads it whole.
-    if (failed || !result) return { holiday, shelf: null };
-    return { holiday, shelf: { query, ...result, rows: slimCardList(result.rows) } };
+    if (failed || !result) return { day, holiday, shelf: null };
+    return { day, holiday, shelf: { query, ...result, rows: slimCardList(result.rows) } };
   } catch {
     return null;
   }

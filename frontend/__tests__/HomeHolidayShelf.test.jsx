@@ -60,6 +60,7 @@ const getActiveHoliday = vi.fn();
 vi.mock("@/lib/holidays", () => ({ getActiveHoliday: (...a) => getActiveHoliday(...a) }));
 
 import HomeHolidayShelf, { HOLIDAY_SHELF_MAX } from "@/app/[locale]/home/HomeHolidayShelf";
+import { israelToday } from "@/lib/israel-date";
 
 const SUKKOT = { key: "sukkot", icon: "Leaf", upcoming: false, searchParams: { q: "פירות" }, categorySlug: "fruit" };
 const FORCED = { sukkot: SUKKOT };
@@ -348,6 +349,7 @@ describe("HomeHolidayShelf — rows that came with the page (MEH-3993, 05/12)", 
   afterEach(() => { delete window.IntersectionObserver; });
 
   const SEED = {
+    day: israelToday(),
     holiday: CHANUKA,
     shelf: { query: "category:oil", href: "/producers?category=19", rows: many(3), categoryCount: 3 },
   };
@@ -360,6 +362,33 @@ describe("HomeHolidayShelf — rows that came with the page (MEH-3993, 05/12)", 
     expect(html.match(/data-testid="card"/g)).toHaveLength(3);
   });
 
+  it("hydrating the server HTML raises no mismatch (React 418)", async () => {
+    const { renderToString } = await import("react-dom/server");
+    const { hydrateRoot } = await import("react-dom/client");
+    const html = renderToString(<HomeHolidayShelf initialSeed={SEED} />);
+    const box = document.createElement("div");
+    box.innerHTML = html;
+    document.body.appendChild(box);
+    const errors = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((...a) => errors.push(a.join(" ")));
+    await act(async () => {
+      hydrateRoot(box, <HomeHolidayShelf initialSeed={SEED} />, { onRecoverableError: (e) => errors.push(String(e)) });
+    });
+    spy.mockRestore();
+    expect(errors).toEqual([]);
+    expect(box.querySelectorAll("li")).toHaveLength(3);
+    box.remove();
+  });
+
+  it("a cached page from an earlier Israel day: the shelf decides the holiday again in the browser", async () => {
+    getActiveHoliday.mockImplementation((key) => (key ? null : null));
+    apiGet.mockResolvedValue({ data: { enabled: false } });
+    await act(async () => { render(<HomeHolidayShelf initialSeed={{ ...SEED, day: "2000-01-01" }} />); });
+    await settle();
+    expect(apiGet.mock.calls.map((c) => c[0])).toEqual(["/holiday-mode"]);
+    expect(shelf(), "the holiday ended since the page was cached").toBeNull();
+  });
+
   it("after hydration: no request, no observer, the same three cards", async () => {
     apiGet.mockResolvedValue({ data: [] });
     await act(async () => { render(<HomeHolidayShelf initialSeed={SEED} />); });
@@ -370,7 +399,7 @@ describe("HomeHolidayShelf — rows that came with the page (MEH-3993, 05/12)", 
   });
 
   it("the server knew there is no holiday → nothing, and nothing is read", async () => {
-    await act(async () => { render(<HomeHolidayShelf initialSeed={{ holiday: null, shelf: null }} />); });
+    await act(async () => { render(<HomeHolidayShelf initialSeed={{ day: israelToday(), holiday: null, shelf: null }} />); });
     expect(shelf()).toBeNull();
     expect(apiGet).not.toHaveBeenCalled();
     expect(observers).toHaveLength(0);
@@ -383,7 +412,7 @@ describe("HomeHolidayShelf — rows that came with the page (MEH-3993, 05/12)", 
       if (url === "/producers") return Promise.resolve({ data: many(3) });
       return Promise.resolve({ data: { enabled: false } });
     });
-    await act(async () => { render(<HomeHolidayShelf initialSeed={{ holiday: CHANUKA, shelf: null }} />); });
+    await act(async () => { render(<HomeHolidayShelf initialSeed={{ day: israelToday(), holiday: CHANUKA, shelf: null }} />); });
     expect(screen.getByTestId("home-holiday-shelf-sentinel")).toBeTruthy();
     expect(observers).toHaveLength(1);
     await act(async () => { observers[0].cb([{ isIntersecting: true }]); });

@@ -54,8 +54,18 @@ describe("buildHolidaySeed (MEH-3993, 05/12)", () => {
   it("no holiday: holiday null, and no rows are read", async () => {
     answer({ "/holiday-mode": { enabled: false } });
     const seed = await buildHolidaySeed(NO_HOLIDAY);
-    expect(seed).toEqual({ holiday: null, shelf: null });
+    expect(seed).toEqual({ day: "2026-08-15", holiday: null, shelf: null });
     expect(serverFirstJson.mock.calls.map((c) => c[0])).toEqual(["/holiday-mode"]);
+  });
+
+  it("the override could not be read → no seed at all, so the browser decides, as before", async () => {
+    answer({ "/categories": [{ id: 19, slug: "oil" }], "/producers": [row(1), row(2), row(3)] });
+    expect(await buildHolidaySeed(IN_HANUKKAH)).toBeNull();
+  });
+
+  it("the seed carries the Israel day it was decided for", async () => {
+    answer({ "/holiday-mode": { enabled: false } });
+    expect((await buildHolidaySeed(NO_HOLIDAY)).day).toBe("2026-08-15");
   });
 
   it("the admin override wins over the date", async () => {

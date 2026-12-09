@@ -32,7 +32,8 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-4088
 import { getActiveHoliday } from "@/lib/holidays";
-import { HOLIDAY_SHELF_MAX, loadHolidayShelfRows } from "@/lib/holiday-shelf-rows";
+import { HOLIDAY_SHELF_MAX, holidayShelfQuery, loadHolidayShelfRows } from "@/lib/holiday-shelf-rows";
+import { israelToday } from "@/lib/israel-date";
 import { HOLIDAY_PAGE_MIN, holidayPageHref } from "@/lib/holiday-pages";
 import ProducerCard from "@/components/ProducerCard";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -65,8 +66,9 @@ export default function HomeHolidayShelf({ initialSeed = null }) {
   const [result, setResult] = useState(/** @type {{ query: string | null, href: string | null, rows: any[], categoryCount?: number }} */ (initialSeed?.shelf ?? { query: null, href: null, rows: [] }));
 
   useEffect(() => {
-    // MEH-3993, 05/12: the server already applied the date and the override.
-    if (initialSeed) return;
+    // MEH-3993, 05/12: the server already applied the date and the override —
+    // unless the page came from the cache on an earlier Israel day.
+    if (initialSeed && initialSeed.day === israelToday()) return;
     // MEH-882: the date-based holiday resolves without the network; the admin
     // override (/holiday-mode) only replaces it.
     setHoliday(getActiveHoliday());
@@ -82,7 +84,7 @@ export default function HomeHolidayShelf({ initialSeed = null }) {
   }, [initialSeed]);
 
   // MEH-4051: what the rows answer — the category when the holiday has one.
-  const query = holiday?.categorySlug ? `category:${holiday.categorySlug}` : holiday?.searchParams?.q;
+  const query = holidayShelfQuery(holiday);
   // Observe only while there is a holiday to fetch for.
   // MEH-3993, 05/12: rows that came with the page are never read again.
   const answered = result.query === query;
