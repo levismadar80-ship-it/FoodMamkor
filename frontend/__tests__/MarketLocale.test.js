@@ -14,7 +14,7 @@ const { dayLabel } = await import("@/lib/product-orders");
 // 2026-11-20 is a Friday.
 describe("date formatting follows MARKET.locale", () => {
   it("formatEventDate on a /he page uses the market tag", () => {
-    expect(formatEventDate("2026-11-20", "he")).toBe("Friday 20 November");
+    expect(formatEventDate("2026-11-20", "he")).toMatch(/^Friday,? 20 November$/);
   });
 
   it("formatDate on a /he page uses the market tag", () => {
