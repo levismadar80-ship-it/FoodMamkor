@@ -44,6 +44,8 @@ from typing import ClassVar
 
 from pydantic import BaseModel, ConfigDict
 
+from app.market import MARKET
+
 
 class WhatsAppTemplate(BaseModel):
     """Base for a single Meta-approved WhatsApp template.
@@ -59,7 +61,7 @@ class WhatsAppTemplate(BaseModel):
     # Meta template name + language code. ClassVars → not model fields,
     # so they are never treated as body parameters.
     name: ClassVar[str]
-    language: ClassVar[str] = "he"
+    language: ClassVar[str] = MARKET.whatsapp_language  # MEH-4443
 
     # MEH-3414: may this template be sent outside production? The body text
     # (and any URL button's base) is registered with Meta as-is, so a link in

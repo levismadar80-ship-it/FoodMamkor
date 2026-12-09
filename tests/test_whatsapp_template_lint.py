@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import pytest
 
+from app.market import MARKETS
 from app.services import whatsapp_templates
-from app.services.whatsapp_template_bodies import META_BODIES
+from app.services.whatsapp_template_bodies import META_BODIES_BY_LANGUAGE
 from app.services.whatsapp_template_lint import VAR, lint
 
 ROUND_1 = {
@@ -72,13 +73,34 @@ def test_a_body_with_no_variables_passes():
     assert lint("שלום, ההזמנה שלכם התקבלה") == []
 
 
-@pytest.mark.parametrize("name", sorted(META_BODIES))
-def test_every_submitted_body_passes(name):
-    assert lint(META_BODIES[name]) == []
+@pytest.mark.parametrize(
+    ("language", "name"),
+    sorted(
+        (lang, n) for lang, bodies in META_BODIES_BY_LANGUAGE.items() for n in bodies
+    ),
+)
+def test_every_submitted_body_passes(language, name):
+    assert lint(META_BODIES_BY_LANGUAGE[language][name]) == []
 
 
-@pytest.mark.parametrize("name", sorted(META_BODIES))
-def test_every_body_matches_its_template_class(name):
+def test_every_market_language_has_every_template():
+    """MEH-4443: one template name, one approved translation per language.
+    A market whose language lacks a body another language has would send a
+    name Meta has no translation for (132001)."""
+    names = {n for bodies in META_BODIES_BY_LANGUAGE.values() for n in bodies}
+    for market in MARKETS.values():
+        bodies = META_BODIES_BY_LANGUAGE.get(market.whatsapp_language)
+        assert bodies is not None, (
+            f"{market.code}: no WhatsApp bodies for {market.whatsapp_language!r}"
+        )
+        assert set(bodies) == names, (market.code, sorted(names - set(bodies)))
+
+
+@pytest.mark.parametrize(
+    ("language", "name"),
+    sorted((lang, n) for lang, bodies in META_BODIES_BY_LANGUAGE.items() for n in bodies),
+)
+def test_every_body_matches_its_template_class(language, name):
     classes = {
         cls.name: cls
         for cls in vars(whatsapp_templates).values()
@@ -87,10 +109,15 @@ def test_every_body_matches_its_template_class(name):
         and getattr(cls, "name", None)
     }
     assert name in classes, f"no template class named {name}"
-    assert len(VAR.findall(META_BODIES[name])) == len(classes[name].model_fields)
+    body = META_BODIES_BY_LANGUAGE[language][name]
+    assert len(VAR.findall(body)) == len(classes[name].model_fields)
 
 
-def test_every_order_template_class_has_a_body():
+@pytest.mark.parametrize("market", sorted(MARKETS))
+def test_every_order_template_class_has_a_body(market):
+    """Per market language (MEH-4443): a class with no body in that language
+    fails even when no other language has it either."""
+    bodies = META_BODIES_BY_LANGUAGE.get(MARKETS[market].whatsapp_language, {})
     order = {
         cls.name
         for cls in vars(whatsapp_templates).values()
@@ -98,4 +125,4 @@ def test_every_order_template_class_has_a_body():
         and issubclass(cls, whatsapp_templates.WhatsAppTemplate)
         and getattr(cls, "name", "").startswith("product_order_")
     }
-    assert order == set(META_BODIES) & order and order
+    assert order == set(bodies) & order and order

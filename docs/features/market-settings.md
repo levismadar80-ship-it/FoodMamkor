@@ -22,3 +22,4 @@
 * `tests/test_meh4444_market.py` — כל קבוע שעון של הקרונים הוא אזור הזמן של השוק; ימי עסקים והימים בלי שליחה הולכים אחרי סוף השבוע של השוק; מטבע במחבר ה-AI הולך אחרי השוק; הטבלה בפרונט זהה לשרת.
 * `frontend/__tests__/MarketWeekend.test.js` — «סוף השבוע» בשוק שבת–ראשון.
 * `frontend/__tests__/MarketSettings.test.js` — `MARKET` הוא השורה של `SITE_REGION`; חיפוש כתובות מוגבל למדינת השוק.
+* שפת תבניות WhatsApp (MEH-4443): `MARKET.whatsapp_language` קובע את קוד השפה בכל שליחת תבנית (`backend/app/services/whatsapp_templates.py`), ו-`META_BODIES_BY_LANGUAGE` ב-`backend/app/services/whatsapp_template_bodies.py` מחזיק את הנוסח המאושר של כל שפה (היום: תבניות ההזמנות), כולל ₪ והדומיין. השומר: `tests/test_whatsapp_template_lint.py`.

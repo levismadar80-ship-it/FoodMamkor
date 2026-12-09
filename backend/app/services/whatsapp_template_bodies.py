@@ -15,9 +15,11 @@ History:  MEH-3296 — order templates, copy approved by Sapir 18/11/2026
 
 from __future__ import annotations
 
+from app.market import MARKET
+
 SIGNATURE = "צוות מהמקור"
 
-META_BODIES: dict[str, str] = {
+_HE: dict[str, str] = {
     "product_order_new_v1": (
         "שלום, התקבלה הזמנה חדשה דרך האתר מהמקור.\n"
         "שם הלקוח: {{1}}\n"
@@ -88,3 +90,15 @@ META_BODIES: dict[str, str] = {
         "תודה, צוות מהמקור"
     ),
 }
+
+# MEH-4443: Meta's model is one template name with one approved translation
+# per language, chosen by the `language` code of the send. The text of each
+# language, its currency sign and the site domain included, is its approved
+# copy, so it is written out here per language and never assembled from
+# MARKET. A new market adds its language's dict (and submits it to Meta)
+# before it goes live; tests/test_whatsapp_template_lint.py fails a language
+# that lacks a template another language has.
+META_BODIES_BY_LANGUAGE: dict[str, dict[str, str]] = {"he": _HE}
+
+# The bodies this deployment sends (its market's language).
+META_BODIES: dict[str, str] = META_BODIES_BY_LANGUAGE[MARKET.whatsapp_language]
