@@ -37,6 +37,7 @@ from app.utils.clock import utc_now
 from app.services.address_line import address_line  # MEH-3959
 from app.services import order_places  # MEH-4205
 from app.services.product_order_customers import customer_order_counts  # MEH-3962
+from app.services.product_order_payments import payments_by_order  # MEH-3962
 
 # A token never expires on its own, so the page behind it stops answering a
 # while after the order closed: it holds a name and a city. Except by id for
@@ -264,16 +265,21 @@ def business_view(
     order: ProductOrder,
     only: dict[str, str] | None = None,
     counts: dict[str, int] | None = None,
+    payments: dict[str, list[dict[str, Any]]] | None = None,
 ) -> dict[str, Any]:
     """The owner's view. `only` is order_places.only_places for the order's
-    business and `counts` product_order_customers.customer_order_counts; a
-    list passes both once for all its orders."""
+    business, `counts` product_order_customers.customer_order_counts and
+    `payments` product_order_payments.payments_by_order; a list passes all
+    three once for all its orders."""
     if only is None:
         only = order_places.only_places(db, order.producer)
     if counts is None:
         counts = customer_order_counts(
             db, order.producer_id, [str(order.customer_phone)]
         )
+    if payments is None:
+        payments = payments_by_order(db, [order.id])
+    logged = payments.get(str(order.id), [])
     return {
         **_common(order),
         # MEH-4205: not the business's one place of that kind, so the order
@@ -298,4 +304,7 @@ def business_view(
         # Refs MEH-3962: her orders with this business, this one included; the
         # card tags a repeat customer. 0 when the phone was erased.
         "customer_orders": counts.get(str(order.customer_phone), 0),
+        # MEH-3962: the business's payment log (a deposit, the balance).
+        "payments": logged,
+        "paid_agorot": sum(p["amount_agorot"] for p in logged),
     }

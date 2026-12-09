@@ -65,7 +65,11 @@ when the line has moved.
   status, not a status, and no event row. The business or its staff set it on
   a `confirmed` / `ready` / `handed` / `no_show` order and clear it on any
   (`POST /producers/me/product-orders/{id}/paid`,
-  `services/product_order_paid.py`, row locked). "Owed" = no mark and
+  `services/product_order_paid.py`, row locked). A second writer since
+  09/12 (MEH-3962, the payment log): `POST …/{id}/payments` sets it when the
+  logged payments reach the price, and `DELETE …/payments/{payment_id}`
+  clears it when what is left falls below (`services/product_order_payments.py`,
+  the same row lock). "Owed" = no mark and
   `confirmed` / `ready`, or `handed` from 28/11/2026 (`OWED_HANDED_SINCE`).
 - **Paid subscription.** `business_billing.state` has five values
   (launch / notice / active / page_only / unpaid) and no code writes it.

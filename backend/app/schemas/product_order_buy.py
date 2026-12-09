@@ -26,6 +26,7 @@ from app.models.product_orders import (
     PRODUCT_ORDER_MAX_QTY_PER_ITEM,
 )
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
+from app.schemas.product_order_payments import OrderPaymentOut  # MEH-3962
 
 Fulfilment = Literal["pickup", "delivery"]
 
@@ -314,6 +315,10 @@ class BusinessOrderOut(_OrderOut):
     # Refs MEH-3962: the buyer's orders with this business, this one included
     # (counted as the customers list counts them).
     customer_orders: int | None = None
+    # MEH-3962: the business's payment log on this order, oldest first, and
+    # its sum. None on a shape that does not load it.
+    payments: list[OrderPaymentOut] | None = None
+    paid_agorot: int | None = None
 
 
 class OwnerOrderCreatedOut(BusinessOrderOut):

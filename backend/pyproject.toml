@@ -583,6 +583,10 @@ files = [
     "app/models/product_order_notes.py",
     "app/routers/product_order_notes.py",
     "app/schemas/product_order_notes.py",
+    "app/models/product_order_payments.py",  # MEH-3962
+    "app/routers/product_order_payments.py",
+    "app/schemas/product_order_payments.py",
+    "app/services/product_order_payments.py",
     "app/services/product_order_paid.py",  # MEH-3962
     "app/services/push.py",
     "app/services/registration_emails.py",
