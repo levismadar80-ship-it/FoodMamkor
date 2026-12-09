@@ -42,7 +42,7 @@ describe("order card: what is left after the cost", () => {
 
   it("says by how much the cost is over the price", () => {
     show({ margin: { materials_agorot: 5000, labour_agorot: 1000, left_agorot: -400 } });
-    expect(screen.getByTestId("order-margin").textContent).toBe("העלות גבוהה מהמחיר ב-4 ₪");
+    expect(screen.getByTestId("order-margin").textContent).toBe("העלות גבוהה מסכום ההזמנה ב-4 ₪");
   });
 
   it("shows nothing without a margin", () => {
