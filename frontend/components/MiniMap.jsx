@@ -9,13 +9,13 @@ import { useTranslations } from "next-intl";
 import { ArrowsOut, X } from "@phosphor-icons/react";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { CoordSchema } from "@/lib/schemas";
 import { styleForProducer } from "@/lib/category-registry";
 import { categoryGlyphSvg } from "@/lib/marker-glyph";
 import { useFocusReturn } from "@/lib/use-focus-return";
 import { useVisualViewportBox } from "@/lib/use-visual-viewport-box";
-import { WazeGlyph, GoogleMapsGlyph } from "@/components/NavAppGlyphs";
+import { MiniMapNavRow } from "@/components/NavAppGlyphs";
 import { coordsNavLinks } from "@/lib/nav-links";
+import { MINI_MAP_HEIGHT, isApproximateTarget, isUsableCoord, resolveMiniMapCenter, toUsablePoints } from "@/lib/mini-map-points";
 
 // Fix Leaflet's broken default icon paths in Next.js/webpack builds.
 // MEH-1834: served from /public/leaflet instead of a third-party CDN — three
@@ -136,26 +136,9 @@ function locationIcon(location, producer) {
   });
 }
 
-// The producer's own lat/lng mirror, when it is usable. Kept as a named helper
-// so the branch count lives here rather than inflating the component.
-function isUsableCoord(lat, lng) {
-  return (
-    lat != null && lng != null && !Number.isNaN(Number(lat)) && !Number.isNaN(Number(lng))
-  );
-}
-
-// Rule 19: coordinates are Zod-checked before they reach any Leaflet call, so a
-// single malformed row can never NaN the whole viewport — it is dropped and the
-// remaining points still frame correctly.
-function toUsablePoints(locations) {
-  if (!Array.isArray(locations)) return [];
-  return locations
-    .map((loc) => {
-      const check = CoordSchema.safeParse({ lat: loc?.lat, lng: loc?.lng });
-      return check.success ? { ...loc, lat: check.data.lat, lng: check.data.lng } : null;
-    })
-    .filter(Boolean);
-}
+// MEH-4452: isUsableCoord / toUsablePoints / isApproximateTarget live in
+// lib/mini-map-points.js, shared with the SSR placeholder (MiniMapLazy) so
+// both decide the same box.
 
 // Frame every point the business has. lat/lng here are geographic values, not
 // layout directions — the RTL logical-property rule does not apply (documented
@@ -418,16 +401,6 @@ function MapSurface({ box = null, interactive, onExpand, mapKey, center, points,
 }
 
 /**
- * MEH-4423: is the navigation target the business's own approximate point?
- * @param {{ lat?: number|string, lng?: number|string, precision?: string } | null} primary
- * @param {{ lat: number, lng: number }} center
- */
-function isApproximateTarget(primary, center) {
-  if (!primary || (primary.precision ?? "exact") === "exact") return false;
-  return Number(primary.lat) === center.lat && Number(primary.lng) === center.lng;
-}
-
-/**
  * Static mini map + Waze / Google navigation buttons.
  *
  * MEH-1334 chunk 3: no longer renders its own <section>/heading — it lives
@@ -565,8 +538,8 @@ export default function MiniMap({
   // which requires pin !== null (ProducerSections.jsx:80), so hasCoords is
   // always true there. Nothing in production reaches the null case. Do not go
   // hunting for a behaviour change; there isn't one.
-  const primaryPoint = points.find((point) => point.is_primary === true) ?? null;
-  const centerPoint = hasCoords ? { lat: Number(lat), lng: Number(lng) } : primaryPoint;
+  // MEH-4452: one resolver, shared with the SSR placeholder (MiniMapLazy).
+  const { primaryPoint, centerPoint } = resolveMiniMapCenter(points, lat, lng);
   if (!centerPoint) return null;
   // MEH-2994: one builder for nav links (lib/nav-links.js).
   const { waze: wazeUrl, google: gmapsUrl } = coordsNavLinks(centerPoint.lat, centerPoint.lng) ?? {};
@@ -603,7 +576,7 @@ export default function MiniMap({
           is a SIBLING of this div, not a child, so it is not trapped by this. */}
       <div
         className="relative isolate rounded-lg overflow-hidden border border-border"
-        style={{ height: 300 }}
+        style={{ height: MINI_MAP_HEIGHT }}
       >
         <MapSurface
           {...surfaceProps}
@@ -668,31 +641,10 @@ export default function MiniMap({
           "open in …" purpose via aria-label (WCAG 2.4.6).
           MEH-1808: `showNavigation` defaults to true, so every pre-existing
           consumer renders this block unchanged. */}
+      {/* MEH-4452: the row itself lives in NavAppGlyphs (MiniMapNavRow), so
+          the SSR placeholder in MiniMapLazy draws the very same box. */}
       {showNavigation && !centerIsApproximate && (
-      <div className="flex gap-3 mt-3">
-        <a
-          href={wazeUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={t("open_in_waze_aria")}
-          className="flex-1 flex items-center justify-center gap-2 border border-border bg-surface text-text px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          <WazeGlyph />
-          {t("open_in_waze")}
-        </a>
-        <a
-          href={gmapsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          // MEH-2308: no aria-label — the visible "מפות Google" is the name.
-          // The old "פתיחה במפות Google" did not contain it as a word
-          // (axe label-content-name-mismatch, WCAG 2.5.3).
-          className="flex-1 flex items-center justify-center gap-2 border border-border bg-surface text-text px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          <GoogleMapsGlyph />
-          {t("open_in_google")}
-        </a>
-      </div>
+        <MiniMapNavRow links={{ waze: wazeUrl, google: gmapsUrl }} />
       )}
     </div>
   );
