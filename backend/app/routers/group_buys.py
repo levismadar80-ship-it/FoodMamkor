@@ -114,6 +114,9 @@ def _enrich(gb: GroupBuy, current_user: User | None = None) -> dict[str, Any]:
     tiers = pricing.tiers_of(gb)
     base["price_tiers"] = [{"min_units": u, "price": p} for u, p in tiers] or None
     base["final_price_per_unit"] = gb.final_price_per_unit
+    bulk = pricing.reachable_bulk(gb)
+    base["bulk_min_units"] = bulk[0] if bulk else None
+    base["bulk_price_per_unit"] = bulk[1] if bulk else None
     base["current_unit_price"] = pricing.group_buy_unit_price(gb, units)
     base["next_tier"] = pricing.next_tier(gb, units)
     base["payment_open"] = pricing.payment_open(gb)
@@ -647,6 +650,9 @@ def create_group_buy(
         ]
         if data.price_tiers
         else None,
+        # MEH-4439: validated in GroupBuyCreate._bulk_price_whole.
+        bulk_min_units=data.bulk_min_units,
+        bulk_price_per_unit=data.bulk_price_per_unit,
         status="open",
     )
     db.add(gb)

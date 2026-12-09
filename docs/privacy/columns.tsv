@@ -230,6 +230,8 @@ group_buys.deadline	business	a group buy a business publishes
 group_buys.delivery_note	business	a group buy a business publishes
 group_buys.description	business	a group buy a business publishes
 group_buys.final_price_per_unit	business	a group buy a business publishes
+group_buys.bulk_min_units	business	a group buy a business publishes
+group_buys.bulk_price_per_unit	business	a group buy a business publishes
 group_buys.fulfillment_note	business	a group buy a business publishes
 group_buys.funded_notified_at	business	a group buy a business publishes
 group_buys.id	business	a group buy a business publishes

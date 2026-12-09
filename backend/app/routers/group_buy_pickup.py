@@ -28,6 +28,7 @@ from app.schemas.group_buy_pickup import (
     GroupBuyPickupsOut,
 )
 from app.services import group_buy_no_show as no_show
+from app.services import group_buy_pricing as pricing
 from app.sentry import capture_background_exception
 
 router = APIRouter(tags=["group-buys"])
@@ -54,11 +55,26 @@ def list_pickups(
         .order_by(GroupBuyCommit.pickup_code, GroupBuyCommit.id)
         .all()
     )
+    units = pricing.committed_units(rows)
+    # The price is shown only once it is what the order owes: while payment
+    # is closed, quantities and tiers can still move it (rule-5a review).
+    final = pricing.payment_open(gb)
+    pickups = [
+        {
+            **GroupBuyPickupOut.model_validate(row).model_dump(),
+            "unit_price": pricing.participant_unit_price(
+                gb, units, int(row.quantity or 1)
+            )
+            if final
+            else None,
+        }
+        for row in rows
+    ]
     return {
         "can_mark": no_show.can_mark(gb),
         "mark_state": no_show.mark_state(gb),
         "pickup_ended_at": gb.pickup_ends_at,
-        "pickups": rows,
+        "pickups": pickups,
     }
 
 

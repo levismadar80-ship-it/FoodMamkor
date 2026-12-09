@@ -431,6 +431,12 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].price_per_unit.regular": "The business's usual price.",
         "results[].price_per_unit.group": "The group price now.",
         "results[].price_per_unit.currency": "Always ILS.",
+        "results[].bulk_price": (
+            "Quantity discount: a lower price for one order of at least"
+            " min_units; null when the business set none."
+        ),
+        "results[].bulk_price.min_units": "Units one order needs for this price.",
+        "results[].bulk_price.per_unit": "Price per unit for such an order, in shekels.",
         "results[].participants": "Who joined.",
         "results[].participants.joined": "How many joined so far.",
         "results[].participants.needed": "How many it needs to happen.",
