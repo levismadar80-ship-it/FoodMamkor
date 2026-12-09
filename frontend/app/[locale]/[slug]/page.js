@@ -12,6 +12,8 @@ import { buildUntranslatedEntityMeta, buildEntityTitle, OG_LOCALE } from "@/lib/
 // type contract under `next build --webpack`. The test imports it from there.
 import { isSlugShaped, decodeSlugParam } from "@/lib/slug";
 import ProducerGone from "./ProducerGone";
+// MEH-4452: the «other businesses» band, read with the page.
+import { getOtherBusinesses } from "./get-other-businesses";
 import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
 import { routePageMessages } from "@/lib/client-messages";
 
@@ -210,9 +212,10 @@ export default async function ProducerSlugPage(props) {
   const producer = await getProducerBySlug(slug);
   if (!producer) notFound();
   if (producer === GONE) return <ProducerGone />;
-  const [activities, reviewExcerpt] = await Promise.all([
+  const [activities, reviewExcerpt, otherBusinesses] = await Promise.all([
     getProducerActivities(producer.id, producer.slug),
     getReviewExcerpt(producer),
+    getOtherBusinesses(producer),
   ]);
 
   return (
@@ -234,6 +237,7 @@ export default async function ProducerSlugPage(props) {
           initialProducer={producer}
           initialActivities={activities}
           initialReviewExcerpt={reviewExcerpt}
+          initialOtherBusinesses={otherBusinesses}
           fetchPath={`/producers/by-slug/${encodeURIComponent(slug)}`}
         />
       </RouteMessagesProvider>
