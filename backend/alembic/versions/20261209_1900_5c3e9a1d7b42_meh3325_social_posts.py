@@ -15,7 +15,9 @@ Expand-only per ADR-007:
   CHECK that pairs them. Every existing row has both NULL and passes, so the
   validation is one scan of a small table under the 5 s lock timeout.
 - social_posts: a new table, with a partial unique index for one queued row
-  per business and one for one queued or published post per time slot.
+  per business and one for one queued or published post per Israel calendar
+  day. producer_id is SET NULL on delete, so a published post stays findable
+  for a takedown; consent_at copies the consent the post was made under.
 
 No credentials table: the post is published by Metricool or Meta outside
 this app, after Sapir's «כן».
@@ -60,8 +62,8 @@ def upgrade() -> None:
         sa.Column(
             "producer_id",
             postgresql.UUID(as_uuid=True),
-            sa.ForeignKey("producers.id", ondelete="CASCADE"),
-            nullable=False,
+            sa.ForeignKey("producers.id", ondelete="SET NULL"),
+            nullable=True,
         ),
         sa.Column(
             "status",
@@ -72,6 +74,7 @@ def upgrade() -> None:
         sa.Column("scheduled_for", sa.DateTime(timezone=True), nullable=False),
         sa.Column("image_url", sa.String(length=500), nullable=False),
         sa.Column("caption", sa.Text(), nullable=False),
+        sa.Column("consent_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("collaborator", sa.String(length=100), nullable=True),
         sa.Column("published_via", sa.String(length=20), nullable=True),
         sa.Column("external_post_id", sa.String(length=200), nullable=True),
@@ -99,8 +102,13 @@ def upgrade() -> None:
             name="ck_social_posts_channel",
         ),
         sa.CheckConstraint(
-            "(status = 'published') = (published_at IS NOT NULL AND published_via IS NOT NULL)",
+            "(status = 'published') = (published_at IS NOT NULL)"
+            " AND (published_at IS NULL) = (published_via IS NULL)",
             name="ck_social_posts_published",
+        ),
+        sa.CheckConstraint(
+            "status <> 'failed' OR error IS NOT NULL",
+            name="ck_social_posts_failed_error",
         ),
     )
     op.create_index(
@@ -111,9 +119,9 @@ def upgrade() -> None:
         postgresql_where=sa.text("status = 'queued'"),
     )
     op.create_index(
-        "uq_social_posts_one_per_slot",
+        "uq_social_posts_one_per_day",
         "social_posts",
-        ["scheduled_for"],
+        [sa.text("((scheduled_for AT TIME ZONE 'Asia/Jerusalem')::date)")],
         unique=True,
         postgresql_where=sa.text("status IN ('queued', 'published')"),
     )
@@ -122,7 +130,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_index("ix_social_posts_producer_id", table_name="social_posts")
-    op.drop_index("uq_social_posts_one_per_slot", table_name="social_posts")
+    op.drop_index("uq_social_posts_one_per_day", table_name="social_posts")
     op.drop_index("uq_social_posts_one_queued", table_name="social_posts")
     op.drop_table("social_posts")
     op.drop_constraint("producers_social_consent_check", "producers", type_="check")

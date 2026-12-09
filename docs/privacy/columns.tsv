@@ -1017,6 +1017,7 @@ social_posts.status	business	a post on Mehamakor's own Instagram/Facebook about 
 social_posts.scheduled_for	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
 social_posts.image_url	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
 social_posts.caption	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.consent_at	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
 social_posts.collaborator	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
 social_posts.published_via	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
 social_posts.external_post_id	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)

@@ -40,7 +40,7 @@ class SocialPost(Base):
     (on the day the page was not live or had no image any more). A row
     leaves «queued» once and never comes back; a new post is a new row.
     At most one queued row per business, and at most one queued or
-    published post per scheduled time (one a day, at 12:00).
+    published post per Israel calendar day (the slot is 12:00).
     """
 
     __tablename__ = "social_posts"
@@ -55,8 +55,13 @@ class SocialPost(Base):
         ),
         # A published row says when and through what; nothing else claims it.
         CheckConstraint(
-            "(status = 'published') = (published_at IS NOT NULL AND published_via IS NOT NULL)",
+            "(status = 'published') = (published_at IS NOT NULL)"
+            " AND (published_at IS NULL) = (published_via IS NULL)",
             name="ck_social_posts_published",
+        ),
+        CheckConstraint(
+            "status <> 'failed' OR error IS NOT NULL",
+            name="ck_social_posts_failed_error",
         ),
         Index(
             "uq_social_posts_one_queued",
@@ -64,9 +69,10 @@ class SocialPost(Base):
             unique=True,
             postgresql_where=text("status = 'queued'"),
         ),
+        # One a day: the Israel calendar day of the slot, not the exact time.
         Index(
-            "uq_social_posts_one_per_slot",
-            "scheduled_for",
+            "uq_social_posts_one_per_day",
+            text("((scheduled_for AT TIME ZONE 'Asia/Jerusalem')::date)"),
             unique=True,
             postgresql_where=text("status IN ('queued', 'published')"),
         ),
@@ -74,10 +80,13 @@ class SocialPost(Base):
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    # SET NULL, not CASCADE: a published post stays findable (post_url) for a
+    # takedown after the business is deleted. A row with no business is never
+    # published (MEH-3327 skips it).
     producer_id = Column(
         UUID(as_uuid=True),
-        ForeignKey("producers.id", ondelete="CASCADE"),
-        nullable=False,
+        ForeignKey("producers.id", ondelete="SET NULL"),
+        nullable=True,
     )
     status = Column(String(20), nullable=False, server_default=text("'queued'"))
     scheduled_for = Column(DateTime(timezone=True), nullable=False)
@@ -85,6 +94,9 @@ class SocialPost(Base):
     # for a business with no image.
     image_url = Column(String(500), nullable=False)
     caption = Column(Text, nullable=False)
+    # A copy of producers.social_consent_at when the row was made, so the
+    # consent behind a post survives the owner turning it off later.
+    consent_at = Column(DateTime(timezone=True), nullable=False)
     # The business's Instagram handle when the row was made, for the Collab
     # invite. NULL = post without a Collab.
     collaborator = Column(String(100), nullable=True)

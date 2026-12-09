@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-80 tables, 1019 columns.
+80 tables, 1020 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -95,7 +95,7 @@
 | `saved_items` | 5 | users |
 | `search_queries` | 4 | — |
 | `share_links` | 7 | producers, users |
-| `social_posts` | 14 | producers |
+| `social_posts` | 15 | producers |
 | `static_pages` | 4 | — |
 | `user_phone_otp_tokens` | 9 | users |
 | `users` | 30 | producers |
@@ -2052,11 +2052,12 @@
 | column | type | null | default | key | privacy |
 |---|---|---|---|---|---|
 | `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
-| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | business |
+| `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
 | `status` | `VARCHAR(20)` | NOT NULL | server: `'queued'` |  | business |
 | `scheduled_for` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
 | `image_url` | `VARCHAR(500)` | NOT NULL |  |  | business |
 | `caption` | `TEXT` | NOT NULL |  |  | business |
+| `consent_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
 | `collaborator` | `VARCHAR(100)` | yes |  |  | business |
 | `published_via` | `VARCHAR(20)` | yes |  |  | business |
 | `external_post_id` | `VARCHAR(200)` | yes |  |  | business |
@@ -2069,13 +2070,14 @@
 **CHECK**
 
 - `ck_social_posts_channel`: `published_via IS NULL OR published_via IN ('metricool', 'meta')`
-- `ck_social_posts_published`: `(status = 'published') = (published_at IS NOT NULL AND published_via IS NOT NULL)`
+- `ck_social_posts_failed_error`: `status <> 'failed' OR error IS NOT NULL`
+- `ck_social_posts_published`: `(status = 'published') = (published_at IS NOT NULL) AND (published_at IS NULL) = (published_via IS NULL)`
 - `ck_social_posts_status`: `status IN ('queued', 'published', 'cancelled', 'failed', 'skipped')`
 
 **Indexes**
 
 - `ix_social_posts_producer_id` (producer_id)
-- `uq_social_posts_one_per_slot` UNIQUE (scheduled_for) WHERE `status IN ('queued', 'published')`
+- `uq_social_posts_one_per_day` UNIQUE (((scheduled_for AT TIME ZONE 'Asia/Jerusalem')::date)) WHERE `status IN ('queued', 'published')`
 - `uq_social_posts_one_queued` UNIQUE (producer_id) WHERE `status = 'queued'`
 
 ### `static_pages`
