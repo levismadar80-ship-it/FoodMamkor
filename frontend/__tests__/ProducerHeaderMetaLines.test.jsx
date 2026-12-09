@@ -10,14 +10,21 @@ import { render, screen, within } from "@testing-library/react";
 // (city only) · (neither, no reviews → the line is absent). At zero reviews
 // the rating slot is EMPTY — no «אין ביקורות עדיין» pill (Sapir, 30/10). The
 // status never sits inside the facts line.
-vi.mock("next-intl", () => ({
-  useTranslations: () => (key, vars) => {
+// MEH-4467: the category rows carry their slug, so the shown name is the real
+// he.json category_names.<slug> (lib/category-label.js asks t.has first).
+vi.mock("next-intl", async () => {
+  const he = (await import("@/messages/he.json")).default;
+  const name = (key) => (key.startsWith("category_names.") ? he.category_names[key.slice(15)] : undefined);
+  const t = (key, vars) => {
     if (key === "producer.detail.header.review_count") return `${vars?.count} ביקורות`;
     if (key === "producers.distance_approx") return `כ-${vars?.n} ק״מ`;
-    return key;
-  },
-  useLocale: () => "he",
-}));
+    return name(key) ?? key;
+  };
+  return {
+    useTranslations: () => Object.assign(t, { has: (key) => name(key) !== undefined }),
+    useLocale: () => "he",
+  };
+});
 vi.mock("@/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }) => (
     <a href={href} {...rest}>
@@ -65,7 +72,7 @@ const baseProducer = {
   categories: [],
   city: "יקנעם עילית",
 };
-const category = { id: 12, name: "חלב וגבינות" };
+const category = { id: 12, name: "חלב וגבינות", slug: "dairy" };
 
 // MEH-4052: the status line renders only when it says something. Tests that
 // need the line give the business an order window and freeze the clock inside
@@ -119,10 +126,10 @@ describe("ProducerHeader facts line (MEH-2592)", () => {
   });
 
   it("the category carries its registry glyph in the category's own colour", () => {
-    render(<ProducerHeader producer={baseProducer} primaryCategory={{ id: 3, name: "לחמים ואפייה" }} hasImages />);
+    render(<ProducerHeader producer={baseProducer} primaryCategory={{ id: 3, name: "לחמים ואפייה", slug: "bread" }} hasImages />);
     const link = screen.getByTestId("producer-header-category-link");
     const glyph = within(link).getByTestId("producer-header-category-glyph");
-    // CATEGORY_STYLES["לחמים ואפייה"].color — the same colour as its map pin.
+    // CATEGORY_STYLES.bread.color — the same colour as its map pin.
     expect(glyph.style.color).toBe("rgb(137, 103, 20)");
     expect(glyph).toHaveAttribute("aria-hidden", "true");
   });
@@ -131,7 +138,7 @@ describe("ProducerHeader facts line (MEH-2592)", () => {
     render(
       <ProducerHeader
         producer={{ ...baseProducer, avg_rating: 4.8, reviews_count: 12 }}
-        primaryCategory={{ id: 3, name: "לחמים ואפייה" }}
+        primaryCategory={{ id: 3, name: "לחמים ואפייה", slug: "bread" }}
         hasImages
       />,
     );

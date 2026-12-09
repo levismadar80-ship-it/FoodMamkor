@@ -222,15 +222,16 @@ export function icu(msg: string, count: number): string {
 
 // ── fixtures ────────────────────────────────────────────────────────────────
 // lib/map-chips.js resolves the «בשר ודגים» / «חלב וגבינות» / «ירקות ופירות» /
-// «לחמים ואפייה» chips by matching these DB names. The legend (MapPane.jsx
+// «לחמים ואפייה» chips by these rows' slugs (MEH-4467: by slug only, as the
+// API sends every row with one). The legend (MapPane.jsx
 // CATEGORY_LEGEND) has one row per GROUP since MEH-3076 and counts each
 // business under the group of `categories[0]` (lib/category-taxonomy.js
 // groupOf). «מזווה» (pantry) is the group NO fixture business carries — the
 // MEH-722 empty-category case.
-export const CAT_MEAT = { id: 1, name: "בשר", requires_license: false };
-const CAT_DAIRY = { id: 2, name: "חלב וגבינות", requires_license: false };
-const CAT_PRODUCE = { id: 3, name: "ירקות ופירות", requires_license: false };
-const CAT_BREAD = { id: 4, name: "לחם ומאפה", requires_license: false };
+export const CAT_MEAT = { id: 1, name: "בשר", slug: "meat", requires_license: false };
+const CAT_DAIRY = { id: 2, name: "חלב וגבינות", slug: "dairy", requires_license: false };
+const CAT_PRODUCE = { id: 3, name: "ירקות ופירות", slug: "veg", requires_license: false };
+const CAT_BREAD = { id: 4, name: "לחם ומאפה", slug: "bread", requires_license: false };
 export const CATEGORIES = [CAT_MEAT, CAT_DAIRY, CAT_PRODUCE, CAT_BREAD];
 export const EMPTY_LEGEND_GROUP = "pantry";
 export const MEAT_LEGEND_GROUP = "meat";

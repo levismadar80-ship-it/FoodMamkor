@@ -12,8 +12,7 @@
  *
  * 09/12/2026 (MEH-3158): 150 left in 21 files, sorted file by file. None is
  * screen copy that the English locale could translate today:
- *   - Data the server or the search matches on: category names
- *     (category-taxonomy, home-categories, map-chips), city canonicals
+ *   - Data the server or the search matches on: city canonicals
  *     (CityPickerModal, LocationModal), event types (EventEntryRow), holiday
  *     search words (holidays), negation words (holiday-shelf-rows), question
  *     text (resolved-questions), legacy API `detail` strings (errors,
@@ -28,6 +27,10 @@
  *     Hebrew form in code: distance («כ-N ק״מ»), utils formatPrice («מ-»),
  *     ui/Button's loading aria-label. Moving these means passing a
  *     translator to every caller; they are the next candidates.
+ *
+ * MEH-4467: category names left the code (lib/category-taxonomy.js,
+ * lib/map-chips.js, lib/home-categories.js) — every match is by the stable
+ * `slug`, the shown name is messages `category_names.<slug>`.
  *
  * This is a per-file ratchet (industry pattern: eslint-plugin-i18next /
  * formatjs "no-literal-string", applied with a baseline so the debt cannot
