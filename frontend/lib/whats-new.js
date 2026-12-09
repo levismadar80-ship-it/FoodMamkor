@@ -38,6 +38,12 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.38 (09/12): group-buy price tiers form and public block (MEH-4430),
+  // six more price units and «מחיר בפנייה» on workshops and events (MEH-4423),
+  // custom requests reach the business on WhatsApp, the Sentry bundle diet,
+  // and more. Lines reviewed by Fable with hebrew-content-writer + clarify and
+  // an owner cold read, under Sapir's night rule 09/12 00:39.
+  { version: "1.5.38", key: "v1_5_38", date: "2026-12-09", items: 2 },
   // 1.5.37 (07/12): merge train 9: custom order requests (MEH-4389/4390, one
   // line, approved by Sapir word for word 07/12 21:28 UTC), «סגנון מטבח»
   // (MEH-4368), home category tiles and sticky bar (MEH-3080), agent discovery
