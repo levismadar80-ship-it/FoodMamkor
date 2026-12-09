@@ -52,6 +52,7 @@ async function renderWith(rows) {
 const card = (title) => within(screen.getByText(title).closest("div.bg-surface"));
 
 beforeEach(() => {
+  apiMock.held = null;
   apiMock.get.mockClear();
   apiMock.patch.mockReset();
 });
@@ -135,6 +136,5 @@ describe("the status filter", () => {
     answer({ data: [gb(9, "funded")] });
     expect(await screen.findByText("קבוצה 9")).toBeInTheDocument();
     expect(screen.queryByText("קבוצה 8")).not.toBeInTheDocument();
-    apiMock.held = null;
   });
 });

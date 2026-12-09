@@ -123,7 +123,12 @@ describe("AdminReviewsPage", () => {
     render(<AdminReviewsPage />, { wrapper: FreshSwr });
     expect(await screen.findByTestId("admin-reviews-load-error")).toBeInTheDocument();
     expect(screen.queryByText("אין ביקורות להצגה")).not.toBeInTheDocument();
+    let answer;
+    api.get.mockImplementationOnce(() => new Promise((r) => { answer = r; }));
     fireEvent.click(screen.getByTestId("admin-reviews-load-error-retry"));
+    // While the retry is on its way: the loading row, not the error card.
+    expect(await screen.findByText("טוענת ביקורות...")).toBeInTheDocument();
+    answer({ data: sampleReviews });
     expect(await screen.findByText("חוות השקמה")).toBeInTheDocument();
     expect(screen.queryByTestId("admin-reviews-load-error")).not.toBeInTheDocument();
   });
