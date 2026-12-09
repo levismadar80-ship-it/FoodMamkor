@@ -1,7 +1,7 @@
 """meh3962_order_payments
 
 Revision ID: a6b6d4689a56
-Revises: fc48a0f70c23
+Revises: b3d5f7a9c1e4 (re-chained in train 2: was fc48a0f70c23)
 Create Date: 2026-12-09 14:00:00.000000+00:00
 
 MEH-3962: a business logs what a buyer paid it on an order (a deposit, then
@@ -25,7 +25,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "a6b6d4689a56"
-down_revision: Union[str, None] = "fc48a0f70c23"
+down_revision: Union[str, None] = "b3d5f7a9c1e4"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
