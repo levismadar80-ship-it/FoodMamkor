@@ -191,9 +191,10 @@ export default function ProducerDashboardToolsPage() {
                 bought through them is in «הזמנות». MEH-2649: bags are
                 flag-gated (the route 404s while the pilot is off), so their
                 tile is too. Copy: business_features (the /join tiles). */}
-            {/* MEH-4467: an organizer sells nothing (ADR-036) — the server
-                refuses her a group buy (group_buys.py, MEH-2459), so neither
-                selling tile is offered to her. */}
+            {/* MEH-4467: an organizer sells nothing (ADR-036), so neither
+                selling tile is offered to her. The server refuses her a group
+                buy (group_buys.py, MEH-2459); rescue has no such check yet
+                (MEH-4503 notes the gap), so this hide is UI only for bags. */}
             {!isOrganizer && (
               <ToolGroupCard
                 testId="tool-group-group-buys"

@@ -27,6 +27,10 @@ describe("periodChange (MEH-4036)", () => {
     expect(periodChange(5, 10)).toEqual({ kind: "down", percent: 50 });
     expect(periodChange(0, 4)).toEqual({ kind: "previous_count", percent: null });
     expect(periodChange(10, 10)).toEqual({ kind: "same", percent: 0 });
+    // MEH-4467: the SMALL_BASE edge — 9 before is a count, 10 before a percent.
+    expect(periodChange(30, 9)).toEqual({ kind: "previous_count", percent: null });
+    expect(periodChange(0, 9)).toEqual({ kind: "previous_count", percent: null });
+    expect(periodChange(0, 10)).toEqual({ kind: "down", percent: 100 });
     // Rounds to 0% → unchanged, never "+0%".
     expect(periodChange(1001, 1000)).toEqual({ kind: "same", percent: 0 });
   });

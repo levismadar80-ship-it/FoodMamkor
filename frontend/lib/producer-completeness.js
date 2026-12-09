@@ -116,7 +116,7 @@ export function producerCompleteness(p) {
   // ships (T6, delivery hours live in the order settings) or not (MEH-3977).
   // Asking anyway left a row she could never complete: HoursCard has no
   // location to hang the hours on.
-  const noHours = !resolveStoreHours(p) && !(p.by_arrangement && p.has_physical_location !== false)
+  const noHours = !resolveStoreHours(p) && !p.by_arrangement
     && p.has_physical_location !== false;
   if (noHours) missing.push(COMPLETENESS_FIELDS.hours);
 
