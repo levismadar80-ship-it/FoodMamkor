@@ -21,13 +21,17 @@ import { pickProducer, detailPath, REQUIREMENTS } from "./_producer-fixture";
  *           known-overlap self-test first (its null is not a pass by default).
  * Gate:     the `mobile` project (a touch phone), as flows/65; the page-end
  *           check also on `desktop` (the launcher finding, see that test).
+ * Limit:    E sets the root font after load. Real Dynamic Type / font scale
+ *           also moves rem-based media queries; at 390 px every one of them
+ *           resolves to the phone layout either way, so this is the same page,
+ *           but it is an emulation, not the OS setting.
  * History:  MEH-4300 (creation).
  */
 
 /** Of a landscape phone's 390 px, the share the content keeps at least. */
 const MIN_CONTENT_SHARE = 0.5;
-/** Settle after the root font changes: the badge line fits in JS (flows/44). */
-const SETTLE_MS = 1_000;
+/** Two reads this far apart must agree before the page is measured. */
+const STABLE_MS = 250;
 
 test.use({ loadGuard: "errors" }); // the root font changes after load by design (MEH-3809, as flows/44)
 
@@ -42,6 +46,23 @@ async function open(page: Page, path: string) {
   await expect(page.locator("main h1, [data-testid=producer-card]").filter({ visible: true }).first(), "the page did not render").toBeVisible({
     timeout: 20_000,
   });
+}
+
+/** Until the page height and the chrome hold still across STABLE_MS (the JS badge fit, a header that hides on scroll). */
+async function settled(page: Page) {
+  let last = "";
+  await expect
+    .poll(
+      async () => {
+        const now = JSON.stringify([await page.evaluate(() => document.documentElement.scrollHeight), await chromeBands(page)]);
+        const same = now === last;
+        last = now;
+        return same;
+      },
+      { intervals: [STABLE_MS], timeout: 10_000, message: "the page never held still" },
+    )
+    .toBe(true);
+  return chromeBands(page);
 }
 
 async function noHorizontalScroll(page: Page, tag: string) {
@@ -66,6 +87,25 @@ test.describe("big text and landscape (MEH-4300 E, F)", () => {
     expect(await findCoveredControls(page, band)).toEqual(["button[over] covers button[under]"]);
   });
 
+  test("self-test: at the page end a floating button over a link, and a link under the bottom bar, are found", async ({ page }, info) => {
+    await onlyMobile(info);
+    // The meta viewport matters: without it a phone lays the page out 980 px wide.
+    await page.setContent(`
+      <meta name="viewport" content="width=device-width">
+      <body style="margin:0">
+      <div style="height:1500px"></div>
+      <a href="#a" style="display:block;width:120px;height:40px">covered</a>
+      <div style="height:20px"></div>
+      <a href="#b" style="display:block;width:120px;height:40px">tucked</a>
+      <button style="position:fixed;left:0;bottom:70px;width:120px;height:60px">fab</button>
+      <nav style="position:fixed;left:0;right:0;bottom:0;height:70px;background:#fff"></nav>`);
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    const band = await chromeBands(page);
+    const found = await findCoveredControls(page, band);
+    expect(found).toContain("a[tucked] under the bottom chrome (page end)");
+    expect(found.some((f) => f.startsWith("button[fab] covers"))).toBe(true);
+  });
+
   test("E: 200% text at 390×844 — nothing covers a control, nothing steals a tap", async ({ page }, info) => {
     await onlyMobile(info);
     test.setTimeout(300_000);
@@ -73,11 +113,11 @@ test.describe("big text and landscape (MEH-4300 E, F)", () => {
     for (const path of await paths(page)) {
       await open(page, path);
       await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
-      await page.waitForTimeout(SETTLE_MS);
+      const band = await settled(page);
       const root = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
       expect(root, `control (${path}): the root font scaled`).toBe(32);
       await noHorizontalScroll(page, `${path}, 200% text`);
-      const covered = await findCoveredControls(page, await chromeBands(page));
+      const covered = await findCoveredControls(page, band);
       expect(covered, `${path}, 200% text: a control drawn over another`).toEqual([]);
       const steals = await findTapSteals(page);
       expect(steals, `${path}, 200% text: ${JSON.stringify(steals)}`).toEqual([]);
@@ -95,8 +135,7 @@ test.describe("big text and landscape (MEH-4300 E, F)", () => {
       await noHorizontalScroll(page, `${path}, landscape`);
       // Scrolled into the page, where the sticky bars and BottomNav show.
       await page.evaluate(() => window.scrollTo(0, 600));
-      await page.waitForTimeout(400);
-      const band = await chromeBands(page);
+      const band = await settled(page);
       expect(
         band.bottom - band.top,
         `${path}, landscape: content keeps ${band.bottom - band.top}px of ${band.vh} (chrome top ${band.top}, bottom from ${band.bottom})`,

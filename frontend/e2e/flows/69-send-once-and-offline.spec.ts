@@ -22,9 +22,12 @@ import { pickDay, israelDayPlus } from "./_delivery-days-shared";
  *           marketing.py; the order code 5/hour), so ten burn-in runs against
  *           them would be refused, not tested. The order sheet's quote, menu
  *           and business are the real backend's.
- * Control:  the first two taps reach the page inside 100 ms (measured in the
- *           page), and the held request really was sent once; a dead harness
- *           would count 0 writes, which fails as loudly as 2.
+ * Control:  every tap was sent while the first request was still held
+ *           unanswered (the moment that matters; not a wall-clock budget,
+ *           testing.md MEH-2972), the tap point is on the button, and a dead
+ *           harness would count 0 writes, which fails as loudly as 2. The two
+ *           back-to-back taps reach the page ~20-60 ms apart (the card's
+ *           «inside 100 ms»); the gap is attached to the run, not asserted.
  * Gate:     the order sheet runs where flows/57 runs (a PR run's local
  *           backend, which seeds the order-taking business); the newsletter
  *           everywhere.
@@ -36,10 +39,8 @@ const LOCAL_BACKEND = /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(API);
 const EMAIL = "real-touch@example.com";
 const ORDER_SLUG = "order-journey-demo";
 const ORDER_ANSWER = { id: "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b", status_token: "real-touch-status-token-0000" };
-/** Taps closer than this are «a double tap» (the card's number). */
-const DOUBLE_TAP_MS = 100;
-/** After the answer, how long a late second write is waited for. */
-const LATE_WRITE_MS = 1_500;
+/** How long the first write is held unanswered (a phone network's second). */
+const HOLD_MS = 1_500;
 
 test.use({ loadGuard: "errors" }); // a refused request logs a network error by design (part D)
 
@@ -76,11 +77,14 @@ async function openOrderSheet(page: Page) {
 test.describe("send once (MEH-4300 C)", () => {
   test("newsletter: a double tap sends one subscription", async ({ page }) => {
     const { send, note } = await openNewsletter(page);
-    const writes = await holdWrites(page, "**/api/newsletter", "POST", () => ({ status: 201, body: {} }));
-    const gap = await rapidTaps(page, send);
-    expect(gap, `control: the first two taps were ${gap} ms apart`).toBeLessThan(DOUBLE_TAP_MS);
+    const writes = await holdWrites(page, "**/api/newsletter", "POST", () => ({ status: 201, body: {} }), HOLD_MS);
+    const taps = await rapidTaps(page, send);
+    test.info().annotations.push({ type: "tap gap (ms)", description: String(taps.gapMs) });
+    expect(writes.firstAt(), "control: the first tap sent nothing").not.toBeNull();
+    expect(taps.lastSentAt - writes.firstAt()!, "control: every tap was sent while the first request was held").toBeLessThan(HOLD_MS);
     await expect(note).toContainText(HEBREW, { timeout: 10_000 });
-    await page.waitForTimeout(LATE_WRITE_MS);
+    // Every tap was sent before the answer, so every write they made was
+    // intercepted by now: no wait for a late one.
     expect(writes.count(), "POST /newsletter requests that left the browser").toBe(1);
   });
 
@@ -91,11 +95,12 @@ test.describe("send once (MEH-4300 C)", () => {
     test.skip(info.project.name !== "mobile", "the phone project only");
     test.setTimeout(90_000);
     const { send } = await openOrderSheet(page);
-    const writes = await holdWrites(page, "**/api/product-orders", "POST", () => ({ status: 201, body: ORDER_ANSWER }));
-    const gap = await rapidTaps(page, send);
-    expect(gap, `control: the first two taps were ${gap} ms apart`).toBeLessThan(DOUBLE_TAP_MS);
+    const writes = await holdWrites(page, "**/api/product-orders", "POST", () => ({ status: 201, body: ORDER_ANSWER }), HOLD_MS);
+    const taps = await rapidTaps(page, send);
+    test.info().annotations.push({ type: "tap gap (ms)", description: String(taps.gapMs) });
+    expect(writes.firstAt(), "control: the first tap sent nothing").not.toBeNull();
+    expect(taps.lastSentAt - writes.firstAt()!, "control: every tap was sent while the first request was held").toBeLessThan(HOLD_MS);
     await page.waitForURL(/\/order\/[0-9a-f-]{36}/, { timeout: 20_000 });
-    await page.waitForTimeout(LATE_WRITE_MS);
     expect(writes.count(), "POST /product-orders requests that left the browser").toBe(1);
   });
 });

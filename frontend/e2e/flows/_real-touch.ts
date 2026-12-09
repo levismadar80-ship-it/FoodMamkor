@@ -11,7 +11,7 @@ import { layoutSettled } from "./_layout-settled";
  */
 
 /** Every request to `url` with `method`, held for `holdMs` and then answered. */
-export type WriteLog = { count: () => number; release: () => void };
+export type WriteLog = { count: () => number; release: () => void; firstAt: () => number | null };
 
 /**
  * Counts the writes that LEAVE the browser and answers them from the test, so
@@ -29,10 +29,12 @@ export async function holdWrites(
   holdMs = 1_500,
 ): Promise<WriteLog> {
   let n = 0;
+  let first: number | null = null;
   const held: Array<() => void> = [];
   await page.route(url, async (route: Route) => {
     if (route.request().method() !== method) return route.fallback();
     n += 1;
+    first ??= Date.now();
     const { status, body } = answer();
     await new Promise<void>((resolve) => {
       const timer = setTimeout(resolve, holdMs);
@@ -43,29 +45,44 @@ export async function holdWrites(
     });
     await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) }).catch(() => {});
   });
-  return { count: () => n, release: () => held.splice(0).forEach((f) => f()) };
+  return { count: () => n, release: () => held.splice(0).forEach((f) => f()), firstAt: () => first };
 }
+
+/** What `rapidTaps` measured: the page's gap between the first two taps, and when (Node clock) the last tap had been sent. */
+export type Taps = { gapMs: number; lastSentAt: number };
 
 /**
  * Two taps on `target` with no wait between them, then a third 150 ms later
  * (a finger that "didn't feel it" and tries again while the request is out).
  * On a touch project they are real touch taps; on desktop, mouse clicks.
  *
- * Returns the gap between the first two pointer-downs as the PAGE saw them,
- * so a caller can prove the taps really landed inside 100 ms; a slow runner
- * that spreads them out would make a "one write" pass meaningless.
+ * The target is centred first and the tap point is checked to be on it: a raw
+ * coordinate tap skips Playwright's hit test, and a tap that lands on the
+ * BottomNav would read as "one write" for the wrong reason.
+ *
+ * The caller's proof that the taps were "rapid" is NOT a wall-clock budget
+ * (testing.md, MEH-2972 shape 1): it is that every tap was sent while the
+ * first request was still held unanswered (`lastSentAt` before the hold
+ * ended). `gapMs` is reported for the record.
  */
-export async function rapidTaps(page: Page, target: Locator): Promise<number> {
+export async function rapidTaps(page: Page, target: Locator): Promise<Taps> {
+  await target.evaluate((e) => e.scrollIntoView({ block: "center" }));
   await layoutSettled(target);
   const b = await target.boundingBox();
   expect(b, "the send button has no box to tap").not.toBeNull();
   const x = b!.x + b!.width / 2;
   const y = b!.y + b!.height / 2;
+  const onTarget = await target.evaluate((el, [px, py]) => {
+    const hit = document.elementFromPoint(px, py);
+    return !!hit && (hit === el || el.contains(hit));
+  }, [x, y] as const);
+  expect(onTarget, `control: the tap point (${Math.round(x)}, ${Math.round(y)}) is on the send button`).toBe(true);
   await page.evaluate(() => {
-    const w = window as unknown as { __downs: number[] };
+    const w = window as unknown as { __downs: number[]; __rec?: () => void };
     w.__downs = [];
-    const rec = () => w.__downs.push(performance.now());
-    document.addEventListener("pointerdown", rec, true);
+    if (w.__rec) document.removeEventListener("pointerdown", w.__rec, true);
+    w.__rec = () => w.__downs.push(performance.now());
+    document.addEventListener("pointerdown", w.__rec, true);
   });
   const touch = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
   const tap = () => (touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
@@ -73,9 +90,10 @@ export async function rapidTaps(page: Page, target: Locator): Promise<number> {
   await tap();
   await page.waitForTimeout(150);
   await tap();
+  const lastSentAt = Date.now();
   const downs = await page.evaluate(() => (window as unknown as { __downs: number[] }).__downs);
   expect(downs.length, "control: three taps reached the page").toBeGreaterThanOrEqual(3);
-  return downs[1] - downs[0];
+  return { gapMs: Math.round(downs[1] - downs[0]), lastSentAt };
 }
 
 /** One Hebrew letter at least: an error a Hebrew reader can read. */
@@ -84,8 +102,10 @@ export const HEBREW = /[א-ת]/;
 /**
  * A vertical finger drag over CDP (Chromium): Playwright's touchscreen API
  * has tap only. Ten moves, one frame each, like a finger (the
- * `dragSheetUp` precedent, manual/_map-shared.ts). Returns false on an engine
- * with no CDP, so the caller can fall back to the DOM-event drag.
+ * `dragSheetUp` precedent, manual/_map-shared.ts — not reused: it is a
+ * fixed-direction helper of the map specs, and this one also reports an
+ * engine with no CDP). Returns false there, so the caller can fall back to
+ * the DOM-event drag.
  */
 export async function cdpDrag(page: Page, from: { x: number; y: number }, dy: number): Promise<boolean> {
   let cdp;
@@ -94,16 +114,19 @@ export async function cdpDrag(page: Page, from: { x: number; y: number }, dy: nu
   } catch {
     return false;
   }
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: from.x, y: from.y }] });
-  for (let step = 1; step <= 10; step += 1) {
-    await cdp.send("Input.dispatchTouchEvent", {
-      type: "touchMove",
-      touchPoints: [{ x: from.x, y: from.y + (dy * step) / 10 }],
-    });
-    await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => r())));
+  try {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: from.x, y: from.y }] });
+    for (let step = 1; step <= 10; step += 1) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: from.x, y: from.y + (dy * step) / 10 }],
+      });
+      await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => r())));
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  } finally {
+    await cdp.detach();
   }
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await cdp.detach();
   return true;
 }
 
@@ -120,10 +143,13 @@ export async function domDrag(page: Page, from: { x: number; y: number }, dy: nu
       const el = document.elementFromPoint(x, y);
       if (!el) throw new Error(`nothing under (${x}, ${y})`);
       const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+      // Touch/TouchEvent constructors are missing in some builds; pointer
+      // events alone still reach every pointer handler.
+      const canTouch = typeof Touch === "function" && typeof TouchEvent === "function";
       const touch = (cy: number) => new Touch({ identifier: 1, target: el, clientX: x, clientY: cy });
       const fire = (type: string, cy: number, ended = false) => {
-        const t = touch(cy);
-        el.dispatchEvent(
+        const t = canTouch ? touch(cy) : null;
+        if (t) el.dispatchEvent(
           new TouchEvent(type, {
             bubbles: true,
             cancelable: true,
@@ -219,6 +245,13 @@ export function findCoveredControls(page: Page, band: ChromeBands, maxScroll = 1
           if (c.closest("[aria-hidden=true], [inert]")) continue;
           const x = r.left + r.width / 2;
           const y = r.top + r.height / 2;
+          // At the page end nothing scrolls further: a control of the page
+          // whose centre is under the bottom chrome can never be reached
+          // (the MEH-2824 class, footer under BottomNav).
+          if (atEnd() && y > band.bottom - 2 && y < innerHeight && !floating(c)) {
+            out.add(`${label(c)} under the bottom chrome (page end)`);
+            continue;
+          }
           if (y < band.top + 2 || y > band.bottom - 2 || x < 0 || x > innerWidth) continue;
           if (c.closest(".leaflet-container")) continue; // map pins and attribution overlap by design
           const hit = document.elementFromPoint(x, y);
