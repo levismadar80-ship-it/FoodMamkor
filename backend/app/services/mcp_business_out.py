@@ -188,6 +188,7 @@ BUSINESS_FIELDS_SHOWN: frozenset[str] = frozenset(
         "short_description",
         "categories",
         "kashrut_badges",
+        "no_kashrut_certificate",  # MEH-4476 kashrut_certificate "no"
         "delivers",
         "offers_pickup",
         "sells_on_site",
@@ -282,6 +283,7 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     ),
     "kashrut_expires_at": "kosher_certificates holds only current certificates.",
     "kashrut_verified_at": "Same as kashrut_expires_at.",
+    "kashrut_none_declared_at": "A date for the owner's own record; no_kashrut_certificate is the answer.",
     "verified_at": "verification is the current answer.",
     "verification_doc_type": "Which document was checked; verification answers it.",
     "has_producer_license": "verification answers it.",

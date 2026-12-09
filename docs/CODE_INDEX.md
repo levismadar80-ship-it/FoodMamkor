@@ -174,6 +174,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `schemas/cities_match.py` | Body and answer of POST /cities/match — a pasted list of city names checked against the canonical city list in one request (MEH-3867). |
 | `schemas/community.py` | Users, favourites and reports. |
 | `schemas/delivery_time.py` | One rule for «מגיע תוך 3–5 ימי עסקים» wherever it is stored (the business, a delivery zone — MEH-3511): whole business days within bounds, and the shorter end … |
+| `schemas/dismissed_hints.py` | MEH-4463: request and response of PUT /producers/me/dismissed-hints (ADR-006 R1). |
 | `schemas/events.py` | Events, organisers and the event filters. |
 | `schemas/experiences.py` | Workshops (experiences) and their registrations. |
 | `schemas/form_fill.py` | The shared «fill the form from text» route (MEH-3740): the owner's free text in, a draft of one dashboard form out. Nothing is saved. |
@@ -270,6 +271,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/course_meetings.py` | MEH-3898 — a course: one experience that meets several times (a 5-meeting cheese-making course), with ONE sign-up for all of them. … |
 | `services/credential_probes.py` | Ask WhatsApp Cloud API and Resend, on a schedule, whether the keys the product sends with still work, so a dead or missing key is seen by the uptime cron … |
 | `services/cuisine_filter.py` | The «סגנון מטבח» listing condition (?cuisine= on GET /producers, MEH-4368): a business that declared ANY of the asked styles (OR within the axis, AND with … |
+| `services/customer_questions.py` | The questions customers usually ask a business of a given category (is it kosher, what does it cost, how do I pay, allergens, ingredients, storage), and which … |
 | `services/date_rules.py` | One rule for "an event or experience date may not be in the past" (D6 of the 14/11 grill retro, MEH-3224), read by both routers. |
 | `services/delivery_validation.py` | Guard the MEH-1255 delivery-exclusion invariant on PATCH-style producer updates: an exclusion list ("לכל הארץ חוץ מ:") is only legal while delivery_nationwide … |
 | `services/delivery_waitlist.py` | The one owner of the waitlist's two writes — adding an entry (POST /producers/{id}/delivery-waitlist, routers/producers.py) and the once-only email fan-out … |
@@ -277,6 +279,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/delivery_zones.py` | Write a business's named delivery zones and copy each zone's days, minimum, fee and free-delivery threshold onto the delivery_areas rows of its cities. |
 | `services/description_writer.py` | Suggest a short Hebrew description for one product from what the owner already typed (name, group, price, current description). … |
 | `services/dietary_scope_conflict.py` | MEH-3982 — name the categories that contradict a business's «טבעוני / צמחוני: כן» answer (honey, dairy, eggs, meat, fish are animal products) or «אין גלוטן … |
+| `services/dismissed_hints.py` | Dashboard tips an owner marked «לא רלוונטי לעסק שלנו» (MEH-4463). |
 | `services/draft_merge_emails.py` | The two emails of the draft-twin flow (MEH-3865): the admin hears that a business sent for review looks like a draft she prepared, and the owner hears that … |
 | `services/draft_merge_policy.py` | What survives when an admin-prepared draft is moved to the owner who registered the same business herself (MEH-3865): column by column of 'producers', and … |
 | `services/draft_preview.py` | The signed token behind a draft business's read-only preview link (MEH-3377): decode only. Since MEH-3896 the app sends short codes and mints no JWT; … |
@@ -329,6 +332,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/listing_extra_filters.py` | Two narrowing filters of GET /producers that live outside producer_listing.py: ?allergen_free (MEH-4360, «התאמה אישית») and the semantic fallback's 'ids' … |
 | `services/mcp_activities.py` | The five read-only "what is on" tools of the public MCP server: upcoming events, experiences (workshops, tours), open group buys, today's rescue bags and … |
 | `services/mcp_apps.py` | The MCP Apps view (the 'io.modelcontextprotocol/ui' extension) for search_businesses: a 'ui://' HTML resource that hosts which support MCP Apps (Claude, … |
+| `services/mcp_business_out.py` | What an AI agent reads about a business and its products, taken from the same payload the business page renders (ProducerDetailOut, ProductOut), plus the … |
 | `services/mcp_confirm_token.py` | The confirm token of an MCP write tool: a preview hands it out, and only a confirm call that carries it, for the same subject, within CONFIRM_TTL, goes through. |
 | `services/mcp_customer_orders.py` | The order tools of the customer MCP server: an AI app a customer connected to her own account can list and read her orders, send an order, cancel one, and … |
 | `services/mcp_customer_tools.py` | The customer MCP server (/api/mcp/customer): what an AI app a customer connected to her own account may read or do: the public catalog tools behind her … |
@@ -342,6 +346,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/mcp_paging.py` | One way for every MCP list tool to page: an 'offset' argument and a 'next_offset' answer, so an agent can see every row a visitor sees. |
 | `services/mcp_protocol.py` | What our MCP servers have in common: the public directory tools and their schemas, McpServer (a server's tools, handlers, instructions), and call_tool, which … |
 | `services/mcp_sdk.py` | Runs our MCP servers on the official Python MCP SDK ('mcp' 2.x): the SDK speaks the protocol (initialize, tools/list, tools/call, ping, both the 2025 … |
+| `services/mcp_search_args.py` | The filters search_businesses offers an AI agent, each mapped to the axis of the public business list it sets (services/search_service.py SearchFilters), and … |
 | `services/mcp_transport.py` | The HTTP checks every MCP route here runs before the SDK sees the request: the Origin and MCP-Protocol-Version checks the Streamable HTTP transport asks for, … |
 | `services/menu_reader.py` | Read a business's menu / price list (photos or a PDF) with Claude and return product ROWS for the owner to review. Nothing is saved here. |
 | `services/moderation_common.py` | The parts the AI pre-moderation services share: building the Anthropic client, reading the JSON verdict out of a reply, and the fast-model call with its … |
@@ -839,6 +844,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | קובץ | מה הוא עושה (מהכותרת) |
 |---|---|
 | `useDialogFocus.js` | The focus half of a modal dialog's contract, in one place: focus moves into the dialog when it opens, Tab and Shift+Tab stay inside it, and focus returns to … |
+| `useDismissedHints.js` | The dashboard tips an owner marked «לא רלוונטי לעסק שלנו» — the questions customers ask (CustomerQuestions.jsx) and the recommended «לשפר את העמוד» rows … |
 | `useFirstMoment.js` | The «רגע ראשון» due on the dashboard home right now, if any (MEH-3200 part 2). Wraps lib/first-moments.js with storage. |
 | `useMyProducts.js` | The signed-in business's own products (GET /producers/me/products, drafts already left out by the route), for a picker that fills a form from one of them. … |
 | `useNearViewport.js` | True once an element comes within 'margin' of the viewport, and true from then on — so a below-the-fold section sends its request only when the reader is … |
@@ -891,6 +897,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `CourseMeetingsList.jsx` | MEH-3898 — the meetings of a course on the experience page, one line each: «מפגש 2 · יום שלישי, 12 בינואר 2027 · 18:00». … |
 | `CoverageRequestCta.jsx` | — אין כותרת — |
 | `CustomCursor.jsx` | — אין כותרת — |
+| `CustomerQuestions.jsx` | «שאלות שלקוחות שואלים» — up to 3 questions customers usually ask a business of this category that the page does not answer yet, most important first. … |
 | `DashboardFooter.jsx` | MEH-2578: locale-aware Link — next/link dropped the /en prefix, and with localeDetection off an /en reader landed on the Hebrew page. |
 | `DateTile.jsx` | The small month/day calendar tile that leads the date row of the event and experience details cards (Luma's date-row icon). … |
 | `DeliveryBlock.jsx` | — אין כותרת — |
@@ -900,6 +907,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `DeliveryWaitlistForm.jsx` | — אין כותרת — |
 | `DietaryScopeNotes.jsx` | MEH-3982 — under a «האם כל מה שהעסק מוכר טבעוני / צמחוני?» question: one line that says what the word means, and a soft warning when «כן» contradicts the … |
 | `DirectoryDisclaimer.jsx` | Directory-only disclaimer — required by Israeli consumer protection law. |
+| `DismissHintMenu.jsx` | The ⋮ at the end of a dashboard suggestion row, holding one item, «לא רלוונטי לעסק שלנו». … |
 | `EditAccordionCard.jsx` | Accordion shell for the producer edit-tab cards (MEH-1116). The edit page was one long page with 6+ expanded cards; … |
 | `EditHubCard.jsx` | Hub-view group tile for the producer edit tab (MEH-1408). The edit tab moved from one flat accordion list to hub-and-spoke: a hub of 4 group tiles, each … |
 | `EditorialPhoto.jsx` | — אין כותרת — |
