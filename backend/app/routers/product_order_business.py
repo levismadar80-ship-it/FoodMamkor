@@ -24,12 +24,12 @@ from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.auth import require_producer
 from app.database import get_db
 from app.models.models import Producer, User
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import ProductOrder, ProductOrderItem
 from app.rate_limit import limiter
 from app.routers.product_orders import (
     NO_BUSINESS_DETAIL,
@@ -122,6 +122,9 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
     total = query.count()
     orders = (
         query.order_by(ProductOrder.slot_start.asc(), ProductOrder.created_at.asc())
+        # MEH-4518: the lines and their products in two reads for the page,
+        # not one per order and one per product (each line names its photo).
+        .options(selectinload(ProductOrder.items).selectinload(ProductOrderItem.product))
         .offset(offset)
         .limit(limit)
         .all()

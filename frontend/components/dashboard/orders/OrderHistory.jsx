@@ -10,15 +10,14 @@
  *           first name only for the business's own people).
  * Related:  backend/app/services/product_order_history.py, OrderCard.jsx
  * History:  MEH-4033 (creation; Shopify order timeline); MEH-4034 (rows drawn
- *           on ui/Timeline, 04/12/2026); MEH-4518 (the card's footer can
- *           hold it open: `open` given → no own toggle, read on first open)
+ *           on ui/Timeline, 04/12/2026); MEH-4518 (the toggle moved to the
+ *           card's footer bar: this renders the panel, read on first open)
  */
 
-import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import InlineMessage from "@/components/ui/InlineMessage";
-import ShowMore from "@/components/ui/ShowMore";
 import Timeline, { TimelineStep } from "@/components/ui/Timeline";
 import { isolate } from "@/lib/bidi";
 import { dayLabel, hhmm, loadOrderHistory } from "@/lib/product-orders";
@@ -56,17 +55,13 @@ function HistoryRows({ events }) {
 }
 
 /**
- * @param {{ orderId: string, open?: boolean, panelId?: string }} props
- * `open` given: the caller owns the toggle (the order card's footer).
+ * @param {{ orderId: string, open: boolean, panelId: string }} props The
+ *   toggle is the caller's (the order card's footer bar), and its
+ *   aria-controls names `panelId`.
  */
-export default function OrderHistory({ orderId, open: openProp, panelId: panelIdProp }) {
+export default function OrderHistory({ orderId, open, panelId }) {
   const t = useTranslations("dashboard.producer.orders.history");
   const tA11y = useTranslations("a11y");
-  const ownId = useId();
-  const panelId = panelIdProp ?? ownId;
-  const [ownOpen, setOpen] = useState(false);
-  const controlled = openProp !== undefined;
-  const open = controlled ? openProp : ownOpen;
   const [state, setState] = useState(/** @type {{ events?: any[], failed?: boolean }} */ ({}));
   const inFlight = useRef(false);
 
@@ -81,20 +76,14 @@ export default function OrderHistory({ orderId, open: openProp, panelId: panelId
         inFlight.current = false;
       });
   };
-  const toggle = () => {
-    const next = !open;
-    setOpen(next);
-    if (next) load();
-  };
-  // Controlled: read on the first open, as the own toggle does.
+  // Read on the first open; a failed read is tried again on the next one.
   const onOpen = useEffectEvent(load);
   useEffect(() => {
-    if (controlled && open) onOpen();
-  }, [controlled, open]);
+    if (open) onOpen();
+  }, [open]);
 
   return (
-    <div data-testid={controlled ? "order-history-panel" : "order-history"}>
-      {!controlled && <ShowMore size="inline" label={t("title")} expanded={open} onClick={toggle} aria-controls={panelId} />}
+    <div data-testid="order-history-panel">
       <div id={panelId} className="pt-1" hidden={!open}>
         {open && state.failed && <InlineMessage>{t("failed")}</InlineMessage>}
         {open && !state.failed && !state.events && (

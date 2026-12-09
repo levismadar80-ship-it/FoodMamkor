@@ -86,6 +86,7 @@ function OrderLines({ order }) {
 /**
  * MEH-4518: the photo of the first line whose product has one (https only).
  * A free line or a product with no photo adds nothing: no empty box.
+ * @public — exported for OrderCardLayout.test.jsx
  * @param {any[]} items
  */
 export function firstLinePhoto(items) {

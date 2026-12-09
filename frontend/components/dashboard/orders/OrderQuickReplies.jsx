@@ -13,15 +13,13 @@
  *           an order with no phone (the buyer deleted her account).
  * Related:  OrderCard.jsx (the «וואטסאפ ללקוח» link above it)
  * History:  MEH-4035 (creation; Shopify Inbox quick replies); MEH-4518 (the
- *           card's footer can hold it open: `open` given → no own toggle)
+ *           toggle moved to the card's footer bar: this renders the panel only)
  */
 
-import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { WhatsappLogo } from "@phosphor-icons/react";
 
 import Link from "@/components/ui/Link";
-import ShowMore from "@/components/ui/ShowMore";
 import { getWhatsAppHref } from "@/lib/utils";
 import { replyName } from "@/lib/order-reminder";
 
@@ -34,24 +32,19 @@ export { replyName };
 /**
  * @param {{
  *   order: { customer_phone?: string | null, customer_name?: string | null },
- *   open?: boolean,
- *   panelId?: string,
- * }} props `open` given: the caller owns the toggle (the order card's footer).
+ *   open: boolean,
+ *   panelId: string,
+ * }} props The toggle is the caller's (the order card's footer bar), and
+ *   its aria-controls names `panelId`.
  */
-export default function OrderQuickReplies({ order, open: openProp, panelId }) {
+export default function OrderQuickReplies({ order, open, panelId }) {
   const t = useTranslations("dashboard.producer.orders.quick_replies");
-  const ownId = useId();
-  const listId = panelId ?? ownId;
-  const [ownOpen, setOpen] = useState(false);
-  const controlled = openProp !== undefined;
-  const open = controlled ? openProp : ownOpen;
   if (!order.customer_phone) return null;
   const name = replyName(order.customer_name);
 
   return (
     <div data-testid="order-quick-replies">
-      {!controlled && <ShowMore size="inline" label={t("title")} expanded={open} onClick={() => setOpen(!open)} aria-controls={listId} />}
-      <ul id={listId} hidden={!open} className="pt-1 space-y-1">
+      <ul id={panelId} hidden={!open} className="pt-1 space-y-1">
         {QUICK_REPLIES.map((key) => (
           <li key={key}>
             <Link

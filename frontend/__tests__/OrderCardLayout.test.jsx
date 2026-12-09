@@ -49,7 +49,11 @@ describe("the photo beside the lines", () => {
 
   it("1 line with a photo, after a free line: that product's photo", () => {
     renderCard({ items: [line("עוגה מיוחדת"), line("חלה", PHOTO_A)] });
-    expect(screen.getByTestId("order-line-photo").getAttribute("src")).toContain(encodeURIComponent(PHOTO_A).slice(0, 20));
+    // next/image wraps the Cloudinary URL (with its width transform) in ?url=.
+    const src = new URL(screen.getByTestId("order-line-photo").getAttribute("src"));
+    const url = src.searchParams.get("url") ?? src.href;
+    expect(url.startsWith("https://res.cloudinary.com/demo/image/upload/")).toBe(true);
+    expect(url.endsWith("/v1/a.jpg")).toBe(true);
   });
 
   it("many with a photo: the first one, and an http URL is skipped", () => {

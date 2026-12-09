@@ -69,8 +69,8 @@ def _line_image(line: Any) -> str | None:
 
     The photo is read live, not stored on the line: a product's picture is not
     part of what was agreed, so the owner and the buyer see the current one.
-    The lookup is a lazy many-to-one, so one product is fetched once per
-    session however many orders name it."""
+    The owner's list loads the products with the lines (selectinload); a
+    single-order view reads each distinct product once (lazy many-to-one)."""
     product = line.product if line.product_id is not None else None
     url = getattr(product, "image_url", None)
     return url if isinstance(url, str) and url.startswith("https://") else None
