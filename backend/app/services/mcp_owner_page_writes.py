@@ -43,7 +43,7 @@ from app.limits import enforce_cap
 from app.models import Product
 from app.rate_limit import limiter
 from app.schemas.catalog import ProductCreate, ProductUpdate
-from app.schemas.product_order_offer import PriceUnit
+from app.models.product_orders import PriceUnit
 from app.schemas.producer import ProducerUpdate, WRITABLE_AVAILABILITY_STATES
 from app.schemas.site import AvailabilityStateUpdate
 from app.services import mcp_confirm_token as confirm_token
