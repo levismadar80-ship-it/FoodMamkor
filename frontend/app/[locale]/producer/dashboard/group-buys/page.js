@@ -40,6 +40,7 @@ import { loginHrefBackHere } from "@/lib/safe-redirect"; // MEH-4466
 import GroupBuySafetyFields from "@/components/group-buy/GroupBuySafetyFields"; // MEH-3610
 import GroupBuyPickupWindowFields, { pickupWindowPayload } from "@/components/group-buy/GroupBuyPickupWindowFields"; // MEH-3597
 import GroupBuyPriceTiersFields, { priceTiersPayload } from "@/components/group-buy/GroupBuyPriceTiersFields"; // slk item 2 stage C
+import GroupBuyBulkPriceFields, { bulkPricePayload } from "@/components/group-buy/GroupBuyBulkPriceFields"; // MEH-4446
 import InlineMessage from "@/components/ui/InlineMessage";
 import { israelWallClockToIso, parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
@@ -102,6 +103,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
   // slk item 2 stage C: optional lower prices by the group's total units.
   const [tierRows, setTierRows] = useState(/** @type {{ id: number, units: string, price: string }[]} */ ([]));
   const [tiersOpen, setTiersOpen] = useState(false);
+  const [bulk, setBulk] = useState(/** @type {{ units: string, price: string } | null} */ (null)); // MEH-4446
 
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
   const tEventForm = useTranslations("events.form"); // the approved fill intro, one key
@@ -161,6 +163,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         allergens: allergens.length ? allergens : null,
         pickup_location_id: locationId || null,
         price_tiers: priceTiersPayload(tierRows),
+        ...bulkPricePayload(bulk), // MEH-4446 «הנחת כמות»
         // MEH-3219 B13: the field says «לפי שעון ישראל» — read it in Israel,
         // not in the device's zone.
         deadline: israelWallClockToIso(form.deadline),
@@ -302,6 +305,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           dir="ltr"
         />
         <GroupBuyPriceTiersFields rows={tierRows} onChange={setTierRows} open={tiersOpen} onOpen={() => setTiersOpen(true)} />
+        <GroupBuyBulkPriceFields value={bulk} onChange={setBulk} />
 
         {/* MEH-992 deadline helper (what the date means + Israel time) rides the
             Input helperText slot. */}
