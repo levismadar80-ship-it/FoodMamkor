@@ -129,6 +129,32 @@ async function waitForMapSettled(page: import("@playwright/test").Page) {
   await page.waitForFunction(MAP_SETTLED, null, { timeout: 15_000 });
 }
 
+// The map draws its pins only when its /producers read answers. Wait until a
+// cluster or a secondary pin sits inside the visible map box (MapClient renders
+// twice; the hidden shell's boxes are zero or off-screen, as in
+// clickCentremostCluster below).
+async function waitForPinsInView(page: import("@playwright/test").Page) {
+  await page.waitForFunction(
+    () => {
+      const map = [...document.querySelectorAll(".leaflet-container")].find((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      });
+      if (!map) return false;
+      const box = map.getBoundingClientRect();
+      return [...document.querySelectorAll(".mehamakor-cluster, .mehamakor-marker-secondary")].some((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) return false;
+        const x = r.x + r.width / 2;
+        const y = r.y + r.height / 2;
+        return x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
+      });
+    },
+    null,
+    { timeout: 30_000 },
+  );
+}
+
 // MEH-1568: click the cluster CLOSEST TO THE MAP CENTRE, not `.first()` in DOM
 // order. near-me flies the camera onto one of the seeded producer's own pins, so
 // the centremost cluster is the seeded one — this is the deterministic form
@@ -315,6 +341,16 @@ test.describe("producer_locations — multi-location E2E (MEH-1388)", () => {
     await recenterOnSeededProducer(page, context, producers);
 
     const secondary = page.locator(".mehamakor-marker-secondary");
+    // Staging run 48362357901 (09/12, mobile, both attempts): the loop below
+    // ran before the map had drawn any pin. Staging answered /producers in
+    // 1-3 s that hour, so the first pass found no cluster in view, took that
+    // as "nothing left to split" and broke out, and the pins that arrived a
+    // moment later were never clicked. Reproduced locally by holding
+    // /api/producers for 3 s: red 3/3, a "4" cluster and the business's pin
+    // on screen in the failure screenshot. Gate on the pins being drawn in
+    // the visible map first; the loop's "no cluster" exit then means what it
+    // says.
+    await waitForPinsInView(page);
     // Reveal loop: while the seeded points are still collapsed into a cluster,
     // click the centremost cluster (zoom-in, then spiderfy at max zoom). Bounded
     // + condition-based, never a fixed wait. Exits immediately when the pins are
