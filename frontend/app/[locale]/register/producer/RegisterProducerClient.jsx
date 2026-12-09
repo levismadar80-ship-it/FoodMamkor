@@ -1,3 +1,4 @@
+// @ts-check
 "use client";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -143,7 +144,7 @@ function RegisterProducerPageBody({ routeKind }) {
   // Only ever holds those three, which is what lets the STORY summary below
   // derive itself from this object instead of carrying its own state — an
   // entry disappearing on-change (Baymard) removes the summary line too.
-  const [fieldErrors, setFieldErrors] = useState({});
+  const [fieldErrors, setFieldErrors] = useState(/** @type {Record<string, string>} */ ({}));
   // MEH-1807: the element the NEXT render must focus. The id rides a ref and
   // only the sequence number is state, so requesting focus twice for the SAME
   // field still re-fires the effect and the effect never has to setState to
@@ -604,6 +605,7 @@ function RegisterProducerPageBody({ routeKind }) {
     setError("");
     setLoading(true);
     try {
+      /** @type {Record<string, any>} */
       const body = {
         producer_name: form.producer_name,
         // MEH-532: description is optional on the backend (sanitize_text
