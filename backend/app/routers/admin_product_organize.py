@@ -201,6 +201,12 @@ def admin_set_product_hidden(  # noqa: PLR0913 — FastAPI-injected parameters
         raise HTTPException(status_code=404, detail="מוצר לא נמצא")
     if body.hidden and product.hidden_by_admin_at is None:
         product.hidden_by_admin_at = utc_now()  # type: ignore[assignment]
+        # A hidden product is not the business's featured one any more; the
+        # page would fall back to the stored name (producer_queries.py:179).
+        producer = product.producer
+        if producer is not None and producer.top_product_id == product.id:
+            producer.top_product_id = None  # type: ignore[assignment]
+            producer.top_product_name = None  # type: ignore[assignment]
     elif not body.hidden:
         product.hidden_by_admin_at = None  # type: ignore[assignment]
     db.commit()

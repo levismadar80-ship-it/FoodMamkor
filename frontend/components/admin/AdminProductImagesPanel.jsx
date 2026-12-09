@@ -34,6 +34,7 @@ import ProductPrice from "@/components/ProductPrice";
  */
 export default function AdminProductImagesPanel({ producerId, initialProducts = [] }) {
   const tProducts = useTranslations("settings.products");
+  const t = useTranslations("admin.producers.draft_products");
   const [products, setProducts] = useState(initialProducts);
 
   // 0 products → no panel (see header). 1 or many → one row each.
@@ -42,7 +43,6 @@ export default function AdminProductImagesPanel({ producerId, initialProducts = 
   /** @param {string} id @param {object} patch */
   const update = (id, patch) =>
     setProducts((list) => list.map((p) => (p.id === id ? { ...p, ...patch } : p)));
-  const t = useTranslations("admin.producers.draft_products");
 
   return (
     <section

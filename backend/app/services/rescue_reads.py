@@ -243,8 +243,12 @@ def _public_row(
 
 
 def _item_product(offer: RescueOffer) -> Any:
-    """The item's product, or None (a bag, a free-typed item, a deleted one)."""
-    return offer.product if offer.product_id else None
+    """The item's product, or None (a bag, a free-typed item, a deleted one,
+    or one the admin hid since, MEH-3926)."""
+    product = offer.product if offer.product_id else None
+    if product is not None and product.hidden_by_admin_at is not None:
+        return None
+    return product
 
 
 def _allergens(offer: RescueOffer, typical: tuple[Any, Any]) -> Any:

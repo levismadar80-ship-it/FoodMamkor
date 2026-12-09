@@ -96,7 +96,8 @@ export default function EditProducerPage() {
 
   const organizeProducts = useMemo(
     () =>
-      [...(producer?.products || []), ...drafts].map((p) =>
+      // MEH-3926: set_order wants every product of the business, hidden ones too.
+      [...(producer?.products || []), ...(producer?.hidden_products || []), ...drafts].map((p) =>
         organizeEdits[p.id] ? { ...p, ...organizeEdits[p.id] } : p,
       ),
     [producer, drafts, organizeEdits],

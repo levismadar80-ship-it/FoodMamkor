@@ -189,3 +189,25 @@ def test_admin_sets_price_on_an_owned_page(client, db):
     assert r.status_code == 200, r.text
     db.refresh(product)
     assert product.price_min is None
+
+
+def test_hiding_the_featured_product_clears_the_vote(client, db):
+    producer, _ = _owned_page(db)
+    product = _product(db, producer)
+    producer.top_product_id = product.id
+    producer.top_product_name = product.name
+    db.commit()
+    client.put(_url(producer.id, product.id), json=HIDE, headers=auth_header(_admin(db)))
+    db.refresh(producer)
+    assert producer.top_product_id is None and producer.top_product_name is None
+
+
+def test_a_bag_item_no_longer_shows_a_product_hidden_after_it_was_linked():
+    from types import SimpleNamespace
+
+    from app.services.rescue_reads import _item_product
+
+    shown = SimpleNamespace(hidden_by_admin_at=None)
+    hidden = SimpleNamespace(hidden_by_admin_at="2026-12-09T21:00:00Z")
+    assert _item_product(SimpleNamespace(product_id=1, product=shown)) is shown
+    assert _item_product(SimpleNamespace(product_id=1, product=hidden)) is None
