@@ -40,7 +40,11 @@
  *   this pin agrees with reality today and will fail loudly rather than drift
  *   if that ever stops being true.
  */
-module.exports = {
+// defineConfig is orval's documented typed wrapper (an identity function); it
+// also makes the orval dependency visible to knip (MEH-4489).
+const { defineConfig } = require("orval");
+
+module.exports = defineConfig({
   api: {
     input: {
       // The COMMITTED artifact, never a live URL: the spec is the reviewable
@@ -78,4 +82,4 @@ module.exports = {
       },
     },
   },
-};
+});
