@@ -106,22 +106,34 @@ def _done(db: Session, response: Response, order: ProductOrder) -> dict[str, Any
 def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not arguments
     request: Request,
     response: Response,
-    status_filter: StatusFilter | None = Query(default=None, alias="status"),
+    # MEH-4233: repeatable (?status=a&status=b), so the orders tab reads its
+    # open lists in one request and its closed lists in another.
+    status_filter: list[StatusFilter] | None = Query(
+        default=None, alias="status", max_length=len(StatusFilter.__args__)
+    ),
     payment: Literal["unpaid"] | None = Query(default=None),
+    # MEH-4233: newest slot first, for «the latest page» of closed orders.
+    newest: bool = Query(default=False),
     limit: int = Query(default=20, ge=1, le=MAX_PAGE),
     offset: int = Query(default=0, ge=0, le=100_000),
     access: OrderAccess = Depends(require_order_access),
     db: Session = Depends(get_db),
 ) -> Any:
-    """The business's orders, the soonest slot first."""
+    """The business's orders, the soonest slot first (`newest`: the latest)."""
     query = visible_orders(db.query(ProductOrder), access)
-    if status_filter is not None:
-        query = query.filter(ProductOrder.status == status_filter)
+    if status_filter:
+        query = query.filter(ProductOrder.status.in_(status_filter))
     if payment == "unpaid":
         query = only_unpaid(query)
     total = query.count()
     orders = (
-        query.order_by(ProductOrder.slot_start.asc(), ProductOrder.created_at.asc())
+        query.order_by(
+            *(
+                (ProductOrder.slot_start.desc(), ProductOrder.created_at.desc())
+                if newest
+                else (ProductOrder.slot_start.asc(), ProductOrder.created_at.asc())
+            )
+        )
         .offset(offset)
         .limit(limit)
         .all()

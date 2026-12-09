@@ -17,7 +17,9 @@
  *           city priced says buyers will see pickup only) · MEH-4011 (the
  *           `style` prop: pickup or delivery for every row) · MEH-4187 (the
  *           week covers every pickup point; with 2+ points, a point can
- *           get its own hours; rows at a point that is gone are dropped)
+ *           get its own hours; rows at a point that is gone are dropped) ·
+ *           MEH-4233 (a delivery zone can get its own hours, the same way;
+ *           her answer to the style question leaves a mixed week alone)
  */
 
 import { useState } from "react";
@@ -26,6 +28,7 @@ import { CaretDown, Plus, X } from "@phosphor-icons/react";
 
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Select from "@/components/ui/Select";
@@ -43,12 +46,15 @@ const NEW_ROW = { weekday: 0, start_time: "09:00", end_time: "12:00", fulfilment
 
 /**
  * Stored windows → editable rows ("HH:MM"). A row at a point that is no
- * longer one of her pickup points is dropped (MEH-4187), so her next save
- * goes through. `pointIds` null = the points are not known: keep every row.
- * @param {any[]} windows @param {Set<string>|null} [pointIds]
+ * longer one of her pickup points is dropped (MEH-4187), and so is a row of
+ * a zone she no longer has (MEH-4233), so her next save goes through.
+ * `pointIds` / `zones` null = not known: keep those rows.
+ * @param {any[]} windows @param {Set<string>|null} [pointIds] @param {Set<string>|null} [zones]
  */
-function rowsFrom(windows, pointIds = null) {
-  const live = pointIds ? windows.filter((row) => !row.location_id || pointIds.has(String(row.location_id))) : windows;
+function rowsFrom(windows, pointIds = null, zones = null) {
+  const live = windows.filter(
+    (row) => (!pointIds || !row.location_id || pointIds.has(String(row.location_id))) && (!zones || !row.zone_name || zones.has(row.zone_name)),
+  );
   return live.map((row) => ({
     ...row,
     start_time: String(row.start_time).slice(0, HHMM_LENGTH),
@@ -65,8 +71,24 @@ export function prefillFrom(orderWindow) {
   );
 }
 
+/** A row of the whole business: no pickup point, no delivery zone.
+ * @param {any} row */
+const isShared = (row) => !row.location_id && !row.zone_name;
+
+/**
+ * The style answer's kind for the shared rows (MEH-4011), or null to leave
+ * them as they are. MEH-4233: a week that already mixes pickup and delivery
+ * is hers, so an answer does not turn half of it into the other kind.
+ * @param {any[]} rows @param {string} fulfilment
+ */
+export function styleKindFor(rows, fulfilment) {
+  const kinds = new Set(rows.filter(isShared).map((row) => row.fulfilment));
+  return kinds.size > 1 ? null : fulfilment;
+}
+
 /** @param {{ row: any, onChange: (row: any) => void, onRemove: () => void, fixedKind?: boolean }} props
- *  fixedKind: a row at a pickup point is pickup only, so no kind select. */
+ *  fixedKind: a row at a pickup point (pickup only) or of a delivery zone
+ *  (delivery only), so no kind select. */
 function WindowRow({ row, onChange, onRemove, fixedKind = false }) {
   const t = useTranslations("dashboard.producer.orders.windows");
   const tHours = useTranslations("dashboard.producer.order_window");
@@ -96,6 +118,42 @@ function WindowRow({ row, onChange, onRemove, fixedKind = false }) {
 }
 
 /**
+ * One pickup point or delivery zone: its name, «שעות אחרות…», and when ticked
+ * its own rows (MEH-4187 for points, MEH-4233 for zones).
+ * @param {{ testId: string, name: string, checkLabel: string, rows: any[], ofPlace: (row: any) => boolean,
+ *   newRow: any, seedSize: number, onToggle: (on: boolean) => void, setRows: (fn: (old: any[]) => any[]) => void,
+ *   update: (index: number, row: any) => void, remove: (index: number) => void }} props
+ */
+function PlaceHours({ testId, name, checkLabel, rows, ofPlace, newRow, seedSize, onToggle, setRows, update, remove }) {
+  const t = useTranslations("dashboard.producer.orders.windows");
+  const own = rows.some(ofPlace);
+  return (
+    <div className="space-y-2" data-testid={testId}>
+      <p className="font-medium text-text">{name}</p>
+      <Checkbox checked={own} onChange={(e) => onToggle(e.target.checked)} disabled={!own && rows.length + seedSize > MAX_WINDOWS}>
+        {checkLabel}
+      </Checkbox>
+      {own && (
+        <ul className="space-y-3 ps-4">
+          {rows.map((row, index) =>
+            ofPlace(row) ? (
+              <WindowRow key={`${index}-${row.weekday}`} row={row} fixedKind onChange={(next) => update(index, next)} onRemove={() => remove(index)} />
+            ) : null,
+          )}
+          {rows.length < MAX_WINDOWS && (
+            <li>
+              <Button variant="ghost" size="sm" leadingIcon={<Plus size={16} aria-hidden="true" />} onClick={() => setRows((old) => [...old, newRow])}>
+                {t("add")}
+              </Button>
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/**
  * @param {{ windows: any[], orderWindow: any, collapsed?: boolean, onSaved?: (windows: any[]) => void, draft?: Record<string, unknown> | null, deliveryPriced?: boolean, style?: any, pickupPoints?: any[] | null }} props
  *   collapsed: see OrderSettingsCard · onSaved: the week as saved · draft: an
  *   order-setup draft (MEH-3752); one with windows replaces the rows ·
@@ -103,15 +161,18 @@ function WindowRow({ row, onChange, onRemove, fixedKind = false }) {
  *   (MEH-3970, from GET /producers/me/order-windows) · style: an «איך
  *   מזמינים אצלכם?» answer (MEH-4011); each new one sets every row, and a new
  *   row, to pickup or delivery · pickupPoints: her pickup points (MEH-4187,
- *   from GET /producers/me/order-windows); with 2+, each can get its own hours.
+ *   from GET /producers/me/order-windows); with 2+, each can get its own hours ·
+ *   deliveryZones: her delivery zone names (MEH-4233, same source); each can
+ *   get its own hours.
  */
-export default function OrderWindowsCard({ windows, orderWindow, collapsed = false, onSaved = undefined, draft = null, deliveryPriced = true, style = null, pickupPoints = null }) {
+export default function OrderWindowsCard({ windows, orderWindow, collapsed = false, onSaved = undefined, draft = null, deliveryPriced = true, style = null, pickupPoints = null, deliveryZones = null }) {
   const t = useTranslations("dashboard.producer.orders.windows");
   const tHours = useTranslations("dashboard.producer.order_window");
   const tHelp = useTranslations("dashboard.producer.orders.help");
   const [prefilled, setPrefilled] = useState(() => (windows.length === 0 ? prefillFrom(orderWindow) : []));
   const pointIds = pickupPoints ? new Set(pickupPoints.map((p) => String(p.id))) : null;
-  const [rows, setRows] = useState(() => (prefilled.length ? prefilled : rowsFrom(windows, pointIds)));
+  const zoneSet = deliveryZones ? new Set(deliveryZones) : null;
+  const [rows, setRows] = useState(() => (prefilled.length ? prefilled : rowsFrom(windows, pointIds, zoneSet)));
   const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null, saved?: boolean }} */ ({}));
   // A new draft with windows replaces the rows while rendering, once per draft.
   const [applied, setApplied] = useState(/** @type {any} */ (null));
@@ -119,8 +180,8 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
     setApplied(draft);
     const drafted = draftWindows(draft);
     if (drafted) {
-      // MEH-4187: a draft is the shared week; a point's own hours stay.
-      setRows((old) => [...drafted, ...old.filter((row) => row.location_id)].slice(0, MAX_WINDOWS));
+      // MEH-4187: a draft is the shared week; a point's or zone's own hours stay.
+      setRows((old) => [...drafted, ...old.filter((row) => !isShared(row))].slice(0, MAX_WINDOWS));
       setPrefilled([]); // the rows are the draft's now, not the hours'
       setState({});
     }
@@ -130,33 +191,48 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
   const [styled, setStyled] = useState(/** @type {any} */ (null));
   if (style && style !== styled) {
     setStyled(style);
-    // A row at a pickup point stays pickup (MEH-4187).
-    setRows((old) => old.map((row) => (row.location_id ? row : { ...row, fulfilment: style.fulfilment })));
+    // A row at a pickup point stays pickup (MEH-4187), a zone's stays
+    // delivery, and a mixed week stays as it is (MEH-4233).
+    setRows((old) => {
+      const kind = styleKindFor(old, style.fulfilment);
+      return kind ? old.map((row) => (isShared(row) ? { ...row, fulfilment: kind } : row)) : old;
+    });
     setState({});
   }
   const fulfilment = styled?.fulfilment ?? NEW_ROW.fulfilment;
 
   const update = (/** @type {number} */ index, /** @type {any} */ row) => setRows((old) => old.map((item, i) => (i === index ? row : item)));
   const remove = (/** @type {number} */ index) => setRows((old) => old.filter((_, i) => i !== index));
-  // MEH-4187: a point's own hours start as a copy of the shared pickup hours.
-  const ownHours = (/** @type {string} */ id) => rows.some((row) => String(row.location_id) === id);
+  // MEH-4187: a point's own hours start as a copy of the shared pickup hours;
+  // MEH-4233: a zone's, of the shared delivery hours.
   const toggleOwn = (/** @type {string} */ id, /** @type {boolean} */ on) =>
     setRows((old) => {
       if (!on) return old.filter((row) => String(row.location_id) !== id);
-      const shared = old.filter((row) => !row.location_id && row.fulfilment === "pickup");
+      const shared = old.filter((row) => isShared(row) && row.fulfilment === "pickup");
       const seed = shared.length ? shared : [NEW_ROW];
       return [...old, ...seed.map((row) => ({ ...row, fulfilment: "pickup", location_id: id, zone_name: null }))];
+    });
+  const toggleZone = (/** @type {string} */ name, /** @type {boolean} */ on) =>
+    setRows((old) => {
+      if (!on) return old.filter((row) => row.zone_name !== name);
+      const shared = old.filter((row) => isShared(row) && row.fulfilment === "delivery");
+      const seed = shared.length ? shared : [NEW_ROW];
+      return [...old, ...seed.map((row) => ({ ...row, fulfilment: "delivery", location_id: null, zone_name: name }))];
     });
   // 2+ points, or one point that still holds own hours (her other point became
   // a branch), so hours buyers see are never hidden from her.
   const showPoints = (pickupPoints?.length ?? 0) >= 2 || rows.some((row) => row.location_id);
   // Ticking copies every shared pickup row (or one new row) into the point.
-  const seedSize = Math.max(1, rows.filter((row) => !row.location_id && row.fulfilment === "pickup").length);
+  const seedSize = Math.max(1, rows.filter((row) => isShared(row) && row.fulfilment === "pickup").length);
+  // MEH-4233: her zones, and any zone a row still names (a draft, or zones not known).
+  const zoneNames = [...new Set([...(deliveryZones ?? []), ...rows.filter((row) => row.zone_name).map((row) => row.zone_name)])];
+  const showZones = zoneNames.length > 0;
+  const zoneSeedSize = Math.max(1, rows.filter((row) => isShared(row) && row.fulfilment === "delivery").length);
   const save = async () => {
     setState({ busy: true });
     try {
       const saved = await saveWindows(rows);
-      setRows(rowsFrom(saved, pointIds));
+      setRows(rowsFrom(saved, pointIds, zoneSet));
       onSaved?.(saved);
       setState({ saved: true });
     } catch (err) {
@@ -186,47 +262,59 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
       {rows.length === 0 && <p className="text-sm text-fg-muted">{t("empty")}</p>}
       <ul className="space-y-3">
         {rows.map((row, index) =>
-          row.location_id ? null : (
+          !isShared(row) ? null : (
             <WindowRow key={`${index}-${row.weekday}`} row={row} onChange={(next) => update(index, next)} onRemove={() => remove(index)} />
           ),
         )}
       </ul>
       {/* MEH-4187: with points listed, the week's own «הוספת שעות» sits under the
           week, so it does not read as adding hours to the last point. */}
-      {showPoints && <div>{addShared}</div>}
+      {(showPoints || showZones) && <div>{addShared}</div>}
       {showPoints && (
         <section className="space-y-3 border-t border-border pt-3" data-testid="order-windows-points">
-          <h3 className="font-semibold text-text">{t("points_title")}</h3>
+          <Heading level={3} variant="sans" className="font-semibold text-base text-text">{t("points_title")}</Heading>
           <p className="text-sm text-fg-muted">{t("points_lead")}</p>
           {(pickupPoints ?? []).map((point) => {
             const id = String(point.id);
-            const own = ownHours(id);
-            const name = [point.label, point.city].filter(Boolean).join(", ");
             return (
-              <div key={id} className="space-y-2" data-testid="order-windows-point">
-                <p className="font-medium text-text">{name}</p>
-                <Checkbox checked={own} onChange={(e) => toggleOwn(id, e.target.checked)} disabled={!own && rows.length + seedSize > MAX_WINDOWS}>
-                  {t("point_own_hours")}
-                </Checkbox>
-                {own && (
-                  <ul className="space-y-3 ps-4">
-                    {rows.map((row, index) =>
-                      String(row.location_id) === id ? (
-                        <WindowRow key={`${index}-${row.weekday}`} row={row} fixedKind onChange={(next) => update(index, next)} onRemove={() => remove(index)} />
-                      ) : null,
-                    )}
-                    {rows.length < MAX_WINDOWS && (
-                      <li>
-                        <Button variant="ghost" size="sm" leadingIcon={<Plus size={16} aria-hidden="true" />} onClick={() => setRows((old) => [...old, { ...NEW_ROW, location_id: id, zone_name: null }])}>
-                          {t("add")}
-                        </Button>
-                      </li>
-                    )}
-                  </ul>
-                )}
-              </div>
+              <PlaceHours
+                key={id}
+                testId="order-windows-point"
+                name={[point.label, point.city].filter(Boolean).join(", ")}
+                checkLabel={t("point_own_hours")}
+                rows={rows}
+                ofPlace={(row) => String(row.location_id) === id}
+                newRow={{ ...NEW_ROW, location_id: id, zone_name: null }}
+                seedSize={seedSize}
+                onToggle={(on) => toggleOwn(id, on)}
+                setRows={setRows}
+                update={update}
+                remove={remove}
+              />
             );
           })}
+        </section>
+      )}
+      {showZones && (
+        <section className="space-y-3 border-t border-border pt-3" data-testid="order-windows-zones">
+          <Heading level={3} variant="sans" className="font-semibold text-base text-text">{t("zones_title")}</Heading>
+          <p className="text-sm text-fg-muted">{t("zones_lead")}</p>
+          {zoneNames.map((name) => (
+            <PlaceHours
+              key={name}
+              testId="order-windows-zone"
+              name={name}
+              checkLabel={t("zone_own_hours")}
+              rows={rows}
+              ofPlace={(row) => row.zone_name === name}
+              newRow={{ ...NEW_ROW, fulfilment: "delivery", location_id: null, zone_name: name }}
+              seedSize={zoneSeedSize}
+              onToggle={(on) => toggleZone(name, on)}
+              setRows={setRows}
+              update={update}
+              remove={remove}
+            />
+          ))}
         </section>
       )}
       {!deliveryPriced && rows.some((row) => row.fulfilment === "delivery") && (
@@ -236,7 +324,7 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
         </InlineMessage>
       )}
       <div className="flex flex-wrap gap-2">
-        {!showPoints && addShared}
+        {!showPoints && !showZones && addShared}
         <Button size="sm" onClick={save} loading={state.busy} data-testid="order-windows-save">{tHours("save_cta")}</Button>
       </div>
       {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}

@@ -141,6 +141,9 @@ class OrderWindowsOut(BaseModel):
     # «שעות אחרות לנקודה הזו» (only with 2+) and drop a window whose point
     # is gone.
     pickup_points: list[OrderWindowPointOut] = []
+    # MEH-4233: the business's delivery zone names, so the owner screen can
+    # offer «שעות אחרות לאזור הזה» (a window's zone_name must be one of them).
+    delivery_zones: list[str] = []
 
 
 class ProductOrderingIn(BaseModel):

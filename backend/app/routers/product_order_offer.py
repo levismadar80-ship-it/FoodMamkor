@@ -206,6 +206,7 @@ def _week(db: Session, producer_id: Any) -> dict[str, Any]:
             {"id": p.id, "label": p.label, "city": p.city}
             for p in order_places.pickup_points(db, producer_id)
         ],
+        "delivery_zones": sorted(zone_names(producer)),
     }
 
 

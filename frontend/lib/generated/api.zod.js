@@ -9234,10 +9234,12 @@ export const PutMyOrderSettingsProducersMeOrderSettingsPutResponse = /*#__PURE__
  * @summary Get My Order Windows
  */
 export const getMyOrderWindowsProducersMeOrderWindowsGetResponseDeliveryPricedDefault = true;
+export const getMyOrderWindowsProducersMeOrderWindowsGetResponseDeliveryZonesDefault = [];
 export const getMyOrderWindowsProducersMeOrderWindowsGetResponsePickupPointsDefault = [];
 
 export const GetMyOrderWindowsProducersMeOrderWindowsGetResponse = /*#__PURE__*/ zod.object({
   "delivery_priced": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyOrderWindowsProducersMeOrderWindowsGetResponseDeliveryPricedDefault),
+  "delivery_zones": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), getMyOrderWindowsProducersMeOrderWindowsGetResponseDeliveryZonesDefault),
   "pickup_points": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "id": /*#__PURE__*/ zod.uuid(),
@@ -9260,10 +9262,12 @@ export const GetMyOrderWindowsProducersMeOrderWindowsGetResponse = /*#__PURE__*/
  * @summary Put My Order Windows
  */
 export const putMyOrderWindowsProducersMeOrderWindowsPutResponseDeliveryPricedDefault = true;
+export const putMyOrderWindowsProducersMeOrderWindowsPutResponseDeliveryZonesDefault = [];
 export const putMyOrderWindowsProducersMeOrderWindowsPutResponsePickupPointsDefault = [];
 
 export const PutMyOrderWindowsProducersMeOrderWindowsPutResponse = /*#__PURE__*/ zod.object({
   "delivery_priced": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), putMyOrderWindowsProducersMeOrderWindowsPutResponseDeliveryPricedDefault),
+  "delivery_zones": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), putMyOrderWindowsProducersMeOrderWindowsPutResponseDeliveryZonesDefault),
   "pickup_points": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "id": /*#__PURE__*/ zod.uuid(),
@@ -9487,7 +9491,7 @@ export const SetMyProductOrderProducersMeProductOrderPutResponse = /*#__PURE__*/
 
 
 /**
- * The business's orders, the soonest slot first.
+ * The business's orders, the soonest slot first (`newest`: the latest).
  * @summary List Business Orders
  */
 export const listBusinessOrdersProducersMeProductOrdersGetResponseOrdersItemIsCustomDefault = false;

@@ -6072,7 +6072,7 @@
           "i1": "Name the zone (for example «North») and pick its towns.",
           "i2": "Set the zone's delivery days, minimum order in shekels and delivery fee."
         },
-        "b11": "Towns that belong to no zone keep the settings you gave each of them. A zone's days show on your business page. In the order form, the delivery days customers can pick come from «When orders are handed over», and they are the same for every town. So add a «Delivery» row there for each day you deliver to any zone. A customer in the north picked a day of the centre? «Propose a change» on the order moves it to the right day.",
+        "b11": "Towns that belong to no zone keep the settings you gave each of them. A zone's days show on your business page. In the order form, customers see only the delivery times that reach their town: the «Delivery» rows of «When orders are handed over», on the days you set for the town or the zone. So add a «Delivery» row there for each day you deliver to any zone. A zone that gets deliveries at other hours? Below the rows, under «Hours by delivery zone», tick «Other hours for this zone» and give it its own hours. Customers in that zone will see only those hours.",
         "b12": "4. What customers see",
         "b13": {
           "i0": "**On your business page:** each point with its days, when orders close, and when the next pickup is.",
@@ -7337,7 +7337,10 @@
           "no_delivery_price_link": "Set up delivery",
           "points_title": "Hours by pickup point",
           "points_lead": "The hours above apply to every pickup point. A point open at other hours? Tick it and give it its own hours.",
-          "point_own_hours": "Other hours for this point"
+          "point_own_hours": "Other hours for this point",
+          "zones_title": "Hours by delivery zone",
+          "zones_lead": "The delivery hours above apply to every delivery zone. A zone that gets deliveries at other hours? Tick it and give it its own hours.",
+          "zone_own_hours": "Other hours for this zone"
         },
         "tabs": {
           "aria": "Order lists",
@@ -7595,6 +7598,7 @@
           },
           "texts": {
             "ready": "Hi {name}, your order is ready for pickup. See you soon.",
+            "ready_delivery": "Hi {name}, your order is ready and on its way to you soon.",
             "sold_out": "Hi {name}, sorry, one of the items in your order ran out today. Can we talk for a moment and find something else instead?",
             "late": "Hi {name}, we're running a bit late, your order will be ready in a few minutes. We'll let you know when you can come by.",
             "thanks": "Hi {name}, thank you for your order. We'd love to see you again."
