@@ -18,7 +18,8 @@ service postgresql start
 createdb mehamakor_mutation          # its own database, see below
 cd backend && uv sync --dev && cd ..
 
-bash scripts/mutation/run.sh         # ≈ 35 min on 4 cores
+bash scripts/mutation/run.sh         # whole set, 4 workers
+bash scripts/mutation/run.sh --resume  # go on after a stopped run
 bash scripts/mutation/run.sh --report  # re-read the last run
 ```
 
@@ -63,9 +64,16 @@ What the runs found:
 
 ## Traps (each one cost a run)
 
-- **One child only.** mutmut forks each mutant from one pytest process that
-  already imported `tests/conftest.py`, so children share one database and
-  one child's per-test TRUNCATE wipes another's rows.
+- **mutmut runs nothing itself (MEH-4448, 08/12).** mutmut forks each mutant
+  from one warm pytest process: children share one database (one child's
+  per-test TRUNCATE wipes another's rows), and a fork of a process with open
+  connections and threads can deadlock (CPython issue 40379) with no
+  per-mutant timeout to end it. Three runs hung for tens of minutes on 08/12.
+  So `run.sh` lets mutmut only generate the mutants and the stats, and
+  `scripts/mutation/drive.py` runs each mutant in a fresh pytest subprocess,
+  4 at a time, one database each, with a timeout. `--resume` (and
+  `MUTATION_BUDGET=<seconds>` for a chunk) picks up a stopped run: a cloud
+  sandbox stops background processes when the thread goes quiet.
 - **Its own database.** The suite drops and recreates the schema at session
   start; a pytest in another terminal on `mehamakor_test` wiped tables under a
   running mutant ("relation producers does not exist").
