@@ -256,6 +256,15 @@ export default function AdminUsersPage() {
                           </span>
                         )}
 
+                        {u.email_undeliverable && (
+                          <span
+                            className="text-xs px-2 py-0.5 rounded-full bg-warning-100 text-accent"
+                            data-testid="admin-user-email-bounced"
+                          >
+                            {t("users.email_bounced_badge")}
+                          </span>
+                        )}
+
                         {u.group_buy_blocked && (
                           <span
                             className="text-xs px-2 py-0.5 rounded-full bg-danger-100 text-danger-700"

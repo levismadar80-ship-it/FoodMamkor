@@ -26,7 +26,7 @@ This page links to those and does not repeat their numbers.
                                                 ├─▶ Google Places (rating, owner's profile tool)
                                                 └─▶ Gemini API  (search embeddings, free tier)
                     WhatsApp ──webhook──▶ backend (delivery receipts, opt-out)
-                    Resend   ──webhook──▶ backend (delivered, bounced, clicked → email_events; a bounce → owner WhatsApp)
+                    Resend   ──webhook──▶ backend (delivered, bounced, clicked → email_events; a bounce → owner WhatsApp, the dashboard/settings banner and the /admin/users badge)
                     Leads Google Sheet (Apps Script, every 30 min) ──GET /internal/leads-sync──▶ backend
 ```
 
