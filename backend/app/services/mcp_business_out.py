@@ -190,6 +190,7 @@ BUSINESS_FIELDS_SHOWN: frozenset[str] = frozenset(
         "kashrut_badges",
         "delivers",
         "offers_pickup",
+        "open_saturday",  # MEH-4475, in _summary
         "sells_on_site",
         "takes_site_orders",
         "avg_rating",
@@ -250,6 +251,7 @@ BUSINESS_FIELDS_SHOWN: frozenset[str] = frozenset(
 )
 
 BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
+    "sells_at_markets": "Sign-up shape flag (MEH-4423); the places list says where she sells.",
     "id": "The slug names a business for every tool.",
     "status": "Only approved businesses are ever served.",
     "kind": "Internal row kind; only real businesses are served.",
