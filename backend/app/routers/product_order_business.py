@@ -20,6 +20,7 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3561 (GET /customers);
           GET ?payment=unpaid)
 """
 
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Literal
 from uuid import UUID
 
@@ -30,7 +31,9 @@ from app.auth import require_producer
 from app.database import get_db
 from app.models.models import Producer, User
 from app.models.product_orders import ProductOrder
+from app.api_errors import api_error_detail
 from app.rate_limit import limiter
+from app.utils.clock import ISRAEL_TZ
 from app.routers.product_orders import (
     NO_BUSINESS_DETAIL,
     require_product_orders_enabled,
@@ -76,6 +79,8 @@ StatusFilter = Literal[
     "no_show",
 ]
 MAX_PAGE = 50
+# The month view shows six calendar weeks at most.
+MAX_RANGE_DAYS = 42
 _ACTION_LIMIT = "240/hour"
 
 
@@ -110,11 +115,16 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
     payment: Literal["unpaid"] | None = Query(default=None),
     limit: int = Query(default=20, ge=1, le=MAX_PAGE),
     offset: int = Query(default=0, ge=0, le=100_000),
+    slot_from: date | None = Query(default=None, alias="from"),
+    slot_to: date | None = Query(default=None, alias="to"),
     access: OrderAccess = Depends(require_order_access),
     db: Session = Depends(get_db),
 ) -> Any:
-    """The business's orders, the soonest slot first."""
+    """The business's orders, the soonest slot first. `from` / `to` (Israel
+    dates, both ends included) keep the orders whose slot starts on those days:
+    the day / week / month view of the board."""
     query = visible_orders(db.query(ProductOrder), access)
+    query = _in_days(query, slot_from, slot_to)
     if status_filter is not None:
         query = query.filter(ProductOrder.status == status_filter)
     if payment == "unpaid":
@@ -135,6 +145,44 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
             only[order.producer_id] = order_places.only_places(db, order.producer)
         views.append(business_view(db, order, only[order.producer_id]))
     return {"orders": views, "total": total}
+
+
+def _in_days(query: Any, slot_from: date | None, slot_to: date | None) -> Any:
+    """Orders whose slot starts between two Israel days, both included."""
+    if slot_from is None and slot_to is None:
+        return query
+    # date.max has no next day; nobody books an order in year 9999.
+    if (
+        slot_from is None
+        or slot_to is None
+        or slot_to < slot_from
+        or slot_to >= date.max
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=api_error_detail(
+                "orders_range_invalid",
+                "צריך לבחור תאריך התחלה ותאריך סיום, והסיום לא יכול להיות לפני ההתחלה",
+            ),
+        )
+    if (slot_to - slot_from).days >= MAX_RANGE_DAYS:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=api_error_detail(
+                "orders_range_too_long",
+                "אפשר להציג עד {days} ימים בבת אחת",
+                days=MAX_RANGE_DAYS,
+            ),
+        )
+    start = israel_midnight_utc(slot_from)
+    end = israel_midnight_utc(slot_to + timedelta(days=1))
+    return query.filter(ProductOrder.slot_start >= start, ProductOrder.slot_start < end)
+
+
+def israel_midnight_utc(day: date) -> datetime:
+    """00:00 of an Israel day as the naive UTC instant slot_start is stored in."""
+    local = datetime.combine(day, time.min, tzinfo=ISRAEL_TZ)
+    return local.astimezone(UTC).replace(tzinfo=None)
 
 
 @router.get("/customers", response_model=BusinessCustomersOut)

@@ -46,6 +46,7 @@ import OrderSettingsCard from "@/components/dashboard/orders/OrderSettingsCard";
 import OrderStyleQuestion from "@/components/dashboard/orders/OrderStyleQuestion";
 import OrderWindowsCard from "@/components/dashboard/orders/OrderWindowsCard";
 import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
+import OrdersViewSwitch from "@/components/dashboard/orders/OrdersViewSwitch";
 import OrderPrepList from "@/components/dashboard/orders/OrderPrepList";
 import OrderCustomersCard from "@/components/dashboard/orders/OrderCustomersCard";
 import OrderCustomerMessagesCard from "@/components/dashboard/orders/OrderCustomerMessagesCard";
@@ -245,7 +246,8 @@ export default function OrdersPage() {
             <ManualOrderAdded orders={data.orders} />
             {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
             <OrderPrepList orders={data.orders} />
-            <OrdersBoard orders={data.orders} onChanged={replace} payLink={data.payLink} />
+            {/* Refs MEH-3962: the lists, or the orders by day / week / month. */}
+            <OrdersViewSwitch orders={data.orders} onChanged={replace} payLink={data.payLink} />
             {/* MEH-3561: who ordered and who came back, with a CSV download. */}
             <OrderCustomersCard />
           </SectionPanel>
