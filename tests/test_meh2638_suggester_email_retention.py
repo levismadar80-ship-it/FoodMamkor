@@ -34,7 +34,9 @@ REVISION = (
 
 def _israel_noon_utc(days_ago: int) -> datetime:
     """Naive UTC for 12:00 Israel time, `days_ago` Israel days before TODAY."""
-    local = datetime.combine(TODAY - timedelta(days=days_ago), time(12), tzinfo=ISRAEL_TZ)
+    local = datetime.combine(
+        TODAY - timedelta(days=days_ago), time(12), tzinfo=ISRAEL_TZ
+    )
     return local.astimezone(timezone.utc).replace(tzinfo=None)
 
 
@@ -65,11 +67,17 @@ def _reload(db, lead):
 
 
 def test_181_days_after_decline_the_suggester_is_erased_and_the_lead_kept(db):
-    lead = _lead(db, "old", changed_days_ago=181, suggester_thanked_at=datetime(2026, 5, 1))
+    lead = _lead(
+        db, "old", changed_days_ago=181, suggester_thanked_at=datetime(2026, 5, 1)
+    )
     result = run_purge(db, today=TODAY)
     got = _reload(db, lead)
     assert result.suggesters_erased == 1
-    assert (got.suggested_by_email, got.suggested_by_name, got.suggestion_reason) == (None, None, None)
+    assert (got.suggested_by_email, got.suggested_by_name, got.suggestion_reason) == (
+        None,
+        None,
+        None,
+    )
     # The lead and the non-personal bookkeeping stay.
     assert got.name == "old" and got.status == "declined"
     assert got.suggester_thanked_at == datetime(2026, 5, 1)
@@ -90,7 +98,10 @@ def test_registered_counts_like_declined(db):
 
 
 def test_an_open_lead_keeps_its_suggester_however_old(db):
-    leads = [_lead(db, s, status=s, changed_days_ago=400) for s in ("new", "contacted", "replied")]
+    leads = [
+        _lead(db, s, status=s, changed_days_ago=400)
+        for s in ("new", "contacted", "replied")
+    ]
     assert run_purge(db, today=TODAY).suggesters_erased == 0
     assert all(_reload(db, x).suggested_by_email for x in leads)
 
@@ -107,12 +118,16 @@ def test_declined_long_ago_and_edited_yesterday_is_still_erased(db, client):
     lead = _lead(db, "edited", changed_days_ago=181)
     admin = make_user(db, role="admin")
     r = client.patch(
-        f"/admin/outreach/{lead.id}", json={"phone": "0501234567"}, headers=auth_header(admin)
+        f"/admin/outreach/{lead.id}",
+        json={"phone": "0501234567"},
+        headers=auth_header(admin),
     )
     assert r.status_code == 200
     # Re-sending the same status is not a move either.
     r = client.patch(
-        f"/admin/outreach/{lead.id}", json={"status": "declined"}, headers=auth_header(admin)
+        f"/admin/outreach/{lead.id}",
+        json={"status": "declined"},
+        headers=auth_header(admin),
     )
     assert r.status_code == 200
     run_purge(db, today=TODAY)
@@ -123,7 +138,9 @@ def test_a_real_status_change_stamps_the_clock(db, client):
     lead = _lead(db, "moving", status="contacted", changed_days_ago=None)
     admin = make_user(db, role="admin")
     r = client.patch(
-        f"/admin/outreach/{lead.id}", json={"status": "declined"}, headers=auth_header(admin)
+        f"/admin/outreach/{lead.id}",
+        json={"status": "declined"},
+        headers=auth_header(admin),
     )
     assert r.status_code == 200
     got = _reload(db, lead)
@@ -152,29 +169,42 @@ def _backfill_sql():
     return mod.BACKFILL_SQL
 
 
-def test_the_revision_stamps_only_terminal_leads_with_suggester_details(db):
+def test_the_revision_stamps_every_terminal_lead_and_no_open_one(db):
     term = _lead(db, "term")
     bare = _lead(
-        db, "bare", suggested_by_email=None, suggested_by_name=None, suggestion_reason=None
+        db,
+        "bare",
+        suggested_by_email=None,
+        suggested_by_name=None,
+        suggestion_reason=None,
     )
     open_ = _lead(db, "open", status="replied")
     db.execute(text(_backfill_sql()))
     db.commit()
     assert _reload(db, term).status_changed_at is not None
-    assert _reload(db, bare).status_changed_at is None
+    assert _reload(db, bare).status_changed_at is not None
     assert _reload(db, open_).status_changed_at is None
 
 
-def test_a_declined_lead_reopened_by_the_business_itself_restarts_the_clock(db, client, monkeypatch):
+def test_a_declined_lead_reopened_by_the_business_itself_restarts_the_clock(
+    db, client, monkeypatch
+):
     """The third writer of status (routers/business_suggestions.py): the
     business asks for its own page, declined → new, and the move is stamped."""
     import app.routers.business_suggestions as bs
 
-    monkeypatch.setattr(bs, "notify_admin_new_business_suggestion", lambda *a, **k: None)
+    monkeypatch.setattr(
+        bs, "notify_admin_new_business_suggestion", lambda *a, **k: None
+    )
     lead = _lead(db, "reopen", changed_days_ago=181, phone="0501112233")
     r = client.post(
         "/business-suggestions",
-        json={"name": "reopen", "city": "חיפה", "phone": "0501112233", "own_business": True},
+        json={
+            "name": "reopen",
+            "city": "חיפה",
+            "phone": "0501112233",
+            "own_business": True,
+        },
     )
     assert r.status_code == 201, r.text
     got = _reload(db, lead)

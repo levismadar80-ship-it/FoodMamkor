@@ -12,8 +12,10 @@ so fixing a phone on an old declined lead would restart the 180 days.
 Expand-only per ADR-007: one nullable column, no index (the table holds a few
 hundred rows and the job reads it once a day).
 
-The one data step: a lead that is ALREADY declined or registered and still
-holds suggester details gets `status_changed_at = now()`. Its real move
+The one data step: every lead that is ALREADY declined or registered gets
+`status_changed_at = now()`, also one with no suggester details today: a
+later suggestion can fill its empty slot without a status move
+(routers/business_suggestions.py), and a NULL clock is never erased. Its real move
 happened before this column existed, so the true date is unknown; now() is
 the latest it can be, which keeps the address the full 180 days and never
 deletes early. Leads in an open status stay NULL and are stamped on their
@@ -41,9 +43,6 @@ UPDATE outreach_leads
    SET status_changed_at = (now() AT TIME ZONE 'utc')
  WHERE status IN ('declined', 'registered')
    AND status_changed_at IS NULL
-   AND (suggested_by_email IS NOT NULL
-        OR suggested_by_name IS NOT NULL
-        OR suggestion_reason IS NOT NULL)
 """
 
 

@@ -906,7 +906,7 @@
 | `suggested_by_name` | `VARCHAR(100)` | yes |  |  | identity |
 | `suggested_by_email` | `VARCHAR(254)` | yes |  |  | identity |
 | `suggester_wants_update` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | outreach |
-| `suggestion_reason` | `TEXT` | yes |  |  | outreach |
+| `suggestion_reason` | `TEXT` | yes |  |  | identity |
 | `suggester_thanked_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | outreach |
 | `status_changed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | outreach |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | outreach |

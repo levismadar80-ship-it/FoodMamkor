@@ -294,8 +294,10 @@ def _erase_old_suggesters(db: Session, today: date) -> int:
     is the team's record of the business). The clock is `status_changed_at`,
     never `updated_at`, which moves on every edit. A NULL clock is never
     erased: it means no move was recorded. `suggester_thanked_at` and
-    `suggester_wants_update` stay (no personal data). One small table, one
-    statement; rolls back and re-raises."""
+    `suggester_wants_update` stay (no personal data). A new suggestion that
+    fills the empty slot of a lead closed 180+ days ago is erased the next
+    night: accepted, the lead is closed. One small table, one statement;
+    rolls back and re-raises."""
     cutoff = _israel_day_start_utc(today - timedelta(days=SUGGESTER_RETENTION_DAYS))
     try:
         result = db.execute(
@@ -309,7 +311,9 @@ def _erase_old_suggesters(db: Session, today: date) -> int:
                     OutreachLead.suggestion_reason.is_not(None),
                 ),
             )
-            .values(suggested_by_email=None, suggested_by_name=None, suggestion_reason=None)
+            .values(
+                suggested_by_email=None, suggested_by_name=None, suggestion_reason=None
+            )
             .execution_options(synchronize_session=False)
         )
         db.commit()
