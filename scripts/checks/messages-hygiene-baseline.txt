@@ -263,7 +263,6 @@ duplicate	2	מתאים לצמחונים
 duplicate	2	מתוך {count} ביקורות
 duplicate	2	מתכון
 duplicate	2	ניקוי הכל
-duplicate	2	ניתוק
 duplicate	2	נמסר
 duplicate	2	נמסרה
 duplicate	2	נסי שוב
@@ -327,6 +326,7 @@ duplicate	2	שגיאה בהעלאת תמונה
 duplicate	2	שולח…
 duplicate	2	שומשום
 duplicate	2	שיחזרו לקנות
+duplicate	2	שימוש אחרון ב-{date}
 duplicate	2	שימצאו אתכם
 duplicate	2	שינוי סיסמה
 duplicate	2	שינויים
@@ -430,6 +430,7 @@ duplicate	3	משלוחים לכל הארץ
 duplicate	3	משתמשים
 duplicate	3	מתי אפשר להגיע?
 duplicate	3	נדחו
+duplicate	3	ניתוק
 duplicate	3	נקו את הסינון
 duplicate	3	סדנה
 duplicate	3	סיור אוכל

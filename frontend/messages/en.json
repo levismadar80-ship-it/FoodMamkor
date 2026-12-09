@@ -565,6 +565,7 @@
       "oauth_request_invalid": "The connection request is not valid. Start the connection again from the assistant.",
       "oauth_no_business": "This connection is for business owners, and this account is not linked to any business.",
       "campaign_not_found": "Campaign not found",
+      "oauth_connection_not_found": "Connection not found",
       "campaign_not_draft": "Only a draft campaign can be changed",
       "campaign_send_at_past": "The send time has already passed",
       "campaign_send_at_rest": "The send time falls on Shabbat or a holiday. Choose another time",
@@ -8216,6 +8217,20 @@
         "error_fallback": "Error updating password",
         "submit_cta": "Update password",
         "submit_saving": "Saving…"
+      },
+      "connected_apps": {
+        "heading": "Connected AI assistants",
+        "body": "These are the assistants you connected to your account. Each of them can search, order and see your orders. Once disconnected, it can no longer act for you on Mehamakor.",
+        "scope_owner": "Manages {business}",
+        "connected_on": "Connected on {date}",
+        "last_used": "last used on {date}",
+        "never_used": "not used yet",
+        "disconnect": "Disconnect",
+        "confirm_prompt": "Disconnect {app}? To connect it again, you will need to approve it again from the assistant.",
+        "confirm_submit": "Yes, disconnect",
+        "disconnected": "{app} disconnected",
+        "empty": "No AI assistants are connected to your account.",
+        "empty_link": "How do I connect an AI assistant?"
       },
       "logout_all": {
         "heading": "Log out of all devices",

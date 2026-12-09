@@ -20,6 +20,7 @@ History:  owner MCP chunk A (03/12/2026, refs MEH-2109).
 """
 
 import json
+import uuid
 from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
@@ -32,8 +33,13 @@ from app.auth import get_current_user, require_producer
 from app.database import get_db
 from app.models import User
 from app.rate_limit import limiter
-from app.schemas.oauth import AuthorizeCheckOut, AuthorizeDecisionOut, AuthorizeParams
-from app.services import oauth_server
+from app.schemas.oauth import (
+    AuthorizeCheckOut,
+    AuthorizeDecisionOut,
+    AuthorizeParams,
+    ConnectionOut,
+)
+from app.services import oauth_connections, oauth_server
 from app.services.oauth_clients import ClientError, register_client
 from app.services.oauth_server import OAuthError, RedirectableError
 
@@ -230,3 +236,31 @@ async def oauth_revoke(request: Request, db: Session = Depends(get_db)) -> Respo
         return _oauth_json(exc.body(), exc.status)
     oauth_server.revoke(db, form.get("token", ""))
     return Response(status_code=200, headers=_NO_STORE)
+
+
+# MEH-2109 (08/12): her connected AI apps on the settings page, and
+# disconnecting one there. Session auth (the site's own token), not OAuth.
+@router.get("/oauth/connections", response_model=list[ConnectionOut])
+@limiter.limit("60/minute")
+def list_connections(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[ConnectionOut]:
+    return oauth_connections.list_for_user(db, current_user)
+
+
+@router.delete("/oauth/connections/{grant_id}", status_code=204, response_model=None)
+@limiter.limit("30/minute")
+def disconnect(
+    request: Request,
+    grant_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    if not oauth_connections.revoke_for_user(db, current_user, grant_id):
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("oauth_connection_not_found", "החיבור לא נמצא"),
+        )
+    return Response(status_code=204)

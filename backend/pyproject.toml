@@ -215,6 +215,7 @@ files = [
     "app/schemas/oauth.py",  # MEH-2109 owner MCP
     "app/services/oauth_clients.py",  # MEH-2109 owner MCP
     "app/services/oauth_server.py",  # MEH-2109 owner MCP
+    "app/services/oauth_connections.py",  # MEH-2109 connected AI apps in settings
     "app/services/mcp_owner_tools.py",  # MEH-2109 owner MCP
     "app/services/mcp_owner_orders.py",  # MEH-2109 owner MCP order tools
     "app/services/mcp_owner_page.py",  # MEH-2109 owner MCP page reads

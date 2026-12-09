@@ -76,7 +76,7 @@ graph LR
     McpTransport -.->|then| McpSdk[services/mcp_sdk<br/>official MCP SDK 2.x, stateless, one manager per request]
     App --> McpCustomer[mcp_customer.router<br/>POST /mcp/customer — the customer MCP server, OAuth bearer token of a customer grant<br/>off unless MCP_CUSTOMER_ENABLED · 120/min per connection, MEH-2109]
     McpCustomer -.-> McpTransport
-    App --> OAuth[oauth.router<br/>/.well-known/oauth-* · /oauth/register · /oauth/authorize/check·approve·deny · /oauth/token · /oauth/revoke<br/>OAuth 2.1 for the owner MCP, table oauth_grants]
+    App --> OAuth[oauth.router<br/>/.well-known/oauth-* · /oauth/register · /oauth/authorize/check·approve·deny · /oauth/token · /oauth/revoke · /oauth/connections (list, disconnect)<br/>OAuth 2.1 for the owner MCP, table oauth_grants]
     App --> Admin[admin_decisions.router then admin.router<br/>/admin/producers/* (decisions first: its static /pending and /rejection-presets must match before /:producer_id, MEH-3267)]
     App --> AdminLocations[admin_producer_locations.router<br/>/admin/producers/:producer_id/locations (MEH-3333, invariants imported from producer_me_locations)]
     App --> AdminBusinessContent[admin_business_content.router<br/>/admin/producers/:producer_id/events + /experiences (GET lists both, MEH-3876), /admin/events/:id, /admin/experiences/:id (MEH-3873, owner_consent on every save — except an event on an ownerless draft, MEH-4181; writes through events/experiences shared writers)]

@@ -376,6 +376,7 @@ Checked on every call, so a stolen token dies with its cause:
 
 - she approves the same app again (one connection per owner × business × app);
 - the token is revoked (`POST /api/oauth/revoke`);
+- she disconnects it in her settings («עוזרי AI מחוברים», `DELETE /api/oauth/connections/{id}`, MEH-2109 08/12);
 - her account is blocked or deleted, she changes her password, or she signs out
   of every device (`token_version`);
 - she no longer owns that business (`users.producer_id` changed);
