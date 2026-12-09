@@ -1356,6 +1356,13 @@ an empty string (never «Invalid Date») for a bad value. Styles: `numeric`
 (יום חמישי, 5 בנובמבר). «Today» comes from `lib/israel-date.js`.
 `DateFormatGuard.test.js` reds `toLocaleDateString` / `toLocaleTimeString` /
 `new Intl.DateTimeFormat` in a page or component.
+Inside `lib/`, a formatter comes from `lib/intl-cache.js` (`dateTimeFormat`,
+`numberFormat`, `listFormat`, `collator`), built once per locale and options:
+building one per call held Safari's first frame after Back (MEH-4167). The
+`no-restricted-syntax` selector in `frontend/eslint.config.mjs` reds a per-call
+`new Intl.X`, `toLocaleString(locale)` and `localeCompare(b, locale)` anywhere;
+`DateFormatGuard` keeps its narrower job (dates in pages and components go
+through `format-date.js`).
 
 ## Required-field marking (MEH-2015)
 

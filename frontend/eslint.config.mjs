@@ -157,7 +157,7 @@ export default [
           // render: Back to /producers built 282 and held Safari's first frame.
           // A module-scope constant is built once and is not flagged.
           selector:
-            "NewExpression[callee.object.name='Intl']:not(Program > VariableDeclaration > VariableDeclarator > NewExpression), CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/][arguments.length>0], CallExpression[callee.property.name='localeCompare'][arguments.length>1]",
+            "NewExpression[callee.object.name='Intl']:not(Program > VariableDeclaration > VariableDeclarator > NewExpression):not(Program > ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > NewExpression), CallExpression[callee.object.name='Intl'][callee.property.name=/^(DateTimeFormat|NumberFormat|Collator|ListFormat|RelativeTimeFormat|PluralRules)$/], CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/][arguments.length>0], CallExpression[callee.property.name='localeCompare'][arguments.length>1]",
           message:
             "An Intl formatter built on every call (toLocaleString(locale), localeCompare(b, locale) and new Intl.X build one each time). Use dateTimeFormat / numberFormat / listFormat / collator from lib/intl-cache.js, which build each one once (MEH-4167). A formatter kept in a module-scope constant is fine.",
         },

@@ -29,8 +29,9 @@ import {
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
 import { loadOwedOrders, withOwed } from "@/lib/order-paid";  // MEH-3962
 
-const TZ = "Asia/Jerusalem";
 import { dateTimeFormat } from "@/lib/intl-cache";
+
+const TZ = "Asia/Jerusalem";
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
 // answers 422 and the whole tab fails to load.
 export const PAGE_LIMIT = 50;

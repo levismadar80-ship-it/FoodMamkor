@@ -47,8 +47,9 @@ export function formatEventDate(iso, locale, options = DEFAULT_OPTIONS) {
     // does not throw). Guard it so callers render nothing instead of garbage.
     if (Number.isNaN(d.getTime())) return "";
     // toLocaleDateString's own rule: options that name no date part get
-    // year/month/day (ECMA-402 ToDateTimeOptions "date", "date").
-    const named = ["weekday", "year", "month", "day"].some((k) => k in options);
+    // year/month/day (ECMA-402 ToDateTimeOptions "date", "date"; a style
+    // option counts as naming one, an undefined value does not).
+    const named = ["weekday", "year", "month", "day", "dateStyle", "timeStyle"].some((k) => options[k] !== undefined);
     const opts = named ? options : { ...options, year: "numeric", month: "numeric", day: "numeric" };
     return dateTimeFormat(LOCALE_TAG[locale] ?? "he-IL", day ? { ...opts, timeZone: "UTC" } : opts).format(d);
   } catch {

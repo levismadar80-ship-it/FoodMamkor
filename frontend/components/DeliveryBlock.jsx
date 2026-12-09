@@ -271,7 +271,8 @@ const CITY_PREVIEW_LIMIT = 15;
 
 function CompactCities({ areas, t }) {
   const [expanded, setExpanded] = useState(false);
-  const sorted = [...areas].sort((a, b) => collator("he").compare(a.city, b.city));
+  const byCity = collator("he").compare;
+  const sorted = [...areas].sort((a, b) => byCity(a.city, b.city));
   const overLimit = sorted.length > CITY_PREVIEW_LIMIT;
   const visible = expanded || !overLimit ? sorted : sorted.slice(0, CITY_PREVIEW_LIMIT);
   const hiddenCount = sorted.length - CITY_PREVIEW_LIMIT;
@@ -441,10 +442,9 @@ const PICKUP_PREVIEW_LIMIT = 3;
 
 function PickupRows({ locations, t, tMap, producer = null }) {
   const [expanded, setExpanded] = useState(false);
+  const compare = collator("he").compare;
   const sorted = [...locations].sort(
-    (a, b) =>
-      collator("he").compare(a.city || "", b.city || "") ||
-      collator("he").compare(a.label || "", b.label || ""),
+    (a, b) => compare(a.city || "", b.city || "") || compare(a.label || "", b.label || ""),
   );
   const overLimit = sorted.length > PICKUP_PREVIEW_LIMIT;
   const visible = expanded || !overLimit ? sorted : sorted.slice(0, PICKUP_PREVIEW_LIMIT);

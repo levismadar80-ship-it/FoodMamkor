@@ -32,12 +32,15 @@ export function orderDays(orders, today) {
   return [...days].sort();
 }
 
+// One collator for every comparison of a sort (MEH-4167).
+const BY_TEXT = collator("he", { numeric: true });
+
 /**
  * @param {string | null | undefined} a
  * @param {string | null | undefined} b
  */
 function byText(a, b) {
-  return collator("he", { numeric: true }).compare(a ?? "", b ?? "");
+  return BY_TEXT.compare(a ?? "", b ?? "");
 }
 
 /** Soonest slot first (a day order: its agreed hour, MEH-4012), then by name,

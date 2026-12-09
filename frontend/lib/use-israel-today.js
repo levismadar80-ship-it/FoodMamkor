@@ -47,7 +47,14 @@ const dayListeners = new Set();
 let dayTimer = null;
 
 function notifyDayListeners() {
-  for (const fn of dayListeners) fn();
+  for (const fn of [...dayListeners]) {
+    try {
+      fn();
+    } catch (err) {
+      // one subscriber's error must not stop the others' day change
+      console.error(err);
+    }
+  }
 }
 
 /** @param {() => void} onChange */

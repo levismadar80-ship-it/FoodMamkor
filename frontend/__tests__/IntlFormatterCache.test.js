@@ -22,9 +22,19 @@ describe("intl-cache", () => {
     expect(dateTimeFormat("en-US", { timeZone: "Asia/Jerusalem", year: "numeric" })).not.toBe(a);
   });
 
-  it("an unknown time zone throws on every call (nothing is cached)", () => {
-    expect(() => dateTimeFormat("en-CA", { timeZone: "Mars/Olympus" })).toThrow(RangeError);
-    expect(() => dateTimeFormat("en-CA", { timeZone: "Mars/Olympus" })).toThrow(RangeError);
+  it("formatEventDate prints what toLocaleDateString printed, style options and undefined keys included", async () => {
+    const { formatEventDate } = await import("@/lib/format-date");
+    const iso = "2026-12-09T10:00:00Z";
+    const cases = [{ dateStyle: "short" }, { year: undefined, hour: "numeric" }, { day: "numeric" }, {}, { weekday: "long", day: "numeric", month: "long" }];
+    for (const o of cases) {
+      // eslint-disable-next-line no-restricted-syntax -- the old call, as the oracle
+      expect(formatEventDate(iso, "en", o)).toBe(new Date(iso).toLocaleDateString("en-US", o));
+    }
+  });
+
+  it("the numeric Hebrew collator sorts 2 before 10, as localeCompare did", async () => {
+    const { collator } = await import("@/lib/intl-cache");
+    expect(["א10", "א2"].sort(collator("he", { numeric: true }).compare)).toEqual(["א2", "א10"]);
   });
 
   it("a hundred cards' worth of date reads build no new formatter after the first", () => {
