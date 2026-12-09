@@ -13,15 +13,17 @@ import { NONE_FIRST, pickDay, israelDayPlus } from "./_delivery-days-shared";
  * History:  MEH-4518 (creation: one copy instead of three).
  */
 
+/** @public flows/69 and 70 (three PRs, any order) */
 export const ADD = "/producer/dashboard/orders/new";
+/** @public */
 export const BOARD = "/producer/dashboard/orders";
 
-/** The board's card of one buyer, on whichever tab it sits. */
+/** @public The board's card of one buyer, on whichever tab it sits. */
 export function orderCardOf(page: Page, name: string): Locator {
   return page.getByTestId("order-card").filter({ hasText: name });
 }
 
-/** On «הוספת הזמנה»: the first menu product, then the sheet. */
+/** @public On «הוספת הזמנה»: the first menu product, then the sheet. */
 export async function openManualSheet(page: Page): Promise<Locator> {
   const add = page.getByTestId("order-add").first();
   await expect(add).toBeVisible({ timeout: 20_000 });
@@ -33,6 +35,7 @@ export async function openManualSheet(page: Page): Promise<Locator> {
 }
 
 /**
+ * @public
  * Pickup two days ahead (by date, MEH-4186) at the first time, the buyer's
  * name and phone, sent. Returns the order the server wrote.
  */
@@ -54,7 +57,7 @@ export async function sendManualOrder(page: Page, sheet: Locator, who: { name: s
   return answer.json();
 }
 
-/** A whole «הוספת הזמנה» with one menu product. */
+/** @public A whole «הוספת הזמנה» with one menu product. */
 export async function addManualOrder(page: Page, who: { name: string; phone: string }) {
   await page.goto(ADD);
   return sendManualOrder(page, await openManualSheet(page), who);

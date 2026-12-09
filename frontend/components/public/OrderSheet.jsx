@@ -182,7 +182,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   const [quoteError, setQuoteError] = useState(/** @type {string | null} */ (null));
   const [busy, setBusy] = useState(false);
   // MEH-4518: the page is kept alive after the send; leave it empty and closed.
-  const sent = useResetAfterSend(() => {
+  const sentRef = useResetAfterSend(() => {
     setBusy(false);
     for (const key of Object.keys(picks)) onChange(key, 0);
     onClose();
@@ -232,7 +232,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       drafts.delete(producer.id);
       clearSavedCart(producer.id); // the cart was sent; the next visit starts empty
       if (manual) clearFreeLines(); // MEH-4518
-      sent.current = true;
+      sentRef.current = true;
       router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;
