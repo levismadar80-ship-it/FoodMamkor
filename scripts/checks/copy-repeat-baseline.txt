@@ -25,6 +25,7 @@ pair	dashboard.producer.pricing.scope_helper
 pair	dashboard.producer.video.hint
 pair	dashboard.producer.whats_new.releases.v1_5_10.i0
 pair	dashboard.producer.whats_new.releases.v1_5_27.i2
+pair	diet_pages.pages.vegetarian.intro_types
 pair	events.list.subtitle
 pair	group_buys_guide.setup_2_body
 pair	guides.business_story.body.b17
@@ -58,6 +59,7 @@ pair	process.matrix.groupA_desc
 pair	rescue.faq.items.pay.a
 pair	settings.locations.errors.primary_must_be_branch
 pair	sweep_tail.messages.intro
+pair	terms.meta_description
 pair	terms.sections.age.body
 pair	terms.sections.ip.p1
 pair	terms.sections.ip.p4
@@ -72,6 +74,8 @@ pair	terms.sections.verified.declared_body
 pair	terms.sections.verified.intro
 pair	terms.sections.verified.verified_badge_body
 pair	whats_this.order_window
+sibling	about_badges.meta_title	about_badges.intro
+sibling	about_badges.meta_title	about_badges.meta_description
 sibling	about_business.heading	about_business.meta_description
 sibling	about_business.heading	about_business.og_description
 sibling	about_business.meta_title	about_business.meta_description
@@ -79,6 +83,12 @@ sibling	about_business.meta_title	about_business.og_description
 sibling	about_business.og_title	about_business.meta_description
 sibling	about_business.og_title	about_business.og_description
 sibling	about_business.showcase.heading	about_business.showcase.intro
+sibling	about_why_local.meta_title	about_why_local.intro
+sibling	about_why_local.meta_title	about_why_local.meta_description
+sibling	about_why_local.meta_title	about_why_local.og_description
+sibling	about_why_local.og_title	about_why_local.intro
+sibling	about_why_local.og_title	about_why_local.meta_description
+sibling	about_why_local.og_title	about_why_local.og_description
 sibling	accessibility.heading	accessibility.meta_description
 sibling	accessibility.meta_title	accessibility.meta_description
 sibling	accessibility.sections.contact.coordinator_label	accessibility.sections.contact.intro
@@ -190,8 +200,6 @@ sibling	rescue.page.title	rescue.page.description
 sibling	rescue.schedule.days_label	rescue.schedule.lead
 sibling	settings.products.organize.order_heading	settings.products.organize.open_hint
 sibling	settings.profile.avatar_title	settings.profile.avatar_hint
-sibling	terms.heading	terms.meta_description
-sibling	terms.meta_title	terms.meta_description
 sibling	terms.sections.verified.declared_title	terms.sections.verified.declared_body
 sibling	terms.sections.verified.declared_title	terms.sections.verified.indemnity_body
 sibling	terms.sections.verified.declared_title	terms.sections.verified.intro
