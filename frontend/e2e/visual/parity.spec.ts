@@ -46,7 +46,7 @@ const PRODUCER_DETAIL_RE = /\/api\/producers\/[0-9a-f-]{36}(?:\?|$)/;
 // block had ever been in a pixel. Two fixtures = producer-detail.json plus hours:
 //   · DIFFERENT — the demo seed (seed_demo_business.py): Sun–Thu 7:00–14:00 both
 //     sides, Friday split for orders (6:30–10:00, 11:00–13:00) vs 6:30–13:00 to
-//     visit, store hours typed in Hebrew → TWO labelled sets.
+//     visit, store hours typed in Hebrew → ONE two-column table (design pass 09/12).
 //   · IDENTICAL — Sun–Thu 7:00–14:00 both sides (store hours in Hebrew, H:MM,
 //     en-dashes) → ONE «הזמנות וביקור במקום» set.
 const PRODUCER_HOURS_DIFFERENT_FIXTURE = fs.readFileSync(
@@ -1285,9 +1285,11 @@ test.describe("Visual parity — MEH-991", () => {
   // "producer-detail-hours-*" so vrt-regen:producer-detail (--grep
   // producer.detail) reaches them. The OpeningHours «היום» row reads the frozen
   // VRT clock (Wed), so it is deterministic. Existing producer shots untouched.
-  for (const [name, fixture, sets] of [
-    ["producer-detail-hours-different", PRODUCER_HOURS_DIFFERENT_FIXTURE, 2],
-    ["producer-detail-hours-identical", PRODUCER_HOURS_IDENTICAL_FIXTURE, 1],
+  // Design pass 09/12: two sets that differ render as ONE table
+  // (`hours-table`), so the "different" shot waits for the table.
+  for (const [name, fixture, ready] of [
+    ["producer-detail-hours-different", PRODUCER_HOURS_DIFFERENT_FIXTURE, '[data-testid="hours-table"]'],
+    ["producer-detail-hours-identical", PRODUCER_HOURS_IDENTICAL_FIXTURE, '[data-testid="hours-set"]'],
   ] as const) {
     test(name, async ({ page }) => {
       await preparePage(page);
@@ -1304,8 +1306,8 @@ test.describe("Visual parity — MEH-991", () => {
       await page.goto(`/producer/${borrowedId}?preview=1`);
       const hours = page.locator('[data-testid="producer-hours"]');
       // The fixture reaches the page through the CLIENT re-fetch, so wait for
-      // the section to show the fixture's set count, not merely to exist.
-      await expect(hours.locator('[data-testid="hours-set"]')).toHaveCount(sets, { timeout: 20_000 });
+      // the section to show the fixture's layout, not merely to exist.
+      await expect(hours.locator(ready)).toHaveCount(1, { timeout: 20_000 });
       await hours.scrollIntoViewIfNeeded();
       await settle(page);
       // Same reason as "home upcoming events": hide fixed/sticky chrome (header,

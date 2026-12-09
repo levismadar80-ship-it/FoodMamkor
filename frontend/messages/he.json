@@ -1129,7 +1129,9 @@
         "email_copy_failed_toast": "לא הצלחנו לפתוח אפליקציית מייל ולא להעתיק — נסו שוב",
         "reveal_phone": "הצגת מספר הטלפון",
         "report_info_link": "טעות בפרטים? עדכנו אותנו",
-        "secondary_phone_default_label": "טלפון נוסף"
+        "secondary_phone_default_label": "טלפון נוסף",
+        "more": "עוד",
+        "more_aria": "עוד דרכים ליצירת קשר"
       },
       "sticky_bar": {
         "vacation_msg": "שליחת הודעה"

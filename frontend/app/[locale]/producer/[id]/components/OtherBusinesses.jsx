@@ -32,7 +32,13 @@ const MIN_SIMILAR_BUSINESSES = 3;
 export default function OtherBusinesses({ producer, similarProducers = [], nearbyProducers = [] }) {
   const t = useTranslations();
   const showSimilar = similarProducers.length >= MIN_SIMILAR_BUSINESSES;
-  const showNearby = nearbyProducers.length >= MIN_NEARBY_BUSINESSES;
+  // Design pass 09/12: the two rows often carried the same cards (a similar
+  // business in the same city is also «באזור»). A card shown in the similar
+  // row leaves the nearby row, and the nearby minimum counts what is left, so
+  // the page never shows one business twice.
+  const shownIds = new Set(showSimilar ? similarProducers.map((p) => p.id) : []);
+  const nearbyOnly = nearbyProducers.filter((p) => !shownIds.has(p.id));
+  const showNearby = nearbyOnly.length >= MIN_NEARBY_BUSINESSES;
   if (!showSimilar && !showNearby) return null;
 
   return (
@@ -64,7 +70,7 @@ export default function OtherBusinesses({ producer, similarProducers = [], nearb
             {t("producer.detail.sections.nearby.heading")}
           </SectionHeading>
           <div className="flex gap-4 overflow-x-auto pb-2 md:grid md:grid-cols-3 md:overflow-visible">
-            {nearbyProducers.slice(0, 6).map((p) => (
+            {nearbyOnly.slice(0, 6).map((p) => (
               <div key={p.id} className="flex-shrink-0 w-72 md:w-auto">
                 <ProducerCard producer={p} referrer="nearby" />
               </div>

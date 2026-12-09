@@ -53,4 +53,31 @@ describe("OtherBusinesses (MEH-2592)", () => {
     expect(similar.compareDocumentPosition(nearby) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getAllByTestId("card-nearby")).toHaveLength(6);
   });
+
+  // Design pass 09/12: a business never shows in both rows.
+  it("a card in the similar row leaves the nearby row", () => {
+    const similar = list("s", 3);
+    render(
+      <OtherBusinesses
+        producer={producer}
+        similarProducers={similar}
+        nearbyProducers={[...similar, ...list("n", 4)]}
+      />,
+    );
+    const nearbyIds = screen.getAllByTestId("card-nearby").map((el) => el.textContent);
+    expect(nearbyIds).toEqual(["n0", "n1", "n2", "n3"]);
+  });
+
+  it("the nearby minimum counts only the cards the similar row did not show", () => {
+    const similar = list("s", 3);
+    render(
+      <OtherBusinesses
+        producer={producer}
+        similarProducers={similar}
+        nearbyProducers={[...similar, ...list("n", 3)]}
+      />,
+    );
+    expect(screen.getByText("producer.detail.sections.similar.heading")).toBeInTheDocument();
+    expect(screen.queryByText("producer.detail.sections.nearby.heading")).toBeNull();
+  });
 });
