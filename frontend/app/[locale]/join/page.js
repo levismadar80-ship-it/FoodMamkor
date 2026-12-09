@@ -102,9 +102,11 @@ const CARD_CLASS = "bg-background border border-primary/20 rounded-md px-5 py-4"
 // questions that stop a registration. (The price promise itself changed
 // with ADR-042 — MEH-3166; a_cost now takes its numbers from lib/pricing.js.) Then discovery, then the «one more place to
 // update» objection that keeps coming back in Topaz's calls.
+// Sapir, 08/12: «does it connect to my site?» right after «updates»,
+// the same objection from a business that already sells online.
 // MEH-3869 (Sapir, 25/11): «will it bring me customers?» stops a registration
 // the way cost does, so it sits right after the two money questions.
-const FAQ_KEYS = ["cost", "price", "new_site", "google", "updates", "home", "branches", "revenue", "customers"];
+const FAQ_KEYS = ["cost", "price", "new_site", "google", "updates", "integrations", "home", "branches", "revenue", "customers"];
 // MEH-3869: a question whose copy is the same word for word on the full FAQ
 // (/about/for-businesses) is read from there, so the text has one owner
 // (messages-hygiene-guard fails on a value held by two keys).
