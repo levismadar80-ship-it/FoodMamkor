@@ -17,6 +17,7 @@
  */
 
 import { useState, useEffect, useMemo } from "react";
+import { useSeededState } from "@/lib/use-seeded-state";
 import { useTranslations } from "next-intl";
 import { Warning, CheckCircle, Plus, X } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -52,17 +53,13 @@ export default function OrderWindowEditor({
   // Compare serialized payloads, not row arrays — two different row models can
   // mean the same stored value (a closed row's times are ignored).
   const seedPayload = useMemo(() => JSON.stringify(serializeOrderWindow(seedDays)), [seedDays]);
-  const [days, setDays] = useState(seedDays);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [errorMsg, setErrorMsg] = useState(null);
-
   // Re-seed when the parent profile changes under us (another card's save
   // patched it). Keyed on the stored value, so an unrelated re-render can't
   // clobber in-progress edits.
-  useEffect(() => {
-    setDays(daysFromOrderWindow(seed));
-  }, [seed]);
+  const [days, setDays] = useSeededState(seed, () => daysFromOrderWindow(seed));
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [errorMsg, setErrorMsg] = useState(null);
 
   const current = serializeOrderWindow(days);
   const dirty = JSON.stringify(current) !== seedPayload;

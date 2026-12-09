@@ -71,6 +71,8 @@ defined in more files than `duplicate-name-baseline.txt` allows fails
 | Image URL / ratio | `cloudinary.js` | `optimizeCloudinary`, `IMAGE_RATIOS` |
 | Read from the API in a client component (MEH-3536) | `use-api.js` | `useApi`, `useUserApi`, `invalidateApi` |
 | A browser-only value in a component: mounted yet, a media query, localStorage, "now" once on mount, the query string a form prefills from (MEH-4467; never `useEffect(() => setX(read()), [])`) | `use-client-store.js` | `useHydrated`, `useMediaQuery`, `useStoredValue`, `notifyClientStore`, `useMountMoment`, `useUrlSearch` |
+| One read per key (retry counter, id) with the plain `api` client, no state reset in an effect (MEH-4467) | `use-keyed-read.js` | `useKeyedRead` |
+| Editable state seeded from a prop, re-seeded when the stored value changes (MEH-4467) | `use-seeded-state.js` | `useSeededState` |
 | Fetch in a server component | `server-fetch.js` | `serverFetch` |
 
 ---

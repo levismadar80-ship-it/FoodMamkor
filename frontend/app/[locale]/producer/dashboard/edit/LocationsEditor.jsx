@@ -48,6 +48,7 @@ import {
 } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
+import { useKeyedRead } from "@/lib/use-keyed-read";
 import { detailToMessage, sameCityLabelParams } from "@/lib/errors";
 import SHARED from "@/lib/server-constants.json";
 
@@ -210,9 +211,14 @@ export default function LocationsEditor({
 } = {}) {
   const t = useTranslations("settings.locations");
   const tKind = useTranslations("settings.locations.kind");
-  const [locations, setLocations] = useState(null);
-  const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  // One read per (path, reload, parent refresh); a retry starts without the
+  // old error, and the list on screen stays while a re-read after a save runs.
+  const list = useKeyedRead(`${basePath}|${reloadKey}|${refreshKey}`, () =>
+    api.get(basePath).then((r) => r.data),
+  );
+  const locations = list.data;
+  const loadError = Boolean(list.error);
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -313,14 +319,6 @@ export default function LocationsEditor({
     (err) => Boolean(sameCityLabelParams(err?.response?.data?.detail)),
     [],
   );
-
-  useEffect(() => {
-    setLoadError(false);
-    api
-      .get(basePath)
-      .then((r) => setLocations(r.data))
-      .catch(() => setLoadError(true));
-  }, [reloadKey, basePath, refreshKey]);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 

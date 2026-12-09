@@ -17,6 +17,7 @@
  */
 
 import { useState, useEffect, useMemo } from "react";
+import { useSeededState } from "@/lib/use-seeded-state";
 import { useTranslations } from "next-intl";
 import {
   DeviceMobile,
@@ -102,17 +103,13 @@ export default function PaymentInfoEditor({ profile, onSave, reportDirty = () =>
   const seed = profile?.payment_info ?? null;
   const seedPayload = useMemo(() => JSON.stringify(serializePaymentInfo(paymentStateFrom(seed))), [seed]);
 
-  const [state, setState] = useState(() => paymentStateFrom(seed));
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [errorMsg, setErrorMsg] = useState(null);
-
   // Re-seed only when the stored VALUE changes (another card's save), keyed on
   // the serialized payload — a refetch that hands back an equal object must
   // not clobber in-progress edits.
-  useEffect(() => {
-    setState(paymentStateFrom(JSON.parse(seedPayload)));
-  }, [seedPayload]);
+  const [state, setState] = useSeededState(seedPayload, () => paymentStateFrom(JSON.parse(seedPayload)));
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [errorMsg, setErrorMsg] = useState(null);
 
   // MEH-3895: the link field follows the timing (progressive disclosure, as a
   // deposit amount does on Booking / Wix): on «באיסוף» it is hidden, and
