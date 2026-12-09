@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Bread } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
@@ -11,6 +11,7 @@ import { showToast } from "@/lib/toast";
 import { SkeletonTable } from "@/components/Skeleton";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
 import PageTitle from "@/components/ui/PageTitle";
+import { useAdminList } from "@/lib/use-admin-list";
 
 /**
  * Admin recipes moderation queue (MEH-997 seed fix).
@@ -35,9 +36,13 @@ export default function AdminRecipesPage() {
   const t = useTranslations("admin");
   const locale = useLocale();
   const [tab, setTab] = useState("pending");
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  // MEH-4467: the queue is a cached read (useAdminList), not a load() that
+  // an effect calls; `reload` after a write.
+  const list = useAdminList("/admin/recipes", { params: { moderation_status: tab } });
+  const { rows, loading } = list;
+  const error = list.error
+    ? detailToMessage(list.error.response?.data?.detail) || t("recipes.error_loading")
+    : "";
 
   // Modal state for request-changes / reject
   const [modalRecipe, setModalRecipe] = useState(null);
@@ -45,23 +50,7 @@ export default function AdminRecipesPage() {
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(() => {
-    setLoading(true);
-    api
-      .get("/admin/recipes", { params: { moderation_status: tab } })
-      .then((r) => {
-        setRows(r.data);
-        setError("");
-      })
-      .catch((e) =>
-        setError(detailToMessage(e.response?.data?.detail) || t("recipes.error_loading"))
-      )
-      .finally(() => setLoading(false));
-  }, [tab, t]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const load = list.reload;
 
   const approve = async (recipe) => {
     setBusy(true);

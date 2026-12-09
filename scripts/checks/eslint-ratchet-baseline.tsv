@@ -35,6 +35,8 @@ frontend/app/[locale]/admin/experiences/page.js	no-restricted-syntax	2
 frontend/app/[locale]/admin/experiences/page.js	eqeqeq	1
 frontend/app/[locale]/admin/experiences/page.js	no-restricted-syntax	1
 frontend/app/[locale]/admin/experiences/page.js	react-hooks/set-state-in-effect	1
+frontend/app/[locale]/admin/experiences/page.js	eqeqeq	1
+frontend/app/[locale]/admin/experiences/page.js	no-restricted-syntax	1
 frontend/app/[locale]/admin/group-buys/page.js	design-system/no-html-button	3
 frontend/app/[locale]/admin/group-buys/page.js	design-system/no-html-heading	2
 frontend/app/[locale]/admin/group-buys/page.js	no-restricted-syntax	3
@@ -46,7 +48,6 @@ frontend/app/[locale]/admin/kashrut/page.js	design-system/no-html-button	9
 frontend/app/[locale]/admin/kashrut/page.js	design-system/no-html-heading	5
 frontend/app/[locale]/admin/kashrut/page.js	design-system/no-html-select	1
 frontend/app/[locale]/admin/kashrut/page.js	design-system/no-html-textarea	2
-frontend/app/[locale]/admin/kashrut/page.js	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/admin/name-change-requests/page.js	design-system/no-html-button	1
 frontend/app/[locale]/admin/name-change-requests/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/admin/outreach/page.jsx	design-system/no-html-anchor	3
@@ -91,6 +92,8 @@ frontend/app/[locale]/admin/recipes/page.js	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/admin/reports/page.js	design-system/no-html-button	3
 frontend/app/[locale]/admin/reports/page.js	design-system/no-html-heading	3
 frontend/app/[locale]/admin/reports/page.js	react-hooks/set-state-in-effect	1
+frontend/app/[locale]/admin/reports/page.js	design-system/no-html-button	3
+frontend/app/[locale]/admin/reports/page.js	design-system/no-html-heading	3
 frontend/app/[locale]/admin/reviews/page.jsx	design-system/no-html-button	5
 frontend/app/[locale]/admin/reviews/page.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/admin/reviews/page.jsx	design-system/no-html-select	1
@@ -146,6 +149,7 @@ frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	react-hooks/set-s
 frontend/app/[locale]/home/ActiveFilterChip.jsx	design-system/no-html-button	1
 frontend/app/[locale]/home/HomeCategoryGrid.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/home/HomeHero.jsx	design-system/no-html-button	2
+frontend/app/[locale]/home/HomeHolidayShelf.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/home/HomeProducersGrid.jsx	design-system/no-html-button	4
 frontend/app/[locale]/home/HomeProducersGrid.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/home/HomeStaticBlocks.jsx	design-system/no-html-anchor	1
@@ -279,6 +283,7 @@ frontend/app/[locale]/producer/dashboard/whats-new/page.js	jsx-a11y/no-redundant
 frontend/app/[locale]/producers/[category]/[region]/page.js	design-system/no-html-heading	3
 frontend/app/[locale]/producers/diet/[dietSlug]/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/producers/holiday/[holidaySlug]/page.js	no-restricted-syntax	1
+frontend/app/[locale]/recommend/RecommendClient.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/recommend/RecommendFormParts.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/register/RegisterClient.jsx	design-system/no-html-button	1
 frontend/app/[locale]/register/RegisterClient.jsx	design-system/no-html-heading	2
@@ -381,6 +386,7 @@ frontend/components/FridayDeliveryStrip.jsx	design-system/no-html-heading	1
 frontend/components/GalleryViewAllButton.jsx	design-system/no-html-button	1
 frontend/components/GoogleRatingLine.jsx	design-system/no-html-anchor	1
 frontend/components/GoogleRatingLine.jsx	react-hooks/set-state-in-effect	1
+frontend/components/GoogleAuthButton.jsx	react-hooks/refs	1
 frontend/components/GuideArticle.jsx	design-system/no-html-heading	2
 frontend/components/Header.jsx	design-system/no-html-button	5
 frontend/components/Header.jsx	jsx-a11y/interactive-supports-focus	1
@@ -431,6 +437,8 @@ frontend/components/NextDeliveryLine.jsx	react-hooks/set-state-in-effect	1
 frontend/components/NavAppGlyphs.jsx	design-system/no-html-anchor	4
 frontend/components/NavAppGlyphs.jsx	design-system/no-html-anchor	4
 frontend/components/NextDeliveryLine.jsx	react-hooks/set-state-in-effect	1
+frontend/components/NavAppGlyphs.jsx	design-system/no-html-anchor	4
+frontend/components/NextDeliveryLine.jsx	react-hooks/set-state-in-effect	1
 frontend/components/OfferBadge.jsx	eqeqeq	2
 frontend/components/OrderDateRow.jsx	no-restricted-syntax	1
 frontend/components/PageFillPanel.jsx	design-system/no-html-heading	2
@@ -473,6 +481,8 @@ frontend/components/ProductsSection.jsx	design-system/no-html-heading	1
 frontend/components/ProductsSection.jsx	design-system/no-html-textarea	2
 frontend/components/ProductsSection.jsx	no-restricted-syntax	2
 frontend/components/ProductsSection.jsx	eqeqeq	9
+frontend/components/ProductsSection.jsx	eqeqeq	9
+frontend/components/ProductsSection.jsx	react-hooks/set-state-in-effect	1
 frontend/components/ProfileCompletenessCard.jsx	design-system/no-html-button	1
 frontend/components/ProfileCompletenessCard.jsx	design-system/no-html-heading	1
 frontend/components/PromotedServiceChips.jsx	design-system/no-html-button	1

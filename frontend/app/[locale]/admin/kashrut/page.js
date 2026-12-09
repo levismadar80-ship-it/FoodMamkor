@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { ArrowSquareOut } from "@phosphor-icons/react";
 import { formatEventDate } from "@/lib/format-date";
@@ -24,6 +24,7 @@ import Dialog from "@/components/ui/Dialog";
 import Input from "@/components/ui/Input";
 import KashrutCertReading from "@/components/admin/KashrutCertReading";
 import PageTitle from "@/components/ui/PageTitle";
+import { useAdminList } from "@/lib/use-admin-list";
 
 function shortDate(iso, locale) {
   if (!iso) return "—";
@@ -48,9 +49,14 @@ export default function AdminKashrutPage() {
   // other admin keys. REUSES: dashboard/edit/cards.jsx:1385, same pattern.
   const tBadges = useTranslations("kashrut.badges");
   const locale = useLocale();
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("pending");
+  // MEH-4467: the queue is a cached read (useAdminList), not a load() that an
+  // effect calls; a failed read still toasts.
+  const list = useAdminList("/admin/kashrut", {
+    params: { status: statusFilter },
+    onError: () => showToast.error(t("kashrut.load_error")),
+  });
+  const { rows, loading } = list;
   const [rejectModal, setRejectModal] = useState(null); // request id
   const [rejectNotes, setRejectNotes] = useState("");
   // MEH-2518: approve asks for the expiry printed on the certificate (it used
@@ -69,16 +75,7 @@ export default function AdminKashrutPage() {
 
   const approveRow = approveModal ? rows.find((r) => r.id === approveModal) : null;
 
-  const load = useCallback(() => {
-    setLoading(true);
-    api
-      .get("/admin/kashrut", { params: { status: statusFilter } })
-      .then((r) => setRows(r.data))
-      .catch(() => showToast.error(t("kashrut.load_error")))
-      .finally(() => setLoading(false));
-  }, [statusFilter, t]);
-
-  useEffect(() => { load(); }, [load]);
+  const load = list.reload;
 
   async function approve(id) {
     if (!approveDate) return;

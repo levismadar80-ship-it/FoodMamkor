@@ -1,11 +1,13 @@
 // @ts-check
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import { Phone } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { useUserApi } from "@/lib/use-api";
+import { useAdminList } from "@/lib/use-admin-list";
 import { showToast } from "@/lib/toast";
 import { detailToMessage } from "@/lib/errors";
 import { getWhatsAppHref, normalizePhone } from "@/lib/utils";
@@ -56,23 +58,22 @@ const WA_TEMPLATE_KEYS = [{ key: "warm" }, { key: "professional" }, { key: "shor
 // set, newest first, so a slice keeps order and filters exact.
 const PAGE_SIZE = 25;
 
+// Shown until the summary arrives (and if it fails, next to the error row).
+const EMPTY_METRICS = {
+  total: 0,
+  new: 0,
+  contacted: 0,
+  replied: 0,
+  registered: 0,
+  declined: 0,
+  community: 0,
+  self_request: 0,
+};
+
 
 export default function AdminOutreachPage() {
   const t = useTranslations("admin");
   const locale = useLocale();
-  const [leads, setLeads] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [metrics, setMetrics] = useState({
-    total: 0,
-    new: 0,
-    contacted: 0,
-    replied: 0,
-    registered: 0,
-    declined: 0,
-    // MEH-2633: counts by SOURCE, not status — see metrics_summary's comment.
-    community: 0,
-    self_request: 0,
-  });
   const [cityFilter, setCityFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   // MEH-2633: null = every source. "community" and "self_request" (the
@@ -84,35 +85,32 @@ export default function AdminOutreachPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [scriptOpen, setScriptOpen] = useState(false);
   const [waLeadId, setWaLeadId] = useState(null);
-  // MEH-2096: both branches of the Promise.all swallowed their failure — the
-  // leads list fell back to [] ("no leads") and the metrics summary to null,
-  // which silently KEPT THE PREVIOUS numbers on screen. Two different lies.
-  const [loadError, setLoadError] = useState(false);
-
+  /** @type {Record<string, string>} */
+  const params = {};
+  if (cityFilter) params.city = cityFilter;
+  if (statusFilter !== "all") params.status = statusFilter;
+  if (sourceFilter) params.source = sourceFilter;
+  const list = useAdminList("/admin/outreach", { params });
+  const summary = useUserApi("/admin/outreach/metrics/summary");
+  const leads = list.rows;
+  const metrics = summary.data ?? EMPTY_METRICS;
+  // The counters and the rows arrive together, as before: no zero counters
+  // next to real rows.
+  const loading = list.loading || (summary.data === undefined && !summary.error);
+  // MEH-2096: a failed read of either is an error row, never «no leads» or
+  // the previous numbers.
+  const loadError = Boolean(list.error || summary.error);
   const load = () => {
-    setLoading(true);
-    const params = {};
-    if (cityFilter) params.city = cityFilter;
-    if (statusFilter !== "all") params.status = statusFilter;
-    if (sourceFilter) params.source = sourceFilter;
-    setLoadError(false);
-    Promise.all([
-      api.get("/admin/outreach", { params }).then((r) => r.data),
-      api.get("/admin/outreach/metrics/summary").then((r) => r.data),
-    ])
-      .then(([rows, m]) => {
-        setLeads(Array.isArray(rows) ? rows : []);
-        if (m) setMetrics(m);
-        setLoadError(false);
-      })
-      .catch(() => setLoadError(true))
-      .finally(() => setLoading(false));
+    list.reload();
+    summary.mutate();
   };
-
-  useEffect(load, [cityFilter, statusFilter, sourceFilter]);
-  // A new filter starts from page 1; a shrinking list (status change, delete)
-  // never strands the view past its last page.
-  useEffect(() => setPage(1), [cityFilter, statusFilter, sourceFilter]);
+  const setLeads = list.update;
+  // A new filter starts from page 1 (the filter setters below); a shrinking
+  // list (status change, delete) never strands the view past its last page.
+  const filterBy = (setFilter) => (value) => {
+    setFilter(value);
+    setPage(1);
+  };
   const totalPages = Math.max(1, Math.ceil(leads.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const pageLeads = leads.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
@@ -204,7 +202,7 @@ export default function AdminOutreachPage() {
             label={label}
             count={count}
             active={statusFilter === id}
-            onClick={() => setStatusFilter(id)}
+            onClick={() => filterBy(setStatusFilter)(id)}
           />
         ))}
       </div>
@@ -219,14 +217,14 @@ export default function AdminOutreachPage() {
           label={t("outreach.badge_community")}
           count={metrics.community}
           active={sourceFilter === "community"}
-          onClick={() => setSourceFilter(sourceFilter === "community" ? null : "community")}
+          onClick={() => filterBy(setSourceFilter)(sourceFilter === "community" ? null : "community")}
         />
         <StatusChip
           id={SELF_REQUEST_SOURCE}
           label={t("outreach.demo.badge")}
           count={metrics.self_request}
           active={sourceFilter === SELF_REQUEST_SOURCE}
-          onClick={() => setSourceFilter(sourceFilter === SELF_REQUEST_SOURCE ? null : SELF_REQUEST_SOURCE)}
+          onClick={() => filterBy(setSourceFilter)(sourceFilter === SELF_REQUEST_SOURCE ? null : SELF_REQUEST_SOURCE)}
         />
       </div>
 
@@ -235,7 +233,7 @@ export default function AdminOutreachPage() {
         <Input inline size="md"
           placeholder={t("outreach.filters.city_placeholder")}
           value={cityFilter}
-          onChange={(e) => setCityFilter(e.target.value)}
+          onChange={(e) => filterBy(setCityFilter)(e.target.value)}
           className="flex-1"
         />
         <Button

@@ -1,12 +1,13 @@
 // @ts-check
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import { Heart, Lock } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
+import { useAdminList } from "@/lib/use-admin-list";
 import { useAuth } from "@/lib/auth-context";
 import { useAdminAction } from "@/lib/use-admin-action";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
@@ -23,20 +24,10 @@ export default function AdminUsersPage() {
   const locale = useLocale();
   const { user: me } = useAuth();
   const { run, isBusy } = useAdminAction();
-  const [users, setUsers] = useState([]);
-  // MEH-1656: the page had no loading state at all, so the "אין משתמשים" row
-  // flashed during every fetch. Gated like admin/reviews/page.jsx (!loading &&).
-  const [loading, setLoading] = useState(true);
-  // MEH-2096: a failed fetch used to call setUsers([]), which renders the very
-  // same "no users" row as a genuinely empty result. The two are now distinct.
-  const [loadError, setLoadError] = useState(false);
-  // MEH-4168: the skeleton is for the first read only. A reload (a filter, a
-  // search, a block or a role change) keeps the rows on screen, dimmed, until
-  // the answer replaces them: swapping 25 rows for a 5-row skeleton shrank the
-  // table, pulled the footer and the pager up, and pushed them back down when
-  // the rows returned (CLS 0.25, load guard).
-  const [loadedOnce, setLoadedOnce] = useState(false);
   const [search, setSearch] = useState("");
+  // The search box filters on submit (Enter / the button), not per keystroke:
+  // the read's key holds the submitted text.
+  const [submitted, setSubmitted] = useState("");
   const [role, setRole] = useState("all");
   const [expanded, setExpanded] = useState(null);
   const [favorites, setFavorites] = useState({});
@@ -52,28 +43,21 @@ export default function AdminUsersPage() {
   const [pageSize, setPageSize] = useState(25);
 
 
-  useEffect(() => {
-    setPage(1); // role filter changed (or first mount — already 1)
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [role]);
-
-  const load = () => {
-    const params = {};
-    if (search) params.search = search;
-    if (role !== "all") params.role = role;
-    setLoading(true);
-    // MEH-4168: the error row stays (dimmed) during a retry and goes when the
-    // answer arrives, like the rows do.
-    api.get("/admin/users", { params })
-      .then((r) => { setUsers(r.data); setLoadError(false); })
-      .catch(() => setLoadError(true))
-      .finally(() => {
-        setLoading(false);
-        setLoadedOnce(true);
-      });
-  };
-  const firstLoad = loading && !loadedOnce;
+  /** @type {Record<string, string>} */
+  const params = {};
+  if (submitted) params.search = submitted;
+  if (role !== "all") params.role = role;
+  // MEH-1656 / MEH-2096 / MEH-4168, now on the shared read (MEH-4467):
+  // `loading` = a request in flight, so the rows dim during a reload;
+  // `firstLoad` = no answer yet at all, the only time the skeleton shows
+  // (keepPreviousData keeps the old rows on screen while a filter loads);
+  // a failed read is its own row, never the "no users" row.
+  const list = useAdminList("/admin/users", { params, keepPreviousData: true });
+  const users = list.rows;
+  const loading = list.validating;
+  const loadError = Boolean(list.error);
+  const load = list.reload;
+  const firstLoad = list.loading;
 
   // MEH-228: role change routes through useAdminAction — per-key in-flight
   // lock (no double-promote) + central error toast (previously the failure was
@@ -144,7 +128,8 @@ export default function AdminUsersPage() {
   // MEH-1046: search submit (Enter / button) resets to page 1.
   const searchUsers = () => {
     setPage(1);
-    load();
+    if (search === submitted) load();
+    else setSubmitted(search);
   };
 
   // Clamp so a shrinking result set (e.g. after a reload) never strands the
@@ -175,7 +160,13 @@ export default function AdminUsersPage() {
         />
         <select
           value={role}
-          onChange={(e) => setRole(e.target.value)}
+          onChange={(e) => {
+            // A role change reads with the text in the box, as before, and
+            // starts from page 1.
+            setRole(e.target.value);
+            setSubmitted(search);
+            setPage(1);
+          }}
           aria-label={t("users.columns.role")}
           className="border border-border rounded-sm px-3 py-2 bg-surface focus-ring"
         >
