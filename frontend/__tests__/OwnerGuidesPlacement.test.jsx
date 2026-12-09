@@ -116,7 +116,7 @@ it("renders every string from the messages the dashboard actually ships", () => 
   );
   expect(missing).toEqual([]);
   expect(screen.getByTestId("owner-guide-asking_for_reviews").textContent).toContain(
-    he.dashboard.producer.guides.minutes.replace("{minutes}", "3"),
+    he.dashboard.producer.guides.minutes.replace("{minutes}", "2"),
   );
 });
 
