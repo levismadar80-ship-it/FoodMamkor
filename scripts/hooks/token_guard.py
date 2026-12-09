@@ -47,6 +47,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urlparse
 
 MAX_SLEEP_S = 60
 # In a loop, a literal sleep this long is a poll; a short or computed back-off
@@ -168,7 +169,21 @@ def is_ci_read(w: list[str]) -> bool:
         if w[1] == "api":
             return bool(_GITHUB_CI.search(line))
     if w[0] == "curl":
-        return "api.github.com" in line and bool(_GITHUB_CI.search(line))
+        return _calls_github_api(w) and bool(_GITHUB_CI.search(line))
+    return False
+
+
+def _calls_github_api(words: list[str]) -> bool:
+    """A word of the command is a URL whose host is api.github.com (host, not substring)."""
+    for word in words:
+        url = word.strip("'\"")
+        if "://" not in url:
+            url = "https://" + url
+        try:
+            if urlparse(url).hostname == "api.github.com":
+                return True
+        except ValueError:
+            continue
     return False
 
 
@@ -194,7 +209,7 @@ def bash_findings(cmd: str) -> list[str]:
         # poll by itself; it is one only in a loop that reads GitHub.
         long_sleep = any(x is not None and x >= LOOP_SLEEP_S for x in sl)
         polls_github = any(
-            w[0] == "gh" or (w[0] == "curl" and "api.github.com" in " ".join(w))
+            w[0] == "gh" or (w[0] == "curl" and _calls_github_api(w))
             for w in cmds
         )
         if long_sleep or polls_github:
