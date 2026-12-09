@@ -114,3 +114,16 @@ class TestOwnership:
         buyer = make_user(db, email="h4@example.com")
         db.commit()
         assert _get(client, buyer).status_code == 403
+
+
+class TestDirectCalls:
+    """Literal-path calls, so the action map sees both cells of the route."""
+
+    def test_owner_reads_an_empty_history(self, client, shop, rescue_on):
+        r = client.get("/producers/me/rescue/history", headers=auth_header(shop["owner"]))
+        assert r.status_code == 200
+        assert r.json() == []
+
+    def test_anonymous_is_refused(self, client, rescue_on):
+        r = client.get("/producers/me/rescue/history")
+        assert r.status_code == 401
