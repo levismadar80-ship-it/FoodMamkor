@@ -36,6 +36,7 @@ from app.services.mcp_business_out import (
 from app.services.mcp_search_args import ARG_SCHEMAS, BASE_ARG_AXES
 from app.services.mcp_search_args import parse as parse_search_args
 from app.services.search_service import SearchFilters, search  # MEH-4366
+from app.services.kashrut_status import kashrut_current  # MEH-4476
 
 SEARCH_DEFAULT_LIMIT = 10
 SEARCH_MAX_LIMIT = 20
@@ -60,8 +61,15 @@ def _clip(text: str | None, limit: int = TEXT_MAX_CHARS) -> str | None:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
+def _kashrut_answer(certified: bool, none_said: bool) -> str:
+    if certified:
+        return "yes"
+    return "no" if none_said else "unknown"
+
+
 def _summary(card: ProducerListOut) -> dict[str, Any]:
     """The fields an agent needs to pick a business and send the user to it."""
+    certified = kashrut_current(card.kashrut_verified_at, card.kashrut_expires_at)
     return {
         "name": card.name,
         "slug": card.slug,
@@ -70,7 +78,11 @@ def _summary(card: ProducerListOut) -> dict[str, Any]:
         "city": card.city,
         "description": _clip(card.short_description or card.description, 300),
         "categories": [c.name for c in card.categories],
-        "kosher_certificates": list(card.kashrut_badges),
+        # MEH-4476: an expired certificate is not on file any more.
+        "kosher_certificates": list(card.kashrut_badges) if certified else [],
+        # MEH-4476: yes = a verified certificate; no = the owner said she has
+        # none; unknown = she never said. Never guess kashrut from anything else.
+        "kashrut_certificate": _kashrut_answer(certified, card.no_kashrut_certificate),
         "delivers": card.delivers,
         "offers_pickup": card.offers_pickup,
         # MEH-4475: hours or order hours on Saturday; False also = no hours given.
@@ -176,6 +188,13 @@ def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
         raise ToolInputError("open_saturday must be true or false.")
     if open_saturday:
         filters["open_saturday"] = True
+    none_said = arguments.get("no_kashrut_certificate")
+    if none_said is not None and not isinstance(none_said, bool):
+        raise ToolInputError("no_kashrut_certificate must be true or false.")
+    if none_said and kosher:
+        raise ToolInputError("kosher and no_kashrut_certificate cannot both be true.")
+    if none_said:
+        filters["no_kashrut_certificate"] = True
     day = _optional_text(arguments, "delivery_day")
     if day:
         if day not in DELIVERY_DAYS:

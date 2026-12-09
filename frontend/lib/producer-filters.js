@@ -122,6 +122,7 @@ export const GATED_AXIS_PREDICATES = {
   // (verified_current_condition) and kashrut_verified_at (_kosher_condition).
   verified: (p) => !!p.verified_at,
   kosher: (p) => !!p.kashrut_verified_at,
+  no_kashrut_certificate: (p) => !!p.no_kashrut_certificate, // MEH-4476
   gluten_free: (p) => !!p.has_gluten_free_products,
   lactose_free: (p) => !!p.has_lactose_free_products,
   grass_fed: (p) => !!p.grass_fed,

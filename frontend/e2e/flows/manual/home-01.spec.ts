@@ -79,6 +79,8 @@ test.beforeAll(() => {
   // Guards on the fixture's own premises — each is a condition a row below
   // depends on, so a fixture edit that breaks one fails here rather than
   // producing a test that is green for the wrong reason.
+  if (!PRODUCERS.some((p) => p.no_kashrut_certificate))
+    throw new Error("no_kashrut_certificate is gated (gateMin 1): one fixture business must declare it (MEH-4476)");
   if (PRODUCERS.length <= PAGE_SIZE) throw new Error("the feed must overflow PAGE_SIZE for the load-more row");
   if (CAT_A_MEMBERS.length !== 2) throw new Error(`CAT_A must hold exactly 2 businesses, got ${CAT_A_MEMBERS.length}`);
   if (PRODUCERS.some((p) => p.delivery_areas.some((a) => a.delivery_day === DAY_NOBODY)))

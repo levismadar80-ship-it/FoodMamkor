@@ -31,6 +31,7 @@ from app.models import Producer
 from app.models.models import Category
 from app.services.kashrut_filters import apply_kashrut_detail
 from app.services.open_saturday import apply_open_saturday
+from app.services.kashrut_status import apply_no_kashrut_certificate
 
 
 def cuisine_condition(codes: Sequence[str] | None) -> ColumnElement[bool] | None:
@@ -50,6 +51,7 @@ def apply_declared_filters(
     is asked."""
     q, count_q = apply_kashrut_detail(q, count_q, filters)
     q, count_q = apply_open_saturday(q, count_q, filters)
+    q, count_q = apply_no_kashrut_certificate(q, count_q, filters)  # MEH-4476
     cond = cuisine_condition(filters.get("cuisine"))
     if cond is None:
         return q, count_q
