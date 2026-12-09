@@ -18,11 +18,10 @@
  * History:  MEH-3926 (creation; Fischgrund 27/11, «תוספת ללחם»).
  */
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
 import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
+import useAdminProductSave from "@/components/admin/useAdminProductSave";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 
@@ -35,25 +34,16 @@ const HiddenResultSchema = z.object({ hidden_by_admin_at: z.string().nullable() 
  */
 export default function AdminProductHideButton({ producerId, productId, name, hiddenAt, onChange }) {
   const t = useTranslations("admin.producers.draft_products");
-  const tErr = useTranslations("settings.products.errors");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const { saving, error, run } = useAdminProductSave();
   const hidden = Boolean(hiddenAt);
 
-  const toggle = async () => {
-    setSaving(true);
-    setError("");
-    try {
+  const toggle = () =>
+    run(async () => {
       const r = await api.put(`/admin/producers/${producerId}/products/${productId}/hidden`, { hidden: !hidden });
       const parsed = HiddenResultSchema.safeParse(r.data);
       // A 200 that fails the schema still saved: show the state asked for.
       onChange(parsed.success ? parsed.data.hidden_by_admin_at : hidden ? null : new Date().toISOString());
-    } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || tErr("save_failed"));
-    } finally {
-      setSaving(false);
-    }
-  };
+    });
 
   return (
     <span className="flex flex-wrap items-center gap-2">

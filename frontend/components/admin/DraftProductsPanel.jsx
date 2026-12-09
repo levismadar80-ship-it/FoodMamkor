@@ -6,12 +6,9 @@ import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { DraftProductSchema } from "@/lib/api-responses";
-import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import AdminProductImageButton from "@/components/admin/AdminProductImageButton";  // MEH-3456
-import AdminProductSourcePicker from "@/components/admin/AdminProductSourcePicker"; // MEH-3977
+import { AdminProductSummary, AdminProductLiveControls } from "@/components/admin/AdminProductRowParts"; // MEH-3926
 import AdminProductRenameButton from "@/components/admin/AdminProductRenameButton"; // MEH-4286
-import AdminProductPriceButton from "@/components/admin/AdminProductPriceButton"; // MEH-3943
-import AdminProductHideButton from "@/components/admin/AdminProductHideButton"; // MEH-3926
 import { priceErrors, pricePayload } from "@/lib/admin-product-price"; // MEH-3943
 import Input from "@/components/ui/Input";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
@@ -140,17 +137,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
               {/* MEH-3456: with the photo button the row is three controls
                   wide; below sm the name takes its own line instead of being
                   truncated to one word. */}
-              <span className="flex-1 min-w-0 basis-full sm:basis-auto">
-                <span className="font-medium block truncate">{p.name}</span>
-                <span className="text-sm text-muted">
-                  <ProductPrice product={p} />
-                </span>
-                {p.hidden_by_admin_at && (
-                  <span className="text-xs font-medium text-error block" data-testid="admin-product-hidden-badge">
-                    {t("hidden_badge")}
-                  </span>
-                )}
-              </span>
+              <AdminProductSummary product={p} />
               <AdminProductImageButton
                 productId={p.id}
                 name={p.name}
@@ -167,22 +154,13 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                   setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, name } : x)))
                 }
               />
-              <AdminProductSourcePicker
-                producerId={producerId}
-                productId={p.id}
-                initialSource={p.source_producer ?? null}
-              />
-              <AdminProductPriceButton producerId={producerId} product={p} onSaved={(patch) => update(p.id, patch)} />
               {/* MEH-3926: a draft page is not public, so there is nothing to hide. */}
-              {live && (
-                <AdminProductHideButton
-                  producerId={producerId}
-                  productId={p.id}
-                  name={p.name}
-                  hiddenAt={p.hidden_by_admin_at ?? null}
-                  onChange={(at) => update(p.id, { hidden_by_admin_at: at })}
-                />
-              )}
+              <AdminProductLiveControls
+                producerId={producerId}
+                product={p}
+                canHide={live}
+                onPatch={(patch) => update(p.id, patch)}
+              />
               {confirmId === p.id ? (
                 <span className="flex items-center gap-2" data-testid="draft-product-confirm">
                   <span className="text-sm">{tConfirm("title", { name: p.name })}</span>

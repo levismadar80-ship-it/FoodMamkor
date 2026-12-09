@@ -63,14 +63,17 @@ def _producer(db: Session, producer_id: UUID) -> Producer:
     return producer
 
 
-def _scoped_product(db: Session, producer_id: UUID, product_id: UUID) -> Product:
+def _scoped_product(
+    db: Session, producer_id: UUID, product_id: UUID, *, published_only: bool = False
+) -> Product:
     _producer(db, producer_id)
     # IDOR: scoped to the business in the PATH — another business's product is a 404.
-    product = (
-        db.query(Product)
-        .filter(Product.id == product_id, Product.producer_id == producer_id)
-        .first()
+    q = db.query(Product).filter(
+        Product.id == product_id, Product.producer_id == producer_id
     )
+    if published_only:  # MEH-3926: a draft is the import's, not on any page
+        q = q.filter(Product.is_draft.is_(False))
+    product = q.first()
     if product is None:
         raise HTTPException(status_code=404, detail="מוצר לא נמצא")
     return product
@@ -196,9 +199,7 @@ def admin_set_product_hidden(  # noqa: PLR0913 — FastAPI-injected parameters
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> Product:
-    product = _scoped_product(db, producer_id, product_id)
-    if product.is_draft:
-        raise HTTPException(status_code=404, detail="מוצר לא נמצא")
+    product = _scoped_product(db, producer_id, product_id, published_only=True)
     if body.hidden and product.hidden_by_admin_at is None:
         product.hidden_by_admin_at = utc_now()  # type: ignore[assignment]
         # A hidden product is not the business's featured one any more; the

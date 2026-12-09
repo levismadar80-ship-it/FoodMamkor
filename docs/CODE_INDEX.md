@@ -1075,6 +1075,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/AdminProductImport.jsx` | The admin imports a business's catalog from its existing store as DRAFTS, reviews them, and approves (in the owner's place, Sapir 16.11) or deletes them. … |
 | `admin/AdminProductPriceButton.jsx` | «מחיר» on one product row of the admin edit page: opens «מ-» and «עד» for that product, with «שמירה» and «בלי מחיר», on any business, a page with an owner … |
 | `admin/AdminProductRenameButton.jsx` | «שינוי שם» on one product row of DraftProductsPanel: the admin renames a product on a page with no owner yet (draft or live) without deleting it, so its … |
+| `admin/AdminProductRowParts.jsx` | The two parts every product row of the admin edit page shares: the summary (name, price, «מוסתר מהעמוד») and the «מבית» picker with «מחיר» and «הסתרה מהעמוד» … |
 | `admin/AdminProductSourcePicker.jsx` | «מבית עסק אחר באתר» on one product row of the admin edit page: the admin picks the business on the site that makes the product (Pri Teva's eggs → Ilan … |
 | `admin/AdminRescueMetrics.jsx` | On /admin/analytics, the rescue-bag pilot's numbers for the last 30 days: bags offered and reserved, no-shows, repeat buyers. |
 | `admin/AdminReviewReply.jsx` | On /admin/reviews, show the business owner's reply under a review, its AI flag, and a «הסירי תגובה» action with a confirm. |
@@ -1099,6 +1100,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/TestBusinessToggle.jsx` | — אין כותרת — |
 | `admin/WhatsappBlockedSection.jsx` | Admin: WhatsApp messages the outbound guard dropped outside production (MEH-3402 follow-up). … |
 | `admin/producer-form-initial.js` | Turn the admin producer payload (GET /admin/producers/{id}) into ProducerForm's field state and its page-open seed, so the edit form's FIRST render already … |
+| `admin/useAdminProductSave.js` | One write from a product row of the admin edit page: 'saving' while it runs, and the server's detail (or «השמירה נכשלה») as 'error' when it fails. |
 | `admin/useDraftImport.jsx` | On a draft's admin edit page: tells the «הוסף למהמקור» extension which draft is open, and when the extension sent details here (#import), fills only the … |
 | `admin/useExtensionImport.js` | Reads the «הוסף למהמקור» extension's #import fragment once, clears it from the address bar, and fetches the photos the extension stashed. … |
 | `admin/useExtensionPrefill.js` | Puts the «הוסף למהמקור» extension's values on the admin form once: the create form as a draft (MEH-4049), or an existing draft's edit form (MEH-4141). … |

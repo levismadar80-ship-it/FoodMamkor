@@ -1,0 +1,39 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   useAdminProductSave
+ * Purpose:  One write from a product row of the admin edit page: `saving`
+ *           while it runs, and the server's detail (or «השמירה נכשלה») as
+ *           `error` when it fails.
+ * Does NOT: send anything itself, or parse the answer (the caller does).
+ * Related:  AdminProductPriceButton.jsx, AdminProductHideButton.jsx.
+ * History:  MEH-3926 / MEH-3943 (creation).
+ */
+
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { detailToMessage } from "@/lib/errors";
+
+export default function useAdminProductSave() {
+  const tErr = useTranslations("settings.products.errors");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  /** @param {() => Promise<void>} write @returns {Promise<boolean>} true when it saved */
+  const run = async (write) => {
+    setSaving(true);
+    setError("");
+    try {
+      await write();
+      return true;
+    } catch (err) {
+      setError(detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || tErr("save_failed"));
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return { saving, error, setError, run };
+}

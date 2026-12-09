@@ -21,10 +21,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import AdminProductImageButton from "@/components/admin/AdminProductImageButton";
-import AdminProductSourcePicker from "@/components/admin/AdminProductSourcePicker"; // MEH-3977
-import AdminProductPriceButton from "@/components/admin/AdminProductPriceButton"; // MEH-3943
-import AdminProductHideButton from "@/components/admin/AdminProductHideButton"; // MEH-3926
-import ProductPrice from "@/components/ProductPrice";
+import { AdminProductSummary, AdminProductLiveControls } from "@/components/admin/AdminProductRowParts"; // MEH-3926
 
 /**
  * @param {{ producerId: string, initialProducts?: Array<{ id: string, name: string, image_url?: string | null,
@@ -34,7 +31,6 @@ import ProductPrice from "@/components/ProductPrice";
  */
 export default function AdminProductImagesPanel({ producerId, initialProducts = [] }) {
   const tProducts = useTranslations("settings.products");
-  const t = useTranslations("admin.producers.draft_products");
   const [products, setProducts] = useState(initialProducts);
 
   // 0 products → no panel (see header). 1 or many → one row each.
@@ -57,35 +53,18 @@ export default function AdminProductImagesPanel({ producerId, initialProducts = 
             data-testid="admin-product-images-row"
             className="py-3 flex flex-wrap items-center gap-3"
           >
-            <span className="flex-1 min-w-0 basis-full sm:basis-auto">
-              <span className="font-medium block truncate">{p.name}</span>
-              <span className="text-sm text-muted">
-                <ProductPrice product={p} />
-              </span>
-              {p.hidden_by_admin_at && (
-                <span className="text-xs font-medium text-error block" data-testid="admin-product-hidden-badge">
-                  {t("hidden_badge")}
-                </span>
-              )}
-            </span>
+            <AdminProductSummary product={p} />
             <AdminProductImageButton
               productId={p.id}
               name={p.name}
               imageUrl={p.image_url ?? null}
               onUploaded={(url) => update(p.id, { image_url: url })}
             />
-            <AdminProductSourcePicker
+            <AdminProductLiveControls
               producerId={producerId}
-              productId={p.id}
-              initialSource={p.source_producer ?? null}
-            />
-            <AdminProductPriceButton producerId={producerId} product={p} onSaved={(patch) => update(p.id, patch)} />
-            <AdminProductHideButton
-              producerId={producerId}
-              productId={p.id}
-              name={p.name}
-              hiddenAt={p.hidden_by_admin_at ?? null}
-              onChange={(at) => update(p.id, { hidden_by_admin_at: at })}
+              product={p}
+              canHide
+              onPatch={(patch) => update(p.id, patch)}
             />
           </li>
         ))}

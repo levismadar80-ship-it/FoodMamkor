@@ -18,7 +18,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
-import { detailToMessage } from "@/lib/errors";
+import useAdminProductSave from "@/components/admin/useAdminProductSave";
 import { DraftProductSchema } from "@/lib/api-responses";
 import { priceErrors, pricePayload } from "@/lib/admin-product-price";
 import Input from "@/components/ui/Input";
@@ -26,7 +26,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 
 /** @param {unknown} v */
-const asField = (v) => (v == null ? "" : String(Number(v)));
+const asField = (v) => (v === null || v === undefined ? "" : String(Number(v)));
 
 /**
  * @param {{ producerId: string, product: { id: string, name: string,
@@ -40,27 +40,20 @@ export default function AdminProductPriceButton({ producerId, product, onSaved }
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ price_min: "", price_max: "" });
   const [errors, setErrors] = useState(/** @type {Record<string, string>} */ ({}));
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
+  const { saving, error, setError, run } = useAdminProductSave();
 
   /** @param {{ price_min: string, price_max: string }} f */
   const send = async (f) => {
     const next = priceErrors(f, tErr);
     setErrors(next);
     if (Object.keys(next).length) return;
-    setSaving(true);
-    setError("");
-    try {
-      const body = pricePayload(f);
+    const body = pricePayload(f);
+    const saved = await run(async () => {
       const r = await api.put(`/admin/producers/${producerId}/products/${product.id}/price`, body);
       const parsed = DraftProductSchema.safeParse(r.data);
       onSaved(parsed.success ? { price_min: parsed.data.price_min, price_max: parsed.data.price_max } : body);
-      setOpen(false);
-    } catch (err) {
-      setError(detailToMessage(err?.response?.data?.detail) || tErr("save_failed"));
-    } finally {
-      setSaving(false);
-    }
+    });
+    if (saved) setOpen(false);
   };
 
   if (!open) {
