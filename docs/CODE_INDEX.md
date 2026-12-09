@@ -807,6 +807,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `use-instant-profile-save.js` | One dashboard field that saves the moment it changes: PUT /producers/me, tell the page, show «נשמר» for 3 s, and on failure put the old value back and show … |
 | `use-intent-prefetch.js` | Start loading a page the moment a reader shows intent to open it — a finger touches the link, the mouse enters it, or it takes focus — instead of waiting for … |
 | `use-israel-today.js` | Today's date on the Israel clock for anything a component draws from it («היום», «מחר», a list without yesterday's events). … |
+| `use-keyed-read.js` | One async read per 'key', with no state reset inside an effect (react-hooks/set-state-in-effect, MEH-4467). … |
 | `use-list-return.js` | Back from a card on an infinite-scroll list returns the reader to the pages she had loaded and to her place in them, the way the big sites do (Etsy, Airbnb, … |
 | `use-my-orders-nav-gate.js` | MEH-3525 — decide whether «ההזמנות שלי» appears in the account menus. MEH-3698: it appears only for a signed-in person who has something to see there — an … |
 | `use-order-cart.js` | The buyer's picks on one business page, held by ProducerDetail so the product rows and the order bar read the same state. |
@@ -816,6 +817,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `use-personal-match.js` | /producers' «התאמה אישית» state: the saved answers, the sheet's open state, and the ids of the businesses that match (one GET /producers with the existing … |
 | `use-rescue-reservation.js` | — אין כותרת — |
 | `use-resend-verification.js` | Shared resend-verification-email action + status state, so both the global VerifyBanner nudge and the per-form unverified-email notice drive the same POST … |
+| `use-seeded-state.js` | Local, editable state seeded from a prop, re-seeded when the prop's VALUE changes (another card's save patched the profile), without a 'useEffect' that copies … |
 | `use-test-business-ids.js` | — אין כותרת — |
 | `use-theme-choice.js` | MEH-4358 — the theme choice the page shows now, as React state, for the pickers (components/ThemePicker.jsx, the desktop account menu in Header.jsx). … |
 | `use-user-city.js` | — אין כותרת — |
