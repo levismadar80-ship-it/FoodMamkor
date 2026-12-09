@@ -50,6 +50,7 @@ import GroupBuyMemberPanel from "@/components/group-buy/GroupBuyMemberPanel";
 import GroupBuyWaitlistPanel from "@/components/group-buy/GroupBuyWaitlistPanel";
 import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
 import GroupBuyPriceTiers from "@/components/group-buy/GroupBuyPriceTiers";
+import GroupBuyBulkOffer from "@/components/group-buy/GroupBuyBulkOffer"; // MEH-4446
 import { useNow } from "@/lib/use-israel-today";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { addressLine } from "@/lib/address-line"; // MEH-3959
@@ -419,6 +420,8 @@ export default function GroupBuyDetailClient({ id }) {
       {discount > 0 && <p className="mt-2 text-sm font-semibold text-gold-deep">{t("discount_hint", { discount })}</p>}
       {/* slk item 2 stage C: lower prices by the group's total units. */}
       <GroupBuyPriceTiers gb={gb} showNext={joinable} />
+      {/* MEH-4446: a lower price for one large order («הנחת כמות»). */}
+      <GroupBuyBulkOffer gb={gb} joinable={joinable} />
 
       <div className="mt-4 rounded-lg bg-background-alt px-3 py-3" data-testid="group-buy-progress">
         {stacked ? (
