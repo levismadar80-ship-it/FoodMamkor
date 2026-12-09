@@ -267,6 +267,13 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         d("ai_text", "items", "«בדרך כלל: …» on the public bag page", LIST_CHECK),
         d("not_content", "allergens", PRODUCT_FIXED),
     ),
+    "PUT /producers/me/dismissed-hints": (
+        d(
+            "not_content",
+            "key",
+            "one key from a closed list (ALLOWED_HINTS), anything else is a 422; never shown",
+        ),
+    ),
     "PUT /producers/me/order-windows": (
         d(
             "not_content",

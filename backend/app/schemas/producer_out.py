@@ -860,3 +860,10 @@ class ProducerOwnerOut(_ZonesOut, ProducerDetailOut):
     # the submit gate counts one as the offering when there is no product.
     # Filled by GET/PUT /producers/me; 0 elsewhere (fail-closed).
     owner_experiences_count: int = 0
+    # MEH-4463: customer-question ids this page does not answer yet, most
+    # important first (services/customer_questions.py). Filled by GET/PUT
+    # /producers/me; empty on every other serializer path.
+    customer_questions_missing: list[str] = []
+    # MEH-4463: tips the owner marked «לא רלוונטי לעסק שלנו»
+    # (services/dismissed_hints.py). Owner-only.
+    dismissed_hints: list[str] = []
