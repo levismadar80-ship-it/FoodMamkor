@@ -18,6 +18,7 @@ from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.market import MARKET  # MEH-4444
 from app.services.mcp_paging import next_offset, offset_of
 from app.config import settings
 from app.data.regions import REGION_WORDS, REGIONS, region_cities
@@ -197,7 +198,12 @@ def _product_summary(p: Any) -> dict[str, Any]:
     price = None
     if p.price_min is not None:
         low, high = float(p.price_min), float(p.price_max or p.price_min)
-        price = {"min": low, "max": high, "currency": "ILS", "unit": p.price_unit}
+        price = {
+            "min": low,
+            "max": high,
+            "currency": MARKET.currency,
+            "unit": p.price_unit,
+        }
     return {
         "name": p.name,
         "description": _clip(p.description, 200),

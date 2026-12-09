@@ -29,6 +29,7 @@ from urllib.parse import urlparse
 
 import httpx
 
+from app.market import MARKET  # MEH-4444
 from app.config import settings
 
 log = logging.getLogger(__name__)
@@ -86,7 +87,7 @@ def text_search_request(query: str) -> tuple[str, dict[str, Any]]:
     return _TEXT_SEARCH_URL, {
         "textQuery": query,
         "languageCode": "he",
-        "regionCode": "IL",
+        "regionCode": MARKET.code,  # MEH-4444
         "includePureServiceAreaBusinesses": True,
     }
 

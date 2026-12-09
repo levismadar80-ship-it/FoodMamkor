@@ -24,6 +24,7 @@ import {
   ListOffersRescueOffersGetResponse,
 } from "@/lib/generated/api.zod";
 import SHARED from "@/lib/server-constants.json";
+import { MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 
 /**
  * Whether the pilot is on for this build.
@@ -160,7 +161,7 @@ export function israelTime(iso) {
     minute: "2-digit",
     hour12: false,
     // guard-ok: formats one instant as HH:MM; derives no "today" or "open now".
-    timeZone: "Asia/Jerusalem",
+    timeZone: MARKET_TIME_ZONE,
   }).format(d);
 }
 
