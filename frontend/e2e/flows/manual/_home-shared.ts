@@ -505,7 +505,7 @@ export async function mockApi(
     // in flight).
     seen.stats += 1;
     if (opts.statsDelayMs) await new Promise((r) => setTimeout(r, opts.statsDelayMs));
-    if (opts.stats) return route.fulfill({ json: opts.stats });
+    if (opts.stats !== undefined) return route.fulfill({ json: opts.stats });
     // MEH-4427: with no `stats` asked for, answer what the backend answers. The
     // server shell reads /stats too (MEH-4063), so a fixed default disagreed
     // with it: the shell drew the count line (32 on staging, 35 in the CI seed,
@@ -513,7 +513,8 @@ export async function mockApi(
     // collapse of the trust band. When it landed after the test scrolled the
     // grid into view it was CLS 0.39-0.43 on /?category=2 (staging run
     // 48362357901), and the load guard failed the test. A runner with no
-    // backend still gets a valid answer.
+    // backend still gets a valid answer; its server shell then had no count
+    // either (it reads the same missing backend), so 10 matches it.
     const real = await route.fetch().catch(() => null);
     if (real?.ok()) return route.fulfill({ response: real });
     return route.fulfill({ json: STATS_ABOVE });

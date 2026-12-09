@@ -414,12 +414,17 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
     await page.goto("/");
     const band = scope(page).getByTestId("home-trust-band");
     await expect(band).toHaveCount(1, FIRST_PAINT);
+    // The case this test is about: the server drew the count line (the CI seed
+    // and staging both hold over 25 businesses). Without it there is nothing
+    // the stub could take away, and the height check below would pass blind.
+    await expect(scope(page).getByTestId("trust-count"), "the server shell drew the count line").toHaveCount(1);
     const before = await band.evaluate((el) => el.getBoundingClientRect().height);
     await statsAnswered;
     expect(seen.stats, "the browser's /stats went through the stub").toBeGreaterThan(0);
     // One frame for React to commit what the answer changed.
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const after = await band.evaluate((el) => el.getBoundingClientRect().height);
+    await expect(scope(page).getByTestId("trust-count"), "the count line is still there").toHaveCount(1);
     expect(after, `trust band height when the browser's /stats lands (was ${before}px)`).toBe(before);
   });
 
