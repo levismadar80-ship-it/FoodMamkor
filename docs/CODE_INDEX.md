@@ -538,7 +538,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `catalog-for-cache.js` | The whole catalog for a "use cache" function, with the cache life set by the answer: an hour when the backend answered, a minute when it did not, so one blip … |
 | `category-label.js` | The one place a category's shown name is chosen: the locale's 'category_names.<slug>' message when the category has a known slug, else the DB name. … |
 | `category-registry.js` | Single source of truth for every category's presentation data — the map-PIN style (colour + pin glyph + the /map legend rows) AND the line-art glyph used on … |
-| `category-taxonomy.js` | The ONE list of product categories the frontend knows: each category's stable slug, its Hebrew DB name and its department group (the 6 groups of the /map and … |
+| `category-taxonomy.js` | The ONE list of product categories the frontend knows: each category's stable slug and its department group (the 6 groups of the /map and /producers chip … |
 | `chat-knowledge.js` | Builds what the AI assistant knows about the tools a business gets, from the same registry and words /join renders — so a tool added to the site reaches the … |
 | `chip-copy.js` | MEH-2748 — attach the words to a filter chip at render time. lib/filter-taxonomy.js (FILTER_AXES) and lib/map-chips.js (CATEGORY_CHIPS) hold keys and wiring … |
 | `chip-gate-ssr.js` | The counts of the count-gated filter chips, read on the server, so a list page draws those chips in its server HTML and they do not arrive after the first … |

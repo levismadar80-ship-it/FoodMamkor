@@ -12,7 +12,7 @@
  *           taxonomy (backend/seed_data.py) or the category list
  *           (lib/category-taxonomy.js) — a new category gets a row THERE and a
  *           glyph in CategoryIcons.jsx; its style here follows.
- * Related:  components/CategoryIcons.jsx (glyph components + CATEGORY_ICONS map),
+ * Related:  components/CategoryIcons.jsx (glyph components + CATEGORY_GLYPHS map),
  *           components/MapComponent.jsx (styleForProducer → pin), app/[locale]/
  *           map/components/MapPane.jsx (CATEGORY_LEGEND → legend widget).
  * History:  MEH-1453 (creation — consolidated lib/map-categories.js + surfaced
@@ -20,10 +20,11 @@
  *           glyph lookup became TOTAL — resolveCategoryGlyph + one named
  *           fallback, replacing three inline per-call-site fallbacks; the key
  *           indirection moved into categoryGlyphKey so MEH-1456's slug swap is
- *           one line); MEH-3076 (keyed by slug, pins coloured by group).
+ *           one line); MEH-3076 (keyed by slug, pins coloured by group);
+ *           MEH-4467 (slug only — the Hebrew-name keys and fallback are gone).
  *
  * MEH-3076 shape: every per-category table here is DERIVED from one list,
- * lib/category-taxonomy.js (slug, Hebrew name, group), plus the slug-keyed
+ * lib/category-taxonomy.js (slug, group), plus the slug-keyed
  * glyphs and the six group colours. MEH-1453's two hand-kept tables (8 pin
  * keys with 2 stale names / 18 glyph names) are gone; the stale names went
  * with them, and every category now has a pin style (colour by group, glyph
@@ -36,24 +37,13 @@
 import { Leaf } from "@phosphor-icons/react";
 
 // MEH-3076: glyphs are keyed by slug (CATEGORY_GLYPHS, next to their
-// components). The name-keyed CATEGORY_ICONS below is DERIVED from it through
-// the one taxonomy list, kept for the callers that still hold a bare name
-// string (a map chip's iconName) — it is no longer a second hand-kept table.
+// components). MEH-4467: the name-keyed CATEGORY_ICONS view is gone — every
+// caller now holds a slug (a DB row, or a map chip's glyphSlug).
 import { CATEGORY_GLYPHS } from "@/components/CategoryIcons";
 import { CATEGORY_GROUPS, CATEGORY_TAXONOMY, taxonomyEntry } from "./category-taxonomy";
 import { COLOR } from "./color-tokens";
 
 export { CATEGORY_GLYPHS };
-
-/** Hebrew DB name → glyph, derived (MEH-3076). */
-export const CATEGORY_ICONS = Object.freeze(
-  Object.fromEntries(
-    CATEGORY_TAXONOMY.filter((c) => Object.hasOwn(CATEGORY_GLYPHS, c.slug)).map((c) => [
-      c.name,
-      CATEGORY_GLYPHS[c.slug],
-    ]),
-  ),
-);
 
 /**
  * MEH-2163 — the ONE fallback glyph.
@@ -97,18 +87,18 @@ export const CATEGORY_GROUP_STYLES = Object.freeze({
 });
 
 /**
- * Hebrew DB name → pin style {color, textColor?, icon, group}, DERIVED from
+ * Category slug → pin style {color, textColor?, icon, group}, DERIVED from
  * the taxonomy + the group colours + the slug glyphs (MEH-3076). It replaced
  * a hand-kept 8-key table, 2 of whose keys matched no live category (MEH-1453),
  * so vegetables, fruit, soaps and 8 more categories fell to the default pin.
- * Name-keyed because the chip rows (map-chips, ProducersClient) hold names.
+ * MEH-4467: keyed by slug (was the Hebrew name).
  * Not frozen: the colour-injection guard test adds a hostile row to it.
  *
  * @type {Record<string, {color: string, textColor?: string, icon: import("react").ComponentType<any>, group: string}>}
  */
 export const CATEGORY_STYLES = Object.fromEntries(
   CATEGORY_TAXONOMY.filter((c) => Object.hasOwn(CATEGORY_GLYPHS, c.slug)).map((c) => [
-    c.name,
+    c.slug,
     { ...CATEGORY_GROUP_STYLES[c.group], icon: CATEGORY_GLYPHS[c.slug], group: c.group },
   ]),
 );
@@ -142,13 +132,13 @@ export const DEFAULT_CATEGORY_STYLE = {
  * __tests__/CategoryTaxonomyGuard.test.js, which holds that list equal to
  * backend NAME_TO_SLUG. No consumer indexes the map directly, so none moved.
  *
- * @param {string|{name?: string, slug?: string}|null|undefined} category
+ * @param {string|{slug?: string|null}|null|undefined} category a slug or a DB row
  * @returns {string} the registry key, or "" when there is nothing to key on.
  */
 export function categoryGlyphKey(category) {
-  // MEH-3076: the key is the slug (MEH-1456's swap). A bare string or a row
-  // with no slug is matched to its slug through the taxonomy by name; a
-  // category the taxonomy does not know keys on nothing (fallback glyph).
+  // MEH-3076: the key is the slug (MEH-1456's swap). MEH-4467: a bare string
+  // is a slug; a category the taxonomy does not know keys on nothing
+  // (fallback glyph).
   return taxonomyEntry(category)?.slug ?? "";
 }
 
@@ -171,7 +161,7 @@ export function categoryGlyphKey(category) {
  * lookup, two explicit policies, instead of the policy hiding inside whether a
  * bare index happened to return `undefined`.
  *
- * @param {string|{name?: string, slug?: string}|null|undefined} category
+ * @param {string|{slug?: string|null}|null|undefined} category a slug or a DB row
  * @returns {{glyph: import("react").ElementType, isFallback: boolean}}
  */
 export function resolveCategoryGlyph(category) {
@@ -244,11 +234,11 @@ function safeCategoryColor(value) {
  */
 export function styleForProducer(producer) {
   const first = producer?.categories?.[0];
-  // MEH-3076: by slug first (a renamed or English-shown row still finds its
-  // style), then by the row's own name (a row outside the taxonomy).
-  // Object.hasOwn: a name like "constructor" must not reach Object's builtins.
-  const name = taxonomyEntry(first)?.name ?? first?.name;
-  const style = (name && Object.hasOwn(CATEGORY_STYLES, name) && CATEGORY_STYLES[name]) || DEFAULT_CATEGORY_STYLE;
+  // MEH-4467: by slug only (a renamed or English-shown row still finds its
+  // style; the Hebrew name is display text). Object.hasOwn: a key like
+  // "constructor" must not reach Object's builtins.
+  const key = typeof first?.slug === "string" ? first.slug : "";
+  const style = (key && Object.hasOwn(CATEGORY_STYLES, key) && CATEGORY_STYLES[key]) || DEFAULT_CATEGORY_STYLE;
   const color = safeCategoryColor(style.color);
   return color === style.color ? style : { ...style, color };
 }
