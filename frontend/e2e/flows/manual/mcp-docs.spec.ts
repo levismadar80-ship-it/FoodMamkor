@@ -47,6 +47,7 @@ for (const [locale, copy] of [["he", he.mcp_docs], ["en", en.mcp_docs]] as const
     await expect(main.getByTestId("mcp-owner-url")).toHaveText(`${MCP_URL}/owner`);
     const items = Object.keys(copy.sections.business).filter((k) => k.startsWith("item_"));
     await expect(main.getByTestId("mcp-business").locator("li")).toHaveCount(items.length);
+    await expect(main.locator("#customers")).toBeAttached();
     await expect(main.locator("#business")).toBeAttached();
   });
 }
