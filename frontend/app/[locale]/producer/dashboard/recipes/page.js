@@ -31,32 +31,27 @@ import BackLink from "@/components/ui/BackLink";
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
+import { useAdminList } from "@/lib/use-admin-list";
 
 export default function ProducerRecipesPage() {
   const t = useTranslations("recipes.dashboard");
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-  const [items, setItems] = useState(null);
   const [showForm, setShowForm] = useState(false);
+  const isProducer = !authLoading && user?.role === "producer";
 
   useEffect(() => {
     if (authLoading) return;
-    if (!user || user.role !== "producer") {
-      router.push("/login");
-      return;
-    }
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, authLoading]);
+    if (!user || user.role !== "producer") router.push("/login");
+  }, [user, authLoading, router]);
 
-  const load = async () => {
-    try {
-      const res = await api.get("/producers/me/recipes");
-      setItems(res.data || []);
-    } catch {
-      setItems([]);
-    }
-  };
+  // MEH-4467: the list is a cached read (useAdminList), not a load() that an
+  // effect calls; `reload` after a write. A failed read shows the empty
+  // state, as before.
+  const list = useAdminList(isProducer ? "/producers/me/recipes" : null);
+  /** @type {any[] | null} null = no answer yet (skeleton) */
+  const items = list.loading ? null : list.rows;
+  const load = list.reload;
 
   const handleDelete = async (recipeId) => {
     if (!window.confirm(t("delete_confirm"))) return;

@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import AdminReviewsPage from "@/app/[locale]/admin/reviews/page";
+import { FreshSwr } from "./helpers/fresh-swr";
+
+// MEH-4467: the queue reads through useAdminList (SWR + the signed-in user).
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
+}));
 
 // Mock Phosphor icons — spans so we can assert presence
 vi.mock("@phosphor-icons/react", () => ({
@@ -102,28 +108,41 @@ describe("AdminReviewsPage", () => {
   });
 
   it("loads reviews and renders rows", async () => {
-    render(<AdminReviewsPage />);
+    render(<AdminReviewsPage />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.getByText("חוות השקמה")).toBeInTheDocument());
     expect(screen.getByText("מאפיית אביב")).toBeInTheDocument();
     expect(screen.getByText("דנה כהן")).toBeInTheDocument();
     expect(screen.getByText("רוני לוי")).toBeInTheDocument();
   });
 
+  // MEH-4467: the queue reads through useAdminList. A failed read shows the
+  // error card (not the empty row); «retry» reads again and shows the rows.
+  it("a failed read shows the error card, and retry loads the rows", async () => {
+    const { default: api } = await import("@/lib/api");
+    api.get.mockImplementationOnce(() => Promise.reject(new Error("boom")));
+    render(<AdminReviewsPage />, { wrapper: FreshSwr });
+    expect(await screen.findByTestId("admin-reviews-load-error")).toBeInTheDocument();
+    expect(screen.queryByText("אין ביקורות להצגה")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("admin-reviews-load-error-retry"));
+    expect(await screen.findByText("חוות השקמה")).toBeInTheDocument();
+    expect(screen.queryByTestId("admin-reviews-load-error")).not.toBeInTheDocument();
+  });
+
   it("shows count badge", async () => {
-    render(<AdminReviewsPage />);
+    render(<AdminReviewsPage />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.getByText("2 מתוך 2")).toBeInTheDocument());
   });
 
   it("renders empty state when no reviews", async () => {
     mockResponse.current = { data: [] };
-    render(<AdminReviewsPage />);
+    render(<AdminReviewsPage />, { wrapper: FreshSwr });
     await waitFor(() =>
       expect(screen.getByText("אין ביקורות להצגה")).toBeInTheDocument(),
     );
   });
 
   it("filters by free-text search across producer, user, title, body", async () => {
-    render(<AdminReviewsPage />);
+    render(<AdminReviewsPage />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.getByText("חוות השקמה")).toBeInTheDocument());
 
     const searchInput = screen.getByPlaceholderText(
@@ -138,7 +157,7 @@ describe("AdminReviewsPage", () => {
   });
 
   it("filters by star rating", async () => {
-    render(<AdminReviewsPage />);
+    render(<AdminReviewsPage />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.getByText("חוות השקמה")).toBeInTheDocument());
 
     const select = screen.getByLabelText("סינון לפי דירוג");
@@ -157,7 +176,7 @@ describe("AdminReviewsPage", () => {
     const api = (await import("@/lib/api")).default;
     api.delete.mockClear();
 
-    render(<AdminReviewsPage />);
+    render(<AdminReviewsPage />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.getByText("חוות השקמה")).toBeInTheDocument());
 
     // Delete button for the first row (דנה כהן) opens the dialog — no DELETE yet.
@@ -179,7 +198,7 @@ describe("AdminReviewsPage", () => {
     const api = (await import("@/lib/api")).default;
     api.delete.mockClear();
 
-    render(<AdminReviewsPage />);
+    render(<AdminReviewsPage />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.getByText("חוות השקמה")).toBeInTheDocument());
 
     fireEvent.click(screen.getByLabelText("מחקי ביקורת של דנה כהן"));
@@ -202,7 +221,7 @@ describe("AdminReviewsPage", () => {
         },
       ],
     };
-    render(<AdminReviewsPage />);
+    render(<AdminReviewsPage />, { wrapper: FreshSwr });
     await waitFor(() => expect(screen.getByText("חוות השקמה")).toBeInTheDocument());
     // 3 emdashes: producer_email-is-present row shows only the content em-dash
     const emdashes = screen.getAllByText("—");
