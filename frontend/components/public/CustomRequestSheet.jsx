@@ -20,6 +20,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
+import DialogFooter from "@/components/ui/DialogFooter";
 import Heading from "@/components/ui/Heading";
 import Input from "@/components/ui/Input";
 import Textarea from "@/components/ui/Textarea";
@@ -85,7 +86,8 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
   const ts = useTranslations("producer.detail.order_sheet");
   const router = useRouter();
   const locale = useLocale();
-  const me = /** @type {any} */ (useOptionalAuth())?.user ?? null;
+  const auth = /** @type {any} */ (useOptionalAuth());
+  const me = auth?.user ?? null;
   const [form, setForm] = useState(() => blankForm(me, ways, draft));
   const [key] = useState(newOrderKey);
   const [codeAsked, setCodeAsked] = useState(false);
@@ -110,7 +112,10 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
     setError(null);
     try {
       const body = customRequestBody({ ...form, producerId: producer.id, code: verified ? "" : form.code, key });
-      router.push(await sendCustomRequest(body));
+      const href = await sendCustomRequest(body);
+      // The code proved her phone and her account kept it (as in OrderSheet).
+      if (me && !verified) void auth?.refreshUser?.();
+      router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;
       setError(detailToMessage(res?.data?.detail) || ts("failed"));
@@ -152,7 +157,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
         </FormPart>
       </div>
       {error && <InlineMessage tone="error" className="mt-3">{error}</InlineMessage>}
-      <div className="sticky -bottom-6 -mx-6 -mb-6 mt-5 px-6 pt-3 pb-6 bg-surface border-t border-border-subtle">
+      <DialogFooter>
         <p className="mb-2 text-xs text-fg-muted" data-testid="custom-request-after-send">{t("after_send")}</p>
         <div className="flex gap-3">
           <Button type="submit" disabled={busy} data-testid="custom-request-send" className="flex-1">
@@ -161,7 +166,7 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
           </Button>
           <Button type="button" variant="outlined" onClick={onClose}>{ts("close")}</Button>
         </div>
-      </div>
+      </DialogFooter>
     </Dialog>
   );
 }
