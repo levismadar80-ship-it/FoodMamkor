@@ -91,3 +91,15 @@ def test_the_owner_read_carries_the_same_answer(client, db, flag_on):
         res = client.get("/producers/me", headers=auth_header(owner))
         assert res.status_code == 200, res.text
         assert res.json()["order_slot_open"] is bool(windows)
+
+
+def test_a_time_the_menu_drops_reads_false(client, db, flag_on):
+    """Windows in the database are not enough: a business on vacation has them,
+    and offered_slots drops every one, so the page has no time to offer."""
+    producer = _business(db, windows=1)
+    producer.availability_state = "on_vacation"
+    producer.vacation_until = None
+    db.commit()
+    menu = client.get(f"/producers/{producer.id}/order-menu").json()
+    assert menu["slots"] == []
+    assert _page(client, producer)["order_slot_open"] is False
