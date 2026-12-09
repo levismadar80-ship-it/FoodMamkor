@@ -41,6 +41,7 @@ from app.config import settings
 from app.models import Producer, User
 from app.services.send_stamp import send_stamp
 from app.services.email import send_email
+from app.services.customer_questions import email_question  # MEH-4463
 from app.services import freshness_month_numbers as monthly
 from app.utils.clock import ISRAEL_TZ
 
@@ -110,8 +111,16 @@ class MonthLead:
     block: str = ""
 
 
+# MEH-4463: one customer question the page does not answer yet.
+QUESTION_LINE = "שאלה שלקוחות שואלים הרבה פעמים עסקים כמו שלכם, ועוד אין עליה תשובה בעמוד: {question}\n\n"
+
+
 def build_email(
-    name: str, confirm_url: str, dashboard_url: str, lead: MonthLead = MonthLead()
+    name: str,
+    confirm_url: str,
+    dashboard_url: str,
+    lead: MonthLead = MonthLead(),
+    question: str | None = None,
 ) -> tuple[str, str]:
     """(subject, plain body). `str.replace`, not `.format`, on the business
     name: a name with braces must not raise inside the send loop. Each half of
@@ -123,7 +132,8 @@ def build_email(
     tail = tail.replace("{confirm_url}", confirm_url).replace(
         "{dashboard_url}", dashboard_url
     )
-    return subject, head + lead.block + tail
+    line = QUESTION_LINE.replace("{question}", question) if question else ""
+    return subject, head + lead.block + line + tail
 
 
 # ---------------------------------------------------------------------------
@@ -241,6 +251,22 @@ def _lead(db: Session, producer_id: Any, name: str, now: datetime) -> MonthLead:
         subject=monthly.subject(name, month, n),
         block=monthly.block(name, month, n, before),
     )
+
+
+def _question(db: Session, producer_id: Any) -> str | None:
+    """MEH-4463: the customer question for this month's email. A failure
+    here leaves the line out; it never stops the email."""
+    try:
+        producer = db.get(Producer, producer_id)
+        return email_question(producer) if producer is not None else None
+    except Exception:  # noqa: BLE001 — the line is optional
+        db.rollback()
+        logger.warning(
+            "[PAGE-FRESHNESS] producer_id=%s question failed",
+            producer_id,
+            exc_info=True,
+        )
+        return None
 
 
 def _month_before(db: Session, producer_id: Any, month: Any) -> Any:
@@ -373,6 +399,7 @@ def send_freshness_emails(db: Session, now: datetime | None = None) -> dict[str,
                 confirm_url=f"{base}{CONFIRM_PATH}?token={token}",
                 dashboard_url=f"{base}{DASHBOARD_PATH}",
                 lead=_lead(db, pid, cand.name, now),
+                question=_question(db, pid),
             )
             # send_email is fail-open and never raises: from here the stamp
             # means "handed to the sender", as in weekly_owner_summary.

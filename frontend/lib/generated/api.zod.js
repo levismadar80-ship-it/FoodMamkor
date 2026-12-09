@@ -8030,6 +8030,7 @@ export const getMyProducerProducersMeGetResponseCategoriesDefault = [];
 export const getMyProducerProducersMeGetResponseCertBadgesDefault = [];
 export const getMyProducerProducersMeGetResponseCoverageCtaEnabledDefault = true;
 export const getMyProducerProducersMeGetResponseCuisineStylesDefault = [];
+export const getMyProducerProducersMeGetResponseCustomerQuestionsMissingDefault = [];
 export const getMyProducerProducersMeGetResponseDeliversDefault = false;
 export const getMyProducerProducersMeGetResponseDeliveryAreasItemDeliveryDaysDefault = [];
 export const getMyProducerProducersMeGetResponseDeliveryAreasDefault = [];
@@ -8040,6 +8041,7 @@ export const getMyProducerProducersMeGetResponseDeliveryNationwideDefault = fals
 export const getMyProducerProducersMeGetResponseDeliveryZonesItemCitiesDefault = [];
 export const getMyProducerProducersMeGetResponseDeliveryZonesItemDeliveryDaysDefault = [];
 export const getMyProducerProducersMeGetResponseDeliveryZonesDefault = [];
+export const getMyProducerProducersMeGetResponseDismissedHintsDefault = [];
 export const getMyProducerProducersMeGetResponseFavoritesCountDefault = 0;
 export const getMyProducerProducersMeGetResponseGlutenFreeFacilityDefault = `unknown`;
 export const getMyProducerProducersMeGetResponseGrassFedDefault = false;
@@ -8135,6 +8137,7 @@ export const GetMyProducerProducersMeGetResponse = /*#__PURE__*/ zod.object({
   "cuisine_styles": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), getMyProducerProducersMeGetResponseCuisineStylesDefault),
   "custom_questions": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.null()])),
   "custom_request_lead_days": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "customer_questions_missing": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), getMyProducerProducersMeGetResponseCustomerQuestionsMissingDefault),
   "days_since_created": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "delivers": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyProducerProducersMeGetResponseDeliversDefault),
   "delivery_areas": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -8176,6 +8179,7 @@ export const GetMyProducerProducersMeGetResponse = /*#__PURE__*/ zod.object({
   "order_cutoff_time": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 }).check(/*#__PURE__*/ zod.describe('MEH-3484: a zone as the owner\'s editor reads it back. `cities` is\nfilled from delivery_areas.zone_name (ProducerOwnerOut).'))), getMyProducerProducersMeGetResponseDeliveryZonesDefault),
   "description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "dismissed_hints": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), getMyProducerProducersMeGetResponseDismissedHintsDefault),
   "distance_km": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.number(),/*#__PURE__*/ zod.null()])),
   "established_year": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "external_order_form": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -8363,6 +8367,7 @@ export const updateMyProducerProducersMePutResponseCategoriesDefault = [];
 export const updateMyProducerProducersMePutResponseCertBadgesDefault = [];
 export const updateMyProducerProducersMePutResponseCoverageCtaEnabledDefault = true;
 export const updateMyProducerProducersMePutResponseCuisineStylesDefault = [];
+export const updateMyProducerProducersMePutResponseCustomerQuestionsMissingDefault = [];
 export const updateMyProducerProducersMePutResponseDeliversDefault = false;
 export const updateMyProducerProducersMePutResponseDeliveryAreasItemDeliveryDaysDefault = [];
 export const updateMyProducerProducersMePutResponseDeliveryAreasDefault = [];
@@ -8373,6 +8378,7 @@ export const updateMyProducerProducersMePutResponseDeliveryNationwideDefault = f
 export const updateMyProducerProducersMePutResponseDeliveryZonesItemCitiesDefault = [];
 export const updateMyProducerProducersMePutResponseDeliveryZonesItemDeliveryDaysDefault = [];
 export const updateMyProducerProducersMePutResponseDeliveryZonesDefault = [];
+export const updateMyProducerProducersMePutResponseDismissedHintsDefault = [];
 export const updateMyProducerProducersMePutResponseFavoritesCountDefault = 0;
 export const updateMyProducerProducersMePutResponseGlutenFreeFacilityDefault = `unknown`;
 export const updateMyProducerProducersMePutResponseGrassFedDefault = false;
@@ -8468,6 +8474,7 @@ export const UpdateMyProducerProducersMePutResponse = /*#__PURE__*/ zod.object({
   "cuisine_styles": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), updateMyProducerProducersMePutResponseCuisineStylesDefault),
   "custom_questions": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.null()])),
   "custom_request_lead_days": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "customer_questions_missing": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), updateMyProducerProducersMePutResponseCustomerQuestionsMissingDefault),
   "days_since_created": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "delivers": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateMyProducerProducersMePutResponseDeliversDefault),
   "delivery_areas": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -8509,6 +8516,7 @@ export const UpdateMyProducerProducersMePutResponse = /*#__PURE__*/ zod.object({
   "order_cutoff_time": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 }).check(/*#__PURE__*/ zod.describe('MEH-3484: a zone as the owner\'s editor reads it back. `cities` is\nfilled from delivery_areas.zone_name (ProducerOwnerOut).'))), updateMyProducerProducersMePutResponseDeliveryZonesDefault),
   "description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "dismissed_hints": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), updateMyProducerProducersMePutResponseDismissedHintsDefault),
   "distance_km": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.number(),/*#__PURE__*/ zod.null()])),
   "established_year": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "external_order_form": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -8797,6 +8805,15 @@ export const GenerateBioEndpointProducersMeBioGeneratePostResponse = /*#__PURE__
  * @summary Dashboard
  */
 export const DashboardProducersMeDashboardGetResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
+ * @summary Set Dismissed Hint
+ */
+export const SetDismissedHintProducersMeDismissedHintsPutResponse = /*#__PURE__*/ zod.object({
+  "customer_questions_missing": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),
+  "dismissed_hints": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string())
+})
 
 
 /**
