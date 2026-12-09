@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-79 tables, 1003 columns.
+80 tables, 1010 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -77,6 +77,7 @@
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 12 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
+| `product_order_payments` | 7 | product_orders, users |
 | `product_order_phone_codes` | 7 | — |
 | `product_order_repeats` | 18 | producer_locations, producers, users |
 | `product_orders` | 44 | producer_locations, producers, product_order_repeats, users |
@@ -1527,6 +1528,27 @@
 
 - `ix_product_order_notifications_due` (send_after) WHERE `outcome = 'pending'`
 - `uq_product_order_notifications_once` UNIQUE (order_id, kind, channel)
+
+### `product_order_payments`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | orders |
+| `order_id` | `UUID` | NOT NULL |  | FK → `product_orders.id` ON DELETE CASCADE | orders |
+| `amount_agorot` | `INTEGER` | NOT NULL |  |  | orders |
+| `method` | `VARCHAR(20)` | NOT NULL |  |  | orders |
+| `paid_on` | `DATE` | NOT NULL |  |  | orders |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `created_by` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | orders |
+
+**CHECK**
+
+- `product_order_payments_amount_check`: `amount_agorot > 0 AND amount_agorot <= 10000000`
+- `product_order_payments_method_check`: `method IN ('bit', 'paybox', 'bank_transfer', 'cash', 'credit_card')`
+
+**Indexes**
+
+- `ix_product_order_payments_order_id` (order_id)
 
 ### `product_order_phone_codes`
 

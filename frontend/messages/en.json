@@ -517,6 +517,8 @@
       "order_handover_order": "The end time must be after the start time",
       "order_handover_night": "An order with alcohol cannot be handed over between 23:00 and 07:00",
       "order_paid_mark_not_payable": "You can mark «Paid» only on an order you accepted",
+      "order_payments_too_many": "You can log up to {max} payments on one order",
+      "order_payment_future_day": "The payment date cannot be after today",
       "order_window_unknown_point": "This pickup point isn't one of the business's points",
       "order_window_unknown_zone": "This delivery zone isn't one of the business's zones",
       "orders_on_behalf_needs_business_id": "This business has no saved business ID number yet, so orders can't be turned on. The owner adds it on the dashboard, in the «Orders» tab.",
@@ -7618,6 +7620,19 @@
           "reminder_text": "Hi {name}, thank you for your order. The payment of {total} ₪ has not reached us yet. You can send it the way we agreed. Thank you!",
           "reminder_text_no_total": "Hi {name}, thank you for your order. The payment for it has not reached us yet. You can send it the way we agreed. Thank you!",
           "reminder_text_link": "Hi {name}, thank you for your order. The payment of {total} ₪ has not reached us yet. You can pay here:\n{link}\nThank you!"
+        },
+        "payments": {
+          "add": "Add a payment",
+          "progress": "{paid} ₪ paid of {total} ₪",
+          "left": "Left to pay: {left} ₪",
+          "left_until": "Left to pay: {left} ₪, by {day}",
+          "amount": "Amount (₪)",
+          "method": "How was it paid?",
+          "date": "Payment date",
+          "save": "Save the payment",
+          "row": "{amount} ₪ · {method} · {date}",
+          "delete": "Delete the payment",
+          "amount_invalid": "Enter an amount above zero"
         },
         "manual_add": "Add an order",
         "manual_add_hint": "An order you took by phone, on WhatsApp or at your stall",

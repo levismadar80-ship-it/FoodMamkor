@@ -5,7 +5,8 @@
  * Module:   OrderPaidControl
  * Purpose:  On the business's order card (MEH-3962): «סמנו כשולם», or, once
  *           marked, «✓ שולם» with an undo; and while the order is still owed
- *           for, a WhatsApp button with a ready payment reminder.
+ *           for, a WhatsApp button with a ready payment reminder; under it
+ *           the payment log (OrderPayments.jsx, deposit and balance).
  * Touches:  POST /producers/me/product-orders/{id}/paid via lib/order-paid.js.
  *           The reminder opens wa.me in the business's own WhatsApp; the
  *           site sends nothing.
@@ -27,6 +28,8 @@ import { detailToMessage } from "@/lib/errors";
 import { canMarkPaid, isOwed, setOrderPaid } from "@/lib/order-paid";
 import { shekelsText, toPayAgorot } from "@/lib/product-orders";
 import { getWhatsAppHref } from "@/lib/utils";
+
+import OrderPayments from "./OrderPayments";  // MEH-3962
 
 /** @param {{ order: any, payLink?: string | null }} props */
 function ReminderButton({ order, payLink = null }) {
@@ -96,6 +99,7 @@ export default function OrderPaidControl({ order, onChanged, payLink = null }) {
         {isOwed(order) && order.customer_phone && <ReminderButton order={order} payLink={payLink} />}
       </div>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
+      {canMarkPaid(order) && <OrderPayments order={order} onChanged={onChanged} />}
     </div>
   );
 }

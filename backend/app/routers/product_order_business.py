@@ -53,6 +53,7 @@ from app.services.product_order_customer_messages import customer_messages
 from app.services.product_order_customers import list_customers
 from app.services.product_order_history import order_history
 from app.services.product_order_paid import only_unpaid, set_order_paid  # MEH-3962
+from app.services.product_order_payments import payments_by_order  # MEH-3962
 from app.services.product_order_repeat import stop_repeat  # MEH-3933
 from app.services.product_order_state import Actor
 from app.services.order_access import OrderAccess, require_order_access, visible_orders
@@ -129,11 +130,13 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
     response.headers["Cache-Control"] = "no-store"
     # MEH-4205: each business's single places, read once, not once per order.
     only: dict[Any, dict[str, str]] = {}
+    # MEH-3962: the page's payment logs in one query, not one per order.
+    paid = payments_by_order(db, (o.id for o in orders))
     views = []
     for order in orders:
         if order.producer_id not in only:
             only[order.producer_id] = order_places.only_places(db, order.producer)
-        views.append(business_view(db, order, only[order.producer_id]))
+        views.append(business_view(db, order, only[order.producer_id], paid))
     return {"orders": views, "total": total}
 
 

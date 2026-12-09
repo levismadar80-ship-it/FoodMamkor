@@ -2935,6 +2935,17 @@
             ],
             "title": "Owner Note"
           },
+          "paid_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Agorot"
+          },
           "paid_at": {
             "anyOf": [
               {
@@ -2946,6 +2957,20 @@
               }
             ],
             "title": "Paid At"
+          },
+          "payments": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OrderPaymentOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payments"
           },
           "place_label": {
             "anyOf": [
@@ -11959,6 +11984,83 @@
         "title": "OrderMenuVariantOut",
         "type": "object"
       },
+      "OrderPaymentIn": {
+        "additionalProperties": false,
+        "description": "One payment. No day = today in Israel.",
+        "properties": {
+          "amount_agorot": {
+            "maximum": 10000000.0,
+            "minimum": 1.0,
+            "title": "Amount Agorot",
+            "type": "integer"
+          },
+          "method": {
+            "enum": [
+              "bit",
+              "paybox",
+              "bank_transfer",
+              "cash",
+              "credit_card"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "paid_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid On"
+          }
+        },
+        "required": [
+          "amount_agorot",
+          "method"
+        ],
+        "title": "OrderPaymentIn",
+        "type": "object"
+      },
+      "OrderPaymentOut": {
+        "properties": {
+          "amount_agorot": {
+            "title": "Amount Agorot",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "bit",
+              "paybox",
+              "bank_transfer",
+              "cash",
+              "credit_card"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "paid_on": {
+            "format": "date",
+            "title": "Paid On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "amount_agorot",
+          "method",
+          "paid_on"
+        ],
+        "title": "OrderPaymentOut",
+        "type": "object"
+      },
       "OrderQuoteIn": {
         "additionalProperties": false,
         "description": "What the order sheet asks before it sends (MEH-3216 stage 5c): the\npicks, how she gets them, and her city for a delivery. No price.",
@@ -13659,6 +13761,17 @@
             ],
             "title": "Owner Note"
           },
+          "paid_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Agorot"
+          },
           "paid_at": {
             "anyOf": [
               {
@@ -13670,6 +13783,20 @@
               }
             ],
             "title": "Paid At"
+          },
+          "payments": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OrderPaymentOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payments"
           },
           "place_label": {
             "anyOf": [
@@ -45632,6 +45759,124 @@
           }
         ],
         "summary": "Mark Order Paid",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/{order_id}/payments": {
+      "post": {
+        "description": "One payment the business got. Paid in full marks the order paid.",
+        "operationId": "add_order_payment_producers_me_product_orders__order_id__payments_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderPaymentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Add Order Payment",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/{order_id}/payments/{payment_id}": {
+      "delete": {
+        "description": "Delete a mis-typed payment.",
+        "operationId": "delete_order_payment_producers_me_product_orders__order_id__payments__payment_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "payment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Payment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessOrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Order Payment",
         "tags": [
           "product-orders"
         ]

@@ -324,6 +324,16 @@ erDiagram
         timestamp created_at
     }
 
+    product_order_payments {
+        uuid id PK
+        uuid order_id FK "CASCADE, indexed"
+        int amount_agorot "1..10,000,000"
+        string method "bit | paybox | bank_transfer | cash | credit_card"
+        date paid_on "Israel day"
+        datetime created_at
+        uuid created_by FK "users, SET NULL"
+    }
+
     producer_customer_notes {
         uuid id PK
         uuid producer_id FK "CASCADE"
@@ -958,6 +968,7 @@ erDiagram
     products ||--o{ product_restock_requests : "«לעדכן אותי», CASCADE (MEH-4000 follow-up)"
     users ||--o{ product_restock_requests : "CASCADE"
     producers ||--o{ producer_customer_notes : "CASCADE (MEH-4038)"
+    product_orders ||--o{ product_order_payments : "the business's payment log, CASCADE (MEH-3962)"
     product_orders ||--o{ product_order_notifications : "messages owed, once per kind+channel (MEH-3296)"
     products |o--o{ product_order_items : "SET NULL on delete"
     products ||--o{ product_variants : "sizes or flavours, max 10 (MEH-3617)"
