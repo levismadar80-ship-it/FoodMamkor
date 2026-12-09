@@ -143,6 +143,10 @@ const BASE_METADATA = {
   },
   other: {
     "mobile-web-app-capable": "yes",
+    // bulit-ai.com ownership check (Sapir 09/12): an invisible meta, chosen
+    // over their footer badge so nothing on the page changes. Safe to remove
+    // if we leave bulit.
+    "bulit-verification": "47846360b9a54440",
   },
 };
 
