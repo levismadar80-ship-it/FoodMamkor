@@ -8,7 +8,7 @@
  * Mocks copied from DashboardSingleCompletenessWidget.test.jsx (same page).
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import api from "@/lib/api";
 import ProducerDashboardPage from "@/app/[locale]/producer/dashboard/page";
 import OwnerWelcomeCard from "@/components/producer/OwnerWelcomeCard";
@@ -65,6 +65,7 @@ vi.mock("@/components/ReviewCardCanvas", () => ({
   default: () => <div data-testid="review-card-canvas-stub" />,
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  ClipboardText: (p) => <span {...p} />, // ChangesRequestedBanner
   ChatText: (p) => <span {...p} />,
   PencilSimple: (p) => <span {...p} />,
   Warning: (p) => <span {...p} />,
@@ -98,14 +99,14 @@ vi.mock("@/components/HolidayIcon", () => ({ default: () => null }));
 // its ring (role="progressbar") is the thing we count.
 
 const DAY = 24 * 60 * 60 * 1000;
-const profileState = vi.hoisted(() => ({ value: {}, analytics: { profile_strength: 0 }, profileDelay: 0, analyticsFailOnce: false }));
+const profileState = vi.hoisted(() => ({ value: {}, analytics: { profile_strength: 0 }, profileDelay: 0, analyticsFailOnce: false, status: "approved" }));
 
 vi.mock("@/lib/api", () => ({
   default: {
     get: vi.fn((url) => {
       if (url === "/producers/me/dashboard") {
         return Promise.resolve({
-          data: { producer: { id: 1, name: "עסק", status: "approved", availability_state: "accepting_orders" } },
+          data: { producer: { id: 1, name: "עסק", status: profileState.status, availability_state: "accepting_orders" } },
         });
       }
       if (url === "/producers/me/analytics") {
@@ -136,6 +137,7 @@ describe("dashboard home — «מה חדש» and welcome placement (MEH-3200)", 
     profileState.analytics = { profile_strength: 0 };
     profileState.profileDelay = 0;
     profileState.analyticsFailOnce = false;
+    profileState.status = "approved";
   });
 
   it("old business: the «מה חדש» card and row, no welcome", async () => {
@@ -154,20 +156,64 @@ describe("dashboard home — «מה חדש» and welcome placement (MEH-3200)", 
     expect(screen.getByTestId("whats-new-row")).toBeInTheDocument();
   });
 
-  // MEH-3079: the profile here is incomplete, so the completeness card is on
-  // screen with its own «להשלמת העמוד» — the welcome card keeps only «סגירה».
-  it("new business with the completeness card: the welcome card has no second «complete» button", async () => {
+  // MEH-4467 (Sapir 9/12, «כרטיס אחד»): the profile here is incomplete, so
+  // the setup checklist sits INSIDE the welcome card, once, and the welcome
+  // has no button of its own to complete the page.
+  it("new business with an incomplete page: one card — the checklist is inside the welcome", async () => {
     profileState.value = profile({ created_at: new Date().toISOString() });
     render(<ProducerDashboardPage />);
-    expect(await screen.findByTestId("owner-welcome")).toBeInTheDocument();
-    expect(await screen.findByTestId("completeness-counter")).toBeInTheDocument();
+    const card = await screen.findByTestId("owner-welcome");
+    expect(card).toHaveAttribute("data-stage", "live");
+    expect(await within(card).findByTestId("profile-completeness-card")).toBeInTheDocument();
+    expect(screen.getAllByTestId("profile-completeness-card")).toHaveLength(1);
     expect(screen.queryByTestId("owner-welcome-cta")).toBeNull();
-    expect(screen.getByTestId("owner-welcome-close")).toBeInTheDocument();
   });
 
-  it("welcome card on its own keeps its «complete» button", () => {
+  it.each([["draft"], ["pending"]])("new business in %s: the welcome shows (with the checklist) and no second review banner", async (status) => {
+    profileState.status = status;
+    profileState.value = profile({ created_at: new Date().toISOString(), status });
+    render(<ProducerDashboardPage />);
+    const card = await screen.findByTestId("owner-welcome");
+    expect(card).toHaveAttribute("data-stage", status);
+    expect(await within(card).findByTestId("profile-completeness-card")).toBeInTheDocument();
+    expect(screen.getAllByTestId("profile-completeness-card")).toHaveLength(1);
+    expect(screen.queryByTestId("status-pending-banner")).toBeNull();
+  });
+
+  it("pending with changes requested: the welcome claims no stage", async () => {
+    profileState.status = "pending";
+    profileState.value = profile({ created_at: new Date().toISOString(), status: "pending", requested_changes: "תמונה ראשית" });
+    render(<ProducerDashboardPage />);
+    const card = await screen.findByTestId("owner-welcome");
+    await within(card).findByTestId("profile-completeness-card");
+    expect(card).not.toHaveAttribute("data-stage");
+    expect(screen.queryByTestId("status-pending-banner")).toBeNull();
+  });
+
+  it("pending, welcome closed: the review banner is back", async () => {
+    window.localStorage.setItem("mehamakor.owner_welcome.dismissed", "1");
+    profileState.status = "pending";
+    profileState.value = profile({ created_at: new Date().toISOString(), status: "pending" });
+    render(<ProducerDashboardPage />);
+    expect(await screen.findByTestId("status-pending-banner")).toBeInTheDocument();
+    expect(screen.queryByTestId("owner-welcome")).toBeNull();
+  });
+
+  it("closing the welcome leaves the checklist on its own", async () => {
+    profileState.value = profile({ created_at: new Date().toISOString() });
+    render(<ProducerDashboardPage />);
+    const card = await screen.findByTestId("owner-welcome");
+    await within(card).findByTestId("profile-completeness-card");
+    fireEvent.click(within(card).getByTestId("owner-welcome-close"));
+    expect(screen.queryByTestId("owner-welcome")).toBeNull();
+    expect(await screen.findAllByTestId("profile-completeness-card")).toHaveLength(1);
+  });
+
+  it("welcome card on its own: no checklist, no «complete» button", () => {
     render(<OwnerWelcomeCard onClose={() => {}} />);
-    expect(screen.getByTestId("owner-welcome-cta")).toBeInTheDocument();
+    expect(screen.queryByTestId("owner-welcome-cta")).toBeNull();
+    expect(screen.queryByTestId("profile-completeness-card")).toBeNull();
+    expect(screen.queryByTestId("owner-welcome-stages")).toBeNull();
   });
 
   it("first moment due (part 2): its card takes the slot over «מה חדש»", async () => {

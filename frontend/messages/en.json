@@ -6372,9 +6372,21 @@
       },
       "welcome_card": {
         "title": "Welcome to Mehamakor",
-        "body": "We're Sapir and Topaz, sisters. We started Mehamakor so people can find businesses like yours. We approve every page personally, and everything you need to make your page work for you is here.",
-        "whatsapp": "Questions? We answer on WhatsApp.",
-        "cta": "Complete your page",
+        "body": "We're the Mehamakor team. We approve every page personally, and we're here for any question.",
+        "stages_label": "Your page's stages",
+        "stages": {
+          "draft": "Preparing the page",
+          "pending": "In review with us",
+          "live": "Live"
+        },
+        "next": {
+          "draft": "When every step is checked, send the page for review. Review takes up to 3 business days.",
+          "pending": "Your page is in review with us, up to 3 business days. We'll let you know when it goes live. Meanwhile you can keep editing it.",
+          "live": "Your page is live. Now is a good time to share it with your customers."
+        },
+        "share": "Share your page",
+        "preview": "Preview your page",
+        "question": "Questions? Write to us",
         "close": "Close"
       },
       "new_tool": {

@@ -432,7 +432,39 @@ export default function ProducerDashboardPage() {
     !isOrganizer && Boolean(profile || profileError) && welcome.ready && Boolean(analytics || analyticsError);
   if (slotOpen && slotOpenedWithAnalytics === null) setSlotOpenedWithAnalytics(Boolean(analytics));
   // `??` covers the render that sets the latch, before the new state is read.
+  // MEH-4467 (Sapir 9/12, «כרטיס אחד»): while the welcome card shows, the
+  // setup checklist lives inside it — one card, not a welcome above a list.
+  const welcomeShown = slotOpen && welcome.show;
+  const welcomeHostsChecklist = welcomeShown && completenessFirst && Boolean(profile);
+  // Changes requested: the changes banner speaks; the welcome claims no stage,
+  // so it never says «בבדיקה אצלנו» beside «צריך לתקן».
+  const welcomeStage = profile?.requested_changes
+    ? null
+    : ({ draft: "draft", pending: "pending", approved: "live" }[producer.status] ?? null);
   const slotMoment = (slotOpenedWithAnalytics ?? (slotOpen && Boolean(analytics))) ? firstMoment.moment : null;
+
+  /** The setup checklist; `embedded` inside the welcome card (MEH-4467). */
+  const checklist = (embedded) => (
+    <ProfileCompletenessCard
+      embedded={embedded}
+      producer={profile}
+      onPhoneVerified={() =>
+        setProfile((prev) => (prev ? { ...prev, phone_verified: true } : prev))
+      }
+      footer={
+        producer.status === "draft" ? (
+          <DraftSubmitBanner
+            variant="actions"
+            producer={profile}
+            onSubmitted={markSubmitted}
+            onPhoneVerified={() =>
+              setProfile((prev) => (prev ? { ...prev, phone_verified: true } : prev))
+            }
+          />
+        ) : null
+      }
+    />
+  );
 
   return (
     <div
@@ -498,11 +530,19 @@ export default function ProducerDashboardPage() {
       {/* Wait for /producers/me (created_at) and the analytics (the moment
           counts) so no card replaces another one already on screen. One card
           in the slot: welcome → first moment (part 2) → «חדש במהמקור». */}
-      {/* MEH-3659: a business (not an organizer) in draft sees one card — the checklist below is
-          her welcome; the slot opens once she has submitted. */}
-      {slotOpen && !(producer.status === "draft" && !isOrganizer) &&
+      {/* MEH-3659: a business (not an organizer) in draft sees one card. Since
+          MEH-4467 that card is the welcome, with the checklist inside, while
+          the welcome shows; after it is closed, the checklist alone. */}
+      {slotOpen && (welcome.show || producer.status !== "draft") &&
         (welcome.show ? (
-          <OwnerWelcomeCard onClose={welcome.dismiss} onSupport={() => setSupportOpen(true)} showCta={!(completenessFirst && profile && !isOrganizer)} />
+          <OwnerWelcomeCard
+            onClose={welcome.dismiss}
+            onSupport={() => setSupportOpen(true)}
+            stage={welcomeStage}
+            pageHref={isApproved ? `/producer/${producer.id}` : null}
+          >
+            {welcomeHostsChecklist ? checklist(true) : null}
+          </OwnerWelcomeCard>
         ) : slotMoment ? (
           <FirstMomentCard moment={slotMoment} onClose={firstMoment.dismiss} />
         ) : (
@@ -554,7 +594,8 @@ export default function ProducerDashboardPage() {
         </div>
       )}
 
-      {producer.status === "pending" && !profile?.requested_changes && (
+      {/* MEH-4467: the welcome card's «בבדיקה אצלנו» stage says the same. */}
+      {producer.status === "pending" && !profile?.requested_changes && !(welcomeShown && welcomeStage === "pending") && (
         // data-testid added with the MEH-2100 E2E spec that reads it — the
         // draft→pending transition needs to assert WHICH banner won, and a
         // Hebrew-text locator is the anti-pattern docs/E2E-LOCATORS.md names.
@@ -654,26 +695,7 @@ export default function ProducerDashboardPage() {
           description, event, phone) — this card counts products / location. */}
       {/* MEH-3902: the assistant offers to help, above the checklist. */}
       {completenessFirst && profile && !isOrganizer && <OwnerAssistantNudge producer={profile} />}
-      {completenessFirst && profile && !isOrganizer && (
-        <ProfileCompletenessCard
-          producer={profile}
-          onPhoneVerified={() =>
-            setProfile((prev) => (prev ? { ...prev, phone_verified: true } : prev))
-          }
-          footer={
-            producer.status === "draft" ? (
-              <DraftSubmitBanner
-                variant="actions"
-                producer={profile}
-                onSubmitted={markSubmitted}
-                onPhoneVerified={() =>
-                  setProfile((prev) => (prev ? { ...prev, phone_verified: true } : prev))
-                }
-              />
-            ) : null
-          }
-        />
-      )}
+      {completenessFirst && profile && !isOrganizer && !welcomeHostsChecklist && checklist(false)}
       {/* MEH-1261 F2: profile fetch failed → say so where the completeness
           card would render (completenessFirst is true when profile is null). */}
       {completenessFirst && !profile && profileError && (
