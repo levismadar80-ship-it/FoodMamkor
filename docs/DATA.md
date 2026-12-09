@@ -720,7 +720,7 @@ open. Once it is `billing`, a business in `page_only` or `unpaid` gets **403**
 |---|---|
 | paid sign-up (price > 0 **and** `registration_method = site_form`) | `POST /events`, `PUT /events/{id}`, `POST /experiences`, `PUT /experiences/{id}` — an edit asks only when it OPENS one: makes the item a paid site sign-up, reactivates a cancelled one, or moves a past one forward |
 | group buy | `POST /group-buys` |
-| rescue bags | `POST /rescue/offers` (route dependency `capabilities.bags_open`) |
+| rescue bags | `POST /rescue/offers`, `PUT /producers/me/rescue/locations/{id}/schedule`, `DELETE …/schedule/skips/{day}` (route dependency `capabilities.bags_open`; it also refuses an organizer, 403 `ORGANIZER_NO_BAGS_DETAIL`, whatever the billing state, MEH-4503) |
 | product orders (MEH-3216) | none yet — the route that turns ordering on joins the list with that work |
 
 Never closed: the page, WhatsApp / link / free sign-ups, editing or running an

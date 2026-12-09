@@ -122,12 +122,13 @@ def can_host(
     db: Session, location: ProducerLocation, in_pilot: Callable[[str | None], bool]
 ) -> bool:
     """The rules a hand-published bag passes, read as yes/no: an approved
-    business, an exact address, a pilot town, and the paid tool open (the
+    business that sells (not an organizer), an exact address, a pilot town, and the paid tool open (the
     `bags_open` gate; always open while billing is off)."""
     producer: Producer | None = location.producer
     return bool(
         producer is not None
         and producer.status == "approved"
+        and producer.kind == "producer"  # MEH-4503: an organizer sells nothing
         and location.location_precision == "exact"
         and in_pilot(location.city)  # type: ignore[arg-type]
         and (
