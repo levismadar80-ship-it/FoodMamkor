@@ -31,7 +31,9 @@ log = logging.getLogger(__name__)
 router = APIRouter(tags=["producer-social"])
 
 
-def _business_or_404(db: Session, producer_id: object, *, lock: bool = False) -> Producer:
+def _business_or_404(
+    db: Session, producer_id: object, *, lock: bool = False
+) -> Producer:
     # REUSES: backend/app/routers/producer_video.py _locked_producer
     q = db.query(Producer).filter(Producer.id == producer_id)
     p = (q.with_for_update() if lock else q).first()

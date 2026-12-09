@@ -45,7 +45,7 @@ export default function SocialConsentToggle() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [tCard]);
 
   const toggle = async () => {
     if (on === null || saving) return;
