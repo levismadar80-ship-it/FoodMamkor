@@ -33,6 +33,8 @@ const PAGES = [
   // MEH-4423: workshops and events; getting paid.
   ["events-workshops", "events_workshops"],
   ["getting-paid", "getting_paid"],
+  // MEH-3429: self-check, with the «what we do» list (Sapir 9/12).
+  ["self-check", "self_check"],
 ];
 
 /** Number of strings under body: a plain key is 1, a list is its item count. */

@@ -50,6 +50,9 @@ const BLOCKS_STRUCTURE = [
   { type: "p", key: "b11" },
   { type: "h3", key: "b12" },
   { type: "p", key: "b13" },
+  // Sapir 9/12/2026 09:03: what the site itself does so a page is found.
+  { type: "h3", key: "b15" },
+  { type: "ul", key: "b16", count: 7 },
   { type: "link", key: "b14", href: GOOGLE_LOCAL_RANKING },
 ];
 

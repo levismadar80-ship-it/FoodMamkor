@@ -6202,6 +6202,16 @@
         "b11": "Google also takes into account how well known you are online. Every place that links to your page helps: your website, your Instagram bio, an article, or the site of a market you sell at.",
         "b12": "7. Once a month",
         "b13": "Repeat the check once a month, and especially after a change in your hours, phone or address.",
+        "b15": "What we do so your page gets found",
+        "b16": {
+          "i0": "Every business also appears on its town's page and on its food type's page.",
+          "i1": "We send Google and Bing a list of every page on the site, and it updates with every change.",
+          "i2": "When your page changes, Bing is told right away.",
+          "i3": "Every business page carries tidy details that search engines read easily: name, town, opening hours and products.",
+          "i4": "The search tools of ChatGPT, Claude and Perplexity may read every business page. Gemini finds them through Google.",
+          "i5": "The site has a summary page written for AI tools, listing every business with a link to its page.",
+          "i6": "If you take orders through the site, customers can order from you inside ChatGPT, Claude and Gemini."
+        },
         "b14": "More: Google's tips to improve your local ranking"
       }
     }
