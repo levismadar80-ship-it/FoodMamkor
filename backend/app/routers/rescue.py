@@ -155,6 +155,7 @@ from app.services.rescue_writes import (  # MEH-3554
     reviewable_order,
     save_typical_items,
 )
+from app.services.order_access import OrderAccess, require_hand_over_access  # MEH-4461
 from app.services.rescue_reads import (  # MEH-3541
     ALL_TOWNS,
     RESERVE_CLOSES_BEFORE_END,  # noqa: F401 — re-exported for tests
@@ -688,7 +689,7 @@ def clear_no_show_block(
 @limiter.limit("120/minute")
 def list_my_orders(
     request: Request,
-    current_user: User = Depends(require_producer),
+    access: OrderAccess = Depends(require_hand_over_access),  # MEH-4461: staff too
     db: Session = Depends(get_db),
 ) -> list[RescueOwnerOrderOut] | list[dict[str, Any]]:
     """Today's and tomorrow's reservations across this business's pickup
@@ -699,15 +700,12 @@ def list_my_orders(
     included — a business that sees four codes and three people should be able
     to tell which one cancelled rather than wonder.
 
-    No buyer identity is returned; see RescueOwnerOrderOut for why.
+    No buyer identity is returned; see RescueOwnerOrderOut for why. Order staff
+    (MEH-3526) read it too, so they can hand a bag over at the counter
+    (MEH-4461); the owner-only actions check the owner themselves.
     """
-    if not current_user.producer_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="אין בית עסק מקושר"
-        )
-
     return business_orders_today(
-        db, producer_id=current_user.producer_id, today=israel_today()
+        db, producer_id=access.producer_id, today=israel_today()
     )
 
 

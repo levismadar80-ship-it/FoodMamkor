@@ -43899,7 +43899,7 @@
     },
     "/producers/me/group-buys": {
       "get": {
-        "description": "MEH-2437: the business's own group buys, every status, newest first.\n\nReplaces the dashboard's four site-wide GET /group-buys calls that were\nfiltered by producer_id in the browser.",
+        "description": "MEH-2437: the business's own group buys, every status, newest first.\n\nReplaces the dashboard's four site-wide GET /group-buys calls that were\nfiltered by producer_id in the browser. Order staff (MEH-3526) read it\ntoo, to find today's pickup and hand codes over (MEH-4461); every field\nhere is public or a sum, never a buyer.",
         "operationId": "list_my_group_buys_producers_me_group_buys_get",
         "responses": {
           "200": {
@@ -46734,7 +46734,7 @@
     },
     "/producers/me/rescue/orders": {
       "get": {
-        "description": "Today's and tomorrow's reservations across this business's pickup\npoints, today's first (MEH-3702).\n\nToday and tomorrow, by the Israel clock: the dashboard is a counter tool, and a\nbag from last week is not something anyone hands over. Cancelled rows are\nincluded — a business that sees four codes and three people should be able\nto tell which one cancelled rather than wonder.\n\nNo buyer identity is returned; see RescueOwnerOrderOut for why.",
+        "description": "Today's and tomorrow's reservations across this business's pickup\npoints, today's first (MEH-3702).\n\nToday and tomorrow, by the Israel clock: the dashboard is a counter tool, and a\nbag from last week is not something anyone hands over. Cancelled rows are\nincluded — a business that sees four codes and three people should be able\nto tell which one cancelled rather than wonder.\n\nNo buyer identity is returned; see RescueOwnerOrderOut for why. Order staff\n(MEH-3526) read it too, so they can hand a bag over at the counter\n(MEH-4461); the owner-only actions check the owner themselves.",
         "operationId": "list_my_orders_producers_me_rescue_orders_get",
         "responses": {
           "200": {

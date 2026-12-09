@@ -110,6 +110,17 @@ def require_offer_owner(user: User, offer: RescueOffer) -> None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="אין הרשאה")
 
 
+def require_hand_over(db: Session, user: User, offer: RescueOffer) -> None:
+    """MEH-4461: the hand-over alone also lets the business's active order
+    staff in (`order_access.may_hand_over`). Every other write on a bag keeps
+    `require_offer_owner`."""
+    from app.services.order_access import may_hand_over  # noqa: PLC0415 — router-level import cycle
+
+    location = offer.location
+    if not location or not may_hand_over(db, user, location.producer_id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="אין הרשאה")
+
+
 def issue_order(
     db: Session, offer: RescueOffer, user: User, qty: int, *, lock: OfferLock
 ) -> tuple[RescueOrder, RescueOffer]:
@@ -436,7 +447,7 @@ def hand_over(
     """Mark the bag handed, under the offer then order lock; commits through
     the billing ledger."""
     order = order_or_404(db, order_id)
-    require_offer_owner(user, order.offer)
+    require_hand_over(db, user, order.offer)  # MEH-4461: owner, admin or order staff
     refuse_unless_reserved_for_handover(order)
     # MEH-3805: tomorrow's bag is reserved, not collectable. The dashboard
     # shows no button on tomorrow's rows; this holds a direct call too. A

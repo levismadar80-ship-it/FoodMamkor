@@ -8853,7 +8853,9 @@ export const CheckGoogleProfileProducersMeGoogleProfileCheckGetResponse = /*#__P
  * MEH-2437: the business's own group buys, every status, newest first.
  *
  * Replaces the dashboard's four site-wide GET /group-buys calls that were
- * filtered by producer_id in the browser.
+ * filtered by producer_id in the browser. Order staff (MEH-3526) read it
+ * too, to find today's pickup and hand codes over (MEH-4461); every field
+ * here is public or a sum, never a buyer.
  * @summary List My Group Buys
  */
 export const listMyGroupBuysProducersMeGroupBuysGetResponseCommitsCountDefault = 0;
@@ -11032,7 +11034,9 @@ export const SetDonatedProducersMeRescueOffersOfferIdDonatedPutResponse = /*#__P
  * included — a business that sees four codes and three people should be able
  * to tell which one cancelled rather than wonder.
  *
- * No buyer identity is returned; see RescueOwnerOrderOut for why.
+ * No buyer identity is returned; see RescueOwnerOrderOut for why. Order staff
+ * (MEH-3526) read it too, so they can hand a bag over at the counter
+ * (MEH-4461); the owner-only actions check the owner themselves.
  * @summary List My Orders
  */
 export const listMyOrdersProducersMeRescueOrdersGetResponsePrepayDefault = false;
