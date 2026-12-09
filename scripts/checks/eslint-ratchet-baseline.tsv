@@ -39,7 +39,6 @@ frontend/app/[locale]/admin/experiences/page.js	no-restricted-syntax	1
 frontend/app/[locale]/admin/group-buys/page.js	design-system/no-html-button	3
 frontend/app/[locale]/admin/group-buys/page.js	design-system/no-html-heading	2
 frontend/app/[locale]/admin/group-buys/page.js	no-restricted-syntax	3
-frontend/app/[locale]/admin/group-buys/page.js	react-hooks/immutability	1
 frontend/app/[locale]/admin/help/page.jsx	design-system/no-html-button	1
 frontend/app/[locale]/admin/help/page.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/admin/kashrut/page.js	design-system/no-html-anchor	2
@@ -95,7 +94,6 @@ frontend/app/[locale]/admin/reviews/page.jsx	design-system/no-html-button	5
 frontend/app/[locale]/admin/reviews/page.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/admin/reviews/page.jsx	design-system/no-html-select	1
 frontend/app/[locale]/admin/reviews/page.jsx	design-system/no-placeholder-as-label	1
-frontend/app/[locale]/admin/reviews/page.jsx	react-hooks/immutability	1
 frontend/app/[locale]/admin/settings/ChecklistSettings.jsx	design-system/no-html-button	4
 frontend/app/[locale]/admin/settings/ChecklistSettings.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/admin/settings/PasskeySettings.jsx	design-system/no-html-heading	1
@@ -266,7 +264,6 @@ frontend/app/[locale]/producer/dashboard/qr-card/page.js	design-system/no-html-b
 frontend/app/[locale]/producer/dashboard/recipes/[id]/edit/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/producer/dashboard/recipes/page.js	design-system/no-html-button	1
 frontend/app/[locale]/producer/dashboard/recipes/page.js	design-system/no-html-heading	2
-frontend/app/[locale]/producer/dashboard/recipes/page.js	react-hooks/immutability	1
 frontend/app/[locale]/producer/dashboard/rescue/counter-card/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/producer/dashboard/rescue/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/producer/dashboard/reviews/page.js	design-system/no-html-button	1

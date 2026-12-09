@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import { ShoppingCart } from "@phosphor-icons/react";
@@ -16,6 +16,7 @@ import BackLink from "@/components/ui/BackLink";
 import { parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
 import PageTitle from "@/components/ui/PageTitle";
+import { useAdminList } from "@/lib/use-admin-list";
 
 // Status class map; labels resolved via t() in render
 const STATUS_CLS = {
@@ -30,25 +31,22 @@ const STATUS_OPTIONS = ["open", "funded", "cancelled", "fulfilled"];
 export default function AdminGroupBuysPage() {
   const t = useTranslations("admin");
   const locale = useLocale();
-  const [items, setItems] = useState(null);
   const [statusFilter, setStatusFilter] = useState("");
   const [updating, setUpdating] = useState(null);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter]);
-
-  const load = async () => {
-    try {
-      const params = statusFilter ? { status: statusFilter } : {};
-      const r = await api.get("/admin/group-buys", { params });
-      setItems(r.data);
-    } catch (err) {
-      setError(detailToMessage(err.response?.data?.detail) || t("group_buys.load_error"));
-    }
-  };
+  // MEH-4467: the list is a cached read (useAdminList), not a load() that an
+  // effect calls. keepPreviousData: a filter change keeps the rows on screen
+  // until the new answer arrives, as the effect version did.
+  const list = useAdminList("/admin/group-buys", {
+    params: statusFilter ? { status: statusFilter } : {},
+    keepPreviousData: true,
+  });
+  /** @type {any[] | null} null = no answer yet (skeleton) */
+  const items = list.data === undefined ? null : list.rows;
+  const loadErrorText = list.error
+    ? detailToMessage(list.error.response?.data?.detail) || t("group_buys.load_error")
+    : "";
+  const load = list.reload;
 
   const updateStatus = async (gb, newStatus) => {
     setUpdating(gb.id);
@@ -86,9 +84,9 @@ export default function AdminGroupBuysPage() {
         </div>
       </div>
 
-      {error && (
+      {(error || loadErrorText) && (
         <div className="bg-danger-50 border border-danger-200 text-danger-700 rounded-md px-4 py-3 mb-4 text-sm">
-          {error}
+          {error || loadErrorText}
         </div>
       )}
 

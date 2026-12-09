@@ -10,6 +10,7 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import InfoTooltip from "@/components/InfoTooltip";
 import AdminLoadError from "@/components/admin/AdminLoadError";
+import { useAdminList } from "@/lib/use-admin-list";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import AdminReviewReply from "@/components/admin/AdminReviewReply";
@@ -101,8 +102,14 @@ export default function AdminReviewsPage() {
   // MEH-848: shared generic error copy (collapsed from admin.reviews.delete_error).
   const tError = useTranslations("error");
   const locale = useLocale();
-  const [reviews, setReviews] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // MEH-4467: the queue is a cached read (useAdminList), not a load() that an
+  // effect calls; `update` for a row a write changed, `reload` after a write
+  // whose answer is not the row. A retry after a failed read shows the
+  // loading row again, as before.
+  const list = useAdminList("/admin/reviews");
+  const reviews = list.rows;
+  const setReviews = list.update;
+  const loading = list.loading || (Boolean(list.error) && list.validating);
   const [search, setSearch] = useState("");
   const [starFilter, setStarFilter] = useState("all");
   // MEH-2349: a FLAGGED review publishes like an approved one, so this filter
@@ -116,23 +123,10 @@ export default function AdminReviewsPage() {
   // MEH-1040: full review row while a delete awaits confirmation; null otherwise.
   // Replaces the native browser confirm — the last admin surface with that pattern.
   const [confirmDelete, setConfirmDelete] = useState(null);
-  // MEH-2096: setReviews([]) on failure rendered the same "no reviews" row as a
+  // MEH-2096: an empty list on failure rendered the same "no reviews" row as a
   // genuinely empty moderation queue.
-  const [loadError, setLoadError] = useState(false);
-
-  useEffect(() => {
-    load();
-  }, []);
-
-  const load = () => {
-    setLoading(true);
-    setLoadError(false);
-    api
-      .get("/admin/reviews")
-      .then((r) => { setReviews(r.data); setLoadError(false); })
-      .catch(() => setLoadError(true))
-      .finally(() => setLoading(false));
-  };
+  const loadError = Boolean(list.error);
+  const load = list.reload;
 
   // MEH-1040: open the confirm dialog; the DELETE call only fires from
   // confirmRemove. REUSES: frontend/app/[locale]/admin/content/page.js:116
