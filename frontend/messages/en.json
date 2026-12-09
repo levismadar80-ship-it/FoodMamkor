@@ -5111,9 +5111,7 @@
       "q_home": "Working from home. Will my address show on the site?",
       "a_home": "Only if you choose to. Your page shows only the town, and on the map you can choose an approximate location. A full address appears only if you set a pickup point with an exact location.",
       "q_branches": "We have several branches",
-      "a_branches": "One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard.",
-      "source_google": "How Google explains finding pages",
-      "source_chatgpt": "How OpenAI explains ChatGPT finding sites"
+      "a_branches": "One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard."
     },
     "draft": {
       "title": "No time for forms? We'll prepare a draft for you",
@@ -9167,8 +9165,7 @@
       "tooltip": "The products are under kosher supervision.",
       "tooltip_dated": "The products are under kosher supervision. The Mehamakor team checked the certificate on {date}.",
       "date_locale": "en",
-      "portal_link": "Check a kosher certificate on the Rabbinate's portal (Hebrew)",
-      "date_locale": "en"
+      "portal_link": "Check a kosher certificate on the Rabbinate's portal (Hebrew)"
     },
     "delivery": {
       "label": "Delivery",
