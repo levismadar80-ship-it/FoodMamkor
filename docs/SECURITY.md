@@ -636,6 +636,17 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
   15 minutes; the idempotency key derives from it, so a retry sends nothing
   twice. Only an account with a verified phone can send, since the chat cannot
   prove a phone; the site's caps and checks all run (`create_order`).
+- The owner's page tools (`services/mcp_owner_page_writes.py`, 08/12/2026):
+  every write is preview-then-confirm with its own prefix
+  (`mcp-owner-page-confirm:`), bound to the connection, the tool, the exact
+  arguments and the values they replace, checked under the save's lock; page
+  details and the vacation switch also bind `producers.updated_at`, a product
+  edit binds the whole product row, a new product the product count; a token is spent only when its save succeeds, so it
+  cannot be replayed after the values come back. They save through the
+  dashboard's own functions (same validation, AI review of changed text,
+  caps), cannot reach name, phone, address, photos or categories, delete
+  nothing, and touch no draft or other business's product. Applied writes
+  share one budget per business across all its apps: 60 an hour.
 
 Details: [MCP.md «The owner server»](./MCP.md).
 
