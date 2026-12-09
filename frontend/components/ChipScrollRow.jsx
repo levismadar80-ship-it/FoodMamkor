@@ -373,7 +373,7 @@ export default function ChipScrollRow({
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [showArrows]);
+  }, [showArrows, scrollRef]);
 
   // MEH-1572: edge fades. The gradient itself lives in globals.css
   // (.chip-scroll-fade-mask); this component publishes only the two stop
