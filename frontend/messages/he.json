@@ -567,7 +567,6 @@
       "oauth_no_business": "החיבור מיועד לבעלות בית עסק. החשבון הזה לא מחובר לבית עסק.",
       "testimonial_cap": "אפשר להעלות עד {max} צילומי המלצות. כדי להוסיף צילום חדש, צריך קודם למחוק אחד.",
       "testimonial_not_found": "צילום ההמלצה לא נמצא",
-      "testimonial_business_not_found": "בית העסק לא נמצא",
       "campaign_not_found": "הקמפיין לא נמצא",
       "campaign_not_draft": "אפשר לשנות רק קמפיין בטיוטה",
       "campaign_send_at_past": "מועד השליחה כבר עבר",

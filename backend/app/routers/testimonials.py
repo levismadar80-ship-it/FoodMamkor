@@ -112,8 +112,7 @@ def admin_set_testimonial_status(
     if producer is None:
         raise HTTPException(
             status_code=404,
-            detail=api_error_detail(
-                "testimonial_business_not_found", "בית העסק לא נמצא"
-            ),
+            # A gone business means the screenshot is gone too: one message.
+            detail=api_error_detail("testimonial_not_found", "צילום ההמלצה לא נמצא"),
         )
     return svc.set_status(db, producer, str(testimonial_id), body.status)
