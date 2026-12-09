@@ -80,6 +80,12 @@ BILLING_PHASES: Final = ("launch", "billing")
 # closed before the switch moves. A test keeps BILLING_PHASE at "launch" while
 # this is not empty; remove a line only in the change that fixes it.
 SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
+    # MEH-4459: site copy and the chat prompt still promise «בתקופת ההשקה»
+    # (free tools during the launch). Those sentences turn false the day the
+    # phase moves, and nothing renders them by phase. Remove this line only in
+    # the change that rewrites or gates every one of them;
+    # tests/test_meh4459_launch_copy_blocker.py keeps it here while any remains.
+    "launch-copy-still-promises-launch",
     # A past paid event / experience can be given a future date and then
     # deleted; billing_ledger.void_item_registrations sees an upcoming item and
     # voids sign-ups that did take place. The ledger row does not hold the
