@@ -95,7 +95,7 @@ describe("MEH-1687 phase 7 — Hebrew copy in code only shrinks", () => {
       if (n < allowed) problems.push(`${rel}: ${n} < baseline ${allowed} — lower it in __tests__/fixtures/hebrew-literals-baseline.json`);
     }
     for (const rel of Object.keys(BASELINE)) if (!seen.has(rel)) problems.push(`${rel}: in the baseline but has none (or is gone) — remove the entry`);
-    expect(total, "corpus control: the counter must find the known registries").toBeGreaterThan(100);
+    expect(total, "corpus control: the counter must find the known registries").toBeGreaterThan(50); // 97 on 09/12 after MEH-3158 + MEH-4467; a dead counter reads 0
     expect(problems).toEqual([]);
   }, 60_000); // parses ~400 files; the 5 s default timed out on CI (6873 ms)
 });

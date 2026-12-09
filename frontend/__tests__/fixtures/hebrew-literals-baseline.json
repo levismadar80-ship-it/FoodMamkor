@@ -13,7 +13,5 @@
   "lib/holidays.js": 7,
   "lib/nav-registry.js": 1,
   "lib/rescue.js": 1,
-  "lib/resolved-questions.js": 2,
-  "lib/utils.js": 1
-  "lib/schemas.js": 7
+  "lib/resolved-questions.js": 2
 }
