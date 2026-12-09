@@ -23,6 +23,7 @@ import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import Input from "@/components/ui/Input";
 import KashrutCertReading from "@/components/admin/KashrutCertReading";
+import PageTitle from "@/components/ui/PageTitle";
 
 function shortDate(iso, locale) {
   if (!iso) return "—";
@@ -143,14 +144,14 @@ export default function AdminKashrutPage() {
   return (
     <div dir="rtl">
       <div className="mb-5">
-        <h1 className="text-2xl font-bold font-headline-md text-text mb-1">
+        <PageTitle kind="tool" className="mb-1">
           {t("kashrut.title")}
           <InfoTooltip
             content={t("kashrut.tooltip")}
             label={t("kashrut.tooltip_label")}
             position="bottom"
           />
-        </h1>
+        </PageTitle>
         <p className="text-sm text-fg-muted">
           {t("kashrut.subtitle")}
         </p>
