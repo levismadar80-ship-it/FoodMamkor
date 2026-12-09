@@ -74,7 +74,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
   const handleLoadFailure = (reason) => {
     if (unmounted.current) return;
     if (leavingPage.current && isNetworkError(reason)) return;
-    console.error("[חפשי באזור זה] GET /producers failed:", reason);
+    console.error("[search-this-area] GET /producers failed:", reason);
     setAllProducers([]);
     setLoadError(true);
     showToast.error(t("map.errors.load_failed"));
