@@ -22,6 +22,7 @@ from typing import Any, cast
 
 from sqlalchemy.orm import Session
 
+from app.market import MARKET  # MEH-4443
 from app.data.cities import canonical_city
 from app.models.models import DeliveryArea, Producer
 from app.utils.money import shekels_text
@@ -41,8 +42,8 @@ def minimum_detail(min_shekels: int, subtotal_agorot: int) -> str:
     missing = min_shekels * AGOROT_PER_SHEKEL - subtotal_agorot
     return (
         # A no-break space keeps «₪» with its number (it wrapped alone at 390).
-        f"המינימום להזמנה במשלוח הוא {min_shekels}\u00a0₪. "
-        f"חסרים עוד {shekels_text(missing)}\u00a0₪."
+        f"המינימום להזמנה במשלוח הוא {min_shekels}\u00a0{MARKET.currency_symbol}. "
+        f"חסרים עוד {shekels_text(missing)}\u00a0{MARKET.currency_symbol}."
     )
 
 

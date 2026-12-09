@@ -28,6 +28,7 @@ from typing import Any
 from sqlalchemy.orm import object_session
 from sqlalchemy.orm.exc import UnmappedInstanceError
 
+from app.market import MARKET  # MEH-4443
 from app.services.group_buy_pricing import (
     committed_units,
     group_buy_unit_price,
@@ -157,7 +158,7 @@ def group_names(producer: Any) -> dict[str, str]:
 
 
 def _money(value: Any) -> str | None:
-    return None if value is None or value == 0 else f"{value} ₪"
+    return None if value is None or value == 0 else f"{value} {MARKET.currency_symbol}"
 
 
 def _israel_date(at: Any) -> str | None:

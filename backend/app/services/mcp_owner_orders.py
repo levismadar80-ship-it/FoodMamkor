@@ -36,6 +36,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy.orm import Session, selectinload
 
+from app.market import MARKET  # MEH-4443
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models.product_orders import ProductOrder
 from app.schemas.product_order_buy import (
@@ -106,7 +107,7 @@ def _owned_order(db: Session, access: OrderAccess, order_id: UUID) -> ProductOrd
 def _shekels(agorot: Any) -> str | None:
     if agorot is None:
         return None
-    return f"{shekels_text(int(agorot))} ₪"
+    return f"{shekels_text(int(agorot))} {MARKET.currency_symbol}"
 
 
 def _iso_time(value: Any) -> str | None:

@@ -37,6 +37,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from app.market import MARKET  # MEH-4443
 from app.config import settings
 from app.models.engagement import ProducerReview
 from app.models.models import Producer, User
@@ -518,7 +519,7 @@ def _business_text(
         )
         body = (
             f"הזמנה חדשה ממהמקור: {customer}, {count} פריטים, "
-            f"{shekels_text(_to_pay(order))} ₪, {_fulfilment_text(order, place)} "
+            f"{shekels_text(_to_pay(order))} {MARKET.currency_symbol}, {_fulfilment_text(order, place)} "
             f"ב{_day(order.slot_start)} {_hours_text(order)}. "
             f"לאישור: {link}"
         )
