@@ -27,7 +27,7 @@ import { topCategoryList } from "@/lib/top-categories";
 const oneLine = (s) => String(s || "").replace(/\s+/g, " ").trim();
 
 /**
- * @param {Array<{ id?: string, slug?: string|null, name?: string, city?: string|null, short_description?: string|null }>|null} producers
+ * @param {Array<{ id?: string, slug?: string|null, name?: string, city?: string|null, short_description?: string|null, categories?: Array<{ slug?: string }> }>|null} producers
  *   approved businesses, or null when the API was unreachable (the section is then left out).
  * @returns {string}
  */
