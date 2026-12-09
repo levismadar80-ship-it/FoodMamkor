@@ -143,6 +143,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/product_describe.py` | «הצעת תיאור» (MEH-3479): Claude suggests a short description for one product; the owner (or the admin, in her place) edits it in the form and only the product … |
 | `routers/product_order_business.py` | The business's side of on-site ordering: list the orders sent to it, and act on one — confirm, decline, propose a change, mark ready, hand over, report a … |
 | `routers/product_order_buyer.py` | The buyer's side of on-site ordering: ask for a phone code, send an order, read its status, cancel it, accept a change the business proposed, and list one's … |
+| `routers/product_order_month_report.py` | MEH-3962 — GET /producers/me/product-orders/month?month=YYYY-MM: «סיכום החודש» and the payments for the accountant's file. |
 | `routers/product_order_notes.py` | A business's private notes (MEH-4038): one on an order («אלרגיה לאגוזים»), written by the owner or her order staff, and one on a customer («לקוחה קבועה»), … |
 | `routers/product_order_offer.py` | What a business offers for on-site ordering: the owner sets her weekly windows and each product's ordering fields, and anyone can read the resulting order … |
 | `routers/product_order_owner_add.py` | The business adds an order it took by phone, WhatsApp or at the stall, through the same order form a buyer uses, so every order is on one list, one prep list … |
@@ -206,6 +207,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `schemas/product_describe.py` | The request and answer of «הצעת תיאור» (MEH-3479). Every string is capped; nothing here is stored. |
 | `schemas/product_order_buy.py` | Request/response shapes for an on-site order: asking for a phone code, sending the order, the buyer's status view, and what a business sends when it acts on … |
 | `schemas/product_order_custom.py` | The buyer's custom request («בקשה להזמנה אישית», MEH-4390): a day, how many guests, what she wants in her words, an optional photo, and the same contact and … |
+| `schemas/product_order_month_report.py` | MEH-3962 — the shape of «סיכום החודש»: the month's sums and the payments recorded in it, for the owner's summary and her accountant's file. |
 | `schemas/product_order_notes.py` | Request/response shapes for a business's private notes (MEH-4038): the note on one order and the note on one customer. |
 | `schemas/product_order_offer.py` | Request/response shapes for what a business offers for on-site ordering: its weekly windows, a product's ordering fields, and the public order menu. |
 | `schemas/product_order_payments.py` | Request/response shapes for a business's payment log on an order (MEH-3962): one payment in, one payment out. |
@@ -422,6 +424,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/product_order_menu.py` | The two reads that both the public order menu and the order route need: whether a business takes orders, and the slots it offers now. |
 | `services/product_order_menu_view.py` | The order menu of one business as a buyer reads it: the products on the menu, the daily stock, the offered slots and the pickup points. … |
 | `services/product_order_month.py` | How many product orders a business handed over in one Israel calendar month, and their value, for the dashboard's «החודש הגיעו דרך האתר» line (MEH-3980). |
+| `services/product_order_month_report.py` | MEH-3962 — «סיכום החודש»: one Israel month of a business's orders summed (how many, what they come to, the cost, what is left) and the payments it recorded … |
 | `services/product_order_outbox.py` | The messages an order owes: written in the same transaction as the status move that causes them, and sent later by the dispatcher, with retries, so a message … |
 | `services/product_order_paid.py` | MEH-3962 — the business marks that the buyer paid it, or takes the mark back (a mis-tap on a phone), and the list's «לא שולם» filter. |
 | `services/product_order_payments.py` | MEH-3962 — the business logs a payment it got on an order (a deposit, the balance) or deletes a mis-typed one, and the order's «שולם» mark follows the sum: … |
@@ -681,6 +684,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `order-date.js` | The dates «למתי?» offers on the businesses list (MEH-4074): today, tomorrow, and the last day a buyer may pick, as 'YYYY-MM-DD' on the Israel clock — the form … |
 | `order-day.js` | The owner's day sheet, as data: which days have accepted orders, the orders of one day, and how they split into pickup places and delivery zones, the … |
 | `order-delivery-days.js` | MEH-4207: the delivery slots that reach the buyer's city. A city in a zone with hours of its own gets only those; … |
+| `order-month.js` | «סיכום החודש» — read one month of the owner's orders and turn its payments into the CSV she sends her accountant. |
 | `order-paid.js` | MEH-3962 — the business's «שולם» mark on an on-site order: which orders can carry it, which are still owed for, and the call that sets or clears it. |
 | `order-payments.js` | MEH-3962 — the business's payment log on an order (a deposit, then the balance): how much is left, and the calls that add or delete a payment. |
 | `order-reminder.js` | The ready reminder a business sends a customer of an order she added herself (MEH-4202, MEH-4200): which day (today, tomorrow or a dated weekday), the slot, … |
@@ -1143,6 +1147,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `dashboard/orders/OrderDialogs.jsx` | The four forms an order action may need: a final price after weighing, a decline reason, a proposed change, a hand-over code, and a cancel note. … |
 | `dashboard/orders/OrderHistory.jsx` | «היסטוריית ההזמנה» — a closed disclosure at the foot of the order card; opening it reads who moved the order and when. |
 | `dashboard/orders/OrderMarginLine.jsx` | On the owner's order card, what is left from the order after the cost she entered for its products (materials and her own work). |
+| `dashboard/orders/OrderMonthCard.jsx` | «סיכום החודש» on the owner's orders tab: one month's orders, what they come to, what was received, the cost and what is left, with the month's payments as a … |
 | `dashboard/orders/OrderPaidControl.jsx` | On the business's order card (MEH-3962): «סמנו כשולם», or, once marked, «✓ שולם» with an undo; … |
 | `dashboard/orders/OrderPaymentForm.jsx` | MEH-3962 — the small form under «הוספת תשלום» on an order card: amount (the balance by default), how it was paid, and the day. |
 | `dashboard/orders/OrderPayments.jsx` | MEH-3962 — on the business's order card, the payment log after |

@@ -9689,6 +9689,29 @@ export const QuoteOwnerOrderProducersMeProductOrdersManualQuotePostResponse = /*
 
 
 /**
+ * The owner's month: how many orders, their sum, what was received,
+ * the cost and what is left, and each payment recorded that month.
+ * @summary Get Orders Month
+ */
+export const GetOrdersMonthProducersMeProductOrdersMonthGetResponse = /*#__PURE__*/ zod.object({
+  "cost_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
+  "left_agorot": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]),
+  "month": /*#__PURE__*/ zod.string(),
+  "orders": /*#__PURE__*/ zod.int(),
+  "payments": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "amount_agorot": /*#__PURE__*/ zod.int(),
+  "customer_name": /*#__PURE__*/ zod.string(),
+  "method": /*#__PURE__*/ zod.enum(['bit', 'paybox', 'bank_transfer', 'cash', 'credit_card']),
+  "order_day": /*#__PURE__*/ zod.iso.date(),
+  "paid_on": /*#__PURE__*/ zod.iso.date()
+})),
+  "received_agorot": /*#__PURE__*/ zod.int(),
+  "total_agorot": /*#__PURE__*/ zod.int(),
+  "without_cost": /*#__PURE__*/ zod.int()
+})
+
+
+/**
  * @summary Cancel Order
  */
 export const cancelOrderProducersMeProductOrdersOrderIdCancelPostResponseIsCustomDefault = false;

@@ -78,6 +78,7 @@ from app.routers import (
     product_order_business,
     product_order_owner_add,
     product_order_notes,
+    product_order_month_report,
     product_order_payments,
     producer_staff,
     product_order_buyer,
@@ -229,6 +230,7 @@ def _register_flagged_features(app: FastAPI) -> None:
     # MEH-4038: the business's private notes on an order and on a customer.
     app.include_router(product_order_notes.router)
     # MEH-3962: the business's payment log on an order (deposit, balance).
+    app.include_router(product_order_month_report.router)
     app.include_router(product_order_payments.router)
     # MEH-3526: order staff — invite, accept, remove, leave.
     app.include_router(producer_staff.owner_router)
