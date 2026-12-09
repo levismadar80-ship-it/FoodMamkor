@@ -25,8 +25,7 @@ from urllib.parse import urlsplit, urlunsplit
 import flash_detect
 
 FPS = 60
-DARK = 60          # a frame whose content area averages under this luma is dark
-LIGHT = 150        # ... when the frames around it average over this
+FLAT = 4.0         # luma std under which a content area is one flat colour
 MAX_DARK_FRAMES = 3  # 50 ms at 60 fps
 TOP_SKIP = 0.07    # the status bar keeps its colour in a black frame; skip it
 ROUNDS = 4
@@ -96,20 +95,27 @@ def screen_points(udid):
 
 
 def dark_frames(a):
-    """A cut from a light frame straight to a dark content area and back to
-    light within MAX_DARK_FRAMES: Sapir's frame is 1/60 s of black between
-    cream frames. A fade passes through mid greys; a dark page never returns."""
+    """A cut to a blank content area and back within MAX_DARK_FRAMES.
+
+    Blank = one flat colour (std under FLAT): black on Sapir's phone in dark
+    appearance, white in light appearance (the «white frame» of the 02/12
+    recording, MEH-4161 notes). The page itself, cream with cards and photos,
+    is never flat. A fade keeps the content's texture; a dark page never
+    returns to the page. Name kept for the 09/12 black frame."""
     n, h, _ = a.shape
     top = int(h * TOP_SKIP)
-    means = a[:, top:, :].mean(axis=(1, 2)).tolist()
+    body = a[:, top:, :]
+    means = body.mean(axis=(1, 2)).tolist()
+    stds = body.std(axis=(1, 2)).tolist()
+    flat = [sd < FLAT for sd in stds]
     found = []
     for i in range(1, n):
-        if not (means[i] < DARK and means[i - 1] > LIGHT):
-            continue  # not the first frame of a cut to dark
+        if not flat[i] or flat[i - 1]:
+            continue  # not the first frame of a cut to blank
         j = i
-        while j < n and means[j] < LIGHT:
+        while j < n and flat[j]:
             j += 1
-        if j < n and j - i <= MAX_DARK_FRAMES:  # a cut back to light, soon: a flash, not a fade or a dark page
+        if j < n and j - i <= MAX_DARK_FRAMES:  # back to the page, soon
             found.append({"frame": i, "t": round(i / FPS, 3), "luma": round(means[i], 1), "frames": j - i})
     return found, means
 
@@ -117,6 +123,8 @@ def dark_frames(a):
 def run(udid, base, out):
     install_idb()
     sh(["idb", "connect", udid], check=False)
+    # Sapir's phone shows the blank frame black: dark appearance, as hers.
+    sh(["xcrun", "simctl", "ui", udid, "appearance", "dark"], check=False)
     origin, share = split_base(base)
     w, h = screen_points(udid)
     video = os.path.join(out, "swipe.mp4")
