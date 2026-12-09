@@ -39,7 +39,9 @@ def _photo_urls(images: Iterable[str | None] | None) -> list[str]:
     return [u.strip() for u in (images or ()) if u and u.strip()]
 
 
-def event_fallback_image(images: Iterable[str | None] | None, event_date: date | None) -> str | None:
+def event_fallback_image(
+    images: Iterable[str | None] | None, event_date: date | None
+) -> str | None:
     """The photo a photo-less event shows on EVERY surface: its row on the
     business page, the events list, the home card and the event page.
 
