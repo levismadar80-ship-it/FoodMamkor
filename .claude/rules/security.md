@@ -163,7 +163,9 @@ above was inactive in threads until this section.
   (`opt-outs.txt`, also with a Hebrew prefix such as «למשק»), (2) the text has
   no emoji, no «!», none of three brand words (rule ids yatzran, home-cooking,
   marketplace: a second copy of part of `brand-lexicon-guard.sh`'s list, with
-  no sync test yet), and a `/v/` link carries a `/c/` link, and (3) the exact
+  no sync test yet), and a `/v/` link goes only in a message that asks for
+  «מאשרים» in quotes (nusach 1 or 3), never together with a `/c/` link
+  (MEH-4467; other links next to `/v/` are not counted), and (3) the exact
   text or id is in the approvals ledger from the last 48 h. An email's every
   visible text field (`body`, `forwardText`, `htmlBody`) and its subject
   (`approve --subject`) are matched; a forward with no text of its own needs
