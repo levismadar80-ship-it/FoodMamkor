@@ -101,7 +101,7 @@ export default function RequestReviewCard() {
       <Link
         href={REVIEWS_GUIDE_PATH}
         data-testid="request-review-guide-link"
-        className="block mt-3 text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring w-fit"
+        className="flex items-center min-h-touch mt-1 text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring w-fit"
       >
         {t("guide_link")}
       </Link>

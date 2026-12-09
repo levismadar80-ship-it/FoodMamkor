@@ -357,7 +357,7 @@ export default function AdminOutreachPage() {
                       <select
                         value={lead.status}
                         onChange={(e) => handleStatusChange(lead.id, e.target.value)}
-                        className="text-xs border border-border rounded-sm px-2 py-1 bg-surface focus-ring"
+                        className="min-h-touch md:min-h-8 text-xs border border-border rounded-sm px-2 py-1 bg-surface focus-ring"
                         aria-label={t("outreach.columns.status")}
                         data-testid={`status-select-${lead.id}`}
                       >
@@ -373,7 +373,7 @@ export default function AdminOutreachPage() {
                         <button
                           type="button"
                           onClick={() => handleMintToken(lead.id)}
-                          className="text-xs px-2 py-1 rounded-full bg-primary text-white hover:bg-primary-dark"
+                          className="text-xs px-2 py-1 rounded-full bg-primary text-white hover:bg-primary-dark min-h-touch md:min-h-8"
                           title={t("outreach.actions.prefill_title")}
                         >
                           {t("outreach.actions.prefill")}
@@ -382,7 +382,7 @@ export default function AdminOutreachPage() {
                           <button
                             type="button"
                             onClick={() => setWaLeadId(lead.id)}
-                            className="text-xs px-2 py-1 rounded-lg border border-border text-primary hover:bg-green-50"
+                            className="text-xs px-2 py-1 rounded-lg border border-border text-primary hover:bg-green-50 min-h-touch md:min-h-8"
                           >
                             {t("outreach.actions.whatsapp")}
                           </button>
@@ -402,7 +402,7 @@ export default function AdminOutreachPage() {
                         <button
                           type="button"
                           onClick={() => handleDelete(lead.id)}
-                          className="text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50"
+                          className="text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50 min-h-touch md:min-h-8"
                         >
                           {t("outreach.actions.delete")}
                         </button>
@@ -496,7 +496,7 @@ function ThankSuggesterCell({ lead, locale, t, onThank }) {
         type="button"
         onClick={() => onThank(lead.id)}
         data-testid={`thank-suggester-${lead.id}`}
-        className="text-xs px-2 py-1 rounded-lg border border-border text-primary hover:bg-green-50"
+        className="text-xs px-2 py-1 rounded-lg border border-border text-primary hover:bg-green-50 min-h-touch md:min-h-8"
       >
         {t("outreach.thank_suggester")}
       </button>
@@ -512,7 +512,7 @@ function ThankSuggesterCell({ lead, locale, t, onThank }) {
         disabled
         aria-describedby={tipId}
         data-testid={`thank-suggester-${lead.id}`}
-        className="text-xs px-2 py-1 rounded-lg border border-border text-primary disabled:opacity-50 disabled:cursor-not-allowed"
+        className="text-xs px-2 py-1 rounded-lg border border-border text-primary disabled:opacity-50 disabled:cursor-not-allowed min-h-touch md:min-h-8"
       >
         {t("outreach.thank_suggester")}
       </button>
@@ -752,14 +752,14 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
                 <button
                   type="button"
                   onClick={() => copyTemplate(tpl)}
-                  className="text-xs px-2 py-1 rounded-lg border border-border hover:bg-green-50"
+                  className="text-xs px-2 py-1 rounded-lg border border-border hover:bg-green-50 min-h-touch md:min-h-8"
                 >
                   {t("outreach.modal_wa.copy")}
                 </button>
                 <button
                   type="button"
                   onClick={() => openTemplate(tpl)}
-                  className="btn-whatsapp text-xs px-2 py-1 rounded-lg"
+                  className="btn-whatsapp text-xs px-2 py-1 rounded-lg min-h-touch md:min-h-8"
                 >
                   {t("outreach.modal_wa.open")}
                 </button>

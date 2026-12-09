@@ -321,7 +321,7 @@ export default function AdminRowMenu({ items = [], ariaLabel, touch = false }) {
         className={
           touch
             ? "inline-flex items-center justify-center rounded-full min-h-11 min-w-11 text-fg-muted hover:bg-surface hover:text-text transition focus-visible:ring-2 focus-visible:ring-primary"
-            : "inline-flex items-center justify-center rounded-lg p-1 max-md:min-h-10 max-md:min-w-10 text-muted hover:bg-background-alt hover:text-text transition"
+            : "inline-flex items-center justify-center rounded-lg p-1 max-md:min-h-touch max-md:min-w-touch text-muted hover:bg-background-alt hover:text-text transition"
         }
       >
         <DotsThreeVertical size={touch ? 20 : 18} weight="bold" aria-hidden="true" />

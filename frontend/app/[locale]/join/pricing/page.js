@@ -165,7 +165,7 @@ export default async function PricingPage({ params }) {
               <p className="mt-3">
                 <Link
                   href={JOIN_TOOLS_PATH}
-                  className="rounded-sm font-semibold text-background underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
+                  className="tap-area rounded-sm font-semibold text-background underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
                   data-testid="pricing-tools-link"
                 >
                   {t("tools_link")}

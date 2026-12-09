@@ -321,7 +321,7 @@ export default function HomepageMiniMap() {
         <div className="mt-3 text-center">
           <Link
             href="/map"
-            className="inline-flex items-center gap-1 text-primary hover:text-primary-dark text-sm font-medium"
+            className="tap-area inline-flex items-center gap-1 text-primary hover:text-primary-dark text-sm font-medium"
           >
             {t("open_full")}
             {/* MEH-877: bidi-correct CTA arrow (Footer MEH-867 pattern) —

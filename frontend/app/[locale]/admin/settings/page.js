@@ -341,7 +341,7 @@ export default function AdminSettingsPage() {
                 )}
                 <button
                   onClick={() => testService(key)}
-                  className="text-xs bg-primary text-white px-3 py-1 rounded-full"
+                  className="min-h-touch md:min-h-8 text-xs bg-primary text-white px-3 py-1 rounded-full"
                 >
                   {t("settings.tests.test_btn")}
                 </button>
@@ -354,7 +354,7 @@ export default function AdminSettingsPage() {
       <div className="bg-surface border border-border rounded-md p-5">
         <h2 className="font-semibold mb-2">{t("settings.sections.categories")}</h2>
         <p className="text-sm text-muted mb-3">{t("settings.sections.categories_hint")}</p>
-        <Link href="/admin/content" className="text-primary text-sm hover:underline">
+        <Link href="/admin/content" className="tap-area text-primary text-sm hover:underline">
           {t("settings.sections.categories_link")}
         </Link>
       </div>

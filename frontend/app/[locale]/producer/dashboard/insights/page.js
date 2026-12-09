@@ -323,7 +323,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
                 type="button"
                 onClick={shareFollowersPage}
                 data-testid="followers-share"
-                className="mt-3 text-sm text-primary underline underline-offset-2"
+                className="mt-3 tap-area text-sm text-primary underline underline-offset-2"
               >
                 {tShare("trigger")}
               </button>

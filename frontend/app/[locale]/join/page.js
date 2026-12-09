@@ -96,7 +96,7 @@ function JoinVideo({ name, ariaLabel, sampleLabel, testId }) {
 }
 
 const LINK_CLASS =
-  "inline-flex items-center gap-2 text-primary font-semibold hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
+  "tap-area inline-flex items-center gap-2 text-primary font-semibold hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 const CARD_CLASS = "bg-background border border-primary/20 rounded-md px-5 py-4";
 // MEH-2841 (Sapir, 08/11): cost and price lead, because they are the two
 // questions that stop a registration. (The price promise itself changed

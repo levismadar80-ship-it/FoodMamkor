@@ -142,7 +142,7 @@ function ExitLink({ href, testId, children, spacing = "mt-8" }) {
     <LocaleLink
       href={href}
       data-testid={testId}
-      className={`${spacing} inline-flex items-center gap-1 font-body-md font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
+      className={`${spacing} tap-area inline-flex items-center gap-1 font-body-md font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
     >
       {children}
       <ArrowLeft size={16} aria-hidden="true" />
@@ -381,7 +381,7 @@ export default function AboutPage({ updated }) {
               href="/about/for-businesses"
               data-testid="about-biz-strip"
               aria-labelledby="about-biz-lead about-biz-cta"
-              className="inline-flex items-center gap-1 font-body-md font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="tap-area inline-flex items-center gap-1 font-body-md font-semibold text-primary underline underline-offset-4 hover:text-primary-dark rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <span id="about-biz-cta">{tAbout("biz_strip")}</span>
               <ArrowLeft size={16} aria-hidden="true" />
@@ -708,10 +708,12 @@ export default function AboutPage({ updated }) {
           {/* 05/11: the three links don't fit one line at 375, and a wrap left a
               «·» alone on the second line. Below md they stack as a column and
               the dots are hidden; md+ keeps the one dotted row. */}
-          <div className="mt-3 flex flex-col md:flex-row md:flex-wrap items-center justify-center gap-x-4 gap-y-2 font-body-md text-sm text-background/90">
+          {/* MEH-4472: stacked on a phone, each link is its own 44px row (no gap,
+              so no two hit areas overlap); md+ keeps the dotted row. */}
+          <div className="mt-3 flex flex-col md:flex-row md:flex-wrap items-center justify-center gap-x-4 md:gap-y-2 font-body-md text-sm text-background/90">
             <Link
               href="/about/for-businesses"
-              className="underline underline-offset-4 hover:text-background rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
+              className="inline-flex items-center min-h-touch md:min-h-0 underline underline-offset-4 hover:text-background rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
             >
               {t("cta.register")}
             </Link>
@@ -719,7 +721,7 @@ export default function AboutPage({ updated }) {
             <Link
               href="/about/process"
               data-testid="about-close-process-link"
-              className="underline underline-offset-4 hover:text-background rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
+              className="inline-flex items-center min-h-touch md:min-h-0 underline underline-offset-4 hover:text-background rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
             >
               {tProcess("crosslink_from_about")}
             </Link>
@@ -728,7 +730,7 @@ export default function AboutPage({ updated }) {
             <Link
               href="/about/why-local"
               data-testid="about-close-why-local-link"
-              className="underline underline-offset-4 hover:text-background rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
+              className="inline-flex items-center min-h-touch md:min-h-0 underline underline-offset-4 hover:text-background rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
             >
               {t("cta.why_local_link")}
             </Link>

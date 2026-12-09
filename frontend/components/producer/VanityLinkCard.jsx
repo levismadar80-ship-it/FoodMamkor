@@ -75,7 +75,7 @@ export default function VanityLinkCard({ slug, takesOrders = false }) {
         <button
           onClick={copy}
           data-testid="vanity-copy"
-          className="flex-1 text-sm border border-border rounded-sm px-3 py-1.5 hover:border-primary transition"
+          className="flex-1 min-h-touch md:min-h-8 text-sm border border-border rounded-sm px-3 py-1.5 hover:border-primary transition"
         >
           {copied ? t("copied") : t("copy_cta")}
         </button>

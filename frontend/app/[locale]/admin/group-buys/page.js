@@ -96,7 +96,7 @@ export default function AdminGroupBuysPage() {
       <div className="flex gap-2 mb-6 flex-wrap">
         <button
           onClick={() => setStatusFilter("")}
-          className={`px-4 py-1.5 rounded-full text-sm border transition ${
+          className={`min-h-touch md:min-h-8 px-4 py-1.5 rounded-full text-sm border transition ${
             !statusFilter ? "bg-primary text-white border-primary" : "bg-surface text-fg-muted border-border"
           }`}
         >
@@ -106,7 +106,7 @@ export default function AdminGroupBuysPage() {
           <button
             key={s}
             onClick={() => setStatusFilter(s)}
-            className={`px-4 py-1.5 rounded-full text-sm border transition ${
+            className={`min-h-touch md:min-h-8 px-4 py-1.5 rounded-full text-sm border transition ${
               statusFilter === s ? "bg-primary text-white border-primary" : "bg-surface text-fg-muted border-border"
             }`}
           >
@@ -162,7 +162,7 @@ export default function AdminGroupBuysPage() {
                       data-testid={`gb-move-${opt}`}
                       onClick={() => updateStatus(gb, opt)}
                       disabled={updating === gb.id}
-                      className="text-xs border border-border px-3 py-1 rounded-full hover:border-primary hover:text-primary transition disabled:opacity-50"
+                      className="min-h-touch md:min-h-8 text-xs border border-border px-3 py-1 rounded-full hover:border-primary hover:text-primary transition disabled:opacity-50"
                     >
                       {statusLabel(opt)}
                     </button>
@@ -170,7 +170,7 @@ export default function AdminGroupBuysPage() {
                   <Link
                     href={`/group-buys/${gb.id}?preview=1`}
                     target="_blank"
-                    className="text-xs text-primary hover:underline ms-auto"
+                    className="tap-area text-xs text-primary hover:underline ms-auto"
                   >
                     {t("group_buys.view_page")}
                   </Link>

@@ -1279,13 +1279,25 @@ glyph stays centered inside the padded hit area — the `HeroSearch` submit
 button and `BadgeRow` (MEH-813) outer-button hit-area are the canonical
 patterns. A checkbox is `ui/Checkbox.jsx`, whose whole label row is the hit area
 (`min-h-touch md:min-h-8`, MEH-3830).
+The compact field sizes of `ui/field.jsx` (`sm`, `xs`, used by `ui/Input`,
+`Select`, `Textarea`) carry the same `min-h-touch md:min-h-8` floor (MEH-4472):
+the drawn padding is the same, the box is 44px tall on a phone. A column of
+stacked small links (the `/about` closing links) gives each link a 44px row
+with no gap instead of `.tap-area`, so two hit areas never overlap.
+Two inline links side by side (a row's «עריכה · מחיקה») take `min-h-touch
+md:min-h-0` (height only), not `.tap-area`, whose 44px-wide `::before` would
+overlap the neighbour. On a phone, `.table-stack` action cells give each
+button and link 44×44 (MEH-4482, was 40), and Leaflet's zoom buttons are 44px
+(`globals.css`, `.leaflet-touch .leaflet-bar a`; desktop keeps 30). A compact
+admin control with `md:min-h-8` grows to the 32px pointer floor on desktop.
 
 When the control must keep its drawn size (an «i» button, a badge chip, a
 crumb, a back link: growing the box would move the line), give it the
 `.tap-area` utility (`app/globals.css`, MEH-3827): an invisible `::before`
 whose insets grow the hit area to 44 × 44 around the control and leave a
-bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` (business page only; not on cards, MEH-4162) and
-`Breadcrumb`. It does not work inside a scroller with `overflow` (the pseudo
+bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` (business page only; not on cards, MEH-4162),
+`Breadcrumb`, and since MEH-4472 the map links on home and `/producers`, the
+mini-map «open full» link, the `/about` exit links and small admin links. It does not work inside a scroller with `overflow` (the pseudo
 is clipped): use `min-h-touch` there, as the admin phone nav does.
 Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
 A button that is only an icon is `ui/IconButton.jsx` (MEH-3832): `label` is
