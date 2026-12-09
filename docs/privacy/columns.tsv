@@ -525,6 +525,7 @@ producers.coverage_cta_enabled	business	a business page
 producers.created_at	business	a business page
 producers.cuisine_styles	business	a business page (MEH-4368: «סגנון מטבח»)
 producers.custom_questions	business	a business page
+producers.dismissed_hints	business	dashboard tips the owner hid (MEH-4463), no personal data
 producers.declaration_version	business	a business page
 producers.declared_at	business	a business page
 producers.delivery_cities	business	a business page
