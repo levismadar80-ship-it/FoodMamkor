@@ -85,7 +85,8 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
   const ts = useTranslations("producer.detail.order_sheet");
   const router = useRouter();
   const locale = useLocale();
-  const me = /** @type {any} */ (useOptionalAuth())?.user ?? null;
+  const auth = /** @type {any} */ (useOptionalAuth());
+  const me = auth?.user ?? null;
   const [form, setForm] = useState(() => blankForm(me, ways, draft));
   const [key] = useState(newOrderKey);
   const [codeAsked, setCodeAsked] = useState(false);
@@ -110,7 +111,10 @@ export default function CustomRequestSheet({ producer, leadDays, ways, draft = n
     setError(null);
     try {
       const body = customRequestBody({ ...form, producerId: producer.id, code: verified ? "" : form.code, key });
-      router.push(await sendCustomRequest(body));
+      const href = await sendCustomRequest(body);
+      // The code proved her phone and her account kept it (as in OrderSheet).
+      if (me && !verified) void auth?.refreshUser?.();
+      router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;
       setError(detailToMessage(res?.data?.detail) || ts("failed"));

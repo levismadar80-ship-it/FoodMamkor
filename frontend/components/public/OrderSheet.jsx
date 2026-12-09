@@ -120,7 +120,8 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   // verified; to that phone she orders without a code (the route agrees).
   // MEH-4200: an order the owner adds is someone else's — never her details.
   const manual = useManualOrder();
-  const signedIn = /** @type {any} */ (useOptionalAuth())?.user ?? null;
+  const auth = /** @type {any} */ (useOptionalAuth());
+  const signedIn = auth?.user ?? null;
   const me = manual ? null : signedIn;
   const [form, setForm] = useState(() => {
     const blank = {
@@ -214,6 +215,9 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       );
       drafts.delete(producer.id);
       clearSavedCart(producer.id); // the cart was sent; the next visit starts empty
+      // The code proved her phone, and the server kept it on her account:
+      // re-read it so the next sheet fills it in and asks no code.
+      if (me && !verified) void auth?.refreshUser?.();
       router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;
