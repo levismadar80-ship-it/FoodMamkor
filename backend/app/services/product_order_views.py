@@ -11,26 +11,29 @@ Related:  app/schemas/product_order_buy.py (BuyerOrderOut, BusinessOrderOut)
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3216 stage 5a
           (pickup_address for the buyer's status page); MEH-4008
           (seller_id_number, the seller's details after the order); MEH-4038
-          (owner_note, business_view only)
+          (owner_note, business_view only); MEH-4126 (buyer_views: a list
+          reads each table once, not once per order)
 """
 
+from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models.catalog import ProducerLocation
 from app.models.models import Producer
 from app.schemas.payment_link import prepay_link as stored_prepay_link  # MEH-4199
 from app.models.product_orders import (
     PRODUCT_ORDER_CODE_STATUSES,
+    ProducerOrderSettings,
     ProductOrder,
     ProductOrderEvent,
 )
 from app.services.producer_images import first_image  # MEH-4066
 from app.services.producer_listing import is_business_row
-from app.services.product_order_actions import buyer_can_cancel, cutoff_hours
-from app.services.product_order_menu import seller_id_number
+from app.services.product_order_actions import buyer_can_cancel
 from app.services.product_order_paid import is_owed  # MEH-3962
 from app.services.review_invite import review_invite_url
 from app.utils.clock import utc_now
@@ -124,40 +127,21 @@ def pickup_address(db: Session, order: ProductOrder) -> str | None:
     (a home business that keeps her street off the site keeps it off here
     too; the buyer can ask her). None for a delivery, or before the order is
     confirmed."""
-    if order.fulfilment != "pickup" or order.status not in PRODUCT_ORDER_CODE_STATUSES:
-        return None
-    # MEH-4180: an order made at a pickup point is picked up there; a point
-    # removed since leaves its text on the order.
-    if order.pickup_location_id is not None:
-        loc = (
-            db.query(ProducerLocation)
-            .filter(
-                ProducerLocation.producer_id == order.producer_id,
-                ProducerLocation.id == order.pickup_location_id,
-            )
-            .first()
-        )
-        return _location_text(loc)
-    if order.place_label:
-        return str(order.place_label)
-    return primary_pickup_address(db, order.producer_id)
+    facts = _BuyerFacts.load(db, [order], parts=("primary", "points"))
+    return facts.pickup_address(order)
+
+
+def _picks_up(order: ProductOrder) -> bool:
+    return bool(
+        order.fulfilment == "pickup" and order.status in PRODUCT_ORDER_CODE_STATUSES
+    )
 
 
 def primary_pickup_address(db: Session, producer_id: object) -> str | None:
     """The business's primary location, as public as she made it (city only
     for an approximate one). MEH-4337: also what the owner's «מה הלקוחות
     מקבלים» preview shows, without a real order behind it."""
-    loc = (
-        db.query(ProducerLocation)
-        .filter(
-            ProducerLocation.producer_id == producer_id,
-            ProducerLocation.is_primary.is_(True),
-        )
-        # Deterministic if a business ever ends up with two primary rows.
-        .order_by(ProducerLocation.created_at, ProducerLocation.id)
-        .first()
-    )
-    return _location_text(loc)
+    return _location_text(_primaries(db, {producer_id}).get(producer_id))
 
 
 def _location_text(loc: ProducerLocation | None) -> str | None:
@@ -189,17 +173,10 @@ def business_note(db: Session, order: ProductOrder) -> str | None:
     """The note the business wrote with its decline or cancel. The decline
     dialog asks for «הסיבה, כפי שהלקוח יראה אותה»; a system or buyer close
     shows none."""
-    if order.status not in _NOTE_TO_BUYER_STATUSES:
-        return None
-    event = (
-        db.query(ProductOrderEvent)
-        .filter(
-            ProductOrderEvent.order_id == order.id,
-            ProductOrderEvent.to_status == order.status,
-        )
-        .order_by(ProductOrderEvent.created_at.desc())
-        .first()
-    )
+    return _BuyerFacts.load(db, [order], parts=("closing",)).business_note(order)
+
+
+def _note_of(event: ProductOrderEvent | None) -> str | None:
     # The business's words, or an admin's acting for it through the same
     # dialog. A system note is internal wording, not a message to the buyer.
     if event is None or event.actor not in ("business", "admin"):
@@ -231,31 +208,178 @@ def order_prepay_link(producer: Any, order: ProductOrder) -> str | None:
     return stored_prepay_link(producer.payment_info)
 
 
-def buyer_view(db: Session, order: ProductOrder) -> dict[str, Any]:
-    producer = db.query(Producer).filter(Producer.id == order.producer_id).first()
-    name = producer.name if producer is not None else None
-    link = order_prepay_link(producer, order)  # MEH-4199
-    usable = order.status in PRODUCT_ORDER_CODE_STATUSES
-    return {
-        **_common(order),
-        "producer_name": name or "",
-        # MEH-4066: the row photo in «ההזמנות שלי» (same pick as the cards).
-        "producer_image_url": first_image(producer.images)
-        if producer is not None
-        else None,
-        "review_url": review_url(producer, order),
-        "pickup_address": pickup_address(db, order),
-        "phone_masked": mask_phone(str(order.customer_phone)),
-        "pickup_code": order.pickup_code if usable else None,
-        "can_cancel": buyer_can_cancel(order, cutoff_hours(db, order), utc_now()),
-        "business_note": business_note(db, order),
-        # MEH-4008: the seller's number, behind «פרטי המוכר» on the page.
-        "seller_id_number": seller_id_number(db, order.producer_id),
-        "prepay_link": link,  # MEH-4199
-        "prepay_timing": prepay_timing(producer.payment_info)
-        if link and producer
-        else None,
+# MEH-4126: what a list of orders loads with them, so buyer_views reads no
+# relationship per order. A caller that lists orders passes these to its query.
+BUYER_VIEW_LOADS = (
+    selectinload(ProductOrder.items),
+    selectinload(ProductOrder.repeat),
+)
+
+
+_ALL_PARTS = ("producers", "settings", "primary", "points", "closing")
+
+
+@dataclass(frozen=True)
+class _BuyerFacts:
+    """MEH-4126: everything buyer_view reads besides the order itself, for a
+    whole list in one query per table. Before, «ההזמנות שלי» read the business,
+    its settings (twice), its places and the closing note once per order: 5 to
+    7 SELECTs a row, up to 50 rows."""
+
+    producers: dict[Any, Producer]
+    settings: dict[Any, tuple[int, str | None]]  # cancel cutoff, seller number
+    primary: dict[Any, ProducerLocation]
+    points: dict[Any, ProducerLocation]
+    closing: dict[Any, ProductOrderEvent]  # the newest event into its status
+
+    @classmethod
+    def load(
+        cls,
+        db: Session,
+        orders: Sequence[ProductOrder],
+        parts: tuple[str, ...] = _ALL_PARTS,
+    ) -> "_BuyerFacts":
+        """`parts` narrows the load for a caller that needs one answer
+        (pickup_address, business_note): the rest stay empty."""
+        ids = {o.producer_id for o in orders}
+        pick_ids = {o.producer_id for o in orders if _picks_up(o)}
+        return cls(
+            producers=_producers(db, ids) if "producers" in parts else {},
+            settings=_settings(db, ids) if "settings" in parts else {},
+            primary=_primaries(db, pick_ids) if "primary" in parts else {},
+            points=_points(db, orders) if "points" in parts else {},
+            closing=_closing_events(db, orders) if "closing" in parts else {},
+        )
+
+    def pickup_address(self, order: ProductOrder) -> str | None:
+        if not _picks_up(order):
+            return None
+        # MEH-4180: an order made at a pickup point is picked up there; a point
+        # removed since leaves its text on the order.
+        if order.pickup_location_id is not None:
+            loc = self.points.get(order.pickup_location_id)
+            if loc is not None and loc.producer_id != order.producer_id:
+                loc = None  # another business's point is not hers to show
+            return _location_text(loc)
+        if order.place_label:
+            return str(order.place_label)
+        return _location_text(self.primary.get(order.producer_id))
+
+    def business_note(self, order: ProductOrder) -> str | None:
+        if order.status not in _NOTE_TO_BUYER_STATUSES:
+            return None
+        return _note_of(self.closing.get(order.id))
+
+    def view(self, order: ProductOrder) -> dict[str, Any]:
+        producer = self.producers.get(order.producer_id)
+        cutoff, seller_number = self.settings.get(order.producer_id, (0, None))
+        name = producer.name if producer is not None else None
+        link = order_prepay_link(producer, order)  # MEH-4199
+        usable = order.status in PRODUCT_ORDER_CODE_STATUSES
+        return {
+            **_common(order),
+            "producer_name": name or "",
+            # MEH-4066: the row photo in «ההזמנות שלי» (same pick as the cards).
+            "producer_image_url": first_image(producer.images)
+            if producer is not None
+            else None,
+            "review_url": review_url(producer, order),
+            "pickup_address": self.pickup_address(order),
+            "phone_masked": mask_phone(str(order.customer_phone)),
+            "pickup_code": order.pickup_code if usable else None,
+            "can_cancel": buyer_can_cancel(order, cutoff, utc_now()),
+            "business_note": self.business_note(order),
+            # MEH-4008: the seller's number, behind «פרטי המוכר» on the page.
+            "seller_id_number": seller_number,
+            "prepay_link": link,  # MEH-4199
+            "prepay_timing": prepay_timing(producer.payment_info)
+            if link and producer
+            else None,
+        }
+
+
+def _producers(db: Session, ids: set[Any]) -> dict[Any, Producer]:
+    if not ids:
+        return {}
+    return {p.id: p for p in db.query(Producer).filter(Producer.id.in_(ids))}
+
+
+def _settings(db: Session, ids: set[Any]) -> dict[Any, tuple[int, str | None]]:
+    """REUSES: product_order_actions.cutoff_hours (0 without a row) and
+    product_order_menu.seller_id_number (None when blank)."""
+    if not ids:
+        return {}
+    rows = db.query(
+        ProducerOrderSettings.producer_id,
+        ProducerOrderSettings.cancel_cutoff_hours,
+        ProducerOrderSettings.business_id_number,
+    ).filter(ProducerOrderSettings.producer_id.in_(ids))
+    return {pid: (int(cutoff), str(num) if num else None) for pid, cutoff, num in rows}
+
+
+def _primaries(db: Session, ids: set[Any]) -> dict[Any, ProducerLocation]:
+    if not ids:
+        return {}
+    rows = (
+        db.query(ProducerLocation)
+        .filter(
+            ProducerLocation.producer_id.in_(ids),
+            ProducerLocation.is_primary.is_(True),
+        )
+        # Deterministic if a business ever ends up with two primary rows:
+        # the oldest one wins.
+        .order_by(ProducerLocation.created_at, ProducerLocation.id)
+    )
+    out: dict[Any, ProducerLocation] = {}
+    for loc in rows:
+        out.setdefault(loc.producer_id, loc)
+    return out
+
+
+def _points(db: Session, orders: Sequence[ProductOrder]) -> dict[Any, ProducerLocation]:
+    ids = {
+        o.pickup_location_id
+        for o in orders
+        if _picks_up(o) and o.pickup_location_id is not None
     }
+    if not ids:
+        return {}
+    return {
+        loc.id: loc
+        for loc in db.query(ProducerLocation).filter(ProducerLocation.id.in_(ids))
+    }
+
+
+def _closing_events(
+    db: Session, orders: Sequence[ProductOrder]
+) -> dict[Any, ProductOrderEvent]:
+    want = {o.id: o.status for o in orders if o.status in _NOTE_TO_BUYER_STATUSES}
+    if not want:
+        return {}
+    rows = (
+        db.query(ProductOrderEvent)
+        .filter(
+            ProductOrderEvent.order_id.in_(want),
+            ProductOrderEvent.to_status.in_(_NOTE_TO_BUYER_STATUSES),
+        )
+        .order_by(ProductOrderEvent.created_at.desc())
+    )
+    out: dict[Any, ProductOrderEvent] = {}
+    for ev in rows:
+        if ev.to_status == want[ev.order_id]:
+            out.setdefault(ev.order_id, ev)  # newest first
+    return out
+
+
+def buyer_views(db: Session, orders: Sequence[ProductOrder]) -> list[dict[str, Any]]:
+    """MEH-4126: buyer_view for a list, in a fixed number of queries. Load the
+    orders with BUYER_VIEW_LOADS, or each one still reads its lines alone."""
+    facts = _BuyerFacts.load(db, orders)
+    return [facts.view(order) for order in orders]
+
+
+def buyer_view(db: Session, order: ProductOrder) -> dict[str, Any]:
+    return buyer_views(db, [order])[0]
 
 
 def business_view(
