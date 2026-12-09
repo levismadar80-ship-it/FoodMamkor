@@ -15,15 +15,15 @@ import { useState } from "react";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 
+const putProfile = (/** @type {object} */ payload) => api.put("/producers/me", payload);
+
 /**
  * @param {(patch: object) => void} onSave  the page's profile merge.
  * @param {string} fallbackError  shown when the server sends no message.
  * @param {(payload: object) => Promise<unknown>} [send]  the write. MEH-4476:
- *   a one-field route (PUT /producers/me/kashrut-none) passes its own call, as
+ *   a one-field route (PUT /producers/me/kashrut-none) passes its own call,
  *   written as a literal api call in the caller so the route-contract scan sees it.
  */
-const putProfile = (/** @type {object} */ payload) => api.put("/producers/me", payload);
-
 export function useInstantProfileSave(onSave, fallbackError, send = putProfile) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
