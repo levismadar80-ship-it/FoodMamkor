@@ -62,6 +62,7 @@ import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
 // or an over-cap value never produces a 422 (which renders an array detail
 // and crashed the tree — React #31).
 const QTY_MIN = 1;
+import PageTitle from "@/components/ui/PageTitle";
 const QTY_MAX = 100;
 
 function clampQuantity(value) {
@@ -609,7 +610,7 @@ export default function GroupBuyDetailClient({ id }) {
 
             <div className="mt-5">
               <p className="text-sm text-fg-muted">{gb.city}</p>
-              <h1 className="font-headline-lg text-3xl md:text-4xl font-black text-text mt-1 leading-tight">{gb.title}</h1>
+              <PageTitle kind="page" className="mt-1">{gb.title}</PageTitle>
               {/* MEH-2472: the product being bought. */}
               {/* MEH-4451: hidden when it only repeats the title. */}
               {distinctFrom(gb.product_name, gb.title) && (

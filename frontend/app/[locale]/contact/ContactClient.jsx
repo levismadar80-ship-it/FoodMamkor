@@ -20,6 +20,7 @@ import EmailTypoHint from "@/components/EmailTypoHint";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
 import { useUrlSearch } from "@/lib/use-client-store";
 import ExternalLink from "@/components/ui/ExternalLink";
+import PageTitle from "@/components/ui/PageTitle";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -117,9 +118,9 @@ export default function ContactClient() {
         {/* MEH-2565: card from md up only — on a phone the form uses the full width. */}
         <div className="md:bg-surface md:rounded-lg md:p-8 md:border md:border-border md:shadow-sm">
           {/* MEH-2827 (FinalContact): the standard page title, start-aligned. */}
-          <h1 className="font-headline-lg mb-3 text-primary-dark text-[clamp(28px,6vw,44px)] leading-[1.15] font-black text-start">
+          <PageTitle kind="page" tone="primary" className="mb-3 text-start">
             {t("title")}
-          </h1>
+          </PageTitle>
           {/* MEH-2571: the "3 business days" line that sat here repeated the
               response_sla row in the box below — said once now, in the box. */}
           <p className="text-fg-muted text-start mb-8">

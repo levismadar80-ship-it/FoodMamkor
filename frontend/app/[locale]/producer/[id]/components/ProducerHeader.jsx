@@ -36,6 +36,7 @@ import { publicConfirmedDays } from "@/lib/availability-confirmed";
 import { takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-3961
 import { useNow } from "@/lib/use-israel-today";
 import SERVER from "@/lib/server-constants.json";
+import PageTitle from "@/components/ui/PageTitle";
 
 // Google answers with a rating only from this many reviews (backend
 // google_rating.MIN_REVIEWS, read — never copied). Load jumps 04/12.
@@ -353,9 +354,9 @@ export default function ProducerHeader({
           until MEH-2562 added the third action, «קבלת עדכונים»). */}
       <div className="flex items-center flex-wrap gap-2 lg:pe-72">
         {hasImages && (
-          <h1 className="font-headline-lg text-4xl font-black text-text me-3">
+          <PageTitle kind="page" className="me-3">
             {producer.name}
-          </h1>
+          </PageTitle>
         )}
         <BadgeRow producer={producer} hideKeys={badgeHideKeys} />
       </div>

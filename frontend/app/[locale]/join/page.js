@@ -12,6 +12,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import UiLink from "@/components/ui/Link";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
+import PageTitle from "@/components/ui/PageTitle";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -145,9 +146,9 @@ export default async function JoinPage({ params }) {
         {/* ── Hero (unchanged copy; MEH-2799 adds only the marker the sticky bar observes) ── */}
         <header className="text-center mb-8 sm:mb-10" data-testid="join-hero">
           <p className="text-sm font-medium text-accent mb-3">{t("eyebrow")}</p>
-          <h1 className="font-headline-lg font-black text-primary-dark leading-[1.15] mb-5 text-[clamp(32px,7vw,52px)]">
+          <PageTitle kind="hero" tone="primary" className="mb-5">
             {t("h1")}
-          </h1>
+          </PageTitle>
           <p className="text-text/85 leading-relaxed max-w-xl mx-auto mb-8">{t("subhead")}</p>
           {/* MEH-1489: auth-state-aware — producer sees a dashboard link,
               admin sees nothing; guest keeps the join-cta testid. */}

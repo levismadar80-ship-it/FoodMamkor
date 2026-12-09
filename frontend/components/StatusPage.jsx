@@ -3,6 +3,7 @@
 
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
+import PageTitle from "@/components/ui/PageTitle";
 
 /**
  * Module:   StatusPage
@@ -76,7 +77,7 @@ export default function StatusPage({
           Icon && <Icon size={64} className="mx-auto mb-5 text-primary" aria-hidden="true" />
         )}
         {eyebrow && <p className="text-primary font-medium text-sm tracking-widest mb-2">{eyebrow}</p>}
-        {title && <h1 className="font-headline-lg text-3xl sm:text-4xl font-bold text-text mb-3">{title}</h1>}
+        {title && <PageTitle kind="page" className="mb-3">{title}</PageTitle>}
         {body && (
           <p className="text-fg-muted text-lg leading-relaxed" role={bodyRole}>
             {body}

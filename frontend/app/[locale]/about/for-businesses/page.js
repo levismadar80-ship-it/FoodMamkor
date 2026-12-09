@@ -22,6 +22,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import ExternalLink from "@/components/ui/ExternalLink";
+import PageTitle from "@/components/ui/PageTitle";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -168,9 +169,9 @@ export default async function FaqForBusinessesPage({ params }) {
           <p className="text-xs sm:text-sm mb-3 text-fg-muted">
             {t("eyebrow")}
           </p>
-          <h1 className="font-headline-lg mb-4 text-primary-dark text-[clamp(28px,6vw,44px)] leading-[1.15] font-black">
+          <PageTitle kind="page" tone="primary" className="mb-4">
             {t("heading")}
-          </h1>
+          </PageTitle>
           {/* MEH-923: surface the existing footer register CTA here in the header,
               above the FAQ, so the primary action isn't gated behind 8 accordion
               items. No new he.json key (MEH-840 freeze); next-intl Link +

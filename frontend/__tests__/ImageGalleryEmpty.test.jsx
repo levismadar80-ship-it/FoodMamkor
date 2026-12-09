@@ -90,7 +90,9 @@ describe("ImageGallery empty state — Tinted Masthead (MEH-815)", () => {
     render(<ImageGallery images={[]} producerName="חוות הדבש של מירי" />);
     const heading = screen.getByRole("heading", { level: 1 });
     expect(heading).toHaveTextContent("חוות הדבש של מירי");
-    expect(heading.className).toMatch(/font-headline-lg/);
+    // MEH-4470: the masthead name is PageTitle kind="hero" (32px phone, 48px md).
+    expect(heading.className).toMatch(/font-headline-display/);
+    expect(heading.className).toMatch(/md:text-headline-display/);
     expect(heading.className).toMatch(/font-black/);
   });
 

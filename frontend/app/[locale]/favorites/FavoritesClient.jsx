@@ -28,6 +28,7 @@ import { EMPTY_SAVED, loadSavedItems, splitByTime } from "./savedItems";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import useIsraelToday from "@/lib/use-israel-today";
+import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-2560: the chips, in order. "all" mixes every type in sections headed by
 // the same labels; the others show one type.
@@ -502,10 +503,10 @@ export default function FavoritesClient() {
         items={[{ href: "/", label: t("breadcrumb_home") }, { label: t("breadcrumb_favorites") }]}
         className="mb-4"
       />
-      <h1 className="font-headline-lg text-3xl font-bold mb-8 text-text inline-flex items-center gap-2">
+      <PageTitle kind="page" className="mb-8 inline-flex items-center gap-2">
         <Heart size={24} weight="fill" className="text-primary" aria-hidden="true" />
         {t("title")}
-      </h1>
+      </PageTitle>
 
       {loading || savedLoading ? (
         <SkeletonProducerGrid count={6} />

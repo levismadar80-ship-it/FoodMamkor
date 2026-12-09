@@ -22,6 +22,7 @@ import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "
 import SectionHeading from "@/components/ui/SectionHeading";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import ExternalLink from "@/components/ui/ExternalLink";
+import PageTitle from "@/components/ui/PageTitle";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -96,9 +97,9 @@ export default async function WhyLocalPage({ params }) {
     <section className="min-h-svh bg-background text-text">
       <article data-testid="why-local-article" className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <header className="mb-8 sm:mb-10">
-          <h1 className="font-headline-lg mb-5 text-primary-dark text-[clamp(28px,6vw,44px)] leading-[1.15] font-black">
+          <PageTitle kind="page" tone="primary" className="mb-5">
             {t("h1")}
-          </h1>
+          </PageTitle>
           <p className="text-lg sm:text-xl leading-[1.8] text-text/90">
             {t("intro")}
           </p>

@@ -55,6 +55,7 @@ function dietText(t, entry, field, items, locale) {
   const types = hasTypes ? topCategoryList(items, locale) : "";
   return types ? t(`${key}_types`, { types }) : t(key);
 }
+import PageTitle from "@/components/ui/PageTitle";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -268,7 +269,7 @@ export default async function DietLandingPage({ params }) {
         ]}
       />
 
-      <h1 className="text-2xl font-bold text-fg md:text-3xl">{label}</h1>
+      <PageTitle kind="page">{label}</PageTitle>
       <p className="mt-3 max-w-3xl text-base leading-relaxed text-fg-muted">
         {intro}
       </p>
