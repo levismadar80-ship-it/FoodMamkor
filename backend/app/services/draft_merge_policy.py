@@ -29,6 +29,7 @@ from app.database import Base
 from app.limits import MAX_GALLERY_IMAGES
 from app.models import DeliveryArea, Producer, ProducerLocation, Product
 from app.services.business_name_key import name_key
+from app.services.kashrut_status import kashrut_current
 from app.services.producer_duplicates import phone_key
 
 # --- producers columns ---------------------------------------------------------
@@ -61,6 +62,8 @@ OWNER_WINS = (
     "kashrut_verified_at",
     "kashrut_expires_at",
     "kashrut_dairy",  # MEH-4372
+    # MEH-4476: «בלי תעודת כשרות», only ever hers (a draft has no owner).
+    "kashrut_none_declared_at",
     "producer_license_number",
     "license_expires_at",
     "referral_source",
@@ -361,6 +364,10 @@ def copy_fields(
             and phone_key(draft.phone) == phone_key(target.phone)  # type: ignore[arg-type]
         )
     _merge_images(draft, target)
+    # MEH-4476: a current certificate on the merged page ends her statement,
+    # as approving one does (services/kashrut_grant.py).
+    if kashrut_current(draft.kashrut_verified_at, draft.kashrut_expires_at):  # type: ignore[arg-type]
+        draft.kashrut_none_declared_at = None  # type: ignore[assignment]
     # Categories: both sets — a missing category hides the page from a filter.
     draft.categories = list(
         {c.id: c for c in [*draft.categories, *target.categories]}.values()

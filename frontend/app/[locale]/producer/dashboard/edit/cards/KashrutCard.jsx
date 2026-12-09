@@ -21,6 +21,7 @@ import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import KashrutKitchenField from "./KashrutKitchenField"; // MEH-4379
+import KashrutNoneSwitch from "./KashrutNoneSwitch"; // MEH-4476
 
 // ============================================================
 // MEH-1167: producer-facing kashrut-request card — closes the verified-only
@@ -99,6 +100,10 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
       setSubmitted(true);
       setBadgeCode("");
       setCertUrl("");
+      // MEH-4476: the server clears «בלי תעודת כשרות» on a request; keep the
+      // page's copy in step, so the switch does not come back «on» if the
+      // request is later rejected.
+      onSave({ no_kashrut_certificate: false });
       setRequestsVersion((n) => n + 1);
     } catch (err) {
       // 409 duplicate-pending surfaces the backend Hebrew detail inline.
@@ -152,6 +157,15 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
           {t("filter_hint")}
         </p>
       )}
+
+      {/* MEH-4476: «בלי תעודת כשרות» — only while there is no certificate and
+          no request waiting; the server refuses to store it beside a current
+          one and clears it when a request is sent. */}
+      {requestsLoaded &&
+        approvedBadges.length === 0 &&
+        !requests.some((r) => r.status === "pending") && (
+          <KashrutNoneSwitch profile={profile} onSave={onSave} />
+        )}
 
       {/* MEH-4379: dairy / meat / parve. Saves on change, so it never adds to
           the card's unsaved-work flag. */}

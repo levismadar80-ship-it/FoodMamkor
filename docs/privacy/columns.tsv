@@ -565,6 +565,7 @@ producers.is_recommended	business	a business page
 producers.is_test	business	a business page
 producers.kashrut_badges	business	a business page
 producers.kashrut_dairy	business	a business page
+producers.kashrut_none_declared_at	business	the owner said: no kashrut certificate (filter, AI answers)
 producers.kashrut_expires_at	business	a business page
 producers.kashrut_verified_at	business	a business page
 producers.kind	business	a business page
