@@ -401,6 +401,28 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
     ).toBeLessThanOrEqual(60);
   });
 
+  // MEH-4427: the shared stub, left to its default, must not change the band
+  //   the server sent. Its old default (10 businesses) took away the count line
+  //   the server drew from the real backend (over 25), a 32px collapse that the
+  //   load guard caught as CLS 0.39 on /?category=2 whenever it landed after
+  //   the test had scrolled (home-01 «an active sheet chip is tagged…»).
+  test("the default /stats stub keeps the trust band the server sent", async ({ page }) => {
+    await consent(page);
+    await stubTiles(page);
+    const seen = await mockApi(page, PRODUCERS);
+    const statsAnswered = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/stats"));
+    await page.goto("/");
+    const band = scope(page).getByTestId("home-trust-band");
+    await expect(band).toHaveCount(1, FIRST_PAINT);
+    const before = await band.evaluate((el) => el.getBoundingClientRect().height);
+    await statsAnswered;
+    expect(seen.stats, "the browser's /stats went through the stub").toBeGreaterThan(0);
+    // One frame for React to commit what the answer changed.
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const after = await band.evaluate((el) => el.getBoundingClientRect().height);
+    expect(after, `trust band height when the browser's /stats lands (was ${before}px)`).toBe(before);
+  });
+
   // MT:607:1 replacement — the STALE «גליון מאי» copy is gone and the live lead
   //   comes from he.json. MEH-2804 follow-up (07/11): the sentence renders at
   //   EVERY count; below TRUST_COUNT_THRESHOLD (25) there is no number at all.

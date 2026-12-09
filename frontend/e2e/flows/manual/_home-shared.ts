@@ -447,6 +447,8 @@ export const feedForCategory =
     return cat === id ? CAT_A_MEMBERS : [];
   };
 
+// Above STATS_DISPLAY_THRESHOLD (5) and below TRUST_COUNT_THRESHOLD (25,
+// use-home-page.js): the trust band shows its sentence with no count line.
 export const STATS_ABOVE = { producers_count: PRODUCERS.length, categories_count: CATEGORIES.length };
 // MEH-2804 follow-up: at/above TRUST_COUNT_THRESHOLD (25, use-home-page.js) so the
 // band's count line renders. /stats is mocked on its own — it does not have to
@@ -503,7 +505,18 @@ export async function mockApi(
     // in flight).
     seen.stats += 1;
     if (opts.statsDelayMs) await new Promise((r) => setTimeout(r, opts.statsDelayMs));
-    return route.fulfill({ json: opts.stats ?? STATS_ABOVE });
+    if (opts.stats) return route.fulfill({ json: opts.stats });
+    // MEH-4427: with no `stats` asked for, answer what the backend answers. The
+    // server shell reads /stats too (MEH-4063), so a fixed default disagreed
+    // with it: the shell drew the count line (32 on staging, 35 in the CI seed,
+    // both over 25) and this route's old default of 10 took it away, a 32px
+    // collapse of the trust band. When it landed after the test scrolled the
+    // grid into view it was CLS 0.39-0.43 on /?category=2 (staging run
+    // 48362357901), and the load guard failed the test. A runner with no
+    // backend still gets a valid answer.
+    const real = await route.fetch().catch(() => null);
+    if (real?.ok()) return route.fulfill({ response: real });
+    return route.fulfill({ json: STATS_ABOVE });
   });
   await page.route("**/api/search/trending**", (route: Route) => route.fulfill({ json: opts.trending ?? [] }));
   await page.route("**/api/search?**", (route: Route) => {
