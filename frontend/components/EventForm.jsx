@@ -764,15 +764,15 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
       <style jsx>{`
         .input-base {
           width: 100%;
-          background: white;
-          border: 1px solid #e5dfd3;
+          background: rgb(var(--color-surface));
+          border: 1px solid rgb(var(--ink-border));
           border-radius: 8px;
           padding: 12px 16px;
           outline: none;
           transition: border-color 0.2s;
         }
         .input-base:focus {
-          border-color: #2e6853;
+          border-color: rgb(var(--ink-primary));
           box-shadow: 0 0 0 3px rgba(46, 104, 83, 0.15);
         }
       `}</style>

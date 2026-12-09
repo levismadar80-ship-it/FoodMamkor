@@ -41,7 +41,7 @@ export function DraftOwnerBadge({ producer }) {
       data-testid="draft-owner-badge"
       data-owner={claimed ? "claimed" : "waiting"}
       className={`inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-medium ${
-        claimed ? "bg-green-100 text-green-800" : "bg-sky-100 text-sky-800"
+        claimed ? "bg-green-100 text-green-700" : "bg-gold-on-dark/30 text-gold-deep"
       }`}
     >
       {claimed ? t("owner_claimed") : t("owner_waiting")}

@@ -77,7 +77,7 @@ export default function AdminAnalyticsPage() {
             {months.map((m, i) => {
               const x = pad + i * stepX;
               return (
-                <text key={m.month} x={x} y={H + 16} fontSize="10" textAnchor="middle" fill="#6b6b6b">
+                <text key={m.month} x={x} y={H + 16} fontSize="10" textAnchor="middle" fill="rgb(var(--ink-muted))">
                   {m.month.slice(5)}
                 </text>
               );

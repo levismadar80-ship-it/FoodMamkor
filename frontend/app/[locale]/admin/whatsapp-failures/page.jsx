@@ -88,7 +88,7 @@ export default function AdminWhatsappFailuresPage() {
                   <td className="px-5 py-3" data-label={t("whatsapp_failures.columns.status")}>
                     <span
                       className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                        STATUS_COLORS[row.status] || "bg-gray-100 text-gray-700"
+                        STATUS_COLORS[row.status] || "bg-background-alt text-fg-muted"
                       }`}
                     >
                       {t(`whatsapp_failures.status.${row.status}`)}
