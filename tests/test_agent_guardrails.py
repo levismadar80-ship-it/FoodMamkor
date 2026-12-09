@@ -174,6 +174,8 @@ def gmail(op: str, body: str, **extra) -> tuple[str, dict]:
         (f"העמוד שלכם: {V_LINK}", "מאשרים"),
         # both links in one message: one link per message (כלל הרצף)
         (f"{NUSACH_3}\n{NUSACH_3B}", "one link per message"),
+        # «מאשרים» only counts as the quoted ask, not the verb in nusach 3ג
+        (f"לקוחות שולחים הזמנה, ואתם מאשרים ומקבלים את התשלום. {V_LINK}", "מאשרים"),
         (f"שלום {OPTED_NAME}, הכנו לכם עמוד", "opted-out"),
         ("שלום, המספר +972 50 111 2233 שלכם", "opted-out"),
     ],
@@ -338,9 +340,19 @@ def test_an_approved_first_offer_can_be_typed_on_whatsapp(guard: Path) -> None:
     assert gate(guard, TYPE, ti) == 0
     # the opt-out check still runs on a first offer
     blocked = NUSACH_1.replace("דנה", OPTED_NAME)
-    approved(guard, NUSACH_1)  # an approval cannot clear an opted-out name
     r = hook(guard, "gate", TYPE, {**ti, "text": blocked})
     assert r.returncode == 2
+    assert "asked to be removed" in r.stderr  # the opt-out fired, not the ledger
+
+
+def test_a_typed_fragment_with_a_draft_link_skips_the_page_link_rule(
+    guard: Path,
+) -> None:
+    # a fragment is part of an approved whole; the rule needs the whole text
+    open_tab(guard, 7, "https://web.whatsapp.com/")
+    approved(guard, NUSACH_1)
+    fragment = NUSACH_1[NUSACH_1.index("והכנתי") : NUSACH_1.index(V_LINK) + len(V_LINK)]
+    assert gate(guard, TYPE, {"tabId": 7, "action": "type", "text": fragment}) == 0
 
 
 def test_a_short_contact_search_is_not_a_message(guard: Path) -> None:
