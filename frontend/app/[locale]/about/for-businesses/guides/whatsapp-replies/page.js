@@ -45,7 +45,7 @@ const BLOCKS_STRUCTURE = [
   { type: "blockquote", key: "b7" },
   { type: "h3", key: "b8" },
   { type: "p", key: "b9" },
-  { type: "ul", key: "b10", count: 5 },
+  { type: "ul", key: "b10", count: 7 },
   { type: "h3", key: "b11" },
   { type: "p", key: "b12" },
   { type: "h3", key: "b13" },
