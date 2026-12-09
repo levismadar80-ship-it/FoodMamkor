@@ -109,6 +109,7 @@ function dashboard(over: Partial<Omit<Dashboard, "stats">> & { stats?: Partial<S
       pending_category_requests: 0,
       pending_name_change_requests: 0,
       pending_videos: 0,
+      pending_testimonials: 0, // MEH-4271: a missing count shows the queue (visibleQueues)
       undelivered_whatsapp_7d: 0,
       experiences_awaiting_review: 0,
       recipes_awaiting_review: 0,
