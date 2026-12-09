@@ -141,9 +141,9 @@ function hasAnyOverride(specialHours) {
  * MEH-4052: does this business have an order window at all (a weekly window
  * or a per-date override)? Clock-free, so it is safe during SSR — it is the
  * exact condition under which getOrderWindowStatus returns a non-null status.
- * The producer header uses it to reserve the status line before mount.
+ * Module-private since MEH-4452: the header no longer reserves a slot.
  */
-export function hasOrderWindow(orderWindow, specialHours = null) {
+function hasOrderWindow(orderWindow, specialHours = null) {
   return !isEmptyWindow(orderWindow) || hasAnyOverride(specialHours);
 }
 

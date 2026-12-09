@@ -875,9 +875,9 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   30/11):** a business with no order window that is not on vacation shows no
   status line at all (the old always-open «מקבל הזמנות» told the customer
   nothing; Wolt / Google Maps show a status only when it carries
-  information). With a window, the server pass reserves the line's height
-  (`producer-header-status-reserve`) so it does not shift the page when it
-  appears after mount. Vacation: "בחופשה · חוזרים ב־{תאריך}"=**`gold-deep`
+  information). With a window, the status is decided from the page's render
+  moment (`useNow`), so it is in the server HTML and never arrives after the
+  paint (MEH-4452 follow-up; the reserved slot it replaced is gone). Vacation: "בחופשה · חוזרים ב־{תאריך}"=**`gold-deep`
   #7a5a10** (5.61:1 on cream, AA; the vacation banner was removed — the status
   owns the return date, "one home per fact"). Dropped from the header: premium
   chip, favorites count, TrustBadge, secondary-category chips,
