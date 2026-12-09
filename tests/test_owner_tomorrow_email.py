@@ -108,10 +108,10 @@ def test_tomorrows_orders_are_listed_once(client, db, flag_on):
     body = str(row.body)
     assert "יום חמישי 10.12" in body
     # Sorted by hour; first names only; no phone.
-    assert body.index("· רונית ·") < body.index("· דנה · 2 חלה")
+    assert body.index("· רונית ·") < body.index("· דנה · 2 × חלה")
     assert "לוי" not in body and "972" not in body
     assert "סכום ההזמנות: 170 ₪" in body
-    assert "עוד לא שולמו: 120 ₪" in body
+    assert "מתוכם עוד לא שולמו: 120 ₪" in body
     assert "הזמנה אחת למחר עוד מחכה לאישור שלכם." in body
     assert "/producer/dashboard/orders/day?d=2026-12-10" in body
 

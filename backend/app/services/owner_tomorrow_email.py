@@ -63,7 +63,7 @@ GREETING = "שלום {business},"
 INTRO = "אלה ההזמנות שאישרתם ל{day}:"
 LINE = "{hours} · {name} · {items}"
 TOTAL = "סכום ההזמנות: {total} ₪"
-OWED = "עוד לא שולמו: {owed} ₪"
+OWED = "מתוכם עוד לא שולמו: {owed} ₪"
 WAITING_ONE = "הזמנה אחת למחר עוד מחכה לאישור שלכם."
 WAITING_MANY = "{count} הזמנות למחר עוד מחכות לאישור שלכם."
 LINK = "כל ההזמנות של מחר ורשימת ההכנה: {link}"
@@ -81,7 +81,9 @@ def _first_name(order: ProductOrder) -> str:
 
 
 def _items(order: ProductOrder) -> str:
-    parts = [f"{int(i.qty)} {_no_links(str(i.name))}" for i in order.items]
+    # «2 × חלה», as the order card writes it (a number before a singular
+    # noun reads wrong in Hebrew).
+    parts = [f"{int(i.qty)} × {_no_links(str(i.name))}" for i in order.items]
     return ", ".join(parts) if parts else "בקשה אישית"
 
 
