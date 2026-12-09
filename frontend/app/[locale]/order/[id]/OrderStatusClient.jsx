@@ -60,16 +60,19 @@ import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
-/** @param {{ start: string, end: string, kind: string, address?: string | null, open?: boolean }} props
- *   open: a day order whose hour is not agreed yet (MEH-4012) — the day only. */
-function WhenLine({ start, end, kind, address, open = false }) {
+/** @param {{ start: string, end: string, kind: string, address?: string | null, where?: string | null, open?: boolean }} props
+ *   open: a day order whose hour is not agreed yet (MEH-4012) — the day only.
+ *   where: MEH-4231, the point or city a pending order asked for. */
+function WhenLine({ start, end, kind, address, where, open = false }) {
   const t = useTranslations("order_status");
   const locale = useLocale();
   const values = { day: dayLabel(start, locale), ...rangeEnds(start, end) };
-  if (open && kind.startsWith("requested_")) return <p data-testid="order-requested">{t(`${kind}_day`, { day: values.day })}</p>;
+  // MEH-4231: «· {where}», as the confirmed line carries «· {address}».
+  const at = where ? ` · ${isolate(where)}` : "";
+  if (open && kind.startsWith("requested_")) return <p data-testid="order-requested">{t(`${kind}_day`, { day: values.day })}{at}</p>;
   if (open) return <p data-testid="order-when">{t("when_day", { day: values.day })}</p>;
   // MEH-3960: a pending order shows the time she asked for, with no address.
-  if (kind.startsWith("requested_")) return <p data-testid="order-requested">{t(kind, values)}</p>;
+  if (kind.startsWith("requested_")) return <p data-testid="order-requested">{t(kind, values)}{at}</p>;
   if (kind === "when_pickup" && address) return <p data-testid="order-when">{t("when_pickup", { ...values, address: isolate(address) })}</p>;
   if (kind === "when_pickup") return <p data-testid="order-when">{t("when_pickup_no_address", values)}</p>;
   return <p data-testid="order-when">{t("when_delivery", values)}</p>;
@@ -275,7 +278,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
         <p className="text-fg-muted" data-testid="order-business-note">{t("business_note", { note: order.business_note })}</p>
       )}
       {view.requested && order.slot_start && order.slot_end && (
-        <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.requested} open={handoverOf(order).open} />
+        <WhenLine start={handoverOf(order).start} end={handoverOf(order).end} kind={view.requested} where={view.requestedWhere} open={handoverOf(order).open} />
       )}
       {view.waiting && deadline && <p className="text-fg-muted">{t("waiting", { deadline })}</p>}
       {view.when && (

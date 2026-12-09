@@ -121,6 +121,26 @@ describe("what each status shows", () => {
     expect(screen.getByTestId("order-requested").textContent).toMatch(/^ביקשתם משלוח ב/);
   });
 
+  // MEH-4231: and where: the point she chose, or her city. Still no street of
+  // the business (pickup_address) before the yes.
+  it("pending pickup at a point: the line ends with the point she chose", () => {
+    show(order({ place_label: "גינת השכונה, גבעתיים", pickup_address: "הרצל 12, רחובות" }));
+    const asked = screen.getByTestId("order-requested").textContent;
+    expect(asked).toMatch(/09:00–10:00\u2069 · \u2068גינת השכונה, גבעתיים\u2069$/);
+    expect(asked).not.toContain("הרצל");
+  });
+
+  it("pending delivery: the line ends with her city", () => {
+    show(order({ fulfilment: "delivery", delivery_city: "רמת גן" }));
+    expect(screen.getByTestId("order-requested").textContent).toMatch(/^ביקשתם משלוח ב.* · \u2068רמת גן\u2069$/);
+  });
+
+  it("a confirmed order keeps its own line: no «·» point appended to the hand-over", () => {
+    show(order({ status: "confirmed", pickup_code: "4821", place_label: "גינת השכונה, גבעתיים", pickup_address: "הרצל 12, רחובות" }));
+    expect(screen.getByTestId("order-when").textContent).toContain("הרצל 12");
+    expect(screen.getByTestId("order-when").textContent).not.toContain("גינת השכונה");
+  });
+
   it.each(["confirmed", "declined", "expired", "cancelled", "change_proposed"])(
     "%s: no «ביקשתם» line",
     (status) => {

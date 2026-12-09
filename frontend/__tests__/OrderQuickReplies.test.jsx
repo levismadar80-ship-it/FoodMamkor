@@ -84,4 +84,19 @@ describe("OrderQuickReplies", () => {
     expect(replyName("רותי")).toBe("רותי");
     expect(replyName(null)).toBe("");
   });
+
+  // MEH-4231: a delivery is not collected, so its «ready» does not say «לאיסוף».
+  it("a delivery order's «ready» says it is on its way, not ready for pickup", () => {
+    renderIt({ ...ORDER, fulfilment: "delivery" });
+    fireEvent.click(screen.getByRole("button", { name: Q.title }));
+    const text = decodedText(screen.getByTestId("order-quick-reply-ready").getAttribute("href"));
+    expect(text).toBe(Q.texts.ready_delivery.replace("{name}", "דנה"));
+    expect(text).not.toContain("לאיסוף");
+  });
+
+  it("a pickup order's «ready» keeps the pickup text", () => {
+    renderIt({ ...ORDER, fulfilment: "pickup" });
+    fireEvent.click(screen.getByRole("button", { name: Q.title }));
+    expect(decodedText(screen.getByTestId("order-quick-reply-ready").getAttribute("href"))).toBe(Q.texts.ready.replace("{name}", "דנה"));
+  });
 });

@@ -496,6 +496,7 @@
       "server": "The server is unavailable right now. Try again in a moment."
     },
     "api": {
+      "city_not_served": "The business doesn't deliver to this city",
       "claim_phone_code_daily_cap": "We've already sent several codes for this page today. Try again tomorrow, or write to us.",
       "claim_phone_code_wrong": "Wrong or expired code. Try again.",
       "claim_phone_code_needed": "Enter the code you got on WhatsApp.",
@@ -1201,11 +1202,15 @@
         "pickup": "Pickup",
         "delivery": "Delivery",
         "when": "When?",
+        "pickup_place": "Pickup from: {place}",
         "slot": "{day}, {from}–{until}",
         "slot_time": "{from}–{until}",
         "no_slots": "No times are open right now. You can ask the business on WhatsApp.",
         "city_first": "Write your city to see when there is delivery to it.",
         "no_city_slots": "There is no delivery to this city in the coming days. You can ask the business on WhatsApp.",
+        "served_cities": "Delivers to: {cities}",
+        "served_cities_more": "Delivers to: {cities} and {count} more",
+        "to_pickup": "Switch to pickup",
         "city": "City",
         "address": "Delivery address",
         "name": "Full name",
@@ -7595,6 +7600,7 @@
           },
           "texts": {
             "ready": "Hi {name}, your order is ready for pickup. See you soon.",
+            "ready_delivery": "Hi {name}, your order is ready and on its way to you.",
             "sold_out": "Hi {name}, sorry, one of the items in your order ran out today. Can we talk for a moment and find something else instead?",
             "late": "Hi {name}, we're running a bit late, your order will be ready in a few minutes. We'll let you know when you can come by.",
             "thanks": "Hi {name}, thank you for your order. We'd love to see you again."

@@ -127,6 +127,61 @@ export function quoteBody({ producerId, picks, fulfilment, city }) {
 }
 
 /**
+ * «{label}, {city}» for a pickup point, the city left off when the label is it.
+ * @param {{ label?: string | null, address?: string | null, city?: string | null }} point
+ */
+function pointText(point) {
+  const name = (point.label || point.address || point.city || "").trim();
+  const city = (point.city ?? "").trim();
+  return city && city !== name ? `${name}, ${city}` : name;
+}
+
+/**
+ * MEH-4231: where she picks up when there is nothing to choose: the one point
+ * the offered slots belong to, or, with no point at all, the business's
+ * primary location (its city only for a home that hides the street, as the
+ * public page shows it). Two points or more: null (she picks, pickupPlaces).
+ * @param {MenuSlot[]} slots the pickup slots left after the cart and stock filters
+ * @param {{ points: OrderMenu["pickup_points"] | undefined, locations: PlaceLocation[] | null | undefined }} where
+ *   points: the menu's pickup points · locations: producer.locations
+ * @returns {string | null}
+ */
+export function onlyPickupPlace(slots, { points, locations }) {
+  const used = new Set(slots.map((slot) => slot.location_id).filter(Boolean));
+  if (used.size > 1) return null;
+  if (used.size === 0) return homePlace(locations);
+  const point = (points ?? []).find((one) => used.has(one.id));
+  return point ? pointText(point) || null : null;
+}
+
+/** @typedef {{ label?: string | null, city?: string | null, is_primary?: boolean | null }} PlaceLocation */
+
+/** The business's primary location (else its first) as one line, or null. @param {PlaceLocation[] | null | undefined} locations */
+function homePlace(locations) {
+  const all = locations ?? [];
+  const home = all.find((loc) => loc?.is_primary) ?? all[0];
+  return home ? pointText({ label: home.label, city: home.city }) || null : null;
+}
+
+/** MEH-4231: how many served cities the «no delivery here» note names before «ועוד». */
+export const SERVED_CITIES_SHOWN = 8;
+
+/**
+ * MEH-4231: the cities the business delivers to (its delivery areas), each
+ * once, in its order: what the sheet lists when her city is not served.
+ * @param {{ city?: string | null }[] | null | undefined} areas producer.delivery_areas
+ * @returns {string[]}
+ */
+export function servedCities(areas) {
+  const out = /** @type {string[]} */ ([]);
+  for (const area of areas ?? []) {
+    const city = (area?.city ?? "").trim();
+    if (city && !out.includes(city)) out.push(city);
+  }
+  return out;
+}
+
+/**
  * MEH-4191: the pickup points she chooses among — those that have one of the
  * offered slots, in the business's order. Fewer than two: no choice, [].
  * A pickup slot with no point cannot sit beside points: the server copies a
@@ -140,11 +195,7 @@ export function pickupPlaces(slots, points) {
   if (used.size < 2) return [];
   return (points ?? [])
     .filter((point) => used.has(point.id))
-    .map((point) => {
-      const name = (point.label || point.address || point.city || "").trim();
-      const city = (point.city ?? "").trim();
-      return { id: point.id, address: (point.address ?? "").trim(), text: city && city !== name ? `${name}, ${city}` : name };
-    })
+    .map((point) => ({ id: point.id, address: (point.address ?? "").trim(), text: pointText(point) }))
     // Two points that read the same are told apart by the street.
     .map((point, _at, all) => ({
       id: point.id,

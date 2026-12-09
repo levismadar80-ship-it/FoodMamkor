@@ -9,12 +9,14 @@ Does NOT: check the phone, the slot or the age declaration — the order route
           (product_order_create.py) does, and stays the only writer.
 Related:  app/services/product_order_create.py::order_lines (one pricing rule),
           app/services/product_order_delivery.py::quote (the fee)
-History:  MEH-3216 stage 5c (creation); MEH-4200 (`for_owner`)
+History:  MEH-3216 stage 5c (creation); MEH-4200 (`for_owner`); MEH-4231
+          (`city_not_served` code)
 """
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.data.cities import canonical_city
 from app.models.models import Producer
 from app.models.product_orders import ProducerOrderSettings
@@ -28,6 +30,11 @@ from app.services.product_order_create import (
     order_lines,
 )
 from app.services.product_order_menu import takes_orders
+
+# MEH-4231: the same sentence as delivery.CITY_NOT_SERVED_DETAIL, with a code.
+CITY_NOT_SERVED_API = api_error_detail(
+    "city_not_served", "בית העסק לא עושה משלוחים לעיר הזאת"
+)
 
 
 def _conflict(detail: str) -> HTTPException:
@@ -64,6 +71,13 @@ def quote_order(
         try:
             fee = delivery.quote(delivery.facts_for(db, producer, city), city, subtotal)
         except delivery.DeliveryRefused as refused:
+            # MEH-4231: a city the business does not serve carries a code, so
+            # the sheet can list the cities it does serve and offer pickup.
+            if refused.detail == delivery.CITY_NOT_SERVED_DETAIL:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=CITY_NOT_SERVED_API,
+                ) from refused
             raise _conflict(refused.detail) from refused
     return OrderQuoteOut(
         subtotal_agorot=subtotal,

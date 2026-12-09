@@ -30,13 +30,15 @@ export const QUICK_REPLIES = /** @type {const} */ (["ready", "sold_out", "late",
 // MEH-4202: replyName lives in lib/order-reminder.js; re-exported for callers here.
 export { replyName };
 
-/** @param {{ order: { customer_phone?: string | null, customer_name?: string | null } }} props */
+/** @param {{ order: { customer_phone?: string | null, customer_name?: string | null, fulfilment?: string | null } }} props */
 export default function OrderQuickReplies({ order }) {
   const t = useTranslations("dashboard.producer.orders.quick_replies");
   const listId = useId();
   const [open, setOpen] = useState(false);
   if (!order.customer_phone) return null;
   const name = replyName(order.customer_name);
+  // MEH-4231: a delivery is not picked up: its «ready» says it is on its way.
+  const textKey = (/** @type {string} */ key) => (key === "ready" && order.fulfilment === "delivery" ? "ready_delivery" : key);
 
   return (
     <div data-testid="order-quick-replies">
@@ -45,7 +47,7 @@ export default function OrderQuickReplies({ order }) {
         {QUICK_REPLIES.map((key) => (
           <li key={key}>
             <Link
-              href={getWhatsAppHref(order.customer_phone, t(`texts.${key}`, { name }))}
+              href={getWhatsAppHref(order.customer_phone, t(`texts.${textKey(key)}`, { name }))}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium no-underline"
