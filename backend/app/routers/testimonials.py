@@ -39,6 +39,7 @@ from app.schemas.testimonials import (
     TestimonialQueueRow,
     TestimonialStatusIn,
 )
+from app.services import admin_audit
 from app.services import testimonials as svc
 
 router = APIRouter(prefix="/producers/me", tags=["producer-management"])
@@ -115,4 +116,5 @@ def admin_set_testimonial_status(
             # A gone business means the screenshot is gone too: one message.
             detail=api_error_detail("testimonial_not_found", "צילום ההמלצה לא נמצא"),
         )
+    admin_audit.note(user, after={"status": body.status})  # MEH-4271: the decision
     return svc.set_status(db, producer, str(testimonial_id), body.status)

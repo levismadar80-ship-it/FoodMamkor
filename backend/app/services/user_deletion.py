@@ -228,6 +228,10 @@ def _capture_image_urls(
         captured_urls += [url for url in producer.images or [] if url]  # type: ignore[union-attr]
         if producer.logo_url:  # MEH-3611
             captured_urls.append(producer.logo_url)  # type: ignore[arg-type]
+        # MEH-4271: praise screenshots, every status: they show customers' messages.
+        captured_urls += [
+            e["url"] for e in producer.testimonial_images or [] if e.get("url")
+        ]
         products = db.query(Product).filter(Product.producer_id == producer.id)
         for p in products.all():
             # MEH-4254: the package-stamp photo is the business's image too.

@@ -13,7 +13,7 @@
 * `frontend/components/AiTextSuggest.jsx` — הכפתור והתצוגה המקדימה הניתנת לעריכה, משותפים עם «הצעת תיאור» של מוצר.
 * `backend/app/routers/testimonials.py` · `backend/app/services/testimonials.py` — צילומי מסך של המלצות שבית העסק העלה (MEH-4271), עד 10, ב-`producers.testimonial_images`. נולדים «ממתין», ורק מה שהאדמין אישר מגיע לדף (`ProducerDetailOut.testimonial_images`). זו לא ביקורת: לא בדירוג, לא בספירה ולא ב-JSON-LD.
 * `frontend/components/producer/TestimonialsCard.jsx` — הכרטיס «המלצות שקיבלת» ב-`/producer/dashboard/reviews`: העלאה, סטטוס לכל צילום, מחיקה.
-* `frontend/app/[locale]/producer/[id]/components/TestimonialShots.jsx` — «מה לקוחות כתבו לנו» בדף העסק, מתחת ל«עליי»: שורה בגלילה הצידה, לחיצה פותחת את ה-Lightbox. התווית «לא נבדקו על ידי מהמקור» תמיד מעליה.
+* `frontend/app/[locale]/producer/[id]/components/TestimonialShots.jsx` — «מה לקוחות כתבו לנו» בדף העסק, מתחת ל«עליי»: שורה בגלילה הצידה, לחיצה פותחת את ה-Lightbox. ליד הכותרת «!» קטן: לחיצה פותחת Popover עם «צילומים שבית העסק בחר להציג. מהמקור לא מאמתת את מה שכתוב בהם.»
 * `frontend/app/[locale]/admin/testimonials/page.js` — תור האישור של האדמין; המונה `pending_testimonials` ב-`/admin/dashboard`.
 * `backend/app/services/review_conflicts.py` — ביקורת של מי שהיא עכשיו הבעלים של העסק, או של עסק מאותה קטגוריה, יורדת מהרשימה הציבורית ומהדירוג. מחושב בכל קריאה, לא נשמר.
 * `frontend/components/ReviewsSection.jsx`

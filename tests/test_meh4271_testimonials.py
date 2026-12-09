@@ -288,3 +288,22 @@ def test_orphan_sweep_keeps_screenshots_in_every_status(client, db):
     _set(client, admin, producer, items[2]["id"], "rejected")
     referenced = build_referenced_url_set(db)
     assert {i["url"] for i in items} <= referenced
+
+
+# --- account deletion ---------------------------------------------------------
+
+
+def test_account_deletion_captures_every_screenshot_for_destroy(db):
+    """Every status goes: a rejected one is the likeliest to show a customer."""
+    from app.services.user_deletion import _capture_image_urls
+
+    user, producer = _owner(db)
+    shots = [
+        {"id": str(uuid.uuid4()), "url": f"https://res.cloudinary.com/x/image/upload/t{s}.png",
+         "status": s, "created_at": "2026-12-09T00:00:00Z"}
+        for s in ("pending", "approved", "rejected")
+    ]  # fmt: skip
+    producer.testimonial_images = shots
+    db.commit()
+    urls, _ = _capture_image_urls(db, user, producer.id)
+    assert {s["url"] for s in shots} <= set(urls)
