@@ -60,7 +60,7 @@
 1	site-domain	backend/app/services/whatsapp.py
 2	currency-sign	backend/app/services/whatsapp_template_bodies.py
 1	currency-sign	backend/app/services/whatsapp_template_lint.py
-3	site-domain	backend/app/services/whatsapp_templates.py
+2	site-domain	backend/app/services/whatsapp_templates.py
 1	site-domain	backend/app/startup.py
 2	tz	backend/app/startup.py
 4	tz	backend/app/utils/clock.py

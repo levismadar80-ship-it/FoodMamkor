@@ -314,8 +314,7 @@ class AdminBusinessPendingV1(WhatsAppTemplate):
         {{2}} city          — its city, «לא צוין» when empty
 
     Body registered with Meta (copy approved by Sapir 14/11/2026):
-        בית עסק מחכה לאישור במהמקור: {{1}}, עיר: {{2}}.
-        לבדיקה ולאישור: https://mehamakor.co.il/admin/producers
+    whatsapp_template_bodies.META_BODIES[name].
 
     # DO NOT put a newline or a tab in a parameter — Meta rejects the send
     # (132000). Callers pass `_sanitize_wa_param` output.

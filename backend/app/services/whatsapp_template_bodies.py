@@ -20,6 +20,12 @@ from app.market import MARKET
 SIGNATURE = "צוות מהמקור"
 
 _HE: dict[str, str] = {
+    # MEH-3147, copy approved by Sapir 14/11/2026; moved here from the class
+    # docstring (MEH-4443) so it is linted and kept per language.
+    "admin_business_pending_v1": (
+        "בית עסק מחכה לאישור במהמקור: {{1}}, עיר: {{2}}.\n"
+        "לבדיקה ולאישור: https://mehamakor.co.il/admin/producers"  # guard-ok: Meta-approved copy
+    ),
     "product_order_new_v1": (
         "שלום, התקבלה הזמנה חדשה דרך האתר מהמקור.\n"
         "שם הלקוח: {{1}}\n"
