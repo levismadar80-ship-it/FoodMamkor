@@ -93,6 +93,7 @@ from app.schemas.rescue import (
     RescueOrderCreatedOut,
     RescueOrderOut,
     RescueDonatedIn,
+    RescueHandedOut,  # MEH-4461
     RescueOwnerOfferOut,
     RescueOwnerOrderOut,
     RescuePaidIn,
@@ -508,7 +509,7 @@ def create_order(
 
 @router.post(
     "/orders/{order_id}/handed",
-    response_model=RescueOrderOut,
+    response_model=RescueHandedOut,  # MEH-4461: no user_id to the counter
     dependencies=[Depends(require_rescue_enabled)],
 )
 @limiter.limit("60/minute")
@@ -517,7 +518,7 @@ def mark_handed(
     order_id: UUID,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> RescueOrderOut | RescueOrder:
+) -> RescueHandedOut | RescueOrder:
     """The business hands the bag over against the code.
 
     A second call is a 409 naming `handed_at`, not a silent success: at the

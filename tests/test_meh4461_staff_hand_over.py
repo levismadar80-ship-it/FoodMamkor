@@ -57,6 +57,7 @@ class TestSurpriseBag:
         r = client.post(f"/rescue/orders/{order.id}/handed", headers=auth_header(staff))
         assert r.status_code == 200, r.text
         assert r.json()["handed_at"] is not None
+        assert "user_id" not in r.json()  # codes, never who (MEH-1651)
 
     def test_staff_read_todays_codes_without_the_buyer(
         self, client, db, shop, rescue_on
@@ -125,6 +126,32 @@ class TestSurpriseBag:
         listed = client.get("/producers/me/rescue/orders", headers=owner)
         assert [o["pickup_code"] for o in listed.json()] == ["1212"]
         r = client.post(f"/rescue/orders/{order.id}/handed", headers=owner)
+        assert r.status_code == 200
+
+    def test_pending_staff_are_not_in_yet(self, client, db, shop, rescue_on):
+        staff = _staff(
+            db, shop["producer"].id, "bag-staff8@example.com", status="pending"
+        )
+        _, order = _bag(db, shop)
+        r = client.post(f"/rescue/orders/{order.id}/handed", headers=auth_header(staff))
+        assert r.status_code == 403
+        listed = client.get("/producers/me/rescue/orders", headers=auth_header(staff))
+        assert listed.status_code == 403
+
+    def test_staff_of_a_business_with_no_owner_are_out(
+        self, client, db, shop, rescue_on
+    ):
+        staff = _staff(db, shop["producer"].id, "bag-staff9@example.com")
+        _, order = _bag(db, shop)
+        shop["owner"].producer_id = None
+        db.commit()
+        r = client.post(f"/rescue/orders/{order.id}/handed", headers=auth_header(staff))
+        assert r.status_code == 403
+
+    def test_an_admin_still_hands_over(self, client, db, shop, rescue_on):
+        admin = make_user(db, role="admin", email="bag-admin@example.com")
+        _, order = _bag(db, shop)
+        r = client.post(f"/rescue/orders/{order.id}/handed", headers=auth_header(admin))
         assert r.status_code == 200
 
     def test_a_producer_without_a_business_keeps_its_403(self, client, db, rescue_on):
@@ -206,3 +233,31 @@ class TestGroupBuy:
         mine = client.get("/producers/me/group-buys", headers=auth_header(staff))
         assert handed.status_code == 403
         assert mine.status_code == 403
+
+    def test_revoked_or_pending_staff_cannot_read_the_codes(self, client, db):
+        producer, _ = _producer_user(db, email="gb-owner6@example.com")
+        gb = _ended_group(db, producer)
+        _commit(db, gb, make_user(db, email="gb-buyer6@example.com"), "0606")
+        for i, status in enumerate(("revoked", "pending")):
+            staff = _staff(db, producer.id, f"gb-staff6{i}@example.com", status=status)
+            codes = client.get(
+                f"/producers/me/group-buys/{gb.id}/pickups", headers=auth_header(staff)
+            )
+            assert codes.status_code == 403, status
+
+    def test_the_owner_still_reads_and_hands_over(self, client, db):
+        producer, owner = _producer_user(db, email="gb-owner7@example.com")
+        gb = _ended_group(db, producer)
+        commit = _commit(db, gb, make_user(db, email="gb-buyer7@example.com"), "0707")
+        mine = client.get("/producers/me/group-buys", headers=auth_header(owner))
+        assert [row["id"] for row in mine.json()] == [str(gb.id)]
+        handed = client.post(
+            f"/group-buys/{gb.id}/commits/{commit.id}/handed",
+            headers=auth_header(owner),
+        )
+        assert handed.status_code == 200
+
+    def test_a_producer_without_a_business_keeps_its_403(self, client, db):
+        lone = make_user(db, role="producer", email="gb-lone@example.com")
+        r = client.get("/producers/me/group-buys", headers=auth_header(lone))
+        assert r.status_code == 403

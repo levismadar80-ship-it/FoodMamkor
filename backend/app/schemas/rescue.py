@@ -174,6 +174,26 @@ class RescueOrderCreate(BaseModel):
     qty: int = Field(default=1, ge=1, le=RESCUE_MAX_QTY_PER_ORDER)
 
 
+class RescueHandedOut(BaseModel):
+    """MEH-4461: one reservation, as the counter gets it back after «נמסר».
+
+    The same fields as `RescueOrderOut` minus `user_id`: order staff mark bags
+    handed too, and the business sees codes, never who (MEH-1651).
+    """
+
+    id: UUID
+    offer_id: UUID
+    qty: int
+    pickup_code: str = Field(min_length=4, max_length=4, pattern=r"^[0-9]{4}$")
+    status: RescueOrderStatus
+    handed_at: UtcDatetimeOut | None = None
+    cancelled_at: UtcDatetimeOut | None = None
+    paid_at: UtcDatetimeOut | None = None
+    created_at: UtcDatetimeOut
+
+    model_config = {"from_attributes": True}
+
+
 class RescueOrderOut(BaseModel):
     """One reservation, as returned to its own buyer.
 
