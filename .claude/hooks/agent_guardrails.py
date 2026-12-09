@@ -182,7 +182,7 @@ def opt_out_hits(*fields: str) -> list[str]:
 # and refused every approved first offer.
 # DO NOT drop the «מאשרים» check: a /v/ link with no consent ask is not a
 # wording Sapir approved.
-_FIRST_OFFER_ASK = re.compile(r"מאשרים")
+_FIRST_OFFER_ASK = re.compile(r"«מאשרים»")
 
 
 def _page_link_problems(plain: str) -> list[str]:
