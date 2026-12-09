@@ -98,8 +98,6 @@ frontend/components/ContactCtaVariants.jsx:hex:#d62976
 frontend/components/ContactCtaVariants.jsx:hex:#fa7e1e
 frontend/components/ContactCtaVariants.jsx:hex:#feda75
 frontend/components/DeliveryDayRow.jsx:ring-white
-frontend/components/EventForm.jsx:hex:#2e6853
-frontend/components/EventForm.jsx:hex:#e5dfd3
 frontend/components/FilterSheet.jsx:arb:#d4c5a9
 frontend/components/Footer.jsx:border-white
 frontend/components/Footer.jsx:divide-white
