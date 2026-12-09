@@ -30,6 +30,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import flash_detect  # noqa: E402
 import swipe_check  # noqa: E402
+import swipe_host  # noqa: E402
 
 from selenium import webdriver  # noqa: E402
 from selenium.webdriver.common.by import By  # noqa: E402
@@ -178,13 +179,18 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     video = os.path.join(args.out, "back.mp4")
 
-    # MEH-4167: the real edge swipe first, with no WebDriver attached (a
-    # session blocks touch). Its result counts as much as the Backs below.
-    try:
-        swipe_rc = swipe_check.run(args.udid, args.base, args.out)
-    except Exception as exc:
-        print(f"back_check: the swipe check stopped — {type(exc).__name__}: {exc}", file=sys.stderr)
-        swipe_rc = 2
+    # MEH-4167: the swipe Back first, with no WebDriver attached. WebKit's
+    # own swipe path in a host app (swipe_host); synthesised edge touches in
+    # Safari (swipe_check) never started the swipe in five runs, so they run
+    # only on request (IOS_SAFARI_SWIPE=1). Counts as much as the Backs below.
+    swipe_rc = 0
+    phases = [swipe_host.run] + ([swipe_check.run] if os.environ.get("IOS_SAFARI_SWIPE") == "1" else [])
+    for phase in phases:
+        try:
+            swipe_rc = max(swipe_rc, phase(args.udid, args.base, args.out))
+        except Exception as exc:
+            print(f"back_check: {phase.__module__} stopped — {type(exc).__name__}: {exc}", file=sys.stderr)
+            swipe_rc = max(swipe_rc, 2)
     rc = _backs(args, video)
     return max(rc, swipe_rc)
 

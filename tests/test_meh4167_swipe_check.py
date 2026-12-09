@@ -68,3 +68,33 @@ def test_a_share_link_is_opened_once_and_paths_use_its_origin():
     origin, share = sc.split_base("https://x.vercel.app/?_vercel_share=abc")
     assert (origin, share) == ("https://x.vercel.app", "https://x.vercel.app/?_vercel_share=abc")
     assert sc.split_base("https://mehamakor.co.il") == ("https://mehamakor.co.il", None)
+
+
+def _load_host():
+    spec = importlib.util.spec_from_file_location("swipe_host", ROOT / "scripts" / "ios-sim" / "swipe_host.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _timeline(blanks, n=600):
+    """A page (std 70) with one-frame flat frames at the given indexes."""
+    return _frames([(3.0, 0.4) if i in blanks else (186.7, 70.5) for i in range(n)])
+
+
+def test_host_places_a_blank_frame_after_the_swipe_on_the_apps_clock():
+    host = _load_host()
+    # control at app time 100.0 → video frame 60 (1.0 s); swipe ends at app
+    # 105.0 → video 6.0 s; blank at frame 366 = 6.1 s = 0.1 s after the swipe.
+    lines = ["SWIPEHOST 100.000 CONTROL hide", "SWIPEHOST 105.000 ROUND 0 SWIPE_END",
+             "SWIPEHOST 111.000 ROUND 0 back /he/producers scrollY 0"]
+    rep = host.analyse("site", lines, _timeline({60, 366}))
+    assert rep["control"] == 1.0
+    assert [f["since_swipe_end"] for f in rep["after_swipe"]] == [0.1]
+
+
+def test_host_without_the_control_frame_reports_no_placement():
+    host = _load_host()
+    lines = ["SWIPEHOST 100.000 CONTROL hide", "SWIPEHOST 105.000 ROUND 0 SWIPE_END"]
+    rep = host.analyse("site", lines, _timeline(set()))
+    assert rep["control"] is None and rep["after_swipe"] == []

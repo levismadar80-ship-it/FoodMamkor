@@ -1,0 +1,126 @@
+// SwipeHost — a one-screen iOS app that holds a WKWebView and drives WebKit's
+// own Back swipe (the path Safari's edge swipe takes after the finger lifts:
+// ViewGestureController shows the snapshot, goes Back, hides the page until
+// its next commit, then removes the snapshot). WebKit's layout tests reach it
+// through the same two testing selectors (UIScriptController beginBackSwipe /
+// completeBackSwipe). Built and run by scripts/ios-sim/swipe_host.py (MEH-4167).
+//
+// Args: <list url> <rounds> [<css selector of what to tap>]. Every gap between the snapshot and the live page
+// shows the window behind the web view, painted magenta, so one blank frame
+// is a flat frame in the screen recording. A control at the start hides the
+// web view for exactly one display frame: if the recording misses it, the run
+// proves nothing.
+import UIKit
+import WebKit
+
+final class Host: UIResponder, UIApplicationDelegate {
+    var window: UIWindow?
+    var web: WKWebView!
+    var rounds = 4
+    var selector = "[data-testid=\"producer-card\"]"
+    var round = 0
+    var link: CADisplayLink?
+    var hiddenTicks = 0
+
+    func log(_ s: String) {
+        print("SWIPEHOST \(String(format: "%.3f", CACurrentMediaTime())) \(s)")
+        fflush(stdout)
+    }
+
+    func after(_ s: Double, _ f: @escaping () -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + s, execute: f)
+    }
+
+    func js(_ code: String, _ label: String, then: (() -> Void)? = nil) {
+        web.evaluateJavaScript(code) { r, e in
+            self.log("\(label) \(r.map { "\($0)" } ?? "nil")\(e.map { " error \($0)" } ?? "")")
+            then?()
+        }
+    }
+
+    func call(_ name: String) {
+        let sel = NSSelectorFromString(name)
+        guard web.responds(to: sel) else { log("MISSING \(name)"); return }
+        web.perform(sel)
+        log("CALLED \(name)")
+    }
+
+    func application(_ app: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        let args = CommandLine.arguments
+        let url = URL(string: args.count > 1 ? args[1] : "https://mehamakor.co.il/he/producers")!
+        if args.count > 2, let n = Int(args[2]) { rounds = n }
+        if args.count > 3 { selector = args[3] }
+        let magenta = UIColor(red: 1, green: 0, blue: 1, alpha: 1)
+        window = UIWindow(frame: UIScreen.main.bounds)
+        window!.backgroundColor = magenta
+        let vc = UIViewController()
+        vc.view.backgroundColor = magenta
+        web = WKWebView(frame: vc.view.bounds, configuration: WKWebViewConfiguration())
+        web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        web.allowsBackForwardNavigationGestures = true
+        web.underPageBackgroundColor = magenta
+        if #available(iOS 16.4, *) { web.isInspectable = true }
+        vc.view.addSubview(web)
+        window!.rootViewController = vc
+        window!.makeKeyAndVisible()
+        log("LOAD \(url.absoluteString) rounds \(rounds)")
+        web.load(URLRequest(url: url))
+        after(15) { self.control() }
+        return true
+    }
+
+    // One display frame with the web view hidden: the instrument's known positive.
+    func control() {
+        hiddenTicks = 0
+        link = CADisplayLink(target: self, selector: #selector(tick))
+        link!.add(to: .main, forMode: .common)
+    }
+
+    @objc func tick() {
+        hiddenTicks += 1
+        if hiddenTicks == 1 { web.isHidden = true; log("CONTROL hide") }
+        else if hiddenTicks == 2 {
+            web.isHidden = false
+            link?.invalidate()
+            log("CONTROL show")
+            after(4) { self.next() }
+        }
+    }
+
+    func next() {
+        if round >= rounds { log("DONE"); after(2) { exit(0) }; return }
+        let i = round
+        round += 1
+        // A card in the first rows, a different one each round (the list is
+        // what Sapir swipes Back to).
+        let sel = selector.replacingOccurrences(of: "'", with: "\\'")
+        js("(() => { const c = document.querySelectorAll('\(sel)');"
+           + " if (!c.length) return 'no cards at ' + location.pathname;"
+           + " const k = Math.min(\(i), c.length - 1); c[k].scrollIntoView({block: 'center'}); c[k].click();"
+           + " return 'clicked ' + k + ' of ' + c.length; })()", "ROUND \(i) tap") {
+            self.after(7) {
+                self.js("location.pathname + ' scrollY ' + Math.round(scrollY)", "ROUND \(i) opened") {
+                    self.js("window.scrollTo(0, 400); 'scrolled'", "ROUND \(i) page") {
+                        self.after(2) { self.swipe(i) }
+                    }
+                }
+            }
+        }
+    }
+
+    func swipe(_ i: Int) {
+        log("ROUND \(i) canGoBack \(web.canGoBack)")
+        call("_beginBackSwipeForTesting")
+        after(0.3) {
+            self.call("_completeBackSwipeForTesting")
+            self.log("ROUND \(i) SWIPE_END")
+            self.after(6) {
+                self.js("location.pathname + ' scrollY ' + Math.round(scrollY)", "ROUND \(i) back") {
+                    self.next()
+                }
+            }
+        }
+    }
+}
+
+UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(Host.self))
