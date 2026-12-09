@@ -75,22 +75,30 @@ export default function PasswordInput({
   const ariaLabelText = ariaLabel ?? tForm("aria_label_default");
   const [show, setShow] = useState(false);
   const [apiFailures, setApiFailures] = useState([]);
-  const [isChecking, setIsChecking] = useState(false);
+  // The last value whose check answered (or failed). «Checking» is derived:
+  // a long-enough value that has no answer yet — no flag set inside the
+  // effect (react-hooks/set-state-in-effect).
+  const [checkedValue, setCheckedValue] = useState(/** @type {string|null} */ (null));
   const abortRef = useRef(null);
 
   const inputId = id || `pw-${name}`;
   const tooShort = (value || "").length < PASSWORD_MIN_LENGTH;
+  const isChecking = !tooShort && checkedValue !== value;
 
   // Debounced /auth/check-password. Fires only when the candidate is
   // long enough to potentially pass schema validation server-side
   // (Pydantic strips + rejects below PASSWORD_MIN_LENGTH with 422
   // anyway). Skipping the call for short values saves a round-trip
   // and keeps us well under the 30/min/IP ceiling.
+  // Below the length floor, drop any stale apiFailures so the checklist
+  // resets cleanly. Done during render (not in the effect below), so the
+  // short value never paints with the old list (react-hooks/set-state-in-effect).
+  if (tooShort && apiFailures.length > 0) setApiFailures([]);
+  // A value retyped after going short is checked again, not shown as answered.
+  if (tooShort && checkedValue !== null) setCheckedValue(null);
+
   useEffect(() => {
     if (tooShort) {
-      // Drop any stale apiFailures so the checklist resets cleanly.
-      setApiFailures([]);
-      setIsChecking(false);
       if (abortRef.current) abortRef.current.abort();
       return;
     }
@@ -98,7 +106,6 @@ export default function PasswordInput({
     if (abortRef.current) abortRef.current.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    setIsChecking(true);
 
     const handle = setTimeout(async () => {
       try {
@@ -120,7 +127,7 @@ export default function PasswordInput({
         if (controller.signal.aborted) return;
         setApiFailures([]);
       } finally {
-        if (!controller.signal.aborted) setIsChecking(false);
+        if (!controller.signal.aborted) setCheckedValue(value);
       }
     }, HIBP_DEBOUNCE_MS);
 

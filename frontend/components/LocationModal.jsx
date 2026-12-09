@@ -40,13 +40,16 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
   // marked focus-return absent for this file; the code disagreed and the code wins.
   useFocusReturn(open);
 
+  // Modal stays mounted (renders null) when closed, so state survives a
+  // close/reopen — clear any stale inline geo error on close (MEH-1192).
+  // During render, not in the effect below (react-hooks/set-state-in-effect).
+  if (!open && geoError) setGeoError("");
+
   // MEH-2039: Esc (pre-existing) + Tab trap + initial focus + body scroll lock.
   // REUSES: LoginPromptModal.jsx:42-77 — the same four concerns in one effect,
   // copied rather than reinvented.
   useEffect(() => {
-    // Modal stays mounted (renders null) when closed, so state survives a
-    // close/reopen — clear any stale inline geo error on close (MEH-1192).
-    if (!open) { setGeoError(""); return; }
+    if (!open) return;
     const onKey = (e) => {
       if (e.key === "Escape") { onClose(); return; }
       if (e.key !== "Tab") return;
