@@ -110,6 +110,7 @@ async function stubEdit(page: Page, opts: Opts = {}): Promise<void> {
   await page.route("**/auth/me", (r) => json(r, 200, { id: 42, email: "owner@example.com", name: "שקד", role: "producer", producer_id: 7 }));
   await page.route("**/favorites**", (r) => json(r, 200, []));
   await page.route("**/producers/me/video", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ live: null, pending: null, pending_at: null, rejection_reason: null, status: "unchecked" }) })); // MEH-339 VideoCard
+  await page.route("**/producers/me/social-consent", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ on: false, source: null, at: null, queued_post: false }) })); // MEH-3326 SocialConsentToggle
   for (const sub of ["products", "locations"]) await page.route(`**/producers/me/${sub}**`, (r) => json(r, 200, []));
   await page.route("**/producers/me/kashrut-requests**", (r) => json(r, 200, opts.kashrutRequests ?? []));
   await page.route("**/producers/me/kashrut-request", (r: Route) => { rec(r); const a = opts.kashrutPostAnswer ?? { status: 201, body: { id: 9, status: "pending" } }; return json(r, a.status, a.body); });
