@@ -120,7 +120,7 @@ describe("order search", () => {
     await settle();
     const more = "מוצגות 2 מתוך 80. אפשר להקליד עוד כדי לצמצם.";
     expect(screen.getByTestId("orders-search-more").textContent).toBe(more);
-    expect(screen.getByTestId("orders-search-status").textContent).toBe(`נמצאו 2 הזמנות. ${more}`);
+    expect(screen.getByTestId("orders-search-status").textContent).toBe(`נמצאו שתי הזמנות. ${more}`);
   });
 
   it("a slow answer to an older query never shows over the newer one", async () => {
