@@ -91,6 +91,8 @@ _HE: dict[str, str] = {
     "rescue_codes_digest_v1": (
         # 9/12/2026 (MEH-4443): the text Meta holds (last edited there 21/11);
         # the repo had drifted to «קודי האיסוף», which Meta never received.
+        # Do not put «קוד» back: on 9/12 WhatsApp Manager answered that edit
+        # with «הקטגוריה לא תואמת» and recommended AUTHENTICATION.
         "שלום, אלה ההזמנות של סלי ההפתעה לאיסוף היום בבית העסק {{1}}.\n"
         "חלון האיסוף: {{2}}\n"
         "מספרי ההזמנות, ובסוגריים מספר הסלים בכל הזמנה: {{3}}\n"
@@ -102,7 +104,7 @@ _HE: dict[str, str] = {
     "producer_welcome_v1": "שלום {{1}}\n\nברוכה הבאה למהמקור 💚\nהפרופיל שלך נוצר בהצלחה ונמצא כרגע בבדיקה.\nנעדכן אותך ברגע שיאושר.\n\nmehamakor.co.il",  # guard-ok: Meta-approved copy
     "producer_approved_v1": "שלום {{1}},\n\nהליך האימות של החשבון שלך במהמקור הושלם. \nהחשבון מאומת ופעיל.",
     "producer_welcome_v2": "שלום {{1}}\nברוכה הבאה למהמקור 💚\nהחשבון נפתח. כדי שהעמוד יעלה, נשאר להשלים כמה פרטים בלוח הבקרה וללחוץ «שליחה לבדיקה». אחרי השליחה נחזור אלייך תוך עד 3 ימי עסקים.\nmehamakor.co.il/producer/dashboard",  # guard-ok: Meta-approved copy
-    "producer_changes_requested_v1": 'שלום\nהבקשה לרישום "{{1}}" במהמקור נבדקה. כדי שנוכל לאשר ולפרסם את בית העסק, נשאר להשלים:\n\n{{2}}\n\nתוכלי להשלים בלוח הבקרה: mehamakor.online/producer/dashboard\nאחרי ההשלמה נמשיך באישור ונעדכן אותך.',
+    "producer_changes_requested_v1": 'שלום\nהבקשה לרישום "{{1}}" במהמקור נבדקה. כדי שנוכל לאשר ולפרסם את בית העסק, נשאר להשלים:\n\n{{2}}\n\nתוכלי להשלים בלוח הבקרה: mehamakor.co.il/producer/dashboard\nאחרי ההשלמה נמשיך באישור ונעדכן אותך.',  # guard-ok: Meta-approved copy
     "producer_otp_v1": "\u200f*{{1}}*\u200f הוא קוד האימות שלך. מטעמי אבטחה, אין לשתף את הקוד הזה.",
     "kashrut_expiry_reminder": "שלום {{1}}, תעודת הכשרות של {{2}} במהמקור בתוקף עד {{3}}. אחרי חידוש אצל הגוף המנפיק אפשר להעלות תעודה מעודכנת מהדשבורד, וה-badge יישאר רציף.",
     "favorite_alert_he_v1": "שמרת את {{1}} במועדפים, ויש עדכון:\n\n{{2}}\n\nאפשר לשנות את הגדרות ההתראות בעמוד המועדפים באתר.",

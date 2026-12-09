@@ -93,7 +93,7 @@ def test_every_submitted_body_passes(language, name):
     if _CLASSES[name].meta_category == "AUTHENTICATION":
         # Meta writes an authentication template's text itself; the
         # utility-copy rules do not apply (producer_otp_v1 starts with {{1}}).
-        return
+        pytest.skip("AUTHENTICATION template: Meta writes the text")
     assert lint(META_BODIES_BY_LANGUAGE[language][name]) == []
 
 
@@ -143,3 +143,9 @@ def test_every_template_class_has_a_body(market):
     bodies = META_BODIES_BY_LANGUAGE.get(MARKETS[market].whatsapp_language, {})
     missing = sorted(set(_CLASSES) - set(bodies))
     assert not missing, f"{market}: no body for {missing}"
+
+
+def test_only_the_otp_template_skips_the_copy_rules():
+    # The skip above is keyed on meta_category; this pins who it covers.
+    skipped = {n for n, c in _CLASSES.items() if c.meta_category == "AUTHENTICATION"}
+    assert skipped == {"producer_otp_v1"}
