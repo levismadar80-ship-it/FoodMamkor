@@ -6414,8 +6414,7 @@
         "title": "Our emails aren't reaching you",
         "body": "An email we sent to {email} bounced, so we've stopped sending to this address for now. You may miss order updates. Please update your email address.",
         "body_oauth": "An email we sent to {email} bounced, so we've stopped sending to this address for now. This address belongs to your Google or Apple account, so it can't be changed here. Write to us and we'll help sort it out.",
-        "cta_change": "Update email address",
-        "cta_support": "Write to us"
+        "cta_change": "Update email address"
       },
       "changes_requested": {
         "title": "One detail left to complete",

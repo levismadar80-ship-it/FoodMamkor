@@ -25,6 +25,8 @@ import Button from "@/components/ui/Button";
 /** @param {{ onSupport: () => void }} props */
 export default function EmailBouncedBanner({ onSupport }) {
   const t = useTranslations("dashboard.producer.email_bounced");
+  // REUSES: frontend/app/[locale]/order/[id]/OrderProblemHelp.jsx:37 — one «כתבו לנו» key site-wide
+  const tContact = useTranslations("errors.boundary");
   // A failed read shows nothing: the banner is a hint, never a blocker.
   const { data: status } = useUserApi("/users/me/email-status");
 
@@ -49,7 +51,7 @@ export default function EmailBouncedBanner({ onSupport }) {
             </Link>
           ) : (
             <Button variant="outlined" size="sm" onClick={onSupport}>
-              {t("cta_support")}
+              {tContact("contact_link")}
             </Button>
           )}
         </div>

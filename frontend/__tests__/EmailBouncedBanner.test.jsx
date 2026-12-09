@@ -17,6 +17,7 @@ vi.mock("@/i18n/navigation", () => ({
 }));
 
 const T = he.dashboard.producer.email_bounced;
+const CONTACT = he.errors.boundary.contact_link;
 
 const wrap = (onSupport = () => {}) =>
   render(
@@ -51,7 +52,7 @@ describe("EmailBouncedBanner", () => {
     expect(banner.textContent).toContain("golan@example.com");
     const link = screen.getByRole("link", { name: T.cta_change });
     expect(link.getAttribute("href")).toBe("/settings#profile-email");
-    expect(screen.queryByRole("button", { name: T.cta_support })).toBeNull();
+    expect(screen.queryByRole("button", { name: CONTACT })).toBeNull();
   });
 
   it("offers support instead of a link for a Google or Apple account", async () => {
@@ -60,7 +61,7 @@ describe("EmailBouncedBanner", () => {
     wrap(onSupport);
     await screen.findByTestId("email-bounced-banner");
     expect(screen.queryByRole("link", { name: T.cta_change })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: T.cta_support }));
+    fireEvent.click(screen.getByRole("button", { name: CONTACT }));
     expect(onSupport).toHaveBeenCalledTimes(1);
   });
 });
