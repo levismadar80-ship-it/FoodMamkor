@@ -39,6 +39,12 @@ line below is house policy and not Anthropic's recommendation, it says so.
   `sonnet`. Without the field a subagent runs on the session's model.
 - One call: the Agent tool's `model` parameter (an alias). This is how a
   search or log-reading subagent is put on Haiku.
+- The default for a subagent started with no model and no `model:` field:
+  `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` in `.claude/settings.json` `env`
+  (MEH-4467, 09/12). Both of those win over it, and without
+  `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` it does not move Explore or Plan
+  (code.claude.com/docs/en/sub-agents «Choose a model»). The rule-5a reviewer
+  is started with an explicit `model` so the default never reaches it.
 - The built-in Explore and Plan agents run on the session's model. They are
   not cheaper unless the call names a model.
 

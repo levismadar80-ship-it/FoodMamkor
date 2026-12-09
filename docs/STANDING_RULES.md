@@ -85,6 +85,21 @@ of project memory (03/12/2026) and read by any session on any account.
   it into staging when its required checks are green, one PR at a time. It
   does not fix conflicts: a PR that conflicts leaves the queue, and its own
   thread merges staging in and pushes once. Releases to main stay manual.
+- **Token rules held in code (09/12, MEH-4467, Sapir's card «1+2+3»).**
+  `scripts/hooks/token_guard.py` refuses a wait inside the turn: a `sleep`
+  over 60 s, `gh run watch`, `gh pr checks --watch`, `watch`, a loop that
+  polls CI, and the 4th CI-status read by one session within 10 minutes.
+  Wait by ending the turn (send_later, a PR subscription, a background run).
+  A wait that is really needed carries `# wait-ok: <reason>`, which is logged.
+  A subagent started with no model runs on Sonnet
+  (`CLAUDE_CODE_SUBAGENT_MODEL` in `.claude/settings.json`); a search or
+  log-reading subagent still names `haiku`. **The rule-5a reviewer is not
+  changed (Sapir 09/12, «אל תחליף עדיין»):** start it with an explicit
+  `model` (`opus`, or `fable` on RED), so the new default does not reach it.
+  `scripts/usage/thread_usage_report.py` prints the weekly per-thread report
+  from the audit log. All of this runs only where the hooks load: in a cloud
+  thread, the environment's setup script must install them
+  (security.md «Runtime guardrails in threads»).
 
 ## Messages to businesses
 
