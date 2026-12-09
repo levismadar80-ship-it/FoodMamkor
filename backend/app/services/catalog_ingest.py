@@ -282,7 +282,7 @@ def _create_draft_product(
     return product
 
 
-def _apply(
+def _apply_snapshot(
     db: Session,
     conn: CatalogConnection,
     items: list[SourceItem],
@@ -387,7 +387,7 @@ def ingest_snapshot(
         db.commit()
         return run
     if conn.is_primary:
-        _apply(db, conn, items, now, counts)
+        _apply_snapshot(db, conn, items, now, counts)
     else:
         counts.skipped = len(items)
     _close_run(conn, run, counts, "ok", now)
