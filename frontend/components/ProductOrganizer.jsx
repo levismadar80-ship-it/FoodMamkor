@@ -34,6 +34,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ProductGroupSuggest from "@/components/ProductGroupSuggest";
 import Checkbox from "@/components/ui/Checkbox";
+import Select from "@/components/ui/Select";
 
 /** @typedef {{ id: string, name: string, position?: number|null, group_id?: string|null, image_url?: string|null }} Product */
 /** @typedef {{ id: string, name: string }} Group */
@@ -507,13 +508,13 @@ function OrderRow({ product, index, last, groups, onDrop, onMove, onAssign, chec
             <label htmlFor={selectId} className="sr-only">
               {t("product_group_label", { name: product.name })}
             </label>
-            <select
+            <Select inline size="xs"
               id={selectId}
               data-testid="product-group-select"
               value={product.group_id || ""}
               onChange={(e) => onAssign(product.id, e.target.value)}
               title={groups.find((g) => g.id === product.group_id)?.name || t("product_group_none")}
-              className="flex-1 min-w-0 sm:flex-none sm:w-48 truncate min-h-touch text-sm border border-border rounded-sm px-2 bg-surface-card focus-ring"
+              className="flex-1 min-w-0 sm:flex-none sm:w-48 truncate min-h-touch"
             >
               <option value="">{t("product_group_none")}</option>
               {groups.map((g) => (
@@ -521,7 +522,7 @@ function OrderRow({ product, index, last, groups, onDrop, onMove, onAssign, chec
                   {g.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </>
         )}
         <span className="flex items-center ms-auto">
@@ -588,18 +589,18 @@ function SelectionBar({ count, groups, onMove, onEdge, onClear, t }) {
       {groups.length > 0 && (
         <>
           <label htmlFor="move-selected-group" className="sr-only">{t("move_to_group")}</label>
-          <select
+          <Select inline size="xs"
             id="move-selected-group"
             value="__"
             onChange={(e) => onMove(e.target.value)}
-            className="min-h-touch max-w-[12rem] truncate text-sm border border-border rounded-sm px-2 bg-surface-card focus-ring"
+            className="min-h-touch max-w-[12rem] truncate"
           >
             <option value="__" disabled>{t("move_to_group")}</option>
             {groups.map((g) => (
               <option key={g.id} value={g.id}>{g.name}</option>
             ))}
             <option value="">{t("product_group_none")}</option>
-          </select>
+          </Select>
         </>
       )}
       <Button type="button" size="sm" variant="ghost" onClick={() => onEdge("top")}>{t("move_top")}</Button>

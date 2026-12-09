@@ -15,6 +15,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
+import Textarea from "@/components/ui/Textarea";
 
 export default function AdminContentPage() {
   const t = useTranslations("admin");
@@ -374,12 +375,12 @@ function PageEditorForm({ slug, initial, ready, onSaved }) {
         placeholder={t("content.page_editor.title_placeholder")}
         className="w-full font-semibold"
       />
-      <textarea
+      <Textarea inline size="sm"
         value={page.body}
         onChange={(e) => { setPage({ ...page, body: e.target.value }); setSaved(false); }}
         placeholder={t("content.page_editor.body_placeholder")}
         rows={16}
-        className="w-full border border-border rounded-sm px-3 py-2 font-mono text-sm focus-ring"
+        className="w-full font-mono"
       />
       <div className="flex items-center gap-3">
         <Button onClick={save} disabled={saving || !ready} variant="primary" size="sm">

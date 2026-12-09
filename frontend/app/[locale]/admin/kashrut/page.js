@@ -26,6 +26,8 @@ import KashrutCertReading from "@/components/admin/KashrutCertReading";
 import PageTitle from "@/components/ui/PageTitle";
 import { useAdminList } from "@/lib/use-admin-list";
 import ExternalLink from "@/components/ui/ExternalLink";
+import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
 
 function shortDate(iso, locale) {
   if (!iso) return "—";
@@ -238,17 +240,16 @@ export default function AdminKashrutPage() {
       </div>
 
       <div className="mb-6">
-        <select
+        <Select inline size="sm"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           aria-label={t("producers.table.columns.status")}
-          className="border rounded-sm px-3 py-2 text-sm focus-ring"
         >
           <option value="pending">{t("kashrut.status.pending")}</option>
           <option value="approved">{t("kashrut.status.approved")}</option>
           <option value="rejected">{t("kashrut.status.rejected")}</option>
           <option value="revoked">{t("kashrut.status.revoked")}</option>
-        </select>
+        </Select>
       </div>
 
       {loading ? (
@@ -399,12 +400,12 @@ export default function AdminKashrutPage() {
         >
             <h2 id="kashrut-revoke-title" className="font-semibold text-lg mb-3">{t("kashrut.revoke_modal.title")}</h2>
             <p className="text-sm text-fg-muted mb-3">{t("kashrut.revoke_modal.body")}</p>
-            <textarea
+            <Textarea inline size="sm" rows={2}
               value={revokeNotes}
               onChange={(e) => setRevokeNotes(e.target.value)}
               placeholder={t("kashrut.revoke_modal.placeholder")}
               aria-labelledby="kashrut-revoke-title"
-              className="w-full border rounded-sm p-3 text-sm resize-none h-24 focus-ring"
+              className="w-full resize-none h-24"
             />
             <div className="flex gap-3 mt-4">
               <button
@@ -432,12 +433,12 @@ export default function AdminKashrutPage() {
           onClose={() => setRejectModal(null)}
         >
             <h2 id="kashrut-reject-title" className="font-semibold text-lg mb-3">{t("kashrut.reject_modal.title")}</h2>
-            <textarea
+            <Textarea inline size="sm" rows={2}
               value={rejectNotes}
               onChange={(e) => setRejectNotes(e.target.value)}
               placeholder={t("kashrut.reject_modal.placeholder")}
               aria-labelledby="kashrut-reject-title"
-              className="w-full border rounded-sm p-3 text-sm resize-none h-24 focus-ring"
+              className="w-full resize-none h-24"
             />
             <div className="flex gap-3 mt-4">
               <button

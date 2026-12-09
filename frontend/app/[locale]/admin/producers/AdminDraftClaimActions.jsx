@@ -7,6 +7,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { ProducerClaimLinkSchema } from "@/lib/api-responses";
 import { showToast } from "@/lib/toast";
+import Textarea from "@/components/ui/Textarea";
 
 /**
  * Module:   AdminDraftClaimActions
@@ -146,7 +147,7 @@ function ManualCopyBox({ text, tClaim }) {
       <p id={noteId} role="alert" className="text-xs text-error" data-testid="draft-claim-copy-failed">
         {tClaim("copy_failed")}
       </p>
-      <textarea
+      <Textarea inline size="xs"
         ref={ref}
         data-testid="draft-claim-message-manual"
         aria-labelledby={noteId}
@@ -156,7 +157,7 @@ function ManualCopyBox({ text, tClaim }) {
         onFocus={(e) => e.target.setSelectionRange(0, e.target.value.length)}
         // No min-width: the producers table keeps its columns at 375
         // (MEH-2070), and a wide box would push the actions column off-screen.
-        className="w-full border border-border rounded-sm px-3 py-2 text-xs bg-background focus-ring"
+        className="w-full"
       />
     </>
   );

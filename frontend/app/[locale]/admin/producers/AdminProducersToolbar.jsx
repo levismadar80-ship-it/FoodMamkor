@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Star, Warning } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
 
 // Phosphor icon size used in this toolbar.
 const ICON_SIZE_SM = 16;
@@ -26,11 +27,10 @@ function SearchInput({ value, onChange, onSearch }) {
 function StatusSelect({ value, onChange }) {
   const t = useTranslations("admin");
   return (
-    <select
+    <Select inline size="sm"
       value={value}
       onChange={(e) => onChange(e.target.value)}
       aria-label={t("producers.table.columns.status")}
-      className="border border-border rounded-sm px-3 py-2 bg-surface focus-ring"
     >
       <option value="all">{t("producers.toolbar.all_statuses")}</option>
       <option value="approved">{t("producers.toolbar.active")}</option>
@@ -42,7 +42,7 @@ function StatusSelect({ value, onChange }) {
           queue); without this option an owner-claim draft (MEH-2322) was
           reachable only by its edit URL. */}
       <option value="draft">{t("producers.toolbar.drafts")}</option>
-    </select>
+    </Select>
   );
 }
 

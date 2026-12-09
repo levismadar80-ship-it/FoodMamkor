@@ -25,6 +25,7 @@ import ProductPriceUnitField from "@/components/ProductPriceUnitField";
 import ProductWeekdaysField, { weekdaysMissing } from "@/components/dashboard/ProductWeekdaysField";
 import Input from "@/components/ui/Input";
 import ShowMore from "@/components/ui/ShowMore";
+import Textarea from "@/components/ui/Textarea";
 import PackagingStampField, { hasStamp } from "@/components/dashboard/PackagingStampField"; // MEH-4254
 import ProductCostFields, { hasCost, hasCostError } from "@/components/dashboard/ProductCostFields"; // MEH-3962
 
@@ -216,7 +217,7 @@ function IngredientsAllergensFields({ idPrefix, ingredients, allergens, mayConta
         <label htmlFor={`${idPrefix}-ingredients`} className="text-xs text-fg-muted mb-1 block">
           {tForm("ingredients_label")}
         </label>
-        <textarea
+        <Textarea inline size="sm"
           id={`${idPrefix}-ingredients`}
           data-testid="product-ingredients-input"
           rows={2}
@@ -224,7 +225,7 @@ function IngredientsAllergensFields({ idPrefix, ingredients, allergens, mayConta
           value={ingredients}
           placeholder={tForm("ingredients_placeholder")}
           onChange={(e) => onIngredients(e.target.value)}
-          className="w-full rounded-sm border border-border bg-surface px-3 py-2 text-sm text-text focus-ring"
+          className="w-full"
         />
       </div>
       <AllergenChipGroup
@@ -305,7 +306,7 @@ function StorageField({ idPrefix, value, onChange, tForm }) {
       <label htmlFor={`${idPrefix}-storage`} className="text-xs text-fg-muted mb-1 block">
         {tForm("storage_label")}
       </label>
-      <textarea
+      <Textarea inline size="sm"
         id={`${idPrefix}-storage`}
         data-testid="product-storage-input"
         rows={2}
@@ -313,7 +314,7 @@ function StorageField({ idPrefix, value, onChange, tForm }) {
         value={value}
         placeholder={tForm("storage_placeholder")}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-sm border border-border bg-surface px-3 py-2 text-sm text-text focus-ring"
+        className="w-full"
       />
     </div>
   );
