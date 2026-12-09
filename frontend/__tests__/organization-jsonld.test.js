@@ -9,6 +9,7 @@ import {
   BRAND_NAME,
   BRAND_NAME_LATIN,
   BRAND_SAME_AS,
+  ORG_IDENTITY_SAME_AS,
   SITE_DESCRIPTION,
   CANONICAL_SENTENCE,
 } from "@/lib/constants";
@@ -81,7 +82,9 @@ describe("Organization JSON-LD (MEH-2192)", () => {
 
     expect(Array.isArray(org.sameAs)).toBe(true);
     expect(org.sameAs.length).toBeGreaterThan(0);
-    expect(org.sameAs).toEqual(BRAND_SAME_AS);
+    expect(org.sameAs).toEqual([...BRAND_SAME_AS, ...ORG_IDENTITY_SAME_AS]);
+    // MEH-2109: one profile an agent scanner counts as identity (GitHub).
+    expect(org.sameAs.some((u) => u.startsWith("https://github.com/"))).toBe(true);
     // A sameAs nobody can resolve asserts an identity that cannot be checked,
     // which is worse than omitting the field.
     for (const url of org.sameAs) {
@@ -146,8 +149,8 @@ describe("Organization JSON-LD (MEH-2192)", () => {
     // MEH-3424: both surfaces carry the descriptor.
     expect(homeOrg.description).toBe(SITE_DESCRIPTION);
     expect(producerOrg.description).toBe(SITE_DESCRIPTION);
-    expect(homeOrg.sameAs).toEqual(BRAND_SAME_AS);
-    expect(producerOrg.sameAs).toEqual(BRAND_SAME_AS);
+    expect(homeOrg.sameAs).toEqual([...BRAND_SAME_AS, ...ORG_IDENTITY_SAME_AS]);
+    expect(producerOrg.sameAs).toEqual([...BRAND_SAME_AS, ...ORG_IDENTITY_SAME_AS]);
 
     // Both share the @id, which is what makes them one entity across the site
     // rather than two that happen to look alike.

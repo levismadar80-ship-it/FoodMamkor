@@ -22,6 +22,7 @@ import {
   BRAND_NAME,
   BRAND_NAME_LATIN,
   BRAND_SAME_AS,
+  ORG_IDENTITY_SAME_AS,
   CANONICAL_SENTENCE,
   SITE_DESCRIPTION,
   brandNameFor,
@@ -725,7 +726,7 @@ export function buildOrganizationNode() {
       "@type": "ImageObject",
       url: `${SITE_URL}/logo.png`,
     },
-    sameAs: BRAND_SAME_AS,
+    sameAs: [...BRAND_SAME_AS, ...ORG_IDENTITY_SAME_AS],
     // MEH-2192: a named founder is the E-E-A-T signal the card asked for —
     // the value is the /about signature, never a second spelling.
     // MEH-3323: two founders — schema.org `founder` takes an array.
