@@ -64,11 +64,17 @@ def make_feed(db: Session, producer_id: object) -> str:
     return raw
 
 
+def forget_feed(db: Session, producer_id: object) -> None:
+    """Delete the business's link inside the caller's transaction (no commit).
+    Owner detach uses it: the old owner's calendar must stop showing orders."""
+    db.query(ProducerOrderFeed).filter(
+        ProducerOrderFeed.producer_id == producer_id
+    ).delete(synchronize_session=False)
+
+
 def drop_feed(db: Session, producer_id: object) -> None:
-    row = db.get(ProducerOrderFeed, producer_id)
-    if row is not None:
-        db.delete(row)
-        db.commit()
+    forget_feed(db, producer_id)
+    db.commit()
 
 
 def feed_for_token(db: Session, raw: str) -> ProducerOrderFeed | None:
@@ -105,7 +111,7 @@ def _fold(line: str) -> str:
     return "\r\n ".join(parts)
 
 
-def _stamp(moment: datetime) -> str:
+def _ics_time(moment: datetime) -> str:
     return moment.strftime("%Y%m%dT%H%M%SZ")  # naive UTC in the DB
 
 
@@ -138,15 +144,15 @@ def _event(order: ProductOrder, now: datetime) -> list[str]:
     return [
         "BEGIN:VEVENT",
         f"UID:{order.id}@mehamakor",
-        f"DTSTAMP:{_stamp(now)}",
-        f"DTSTART:{_stamp(start)}",
-        f"DTEND:{_stamp(max(end, start))}",
+        f"DTSTAMP:{_ics_time(now)}",
+        f"DTSTART:{_ics_time(start)}",
+        f"DTEND:{_ics_time(max(end, start))}",
         f"SUMMARY:{_escape(summary)}",
         "END:VEVENT",
     ]
 
 
-def _orders(db: Session, producer_id: object, now: datetime) -> list[ProductOrder]:
+def _feed_orders(db: Session, producer_id: object, now: datetime) -> list[ProductOrder]:
     return list(
         db.scalars(
             select(ProductOrder)
@@ -177,7 +183,7 @@ def build_calendar(db: Session, producer_id: object, name: str) -> str:
         "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
         "X-PUBLISHED-TTL:PT1H",
     ]
-    for order in _orders(db, producer_id, now):
+    for order in _feed_orders(db, producer_id, now):
         lines.extend(_event(order, now))
     lines.append("END:VCALENDAR")
     return "".join(_fold(line) + "\r\n" for line in lines)

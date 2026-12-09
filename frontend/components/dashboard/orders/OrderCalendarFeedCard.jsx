@@ -36,7 +36,8 @@ function FreshLink({ url }) {
   return (
     <div className="space-y-2" data-testid="orders-feed-link">
       <p className="text-sm font-semibold text-text">{t("link_label")}</p>
-      <p dir="ltr" className="break-all rounded-md bg-background p-2 text-xs text-text" data-testid="orders-feed-url">{url}</p>
+      {/* The link is the key to her orders: Clarity records page text unless told not to (MEH-3962). */}
+      <p dir="ltr" className="break-all rounded-md bg-background p-2 text-xs text-text" data-clarity-mask="true" data-testid="orders-feed-url">{url}</p>
       <div className="flex flex-wrap gap-2">
         <Button variant="outlined" size="sm" onClick={copy} leadingIcon={<Copy size={18} aria-hidden="true" />} data-testid="orders-feed-copy">
           {t("copy")}
@@ -93,18 +94,16 @@ export default function OrderCalendarFeedCard() {
     };
   }, [attempt]);
 
-  /** @param {() => Promise<string | null>} work */
-  const run = (work) => {
+  /** @param {Promise<void>} work */
+  const settle = (work) => {
     setBusy(true);
-    work()
-      .then((made) => { setUrl(made); setActive(made !== null); })
-      .catch((err) => showErrorToast(err, tError))
-      .finally(() => setBusy(false));
+    work.catch((err) => showErrorToast(err, tError)).finally(() => setBusy(false));
   };
-  const make = () => run(createFeed);
-  const stop = () => run(() => deleteFeed().then(() => null));
+  const make = () => settle(createFeed().then((made) => { setUrl(made); setActive(true); }));
+  const stop = () => settle(deleteFeed().then(() => { setUrl(null); setActive(false); }));
 
-  if (active === null && !failed) return null; // the card appears once its state is known
+  // The card appears once its state is known; a retry keeps it on screen.
+  if (active === null && !failed && attempt === 0) return null;
   return (
     <section className="rounded-lg border border-border bg-surface p-4 space-y-3" aria-labelledby="orders-feed-title" data-testid="orders-feed">
       <Heading level={2} size={4} id="orders-feed-title">{t("title")}</Heading>
@@ -115,7 +114,7 @@ export default function OrderCalendarFeedCard() {
           <Button variant="outlined" size="sm" onClick={() => { setFailed(false); setAttempt(attempt + 1); }}>{tOrders("retry")}</Button>
         </div>
       ) : (
-        <FeedBody active={Boolean(active)} url={url} busy={busy} make={make} stop={stop} />
+        <FeedBody active={Boolean(active)} url={url} busy={busy || active === null} make={make} stop={stop} />
       )}
       <p className="text-xs text-fg-muted">{t("sync_note")}</p>
     </section>

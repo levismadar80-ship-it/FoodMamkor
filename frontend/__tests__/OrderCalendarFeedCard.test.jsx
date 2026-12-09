@@ -9,7 +9,9 @@
  * Discrimination (run 09/12): leave the card «active» after «הפסקת הקישור» →
  * the turn-off case goes red;
  * point the Google button at the https link instead of webcal: → the
- * googleHref case goes red.
+ * googleHref case goes red;
+ * hide the card again while a retry reads (the old `return null`) → the retry
+ * case goes red.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -45,6 +47,7 @@ describe("OrderCalendarFeedCard", () => {
     renderCard();
     fireEvent.click(await screen.findByTestId("orders-feed-make"));
     expect(await screen.findByTestId("orders-feed-url")).toHaveTextContent(LINK);
+    expect(screen.getByTestId("orders-feed-url")).toHaveAttribute("data-clarity-mask", "true");
     expect(screen.getByTestId("orders-feed-google")).toHaveTextContent("הוספה ליומן Google");
     expect(screen.getByTestId("orders-feed-iphone")).toHaveTextContent("הוספה ליומן באייפון");
     expect(screen.getByText(/אל תשתפו אותו/)).toBeInTheDocument();
@@ -68,8 +71,14 @@ describe("OrderCalendarFeedCard", () => {
       .mockResolvedValue({ data: { active: false, created_at: null } });
     renderCard();
     expect(await screen.findByTestId("orders-feed-error")).toBeInTheDocument();
+    let answer = () => {};
+    vi.mocked(api.get).mockReturnValueOnce(new Promise((ok) => { answer = () => ok({ data: { active: false, created_at: null } }); }));
     fireEvent.click(screen.getByRole("button", { name: he.dashboard.producer.orders.retry }));
-    await waitFor(() => expect(screen.getByTestId("orders-feed-make")).toBeInTheDocument());
+    // While the second read is on its way the card stays, its button waiting.
+    expect(screen.getByTestId("orders-feed")).toBeInTheDocument();
+    expect(screen.getByTestId("orders-feed-make")).toBeDisabled();
+    answer();
+    await waitFor(() => expect(screen.getByTestId("orders-feed-make")).toBeEnabled());
   });
 });
 

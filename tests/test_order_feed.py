@@ -13,7 +13,7 @@ from app.services import product_order_feed as feed
 from app.services.one_time_secret import token_hash
 from app.utils.clock import utc_now
 from tests import test_meh3263_order_route as route
-from tests._test_meh3263_order_route__common import Shop, stored_order
+from tests._test_meh3263_order_route__common import PHONE_STORED, Shop, stored_order
 
 flag_on = route.flag_on
 
@@ -60,7 +60,7 @@ def test_a_long_hebrew_line_folds_at_75_octets_without_cutting_a_letter():
 
 
 def test_commas_semicolons_and_line_breaks_are_escaped():
-    assert feed._escape("א,ב;ג\\ד\nה") == "א\\,ב\;ג\\\\ד\\nה"
+    assert feed._escape("א,ב;ג\\ד\nה") == "א\\,ב\\;ג\\\\ד\\nה"
 
 
 # --- the link -------------------------------------------------------------------
@@ -98,6 +98,15 @@ def test_the_stored_hash_does_not_open_the_feed(client, db, flag_on):
     _make(client, shop)
     stored = db.get(ProducerOrderFeed, shop.producer.id).token_hash
     assert client.get(f"/calendar/orders/{stored}.ics").status_code == 404
+
+
+def test_a_calendar_app_may_check_the_link_with_head(client, db, flag_on):
+    shop = Shop(db)
+    raw = _make(client, shop)
+    res = client.head(f"/calendar/orders/{raw}.ics")
+    assert res.status_code == 200
+    assert res.headers["content-type"].startswith("text/calendar")
+    assert client.head("/calendar/orders/nope.ics").status_code == 404
 
 
 def test_order_staff_cannot_make_the_link(client, db, flag_on):
@@ -142,7 +151,7 @@ def test_the_feed_holds_time_first_name_and_items_only(client, db, flag_on):
         slot_start=start,
         slot_end=start + timedelta(hours=1),
         customer_name="שירן לוי",
-        note="קוד בניין 1234",
+        note="קוד בניין סודי",
         delivery_address="הרצל 5 תל אביב",
         fulfilment="delivery",
     )
@@ -158,19 +167,26 @@ def test_the_feed_holds_time_first_name_and_items_only(client, db, flag_on):
     assert f"UID:{order.id}@mehamakor" in body
     assert f"DTSTART:{start:%Y%m%dT%H%M%S}Z" in body
     assert "SUMMARY:שירן · 2 × עוגת גבינה\\, 1 × חלה · גדולה" in body
-    for private in ("לוי", "1234", "הרצל", "0501234567", "PHONE"):
+    for private in ("לוי", "סודי", "הרצל", PHONE_STORED):
         assert private not in body, private
+    event = body.split("BEGIN:VEVENT\r\n")[1].split("\r\nEND:VEVENT")[0]
+    keys = {line.split(":", 1)[0] for line in event.split("\r\n")}
+    assert keys == {"UID", "DTSTAMP", "DTSTART", "DTEND", "SUMMARY"}
 
 
 def test_only_orders_she_is_handing_over_reach_the_feed(client, db, flag_on):
     shop = Shop(db)
     start = utc_now() + timedelta(days=1)
     kept = {
-        s: stored_order(db, shop, s, slot_start=start, slot_end=start)
+        s: stored_order(
+            db, shop, s, slot_start=start, slot_end=start + timedelta(hours=1)
+        )
         for s in ("confirmed", "ready", "handed")
     }
     left = {
-        s: stored_order(db, shop, s, slot_start=start, slot_end=start)
+        s: stored_order(
+            db, shop, s, slot_start=start, slot_end=start + timedelta(hours=1)
+        )
         for s in (
             "pending",
             "change_proposed",
@@ -209,8 +225,12 @@ def test_another_business_and_old_orders_stay_out(client, db, flag_on):
     shop, other = Shop(db), Shop(db)
     soon = utc_now() + timedelta(days=1)
     gone = utc_now() - timedelta(days=feed.DAYS_BACK + 1)
-    theirs = stored_order(db, other, "confirmed", slot_start=soon, slot_end=soon)
-    old = stored_order(db, shop, "handed", slot_start=gone, slot_end=gone)
+    theirs = stored_order(
+        db, other, "confirmed", slot_start=soon, slot_end=soon + timedelta(hours=1)
+    )
+    old = stored_order(
+        db, shop, "handed", slot_start=gone, slot_end=gone + timedelta(hours=1)
+    )
     body = client.get(f"/calendar/orders/{_make(client, shop)}.ics").text
     assert str(theirs.id) not in body
     assert str(old.id) not in body
@@ -219,7 +239,9 @@ def test_another_business_and_old_orders_stay_out(client, db, flag_on):
 def test_a_custom_request_reads_as_one(client, db, flag_on):
     shop = Shop(db)
     soon = utc_now() + timedelta(days=1)
-    stored_order(db, shop, "confirmed", slot_start=soon, slot_end=soon)
+    stored_order(
+        db, shop, "confirmed", slot_start=soon, slot_end=soon + timedelta(hours=1)
+    )
     body = _unfold(client.get(f"/calendar/orders/{_make(client, shop)}.ics").text)
     assert "SUMMARY:דנה · בקשה אישית" in body
 
@@ -232,7 +254,7 @@ def test_a_link_in_a_buyer_name_does_not_reach_the_calendar(client, db, flag_on)
         shop,
         "confirmed",
         slot_start=soon,
-        slot_end=soon,
+        slot_end=soon + timedelta(hours=1),
         customer_name="https://evil.example.com דנה",
     )
     body = client.get(f"/calendar/orders/{_make(client, shop)}.ics").text

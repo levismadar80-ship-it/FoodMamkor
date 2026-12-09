@@ -56,6 +56,7 @@ GET	/mcp/customer	webhook
 POST	/mcp/customer	webhook
 # MEH-3962: the owner's private calendar feed — read by her calendar app (Google, iPhone), never by the site.
 GET	/calendar/orders/{_}.ics	webhook
+HEAD	/calendar/orders/{_}.ics	webhook
 GET	/.well-known/oauth-protected-resource/api/mcp/customer	webhook
 GET	/.well-known/oauth-protected-resource	webhook
 GET	/.well-known/oauth-protected-resource/api/mcp/owner	webhook

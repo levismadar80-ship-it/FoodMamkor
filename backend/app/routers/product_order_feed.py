@@ -48,7 +48,7 @@ CALENDAR_NAME = "הזמנות · {business}"
 _ME = "/producers/me/orders-calendar"
 
 
-def _own_business(user: User) -> Any:
+def _owner_business_id(user: User) -> Any:
     if not user.producer_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=NO_BUSINESS_DETAIL
@@ -66,7 +66,7 @@ def get_feed_state(
 ) -> Any:
     """Whether the business has a live link. The link itself is shown only
     once, when it is made: only its hash is kept."""
-    row = db.get(ProducerOrderFeed, _own_business(user))
+    row = db.get(ProducerOrderFeed, _owner_business_id(user))
     response.headers["Cache-Control"] = "no-store"
     return {"active": row is not None, "created_at": row.created_at if row else None}
 
@@ -80,7 +80,7 @@ def create_feed(
     db: Session = Depends(get_db),
 ) -> Any:
     """A new link; the one before it stops working."""
-    raw = make_feed(db, _own_business(user))
+    raw = make_feed(db, _owner_business_id(user))
     response.headers["Cache-Control"] = "no-store"
     return {"url": feed_url(settings.frontend_url, raw)}
 
@@ -92,11 +92,17 @@ def delete_feed(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Response:
-    drop_feed(db, _own_business(user))
+    drop_feed(db, _owner_business_id(user))
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.get("/calendar/orders/{token}.ics", include_in_schema=False)
+# HEAD too: some calendar apps check the address with HEAD before they subscribe.
+MAX_TOKEN = 200
+
+
+@router.api_route(
+    "/calendar/orders/{token}.ics", methods=["GET", "HEAD"], include_in_schema=False
+)
 @limiter.limit("60/minute")
 def get_feed(
     request: Request,
@@ -104,7 +110,8 @@ def get_feed(
     db: Session = Depends(get_db),
 ) -> Response:
     """The feed a calendar app reads. No login: the token is the key."""
-    row = feed_for_token(db, token[:200])
+    # A real token is 43 characters; anything far longer is not one of ours.
+    row = feed_for_token(db, token) if len(token) <= MAX_TOKEN else None
     if row is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=FEED_NOT_FOUND
