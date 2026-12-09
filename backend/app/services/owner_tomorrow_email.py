@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for this session; Sapir adds this file to [tool.mypy].files (MEH-3962 PR body). It passes mypy --strict.
 """
 Module:   owner_tomorrow_email
 Purpose:  MEH-3962 — the evening before, each business with orders for
@@ -29,20 +30,22 @@ import logging
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta, timezone
 
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models.email_outbox import EmailOutbox
 from app.models.models import Producer, User
 from app.models.product_orders import ProductOrder
 from app.services.email_outbox import enqueue_email
 from app.services.product_order_outbox import (
+    _day,  # noqa: PLC2701 — «יום שישי 11.12», as the buyer's email writes it
     _hours_text,  # noqa: PLC2701 — the same hours the buyer's email shows
     _no_links,  # noqa: PLC2701
     _to_pay,  # noqa: PLC2701
 )
 from app.services.product_order_paid import is_owed
+from app.services.rescue_reminders import (
+    _already_ran,  # noqa: PLC2701 — one run per kind per Israel day, one owner
+)
 from app.services.producer_listing import is_business
 from app.utils.clock import ISRAEL_TZ, utc_now
 from app.utils.money import shekels_text
@@ -50,10 +53,8 @@ from app.utils.money import shekels_text
 logger = logging.getLogger(__name__)
 
 KIND = "owner_orders_tomorrow"
-_LOCK_KEY = 3962
 LISTED = ("confirmed", "ready")
 WAITING = ("pending", "change_proposed")
-_DAYS = ("שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון")
 
 SUBJECT_ONE = "מחר אצלכם: הזמנה אחת"
 SUBJECT_MANY = "מחר אצלכם: {count} הזמנות"
@@ -75,23 +76,19 @@ def _israel_midnight_utc(day: date) -> datetime:
     return local.astimezone(timezone.utc).replace(tzinfo=None)
 
 
-def _first_name(order: ProductOrder) -> str:
+def _buyer_first_name(order: ProductOrder) -> str:
     name = _no_links(str(order.customer_name or "")).strip()
     return name.split()[0] if name else "—"
 
 
-def _items(order: ProductOrder) -> str:
+def _order_items_text(order: ProductOrder) -> str:
     # «2 × חלה», as the order card writes it (a number before a singular
     # noun reads wrong in Hebrew).
     parts = [f"{int(i.qty)} × {_no_links(str(i.name))}" for i in order.items]
     return ", ".join(parts) if parts else "בקשה אישית"
 
 
-def _day(day: date) -> str:
-    return f"יום {_DAYS[day.weekday()]} {day.day}.{day.month}"
-
-
-def build_email(
+def build_tomorrow_email(
     business: str, day: date, listed: list[ProductOrder], waiting: int
 ) -> tuple[str, str]:
     """(subject, body) for one business's tomorrow."""
@@ -106,13 +103,14 @@ def build_email(
         )
     lines = [GREETING.format(business=_no_links(business))]
     if listed:
-        lines += ["", INTRO.format(day=_day(day))]
-        for order in sorted(listed, key=lambda o: o.handover_start or o.slot_start):
+        ordered = sorted(listed, key=lambda o: o.handover_start or o.slot_start)
+        lines += ["", INTRO.format(day=_day(ordered[0].slot_start))]
+        for order in ordered:
             lines.append(
                 LINE.format(
                     hours=_hours_text(order),
-                    name=_first_name(order),
-                    items=_items(order),
+                    name=_buyer_first_name(order),
+                    items=_order_items_text(order),
                 )
             )
         lines += ["", TOTAL.format(total=shekels_text(sum(_to_pay(o) for o in listed)))]
@@ -141,18 +139,6 @@ def due(local: datetime) -> bool:
     return local.hour == SEND_HOUR[local.weekday()]
 
 
-def _already_ran(db: Session, today: date) -> bool:
-    return (
-        db.query(EmailOutbox.id)
-        .filter(
-            EmailOutbox.kind == KIND,
-            EmailOutbox.created_at >= _israel_midnight_utc(today),
-        )
-        .first()
-        is not None
-    )
-
-
 def send_tomorrow_emails(db: Session, now: datetime | None = None) -> int:
     """Queue tomorrow's email for every business that has orders then.
     Returns how many were queued."""
@@ -162,13 +148,8 @@ def send_tomorrow_emails(db: Session, now: datetime | None = None) -> int:
         return 0
     today = local.date()
     tomorrow = today + timedelta(days=1)
-    if not db.execute(
-        text("SELECT pg_try_advisory_xact_lock(:k)"), {"k": _LOCK_KEY}
-    ).scalar():
-        db.rollback()
-        logger.info("[OWNER-TOMORROW] another process is sending — skipped")
-        return 0
-    if _already_ran(db, today):
+    # Waits for a second replica's run, then sees the day is done.
+    if _already_ran(db, KIND, today):
         db.rollback()
         logger.info("[OWNER-TOMORROW] already queued today — skipped")
         return 0
@@ -199,7 +180,7 @@ def send_tomorrow_emails(db: Session, now: datetime | None = None) -> int:
             continue
         listed = [o for o in rows if o.status in LISTED]
         waiting = len(rows) - len(listed)
-        subject, body = build_email(
+        subject, body = build_tomorrow_email(
             str(rows[0].producer.name), tomorrow, listed, waiting
         )
         enqueue_email(db, KIND, str(owner.email), subject, body)
