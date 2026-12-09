@@ -96,12 +96,18 @@ def test_an_unknown_state_is_an_error_not_a_silent_open(billing_on):
         capabilities.paid_tools_open("gold")
 
 
-def test_a_host_with_no_business_is_never_closed(billing_on, db):
+def test_a_host_with_no_business_is_never_closed(billing_on, db, monkeypatch):
     # Control: without billing on, the early return passes for the wrong
     # reason and the None branch is never reached.
     assert pricing.billing_is_on() is True
-    # no-assert: "never closed" is "no 403 raised".
-    capabilities.require_paid_tool(db, None, "paid_signup")
+    # The None branch must answer before any state lookup: the launch state
+    # is open, so a lookup would also pass today and close the host later.
+    looked_up: list = []
+    monkeypatch.setattr(
+        capabilities, "billing_state", lambda *a: looked_up.append(a) or "closed"
+    )
+    assert capabilities.require_paid_tool(db, None, "paid_signup") is None
+    assert looked_up == []
 
 
 def test_an_unknown_tool_is_an_error(db):

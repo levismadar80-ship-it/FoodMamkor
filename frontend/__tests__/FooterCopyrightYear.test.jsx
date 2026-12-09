@@ -81,9 +81,10 @@ describe("© year follows the Israel calendar (MEH-2998)", () => {
 
   // The old code read the RUNNER's zone. CI runs in UTC, where this instant is
   // still 2026, so there the cases below fail on the old code (shown in the PR).
-  // On a machine set to Israel time no instant can tell the two apart; this
-  // precondition is skipped there and the cases below are only a sanity check.
-  // Runs on every machine (it used to skip on an Israel-zone runner): the
+  // On a machine set to Israel time no instant can tell the old code apart, so
+  // there the cases below are only a sanity check.
+  // The precondition runs on every machine (it used to skip on an Israel-zone
+  // runner): the
   // instant must sit in the window where the UTC year (what a server renders
   // with) and the Israel year disagree, whatever zone this runner is in.
   it("precondition — at this instant UTC still says 2026 and Israel says 2027", () => {
