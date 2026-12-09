@@ -179,6 +179,24 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
         href={entry.href}
         className={`relative grid ${cols}${fill.link} border-b border-border transition${entry.href ? " hover:bg-surface-card" : ""}`}
       >
+        {/* MEH-4417: the desktop photo band is the grid's first child in the
+            DOM, so it takes the top row by source order. With `order-first`
+            it was parsed last and, on a frame painted mid-parse, pushed the
+            row's text down when it arrived. */}
+        {compact && (
+          <div
+            aria-hidden="true"
+            data-testid="event-row-band"
+            className={`hidden lg:grid col-span-full h-28 bg-cover bg-center place-items-center relative ${picture ? "bg-border" : tileTone}`}
+            style={
+              picture
+                ? { backgroundImage: cssUrl(optimizeCloudinary(picture, { aspectRatio: "16:9", width: 640 })) }
+                : undefined
+            }
+          >
+            {pictureFace}
+          </div>
+        )}
         {/* species tick — start edge, full height */}
         <span aria-hidden="true" className={`absolute start-0 inset-y-0 w-[3px] ${tickBg}`} />
         {/* date rail */}
@@ -251,20 +269,6 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
         >
           {pictureFace}
         </div>
-        {compact && (
-          <div
-            aria-hidden="true"
-            data-testid="event-row-band"
-            className={`hidden lg:grid order-first col-span-full h-28 bg-cover bg-center place-items-center relative ${picture ? "bg-border" : tileTone}`}
-            style={
-              picture
-                ? { backgroundImage: cssUrl(optimizeCloudinary(picture, { aspectRatio: "16:9", width: 640 })) }
-                : undefined
-            }
-          >
-            {pictureFace}
-          </div>
-        )}
       </RowShell>
       <div className="absolute top-2 end-2 z-10">
         <SaveButton itemType={isExp ? "experience" : "event"} itemId={entry.id} variant="row" />

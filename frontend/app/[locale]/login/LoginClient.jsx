@@ -5,7 +5,7 @@ import { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from
 import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { Link as LocaleLink } from "@/i18n/navigation";
-import Image from "next/image";
+import AuthHeroPane from "@/components/auth/AuthHeroPane";
 import { ArrowRight, EnvelopeSimple, Eye, EyeSlash, Lock } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { PasskeyStepRequired, useAuth } from "@/lib/auth-context";
@@ -21,10 +21,6 @@ import { showToast } from "@/lib/toast";
 import { env } from "@/lib/env";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import InlineMessage from "@/components/ui/InlineMessage";
-import SeedMark from "@/components/brand/SeedMark";
-
-// MEH-3676: display-scale size (DESIGN.md Icons), on the photo scrim.
-const HERO_MARK_PX = 40;
 
 /**
  * Module:   LoginClient
@@ -275,33 +271,8 @@ function LoginPageBody() {
       )}
       {queryReader}
 
-      {/* Image pane — END (left) on desktop only (MEH-788). MEH-2397: the
-          30vh top band on mobile pushed the first field below the fold and the
-          footer outgrew the form; desktop keeps the split screen untouched. */}
-      <div className="relative hidden lg:block lg:order-2 overflow-hidden">
-        <Image
-          src={heroSrc}
-          alt=""
-          fill
-          sizes="(min-width: 1024px) 50vw"
-          className="object-cover"
-        />
-        {/* scrim — keeps the overlay AA-readable over any part of the photo */}
-        <div
-          className="absolute inset-0 bg-gradient-to-t from-green-900/90 via-green-900/30 to-transparent"
-          aria-hidden="true"
-        />
-        <div className="absolute inset-x-0 bottom-0 p-6 lg:p-10">
-          {/* MEH-3676: the logo closes the line that ends in «מהמקור» (Sapir 22/11, option ב׳). */}
-          <p className="font-headline-display font-black text-2xl lg:text-4xl leading-tight text-green-50 flex flex-wrap items-center gap-3">
-            {t("hero_overlay")}
-            <SeedMark size={HERO_MARK_PX} variant="dark" className="shrink-0" />
-          </p>
-        </div>
-      </div>
-
       {/* Form pane — START (right) on desktop */}
-      <div className="lg:order-1 flex items-center justify-center px-4 py-12 md:py-16">
+      <div className="flex items-center justify-center px-4 py-12 md:py-16">
         {/* S9 "Two Doors": open fields on cream — no floating white auth card. */}
         <div className="w-full max-w-[416px] mx-auto grid gap-6">
 
@@ -546,6 +517,10 @@ function LoginPageBody() {
         </p>
         </div>
       </div>
+
+      {/* Image pane — END (left) on desktop only (MEH-788). After the form
+          in the DOM: AuthHeroPane says why (MEH-4417). */}
+      <AuthHeroPane src={heroSrc} sizes="(min-width: 1024px) 50vw" mark />
     </div>
   );
 }
