@@ -160,7 +160,7 @@ export default async function JoinPage({ params }) {
               // pill (ui/Button's primary look: buttonLook() lives in a client
               // module, so this server page spells the same classes), taller
               // and wider than the old rounded-lg box, with a forward arrow.
-              className="inline-flex items-center justify-center gap-2 rounded-full min-h-[52px] min-w-[200px] px-10 text-lg font-semibold bg-action-primary hover:bg-action-primary-hover active:bg-action-primary-hover text-white transition-colors duration-fast ease-quart focus-ring"
+              className="inline-flex items-center justify-center gap-2 rounded-full min-h-[52px] min-w-[200px] px-10 text-lg font-semibold bg-action-primary hover:bg-action-primary-hover active:bg-action-primary-hover text-white border border-transparent transition-colors duration-fast ease-quart focus-ring"
             >
               {t("cta")}
               {/* MEH-938: ArrowRight + rtl:rotate-180 = reading-forward in both locales */}

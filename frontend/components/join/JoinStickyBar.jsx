@@ -113,7 +113,7 @@ export default function JoinStickyBar() {
           href="/register/producer"
           trackPlacement="join-sticky"
           data-testid="join-sticky-cta"
-          className={`${buttonLook("primary", "md")} shrink-0 font-semibold`}
+          className={`${buttonLook("primary", "md")} shrink-0`}
         >
           {t("cta")}
         </BusinessCtaLink>
