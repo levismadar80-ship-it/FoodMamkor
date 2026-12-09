@@ -101,7 +101,9 @@ def note_failure(
     # The name was typed by the owner: flattened so it cannot add a line.
     safe = _sanitize_wa_param(name or "") or "בית עסק ללא שם"
     admin_digest.defer_in(
-        db, admin_digest.CHECK, f"מיילים לא מגיעים ל{safe}. אפשר לבקש מהם כתובת מייל אחרת"
+        db,
+        admin_digest.CHECK,
+        f"מיילים לא מגיעים ל{safe}. אפשר לבקש מהם כתובת מייל אחרת",
     )
     return OwnerToTell(
         producer_name=name or "",
@@ -124,7 +126,10 @@ def tell_owner(owner: OwnerToTell) -> bool:
     from app.services.whatsapp_templates import OwnerEmailFailingV1
 
     name = _sanitize_wa_param(owner.producer_name) or "שלכם"
-    if not _producer_wa_preflight(name, owner.phone, "email_failing") or not owner.phone:
+    if (
+        not _producer_wa_preflight(name, owner.phone, "email_failing")
+        or not owner.phone
+    ):
         return False
     try:
         return send_template(

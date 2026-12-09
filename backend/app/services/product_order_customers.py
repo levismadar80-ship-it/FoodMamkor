@@ -126,7 +126,10 @@ def customer_order_counts(
         return {}
     rows = (
         db.query(ProductOrder.customer_phone, func.count(ProductOrder.id))
-        .filter(*_customer_orders_filter(producer_id), ProductOrder.customer_phone.in_(wanted))
+        .filter(
+            *_customer_orders_filter(producer_id),
+            ProductOrder.customer_phone.in_(wanted),
+        )
         .group_by(ProductOrder.customer_phone)
         .all()
     )

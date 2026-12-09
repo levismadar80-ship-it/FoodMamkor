@@ -207,7 +207,7 @@ def keep_order_proved_phone(user: User, proved: str) -> None:
     else:
         # The local form the profile field shows (972501234567 → 0501234567).
         cc = MARKET.phone_country_code
-        local = "0" + proved[len(cc):] if proved.startswith(cc) else proved
+        local = "0" + proved[len(cc) :] if proved.startswith(cc) else proved
         user.phone = local  # type: ignore[assignment]
     user.phone_verified_at = datetime.now(timezone.utc)  # type: ignore[assignment]
 

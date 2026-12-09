@@ -23,7 +23,8 @@ META_BODIES: dict[str, str] = {
     "owner_email_failing_v1": (
         "שלום, מיילים שמהמקור שולח לבית העסק {{1}} חוזרים אלינו, ולכן ייתכן "
         "שתפספסו עדכונים על הזמנות. מה עושים? הכול מוסבר בלוח הבקרה באתר: "
-        "https://mehamakor.co.il/producer/dashboard\n" + SIGNATURE  # guard-ok: the body as Meta approved it, letter for letter
+        "https://mehamakor.co.il/producer/dashboard\n"
+        + SIGNATURE  # guard-ok: the body as Meta approved it, letter for letter
     ),
     "product_order_new_v1": (
         "שלום, התקבלה הזמנה חדשה דרך האתר מהמקור.\n"
