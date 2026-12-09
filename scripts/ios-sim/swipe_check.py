@@ -33,7 +33,12 @@ ROUNDS = 4
 
 def sh(cmd, check=True, timeout=600):
     print("swipe_check: $ " + " ".join(cmd), file=sys.stderr)
-    return subprocess.run(cmd, check=check, timeout=timeout, capture_output=True, text=True)
+    r = subprocess.run(cmd, check=False, timeout=timeout, capture_output=True, text=True)
+    if r.returncode != 0:  # the log is the only place a CI failure can be read
+        print(f"swipe_check: exit {r.returncode}\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}", file=sys.stderr)
+        if check:
+            raise subprocess.CalledProcessError(r.returncode, cmd)
+    return r
 
 
 def install_idb():
@@ -41,8 +46,10 @@ def install_idb():
     needs (simctl has no touch command)."""
     if subprocess.run(["which", "idb"], capture_output=True).returncode == 0:
         return
+    env_ok = {"HOMEBREW_NO_AUTO_UPDATE": "1", "HOMEBREW_NO_INSTALL_CLEANUP": "1"}
+    os.environ.update(env_ok)
     sh(["brew", "tap", "facebook/fb"], check=False)
-    sh(["brew", "install", "idb-companion"], timeout=900)
+    sh(["brew", "install", "facebook/fb/idb-companion"], timeout=900)
     sh([sys.executable, "-m", "pip", "install", "fb-idb==1.1.7"])
 
 
