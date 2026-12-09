@@ -54,7 +54,7 @@ const DEFAULTS = { weekdays: 0, pickup_start: "18:00", pickup_end: "20:00", canc
 
 /** The day rows the save sends: only days still on the routine, numbers as numbers.
  * @param {DayHours[]} rows @param {number} mask */
-export function dayHoursBody(rows, mask) {
+function dayHoursBody(rows, mask) {
   return rows
     .filter((d) => (mask & d.weekday) !== 0)
     .map((d) => ({ weekday: d.weekday, pickup_start: d.pickup_start, pickup_end: d.pickup_end, qty: Number(d.qty) }));

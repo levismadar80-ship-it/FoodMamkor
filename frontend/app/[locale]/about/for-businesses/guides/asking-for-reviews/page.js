@@ -16,6 +16,7 @@ import GuideArticle from "@/components/GuideArticle";
 import { buildGuideMetadata } from "@/lib/guide-metadata";
 import { buildGuideBlocks } from "@/lib/guide-blocks";
 import { BUSINESS_GUIDES, REVIEWS_GUIDE_PATH } from "@/lib/owner-guides";
+import { REVIEWS_STUDY_URL } from "@/lib/outside-sources";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -34,7 +35,13 @@ const BLOCKS_STRUCTURE = [
   // 9/12/2026: steps first, depth in closed sections (Google / Mozilla / Zendesk help-article shape).
   { type: "ol", key: "s0", count: 4 },
   { type: "details", key: "s1", list: { type: "p", key: "s2" } },
-  { type: "details", key: "s3", list: { type: "p", key: "s4" } },
+  // MEH-4459: the study the 3.7× figure in s4 comes from, linked beside the section title.
+  {
+    type: "details",
+    key: "s3",
+    term: { key: "body.b1_source", href: REVIEWS_STUDY_URL },
+    list: { type: "p", key: "s4" },
+  },
 ];
 
 const READ_MINUTES = BUSINESS_GUIDES.find((g) => g.slug === "asking-for-reviews")?.readMinutes;

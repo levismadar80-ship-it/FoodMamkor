@@ -271,7 +271,10 @@ function runKnipControl() {
   const ctrlPath = join(FRONTEND_DIR, name);
   writeFileSync(ctrlPath, JSON.stringify(cfg));
   try {
-    return total(aggregate(runKnip(["--config", name])));
+    // --no-gitignore: lib/generated/ is gitignored since MEH-4440 (made at install),
+    // and knip skips gitignored files, so without it the control never sees the
+    // generated client it counts on.
+    return total(aggregate(runKnip(["--config", name, "--no-gitignore"])));
   } finally {
     rmSync(ctrlPath, { force: true });
   }

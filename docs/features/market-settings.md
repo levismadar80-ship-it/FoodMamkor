@@ -9,12 +9,10 @@
 * `frontend/lib/site-region.js` — `REGIONS`, ‏`SITE_REGION`, ‏`MARKET`, ‏`MARKET_TIME_ZONE`. אותם ערכים כמו בשרת.
 * `backend/app/utils/phone.py` — `split_number`: המקום היחיד בשרת שמפרק מספר טלפון, דרך libphonenumber (`phonenumberslite`) לפי מדינת השוק (MEH-4449). ‏`phone_key`, ‏`canonical_il_msisdn`, ‏`national_digits`, שליחת וואטסאפ, `outbound_guard` וגיליון הלידים בנויים עליו. בדיקת התקינות של libphonenumber לא בשימוש: היא דוחה מספרים כמו 0501234567.
 * `frontend/lib/phone.js` — `marketNational`: התאום של `split_number` באתר (MEH-4465). קורא כל כתיב של מספר לפי `MARKET.phone` (קידומת מקומית, והכללים בשמם: `any`, ‏`whatsapp`, ‏`mobile`, ‏`signup`). ‏`normalizePhone` / `toE164Phone` (`frontend/lib/utils.js`), ‏`validateIsraeliPhone` (`frontend/lib/validators.js`), ‏`sameIlPhone` (`frontend/lib/order-sheet.js`) ו-`localPhone` (`frontend/lib/product-orders.js`) בנויים עליו. לא libphonenumber-js: נמדד 29.6KB gzip לכל דף עם כפתור וואטסאפ (9.8KB עם ישראל בלבד).
-* `scripts/checks/market-hardcode-guard.sh` + `scripts/checks/market-hardcode-baseline.txt` — ratchet: מספר הערכים הקשיחים (`Asia/Jerusalem`, ‏`"ILS"`, ‏₪, ‏`countrycodes=` / `regionCode`, ‏`"972"`) בכל קובץ רק יורד.
+* `scripts/checks/market-hardcode-guard.sh` + `scripts/checks/market-hardcode-baseline.txt` — ratchet: מספר הערכים הקשיחים (`Asia/Jerusalem`, ‏`"ILS"`, ‏₪, ‏`countrycodes=` / `regionCode`, ‏`"972"`, ‏`mehamakor.co.il`, ‏`"he-IL"`) בכל קובץ רק יורד.
 * סוף שבוע, מרכז המפה וכתובת האתר (MEH-4443, חלק B3): `MARKET.weekend` / `weekend_days` (ראשון = 0) נקרא ב-`backend/app/utils/clock.py` (ימי עסקים), ב-`backend/app/services/page_freshness.py` (ימים שלא שולחים בהם) וב-`frontend/lib/event-date-filter.js` («סוף השבוע»); `MARKET.map` ב-`frontend/components/MapComponent.jsx`, ב-`frontend/app/[locale]/map/MapClient.jsx` וב-`frontend/components/HomepageMiniMap.jsx`; `MARKET.siteDomain` ב-`frontend/lib/env.client.js` (ברירת המחדל של `SITE_URL`).
 * תאריכים ומספרים (MEH-4443, חלק B4): `MARKET.locale` נקרא ב-`frontend/lib/format-date.js`, ב-`frontend/lib/rescue.js`, ב-`frontend/lib/product-orders.js`, ב-`frontend/lib/seo.js` וב-`frontend/components/public/RecipeJsonLd.jsx` (שפת ה-JSON-LD).
-* `scripts/checks/market-hardcode-guard.sh` + `scripts/checks/market-hardcode-baseline.txt` — ratchet: מספר הערכים הקשיחים (`Asia/Jerusalem`, ‏`"ILS"`, ‏₪, ‏`countrycodes=` / `regionCode`, ‏`mehamakor.co.il`, ‏`"he-IL"`) בכל קובץ רק יורד.
 * כתובת האתר בשאר הקוד (MEH-4443): `MARKET.site_domain` / `MARKET.siteDomain` בונים את כתובת השולח, ה-Origins של MCP, בסיס ה-OpenAPI הציבורי, מארח התמונות `img.` (`frontend/lib/cloudinary.js`), זיהוי סביבת Sentry, ה-UID של קובץ היומן ואת הכתובת המודפסת בדף היום ובערכת ההדפסה. מה שנשאר בשומר: הערות, הנחיות ה-AI ותבניות WhatsApp שאושרו במטא (משתנים רק כשנבחרת מדינה), והדומיין הישן `mehamakor.online`.
-* `scripts/checks/market-hardcode-guard.sh` + `scripts/checks/market-hardcode-baseline.txt` — ratchet: מספר הערכים הקשיחים (`Asia/Jerusalem`, ‏`"ILS"`, ‏₪, ‏`countrycodes=` / `regionCode`, ‏`mehamakor.co.il`) בכל קובץ רק יורד.
 
 **איך מוסיפים מדינה**
 1. שורה ב-`MARKETS` (שרת) ושורה זהה ב-`REGIONS` (פרונט). הטסט משווה ביניהן.
@@ -26,7 +24,6 @@
 **Flags.** אין. קבוע בקוד, לא משתנה סביבה (משתנה סביבה חדש מחכה לאישור).
 
 **טסטים**
-* `tests/test_meh4444_market.py` — כל קבוע שעון של הקרונים הוא אזור הזמן של השוק; מטבע במחבר ה-AI הולך אחרי השוק; הטבלה בפרונט זהה לשרת.
 * `tests/test_meh4449_phone_parse.py` — טבלת golden: כל עזר טלפון על כל כתיב, מה השתנה ולמה.
 * `tests/fixtures/phone-notations.json` — טבלת כתיבים אחת ששני הצדדים קוראים: `tests/test_meh4465_phone_parity.py` (השרת) ו-`frontend/__tests__/phone-market.test.js` (האתר) מחזיקים אותה תשובה לכל כתיב.
 * `frontend/__tests__/MarketCurrency.test.js` — `formatPrice` בשוק אחר (€, de-DE) מחזיר את הסימן והחלוקה של אותו שוק.
