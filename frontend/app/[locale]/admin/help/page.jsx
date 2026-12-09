@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { CaretDown, Lifebuoy, MagnifyingGlass } from "@phosphor-icons/react";
 import { HELP_GROUPS, HELP_TOPICS, topicMatches } from "./topics";
 import Input from "@/components/ui/Input";
+import PageTitle from "@/components/ui/PageTitle";
 
 /**
  * /admin/help — «איך עושים…» (MEH-2591; replaces the MEH-21 handbook).
@@ -74,7 +75,7 @@ export default function AdminHelpPage() {
     <div className="max-w-3xl mx-auto">
       <div className="flex items-center gap-3 mb-2">
         <Lifebuoy size={24} weight="fill" className="text-primary shrink-0" aria-hidden="true" />
-        <h1 className="text-2xl font-bold">{t("layout.nav.help")}</h1>
+        <PageTitle kind="tool">{t("layout.nav.help")}</PageTitle>
       </div>
       <p className="text-sm text-muted mb-4">{t("help.intro")}</p>
 

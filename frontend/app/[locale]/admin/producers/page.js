@@ -15,6 +15,7 @@ import { useReviewChecklist } from "./use-review-checklist";
 import { approveConfirmMessage } from "@/lib/admin-review-checklist";
 import { SkeletonTable } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
+import PageTitle from "@/components/ui/PageTitle";
 
 function SuspenseFallback() {
   const t = useTranslations("admin");
@@ -33,7 +34,7 @@ function ProducersListHeader({ count }) {
   const t = useTranslations("admin");
   return (
     <div className="flex items-center justify-between">
-      <h1 className="text-2xl font-bold">{t("producers.list.title")}</h1>
+      <PageTitle kind="tool">{t("producers.list.title")}</PageTitle>
       <span className="text-sm text-muted">{t("producers.list.records_count", { count })}</span>
     </div>
   );

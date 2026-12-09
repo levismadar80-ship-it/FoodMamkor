@@ -14,6 +14,7 @@ import { useAdminAction } from "@/lib/use-admin-action";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
+import PageTitle from "@/components/ui/PageTitle";
 
 export default function AdminContentPage() {
   const t = useTranslations("admin");
@@ -21,7 +22,7 @@ export default function AdminContentPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold">{t("content.title")}</h1>
+      <PageTitle kind="tool">{t("content.title")}</PageTitle>
 
       <div className="flex gap-2 flex-wrap">
         {[

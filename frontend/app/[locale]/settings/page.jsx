@@ -32,6 +32,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import AccountDeleteCard from "@/components/AccountDeleteCard"; // MEH-3248
 import ConnectedAiAppsCard from "@/components/ConnectedAiAppsCard"; // MEH-2109
 import ButtonSpinner from "@/components/ButtonSpinner";
+import PageTitle from "@/components/ui/PageTitle";
 
 function SettingsLoadingFallback() {
   const tCommon = useTranslations("settings.common");
@@ -125,9 +126,9 @@ function SettingsPageBody() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
-      <h1 className="font-headline-lg text-3xl font-bold text-text mb-6">
+      <PageTitle kind="tool" className="mb-6">
         {tCommon("page_heading")}
-      </h1>
+      </PageTitle>
 
       {/* Tab bar — MEH-4375: the shared pill row (ui/PillTabs), which keeps
           MEH-2199's keyboard layer (hooks/useTabsKeyboard.js). */}

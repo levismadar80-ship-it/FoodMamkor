@@ -14,6 +14,7 @@ import { SkeletonTable } from "@/components/Skeleton";
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
 import { useAdminList } from "@/lib/use-admin-list";
+import PageTitle from "@/components/ui/PageTitle";
 
 // Tab values map to admin.experiences.tabs.* keys; labels resolved in render
 const TAB_VALUES = ["pending", "changes_requested", "approved", "rejected", "all"];
@@ -97,9 +98,9 @@ export default function AdminExperiencesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-headline-md text-2xl font-bold text-text">
+          <PageTitle kind="tool">
             {t("experiences.title")}
-          </h1>
+          </PageTitle>
           <p className="text-fg-muted text-sm mt-1">
             {t("experiences.subtitle")}
           </p>

@@ -17,6 +17,7 @@ import { SkeletonTable } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { showToast } from "@/lib/toast";
+import PageTitle from "@/components/ui/PageTitle";
 
 export default function AdminUsersPage() {
   const t = useTranslations("admin");
@@ -145,7 +146,7 @@ export default function AdminUsersPage() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t("users.title")}</h1>
+        <PageTitle kind="tool">{t("users.title")}</PageTitle>
         <span className="text-sm text-muted">{t("users.count", { count: users.length })}</span>
       </div>
 

@@ -16,6 +16,7 @@ import BackLink from "@/components/ui/BackLink";
 import { parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
 import { useAdminList } from "@/lib/use-admin-list";
+import PageTitle from "@/components/ui/PageTitle";
 
 // Status class map; labels resolved via t() in render
 const STATUS_CLS = {
@@ -77,9 +78,9 @@ export default function AdminGroupBuysPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <BackLink href="/admin" label={t("common.back_to_dashboard")} />
-          <h1 className="font-headline-md text-2xl font-bold text-text mt-1">
+          <PageTitle kind="tool" className="mt-1">
             {t("group_buys.title")}
-          </h1>
+          </PageTitle>
         </div>
       </div>
 

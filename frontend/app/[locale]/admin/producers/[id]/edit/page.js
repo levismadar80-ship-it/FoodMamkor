@@ -38,6 +38,7 @@ import AdminBusinessEventsPanel from "@/components/admin/AdminBusinessEventsPane
 import AdminBusinessExperiencesPanel from "@/components/admin/AdminBusinessExperiencesPanel"; // MEH-3876
 import useDraftImport from "@/components/admin/useDraftImport"; // MEH-4141
 import AdminIdentityMatchesPanel from "@/components/admin/AdminIdentityMatchesPanel"; // MEH-3885
+import PageTitle from "@/components/ui/PageTitle";
 
 /** @type {{ key: string|null, producer: any, loadError: boolean }} */
 const NO_READ = { key: null, producer: null, loadError: false };
@@ -177,7 +178,7 @@ export default function EditProducerPage() {
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="mb-6">
         <BackLink href="/admin?tab=producers" label={t("common.back")} />
-        <h1 className="text-2xl font-bold mt-2">{t("producers.edit.title", { name: producer.name })}</h1>
+        <PageTitle kind="tool" className="mt-2">{t("producers.edit.title", { name: producer.name })}</PageTitle>
         {/* Page freshness: when the owner last pressed «כן, הכול נכון» in the
             monthly email. Absent until she has; the stale filter on the list
             is where unconfirmed pages are found. */}

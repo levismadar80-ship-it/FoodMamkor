@@ -11,6 +11,7 @@ import { showToast } from "@/lib/toast";
 import { SkeletonTable } from "@/components/Skeleton";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
 import { useAdminList } from "@/lib/use-admin-list";
+import PageTitle from "@/components/ui/PageTitle";
 
 /**
  * Admin recipes moderation queue (MEH-997 seed fix).
@@ -105,12 +106,9 @@ export default function AdminRecipesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1
-            data-testid="admin-recipes-title"
-            className="font-headline-md text-2xl font-bold text-text"
-          >
+          <PageTitle kind="tool" data-testid="admin-recipes-title">
             {t("recipes.title")}
-          </h1>
+          </PageTitle>
           <p className="text-fg-muted text-sm mt-1">
             {t("recipes.subtitle")}
           </p>

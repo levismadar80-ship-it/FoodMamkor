@@ -22,6 +22,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { copyText } from "@/lib/clipboard";
 import { DemoDraftCell, SELF_REQUEST_SOURCE, SelfRequestBadge } from "@/components/admin/OutreachDemoRequest";
 import ExternalLink from "@/components/ui/ExternalLink";
+import PageTitle from "@/components/ui/PageTitle";
 
 /**
  * /admin/outreach — manual lead pipeline (MEH-22).
@@ -175,7 +176,7 @@ export default function AdminOutreachPage() {
     <div className="space-y-6">
       {/* Header + aggregate metrics */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-bold">{t("outreach.title")}</h1>
+        <PageTitle kind="tool">{t("outreach.title")}</PageTitle>
         <button
           type="button"
           onClick={() => setScriptOpen(true)}

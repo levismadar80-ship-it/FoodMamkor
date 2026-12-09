@@ -7,6 +7,7 @@ import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { SkeletonTable } from "@/components/Skeleton";
+import PageTitle from "@/components/ui/PageTitle";
 
 export default function AdminCategoryRequestsPage() {
   const t = useTranslations("admin");
@@ -63,7 +64,7 @@ export default function AdminCategoryRequestsPage() {
   return (
     <div className="space-y-6" dir="rtl">
       <div>
-        <h1 className="text-2xl font-bold">{t("category_requests.title")}</h1>
+        <PageTitle kind="tool">{t("category_requests.title")}</PageTitle>
         <p className="text-muted text-sm mt-1">
           {t("category_requests.subtitle", { count: groups.length })}
         </p>
