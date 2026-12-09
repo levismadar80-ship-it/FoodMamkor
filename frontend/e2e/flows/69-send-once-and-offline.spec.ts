@@ -38,7 +38,7 @@ const API = process.env.E2E_API_URL || "";
 const LOCAL_BACKEND = /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(API);
 const EMAIL = "real-touch@example.com";
 const ORDER_SLUG = "order-journey-demo";
-const ORDER_ANSWER = { id: "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b", status_token: "real-touch-status-token-0000" };
+const ORDER_ANSWER = { id: "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b", status_token: "example-status-token" };
 /** How long the first write is held unanswered (a phone network's second). */
 const HOLD_MS = 1_500;
 
