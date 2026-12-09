@@ -264,6 +264,7 @@ export default function AdminRowMenu({ items = [], ariaLabel, touch = false }) {
     // lower rows. insetInlineEnd (logical) pins the panel end edge to the
     // trigger end edge — opening toward the start (right in RTL), matching the
     // pre-portal `end-0` anchor. z-[800] preserved from the token ledger.
+    // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG menu: the menu only routes arrow keys; focus moves to its menuitems
     <div
       ref={menuRef}
       id={menuId}

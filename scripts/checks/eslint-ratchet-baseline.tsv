@@ -135,7 +135,6 @@ frontend/app/[locale]/dev/components/page.jsx	design-system/no-readonly-or-disab
 frontend/app/[locale]/error.js	design-system/no-html-heading	1
 frontend/app/[locale]/events/EventsClient.jsx	design-system/no-html-button	2
 frontend/app/[locale]/events/EventsClient.jsx	eqeqeq	1
-frontend/app/[locale]/events/EventsClient.jsx	jsx-a11y/interactive-supports-focus	1
 frontend/app/[locale]/events/EventsClient.jsx	react-hooks/immutability	1
 frontend/app/[locale]/events/[id]/EventDetailClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/events/[id]/EventDetailClient.jsx	eqeqeq	3
@@ -204,8 +203,6 @@ frontend/app/[locale]/privacy/page.js	design-system/no-html-anchor	1
 frontend/app/[locale]/producer/[id]/components/BusinessChatPrompt.jsx	design-system/no-html-button	1
 frontend/app/[locale]/producer/[id]/components/BusinessChatPrompt.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/producer/[id]/components/ContactCard.jsx	design-system/no-html-anchor	4
-frontend/app/[locale]/producer/[id]/components/ContactCard.jsx	jsx-a11y/click-events-have-key-events	2
-frontend/app/[locale]/producer/[id]/components/ContactCard.jsx	jsx-a11y/no-static-element-interactions	2
 frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	design-system/no-html-button	1
 frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	react-hooks/set-state-in-effect	3
@@ -220,8 +217,6 @@ frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx	react-hooks/
 frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/producer/[id]/components/ReviewExcerpt.jsx	design-system/no-html-anchor	1
 frontend/app/[locale]/producer/[id]/components/StickyContactBar.jsx	design-system/no-html-anchor	1
-frontend/app/[locale]/producer/[id]/components/StickyContactBar.jsx	jsx-a11y/click-events-have-key-events	1
-frontend/app/[locale]/producer/[id]/components/StickyContactBar.jsx	jsx-a11y/no-static-element-interactions	1
 frontend/app/[locale]/producer/dashboard/ChangesRequestedBanner.jsx	design-system/no-html-button	1
 frontend/app/[locale]/producer/dashboard/DashboardLayoutClient.jsx	design-system/no-html-button	1
 frontend/app/[locale]/producer/dashboard/RejectedBanner.jsx	design-system/no-html-button	1
@@ -333,7 +328,6 @@ frontend/app/[locale]/rescue/[offerId]/RescueOfferPage.jsx	design-system/no-html
 frontend/app/[locale]/settings/page.jsx	design-system/no-html-button	4
 frontend/app/[locale]/settings/page.jsx	design-system/no-html-heading	4
 frontend/app/[locale]/settings/page.jsx	design-system/no-readonly-or-disabled-inputs	1
-frontend/app/[locale]/settings/page.jsx	jsx-a11y/interactive-supports-focus	1
 frontend/app/[locale]/terms/page.js	design-system/no-html-anchor	1
 frontend/app/[locale]/terms/page.js	design-system/no-html-heading	3
 frontend/app/[locale]/verify-email/VerifyEmailClient.jsx	react-hooks/set-state-in-effect	1
@@ -373,8 +367,6 @@ frontend/components/ChipScrollRow.jsx	react-hooks/exhaustive-deps	1
 frontend/components/ChipScrollRow.jsx	react-hooks/refs	2
 frontend/components/CitiesAutocomplete.jsx	design-system/no-html-button	2
 frontend/components/CitiesAutocomplete.jsx	design-system/no-placeholder-as-label	1
-frontend/components/CitiesAutocomplete.jsx	jsx-a11y/click-events-have-key-events	1
-frontend/components/CitiesAutocomplete.jsx	jsx-a11y/no-static-element-interactions	1
 frontend/components/CitiesAutocomplete.jsx	react-hooks/purity	1
 frontend/components/CitiesAutocomplete.jsx	react-hooks/refs	2
 frontend/components/CitySearch.jsx	design-system/no-html-button	1
@@ -426,7 +418,6 @@ frontend/components/GoogleRatingLine.jsx	eqeqeq	1
 frontend/components/GoogleRatingLine.jsx	react-hooks/set-state-in-effect	1
 frontend/components/GuideArticle.jsx	design-system/no-html-heading	2
 frontend/components/Header.jsx	design-system/no-html-button	4
-frontend/components/Header.jsx	jsx-a11y/interactive-supports-focus	1
 frontend/components/Header.jsx	react-hooks/set-state-in-effect	2
 frontend/components/HeroSearch.jsx	@next/next/no-img-element	1
 frontend/components/HeroSearch.jsx	design-system/no-html-button	2
@@ -448,28 +439,19 @@ frontend/components/KashrutBadgeStrip.jsx	@next/next/no-img-element	1
 frontend/components/KashrutBadgeStrip.jsx	design-system/no-html-button	3
 frontend/components/LanguageToggle.jsx	design-system/no-html-button	1
 frontend/components/Lightbox.jsx	design-system/no-html-button	3
-frontend/components/Lightbox.jsx	jsx-a11y/click-events-have-key-events	1
-frontend/components/Lightbox.jsx	jsx-a11y/no-noninteractive-element-interactions	1
-frontend/components/ListingHubTabs.jsx	jsx-a11y/interactive-supports-focus	1
 frontend/components/LocationBanner.jsx	design-system/no-html-button	1
 frontend/components/LocationModal.jsx	design-system/no-html-button	3
 frontend/components/LocationModal.jsx	design-system/no-html-heading	1
-frontend/components/LocationModal.jsx	jsx-a11y/click-events-have-key-events	1
-frontend/components/LocationModal.jsx	jsx-a11y/no-static-element-interactions	1
 frontend/components/LocationModal.jsx	react-hooks/set-state-in-effect	1
 frontend/components/LoginPromptModal.jsx	design-system/no-html-anchor	1
 frontend/components/LoginPromptModal.jsx	design-system/no-html-button	2
 frontend/components/LoginPromptModal.jsx	design-system/no-html-heading	1
-frontend/components/LoginPromptModal.jsx	jsx-a11y/click-events-have-key-events	1
-frontend/components/LoginPromptModal.jsx	jsx-a11y/no-noninteractive-element-interactions	1
 frontend/components/MapBottomSheet.jsx	design-system/no-html-button	1
 frontend/components/MapBottomSheet.jsx	eqeqeq	2
 frontend/components/MapComponent.jsx	react-hooks/exhaustive-deps	1
 frontend/components/MapComponent.jsx	react-hooks/immutability	2
 frontend/components/MapComponent.jsx	react-hooks/refs	6
 frontend/components/MapProducerCard.jsx	design-system/no-html-heading	1
-frontend/components/MapProducerCard.jsx	jsx-a11y/click-events-have-key-events	1
-frontend/components/MapProducerCard.jsx	jsx-a11y/no-noninteractive-element-interactions	1
 frontend/components/MenuReviewRow.jsx	design-system/no-html-button	1
 frontend/components/MiniMap.jsx	design-system/no-html-anchor	2
 frontend/components/MiniMap.jsx	design-system/no-html-button	2
@@ -489,8 +471,6 @@ frontend/components/PrimaryContactButton.jsx	design-system/no-html-anchor	1
 frontend/components/ProducerCard.jsx	design-system/no-html-button	2
 frontend/components/ProducerCard.jsx	design-system/no-html-heading	1
 frontend/components/ProducerCard.jsx	eqeqeq	2
-frontend/components/ProducerCard.jsx	jsx-a11y/click-events-have-key-events	1
-frontend/components/ProducerCard.jsx	jsx-a11y/no-noninteractive-element-interactions	1
 frontend/components/ProducerCard.jsx	react-hooks/set-state-in-effect	4
 frontend/components/ProducerCard.jsx	security/detect-unsafe-regex	1
 frontend/components/ProducerOAuthButtons.jsx	design-system/no-html-button	1
@@ -570,8 +550,6 @@ frontend/components/StoryCardCanvas.jsx	sonarjs/super-linear-regex	1
 frontend/components/SupportContactSheet.jsx	design-system/no-html-anchor	2
 frontend/components/SupportContactSheet.jsx	design-system/no-html-button	1
 frontend/components/SupportContactSheet.jsx	design-system/no-html-heading	1
-frontend/components/SupportContactSheet.jsx	jsx-a11y/click-events-have-key-events	1
-frontend/components/SupportContactSheet.jsx	jsx-a11y/no-noninteractive-element-interactions	1
 frontend/components/Toaster.jsx	design-system/no-html-anchor	1
 frontend/components/UnverifiedEmailNotice.jsx	design-system/no-html-button	1
 frontend/components/VerifyBanner.jsx	design-system/no-html-button	2
@@ -597,7 +575,6 @@ frontend/components/admin/AdminProductImport.jsx	design-system/no-html-heading	2
 frontend/components/admin/AdminRescueMetrics.jsx	design-system/no-html-heading	1
 frontend/components/admin/AdminReviewReply.jsx	design-system/no-html-button	1
 frontend/components/admin/AdminRowMenu.jsx	design-system/no-html-button	1
-frontend/components/admin/AdminRowMenu.jsx	jsx-a11y/interactive-supports-focus	1
 frontend/components/admin/AdminRowMenu.jsx	no-restricted-syntax	2
 frontend/components/admin/AdminVerifiedPanel.jsx	design-system/no-html-heading	1
 frontend/components/admin/BillingYearCard.jsx	design-system/no-html-heading	1
@@ -644,8 +621,6 @@ frontend/components/group-buy/GroupBuyWaitlistPanel.jsx	design-system/no-html-bu
 frontend/components/join/FeatureTip.jsx	design-system/no-html-button	1
 frontend/components/join/JoinFeatures.jsx	design-system/no-html-button	2
 frontend/components/join/JoinFeatures.jsx	design-system/no-html-heading	1
-frontend/components/join/JoinFeatures.jsx	jsx-a11y/click-events-have-key-events	1
-frontend/components/join/JoinFeatures.jsx	jsx-a11y/no-static-element-interactions	1
 frontend/components/join/JoinFeatures.jsx	react-hooks/set-state-in-effect	2
 frontend/components/legal/LegalPage.jsx	design-system/no-html-heading	1
 frontend/components/producer/BusinessQrCard.jsx	design-system/no-html-button	2
@@ -681,8 +656,6 @@ frontend/components/public/ProductSheet.jsx	design-system/no-html-anchor	2
 frontend/components/public/ProductSheet.jsx	design-system/no-html-button	2
 frontend/components/public/ProductSheet.jsx	design-system/no-html-heading	1
 frontend/components/public/ProductSheet.jsx	eqeqeq	1
-frontend/components/public/ProductSheet.jsx	jsx-a11y/click-events-have-key-events	1
-frontend/components/public/ProductSheet.jsx	jsx-a11y/no-noninteractive-element-interactions	1
 frontend/components/public/ProductVariantsBlock.jsx	design-system/no-html-heading	1
 frontend/components/public/RecipeCard.jsx	design-system/no-html-heading	1
 frontend/components/public/RecipeDetail.jsx	design-system/no-html-button	1
@@ -691,13 +664,8 @@ frontend/components/public/RecipeDetail.jsx	eqeqeq	1
 frontend/components/rescue/RescueConfirmation.jsx	design-system/no-html-button	1
 frontend/components/rescue/RescueList.jsx	react-hooks/set-state-in-effect	1
 frontend/components/rescue/RescueReview.jsx	design-system/no-html-button	2
-frontend/components/ui/Card.jsx	jsx-a11y/click-events-have-key-events	1
-frontend/components/ui/Card.jsx	jsx-a11y/no-noninteractive-element-interactions	1
-frontend/components/ui/Popover.jsx	jsx-a11y/click-events-have-key-events	1
 frontend/components/ui/Popover.jsx	react-hooks/preserve-manual-memoization	1
 frontend/components/ui/Popover.jsx	react-hooks/refs	1
-frontend/components/ui/Tooltip.jsx	jsx-a11y/click-events-have-key-events	1
-frontend/components/ui/Tooltip.jsx	jsx-a11y/no-static-element-interactions	1
 frontend/components/ui/Tooltip.jsx	react-hooks/preserve-manual-memoization	1
 frontend/lib/chip-copy.js	eqeqeq	1
 frontend/lib/dashboard-status-classes.js	no-restricted-syntax	3

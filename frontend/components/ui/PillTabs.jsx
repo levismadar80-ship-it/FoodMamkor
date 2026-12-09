@@ -36,6 +36,7 @@ export const pillPanelId = (prefix, value) => `${prefix}-panel-${value}`;
 export default function PillTabs({ label, tabs, value, onChange, idPrefix, className = "" }) {
   const onKeyDown = useTabsKeyboard(onChange);
   return (
+    // eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop
     <div
       role="tablist"
       aria-label={label}

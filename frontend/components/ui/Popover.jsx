@@ -331,6 +331,7 @@ export default function Popover({
   });
 
   const panel = open && (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- the onClick only stops a portalled click bubbling to the card (MEH-2622); it is not an action
     <span
       ref={panelRef}
       role={sheetActive ? "dialog" : role}

@@ -142,6 +142,7 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
       ref={overlayRef}
       className="fixed inset-0 z-modal flex items-end sm:items-center justify-center bg-black/40 sm:px-4"
       onClick={(e) => { if (e.target === overlayRef.current) onClose(); }}
+      role="presentation"
     >
       {/* MEH-2039: aria-label -> aria-labelledby. The panel HAS a visible <h2>,
           and APG/MDN both say the accessible name should come from it rather

@@ -70,6 +70,7 @@ export default function Card({
   const borderRest = VARIANT_BORDER[variant] || VARIANT_BORDER.default;
 
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- bare-surface click only; consumers place a <Link> inside (see docblock)
     <article
       onClick={interactive ? handleRootClick : undefined}
       className={[

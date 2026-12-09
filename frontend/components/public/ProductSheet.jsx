@@ -415,7 +415,7 @@ export default function ProductSheet({
   return (
     <div
       className="fixed inset-0 z-product-sheet flex items-end justify-center bg-black/40 md:items-center"
-      onClick={onClose}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       role="presentation"
       data-testid="product-sheet-backdrop"
     >
@@ -425,7 +425,6 @@ export default function ProductSheet({
         aria-modal="true"
         aria-label={product.name}
         data-testid="product-sheet"
-        onClick={(e) => e.stopPropagation()}
         // Stable frame while paging: a sheet that pages has ONE height, its
         // 85vh cap, so a short description no longer shrinks it. The panel
         // sits on the bottom edge on a phone, so every height change used to

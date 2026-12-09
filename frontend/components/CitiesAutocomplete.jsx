@@ -213,6 +213,7 @@ export default function CitiesAutocomplete({
       )}
 
       {/* Selected chips + input */}
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- mouse convenience: a click on the box focuses the input, which is itself in the tab order */}
       <div
         className="min-h-[42px] flex flex-wrap gap-1.5 items-center border border-border rounded-sm px-3 py-2 bg-surface focus-within:border-primary focus-within:ring-2 focus-within:ring-primary cursor-text"
         onClick={() => inputRef.current?.focus()}

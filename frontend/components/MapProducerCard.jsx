@@ -127,6 +127,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
   };
 
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- bare-surface tap only; the chevron <Link> is the keyboard path
     <article
       onClick={handleRootClick}
       data-testid="map-card"
