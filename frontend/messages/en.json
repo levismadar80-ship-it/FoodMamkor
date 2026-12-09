@@ -495,6 +495,8 @@
       "server": "The server is unavailable right now. Try again in a moment."
     },
     "api": {
+      "orders_range_invalid": "Both a start and an end date are needed, and the end can't be before the start",
+      "orders_range_too_long": "Up to {days} days can be shown at once",
       "claim_phone_code_daily_cap": "We've already sent several codes for this page today. Try again tomorrow, or write to us.",
       "claim_phone_code_wrong": "Wrong or expired code. Try again.",
       "claim_phone_code_needed": "Enter the code you got on WhatsApp.",
@@ -7624,7 +7626,22 @@
         "manual_banner": "Add an order you took by phone, on WhatsApp or at your stall. Pick the products as on a site order, and it goes on your list as confirmed.",
         "manual_added": "The order was added to your list.",
         "manual_link_text": "Hi {name}, we've noted your order. All the details are here:\n{link}",
-        "manual_badge": "Added by you"
+        "manual_badge": "Added by you",
+        "calendar": {
+          "mode_label": "How to show the orders",
+          "mode_status": "By status",
+          "mode_date": "By date",
+          "view_day": "Day",
+          "view_week": "Week",
+          "previous": "Previous period",
+          "next": "Next period",
+          "stat_total": "Orders total",
+          "stat_to_collect": "Still to collect",
+          "day_total": "{count, plural, one {1 order} other {# orders}} · ₪{total}",
+          "empty_day": "No orders on this day.",
+          "empty_week": "No orders this week.",
+          "empty_month": "No orders this month."
+        }
       },
       "weekly_summary": {
         "heading": "Weekly summary by email",

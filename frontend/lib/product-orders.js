@@ -249,9 +249,14 @@ async function ordersPage(params) {
 
 /** Every order of an open status, soonest first, paged under the cap. */
 async function allOf(/** @type {string} */ status) {
+  return allPages({ status });
+}
+
+/** Every page of one query, under the cap. @param {Record<string, string>} query */
+async function allPages(query) {
   const orders = [];
   for (let page = 0; page < MAX_OPEN_PAGES; page += 1) {
-    const got = await ordersPage({ status, limit: PAGE_LIMIT, offset: page * PAGE_LIMIT });
+    const got = await ordersPage({ ...query, limit: PAGE_LIMIT, offset: page * PAGE_LIMIT });
     orders.push(...got.orders);
     if (orders.length >= got.total || got.orders.length === 0) break;
   }
@@ -283,6 +288,15 @@ export async function loadOrders() {
     ...DONE_STATUSES.map(latestOf),
   ]);
   return withOwed(lists.flat(), owed);
+}
+
+/**
+ * Every order whose slot starts between two Israel days, both included — the
+ * day / week / month view (lib/order-calendar.js). Refs MEH-3962.
+ * @param {string} from "YYYY-MM-DD" @param {string} to "YYYY-MM-DD"
+ */
+export async function loadOrdersBetween(from, to) {
+  return allPages({ from, to });
 }
 
 /** MEH-3770: every order the business already accepted (confirmed, ready). */

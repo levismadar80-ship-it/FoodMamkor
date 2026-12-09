@@ -9487,7 +9487,9 @@ export const SetMyProductOrderProducersMeProductOrderPutResponse = /*#__PURE__*/
 
 
 /**
- * The business's orders, the soonest slot first.
+ * The business's orders, the soonest slot first. `from` / `to` (Israel
+ * dates, both ends included) keep the orders whose slot starts on those days:
+ * the day / week / month view of the board.
  * @summary List Business Orders
  */
 export const listBusinessOrdersProducersMeProductOrdersGetResponseOrdersItemIsCustomDefault = false;
