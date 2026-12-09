@@ -116,6 +116,7 @@ TOOLS: list[dict[str, Any]] = [
                 "open_saturday": {
                     "type": "boolean",
                     "description": "Only businesses open on Saturday (Shabbat): their opening hours or order hours include Saturday. Businesses that gave no hours are left out.",
+                },
                 "no_kashrut_certificate": {
                     "type": "boolean",
                     "description": "Only businesses whose owner said they have no kashrut certificate. Businesses that said nothing are left out.",
