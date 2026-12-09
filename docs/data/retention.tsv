@@ -1,0 +1,18 @@
+# How long each table's rows are kept (MEH-4460). One row per table.
+# tests/test_table_rules.py fails a NEW table with no row here; tables that
+# predate the ledger are listed under `retention` in tests/table_rules_exempt.txt
+# until someone writes their row. policy: purge:<window> | anonymize:<window> | keep:<why>
+# where: the file that enforces it (the test checks the path exists).
+table	policy	where
+alert_log	purge:30d after sent_at	backend/app/services/retention_purge.py
+email_events	purge:30d after created_at	backend/app/services/retention_purge.py
+email_outbox	purge:30d after created_at	backend/app/services/retention_purge.py
+oauth_grants	purge:once it can never act again (refresh token expired, or code expired unexchanged)	backend/app/services/retention_purge.py
+phone_otp_tokens	purge:1d after expires_at	backend/app/services/retention_purge.py
+producer_contact_clicks	anonymize:90d (ip_hash, user_id set to NULL)	backend/app/services/retention_purge.py
+producer_page_views	purge:90d after created_at, only days the daily roll-up already owns	backend/app/services/retention_purge.py
+producer_whatsapp_clicks	purge:90d after clicked_at, only days the daily roll-up already owns	backend/app/services/retention_purge.py
+registrations	purge:30d after the event or session date (created_at when undated); «interested» rows 180d after created_at	backend/app/services/retention_purge.py
+rescue_no_show_tombstones	purge:30d after the bag's pickup_end	backend/app/services/retention_purge.py
+share_links	purge:90d after expires_at	backend/app/services/retention_purge.py
+user_phone_otp_tokens	purge:1d after expires_at	backend/app/services/retention_purge.py

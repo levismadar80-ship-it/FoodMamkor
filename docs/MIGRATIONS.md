@@ -355,3 +355,16 @@ def upgrade() -> None:
 ההמתנה כאן לא חוסמת קריאות וכתיבות (CONCURRENTLY לוקח SHARE UPDATE EXCLUSIVE).
 
 **squawk על כל revision חדש ב-PR** (`scripts/ci/squawk-new-revisions.sh`, workflow `squawk.yml`, squawk-cli מקובע ב-`scripts/ci/squawk/package-lock.json`). נכשל על CREATE INDEX בלי CONCURRENTLY, שינוי סוג עמודה, עמודת NOT NULL בלי default, מחיקת עמודה/טבלה, lock_timeout שבוטל, SQL שלא נקרא, ו-revision שאי אפשר להפיק לו SQL. מזהיר בלבד על CHECK/FK בלי NOT VALID (זול בטבלאות של מאות שורות) ועל `timestamp` בלי tz (עד שהקוד של שלב C ב-MEH-4443 משווה זמנים עם tz). revision שכלל לא חל עליו כותב בקובץ `# squawk-ok: <rule> — <why>`; ויתור בלי סיבה נדחה, וכל ויתור מודפס בסיכום. **ה-workflow לא חוסם merge**: הוא לא חלק מ-`CI gate`. מי שממזג PR עם revision חדש קורא את התוצאה שלו קודם.
+
+## כללי בסיס לכל טבלה חדשה (MEH-4460)
+
+`tests/test_table_rules.py` עובר על כל הטבלאות במודלים ונכשל כשטבלה חדשה:
+
+1. בלי `created_at` ו-`updated_at`;
+2. עם עמודת FK שאף אינדקס, PK או unique לא מתחיל בה (Postgres לא יוצר אינדקס ל-FK מעצמו);
+3. עם עמודה בוליאנית nullable;
+4. בלי שורה ב-`docs/data/retention.tsv` שאומרת כמה זמן נשמרות השורות ומי מוחק אותן.
+
+מה שחרג לפני הטסט (נמדד 8/12: 65 בלי חותמות זמן, 31 עמודות FK בלי אינדקס מלא, 26 בוליאנים nullable, 65 בלי שורת שמירה) רשום ב-`tests/table_rules_exempt.txt`, והרשימה רק מתכווצת: שורה שהפער שלה תוקן מכשילה את הטסט עד שמוחקים אותה. התיקונים עצמם הם מיגרציות שלב C של MEH-4443.
+
+naming_convention ל-`uq`/`fk`/`ck`/`pk` עדיין לא ב-`Base.metadata` (יש רק `ix`). נמדד 8/12: הוספת `uq` גורמת ל-`alembic check` לזהות 17 אילוצי unique כ«הוסר + נוסף», ו-`fk`/`ck`/`pk` היו משנים שמות רק ב-create_all, כך שמיגרציה שמוחקת אילוץ לפי שם הייתה עוברת בטסטים ונכשלת ב-production. לכן זה יגיע כמיגרציה אחת שמשנה שמות (`ALTER TABLE … RENAME CONSTRAINT`) יחד עם ה-convention.
