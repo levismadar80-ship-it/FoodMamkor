@@ -154,7 +154,7 @@ function PlaceHours({ testId, name, checkLabel, rows, ofPlace, newRow, seedSize,
 }
 
 /**
- * @param {{ windows: any[], orderWindow: any, collapsed?: boolean, onSaved?: (windows: any[]) => void, draft?: Record<string, unknown> | null, deliveryPriced?: boolean, style?: any, pickupPoints?: any[] | null }} props
+ * @param {{ windows: any[], orderWindow: any, collapsed?: boolean, onSaved?: (windows: any[]) => void, draft?: Record<string, unknown> | null, deliveryPriced?: boolean, style?: any, pickupPoints?: any[] | null, deliveryZones?: string[] | null }} props
  *   collapsed: see OrderSettingsCard · onSaved: the week as saved · draft: an
  *   order-setup draft (MEH-3752); one with windows replaces the rows ·
  *   deliveryPriced: false when no city can be priced for a delivery
