@@ -1060,6 +1060,14 @@ class User(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     email = Column(String(200), unique=True, nullable=False)
+
+    # Refs MEH-4259: one stored form per address (trimmed, lowercased), on every
+    # write path, so a capital letter can't open a second account. Old rows keep
+    # their case until rewritten; lookups go through signup_race.user_by_email.
+    @validates("email")
+    def _canonical_email(self, _key: str, value: str | None) -> str | None:
+        return value.strip().lower() if isinstance(value, str) else value
+
     name = Column(String(200), nullable=False)
     password_hash = Column(
         String(200), nullable=True
