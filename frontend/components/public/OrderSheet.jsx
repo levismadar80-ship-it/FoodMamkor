@@ -13,6 +13,7 @@
  * Related:  lib/order-sheet.js (bodies + calls), components/public/OrderBar.jsx
  *           (opens it), app/[locale]/order/[id]/ (where it lands)
  * History:  MEH-3216 stage 5c (creation); MEH-3216 the seller line («מספר עוסק»);
+ *           MEH-4231: the city field starts with her saved city (readUserCity).
  *           MEH-3658 ways and slots as buttons, the note behind a link, the
  *           total on the send button, four disclosure lines down to two
  *           MEH-3618 (slots only on days every picked product is made)
@@ -53,6 +54,7 @@ import IconButton from "@/components/ui/IconButton";
 import { X } from "@phosphor-icons/react";
 import { useRouter } from "@/i18n/navigation";
 import { useOptionalAuth } from "@/lib/auth-context";
+import { readUserCity } from "@/lib/use-user-city"; // MEH-4231
 import { useManualOrder, usePreviewMode } from "@/lib/preview-mode";
 import { detailToMessage } from "@/lib/errors";
 import { deliverySlotsForCity, deliveryVariesByCity } from "@/lib/order-delivery-days"; // MEH-4207
@@ -129,7 +131,10 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       fulfilment: ways[0] ?? "pickup",
       place: "", // MEH-4191: the pickup point, when there are two or more
       slot: "",
-      city: "",
+      // MEH-4231: the city she saved on the site (or in her profile) starts
+      // the field; read when the sheet opens on her tap, so nothing moves
+      // under her eyes (MEH-3857). Never on the owner's own order (MEH-4200).
+      city: manual ? "" : (readUserCity() ?? ""),
       address: "",
       name: me?.name ?? "",
       phone: me?.phone_verified ? (me.phone ?? "") : "",

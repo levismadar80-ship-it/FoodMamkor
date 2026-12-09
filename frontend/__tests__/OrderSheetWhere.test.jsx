@@ -99,6 +99,27 @@ describe("OrderSheet: where she picks up", () => {
   });
 });
 
+describe("OrderSheet: the city she saved on the site", () => {
+  beforeEach(() => {
+    vi.mocked(api.post).mockReset();
+    vi.mocked(api.post).mockResolvedValue({ data: QUOTE });
+    forgetOrderDrafts();
+    localStorage.clear();
+  });
+
+  it("starts the city field with her saved city", () => {
+    localStorage.setItem("user_city", "חדרה");
+    renderSheet({ slots: [delivery(FRI_10)] });
+    expect(screen.getByTestId("order-sheet-city").value).toBe("חדרה");
+    expect(screen.queryByTestId("order-sheet-needs-city")).toBeNull();
+  });
+
+  it("no saved city: the field starts empty", () => {
+    renderSheet({ slots: [delivery(FRI_10)] });
+    expect(screen.getByTestId("order-sheet-city").value).toBe("");
+  });
+});
+
 describe("OrderSheet: a city the business does not deliver to", () => {
   beforeEach(() => {
     vi.mocked(api.post).mockReset();
