@@ -148,12 +148,16 @@ def test_false_is_everything_that_has_not_declared_100_percent(client, db):
 # ---------------------------------------------------------------------------
 # The two axes are independent, and the facility fields have no 100% axis.
 # ---------------------------------------------------------------------------
-def test_the_two_axes_do_not_leak_into_each_other(client, db):
+def test_vegetarian_all_does_not_leak_into_vegan_all_but_vegan_all_implies_it(client, db):
+    """100% vegetarian is not 100% vegan; 100% vegan is 100% vegetarian
+    (Sapir 08/12/2026, MEH-4459)."""
     _scoped(db, name="טבעוני בלבד", vegan_scope="all", vegetarian_scope="some")
     _scoped(db, name="צמחוני בלבד", vegan_scope="some", vegetarian_scope="all")
+    _scoped(db, name="חלקי", vegan_scope="some", vegetarian_scope="some")
 
     assert _names(client, {"vegan_all": "true"}) == {"טבעוני בלבד"}
-    assert _names(client, {"vegetarian_all": "true"}) == {"צמחוני בלבד"}
+    assert _names(client, {"vegetarian_all": "true"}) == {"טבעוני בלבד", "צמחוני בלבד"}
+    assert _names(client, {"vegetarian_all": "false"}) == {"חלקי"}
 
 
 def test_there_is_no_gluten_free_all_axis(client, db):
