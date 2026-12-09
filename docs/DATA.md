@@ -2822,7 +2822,9 @@ after a move to `declined`/`registered` the retention job clears `suggested_by_n
 **`suggested_by_email` is admin-only** — the single reader is `OutreachLeadOut`,
 behind `require_admin`; no public endpoint returns it and it is never logged
 unmasked (`services/email.py:47` `_mask`). Retention (MEH-2638): name, email and reason are
-cleared 180 days after the lead moves to `declined` or `registered`.
+cleared 180 days after the lead moves to `declined` or `registered`; a second
+suggester's reason in `notes` («המלצה נוספת: …», folded onto one line when written)
+is cut to the bare «המלצה נוספת» line at the same time.
 MEH-2642 data revision `e4b8d2f6a913` (no schema change) clears
 `suggested_by_email` and sets `suggester_wants_update=false` on `community`
 rows unless the address belongs to a user with a verified email AND the

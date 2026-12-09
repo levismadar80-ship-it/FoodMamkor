@@ -31,7 +31,7 @@
 
 **מי רואה:** אדמין בלבד — `GET /admin/outreach` (`:42`), UI ב-`frontend/app/[locale]/admin/outreach/page.jsx` (**לא אומת** בסשן הזה; ציטוט מ-`schemas.py:3543`).
 
-**מחיקה:** `DELETE /admin/outreach/{lead_id}` (`:130-139`) — ידנית, ע"י אדמין. **אין מחיקה מתוזמנת של השורה.** עדכון 09/12/2026 (MEH-2638): פרטי הממליצה (`suggested_by_name`, `suggested_by_email`, `suggestion_reason`) מתאפסים 180 יום אחרי שהליד עבר ל-`declined` או `registered` (`backend/app/services/retention_purge.py`). הבדיקה המקורית — grep `OutreachLead` ב-`backend/app` (03/09) מצא רק את `admin_outreach.py` ואת המודל/סכמות; MEH-2079 (retention) מונה ארבע טבלאות ו-`outreach_leads` אינה אחת מהן.
+**מחיקה:** `DELETE /admin/outreach/{lead_id}` (`:130-139`) — ידנית, ע"י אדמין. **אין מחיקה מתוזמנת של השורה.** עדכון 09/12/2026 (MEH-2638): פרטי הממליצה (`suggested_by_name`, `suggested_by_email`, `suggestion_reason`) מתאפסים 180 יום אחרי שהליד עבר ל-`declined` או `registered` (`backend/app/services/retention_purge.py`). באותו מועד, סיבה של ממליצה נוספת שנשמרה ב-`notes` («המלצה נוספת: …») נחתכת לשורה «המלצה נוספת» בלבד. הבדיקה המקורית — grep `OutreachLead` ב-`backend/app` (03/09) מצא רק את `admin_outreach.py` ואת המודל/סכמות; MEH-2079 (retention) מונה ארבע טבלאות ו-`outreach_leads` אינה אחת מהן.
 
 **Opt-out קיים בפועל:** `status="declined"` = «לא פונים שוב, לעולם» (`docs/compliance/outreach-disclosure-line.md`). מי שמשיבה «הסירו» מסומנת ידנית. **השורה נשארת בטבלה** — לא נמחקת.
 
