@@ -63,6 +63,7 @@ EXEMPT: dict[str, str] = {
     "holiday_campaigns.body": "MEH-4210 campaign copy an admin wrote for every subscriber, no personal data",
     "producer_locations.label": "public pickup point label",
     "products.name": "public product name",
+    "agent_usage_daily.name": "AI client family or MCP tool name from a fixed list, no personal data (MEH-2109)",
     "product_order_items.name": "product name snapshot",
     "product_order_items.variant_name": "product variant name snapshot (MEH-3617)",
     "product_variants.name": "public listing text (a product's size or flavour, MEH-3617)",
@@ -101,6 +102,8 @@ EXEMPT: dict[str, str] = {
     "experiences.moderation_reason": "moderation verdict about a listing",
     "experiences.rejection_reason": "admin text about a listing",
     "home_products.moderation_reason": "moderation verdict about a listing",
+    "rescue_offers.item_name": "public listing text, the name of an item a business offers (MEH-4421)",
+    "rescue_offers.reason": "public listing text, why the business has the item today (MEH-4421)",
 }
 # Accepted risk, stated in docs/SECURITY.md §17b-1: "public" above means what
 # the row's owner submitted FOR publication. A pending or rejected business

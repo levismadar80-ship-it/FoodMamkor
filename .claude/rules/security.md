@@ -141,18 +141,22 @@ holds the checkouts). Measured 06/12: an `echo "… DROP TABLE …"` and an `rm`
 ran in a thread; the same hook fed by hand exited 2. So every hook and deny
 above was inactive in threads until this section.
 
-- **Loading.** The cloud environment's setup script is to run
-  `.claude/hooks/install_thread_settings.py` (set in the environment, not in
-  this repo), which copies this repo's
-  `.claude/settings.json` into `~/.claude/settings.json` with absolute paths.
-  The Stop build-and-test hook is left out there (a full build on every turn
-  end; a red-first test, rule 5, could never end a turn). `--check` says
-  whether the copy is current. A thread that changes `.claude/settings.json`
-  runs the installer again; hooks load at session start, so the change takes
-  effect in the next thread. **Unverified until measured in a fresh thread**
-  (that user settings load there, and that the hook's `session_id` equals
-  `CLAUDE_CODE_SESSION_ID`); until that probe is recorded here, treat every
-  hook above as possibly inactive in threads.
+- **Loading (measured 07/12).** Anthropic's docs say project threads never
+  run a repository's hooks or permission rules
+  (code.claude.com/docs/en/claude-projects, «What threads pick up from your
+  repositories»), and measured: `~/.claude/settings.json` does not load in a
+  thread either. What loads is the **managed settings file**. The setup script
+  of the cloud environment «sapir domains» (set in the environment, not in
+  this repo) runs `.claude/hooks/install_thread_settings.py` and copies its
+  output to `/etc/claude-code/managed-settings.json`, logging to
+  `/root/guardrails-setup.log`. Measured 07/12 13:24 UTC in a fresh thread:
+  `echo "… DROP TABLE …"` was blocked, the audit hook fired, and the hook's
+  `session_id` equals `CLAUDE_CODE_SESSION_ID`. The Stop build-and-test hook
+  is left out (a full build on every turn end; a red-first test, rule 5,
+  could never end a turn). The file is written when a container is built, so
+  a change to `.claude/settings.json` reaches threads started after it is on
+  the branch the thread clones. A thread whose container predates 07/12 13:24
+  has no hooks: check with `ls /etc/claude-code/managed-settings.json`.
 - **Outbound gate** (`.claude/hooks/agent_guardrails.py gate`): an email, a
   social post, a chat message typed or pasted in Chrome, or a Cloudinary
   delete/move runs only when (1) no opted-out business is named

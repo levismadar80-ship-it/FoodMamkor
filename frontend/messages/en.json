@@ -528,6 +528,15 @@
       "rescue_paid_mark_wrong_status": "A payment can be marked only on an active reservation or a handed-over bag",
       "role_producer_by_hand_refused": "A user can't be made a business owner by hand. A business signs up through the signup form only.",
       "order_slot_not_for_city": "There is no delivery to this city at the chosen time. Please pick another time",
+      "rescue_item_product_not_found": "Product not found",
+      "rescue_items_cap": "You can post up to {max} items per pickup point per day",
+      "custom_request_too_soon": "This business takes custom requests at least {days} days ahead. Please pick a later day",
+      "custom_request_too_far": "You can ask up to {days} days ahead",
+      "custom_request_closed_day": "The business is closed on this day. Please pick another day",
+      "custom_request_no_delivery": "This business does not deliver. You can choose pickup",
+      "custom_request_image": "You can attach only a photo you uploaded here, after logging in",
+      "custom_request_needs_price": "A custom request is answered with a price, which the customer accepts",
+      "custom_request_proposal_total": "A custom request needs a price",
       "owner_consent_required": "Tick the box confirming the business agreed in writing",
       "product_source_self": "This product already belongs to this business",
       "product_stamp_changed": "The business replaced the photo meanwhile. Reload the page and check again.",
@@ -568,6 +577,16 @@
       "title": "Real Food, Straight From the Source",
       "subtitle": "Straight from the source. Businesses we've already vetted for you.",
       "friday_subtitle": "Shabbat is almost here. What's on your table?",
+      "greeting": {
+        "morning": "Good morning.",
+        "afternoon": "Good afternoon.",
+        "evening": "Good evening.",
+        "shana_tova": "Shana tova.",
+        "chag": "Happy holiday.",
+        "chanuka": "Happy Hanukkah.",
+        "purim": "Happy Purim.",
+        "tu_bishvat": "Happy Tu BiShvat."
+      },
       "main_label": "Home — discover local businesses",
       "search_area_label": "Search businesses",
       "near_me": "Near me",
@@ -722,12 +741,19 @@
     "cakes-desserts": "Cakes & desserts"
   },
   "seo": {
+    "presence_check": {
+      "title": "Free online presence check for food businesses",
+      "description": "8 questions, one minute: how easy it is for customers to find you, trust you and order from you, and what you can fill in for free.",
+      "og_title": "How easy is your business to find?",
+      "og_description": "8 questions, one minute, no signup. A score, and what is missing for customers to order from you."
+    },
     "home": {
       "description": "Mehamakor is where you find food from local businesses near you, all in one place."
     },
     "site": {
       "title": "Mehamakor — real food, straight from the source",
-      "description": "Mehamakor is where you find food from local businesses near you, all in one place.",
+      "description": "Mehamakor is where you find food from local businesses near you. Every business is checked before it goes live, and you contact it directly, with no middleman.",
+      "description_types": "Food from local businesses near you: {types} and more. Every business is checked first, and you contact it directly.",
       "og_title": "Mehamakor — real food, straight from the source",
       "og_description": "Food from local businesses we've personally chosen — close to you, without searching for hours.",
       "twitter_title": "Mehamakor — real food, straight from the source",
@@ -791,7 +817,7 @@
     },
     "join": {
       "title": "Join as a business",
-      "description": "A page of your own with photos and a story, every business hand-picked, and customers contact you directly on the channel you choose. Free to join.",
+      "description": "Your own page with photos and a story, on the map and in search. Customers contact you directly on the channel you choose. Hand-picked businesses, free to join.",
       "og_title": "Your business. A page of its own.",
       "og_description": "How local businesses get their own page on Mehamakor — about 3 minutes."
     },
@@ -809,7 +835,7 @@
     },
     "map": {
       "title": "Map of local food businesses",
-      "description": "Find local food businesses on the map. Real, fresh, healthy food near you.",
+      "description": "Local food businesses on the map, all in one place. Filter by city, type of food, delivery or pickup, and see what is near you.",
       "og_title": "Map of local food businesses",
       "og_description": "Local businesses on the map — real food near you."
     },
@@ -845,7 +871,7 @@
     },
     "register_producer": {
       "title": "Register your business",
-      "description": "Join Mehamakor — register your local food business. Every business is hand-picked."
+      "description": "Join Mehamakor: register your local food business. Fill in a short form about what you make and where, and a person reads and checks every request."
     },
     "register_organizer": {
       "title": "Sign up as a market or event organizer"
@@ -878,7 +904,7 @@
     },
     "pricing": {
       "title": "Price list for businesses",
-      "description": "What is free for businesses on Mehamakor, what costs money and when payment starts. Your page is free, and during the launch period so is every tool.",
+      "description": "What is free for businesses on Mehamakor, what costs money and when payment starts. Your page is free, and so is every tool during the launch.",
       "og_title": "Price list for businesses",
       "og_description": "What is free, what costs money, and when payment starts."
     },
@@ -896,7 +922,7 @@
     },
     "group_buys_guide": {
       "title": "How to open a group buy · For businesses",
-      "description": "How a business opens a group buy through Mehamakor: what the customer does, what you get, 5 steps to start, and answers.",
+      "description": "How a business opens a group buy through Mehamakor: what the customer does, what you get, 5 steps to start, and answers. Target not reached? Nobody pays.",
       "og_title": "Sell a lot at once with a group buy",
       "og_description": "Customers join on the site, and you prepare only after the group reaches its goal. 5 steps to start."
     },
@@ -905,13 +931,13 @@
     },
     "join_tools": {
       "title": "All the tools for businesses",
-      "description": "Everything a business gets on Mehamakor: its own page, the map, orders, delivery, reviews and stats. Free during the launch.",
+      "description": "What a business gets on Mehamakor: its own page, the map, orders, delivery, reviews and stats. Free during the launch, and we can draft your page.",
       "og_title": "All the tools for businesses",
       "og_description": "What a business gets on Mehamakor, tool by tool."
     },
     "oauth_authorize": {
       "title": "Connect an AI assistant",
-      "description": "Approve a Claude or ChatGPT connection to your business page on Mehamakor."
+      "description": "Approve a Claude or ChatGPT connection to your business page or your orders on Mehamakor."
     }
   },
   "producer": {
@@ -1129,6 +1155,26 @@
           "fri": "Friday",
           "sat": "Saturday"
         }
+      },
+      "custom_request": {
+        "row_title": "Something not on the list?",
+        "row_body": "A cake for an event, a platter or an order made to request",
+        "row_cta": "Request a custom order",
+        "title": "Custom order request from {name}",
+        "section_what": "What you'd like",
+        "section_when": "When and how you get it",
+        "section_contact": "How to reach you",
+        "day": "For which day?",
+        "day_hint": "You can ask for {day} or later. The hour is set with the business.",
+        "guests": "Number of guests",
+        "text": "What would you like to order?",
+        "text_placeholder": "For example: a chocolate birthday cake that says “Happy birthday Noa”",
+        "photo": "Example photo (optional)",
+        "photo_add": "Add a photo",
+        "photo_remove": "Remove the photo",
+        "photo_login": "Log in to add an example photo",
+        "photo_failed": "The photo did not upload. Please try again.",
+        "after_send": "The request goes without a price. The business sends you a price, and the order is set only if you accept it."
       },
       "order_cart": {
         "open_line": "You can order on the site",
@@ -1492,6 +1538,11 @@
       "units_left": "Left in this group: {count} {unit}",
       "unit_fallback": "units",
       "line_total": "Estimated total: {qty} {unit} × {price} = {total}",
+      "tiers_title": "The price drops as more is ordered",
+      "tiers_row": "From {units} {unit} in total: {price}",
+      "tiers_next": "{n} more {unit} in the group and the price drops to {price}",
+      "tiers_final_note": "The final price is set when joining closes, and everyone pays it.",
+      "tiers_final_price": "Final price: {price}",
       "full_member": "This group is full. Your place is kept.",
       "quantity_update": "Update quantity",
       "quantity_updated_toast": "Quantity updated",
@@ -1578,6 +1629,14 @@
         "max_units_label": "Maximum quantity (optional)",
         "max_units_tooltip": "How many units you can supply in total. Once they run out nobody can join, and people can go on a waitlist. Leave empty for no limit.",
         "max_units_placeholder": "e.g. 40",
+        "tiers_toggle": "Lower price for larger quantities (optional)",
+        "tiers_help": "You can add up to 3 tiers. When the group's total orders reach the quantity you set, the price drops for everyone. Tiers are set when you open the group and can't be changed later.",
+        "tier_units_label": "When total orders reach",
+        "tier_units_placeholder": "e.g. 30",
+        "tier_price_label": "Price per unit",
+        "tier_add": "Add a tier",
+        "tier_remove": "Remove this tier",
+        "tiers_payment_note": "With tiers, participants see the payment link only after joining closes and the final price is known.",
         "pickup_window_legend": "Pickup time (optional)",
         "pickup_window_start": "Pickup starts",
         "pickup_window_end": "Until",
@@ -2504,6 +2563,32 @@
           "certificate": "Certificate: {code}"
         }
       },
+      "catalog_platform": {
+        "line": "Catalog source from the link: {platform} · Import path: {path}",
+        "platform": {
+          "mypips": "mypips",
+          "wix": "Wix",
+          "shopify": "Shopify",
+          "woocommerce": "WooCommerce",
+          "yummi": "yummi",
+          "machine": "machine.co.il",
+          "marketeat": "marketeat",
+          "rexail": "Rexail",
+          "whatsapp": "WhatsApp link",
+          "instagram": "Instagram page",
+          "facebook": "Facebook page",
+          "own_site": "Own website",
+          "none": "No website link"
+        },
+        "path": {
+          "existing_import": "Import from an existing store, below",
+          "store_api": "WooCommerce store sync (not available yet)",
+          "shopify_feed": "Shopify store sync (not available yet)",
+          "structured_data": "Read from the website (not available yet)",
+          "menu_photo": "Menu photo or sheet",
+          "manual": "Typed by hand"
+        }
+      },
       "product_import": {
         "title": "Import products from an existing store",
         "intro": "Products are saved as drafts and are not on the site until approved. A name the business already has is skipped; images are not imported.",
@@ -2887,6 +2972,13 @@
         "no_update_request": "No update was requested",
         "already_sent": "Thanks sent on {date}",
         "not_registered": "Thanks can be sent once the business has registered"
+      },
+      "demo": {
+        "badge": "Asked for a page",
+        "matching": "Matching draft",
+        "no_draft": "No draft yet",
+        "send": "Send the page on WhatsApp",
+        "wa_message": "Hi, this is Sapir from Mehamakor. I made the page you asked for: {link} Please take a look, and if anything is off, write to me and I will fix it. When it is all right, tap «Connect the page to my account» on the page."
       }
     },
     "kashrut": {
@@ -3342,6 +3434,13 @@
       "search_misses_hint": "Last 30 days, from the search results page.",
       "search_misses_empty": "No searches without results in the last 30 days.",
       "search_misses_count": "{count, plural, one {once} other {# times}}",
+      "agent_usage": "AI agents on the site",
+      "agent_usage_hint": "Last 30 days: how many requests AI agents like Claude and ChatGPT sent the site for users (one conversation is several requests), and which tools they used.",
+      "agent_usage_empty": "No AI agent called the site in the last 30 days.",
+      "agent_usage_total": "{count, plural, one {1 call} other {# calls}} on {days, plural, one {1 day} other {# days}}",
+      "agent_usage_by_client": "By agent",
+      "agent_usage_by_tool": "By tool",
+      "agent_usage_no_tools": "No tool has run yet.",
       "top_producers_favorites": "Businesses with the most favorites",
       "geographic": "Geographic distribution",
       "map_count": "{count} businesses with map location",
@@ -3777,7 +3876,7 @@
         "end_time": "When the event ends, if known.",
         "location": "The address or the name of the place, so it is easy to get there.",
         "city": "The city where the event takes place.",
-        "price": "The price per participant. If the event is free, leave 0.",
+        "price": "The price per participant. If the event is free, leave 0. If the price is set with each customer, tick «Price on request».",
         "max_participants": "How many people can take part. When the places run out, sign-up closes.",
         "image_url": "A photo from a past event or of the place."
       },
@@ -3868,7 +3967,8 @@
       "field_city_placeholder": "Search city…",
       "field_address": "Address (private — only you and the team see it)",
       "field_address_placeholder": "Street, number",
-      "field_price": "Price per person (₪) — leave empty for free",
+      "field_price": "Price per person (₪)",
+      "field_price_hint": "Empty = free",
       "field_price_placeholder": "150",
       "field_max_participants": "Maximum participants",
       "field_max_participants_placeholder": "10",
@@ -4195,6 +4295,18 @@
       "image_error": "Image failed to load"
     }
   },
+  "cuisine": {
+    "styles": {
+      "mizrahi": "Mizrahi",
+      "mediterranean": "Mediterranean",
+      "israeli_modern": "Modern Israeli",
+      "yemenite": "Yemenite",
+      "ashkenazi": "Ashkenazi",
+      "asian": "Asian",
+      "italian": "Italian",
+      "world": "World cuisine"
+    }
+  },
   "kashrut": {
     "kitchen": {
       "dairy": "Dairy",
@@ -4398,7 +4510,8 @@
       "page_of": "Page {page} of {totalPages}"
     },
     "index_meta": {
-      "description": "Browse all local food businesses, growers, and farms on Mehamakor."
+      "description": "Every local food business on Mehamakor, from across Israel. Filter by category and region, and contact the business directly.",
+      "description_types": "Local food businesses across Israel: {types} and more. Filter by category and region, and contact them directly."
     },
     "order_date": {
       "title": "When?",
@@ -4599,7 +4712,15 @@
     "success_wants_update": "Thank you! We got your recommendation. If the business joins, we'll email you.",
     "error_contact_missing": "We need at least one way to contact the business",
     "error_rate_limited": "We've already had a few recommendations from you. Try again in an hour.",
-    "error_generic": "Something went wrong. Try again in a moment."
+    "error_generic": "Something went wrong. Try again in a moment.",
+    "own": {
+      "title": "We'll make you a sample page",
+      "subtitle": "Send a link to your Instagram, Google Maps or website. We'll build a draft of the page and send you a link on WhatsApp, usually within a working day. The page doesn't go live without your approval.",
+      "field_more_links_label": "More links, one per line (optional)",
+      "field_phone_label": "WhatsApp, where we'll send the link",
+      "submit": "Make me a page",
+      "success": "Got it. We'll make a draft and send you a link on WhatsApp, usually within a working day."
+    }
   },
   "search": {
     "hero": {
@@ -4904,7 +5025,7 @@
   },
   "accessibility": {
     "meta_title": "Accessibility Statement",
-    "meta_description": "Mehamakor's accessibility statement — we are committed to making the site usable for all users, including people with disabilities.",
+    "meta_description": "Mehamakor's accessibility statement: what we did so everyone, including people with disabilities, can use the site, and how to reach us.",
     "heading": "Accessibility Statement",
     "date_label": "We tested the site in November 2026 with automated tools, at phone and desktop screen sizes. A formal audit by an external certified accessibility examiner has not yet been performed.",
     "statement_date": "Statement last updated: November 2026",
@@ -4982,6 +5103,8 @@
       "q_updates": "Is this one more place I need to keep updated?",
       "a_google": "It is in addition to Google and Instagram, not instead of them. On Google, small businesses get buried under the big ones. Here people search by area and by type of food, and every page is built so Google can find it. You can put the link to your page in your Instagram bio.",
       "a_updates": "Hardly. You only update when something permanent changes, like a new product or a price. When a product runs out you mark it «Sold out for now» in one tap, and anyone who wants can get a message when it's back.",
+      "q_integrations": "I already have a website or an online shop. Does this connect to it?",
+      "a_integrations": "Your page here doesn't replace your website, and you can add a link to your shop on it. Your products can be moved over from your existing shop without typing everything again, and we help with that. There is no automatic sync of prices and stock between the sites yet, so when a price changes you update it here too.",
       "q_revenue": "If everything is free, how do you make money?",
       "a_revenue": "Right now we don't. Later, income will come from a subscription and a small commission on bookings that came through the site, and only from a business that already sees results. Not from selling a place at the top of the list, not from ads and not from selling data.",
       "q_customers": "Who gets the customers?",
@@ -4989,12 +5112,15 @@
       "q_home": "Working from home. Will my address show on the site?",
       "a_home": "Only if you choose to. Your page shows only the town, and on the map you can choose an approximate location. A full address appears only if you set a pickup point with an exact location.",
       "q_branches": "We have several branches",
-      "a_branches": "One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard."
+      "a_branches": "One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard.",
+      "source_google": "How Google explains finding pages",
+      "source_chatgpt": "How OpenAI explains ChatGPT finding sites"
     },
     "draft": {
       "title": "No time for forms? We'll prepare a draft for you",
-      "body": "Send us a link to your Instagram or a few photos. We build a draft of your page with your products, and you get a personal link to review, fix and approve it. The page does not go live without your approval.",
-      "cta": "Write to us"
+      "body": "Send us a link to your Instagram, Google Maps or website. We build a draft of your page with your products, and you get a personal link to review, fix and approve it. The page does not go live without your approval.",
+      "cta": "Write to us",
+      "cta_own": "Send a link"
     },
     "video": {
       "eyebrow": "A short video",
@@ -5040,9 +5166,9 @@
     }
   },
   "about_business": {
-    "meta_title": "FAQ for businesses",
+    "meta_title": "Frequently asked questions for businesses",
     "meta_description": "Frequently-asked questions from local businesses about Mehamakor: cost, value, time, trust, and customer control. Direct, transparent answers.",
-    "og_title": "FAQ for businesses",
+    "og_title": "Frequently asked questions for businesses",
     "og_description": "Common questions + direct answers for businesses deciding whether to join.",
     "eyebrow": "For businesses",
     "heading": "Frequently-asked questions for businesses",
@@ -5202,7 +5328,7 @@
           },
           "ugc": {
             "label": "Content you create:",
-            "value": "Ratings, comments, and inquiries through contact forms."
+            "value": "Ratings, comments, and inquiries through contact forms. A review is published on the business page with your first name and the first letter of your last name."
           },
           "registrations": {
             "label": "Signing up for an event or workshop:",
@@ -5210,7 +5336,15 @@
           },
           "orders": {
             "label": "Orders and surprise bags:",
-            "value": "Name, phone, and for delivery also address and city, notes for the order and its dishes, and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer."
+            "value": "Name, phone, and for delivery also address and city, notes for the order and its dishes, and the order details. The business receives the name, phone and address to handle the order. People the business invited to handle its orders see these details too. The business may also ask for each new order to be sent by WhatsApp or email to extra addresses it chose, such as a staff member or a branch, so they can handle the order. That message carries the order details, name, phone, address and notes. It is sent only after the person receiving it has agreed, and they can ask at any time to stop receiving them. We keep these addresses and a record of the orders sent to them, so we know who received each order. Messages already sent stay with whoever received them, and Mehamakor cannot delete them there. The business may use these details only to handle the order, and not to send you advertising without your consent. For a surprise bag, the business sees only the pickup code. In a group buy too, the business sees only the pickup code. The business may keep an internal note on an order or about the customer, such as an allergy. This note is not shown to the customer. When you delete your account, the name, phone, address and note are removed from your orders, and so are the business's internal notes about the customer."
+          },
+          "ai_connect": {
+            "label": "Connecting an AI assistant:",
+            "value": "If you connected Claude or ChatGPT to your account, the assistant sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and products. What the assistant sees is kept by the company that runs it (Anthropic or OpenAI), under its own privacy policy. The connection ends when you change your password or sign out of all devices."
+          },
+          "payments": {
+            "label": "Payments:",
+            "value": "We do not receive or store customers' credit card or bank details. Payment goes directly to the business, through a link it sent (for example Bit or PayBox) or in person."
           },
           "messages": {
             "label": "WhatsApp and email messages:",
@@ -5247,16 +5381,18 @@
           "cloudflare": "<b>Cloudflare</b> — storage of copies of images uploaded to the site, and showing them on the site.",
           "google": "<b>Google</b> — Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its phone number, the status of its page on the site and what it is still missing. And search by meaning (Gemini API): when a search on the site finds no results by its words, the search words are sent to Google to find businesses close in meaning. No identifying detail is sent. Google may use this text to improve its services.",
           "osm": "<b>OpenStreetMap</b> — the site's maps, and address search when no other provider is available. When a map loads, your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
-          "anthropic": "<b>Anthropic</b> — artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat — to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews) — for automated content moderation before publication; (3) business-registration details — for automated risk screening and to generate a business description (if you requested it). The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models.",
-          "meta": "<b>Meta (WhatsApp Cloud API)</b> — operational WhatsApp messages (signup confirmations, status updates, notifications).",
-          "resend": "<b>Resend</b> — operational email (account verification, password reset, updates).",
+          "anthropic": "<b>Anthropic</b> — artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat — to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews) — for automated content moderation before publication; (3) business-registration details — for automated risk screening and to generate a business description (if you requested it). The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
+          "meta": "<b>Meta (WhatsApp Cloud API)</b> — operational WhatsApp messages (signup confirmations, status updates, notifications, order messages).",
+          "resend": "<b>Resend</b> — operational email (account verification, password reset, updates, order messages).",
           "sentry": "<b>Sentry</b> — technical error monitoring for fixing issues.",
           "clarity": "<b>Microsoft Clarity</b> — site usage analytics. Loaded only after analytics-cookie consent in the cookie banner.",
           "posthog": "<b>PostHog</b> — product analytics (which screens were viewed, which registration steps were completed). Loaded only after analytics-cookie consent in the cookie banner, with data stored on EU servers by default.",
           "infra": "<b>Vercel & Railway</b> — site infrastructure and servers; the database is hosted on Railway."
         },
         "transfer": "Some of these providers store and process data outside Israel, mainly in the United States and the European Union. We pass them only what is needed to run the service, subject to each provider's terms of service and privacy policy.",
-        "outro": "We do <b>not sell</b> your information to third parties for marketing purposes."
+        "outro": "We do <b>not sell</b> your information to third parties for marketing purposes.",
+        "legal": "We disclose information to authorities only when the law requires it, for example under a court order, or to prevent fraud or harm to users. Where the law allows, we will tell the person whose information was disclosed.",
+        "sale": "If Mehamakor is sold or merges with another body, the information will pass to it only subject to this policy, and we will announce it in advance."
       },
       "rights": {
         "title": "5. Your rights (under Amendment 13, 2025)",
@@ -5281,6 +5417,10 @@
           "portability": {
             "label": "Right to portability:",
             "value": "Receive a copy of your data in an accessible digital format."
+          },
+          "withdraw": {
+            "label": "Right to withdraw consent:",
+            "value": "Withdraw at any time a consent you gave, for example to analytics cookies or the newsletter. Withdrawing does not affect what was done before."
           }
         },
         "outro": "We will respond to your request within 30 days. You may also file a complaint with the Privacy Protection Authority at the Ministry of Justice."
@@ -5291,7 +5431,7 @@
       },
       "retention": {
         "title": "7. Data retention and security",
-        "body": "We retain your data for as long as your account is active or as needed to provide the service, comply with the law, resolve disputes, and enforce our terms. Raw page-view data for business pages (which includes a hashed identifier of the network address) is kept for 90 days and then deleted automatically; after that only anonymous daily summaries are kept. Internal alert logs are deleted after 30 days. When an account is deleted, all identifiable data is deleted immediately. Billing records of the business, with no personal details, are kept after the account is deleted, as the law requires. One exception: if the account had no-shows for rescue-bag pickups in the last 30 days, only a hashed identifier of the email address and the no-show dates are kept, so that deleting and reopening the account does not lift the block. They are deleted automatically within 30 days. We apply reasonable security measures including encryption, secure storage, access control, and backups."
+        "body": "We retain your data for as long as your account is active or as needed to provide the service, comply with the law, resolve disputes, and enforce our terms. Raw page-view data for business pages (which includes a hashed identifier of the network address) is kept for 90 days and then deleted automatically; after that only anonymous daily summaries are kept. Internal alert logs are deleted after 30 days. When an account is deleted, all identifiable data is deleted immediately. Billing records of the business, with no personal details, are kept after the account is deleted, as the law requires. One exception: if the account had no-shows for rescue-bag pickups in the last 30 days, only a hashed identifier of the email address and the no-show dates are kept, so that deleting and reopening the account does not lift the block. They are deleted automatically within 30 days. We apply reasonable security measures including encryption, secure storage, access control, and backups. If a serious security incident happens, we will report it to the Privacy Protection Authority as the law requires, and let the people whose data was affected know."
       },
       "minors": {
         "title": "8. Minors",
@@ -5299,7 +5439,7 @@
       },
       "changes": {
         "title": "9. Changes to this policy",
-        "body": "We will update this policy from time to time. An updated version will be published on this page with the update date. Continued use of the service constitutes acceptance of the updated version."
+        "body": "We will update this policy from time to time. An updated version will be published on this page with the update date. Before a material change takes effect, for example a new use of your information, we will tell you by email or with a notice on the site."
       },
       "contact": {
         "title": "10. Contact",
@@ -5309,7 +5449,7 @@
   },
   "terms": {
     "meta_title": "Terms of Use",
-    "meta_description": "Terms of use for Mehamakor — local food businesses from across Israel, in one place.",
+    "meta_description": "Terms of use for Mehamakor, which connects local food businesses with shoppers in Israel: the rules for using the site and what each side is responsible for.",
     "heading": "Terms of Use",
     "date_label": "Last updated: December 2026",
     "sections": {
@@ -5336,7 +5476,7 @@
       },
       "responsibility": {
         "title": "4. Product and transaction responsibility",
-        "body": "Every product listed on the site is the sole responsibility of the seller. Mehamakor is not responsible for product quality, safety, freshness, kashrut, fit to description, delivery times, or any damage — direct or indirect — arising from use or reliance on them. The buyer purchases at her own responsibility directly from the seller."
+        "body": "Every product listed on the site is the sole responsibility of the seller. Mehamakor is not responsible for product quality, safety, freshness, kashrut, fit to description, delivery times, or any damage — direct or indirect — arising from use or reliance on them. The buyer purchases at her own responsibility directly from the seller. A seller that adds addresses for receiving orders is responsible for making sure only people who handle orders on its behalf receive them, and that whoever receives them keeps customer details with the same care the seller itself gives them. A seller may use a customer's details only to handle the order, and may not send them advertising without their consent."
       },
       "verified": {
         "title": "5. Verification & display tiers",
@@ -5430,6 +5570,7 @@
     }
   },
   "guides": {
+    "meta_suffix": "A short, practical guide for local businesses, from Mehamakor.",
     "pricing_calculator": {
       "title": "Price calculator",
       "intro": "The numbers already filled in are the jam jar from the example. Type your own numbers in order and the price below updates as you go.",
@@ -5572,7 +5713,10 @@
       "team_name": "The Mehamakor team",
       "back": "Back to guides",
       "dashboard_link": "Open in your dashboard: {place}",
-      "related_heading": "More guides"
+      "related_heading": "More guides",
+      "help_text": "Stuck, or have a question about this guide?",
+      "new_window": "opens in a new window",
+      "help_link": "Write to us on WhatsApp, and we'll help."
     },
     "business_story": {
       "title": "How to write a good story about your business",
@@ -5913,13 +6057,13 @@
         "b2": "1. Pickup points",
         "b3": {
           "i0": "In your dashboard, in the «Edit» tab, open «Locations» and tap «Add location».",
-          "i1": "Under «Type» choose «Pickup point». A market stall where customers collect orders is also added as a «Pickup point», with the market's address.",
+          "i1": "Under «Type» choose «Pickup point», or «Market stand» if customers collect orders from your stand. Both show up in orders as a pickup place.",
           "i2": "Under «Pickup instructions» write what customers need to know when they arrive, for example «the boxes are in the fridge by the door» or «the third stall from the entrance»."
         },
         "b4": "Your business page shows only the town. Don't want a pin at the exact spot on the map? Under «Precision» choose «Approximate». Customers see the full address only after you confirm their order.",
         "b5": "2. Days and hours for each point",
         "b6": "Handover days and hours are set in one place: in the «Orders» tab, on the «When orders are handed over» card. Each row is a day, «Pickup» or «Delivery», and from what time to what time.",
-        "b7": "The «Pickup» hours apply to every pickup point. A point open on other days or hours, like a stall open only on Tuesday? Below the rows, under «Hours by pickup point», tick «Other hours for this point» and give it hours of its own. This part shows once you have two pickup points or more.",
+        "b7": "The «Pickup» hours apply to every pickup point. A point open on other days or hours, like a stall open only on Tuesday? Below the rows, under «Hours by pickup point», tick «Other hours for this point» and give it hours of its own. This part shows once you have two pickup places or more, points or stands.",
         "b8": "3. Delivery zones",
         "b9": "Delivering to many towns on the same terms? Group them into a zone, so you don't set up each town on its own.",
         "b10": {
@@ -5938,7 +6082,7 @@
         "b14": "5. Orders on WhatsApp only",
         "b15": "Even without site orders it is worth setting up points and days, so customers know when and where to pick up.",
         "b16": {
-          "i0": "For each pickup point, under «Locations», tick its «Pickup days» and «Orders close» (day and time).",
+          "i0": "For each pickup point or stand, under «Locations», tick its «Pickup days» and «Orders close» (day and time).",
           "i1": "Your business page will show the next pickup at each point. With more than one point, customers can choose a point and a day before they tap WhatsApp, and the message reaches you with the details, for example «I'd like to order for pickup at “Port market” on Tuesday 8.12».",
           "i2": "In the «Tools» tab, on the «Share» tile, there is «Share the coming days»: a ready message with this week's days and places. Send it to a group or post it as a status."
         },
@@ -5954,6 +6098,93 @@
           "i0": "**Paying in advance:** in the «Edit» tab, under «How do customers pay you?», choose «In advance» or «Deposit» and paste a «Prepayment link» from Bit, PayBox or your own card payments. Customers see it on the order page once the total is final.",
           "i1": "**Order limit:** on the «Orders on the site» card, under «Advanced settings», you can set «Up to how many orders per slot». It counts each point and each zone on its own: set 10 and each point takes up to 10 orders for the same hour."
         }
+      }
+    },
+    "whatsapp_replies": {
+      "title": "Ready-made replies in WhatsApp Business",
+      "subtitle": "Three free tools in WhatsApp Business answer the questions you get again and again. Setup takes about ten minutes.",
+      "preview": "A greeting message, an away message, and quick replies to the questions that keep coming. How to set them up, and what to write.",
+      "body": {
+        "b0": "First: the right app",
+        "b1": "These tools are in the free WhatsApp Business app, not in regular WhatsApp. Answering customers from your personal number? You can install WhatsApp Business and move the same number to it, chats included. Then check in your dashboard, in the «Edit» tab, that this is the number in your contact channels.",
+        "b2": "1. Greeting message",
+        "b3": "Sent automatically to a customer who writes to you for the first time, or again after 14 days without a chat. In WhatsApp Business open the business tools, choose \"Greeting message\", turn it on, write it and save. For example:",
+        "b4": "Hello, you've reached [business name]. Tell us what you're looking for and for which date, and we'll get back to you today. Our products and prices are on our page: [your link]",
+        "b5": "2. When you're not available",
+        "b6": "Sent when someone writes outside the hours you set. In the same place choose \"Away message\", and under schedule choose \"Outside of business hours\", so it uses the hours in your business profile. For example:",
+        "b7": "Thanks for writing. We answer Sunday to Thursday, 9:00 to 17:00, and will get back to you in the morning. You can already see our products on our page: [your link]",
+        "b8": "3. Quick replies",
+        "b9": "A quick reply is a saved message with a shortcut. In a chat, type /, pick the shortcut, and you can change a word before sending. You can save up to 50, and the app already makes a few from your profile, such as hours and address. In the same place choose \"Quick replies\" and add. Five worth saving today:",
+        "b10": {
+          "i0": "**prices:** The full price list, with photos, is on our page: [your link]. Tell me what it's for, and I'll recommend.",
+          "i1": "**delivery:** We deliver to [areas] on [days], for [price]. You can also pick up from [place].",
+          "i2": "**ahead:** Best to order [X] days ahead. For holidays and weekends, [Y] days.",
+          "i3": "**allergies:** We can make it [gluten-free / sugar-free / vegan]. A question about a specific ingredient? Write to me and I'll check.",
+          "i4": "**thanks:** Thank you for your order. If you enjoyed it, a short review on our page helps us a lot: [your link]"
+        },
+        "b11": "What goes in the brackets",
+        "b12": "Your link is in the «Tools» tab, in the «Share» tile. Write hours, areas and prices exactly as on your Mehamakor page, so a customer gets the same answer in both places. WhatsApp's menu names change a little between versions, but the three tools are always together.",
+        "b13": "A ready-made message is only a start",
+        "b14": "An automatic message tells the customer she was seen. It does not replace a personal answer. After the greeting, reply yourself within a few hours. How to reply in a tone that leads to an order is in the guide on customer messages.",
+        "b15": "Want to read more? These are WhatsApp's own pages:",
+        "b16": "WhatsApp Help Center: how to use quick replies",
+        "b17": "WhatsApp's guide for small businesses: a strong first impression"
+      }
+    },
+    "events_workshops": {
+      "title": "How to publish a workshop or an event",
+      "subtitle": "For anyone who hosts a workshop, a meal, a farm tour or any gathering people sign up for. You don't need products on your page to publish a workshop.",
+      "preview": "A one-time event or an experience that repeats: what to fill in, how to set dates, and what happens after people sign up.",
+      "body": {
+        "b0": "Event or experience?",
+        "b1": {
+          "i0": "**Event:** happens once, on one date. For example, a tasting evening before a holiday.",
+          "i1": "**Experience:** people can sign up again and again. For example, a bread workshop that repeats every month, or a course of several sessions."
+        },
+        "b2": "Both are in the «Tools» tab, under «Events».",
+        "b3": "What to fill in for an experience",
+        "b4": {
+          "i0": "Name and description. Say what you do, what people take home and who it suits.",
+          "i1": "A photo. It is optional, but worth adding.",
+          "i2": "Price per person. A free session? Leave the field empty.",
+          "i3": "The most participants, and if needed, the fewest for the session to go ahead.",
+          "i4": "Address. It stays with you and your team, and people who sign up get it after they register.",
+          "i5": "Dates. You can add up to 12 dates ahead, and each date has its own places."
+        },
+        "b5": "Three shapes for an experience",
+        "b6": {
+          "i0": "**Set dates:** add each date separately.",
+          "i1": "**Course:** people sign up once for all sessions, and sign-up closes when the first session starts.",
+          "i2": "**By arrangement:** the experience shows without a date. People who want to join leave their details, you get back to them, and when you add a date they get an email."
+        },
+        "b7": "After you send it",
+        "b8": "Every experience is approved by our team, usually within 3 business days. An event from a business that is already approved goes live right away. When someone signs up, it shows in «Waiting for you» on the overview.",
+        "b9": "If you need to cancel a date",
+        "b10": "For an experience, remove the date, and everyone who signed up for it gets an email about the cancellation. For an event, tap «Cancel» next to it in your events list.",
+        "b11": "For an event the form is shorter: one date (it can repeat every week), an address everyone sees so it is easy to get there, and a price of 0 if it is free."
+      }
+    },
+    "getting_paid": {
+      "title": "How to get paid by customers",
+      "subtitle": "How to write on your page how customers pay you, how to add a pay-ahead link, and how to mark an order as paid.",
+      "preview": "The money comes straight to you. How to choose payment methods, add a pay-ahead link and remind anyone who hasn't paid yet.",
+      "body": {
+        "b0": "The money comes straight to you",
+        "b1": "Mehamakor does not collect money from customers and does not pass it on. Customers pay you, the way you choose.",
+        "b2": "Step 1: write how customers pay you",
+        "b3": "In the «Edit» tab, in the «How do customers pay you?» card, tick your payment methods: Bit, PayBox, bank transfer, cash or card. Then choose when customers pay: in advance, on pickup or delivery, or a deposit. Anything else? Write it in one short line, for example «Custom cakes: 30% deposit when ordering». These details show on your page, in the questions next to the WhatsApp button.",
+        "b4": "Step 2 (optional): a pay-ahead link",
+        "b5": "When you pick «In advance» or «Deposit», you can paste in the same card a link from Bit, PayBox or your card processor. Customers see it:",
+        "b6": {
+          "i0": "On an order from the site, after you confirm it and the total is final",
+          "i1": "On a surprise bag, after they reserve it",
+          "i2": "On a group buy, only after it reaches its minimum"
+        },
+        "b7": "In the payment note, customers write their pickup code, so it's easy to tell who paid.",
+        "b8": "Mark as paid, and remind whoever hasn't paid",
+        "b9": "In the «Orders» tab you can mark each order as «Paid». If a payment hasn't arrived, there's a ready reminder to send on WhatsApp, with the amount and the payment link.",
+        "b10": "What about fees?",
+        "b11": "Joining the site and your page are free. Some tools, such as orders through the site, carry a fee per the price list. For now, during launch, businesses are not charged, and we will tell you in writing before that changes. All the details are in the terms and on the pricing page."
       }
     }
   },
@@ -6015,6 +6246,14 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_38": {
+            "i0": "You can now add up to 3 price tiers to a group buy: once the total ordered reaches the quantity you set, the price drops for every participant.",
+            "i1": "Products have new price units: per jar, per liter, per tray, per pan, per loaf and per person. Workshops and events can show «Price on request» when the price is set with each customer."
+          },
+          "v1_5_37": {
+            "i0": "Your business page now has a «Something not on the list?» row, where customers ask for a custom order (a cake for an event, a platter). Turn it on in the order settings, and send a price for each request for the customer to approve.",
+            "i1": "Insights now has a line with the number of joins to your group buys in the last 30 days, and how many units they ordered. With no joins, the line stays hidden."
+          },
           "v1_5_34": {
             "i0": "A page for each handover day: what to pack, who collects at each pickup point, and deliveries in driving order. Open it from «All orders for…» under «What to prepare» in the «Orders» tab, and you can print it.",
             "i1": "In the «When orders are handed over» card, each pickup point can have its own hours, and customers choose a point when they order. The order card shows which point or area it belongs to. A business with one pickup place sees no change.",
@@ -6153,7 +6392,10 @@
         "copied": "Copied!",
         "copy_cta": "Copy link",
         "share_cta": "Share on WhatsApp",
-        "wa_text_template": "My profile on Mehamakor: {url}"
+        "wa_text_template": "My profile on Mehamakor: {url}",
+        "why_title": "Why share the link?",
+        "why_body": "Google finds pages through links from other sites. When the link to your page appears on your own website or in your Instagram bio, more people can find you in search.",
+        "why_source": "How Google explains it"
       },
       "qr": {
         "title": "QR code for your page",
@@ -6262,8 +6504,7 @@
           "reviews_heading": "Customer reviews",
           "reach_heading": "Bring in customers",
           "staff_heading": "Team",
-          "events_sub": "A one-time event, or an experience people sign up for",
-          "opportunities_sub": "A group buy, or surprise bags from what is left today"
+          "events_sub": "A one-time event, or an experience people sign up for"
         },
         "group_buys": {
           "title": "Manage group buys",
@@ -6329,8 +6570,8 @@
         },
         "windowed": {
           "profile_views": "Profile views",
-          "profile_views_tooltip": "How many distinct visitors opened your page. A visitor who returns several times in the same day counts once.",
-          "search_appearances": "Search appearances",
+          "profile_views_tooltip": "How many distinct visitors opened your page. A visitor who returns several times in the same day counts once. Visits by you while signed in, by the Mehamakor team and by automated programs are not counted.",
+          "search_appearances": "Came from search",
           "search_appearances_tooltip": "How many distinct visitors reached your page from search results. The same visitor counts once per day. Appearances without a click are not counted.",
           "whatsapp_clicks": "WhatsApp clicks",
           "whatsapp_clicks_tooltip": "How many times the WhatsApp button was clicked. A click is not necessarily a message sent.",
@@ -6338,7 +6579,7 @@
           "contact_clicks_tooltip": "Clicks on phone, Instagram, website, or email. WhatsApp is counted separately."
         },
         "simple_cards": {
-          "followers_label": "Saved to favorites",
+          "followers_label": "Saved you to favorites",
           "followers_sub_template": "+{count} this week",
           "followers_zero_prefix": "No one yet — ",
           "followers_zero_share": "share your page",
@@ -6350,6 +6591,8 @@
         "views_chart_aria": "Views over the last 30 days chart",
         "views_chart_empty": "No data yet",
         "top_cities_title": "Top cities",
+        "top_cities_tooltip_title": "How are cities counted?",
+        "top_cities_tooltip": "The city comes from the account of the person who opened the page. Visitors who are not signed in, or have no city in their account, are not counted here. That is why these numbers are lower than total views.",
         "top_cities_empty": "No city data yet — customers who aren't signed in don't report a city.",
         "coverage_requests": {
           "title": "Demand from new areas",
@@ -6362,7 +6605,8 @@
           "title": "Willing to host a pickup point",
           "sub": "People who ticked “happy to host” when they signed up for updates. You can reach them by email."
         },
-        "share_visits": "{count, plural, one {1 visit} other {# visits}} from your shares in the last 30 days"
+        "share_visits": "{count, plural, one {1 visit} other {# visits}} from your shares in the last 30 days",
+        "group_buy_joins": "{people, plural, one {1 person} other {# people}} joined your group buys in the last 30 days ({units, plural, one {1 unit} other {# units}})"
       },
       "completeness": {
         "red_headline": "A few key details left before you're live",
@@ -6472,18 +6716,6 @@
         "subtitle": "Choose which channels to show, and which is primary — it appears as the big button on your business page.",
         "field_phone": "Phone",
         "phone_field_helper": "This number is used for both WhatsApp and calls",
-        "field_instagram": "Instagram (username)",
-        "field_website": "Your own website (outside Mehamakor)",
-        "field_whatsapp_group": "WhatsApp updates",
-        "whatsapp_group_helper": "We recommend a WhatsApp channel: customers can't see each other's numbers, and there's no limit on how many can join.",
-        "field_email": "Email",
-        "field_facebook": "Facebook (link)",
-        "field_external_order": "Your online shop or order form (link)",
-        "instagram_placeholder": "your_business",
-        "website_placeholder": "https://example.co.il",
-        "whatsapp_group_placeholder": "https://whatsapp.com/channel/…",
-        "email_placeholder": "hello@example.co.il",
-        "facebook_placeholder": "https://facebook.com/hasade",
         "primary_legend": "Where do customers go when they tap the big button?",
         "primary_instagram": "Instagram",
         "primary_email": "Email",
@@ -6500,7 +6732,6 @@
         "field_secondary_phone_label": "What is this number for? (e.g. orders)",
         "secondary_phone_placeholder": "050-1234567",
         "secondary_phone_where": "Shown on your business page",
-        "website_helper": "No website? Leave it empty. Your Mehamakor business page already exists, no need to link to it.",
         "preview_heading": "This is how it will look on your business page",
         "preview_live": "Updates live",
         "preview_note": "The big button is your primary channel. The small circles are the other channels you filled in.",
@@ -6522,7 +6753,9 @@
         "saving": "Saving…",
         "saved": "Saved",
         "save_error": "Save failed. Please try again.",
-        "fetch_error": "Couldn't load categories. Refresh the page and try again."
+        "fetch_error": "Couldn't load categories. Refresh the page and try again.",
+        "cuisine_helper": "Up to 3 styles. Customers find you by them in the filters.",
+        "cuisine_limit": "You can pick up to 3. To add one, remove one."
       },
       "images": {
         "heading": "Images",
@@ -6877,7 +7110,7 @@
         "empty": "No kosher badge yet. You can request one here.",
         "filter_hint": "To appear in the \"Kosher\" filter, upload a kashrut certificate for verification.",
         "missing_cert": "The \"{badge}\" badge shows on your business page without a certificate. Upload a photo of it below so customers can tap the badge and see it.",
-        "kitchen_label": "Your kitchen",
+        "kitchen_label": "Where the food is made",
         "kitchen_helper": "Shown on your business page beside the kashrut badge and in filters, only once kashrut is verified.",
         "kitchen_placeholder": "Not chosen"
       },
@@ -7082,7 +7315,11 @@
           "commission": "Orders through the site carry a commission according to your plan. <link>Details in the terms</link>.",
           "auto_confirm_any": "Confirm orders automatically",
           "advanced_cta": "Advanced settings",
-          "advanced_hint": "Orders per slot, customer cancelling, Shabbat, minimum order and slot length. Optional."
+          "advanced_hint": "Orders per slot, customer cancelling, Shabbat, minimum order and slot length. Optional.",
+          "custom_requests": "Take custom requests, like an event cake or a tray to order",
+          "custom_hint": "Your business page shows a «Something not on the list?» row. A request comes without a price, and you send a price the customer accepts.",
+          "custom_lead_days": "Custom request: at least how many days ahead",
+          "custom_days": "{days, plural, one {1 day} other {# days}}"
         },
         "windows": {
           "title": "When orders are handed over",
@@ -7132,7 +7369,13 @@
           "phone": "Phone",
           "proposal_sent": "You proposed a change. Waiting for the customer.",
           "expires": "If you do not answer by {when}, the order will be cancelled.",
-          "whatsapp": "WhatsApp the customer"
+          "whatsapp": "WhatsApp the customer",
+          "custom_badge": "Custom request",
+          "custom_guests": "{guests, plural, one {Custom request for 1 guest} other {Custom request for # guests}}",
+          "custom_note": "What they asked for: {note}",
+          "custom_photo": "Inspiration photo",
+          "custom_expires": "If you don't send a price by {when}, the request is cancelled.",
+          "custom_no_price": "Waiting for your price"
         },
         "status": {
           "pending": "New",
@@ -7178,7 +7421,12 @@
           "no_show_lead": "The order will be closed. A customer who doesn't come twice within 90 days can't order on the site from this number.",
           "no_show_lead_manual": "The order will be closed.",
           "no_show_confirm": "Yes, they didn't come",
-          "failed": "That did not work. Please try again."
+          "failed": "That did not work. Please try again.",
+          "price": "Send a price",
+          "price_title": "Send the customer a price",
+          "price_total": "Price in shekels, without delivery",
+          "price_note": "What the price includes",
+          "price_needed": "Enter a price"
         },
         "products": {
           "title": "Products",
@@ -7417,7 +7665,10 @@
           "product_pricing": "Pricing a product",
           "getting_found": "How people find you",
           "seasonal_calendar": "What to prepare for each holiday",
-          "delivery_days": "How to set up pickup points and delivery"
+          "delivery_days": "How to set up pickup points and delivery",
+          "whatsapp_replies": "Ready-made WhatsApp replies",
+          "events_workshops": "How to publish a workshop or event",
+          "getting_paid": "How to get paid"
         },
         "minutes": "About {minutes} min read"
       },
@@ -7517,7 +7768,7 @@
     },
     "followers": {
       "back_link": "Back to dashboard",
-      "heading": "Saved to favorites",
+      "heading": "Saved you to favorites",
       "loading": "Loading…",
       "empty_title": "No one has saved you yet — and that's okay",
       "empty_description": "Copy the link to your profile and share it with customers.",
@@ -7526,7 +7777,7 @@
       "share_toast": "Link copied!",
       "share_error": "Couldn't copy the link. Please try again.",
       "share_locked": "Your share link will be available once your business is approved and published.",
-      "followers_label": "Saved to favorites",
+      "followers_label": "Saved you to favorites",
       "share_hint": "Share your profile to reach more customers."
     },
     "alert_prefs": {
@@ -7609,7 +7860,6 @@
       "field_description_full_placeholder": "Describe what will happen: what's included, who it suits and what to bring. For example: an open day at the dairy — tastings of every cheese and a look at the barn.",
       "field_city_placeholder": "Search a city…",
       "field_location_simple_placeholder": "At our farm / full address",
-      "field_price_label_full": "Price (0 = free)",
       "field_max_participants_label_full": "Max participants",
       "save": "Save",
       "saving": "Saving…",
@@ -7990,9 +8240,9 @@
   },
   "process": {
     "meta": {
-      "title": "Our Acceptance Process",
+      "title": "How businesses are accepted",
       "description": "Every business on Mehamakor is checked before it goes live: identity and story. Here's our acceptance process, and the criteria by category, in full transparency.",
-      "og_title": "Our Acceptance Process",
+      "og_title": "How businesses are accepted",
       "og_description": "How a business is accepted to Mehamakor, and what's checked in every category."
     },
     "tier": {
@@ -8109,6 +8359,7 @@
       "title": "Filters",
       "close_aria": "Close filters",
       "group_diet": "Diet",
+      "group_cuisine": "Cuisine style",
       "diet_scope": "Businesses that have such products in their catalog",
       "group_quality": "Source & quality",
       "group_service": "How you get it",
@@ -8126,8 +8377,8 @@
     "order_window": "Like opening hours, but for orders. Fixed and weekly; it changes only when you change it. Shown on the business page as a status and a day strip. This schedule applies to the whole business. Branch or pickup-point hours are set separately in the location editor."
   },
   "about_badges": {
-    "meta_title": "What the badges mean",
-    "meta_description": "What each badge on the site means, and who stands behind it.",
+    "meta_title": "What the badges next to businesses mean",
+    "meta_description": "What each badge next to a business name on Mehamakor means, and who stands behind it. Badges do not change the order businesses appear in, and cannot be bought.",
     "h1": "What the badges mean",
     "intro": "Some businesses show badges next to their name. Here is what each one means and who stands behind it. Badges don't affect the order businesses appear in, and they can't be bought.",
     "groups": {
@@ -8150,9 +8401,9 @@
     }
   },
   "about_why_local": {
-    "meta_title": "Why local?",
+    "meta_title": "Why choose local food?",
     "meta_description": "Five reasons to choose local food — taste, local economy, fairness, transparency, and the environment — and how to find local businesses on Mehamakor.",
-    "og_title": "Why local?",
+    "og_title": "Why choose local food?",
     "og_description": "Food grown, baked, or made close to home. Five good reasons to choose local — and how to find it.",
     "h1": "Why local?",
     "intro": "\"Local\" is a simple thing: food grown, baked, or made close to home, in season, from people with names and faces. Five good reasons to choose it — and how to find it.",
@@ -8244,11 +8495,13 @@
   },
   "holiday_pages": {
     "meta_title": "{name}: {heading}",
+    "meta_description": "{tagline}. Local businesses ready for {name}, each checked first. Contact the business directly for delivery or pickup.",
     "date_line": "Next {name}: {date}",
     "empty": "No businesses here for {name} yet. In the meantime, see all the businesses on the site.",
     "showing": "Showing {shown} of {total} businesses",
     "breadcrumb_producers": "Businesses",
-    "back_to_hub": "All businesses"
+    "back_to_hub": "All businesses",
+    "offers_heading": "Ahead of {name}: events and group buys"
   },
   "diet_pages": {
     "meta_title": "{label} — local food businesses",
@@ -8259,8 +8512,10 @@
     "honesty": "Marked according to the business's own declaration about products in its catalog.",
     "pages": {
       "vegan": {
-        "meta_description": "Local businesses that marked vegan products in their catalog — plant-based cheeses, baked goods, spreads and desserts. Marked by the business itself.",
-        "intro": "Almond cheeses, baked goods without butter or eggs, spreads and desserts that are entirely plant-based. Every business here marked at least one product in its catalog as vegan — some work fully vegan, others keep a vegan line alongside the rest.",
+        "meta_description": "Local businesses that marked vegan products in their catalog. Marked by the business itself.",
+        "meta_description_types": "Local businesses that marked vegan products in their catalog: {types} and more. Marked by the business itself.",
+        "intro": "Every business on this page marked at least one product in its catalog as vegan. Some work fully vegan, others keep a vegan line alongside the rest.",
+        "intro_types": "The businesses on this page offer {types} and more. Each of them marked at least one product in its catalog as vegan. Some work fully vegan, others keep a vegan line alongside the rest.",
         "faq": [
           {
             "question": "Are all products at these businesses vegan?",
@@ -8273,8 +8528,10 @@
         ]
       },
       "vegetarian": {
-        "meta_description": "Local businesses that marked vegetarian products in their catalog — cheeses, baked goods, spreads and dishes without meat or fish. Marked by the business itself.",
-        "intro": "Cheeses, baked goods, spreads and dishes without meat or fish. Every business here marked at least one product in its catalog as vegetarian — and a vegan product counts as vegetarian too, so vegan businesses appear in this list as well.",
+        "meta_description": "Local businesses that marked vegetarian products in their catalog. Marked by the business itself.",
+        "meta_description_types": "Local businesses that marked vegetarian products in their catalog: {types} and more. Marked by the business itself.",
+        "intro": "Every business on this page marked at least one product in its catalog as vegetarian, meaning without meat or fish. A vegan product counts as vegetarian too, so vegan businesses appear in this list as well.",
+        "intro_types": "The businesses on this page offer {types} and more. Each of them marked at least one product in its catalog as vegetarian, meaning without meat or fish. A vegan product counts as vegetarian too, so vegan businesses appear in this list as well.",
         "faq": [
           {
             "question": "What is the difference between vegetarian and vegan here?",
@@ -8287,8 +8544,10 @@
         ]
       },
       "gluten_free": {
-        "meta_description": "Local businesses that marked gluten-free products in their catalog — breads from alternative flours, cakes and spreads. Marked by the business itself.",
-        "intro": "Breads from alternative flours, cakes based on almonds or buckwheat, and spreads and sauces without wheat flour. Every business here marked at least one product in its catalog as gluten-free.",
+        "meta_description": "Local businesses that marked gluten-free products in their catalog. Marked by the business itself.",
+        "meta_description_types": "Local businesses that marked gluten-free products in their catalog: {types} and more. Marked by the business itself.",
+        "intro": "Every business on this page marked at least one product in its catalog as gluten-free.",
+        "intro_types": "The businesses on this page offer {types} and more. Each of them marked at least one product in its catalog as gluten-free.",
         "faq": [
           {
             "question": "Is the kitchen completely gluten-free?",
@@ -8301,8 +8560,10 @@
         ]
       },
       "lactose_free": {
-        "meta_description": "Local businesses that marked lactose-free products in their catalog — aged cheeses, plant-based desserts and spreads. Marked by the business itself.",
-        "intro": "Sheep's or goat's milk cheeses that have been aged, plant-based desserts, and spreads without cow's milk. Every business here marked at least one product in its catalog as lactose-free.",
+        "meta_description": "Local businesses that marked lactose-free products in their catalog. Marked by the business itself.",
+        "meta_description_types": "Local businesses that marked lactose-free products in their catalog: {types} and more. Marked by the business itself.",
+        "intro": "Every business on this page marked at least one product in its catalog as lactose-free.",
+        "intro_types": "The businesses on this page offer {types} and more. Each of them marked at least one product in its catalog as lactose-free.",
         "faq": [
           {
             "question": "What counts as lactose-free?",
@@ -8431,8 +8692,8 @@
       "description": "Mehamakor rescue bags — today's surplus from local businesses at a reduced price."
     },
     "home": {
-      "title": "Left today",
-      "title_city": "Left today in {city}",
+      "title": "Freed up today",
+      "title_city": "Freed up today in {city}",
       "all": "All bags",
       "all_count": "All {count} bags →",
       "lead": "Bags of what didn't sell today, at a reduced price. Self pickup."
@@ -8465,6 +8726,11 @@
       "pickup_tomorrow": "Pickup tomorrow {from}–{until}",
       "cancel_at_tomorrow": "tomorrow at {time}",
       "worth_and_price": "Worth {worth}, you pay {price}"
+    },
+    "reason": {
+      "cancelled_order": "Order cancelled",
+      "leftover": "Left from today",
+      "made_extra": "We made extra"
     },
     "section": {
       "title": "Rescue bag",
@@ -8592,6 +8858,27 @@
         "to_hour": "Pickup end, hour",
         "to_minute": "Pickup end, minutes"
       },
+      "item": {
+        "kind_label": "What are you posting",
+        "kind_item": "One item",
+        "product": "Which item",
+        "product_other": "Another item",
+        "name": "Item name",
+        "name_placeholder": "For example: a whole cheesecake",
+        "description_placeholder": "For example: chocolate cake, 22 cm, with an inscription",
+        "image": "Photo of the item",
+        "image_upload": "Upload a photo",
+        "image_failed": "We couldn't upload the photo. Try again.",
+        "reason": "Why it's available",
+        "reason_none": "No reason",
+        "price_from_product": "Your page's regular price appears struck through next to the price.",
+        "price_free_typed": "An item that isn't on your list shows no struck price.",
+        "qty": "How many",
+        "price": "Price per item (₪)",
+        "publish_today": "{n, plural, one {Publish for today · one item · {price} ₪} other {Publish for today · # items · {price} ₪ each}}",
+        "publish_tomorrow": "{n, plural, one {Publish for tomorrow · one item · {price} ₪} other {Publish for tomorrow · # items · {price} ₪ each}}",
+        "published": "The item is published."
+      },
       "items_title": "What's usually in the bag",
       "items_help": "Separate with commas. This is what customers see before they reserve a bag.",
       "items_save": "Save",
@@ -8615,6 +8902,10 @@
       "pickup_note_pointer": "Pickup instructions, such as which entrance to use, go next to the address. They show on the bag page and in the buyer's email.",
       "pickup_note_pointer_link": "Edit locations",
       "cancel_offer": "Cancel the bag",
+      "cancel_item": "Cancel the item",
+      "cancel_item_title": "Cancel today's item?",
+      "cancel_item_title_tomorrow": "Cancel tomorrow's item?",
+      "cancel_item_aria": "Cancel {name}, pickup {window}",
       "cancel_offer_title": "Cancel today's bag?",
       "cancel_offer_none": "Nobody has reserved yet.",
       "cancel_offer_one": "There is one active reservation. We'll email them that the bag was cancelled.",
@@ -8631,6 +8922,7 @@
       "allergens_count": "{count, plural, one {one marked} other {# marked}}",
       "offers_title_today": "Today's bags",
       "cancel_offer_row": "Pickup {window} · {count, plural, one {one bag} other {# bags}}",
+      "cancel_offer_row_item": "{name} · pickup {window}",
       "cancel_offer_row_at": "{place} · pickup {window} · {count, plural, one {one bag} other {# bags}}",
       "cancel_offer_aria": "Cancel the bag, pickup {window}"
     },
@@ -8649,6 +8941,10 @@
       "footer": "Payment at the counter, at the price on the reservation. Questions — write to us."
     },
     "offer_page": {
+      "regular_price": "Regular price ₪{min}",
+      "item_title": "About the item",
+      "item_bar_cta": "Reserve the item",
+      "own_item": "This item belongs to your business, so you can’t reserve it from here.",
       "own_bag": "This is your own business's bag, so it can't be reserved from here.",
       "own_bag_link": "Manage your bags",
       "eyebrow": "Surprise bag",
@@ -8664,6 +8960,9 @@
       "how_1": "Reserve here. Nothing to pay now.",
       "how_2": "Come during pickup hours and give the code you'll get.",
       "how_3": "Pay the business and take your bag.",
+      "how_3_item": "Pay the business and take the item.",
+      "how_3_prepay_item": "Take the item. If you haven't paid through the link yet, pay the business.",
+      "how_3_deposit_item": "Pay the business the balance and take the item.",
       "how_1_prepay": "Reserve here, and pay in advance through the business's link.",
       "how_1_deposit": "Reserve here, and pay a deposit through the business's link.",
       "how_3_prepay": "Take your bag. If you haven't paid through the link yet, pay the business.",
@@ -8778,46 +9077,46 @@
       "name": "Passover",
       "tagline": "Find products for Passover from local sources",
       "cta": "Show businesses for Passover",
-      "dashboard_hint": "Passover is coming — do you have products for Passover? Update them now"
+      "dashboard_hint": "Passover: anything special for the holiday? Add it to your page"
     },
     "shavuot": {
       "name": "Shavuot",
       "tagline": "Quality cheese and dairy for the holiday",
       "cta": "Show cheese and dairy",
-      "dashboard_hint": "Shavuot is coming — dairy and cheese makers: add your products"
+      "dashboard_hint": "Shavuot: anything special for the holiday? Add it to your page"
     },
     "rosh_hashana": {
       "name": "Rosh Hashanah",
       "tagline": "Apples and honey, pomegranates and more — the best of local",
       "cta": "Show Rosh Hashanah products",
-      "dashboard_hint": "Rosh Hashanah is coming — apples, honey, pomegranates: update your catalog"
+      "dashboard_hint": "Rosh Hashanah: anything special for the holiday? Add it to your page"
     },
     "sukkot": {
       "name": "Sukkot",
       "tagline": "Fruit of the land and fresh seasonal produce",
       "cta": "Show Sukkot products",
-      "dashboard_hint": "Sukkot is coming — local fruit is in season: update your products"
+      "dashboard_hint": "Sukkot: anything special for the holiday? Add it to your page"
     },
     "chanuka": {
       "name": "Hanukkah",
       "shelf_heading": "This year's olive oil harvest",
       "tagline": "Extra virgin, straight from the press. Businesses we've checked for you.",
       "cta": "All olive oils",
-      "dashboard_hint": "Hanukkah is coming — do you make olive oil? The festival of oil is your moment"
+      "dashboard_hint": "Hanukkah: anything special for the holiday? Add it to your page"
     },
     "tu_bishvat": {
       "name": "Tu BiShvat",
       "shelf_heading": "Fruit for Tu BiShvat",
       "tagline": "Dried fruit and fruit of the land, from people who grow it near you.",
       "cta": "All fruit",
-      "dashboard_hint": "Tu BiShvat is coming: do you sell dried fruit? Add it now"
+      "dashboard_hint": "Tu BiShvat: anything special for the holiday? Add it to your page"
     },
     "purim": {
       "name": "Purim",
       "shelf_heading": "Mishloach manot from local businesses",
       "tagline": "Chocolate, sweets and gift boxes, from people who make them near you.",
       "cta": "All chocolate and sweets",
-      "dashboard_hint": "Purim is coming: do you make mishloach manot boxes? Add them now"
+      "dashboard_hint": "Purim: anything special for the holiday? Add it to your page"
     }
   },
   "badges": {
@@ -8870,7 +9169,9 @@
     "kosher": {
       "label": "Verified kosher",
       "short_label": "Cert. kosher",
-      "tooltip": "The products are under kosher supervision."
+      "tooltip": "The products are under kosher supervision.",
+      "tooltip_dated": "The products are under kosher supervision. The Mehamakor team checked the certificate on {date}.",
+      "date_locale": "en"
     },
     "delivery": {
       "label": "Delivery",
@@ -8909,10 +9210,25 @@
       "tooltip": "It is honey season now. Ask the business what it has right now."
     }
   },
+  "contact_fields": {
+    "field_instagram": "Instagram (username)",
+    "instagram_placeholder": "your_business",
+    "field_website": "Your own website (outside Mehamakor)",
+    "website_placeholder": "https://example.co.il",
+    "website_helper": "No website? Leave it empty. Your Mehamakor business page already exists, no need to link to it.",
+    "field_whatsapp_group": "WhatsApp updates",
+    "whatsapp_group_helper": "We recommend a WhatsApp channel: customers can't see each other's numbers, and there's no limit on how many can join.",
+    "whatsapp_group_placeholder": "https://whatsapp.com/channel/…",
+    "field_email": "Email",
+    "email_placeholder": "hello@example.co.il",
+    "field_facebook": "Facebook (link)",
+    "facebook_placeholder": "https://facebook.com/hasade",
+    "field_external_order": "Your online shop or order form (link)"
+  },
   "contact_cta": {
     "whatsapp": "Message on WhatsApp",
     "phone": "Call",
-    "website": "Order on the business's site",
+    "website": "Visit the business's site",
     "email": "Send an email",
     "instagram": "Message on Instagram",
     "facebook": "Message on Facebook",
@@ -9079,6 +9395,19 @@
     "bread": "Bakery & desserts",
     "pantry": "Pantry",
     "care": "Care & home"
+  },
+  "category_pages": {
+    "meta_description": "{count} local {category} businesses across Israel. Every business is checked before going live, and you contact it directly for delivery or pickup.",
+    "h1": "{category} from local businesses",
+    "chips_regions": "{category} by region",
+    "chips_categories": "More categories"
+  },
+  "region_only_pages": {
+    "meta_description": "{count} local food businesses in {region_in}. Every business is checked before going live, and you contact it directly.",
+    "meta_description_types": "{count} local food businesses in {region_in}: {types} and more. Each is checked first, and you contact it directly.",
+    "h1": "Local businesses in {region_in}",
+    "chips_categories": "By category in {region_in}",
+    "chips_regions": "More regions"
   },
   "region_pages": {
     "meta_title": "{category} in {region_in} — local businesses",
@@ -9683,7 +10012,7 @@
   "page_freshness": {
     "meta_title": "Page check",
     "ask_title": "Is everything on your page still correct?",
-    "ask_body": "Hours, delivery, prices and contact details.",
+    "ask_body": "Hours, pickup or delivery, prices and contact details.",
     "cta_yes": "Yes, all correct",
     "cta_update": "I want to update",
     "sending": "Saving…",
@@ -9757,6 +10086,10 @@
     "change_go": "Cancel and fix",
     "change_no_storage": "We could not move the items to the menu, so the order was not cancelled. You can cancel it and order again from the menu.",
     "too_late": "This order can no longer be cancelled on the site. You can contact the business.",
+    "sent_custom": "Request sent. {business_name} will send you a price.",
+    "custom_guests": "{guests, plural, one {You asked for a custom order for one guest} other {You asked for a custom order for # guests}}",
+    "custom_text": "What you asked for: {note}",
+    "custom_photo": "The example photo you sent",
     "line": "{qty} × {name}",
     "line_note": "Note: {note}",
     "back": "Back",
@@ -9821,7 +10154,13 @@
     "100g": "per 100 g",
     "bottle": "per bottle",
     "box": "per box",
-    "pack": "per pack"
+    "pack": "per pack",
+    "jar": "per jar",
+    "liter": "per liter",
+    "tray": "per tray",
+    "pan": "per pan",
+    "loaf": "per loaf",
+    "person": "per person"
   },
   "product_price": {
     "varies": "Price on request"
@@ -10163,7 +10502,12 @@
     "not_owner_title": "This connection is for business owners",
     "not_owner_body": "The account {email} is not linked to a business on Mehamakor.",
     "switch_account": "Sign in with another account",
-    "error_generic": "We couldn't approve the connection. Try again."
+    "error_generic": "We couldn't approve the connection. Try again.",
+    "customer_title": "{app} wants to connect to your Mehamakor account",
+    "customer_login_body": "To approve, sign in to your Mehamakor account.",
+    "customer_scope_read": "See your orders and their status",
+    "customer_scope_write": "Prepare an order for you, cancel it, or answer a business about a change. Nothing is sent until you approve it in the chat.",
+    "customer_business_note": "The order reaches the business like an order from the site, and the business approves it."
   }
 ,
   "appearance": {
@@ -10171,5 +10515,146 @@
     "light": "Light",
     "dark": "Dark",
     "system": "Auto"
+  },
+  "presence_check": {
+    "eyebrow": "A free check for food businesses",
+    "h1": "How easy is it for customers to find you and order from you?",
+    "lead": "8 short questions, about a minute. No signup, no email. At the end you get a score and see what to improve.",
+    "start": "Start the check",
+    "progress": "Question {current} of {total}",
+    "back": "Previous question",
+    "restart": "Check again",
+    "q": {
+      "type": {
+        "title": "What kind of business do you have?",
+        "a": {
+          "bakery": "Bakery or pastry",
+          "dairy": "Cheese, farm or dairy",
+          "cooking": "Cooking, catering or ready meals",
+          "produce": "Vegetables, fruit, oil or honey",
+          "other": "Something else"
+        }
+      },
+      "maps": {
+        "title": "When people search for your business on Google Maps, does it show up?",
+        "a": {
+          "yes_reviews": "Yes, with reviews",
+          "yes_no_reviews": "Yes, but no reviews",
+          "unsure": "Not sure",
+          "no": "No"
+        }
+      },
+      "website": {
+        "title": "Does the business have its own website?",
+        "a": {
+          "yes": "Yes",
+          "social_only": "Only Instagram or Facebook",
+          "no": "No"
+        }
+      },
+      "ai": {
+        "title": "If someone asks ChatGPT “{example}”, does your business show up?",
+        "a": {
+          "yes": "Yes",
+          "unknown": "I don't know, never checked",
+          "no": "No"
+        },
+        "example": {
+          "bakery": "where is a good bakery near me",
+          "dairy": "where can I buy farm cheese near me",
+          "cooking": "who makes ready Shabbat meals near me",
+          "produce": "where can I buy vegetables straight from the farmer near me",
+          "other": "where can I buy local food near me"
+        }
+      },
+      "products": {
+        "title": "Are your products listed anywhere online?",
+        "a": {
+          "with_prices": "Yes, with prices",
+          "no_prices": "Yes, but without prices",
+          "no": "No"
+        }
+      },
+      "ordering": {
+        "title": "How do people order from you today?",
+        "a": {
+          "online": "A form or a website",
+          "whatsapp": "WhatsApp messages",
+          "phone": "A phone call",
+          "none": "No advance orders"
+        }
+      },
+      "hours": {
+        "title": "Are your hours, pickup days and delivery areas written in one easy-to-find place?",
+        "a": {
+          "yes": "Yes",
+          "partly": "Some of them",
+          "no": "No"
+        }
+      },
+      "reviews": {
+        "title": "Do customers leave you reviews online?",
+        "a": {
+          "many": "Yes, many",
+          "few": "A few",
+          "almost_none": "Hardly any"
+        }
+      }
+    },
+    "result": {
+      "label": "Your score",
+      "out_of": "out of 100",
+      "band": {
+        "strong": "Your presence is strong. A few small things are left.",
+        "partial": "A good base, but customers still miss you.",
+        "weak": "A few important things are missing, so customers looking for a business like yours may not find you."
+      },
+      "gaps_count": "{count, plural, =0 {Nothing to improve} one {We found one thing worth improving} other {We found # things worth improving}}",
+      "part": {
+        "found": "Found",
+        "order": "Ordered from",
+        "trust": "Trusted"
+      },
+      "part_score": "{score} of {max}",
+      "gaps_heading": "What is missing, and what Mehamakor fills in for free",
+      "missing_label": "Missing",
+      "fill_label": "On Mehamakor, free",
+      "gap": {
+        "maps": "Customers can't find you on maps, or see no reviews",
+        "website": "No single page with everything customers need to know",
+        "ai": "AI assistants can't tell people about you",
+        "products": "Customers can't see what you sell and for how much",
+        "ordering": "No clear way to order from you in advance",
+        "hours": "Customers don't know when and how they get their order",
+        "reviews": "Not enough reviews to help new customers decide"
+      },
+      "fill": {
+        "maps": "A spot on Mehamakor's map, and a dashboard tool that links your page to your Google profile and checks it",
+        "page": "A business page of your own with photos, story, products and hours, and a short link to share",
+        "ai": "The page is built so ChatGPT, Claude and search engines can read it: who you are, where, when and what you sell",
+        "products": "A product list with prices and photos. Upload a photo of your menu and get a ready list to check and publish",
+        "orders": "Customers order on your page, you approve each order, and payment goes straight to you",
+        "hours": "Opening hours, pickup days and delivery areas, and a check that tells customers if you deliver to them",
+        "reviews": "Reviews on your page, and a review-request link you send to customers"
+      },
+      "strengths_heading": "What already works for you",
+      "works": {
+        "maps": "You show up on Google Maps",
+        "website": "You have a website",
+        "ai": "You show up in AI answers",
+        "products": "Your products and prices are online",
+        "ordering": "People can order from you online",
+        "hours": "Hours and delivery are in one place",
+        "reviews": "You have many reviews"
+      },
+      "no_gaps": "Your presence is complete. A Mehamakor page is one more place where people looking for local food can find you.",
+      "cta_heading": "Everything missing is ready here, for free",
+      "cta_body": "Open a page in a few minutes, and we approve every business by hand. Once approved, you can turn on orders on the site.",
+      "cta": "Open a free page",
+      "cta_orders": "How orders work",
+      "share": "Send the result to myself on WhatsApp",
+      "share_text": "My score in Mehamakor's presence check: {score} out of 100. The check:",
+      "note": "The score comes only from your answers. We did not look your business up online and did not save your answers."
+    }
   }
 }

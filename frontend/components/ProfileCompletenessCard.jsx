@@ -157,7 +157,8 @@ function buildSteps(producer, missingLabels) {
     {
       key: "products",
       required: true,
-      done: productsCount >= CHECKLIST_PRODUCTS_MIN,
+      // MEH-4423: a workshop counts as the offering, as in the submit gate.
+      done: productsCount >= CHECKLIST_PRODUCTS_MIN || (Number(producer.owner_experiences_count) || 0) > 0,
       href: `${EDIT_HUB}#profile-products`,
     },
     { key: "contact", done: has("contact"), required: true, href: `${EDIT_HUB}#profile-contact` },

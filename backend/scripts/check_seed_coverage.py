@@ -361,6 +361,7 @@ EXEMPT_TABLES = {
     # only at or below the watermark for that reason.
     "producer_analytics_daily": "MEH-2079 analytics roll-up — seeded only for the demo producer, staging only, never above the watermark; enforced by _seed_insights in seed_demo_business.py and pinned by tests/test_meh2801_seed_watermark.py, not by this gate (MEH-2801); may be empty elsewhere, so the gate must not require it",
     "search_queries": "analytics — runtime telemetry, item 10 (out of scope)",
+    "agent_usage_daily": "analytics — runtime telemetry, AI assistant call counts (MEH-2109)",
     "favorites": f"consumer action — item 11; {_SEEDED_MAY_BE_EMPTY}",
     # MEH-3592: a row exists only once a group buy is full and a signed-in
     # visitor asks to wait; the demo group is never full.
@@ -424,6 +425,8 @@ EXEMPT_TABLES = {
     # one, so it is out of this gate's reach (see the scope limit above).
     "cities": "owned by seed_cities.py, not the demo seed — see MEH-1349",
     "rescue_no_show_tombstones": "MEH-3225 hashed no-shows of a deleted account — written only when an account is deleted, runtime only",
+    "catalog_connections": "MEH-4422 catalog sync (ADR-044) — a link to a business's outside catalog, written only when an owner connects one; a seeded row would make the sync job fetch a real address",
+    "catalog_sync_runs": "MEH-4422 catalog sync (ADR-044) — one row per sync run of a connection, written only by the sync job at runtime",
     "alembic_lineage": "MEH-2903 boot bookkeeping — written only by scripts/migrate_on_boot.py after an upgrade, never by the app or a seed; no user-facing surface",
 }
 
@@ -433,7 +436,7 @@ def _classification_drift() -> list[str]:
 
     This is the half that makes a NEW model red the PR: adding a table without
     deciding whether the demo seeds it lands here, exactly as a new table
-    without an EXPECTED_TABLES bump reds the schema gate.
+    without a revision reds the schema-tables gate (scripts/ci/schema_tables.py).
     """
     classified = {s["table"] for s in SEEDED_SURFACES} | set(EXEMPT_TABLES)
     return sorted(set(Base.metadata.tables) - classified)

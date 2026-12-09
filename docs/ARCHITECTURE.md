@@ -91,6 +91,7 @@ Current set: `MapClient.jsx`, `MapComponent.jsx`, `producers/page.jsx`,
 - Prompt templates (Linear issues, CC tasks, design) → [`docs/templates/`](./templates/README.md)
 - Central-component guardrails + emergency skips → [`docs/CENTRAL_COMPONENTS.md`](./CENTRAL_COMPONENTS.md) · [`docs/EMERGENCY_OVERRIDE.md`](./EMERGENCY_OVERRIDE.md)
 - Security checklist (past-incident traps) → [`docs/SECURITY-CHECKLIST.md`](./SECURITY-CHECKLIST.md)
+- Opening the site in another country (everything Israel-specific, and what each needs) → [`docs/NEW_COUNTRY_CHECKLIST.md`](./NEW_COUNTRY_CHECKLIST.md)
 - Privacy-law compliance (security level, database definitions, security procedure, the July report) → [`docs/compliance/`](./compliance/)
 
 ---
@@ -115,6 +116,7 @@ cause was that the existing thing could not be found.
 | Business tool (what a business can use) | `frontend/lib/business-features.js` | `frontend/__tests__/DashboardPlacementGuard.test.js`, `frontend/__tests__/ChatKnowledgeSync.test.js` |
 | Feature (what it does, routes, files, flags, tests) | `docs/features/README.md` | `scripts/checks/feature-docs-guard.sh` (paths only, not prose) |
 | API path | `docs/DATA.md` «API Endpoints» | `scripts/checks/api-docs-route-guard.sh` |
+| Catalog sync contract (snapshot shape, open Catalog API, not served yet) | `docs/api/catalog-v1.openapi.yaml` (ADR-044) | — (reviewer question: a catalog connector or ingest change matches the spec) |
 | API path with no caller on the site | `scripts/checks/unwired-route-baseline.txt` | `scripts/checks/unwired-route-guard.sh` |
 | DB table | `docs/DATA.md` «DB Schema» | `tests/test_meh3604_map_of_maps.py` |
 | DB column, type, CHECK, index, privacy category | `docs/DB_SCHEMA.md` — generated (MEH-3929) | `tests/test_db_schema_doc.py` |

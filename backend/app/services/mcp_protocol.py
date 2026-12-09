@@ -28,8 +28,16 @@ from typing import Any
 
 import jsonschema_rs
 
+from app.services.mcp_paging import OFFSET_SCHEMA
+from app.services.mcp_search_args import ARG_SCHEMAS as SEARCH_ARG_SCHEMAS
 from app.schemas.schemas import DELIVERY_DAYS
-from app.services import mcp_activities, mcp_directory, mcp_orders
+from app.services import (
+    agent_usage,
+    mcp_activities,
+    mcp_apps,
+    mcp_directory,
+    mcp_orders,
+)
 from app.services.mcp_directory import ToolInputError
 
 SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.2.0"}
@@ -66,10 +74,17 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "search_businesses",
         "title": "Search local food businesses",
+        # MEH-2109: hosts with MCP Apps render the result as cards.
+        "_meta": mcp_apps.TOOL_META,
         "description": (
             "Find approved local food businesses in Israel. All filters are "
-            "optional and combine with AND. Returns at most 20, each with its "
-            "page URL. Text is Hebrew."
+            "optional and combine with AND, except service and delivers_to, "
+            "which mean any of them. Returns at most 20 per call (next_offset gives the next page), each with its "
+            "page URL. Text is Hebrew. takes_orders=true means the business "
+            "takes orders on Mehamakor (see get_order_menu); walk_in_store "
+            "means a walk-in store with opening hours. The filters are the "
+            "site's: diet marks, allergens, kashrut, cuisine, service, order "
+            "date, open offers. Use them rather than guessing from text."
         ),
         "inputSchema": {
             "type": "object",
@@ -103,7 +118,14 @@ TOOLS: list[dict[str, Any]] = [
                     "enum": list(DELIVERY_DAYS),
                     "description": "Only businesses that deliver on this weekday.",
                 },
-                "limit": {"type": "integer", "minimum": 1, "maximum": 20},
+                "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20,
+                    "description": "How many businesses to return, 1 to 20. Default 10.",
+                },
+                "offset": OFFSET_SCHEMA,
+                **SEARCH_ARG_SCHEMAS,
             },
             "additionalProperties": False,
         },
@@ -112,6 +134,7 @@ TOOLS: list[dict[str, Any]] = [
     {
         "name": "get_business",
         "title": "Read one business",
+        "_meta": mcp_apps.TOOL_META,
         "description": (
             "Full public details of one business: products and prices, "
             "delivery areas, opening hours, contact links, page URL."
@@ -166,6 +189,8 @@ class McpServer:
     handlers: dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]]
     instructions: str
     server_info: dict[str, str] = field(default_factory=lambda: SERVER_INFO)
+    # MEH-2109: MCP Apps views (services/mcp_apps.py), uri -> (html, _meta).
+    ui_resources: dict[str, tuple[str, dict[str, Any]]] = field(default_factory=dict)
     validators: dict[str, Any] = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
@@ -180,7 +205,9 @@ class McpServer:
         )
 
 
-PUBLIC_SERVER = McpServer(TOOLS, _HANDLERS, INSTRUCTIONS)
+PUBLIC_SERVER = McpServer(
+    TOOLS, _HANDLERS, INSTRUCTIONS, ui_resources=mcp_apps.PUBLIC_UI_RESOURCES
+)
 
 
 def public_handlers() -> dict[str, Callable[[Any, dict[str, Any]], dict[str, Any]]]:
@@ -270,6 +297,10 @@ def call_tool(
     arguments = {key: value for key, value in arguments.items() if value is not None}
     started = time.monotonic()
     result, outcome = _run_tool(server, ctx, name, arguments)
+    # Refs MEH-2109 (07/12): which tools assistants use. `name` is one of the
+    # server's own handlers (mcp_sdk refuses any other), so the table stays
+    # bounded. Never raises.
+    agent_usage.record(server.server_info["name"], "tool", name)
     # Never the arguments: a search text or an owner's reply can be personal.
     logger.info(
         "mcp tool call server=%s tool=%s outcome=%s ms=%d",

@@ -17,7 +17,7 @@ import HomeClient from "@/app/[locale]/home/HomeClient";
 import { serverFetch } from "@/lib/server-fetch";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { slimCardList } from "@/lib/delivery-fee";
-import { gatedAxisCounts } from "@/lib/producer-filters";
+import { catalogChipGate } from "@/lib/catalog-chip-gate";
 import { API_URL } from "@/lib/env";
 import { fetchWhatsOnSeed } from "@/lib/whats-on-ssr";
 import { fetchHolidayShelfSeed } from "@/lib/holiday-shelf-ssr";
@@ -25,11 +25,24 @@ import { buildHomeJsonLd, serializeJsonLd } from "@/lib/seo";
 import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
 import { routeMessages } from "@/lib/client-messages";
 import { HOME_FILTER_GATE_SCRIPT } from "@/lib/home-filter-gate-inline";
+import { getTranslations } from "next-intl/server";
+import { siteTopCategoryList } from "@/lib/top-categories"; // MEH-4459
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
+
+// MEH-4459: the home description names the categories with the most
+// businesses now, so it follows the catalog (Sapir 08/12). Everything else
+// (title, og, alternates) stays the layout's. No answer → the layout's line.
+export async function generateMetadata({ params }) {
+  const { locale } = await params;
+  const types = await siteTopCategoryList(locale);
+  if (!types) return {};
+  const t = await getTranslations({ locale, namespace: "seo.site" });
+  return { description: t("description_types", { types }) };
+}
 
 // MEH-2878: only he and en render here. Any other first segment (a scanner's
 // dotted path like /wp-login.php, which skips the middleware) gets a 404 from
@@ -119,7 +132,8 @@ async function fetchFirstPaint() {
     holidayShelf: holidayShelf ? { ...holidayShelf, rows: slimCardList(holidayShelf.rows) } : null,
     // MEH-4063: which count-gated filter chips exist, from the same unfiltered
     // GET /producers the browser's catalog snapshot reads.
-    chipGate: gatedAxisCounts(producers, totals["/producers"]),
+    // MEH-4400: over the rows the browser's schema keeps, as the snapshot counts.
+    chipGate: catalogChipGate(producers, totals["/producers"]),
   };
 }
 

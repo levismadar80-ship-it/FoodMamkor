@@ -189,7 +189,7 @@ test.describe("my events", () => {
     await expect(page.getByLabel(/^עיר/)).toHaveValue("חיפה");
     // The category field shows the Hebrew label, not the key (events.categories.market).
     await expect(page.getByLabel(/^קטגוריה/)).toHaveValue("שוק");
-    await expect(page.getByLabel(/^מחיר/)).toHaveValue("0");
+    await expect(page.getByLabel(/^מחיר \(/)).toHaveValue("0");
     await expect(page.getByLabel(/^מקסימום משתתפ/)).toHaveValue("20");
 
     await page.getByLabel(/^כותרת/).fill("יום פתוח במאפייה — מהדורת חורף");
@@ -311,8 +311,8 @@ test("the address field carries exactly one label in both forms — one accessib
   expect(await evField.evaluate((el) => (el as HTMLInputElement).labels?.length)).toBe(1);
 
   await page.goto(`/producer/dashboard/experiences/${EX.approved}/edit`);
-  const exField = page.getByRole("combobox", { name: /^כתובת \(פרטית/ });
+  const exField = page.getByRole("combobox", { name: /^כתובת \(רק אתם והצוות/ });
   await expect(exField).toHaveCount(1);
-  await expect(page.getByText(/^כתובת \(פרטית/)).toHaveCount(1);
+  await expect(page.getByText(/^כתובת \(רק אתם והצוות/)).toHaveCount(1);
   expect(await exField.evaluate((el) => (el as HTMLInputElement).labels?.length)).toBe(1);
 });

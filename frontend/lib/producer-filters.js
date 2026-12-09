@@ -31,12 +31,15 @@ import {
   defaultsForKeys,
   gatedAxisKeys,
   FILTER_AXES,
-  axisApiParam,
+  addAxisApiParam,
+  CUISINE_STYLE_CODES,
+  cuisineAxisKey,
 } from "@/lib/filter-taxonomy";
 // MEH-2131: the SHIPPED Asia/Jerusalem order-window evaluator (MEH-1546), not
 // a second one written for this ticket. See openNowChipVisible below for why
 // the client is allowed to read a clock here at all.
 import { getOrderWindowStatus } from "@/lib/order-window-status";
+import { CATALOG_PAGE_MAX, catalogLengthComplete } from "@/lib/catalog-complete";
 
 // The HOME row. MEH-2130: `pickup_points` joins it here — the pair
 // משלוח + איסוף עצמי now reads the same on home, /producers and /map.
@@ -109,7 +112,11 @@ export const GATED_AXIS_PREDICATES = {
   // vegetarian branch), so the count must too, or the switch hides while the
   // filter would return businesses (prod 03/12: 5 matched, the gate saw 1).
   vegan: (p) => !!p.has_vegan_products || p.vegan_scope === "all",
-  vegetarian: (p) => !!p.has_vegetarian_products || p.vegetarian_scope === "all",
+  // MEH-4459 (Sapir 08/12): a «הכל טבעוני» declaration is vegetarian too.
+  vegetarian: (p) =>
+    !!p.has_vegetarian_products ||
+    p.vegetarian_scope === "all" ||
+    p.vegan_scope === "all",
   // MEH-4237: a trust switch shows once one business carries it (gateMin 1 in
   // filter-taxonomy.js). Same fields the server filters on: verified_at
   // (verified_current_condition) and kashrut_verified_at (_kosher_condition).
@@ -126,6 +133,13 @@ export const GATED_AXIS_PREDICATES = {
   group_buy: (p) => !!p.has_open_group_buy,
   event: (p) => !!p.has_upcoming_event,
   experience: (p) => !!p.has_listed_experience,
+  // MEH-4368: a style shows once one business declared it (gateMin 1).
+  ...Object.fromEntries(
+    CUISINE_STYLE_CODES.map((code) => [
+      cuisineAxisKey(code),
+      (p) => Array.isArray(p.cuisine_styles) && p.cuisine_styles.includes(code),
+    ]),
+  ),
 };
 
 /**
@@ -229,12 +243,11 @@ export function visibleGatedDietKeys(producers = [], chips = {}) {
 }
 
 /**
- * The largest page GET /producers returns (backend `limit` le=100,
- * producers.py:221). Only a FALLBACK for completeness: a caller that has the
- * response's X-Total-Count passes `complete` explicitly (use-catalog-snapshot
- * does), so this copy of the backend constant decides nothing there.
+ * The largest page GET /producers returns (lib/catalog-complete.js, MEH-4400).
+ * Only a FALLBACK for completeness: a caller that has the response's
+ * X-Total-Count passes `complete` explicitly (use-catalog-snapshot does).
  */
-const CATALOG_SNAPSHOT_MAX = 100;
+const CATALOG_SNAPSHOT_MAX = CATALOG_PAGE_MAX;
 
 /**
  * One count gate, one rule, for a snapshot and for the server's counts alike.
@@ -271,10 +284,7 @@ export function gatedAxisCounts(catalog, total) {
     if (typeof counts_toward !== "function") continue;
     counts[key] = catalog.filter((p) => p && counts_toward(p)).length;
   }
-  // A missing header reads as 0 through Number(); only a real total decides.
-  const known = Number.isFinite(total) && Number(total) > 0;
-  const complete = known ? catalog.length >= Number(total) : catalog.length < CATALOG_SNAPSHOT_MAX;
-  return { counts, complete };
+  return { counts, complete: catalogLengthComplete(catalog.length, total) };
 }
 
 /**
@@ -416,9 +426,9 @@ export function buildChipParams(chips, overrides = {}) {
   const p = {};
   for (const key of PRODUCERS_KEYS) {
     if (!c[key]) continue;
-    // MEH-4379: a refinement sends its own param (?kosher_level=mehadrin).
-    const [name, value] = axisApiParam(key);
-    p[name] = value;
+    // MEH-4379: a refinement sends its own param (?kosher_level=mehadrin);
+    // MEH-4368: styles share one repeatable ?cuisine=.
+    addAxisApiParam(p, key);
   }
   return p;
 }

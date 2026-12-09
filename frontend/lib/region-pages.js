@@ -36,6 +36,27 @@ export function regionPagePath(categorySlug, regionKey) {
   return `/producers/${categorySlug}/${regionKey}`;
 }
 
+/**
+ * MEH-4406: a category across the whole country. Same threshold as a cell:
+ * with 29 businesses (7/12) no category x region cell reaches 5, but two
+ * categories do nationally, so this is the page that can exist today.
+ */
+export function categoryPagePath(categorySlug) {
+  return `/producers/${categorySlug}`;
+}
+
+/** MEH-4406: every business LOCATED in a region (`?cities=`), any category. */
+export function regionOnlyPagePath(regionKey) {
+  return `/producers/region/${regionKey}`;
+}
+
+/** The `?cities=a&cities=b` query for a region; empty string for an unknown key. */
+export function regionCitiesQuery(regionKey) {
+  return regionCities(regionKey)
+    .map((city) => `cities=${encodeURIComponent(city)}`)
+    .join("&");
+}
+
 /** The region entry for a key, or null. `null` is the 404 signal. */
 export function getRegion(regionKey) {
   return REGIONS.find((r) => r.key === regionKey) ?? null;
@@ -52,7 +73,8 @@ export const REGION_KEYS = REGIONS.map((r) => r.key);
  * than an error. The registry test asserts the backend never mints it.
  */
 // MEH-4285: "holiday" is the holiday-page segment, reserved the same way.
-export const RESERVED_CATEGORY_SLUGS = ["diet", "holiday"];
+// MEH-4406: "region" is the region-only page segment (/producers/region/<key>).
+export const RESERVED_CATEGORY_SLUGS = ["diet", "holiday", "region"];
 
 /**
  * The cities whose businesses belong on a region's page.

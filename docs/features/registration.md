@@ -7,9 +7,11 @@
 **Routes**
 * `frontend/app/[locale]/register/` · `frontend/app/[locale]/register/producer/` · `frontend/app/[locale]/register/organizer/`
 * `frontend/app/[locale]/join/` · `frontend/app/[locale]/join/pricing/` · `frontend/app/[locale]/join/tools/`
+* MEH-4459: בשאלות הנפוצות ב-`/join`, תשובה שאומרת שגוגל או ChatGPT מוצאים את העמוד מקבלת שורת מקור (`FAQ_SOURCES` ב-`frontend/app/[locale]/join/page.js`): ההסבר של גוגל, ודף הסורקים של OpenAI. הטסט: `frontend/__tests__/JoinFaqSources.test.jsx`.
 * `frontend/app/[locale]/claim/` · `frontend/app/[locale]/claim/[token]/`
 * `frontend/app/[locale]/owner-invite/` · `frontend/app/[locale]/owner-invite/[token]/`
 * `frontend/app/[locale]/draft-preview/[token]/` — הטיוטה כמו שתיראה באתר, לקריאה בלבד. מתחת לפס התצוגה המקדימה יש תיבה «מה זה מהמקור?» (02/12): מה האתר, שהעמוד נבנה ממה שבית העסק פרסם ואפשר לתקן או למחוק אותו, לענות «מאשרים», וקישורים ל-/about ול-/join. ‏MEH-4370 (06/12): בקישור קצר (/v/) יש בתיבה גם כפתור «חיבור העמוד לחשבון» ל-/c/ עם אותו קוד, כי קוד התצוגה מקבל עכשיו גם בעלות על טיוטה בלי בעלים (`tests/test_meh4370_preview_code_claims.py`).
+* `frontend/app/[locale]/recommend/OwnBusinessRequestClient.jsx` · `backend/app/routers/business_suggestions.py` · `frontend/components/admin/OutreachDemoRequest.jsx` — «נכין לכם עמוד לדוגמה» (07/12/2026): הכפתור בכרטיס הטיוטה ב-`/join` פותח את `/recommend?mine=1`. בית העסק שולח שם, עיר, דרכי קשר (אותם שדות כמו «ערוצי קשר» בלוח הבקרה, `frontend/components/ContactChannelFields.jsx`, אף אחד לא חובה), עוד קישורים ומספר וואטסאפ (חובה), והבקשה נכנסת לרשימת הפניות באדמין כ«ביקשו עמוד» (`source=self_request`), עם הטיוטה שמתאימה לה לפי טלפון, אינסטגרם או אתר (`identity_matches_many` ב-`backend/app/services/business_identity.py`). הכפתור «שליחת העמוד בוואטסאפ» יוצר קישור /v/ ופותח וואטסאפ עם ההודעה; את השליחה עצמה האדמין לוחצת. השומרים: `tests/test_self_request_demo.py` · `frontend/__tests__/OutreachDemoRequest.test.jsx` · `frontend/__tests__/OwnBusinessRequest.test.jsx`.
 * `frontend/app/[locale]/v/[token]/` · `frontend/app/[locale]/c/[token]/` — הקישורים הקצרים לתצוגה ולבעלות (MEH-3896), `mehamakor.co.il/v/<12 תווים>` ו-`/c/<12 תווים>`. הקישורים הארוכים הישנים ממשיכים לעבוד עד שפג תוקפם.
 * `frontend/app/[locale]/recommend/` — המלצה על בית עסק מצד הקהל.
 
@@ -49,5 +51,20 @@
 * `tests/test_meh3884_business_identity.py` · `tests/test_meh4096_request_access.py` · `frontend/__tests__/RegisterIdentityCheck.test.jsx`
 * «בתיאום מראש» כתשובה של בית העסק (MEH-2447, השדה `by_arrangement`): `tests/test_meh2447_by_arrangement.py` · `frontend/__tests__/Meh2447ByArrangement.test.jsx`
 * פיילוט MEH-2913 (קטגוריות 5, רישיון לפי קטגוריה, «איך קונים» בשתי תיבות, קישור לחנות): `frontend/e2e/flows/38-register-delivery-axis.spec.ts` · `frontend/__tests__/RegisterDeliveryAxis.test.jsx` · `frontend/__tests__/StoreLinkForPayload.test.js` · `tests/test_meh2938_register_store_link.py` · `tests/test_producer_categories.py`
+
+* משפך ההצטרפות ב-PostHog (MEH-4406, פריט 4): `frontend/__tests__/JoinFunnelEvents.test.jsx` · `frontend/__tests__/OwnBusinessRequest.test.jsx`
+
+## משפך ההצטרפות (PostHog)
+
+הגדרה שנקבעה בלי ספיר ב-08/12 (לפי המקובל בתעשייה), ומחכה לתיקון שלה מול ההגדרה בחשבון השני:
+
+1. `join_viewed` — כל טעינה של הרכיב ב-/join (גם חזרה בתוך האתר נספרת שוב) (`frontend/components/join/JoinViewBeacon.jsx`; ‏`from` = תג ‎`?from=`‎ של האתר או `other`/`none`, ‏`entry` = internal/external/none).
+2. `join_cta_clicked` — לחיצה על «מצטרפים» (`frontend/components/BusinessCtaLink.jsx`, ‏`placement`: ‏join-hero · join-sticky · join-closing · join-tools · join-pricing · join-pricing-closing). נשלח רק לאורחת: בעלת עסק מחוברת ומנהלת רואות כפתור אחר. כפתורים אחרים לאשף (‏/join/orders, מדריכי הכלים, תוצאת בדיקת הנוכחות, ‏/about/for-businesses) לא מסומנים; כל כניסה לאשף נספרת בכל זאת בשלב 3.
+3. `producer_register_step_viewed` — כל שלב באשף (`step`), כבר קיים מאז MEH-435.
+4. `producer_register_submitted` / `producer_register_error` — שליחה.
+5. יציאה שנייה: `own_page_requested` — בקשת עמוד לדוגמה (`/recommend?mine=1`, ‏MEH-4399).
+6. אישור ופרסום — לא ב-PostHog (קורה בשרת, אחרי שהדפדפן נסגר): סופרים מהניהול, לפי סטטוס העסק.
+
+הנשירה בכל שלב נקראת ב-PostHog כ-Funnel על האירועים 1→2→3→4. אין כאן משתני סביבה חדשים ואין שינוי בבסיס הנתונים; האירועים נשלחים רק בהסכמה לעוגיות ורק כשמפתח PostHog מוגדר (`frontend/lib/analytics.js`).
 
 **מזהי רישום שזה מכסה.** `draft_claim`, `social_signup`, `onboarding_emails`, `wa_approval`, `guides`.

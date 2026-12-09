@@ -28,8 +28,9 @@ rule (one sender at a time) still applies on top of this one.
   lease folder was still empty when Chrome froze three times. Repo hooks
   cannot enforce it either: measured 03/12, `.claude/settings.json` hooks do
   not run in project thread sessions. Cause found 06/12 (MEH-4377): threads
-  read no folder settings at all; the environment setup script now copies
-  them into user settings (security.md «Runtime guardrails in threads»).
+  read no folder settings at all; since 07/12 the environment setup script
+  installs them as managed settings, which threads do load (measured;
+  security.md «Runtime guardrails in threads»).
 
 ## 1. Use her Chrome last
 

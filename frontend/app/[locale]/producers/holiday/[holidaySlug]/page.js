@@ -28,13 +28,13 @@ import Heading from "@/components/ui/Heading";
 import BackLink from "@/components/ui/BackLink";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transient-retry
-import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
-import { brandNameFor } from "@/lib/constants";
+import { urlForLocalePath } from "@/lib/i18n-seo";
 import { buildDietPageJsonLd, serializeJsonLd } from "@/lib/seo";
-import { siteOgImageUrl } from "@/lib/og-site-image";
 import { producerPath } from "@/lib/producer-path";
 import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
+import HolidayOffers, { loadHolidayOffers } from "./HolidayOffers";
+import { landingMetadata } from "@/lib/landing-listing";
 import { HOLIDAY_PAGE_MIN, getHolidayPage, holidayPagePath, nextHolidayDay } from "@/lib/holiday-pages";
 
 // Same opt-out as the diet and region pages (Cache Components adoption).
@@ -94,13 +94,14 @@ async function resolveHolidayPage(slug) {
  * @param {string} key @param {string} locale
  */
 async function pageWords(key, locale) {
-  const [tH, tP] = await Promise.all([
+  const [tH, tP, tType] = await Promise.all([
     getTranslations({ locale, namespace: "holidays" }),
     getTranslations({ locale, namespace: "holiday_pages" }),
+    getTranslations({ locale, namespace: "home.whats_on.type" }),
   ]);
   const name = tH(`${key}.name`);
   const heading = tH.has(`${key}.shelf_heading`) ? tH(`${key}.shelf_heading`) : name;
-  return { tH, tP, name, heading, tagline: tH(`${key}.tagline`) };
+  return { tH, tP, tType, name, heading, tagline: tH(`${key}.tagline`) };
 }
 
 export async function generateMetadata({ params }) {
@@ -109,24 +110,13 @@ export async function generateMetadata({ params }) {
   const resolved = await resolveHolidayPage(holidaySlug);
   if (!resolved) notFound();
   const { tP, name, heading, tagline } = await pageWords(resolved.entry.key, locale);
+  // MEH-4459: the tagline alone was 28–53 characters.
+  const description = tP("meta_description", { tagline, name });
   const path = holidayPagePath(resolved.entry.slug);
   // «ט״ו בשבט: פירות לט״ו בשבט» would say the name twice.
   const title = heading.includes(name) ? heading : tP("meta_title", { name, heading });
-  const socialTitle = buildEntityTitle(title, locale);
   return {
-    title,
-    description: tagline,
-    openGraph: {
-      title: socialTitle,
-      description: tagline,
-      type: "website",
-      url: urlForLocalePath(path, locale),
-      siteName: brandNameFor(locale),
-      locale: OG_LOCALE[locale],
-      images: [siteOgImageUrl(locale)],
-    },
-    twitter: { card: "summary_large_image", title: socialTitle, description: tagline, images: [siteOgImageUrl(locale)] },
-    alternates: buildAlternates(path, locale),
+    ...landingMetadata({ title, description, path, locale }),
     // A thin page stays out of Google (MEH-1935) but keeps passing its links.
     ...(resolved.total < HOLIDAY_PAGE_MIN ? { robots: { index: false, follow: true } } : {}),
   };
@@ -138,13 +128,16 @@ export default async function HolidayLandingPage({ params }) {
   const resolved = await resolveHolidayPage(holidaySlug);
   if (!resolved) notFound();
   const { entry, items, total, categoryId } = resolved;
-  const { tH, tP, name, heading, tagline } = await pageWords(entry.key, locale);
+  const { tH, tP, tType, name, heading, tagline } = await pageWords(entry.key, locale);
   // The holiday's next occurrence, from the Israel day of the request (this
   // year's while it is still on). Read after every 404 decision: a clock read
   // under cacheComponents needs connection(), and connection() before
   // notFound() turns the 404 into a 200 (app/[locale]/layout.js).
   await connection();
-  const day = nextHolidayDay(entry.key, israelToday());
+  const today = israelToday();
+  const day = nextHolidayDay(entry.key, today);
+  // Events and group buys around the holiday; [] when none or the read fails.
+  const offers = day ? await loadHolidayOffers(day, today) : [];
   const dateLine = day ? tP("date_line", { name, date: formatDate(day, locale, "long") }) : "";
   const path = holidayPagePath(entry.slug);
   const listHref = categoryId ? `/producers?category=${categoryId}` : null;
@@ -200,6 +193,7 @@ export default async function HolidayLandingPage({ params }) {
           </Link>
         </p>
       )}
+      <HolidayOffers rows={offers} name={name} locale={locale} t={tP} tType={tType} />
       <p className="mt-10">
         <BackLink href="/producers" label={tP("back_to_hub")} />
       </p>

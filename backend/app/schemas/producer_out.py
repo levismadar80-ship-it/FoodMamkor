@@ -199,6 +199,13 @@ class ProducerListOut(BaseModel):
     # columns. `days_since_created` is derived from created_at; counts
     # come from the already-joinloaded relationships.
     days_since_created: int | None = None
+    # MEH-1291: public freshness signal ("עודכן לאחרונה"). Nullable — NULL for
+    # producers never edited since the Chunk A migration (a3f1c9d2e4b7 added the
+    # column without backfill). Stamped by the model-level onupdate=func.now()
+    # on every owner/admin edit. Read-only exposure — never accepted as input.
+    # On the LIST contract since the indexing fix: sitemap.js emits it as
+    # <lastmod>, which Bing uses to decide what to recrawl.
+    updated_at: datetime | None = None
     products_count: int = 0
     delivery_count: int = 0
     avg_rating: float = 0
@@ -225,6 +232,8 @@ class ProducerListOut(BaseModel):
     # owner and admin outputs keep the raw value (_KASHRUT_DAIRY_RAW).
     kashrut_dairy: str | None = None
     _KASHRUT_DAIRY_RAW: ClassVar[bool] = False
+    # MEH-4368: «סגנון מטבח», codes from app/cuisine_styles.py; [] = not said.
+    cuisine_styles: list[str] = []
     # MEH-1672: which badges have a servable certificate photo. Carries the
     # badge_code ONLY — never a URL. The client builds
     # /producers/{id}/kashrut-cert/{badge_code} from it, and the raw
@@ -501,12 +510,8 @@ class ProducerDetailOut(ProducerListOut):
     delivery_areas: list[DeliveryAreaOut] = []
     report_count: int = 0
     created_at: datetime | None = None
-    # MEH-1291: public freshness signal ("עודכן לאחרונה"). Nullable — NULL for
-    # producers never edited since the Chunk A migration (a3f1c9d2e4b7 added the
-    # column without backfill), so the page renders nothing for them. Stamped by
-    # the model-level onupdate=func.now() (models.py:186) on every owner/admin
-    # edit. Read-only exposure — never accepted as input.
-    updated_at: datetime | None = None
+    # MEH-1291: `updated_at` ("עודכן לאחרונה") moved up to ProducerListOut —
+    # this class inherits it, so the detail contract is unchanged.
     # MEH-53: Instagram story card URL (Cloudinary).
     story_card_url: str | None = None
     # MEH-1335: owner story fields — deliberately PUBLIC (unlike address just
@@ -528,6 +533,10 @@ class ProducerDetailOut(ProducerListOut):
     # on purpose: it is the link the business hands its customers, and the
     # group-buy page reads it from here (shown only on advance / deposit).
     payment_info: dict[str, Any] | None = None
+    # MEH-4390: the business takes custom requests («לבקשת הזמנה אישית»),
+    # and how many days ahead a request must be. None = it does not. Set by
+    # the business page route only (product_order_custom.custom_request_lead_days).
+    custom_request_lead_days: int | None = None
     # MEH-210 Phase 2 — custom WhatsApp question chips
     custom_questions: list[str] | None = None
     # MEH-1490: admin-mapped Google Maps Place ID. Exposed on read so the admin
@@ -847,3 +856,7 @@ class ProducerOwnerOut(_ZonesOut, ProducerDetailOut):
     # gate's last requirement. Filled by GET/PUT /producers/me; False for every
     # other serializer path (fail-closed, like the gate).
     owner_email_verified: bool = False
+    # MEH-4423: workshops (not rejected) hosted by an owner of this business;
+    # the submit gate counts one as the offering when there is no product.
+    # Filled by GET/PUT /producers/me; 0 elsewhere (fail-closed).
+    owner_experiences_count: int = 0

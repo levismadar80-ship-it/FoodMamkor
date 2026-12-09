@@ -27,13 +27,8 @@ changes or after CONFIRM_TTL.
 
 from __future__ import annotations
 
-import base64
-import hashlib
-import hmac
-import json
 import logging
-import time
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, Callable
 from uuid import UUID
 
@@ -41,7 +36,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy.orm import Session, selectinload
 
-from app.config import settings
+from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models.product_orders import ProductOrder
 from app.schemas.product_order_buy import (
     ORDER_NOTE_MAX,
@@ -50,6 +45,7 @@ from app.schemas.product_order_buy import (
     ProposeChangeIn,
 )
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
+from app.services import mcp_confirm_token as confirm_token
 from app.services import product_order_actions as actions
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.order_access import OrderAccess, visible_orders
@@ -68,8 +64,8 @@ ALL_STATUSES = (
     "no_show",
 )
 LIST_MAX = 50
-CONFIRM_TTL = 15 * 60  # seconds a preview stays good for
-_TOKEN_MAX = 200
+CONFIRM_TTL = confirm_token.CONFIRM_TTL
+_TOKEN_MAX = confirm_token.TOKEN_MAX
 _ORDERS_URL = "producer/dashboard/orders"
 
 
@@ -114,7 +110,13 @@ def _shekels(agorot: Any) -> str | None:
 
 
 def _iso_time(value: Any) -> str | None:
-    return value.isoformat() if value is not None else None
+    """The columns are naive UTC; say so with an offset, so an agent never
+    reads 14:00 UTC as 14:00 in Israel (08/12, mcp_output_docs)."""
+    if value is None:
+        return None
+    if getattr(value, "tzinfo", None) is None and hasattr(value, "hour"):
+        value = value.replace(tzinfo=UTC)
+    return str(value.isoformat())
 
 
 def _order_summary(order: ProductOrder) -> dict[str, Any]:
@@ -175,7 +177,7 @@ def _order_detail(order: ProductOrder) -> dict[str, Any]:
 
 
 def list_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
-    _known(arguments, {"status", "limit"})
+    _known(arguments, {"status", "limit", "offset"})
     access = _access(ctx, "business:read")
     status = arguments.get("status")
     limit = arguments.get("limit", 20)
@@ -187,6 +189,7 @@ def list_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         or not 1 <= limit <= LIST_MAX
     ):
         raise ToolInputError(f"limit must be a whole number from 1 to {LIST_MAX}")
+    offset = offset_of(arguments)
     query = visible_orders(ctx.db.query(ProductOrder), access)
     if status is None:
         query = query.filter(ProductOrder.status.in_(OPEN_STATUSES))
@@ -196,6 +199,7 @@ def list_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     orders = (
         query.options(selectinload(ProductOrder.items))
         .order_by(ProductOrder.slot_start.asc(), ProductOrder.created_at.asc())
+        .offset(offset)
         .limit(limit)
         .all()
     )
@@ -203,6 +207,7 @@ def list_orders(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         "orders": [_order_summary(order) for order in orders],
         "total": total,
         "shown": len(orders),
+        "next_offset": next_offset(offset, len(orders), total),
         "dashboard_url": site_url(_ORDERS_URL),
     }
 
@@ -216,57 +221,27 @@ def get_order(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
 # --- preview-and-confirm ----------------------------------------------------
 
 
-def _b64url(raw: bytes) -> str:
-    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+# MEH-2109: the purpose prefix keeps this MAC from matching any other HMAC
+# made with the same secret, the customer server's tokens included.
+_PURPOSE = b"mcp-owner-confirm:"
 
 
-def _mac(
-    ctx: Any, order: ProductOrder, move: str, args: dict[str, Any], issued: int
-) -> str:
-    payload = json.dumps(
-        [
-            str(ctx.session.grant.id),
-            str(order.id),
-            move,
-            args,
-            str(order.status),
-            _iso_time(order.updated_at),
-            issued,
-        ],
-        sort_keys=True,
-        default=str,
-        ensure_ascii=False,
-    )
-    # A purpose prefix keeps this MAC from matching any other HMAC made with
-    # the same secret (oauth_clients._sign does the same).
-    digest = hmac.new(
-        settings.secret_key.encode(),
-        b"mcp-owner-confirm:" + payload.encode(),
-        hashlib.sha256,
-    ).digest()
-    return _b64url(digest)
+def _move_subject(order: ProductOrder, move: str, args: dict[str, Any]) -> list[Any]:
+    return [str(order.id), move, args, str(order.status), _iso_time(order.updated_at)]
 
 
 def _token(ctx: Any, order: ProductOrder, move: str, args: dict[str, Any]) -> str:
-    issued = int(time.time())
-    return f"{issued}.{_mac(ctx, order, move, args, issued)}"
+    return confirm_token.issue(
+        _PURPOSE, ctx.session.grant.id, _move_subject(order, move, args)
+    )
 
 
 def _token_ok(  # noqa: PLR0913 — the token binds every one of these
     ctx: Any, order: ProductOrder, move: str, args: dict[str, Any], token: Any
 ) -> bool:
-    if not isinstance(token, str) or len(token) > _TOKEN_MAX or "." not in token:
-        return False
-    issued_text, mac = token.split(".", 1)
-    # isdigit() is True for "²", which int() refuses; compare_digest refuses a
-    # non-ASCII str. Either would be a 500 instead of a refusal.
-    if not (issued_text.isascii() and issued_text.isdecimal() and mac.isascii()):
-        return False
-    issued = int(issued_text)
-    if not 0 <= time.time() - issued <= CONFIRM_TTL:
-        return False
-    expected = _mac(ctx, order, move, args, issued)
-    return hmac.compare_digest(mac.encode(), expected.encode())
+    return confirm_token.valid(
+        _PURPOSE, ctx.session.grant.id, _move_subject(order, move, args), token
+    )
 
 
 def _run(  # noqa: PLR0913 — a write tool's whole shape
@@ -485,6 +460,7 @@ ORDER_TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "status": {"type": "string", "enum": list(ALL_STATUSES)},
                 "limit": {"type": "integer", "minimum": 1, "maximum": LIST_MAX},
+                "offset": OFFSET_SCHEMA,
             },
             "additionalProperties": False,
         },

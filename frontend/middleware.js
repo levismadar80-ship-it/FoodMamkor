@@ -9,6 +9,7 @@ import { DIET_PAGE_MIN, getDietPage, isDietPageBacked } from "./lib/diet-pages";
 import { getHolidayPage } from "./lib/holiday-pages";
 import {
   PERMANENT_REDIRECT, movedSlugOf, producerIdTarget, producerSlugUrl, recipeExists, regionCellExists,
+  categoryPageExists, regionOnlyPageExists,
 } from "./lib/middleware-exists"; // MEH-2977 siblings
 import staticRoutes from "./lib/static-routes.json";
 
@@ -276,8 +277,8 @@ async function producerExists(url) {
 // set, so a visitor cannot pre-load them either.
 const EDGE_PROXY_SECRET = process.env.EDGE_PROXY_SECRET || "";
 
-export function apiPassThrough(request) {
-  if (!EDGE_PROXY_SECRET) return NextResponse.next();
+/** The request headers with the visitor IP and the shared secret stamped on. */
+function edgeStampedHeaders(request) {
   const headers = new Headers(request.headers);
   headers.delete("x-edge-secret");
   headers.delete("x-edge-client-ip");
@@ -288,12 +289,39 @@ export function apiPassThrough(request) {
   ).trim();
   headers.set("x-edge-secret", EDGE_PROXY_SECRET);
   if (visitorIp) headers.set("x-edge-client-ip", visitorIp);
-  return NextResponse.next({ request: { headers } });
+  return headers;
+}
+
+export function apiPassThrough(request) {
+  if (!EDGE_PROXY_SECRET) return NextResponse.next();
+  return NextResponse.next({ request: { headers: edgeStampedHeaders(request) } });
+}
+
+// MEH-2109 (ora phase 1): /mcp is the docs page for a person and the MCP
+// server for an agent. Agent scanners probe /mcp itself (ora: "/mcp serves an
+// HTML page, not an MCP endpoint"), so a request that is not a page read goes
+// to the same backend route as /api/mcp. A browser always asks for text/html,
+// so a person still gets the page.
+export function isAgentMcpRequest(request) {
+  if (request.nextUrl.pathname !== "/mcp") return false;
+  // HEAD stays on the page: the MCP route answers GET and POST only.
+  if (request.method === "HEAD") return false;
+  if (request.method !== "GET") return true;
+  const accept = request.headers.get("accept") || "";
+  return !accept.includes("text/html") && /application\/json|text\/event-stream/.test(accept);
+}
+
+/** The /api/mcp route, with the same visitor-IP stamp as any /api call. */
+function agentMcpRewrite(request) {
+  const url = new URL("/api/mcp", request.url);
+  if (!EDGE_PROXY_SECRET) return NextResponse.rewrite(url);
+  return NextResponse.rewrite(url, { request: { headers: edgeStampedHeaders(request) } });
 }
 
 export default async function middleware(request) {
   // MEH-2298: API calls never reach locale routing or the slug check.
   if (request.nextUrl.pathname.startsWith("/api/")) return apiPassThrough(request);
+  if (isAgentMcpRequest(request)) return agentMcpRewrite(request);
 
   const intlResponse = intlMiddleware(request);
   // next-intl issued a redirect (locale negotiation) — never existence-check it.
@@ -368,6 +396,14 @@ export default async function middleware(request) {
     // only an unknown slug is absent — read from config, no fetch. DO NOT let
     // this fall to the region-cell branch below: "holiday" is not a category.
     exists = getHolidayPage(decodeSlugParam(segs[2])) !== null;
+  } else if (segs.length === 3 && segs[0] === "producers" && segs[1] === "region") {
+    // MEH-4406: /producers/region/<key> — DO NOT let this fall to the cell
+    // branch below: "region" is a reserved slug there and would 404 every page.
+    // A prefetch leaves `exists` true (pass-through), like every branch here.
+    exists = isPrefetch(request) || await regionOnlyPageExists(API_URL, decodeSlugParam(segs[2]), report);
+  } else if (segs.length === 2 && segs[0] === "producers" && segs[1] && !isPrefetch(request)) {
+    // MEH-4406: /producers/<category>, the national category page.
+    exists = await categoryPageExists(API_URL, decodeSlugParam(segs[1]), report);
   } else if (segs.length === 3 && segs[0] === "producers" && !isPrefetch(request)) {
     // MEH-2977 sibling: category × region pages (lib/middleware-exists.js).
     exists = await regionCellExists(API_URL, decodeSlugParam(segs[1]), decodeSlugParam(segs[2]), report);

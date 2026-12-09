@@ -1,0 +1,66 @@
+# Which code each user-facing text describes (MEH-4436). One row per path glob:
+# <path glob>\t<surface>\t<PR-body line>\t<where the text lives>
+# A PR that changes a matching path (tests excluded) carries, for each surface hit,
+# '<line>: updated — <where>' or '<line>: n/a — <reason>' (scripts/checks/text-map-guard.sh).
+# The rule-5a reviewer reads the answer against the diff; no machine can judge prose.
+# New text that describes the site = new surface here, not a new guard.
+backend/app/models/*	privacy	Privacy	frontend/messages/he.json → privacy
+backend/alembic/versions/*	privacy	Privacy	frontend/messages/he.json → privacy
+backend/pyproject.toml	privacy	Privacy	frontend/messages/he.json → privacy
+frontend/package.json	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/config.py	privacy	Privacy	frontend/messages/he.json → privacy
+frontend/lib/env.client.js	privacy	Privacy	frontend/messages/he.json → privacy
+frontend/lib/env.server.js	privacy	Privacy	frontend/messages/he.json → privacy
+frontend/next.config.js	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/schemas/*	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/routers/mcp*	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/services/mcp*	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/routers/oauth*	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/services/oauth*	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/services/*email*	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/services/*notif*	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/services/whatsapp*	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/services/push.py	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/services/*moderation*	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/services/chat*	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/services/semantic_search.py	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/services/kashrut_cert_*	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/services/google_*	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/services/password_policy.py	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/routers/auth*	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/routers/chat*	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/routers/upload.py	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/routers/leads_sync.py	privacy	Privacy	frontend/messages/he.json → privacy
+frontend/lib/analytics*	privacy	Privacy	frontend/messages/he.json → privacy
+frontend/lib/places.js	privacy	Privacy	frontend/messages/he.json → privacy
+frontend/lib/locate-city.js	privacy	Privacy	frontend/messages/he.json → privacy
+frontend/app/*/privacy/*	privacy	Privacy	frontend/messages/he.json → privacy
+docs/privacy/*	privacy	Privacy	frontend/messages/he.json → privacy
+frontend/lib/cookie-consent.js	privacy	Privacy	frontend/messages/he.json → privacy
+frontend/components/*Script.jsx	privacy	Privacy	frontend/messages/he.json → privacy
+frontend/components/Cookie*	privacy	Privacy	frontend/messages/he.json → privacy
+backend/app/constants.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/routers/billing.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/services/billing_*	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/services/verification_status.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/services/cert_badges.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/routers/reports.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+frontend/lib/cookie-consent.js	cookies	Cookies	frontend/messages/he.json → privacy.sections.cookies
+frontend/components/*Script.jsx	cookies	Cookies	frontend/messages/he.json → privacy.sections.cookies
+frontend/components/Cookie*	cookies	Cookies	frontend/messages/he.json → privacy.sections.cookies
+frontend/lib/analytics*	cookies	Cookies	frontend/messages/he.json → privacy.sections.cookies
+backend/app/routers/product_order*	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/routers/my_orders*	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/routers/group_buy*	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/routers/rescue*	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/routers/registrations.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/routers/events.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/routers/experiences.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/routers/reviews.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/pricing.py	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/services/mcp_customer*	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+frontend/app/*/terms/*	terms	Terms	frontend/messages/he.json → terms (+ TERMS_VERSION)
+backend/app/pricing.py	outreach	Outreach	.agents/skills/mehamakor-daily-outreach/references/messages.md (facts sheet)
+frontend/lib/business-features.js	outreach	Outreach	.agents/skills/mehamakor-daily-outreach/references/messages.md (facts sheet)
+backend/app/services/producer_approval.py	outreach	Outreach	.agents/skills/mehamakor-daily-outreach/references/messages.md (facts sheet)
+frontend/app/*/producer/dashboard/*	guides	Guides	frontend/messages/he.json → guides, *_guide; frontend/app/[locale]/guides/

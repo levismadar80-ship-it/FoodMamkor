@@ -21,6 +21,7 @@
     "cert_badges",
     "city",
     "contact_email",
+    "cuisine_styles",
     "days_since_created",
     "delivers",
     "delivery_areas",
@@ -92,6 +93,7 @@
     "top_product_id",
     "top_product_name",
     "trust_tier",
+    "updated_at",
     "vacation_until",
     "vegan_scope",
     "vegetarian_scope",
@@ -113,7 +115,9 @@
     "contact_name",
     "coverage_cta_enabled",
     "created_at",
+    "cuisine_styles",
     "custom_questions",
+    "custom_request_lead_days",
     "days_since_created",
     "delivers",
     "delivery_areas",
@@ -300,6 +304,7 @@
       "variants"
     ],
     "ProducerDetailOut.rescue_today": [
+      "item_name",
       "location_id",
       "offer_id",
       "pickup_end",
@@ -368,6 +373,7 @@
       "upcoming"
     ],
     "ProducerListOut.rescue_today": [
+      "item_name",
       "location_id",
       "offer_id",
       "pickup_end",

@@ -478,7 +478,10 @@ export default function Header() {
               and the link gap is gap-6 below lg so 768 at 100% stays one row.
               lg+ geometry (gap-9) is unchanged. */}
           <div className="flex md:flex-wrap md:min-w-0 items-center gap-9 md:gap-y-1">
-            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="shrink-0 inline-flex items-center min-h-touch" aria-label={t("nav.footer.brand_aria")}>
+            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="logo-glow shrink-0 inline-flex items-center min-h-touch" data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
+              {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
+                  seeds (.logo-glow, globals.css); data-cursor-plain keeps the
+                  custom cursor dot small here so it does not cover the glow. */}
               {/* MEH-3412: the link carries the localized name (he «מהמקור — דף הבית»,
                   en «Mehamakor — Home page», same key as the Footer), so the
                   lockup is decorative. MEH-4380: the lockup follows the site

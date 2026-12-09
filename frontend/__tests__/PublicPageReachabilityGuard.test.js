@@ -77,6 +77,9 @@ const ROUTES = {
   "/about/for-businesses/guides/getting-found": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "getting-found"'] },
   "/about/for-businesses/guides/seasonal-calendar": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "seasonal-calendar"'] },
   "/about/for-businesses/guides/delivery-days": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "delivery-days"'] },
+  "/about/for-businesses/guides/whatsapp-replies": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "whatsapp-replies"'] },
+  "/about/for-businesses/guides/events-workshops": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "events-workshops"'] },
+  "/about/for-businesses/guides/getting-paid": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "getting-paid"'] },
   "/about/process": { kind: "indexed" },
   "/about/why-local": { kind: "indexed" },
   "/accessibility": { kind: "indexed" },
@@ -91,6 +94,9 @@ const ROUTES = {
   "/join/group-buys": { kind: "indexed", linkedFrom: ["lib/business-features.js", "guide: GROUP_BUYS_GUIDE_PATH"] },
   // MEH-4024: the full tool list, moved off /join.
   "/join/tools": { kind: "indexed", linkedFrom: ["components/join/JoinBenefits.jsx", "href={JOIN_TOOLS_PATH}"] },
+  // MEH-4407: the presence check, reached from outreach messages only for now,
+  // so noindex and out of the sitemap until it gets a place on /join.
+  "/join/check": { kind: "noindex" },
   "/map": { kind: "indexed" },
   "/privacy": { kind: "indexed" },
   // MEH-2109: the public MCP server docs page (see EXCEPTIONS for its inbound links).
@@ -119,6 +125,9 @@ const ROUTES = {
   // MEH-4285: indexable from 3 businesses; the homepage holiday shelf links in.
   "/producers/holiday/[holidaySlug]": { kind: "family", sitemap: "holidayPagePath(", linkedFrom: ["app/[locale]/home/HomeHolidayShelf.jsx", "holidayPageHref("] },
   "/producers/[category]/[region]": { kind: "family", sitemap: "regionPagePath(", linkedFrom: ["app/[locale]/producers/[category]/[region]/page.js", "regionPagePath("] },
+  // MEH-4406: a category across the country, and a region (located in it).
+  "/producers/[category]": { kind: "family", sitemap: "categoryPagePath(", linkedFrom: ["app/[locale]/producers/[category]/page.js", "categoryPagePath("] },
+  "/producers/region/[region]": { kind: "family", sitemap: "regionOnlyPagePath(", linkedFrom: ["app/[locale]/producers/region/[region]/page.js", "regionOnlyPagePath("] },
   // Legacy id route: ProducerCard links here only for a business with no slug.
   "/producer/[id]": { kind: "family", sitemap: "producerPath(p)", linkedFrom: ["components/ProducerCard.jsx", "producerPath(producer)"] },
   "/account-deleted": { kind: "noindex" },
@@ -175,6 +184,14 @@ const EXCEPTIONS = {
   },
   "/producers/[category]/[region]": {
     card: "MEH-3111",
+    reason: "linked only from its own sibling pages; the entry from /producers needs placement research (rule 37)",
+  },
+  "/producers/[category]": {
+    card: "MEH-4406",
+    reason: "linked only from its own sibling pages; the entry from /producers needs placement research (rule 37)",
+  },
+  "/producers/region/[region]": {
+    card: "MEH-4406",
     reason: "linked only from its own sibling pages; the entry from /producers needs placement research (rule 37)",
   },
 };

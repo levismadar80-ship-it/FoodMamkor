@@ -37,6 +37,7 @@ import { showToast } from "@/lib/toast";
 import { shareOrCopy } from "@/lib/share-link";
 import { copyOrThrow } from "@/lib/clipboard";
 import ShareVisitsLine from "@/components/producer/ShareVisitsLine";
+import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
 
@@ -208,6 +209,8 @@ function DeepAnalyticsSection({ analytics, profile }) {
     pickup_hosts = [],
     // MEH-3331: absent on a pre-MEH-3331 payload → the line stays hidden.
     share_visits,
+    // Absent on an older payload → the line stays hidden.
+    group_buy_joins_30d,
     // MEH-4036: absent on a pre-MEH-4036 payload → no comparison line.
     previous_windows: previous = {},
   } = analytics;
@@ -277,6 +280,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
       </div>
       {/* MEH-3331: visits from links she shared — 30 days, hidden at 0. */}
       <ShareVisitsLine windows={share_visits} />
+      <GroupBuyJoinsLine joins={group_buy_joins_30d} />
       </div>
 
       {/* Row 2: static cards (followers, reviews) */}
@@ -343,7 +347,21 @@ function DeepAnalyticsSection({ analytics, profile }) {
           <ViewsLineChart data={views_by_day} />
         </div>
         <div className="bg-surface border border-border rounded-lg p-5">
-          <h2 className="font-headline-md text-lg font-bold mb-3">{t("top_cities_title")}</h2>
+          <h2 className="font-headline-md text-lg font-bold mb-3">
+            {t("top_cities_title")}
+            {/* MEH-4459 (Sapir 08/12): the city is the signed-in viewer's
+                account city (producer_me_analytics.py top_cities), so the
+                numbers are lower than the views; say so where it is read. */}
+            <InfoTooltip
+              label={t("top_cities_tooltip_title")}
+              content={
+                <>
+                  <span className="block font-bold">{t("top_cities_tooltip_title")}</span>
+                  <span className="block">{t("top_cities_tooltip")}</span>
+                </>
+              }
+            />
+          </h2>
           <TopCitiesBarChart data={top_cities} />
         </div>
       </div>

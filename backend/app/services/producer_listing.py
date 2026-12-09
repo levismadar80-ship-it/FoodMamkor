@@ -51,7 +51,7 @@ from app.services.producer_queries import (
     weighted_rating_expr,
 )
 from app.services.store_condition import on_site_condition as _on_site_condition
-from app.services.kashrut_filters import apply_kashrut_detail  # MEH-4372
+from app.services.cuisine_filter import apply_declared_filters  # MEH-4372, MEH-4368
 from app.services.listing_extra_filters import apply_extra_filters
 from app.services.store_condition import walk_in_store_condition
 from app.services.verification_status import verified_current_condition
@@ -249,9 +249,11 @@ _SCOPE_COLUMN_FOR_AXIS: dict[str, str] = {
 # — `gluten_free` / `lactose_free` carry `*_facility`, which the card (§6.3)
 # rules a question about the production site and not the catalog, so there is
 # no "100% gluten free" axis to add here later by analogy.
-_SCOPE_ALL_FILTERS: list[tuple[str, str]] = [
-    ("vegan_all", "vegan_scope"),
-    ("vegetarian_all", "vegetarian_scope"),
+# Each axis lists every declaration that satisfies it: 100% vegan is 100%
+# vegetarian (Sapir 08/12/2026, MEH-4459), never the reverse.
+_SCOPE_ALL_FILTERS: list[tuple[str, tuple[str, ...]]] = [
+    ("vegan_all", ("vegan_scope",)),
+    ("vegetarian_all", ("vegetarian_scope", "vegan_scope")),
 ]
 
 
@@ -276,14 +278,15 @@ def diet_axis_condition(key: str) -> ColumnElement[bool]:
     """
     cond = Producer.products.any(product_diet_condition(key))
     if key == "vegetarian":
-        # MEH-1508 chunk 3א, same widening as the vegan axis. Note the
-        # asymmetry with the product-level rule: a vegan PRODUCT implies
-        # vegetarian, but `vegan_scope='all'` is NOT read here. That is the
-        # card's spec, and extending it is a product call rather than a
-        # tidy-up — pinned by
-        # test_vegan_scope_all_does_not_currently_satisfy_the_vegetarian_filter
-        # so the asymmetry is a recorded decision, not an oversight.
-        return or_(cond, Producer.vegetarian_scope == "all")
+        # MEH-1508 chunk 3א, same widening as the vegan axis. A business that
+        # declared everything vegan is vegetarian too, the same inference the
+        # product level makes (MEH-1438). Sapir's ruling 08/12/2026 (MEH-4459)
+        # closed the open question this branch used to pin.
+        return or_(
+            cond,
+            Producer.vegetarian_scope == "all",
+            Producer.vegan_scope == "all",
+        )
     # MEH-1508 chunk 3א — the business-level declaration counts too, on the
     # axes that HAVE one. See _SCOPE_COLUMN_FOR_AXIS for why that is only
     # `vegan`, and why the facility axes are excluded rather than forgotten.
@@ -945,7 +948,8 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
         q = q.filter(cond if val else ~cond)
         count_q = count_q.filter(cond if val else ~cond)
 
-    # MEH-1508 chunk 3ב — the 100% axes, filtered on the DECLARATION ALONE.
+    # MEH-1508 chunk 3ב — the 100% axes, filtered on the DECLARATION ALONE
+    # (for vegetarian_all, either declaration; see _SCOPE_ALL_FILTERS).
     #
     # Deliberately not folded into the loop above, and the difference is the
     # whole point of the axis: `?vegan=true` means "at least one vegan product
@@ -959,12 +963,11 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
     # complement is "every business that has not declared 100%", not "every
     # business that declared it is not 100%" — those differ, and the honest one
     # is the former: we have no signal for the latter.
-    for key, scope_attr in _SCOPE_ALL_FILTERS:
+    for key, scope_attrs in _SCOPE_ALL_FILTERS:
         val = filters.get(key)
         if val is None:
             continue
-        scope_col = getattr(Producer, scope_attr)
-        cond = scope_col == "all"
+        cond = or_(*(getattr(Producer, attr) == "all" for attr in scope_attrs))
         q = q.filter(cond if val else ~cond)
         count_q = count_q.filter(cond if val else ~cond)
 
@@ -1004,7 +1007,7 @@ def _apply_scalar_filters(  # noqa: C901, PLR0912, PLR0915  # 15 boolean filter 
         kosher_cond = _kosher_condition(kosher)
         q = q.filter(kosher_cond)
         count_q = count_q.filter(kosher_cond)
-    q, count_q = apply_kashrut_detail(q, count_q, filters)  # MEH-4367: verified only
+    q, count_q = apply_declared_filters(q, count_q, filters)  # MEH-4367, MEH-4368
 
     # MEH-1881: opt-in "open for orders now". Absent → not referenced at all, so
     # the default listing is byte-identical. # REUSES: the kosher block above —

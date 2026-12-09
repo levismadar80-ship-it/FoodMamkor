@@ -33,6 +33,14 @@ when the line has moved.
   pending → confirmed (`confirm_order`), pending → declined
   (`decline_order`), pending → change_proposed (`propose_order_change`). Each needs a
   preview and a confirm token first; no new state or transition.
+  The customer MCP server (`services/mcp_customer_orders.py`,
+  `POST /mcp/customer`, MEH-2109 step 3) makes the buyer's moves through the
+  same functions as the site: it creates an order (`send_order` →
+  `create_order`, born `pending` or auto-`confirmed` as on the site),
+  cancels one (`cancel_my_order` → `buyer_cancel`) and accepts a change
+  (`accept_order_change` → `buyer_accept_change`, change_proposed →
+  confirmed). Each needs a preview and a confirm token first; no new state or
+  transition.
   One move happens off any route: when a business is taken off the site,
   `booking_cancellations.delist_business` calls
   `product_order_actions.release_unaccepted_orders`, which moves its
@@ -45,6 +53,11 @@ when the line has moved.
   agreed until its day's span ends (`answer_by`), and the buyer's cancel cutoff
   and the business's `no_show` run from the agreed hour (`agreed_start`,
   `agreed_end`), not the span.
+  Custom requests (MEH-4390, `is_custom`, `POST /product-orders/custom`): a
+  day order with no lines and an estimate of 0, born `pending` with 48 hours
+  to answer. `pending → confirmed` by the business is refused (409
+  `CUSTOM_NEEDS_PRICE_DETAIL`); the only way to `confirmed` is
+  `change_proposed` carrying a total (422 without one) that the buyer accepts.
   MEH-4034: `confirmed → ready` exists for a pickup only. `apply_transition`
   refuses it for a delivery (409 `READY_NOT_FOR_DELIVERY_DETAIL`), whoever
   asks; a delivery goes from `confirmed` straight to `handed`.
@@ -190,7 +203,7 @@ and every transition re-reads the row under a lock.
 
 | Transition | Who | Where | Guard |
 |---|---|---|---|
-| offer → active (created) | the business, by hand, or the hourly routine job for a day in its weekly schedule (MEH-3703) | `routers/rescue.py` `create_offer`; `services/rescue_schedule.py` `publish_due` | approved business, exact address, pilot town, paid tool open; the job skips a day that already has any offer, cancelled included, a skipped or paused day, and a window whose reserve cut-off passed |
+| offer → active (created) | the business, by hand, or the hourly routine job for a day in its weekly schedule (MEH-3703) | `routers/rescue.py` `create_offer`; `services/rescue_schedule.py` `publish_due` | approved business, exact address, pilot town, paid tool open; the job skips a day that already has any offer, cancelled included, a skipped or paused day, a window touching Shabbat or a festival when the business keeps Shabbat (MEH-4423; a bag published by hand is not checked), and a window whose reserve cut-off passed |
 | active → cancelled | the business, also when it skips a scheduled day whose bag is up (MEH-3703) | `routers/rescue.py` `cancel_offer`; `skip_my_day` (same `cancel_whole_offer`) | before `pickup_end`; holders are mailed |
 | → reserved | buyer with a verified email | `routers/rescue.py` `create_order` | offer locked; business live; offer active, today or tomorrow (MEH-3702), inside the window; per-buyer cap; stock |
 | reserved → handed | the business / admin | `routers/rescue.py` | lock + re-read; ledger row counted; 409 on a bag dated after today (MEH-3805) |
@@ -214,7 +227,8 @@ it does not, and after pickup the business may mark it `handed_at` or
 | stop / reopen joins | owner / admin | `routers/group_buy_capacity.py` `PATCH /settings` | open or funded; before the deadline. Writes `joins_closed_at`, not `status` |
 | waitlist row: waiting → offered | automatic, when a place frees (leave, smaller quantity, raised cap, reopened joins) | `services/group_buy_capacity.py::offer_freed_place` | `offered_at` stamped; offered again after 24 h if the place went to someone else; the row is deleted when she joins or leaves the list |
 | open → funded → open | automatic, on join / leave / account deletion | `routers/group_buys.py`, `services/group_buy_delist.py` | minimum reached / lost |
-| → fulfilled, → cancelled | owner / admin | `routers/group_buys.py` | transition table; cancel mails the participants |
+| → fulfilled, → cancelled | owner / admin | `routers/group_buys.py` | transition table; cancel mails the participants; fulfilled freezes a tiered group's price first (`billing_ledger.record_group_buy_fulfilled`, MEH-4416) |
+| price: tiers → frozen (`final_price_per_unit`, MEH-4416) | automatic, daily 06:00 UTC | `services/group_buy_expiry.py::freeze_tier_prices` | funded, has `price_tiers`, deadline passed, not yet frozen; stamped once, never recomputed; mails each participant. With tiers the payment link shows only after it (`group_buy_pricing.payment_open`) |
 | commit: unmarked → handed · no_show (MEH-3735) | owner / admin | `routers/group_buy_pickup.py` → `services/group_buy_no_show.py::mark` | group row lock; `mark_state(gb) == "open"`: funded or fulfilled, not delivery-only, `pickup_ends_at` set and passed less than 14 days ago; once per commit (`group_buy_commits_one_outcome_check`). A no-show mails her; two inside 30 days (groups not later cancelled) refuse her next join (403) until an admin writes `users.group_buy_block_cleared_at`. Separate from the rescue count |
 
 An **open** group buy that passes its deadline below its minimum is not closed
@@ -236,6 +250,7 @@ funded on purpose: the owner fulfils or cancels it.
 | Order staff (`producer_staff.status`, MEH-3526) | pending → active (the invited person accepts: one conditional UPDATE, `routers/producer_staff.py` `accept_staff_invite`; the token is cleared) · active → revoked (the owner removes, `remove_staff`; the staff member leaves, `leave_staff`; the account becomes a business owner through a claim, an owner invite or a business registration, `services/staff_membership.py` `end_staff_membership`) · a pending invite the owner withdraws is deleted, not revoked (`remove_staff`), so withdrawn invites leave no rows; a pending invite is also deleted when the account of the invited address becomes a business owner, once that address is proved (claim, owner invite, a verified business registration, or `verify_email` for an owner who registered unverified; `end_staff_membership`, MEH-4138). A pending row past `expires_at` (7 days) stays pending, stops counting toward the cap of 5 and is minted again by a new invite to the same address. An active row grants order access only while the business still has an owner (`services/order_access.py`) | owner, invited person |
 | Weekly repeat of an order (`product_order_repeats.state`, MEH-3933) | active → stopped, one way. Stopped by the buyer (`POST /product-orders/status/repeat/stop`), by the business or its staff (`POST /producers/me/product-orders/{id}/repeat/stop`), or by the job after 3 weeks in a row it could not make (`stopped_by` = customer · business · system). Born active only from an order sent with `repeat_weekly`. While active, the hourly job (09:00–20:00 Israel) makes next week's order once this week's slot has begun, through `create_order`; a week the business cannot take, or last week's order declined or expired, adds one to `skipped_in_row`, a made one resets it, Shabbat for an observant business waits, weeks missed while the job did not run are passed over uncounted. Born only from a logged-in buyer's order without alcohol. Deleted, not stopped, when the buyer deletes her account | buyer, business, `services/product_order_repeat.py` |
 | Holiday campaign (`holiday_campaigns.status`, MEH-4210) | draft → approved (admin, `POST /admin/holiday-campaigns/{id}/approve`, refused for a send time in the past or in a Shabbat/festival window) → sending (the hourly job claims it with one conditional UPDATE, `services/holiday_campaigns.py` `_claim_campaign`, and stamps `sent_at`) → sent (after one email to each subscriber with a `consent_version`; `recipients_count` = how many Resend accepted, the row is finished even when a send raises). sending → sent with `recipients_count` NULL (the job, `_close_stuck`: a run that died mid-send, 2 h after the claim; never re-sent). draft or approved → cancelled (admin, a conditional UPDATE: 409 if the job claimed it first). approved → cancelled (the job, `_cancel_stale`: still unsent 48 h after `send_at`, the holiday has passed). An approved campaign that is due on Shabbat or a festival, or past the cap of 2 sending or sent in 30 days, stays approved and is retried the next hour. Only a draft can be edited | admin (`routers/admin_holiday_campaigns.py`), the job (`services/holiday_campaigns.py` `send_due`) |
+| Catalog source (`catalog_connections.status`, MEH-4422, ADR-044) | active → paused (the owner pauses, or a run stops at the shrink guard: an empty snapshot or under 70% of the last good one) → active (the owner resumes); active → error (reads keep failing, `failure_count`) → active (a read succeeds); any → revoked (the owner disconnects; the row stays, its products keep their values; connecting the same source again reactivates the same row). One live primary per business. Each run's result is `catalog_sync_runs.outcome` (NULL while running → ok / aborted / error, one open run per connection). No route or job writes either yet: schema only | the owner, the ingest job (next card) |
 | Billing ledger (`billable_events`) | counted · voided | `services/billing_ledger.py`, on sign-up, bag handover, product-order handover (MEH-4320), group-buy fulfilment; voided when the booking is cancelled |
 
 ## Every status column
@@ -274,7 +289,8 @@ section above when it has transitions worth drawing.
 | `kashrut_badge_requests.status` | pending → approved / rejected, approved → revoked, admin only (`routers/admin_kashrut.py`); MEH-3081: an admin may also create a row already approved (`POST /admin/producers/{id}/kashrut`, a certificate for a business with no account). MEH-4159: a certificate-badge code (`CERT_BADGE_CODES`) moves the same way but writes only its own row (`expires_on`), never `producers.kashrut_*`, and approve/reject/revoke send it no mail |
 | `producer_name_change_requests.status` | pending → approved / rejected, admin only (`routers/producer_name_requests.py`) |
 | `reports.status` | open → resolved / dismissed, admin only (`routers/reports.py`). The reports page resolves a business's open reports after «השהה עסק», only when toggle-status answered `inactive` (MEH-3524) |
-| `outreach_leads.status` | admin's own pipeline label (`routers/admin_outreach.py`); → `registered` automatically when the owner signs up through the lead's prefill link (`services/outreach_lead_registration.py`, MEH-3026), which also burns the link (MEH-4105) |
+| `outreach_leads.status` | admin's own pipeline label (`routers/admin_outreach.py`); → `registered` automatically when the owner signs up through the lead's prefill link (`services/outreach_lead_registration.py`, MEH-3026), which also burns the link (MEH-4105); `declined` → `new`, and source → `self_request`, when anyone sends the public own-business form (`POST /business-suggestions` with `own_business=true`) with the lead's name and city (`routers/business_suggestions.py` `_update_existing_for_own_request`, MEH-4399) — anonymous, so the admin checks the name, city and phone before sending a page |
+| `catalog_connections.status` | 6 |
 | `producers.video_status` | liveness of the approved video only: `unchecked` (set on every approve, admin set or remove) → `ok` / `broken` by a liveness check that is phase 2 of MEH-339 and NOT built yet (today nothing writes `ok` or `broken`); `broken` hides the video (`Producer.video`, models.py). The review loop is not a status column: `video_pending_*` set by the owner (`PUT /producers/me/video`) → copied to `video_provider`/`video_id` on approve, or cleared with `video_rejection_reason` on reject (`routers/producer_video.py`, MEH-339). The live video stays until a new one is approved |
 
 ## Combinations that are still open

@@ -428,7 +428,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts && npm run postinstall
 
       - name: Build
         run: npm run build
@@ -485,7 +485,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts && npm run postinstall
 
       - name: Build (scan target)
         run: npm run build
@@ -601,9 +601,13 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_test
           SECRET_KEY: ci-test-secret-not-for-production
 
-      - name: Verify alembic schema (36 tables)
+      # MEH-4428: the table set is DERIVED from the models (Base.metadata) and
+      # compared with the migrated database, table by table. No number to raise
+      # by hand any more: a PR that adds a table changes nothing in this file.
+      # The history below is kept (patch-register markers point into it).
+      - name: Verify alembic schema (table set = models)
         env:
-          PGPASSWORD: postgres
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/mehamakor_test
         run: |
           set -euo pipefail
           # MEH-530: head chain 80bbf0a24874 (MEH-479) → d7e3c9a82f5b (MEH-587
@@ -646,19 +650,8 @@ jobs:
           # Owner MCP: oauth_grants (an owner's connection of an AI app) — 73 -> 74.
           # MEH-4210: holiday_campaigns (holiday emails to subscribers) — 74 -> 75.
           # MEH-4237: product_tags (who set each diet tag) — 75 -> 76.
-          EXPECTED_TABLES=76
-
-          TABLE_COUNT=$(psql -h localhost -U postgres -d mehamakor_test -tAc \
-            "SELECT COUNT(*) FROM information_schema.tables
-             WHERE table_schema='public'
-               AND table_type='BASE TABLE'
-               AND table_name <> 'alembic_version';")
-          if [ "$TABLE_COUNT" -ne "$EXPECTED_TABLES" ]; then
-            echo "::error::Table count=$TABLE_COUNT, expected $EXPECTED_TABLES"
-            psql -h localhost -U postgres -d mehamakor_test -c "\dt"
-            exit 1
-          fi
-          echo "Tables (excl. alembic_version) = $TABLE_COUNT ✓"
+          # MEH-2109: agent_usage_daily (AI assistants calling the MCP servers) — 76 -> 77.
+          backend/.venv/bin/python scripts/ci/schema_tables.py --verify-db "$DATABASE_URL"
 
       # MEH-492 — Model-vs-migration drift gate.
       # Compares Base.metadata (target_metadata in alembic/env.py:36)
@@ -666,7 +659,7 @@ jobs:
       # Catches the class of bug where a column is added to a model
       # without a paired revision: pytest passes (tests don't touch
       # the new column), upgrade head passes (chain is intact),
-      # EXPECTED_TABLES still matches (count unchanged) — but
+      # the table set still matches (no table added) — but
       # production boot fails when the model tries to read/write the
       # missing column. Requires Alembic ≥ 1.9 (pyproject pins 1.13.2).
       - name: Alembic drift check (models vs migrations)
@@ -1032,7 +1025,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts && npm run postinstall
 
       - name: Ratchet self-test (the comparator must still discriminate)
         run: node ../scripts/checks/lint-ratchet.mjs --self-test
@@ -1070,7 +1063,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts && npm run postinstall
 
       - name: Run tsc strict (e2e files, warn-only — errors logged, check passes)
         run: npx tsc --project tsconfig.e2e.json --noEmit || true
@@ -1103,7 +1096,7 @@ jobs:
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts && npm run postinstall
       - name: Run vitest shard ${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 3 }} (with coverage — merged below)
         run: npx vitest run --coverage --shard=${{ matrix.shard }}/${{ (vars.CI_MODE == 'private' || github.event.repository.private) && 1 || 3 }} --reporter=blob --reporter=default
       - name: Upload blob report
@@ -1144,7 +1137,7 @@ jobs:
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts && npm run postinstall
       - name: Download blob reports
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

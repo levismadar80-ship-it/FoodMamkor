@@ -170,7 +170,7 @@ OWNED_TABLE_EXEMPT = {
     "users": "the owner's own account row(s)",
     "producer_order_settings": "one row per business (producer_id is the primary key; PUT replaces it)",
     "producer_order_windows": "written only as the whole-week list on PUT /producers/me/order-windows, capped at PRODUCT_ORDER_MAX_WINDOWS by OrderWindowsIn",
-    "product_orders": "open orders are capped at MAX_OPEN_ORDERS_PER_BUSINESS per business and three per phone (services/product_order_create.py); closed orders are the business's ledger and are not capped",
+    "product_orders": "open orders are capped at MAX_OPEN_ORDERS_PER_BUSINESS per business and three per phone (services/product_order_create.py; custom requests, MEH-4390, count toward the same caps through services/product_order_custom.py); closed orders are the business's ledger and are not capped",
     "producer_reviews": "one review per user per business (upsert in reviews.py ~495), rate-limited",
     "favorites": "one row per user per business (existing-row check in favorites.py ~85), rate-limited",
     "favorite_alerts": "one row per favorite",
@@ -186,6 +186,7 @@ OWNED_TABLE_EXEMPT = {
     "business_billing": "at most one row per business by construction: producer_id is the primary key (MEH-3180)",
     "oauth_grants": "at most MAX_CONNECTIONS (10) rows per business: approve deletes the previous row of the same (owner, business, AI app) and then the least recently used past 10 (services/oauth_server.py _make_room), so the table cannot grow per business; a customer grant (producer_id NULL, MEH-2109) is capped the same way per user (_make_customer_room)",
     "share_links": "admin-only mint (POST /admin/producers/{id}/preview-link and /claim-link, 30/hour each); every row is deleted 90 days after it expires by the daily retention purge (MEH-3896)",
+    "catalog_connections": "no route writes it yet (MEH-4422 is schema only); unique per (business, kind, source), and the card that adds the connect route adds a per-business cap here",
     "billable_events": "system-written ledger: one row per registration / group-buy order / rescue order / product order (unique on kind + source_id), each of which is itself capped or rate-limited (MEH-3179)",
 }
 

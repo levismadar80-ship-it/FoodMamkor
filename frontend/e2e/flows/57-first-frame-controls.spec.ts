@@ -170,6 +170,13 @@ async function expectSameControls(
   knownAs = path,
 ): Promise<Read> {
   await watchFirstFrame(page);
+  // MEH-4400: a business the browser's schema drops changes the count-gated
+  // chips. When a chip moves, the failure names the dropped rows (the schema
+  // logs them, lib/schemas.js ProducersFeedSchema) instead of leaving a guess.
+  const dropped: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error" && m.text().includes("[producers feed]")) dropped.push(m.text().slice(0, 500));
+  });
   const res = await page.goto(path);
   expect(res?.ok(), `${path} must load 2xx`).toBeTruthy();
   const r = await settle(page);
@@ -183,8 +190,9 @@ async function expectSameControls(
 
   const added = unexpected(r.last.filter((c) => !first.includes(c)), knownAs, project);
   const removed = unexpected(first.filter((c) => !r.last.includes(c)), knownAs, project);
-  expect(added, "controls that arrived after the first frame").toEqual([]);
-  expect(removed, "controls that left after the first frame").toEqual([]);
+  const cause = dropped.length ? ` (browser schema: ${dropped.join(" | ")})` : "";
+  expect(added, `controls that arrived after the first frame${cause}`).toEqual([]);
+  expect(removed, `controls that left after the first frame${cause}`).toEqual([]);
   return r;
 }
 

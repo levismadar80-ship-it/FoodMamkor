@@ -56,7 +56,7 @@ async def mcp_owner_post(request: Request, db: Session = Depends(get_db)) -> Res
     session = await run_in_threadpool(oauth_server.owner_session_for_token, db, token)
     if session is None:
         return _owner_unauthorized(invalid=True)
-    return serve(request, OWNER_SERVER, OwnerContext(db=db, session=session))
+    return await serve(request, OWNER_SERVER, OwnerContext(db=db, session=session))
 
 
 @router.get("/mcp/owner", response_model=None)

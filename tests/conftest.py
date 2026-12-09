@@ -232,6 +232,34 @@ def _reset_rate_limiter():
 
 
 @pytest.fixture(autouse=True)
+def _mcp_fields_documented(monkeypatch):
+    """08/12 (MEH-2109): every field an MCP tool returns, in any test, has a
+    line in services/mcp_output_docs.py. An assistant read a field by its name
+    alone (sells_on_site as "takes orders"); a new field without a
+    description fails the test that first returns it."""
+    from app.services import mcp_output_docs, mcp_sdk
+
+    missing: list[str] = []
+    real = mcp_sdk.call_tool
+
+    def checked(server, ctx, name, arguments):
+        result = real(server, ctx, name, arguments)
+        if isinstance(result, dict) and not result.get("isError"):
+            content = result.get("structuredContent")
+            if content is not None:
+                gaps = mcp_output_docs.undocumented(name, content)
+                missing.extend(f"{name}: {path}" for path in gaps)
+        return result
+
+    monkeypatch.setattr(mcp_sdk, "call_tool", checked)
+    yield
+    assert not missing, (
+        "MCP fields with no description in services/mcp_output_docs.py: "
+        + ", ".join(sorted(set(missing)))
+    )
+
+
+@pytest.fixture(autouse=True)
 def _outbound_guard_as_production(monkeypatch, request):
     """MEH-3402: the suite runs with ENV=development, where the outbound guard
     redirects mail and drops WhatsApp/push/newsletter sends. Every existing

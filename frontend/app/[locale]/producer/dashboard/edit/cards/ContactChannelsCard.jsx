@@ -23,6 +23,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import { isMehamakorLink } from "@/lib/own-page-link"; // MEH-3999
 import ContactPreview from "./ContactPreview"; // MEH-3999
+import ContactChannelFields from "@/components/ContactChannelFields"; // MEH-4399
 
 // Which value field backs each primary method (empty-on-save guard). Shared
 // by the contact preview above and ContactChannelsCard below. MEH-1165 item 5
@@ -207,37 +208,10 @@ export function ContactChannelsCard({
           onChange={(e) => upd("secondary_phone", e.target.value)} error={fieldError("secondary_phone")} />
         <Input type="text" label={t("field_secondary_phone_label")} value={form.secondary_phone_label} maxLength={30}
           onChange={(e) => upd("secondary_phone_label", e.target.value)} />
-        {/* MEH-1597: each placeholder shows the shape that field's validator
-            actually accepts (ProducerUpdate, backend/app/schemas/schemas.py).
-            instagram is the odd one out: it has NO validator (:997 is a bare
-            `str | None` — :1205 covers only website/facebook/external_order_form)
-            and ContactCard.jsx:105-106 builds `https://instagram.com/${handle}`
-            itself, so a URL here would render a doubled, dead link. Bare handle
-            on purpose. */}
-        <Input type="text" dir="ltr" label={t("field_instagram")} value={form.instagram}
-          placeholder={t("instagram_placeholder")}
-          onChange={(e) => upd("instagram", e.target.value)} error={fieldError("instagram")} />
-        <Input type="url" dir="ltr" label={t("field_website")} value={form.website}
-          placeholder={t("website_placeholder")} helperText={t("website_helper")}
-          onChange={(e) => upd("website", e.target.value)} error={fieldError("website")} />
-        {/* MEH-1242 PR3: WhatsApp group link — not a primary method, so no
-            empty-primary guard applies (fieldError never targets it).
-            MEH-2626: now the WhatsApp UPDATES link (group or channel); the
-            helper recommends a channel and the placeholder shows its shape. */}
-        <Input type="url" dir="ltr" label={t("field_whatsapp_group")} value={form.whatsapp_group}
-          helperText={t("whatsapp_group_helper")}
-          placeholder={t("whatsapp_group_placeholder")}
-          onChange={(e) => upd("whatsapp_group", e.target.value)} />
-        <Input type="email" inputMode="email" dir="ltr" label={t("field_email")} value={form.contact_email}
-          placeholder={t("email_placeholder")}
-          onChange={(e) => upd("contact_email", e.target.value)} error={fieldError("contact_email")} />
-        <Input type="url" dir="ltr" label={t("field_facebook")} value={form.facebook}
-          placeholder={t("facebook_placeholder")}
-          onChange={(e) => upd("facebook", e.target.value)} error={fieldError("facebook")} />
-        <Input type="url" dir="ltr" label={t("field_external_order")} value={form.external_order_form}
-          onChange={(e) => upd("external_order_form", e.target.value)} error={fieldError("external_order_form")} />
-        {/* MEH-1115: what an external order form is, right under its field. */}
-        <WhatsThis content={tWhat("order_form")} testId="whats-this-order-form" />
+        {/* MEH-4399: the channel value fields live in one component, shared
+            with the «הכינו לי עמוד» form (MEH-1597 placeholders, MEH-2626
+            updates link, MEH-1115 order-form explainer are there now). */}
+        <ContactChannelFields values={form} onChange={upd} errorFor={fieldError} />
       </div>
 
       <fieldset className="mt-5">

@@ -7,7 +7,9 @@ import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
 import JoinBenefits from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
+import JoinViewBeacon from "@/components/join/JoinViewBeacon";
 import SectionHeading from "@/components/ui/SectionHeading";
+import UiLink from "@/components/ui/Link";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
 
@@ -100,9 +102,11 @@ const CARD_CLASS = "bg-background border border-primary/20 rounded-md px-5 py-4"
 // questions that stop a registration. (The price promise itself changed
 // with ADR-042 — MEH-3166; a_cost now takes its numbers from lib/pricing.js.) Then discovery, then the «one more place to
 // update» objection that keeps coming back in Topaz's calls.
+// Sapir, 08/12: «does it connect to my site?» right after «updates»,
+// the same objection from a business that already sells online.
 // MEH-3869 (Sapir, 25/11): «will it bring me customers?» stops a registration
 // the way cost does, so it sits right after the two money questions.
-const FAQ_KEYS = ["cost", "price", "new_site", "google", "updates", "home", "branches", "revenue", "customers"];
+const FAQ_KEYS = ["cost", "price", "new_site", "google", "updates", "integrations", "home", "branches", "revenue", "customers"];
 // MEH-3869: a question whose copy is the same word for word on the full FAQ
 // (/about/for-businesses) is read from there, so the text has one owner
 // (messages-hygiene-guard fails on a value held by two keys).
@@ -111,6 +115,13 @@ const SHARED_FAQ = new Set(["new_site"]);
 // (/about/for-businesses/page.js:183) — with EVERY question closed on load.
 // That page used to open its cost question; since MEH-3003 both are all-closed.
 const FAQ_OPEN = new Set();
+// MEH-4459 (Sapir 08/12): an answer that says Google or ChatGPT can find the
+// page carries the source that explains how, so an owner can check the claim.
+// ChatGPT: OpenAI's crawler page (prod robots.txt allows OAI-SearchBot).
+const FAQ_SOURCES = {
+  google: { href: "https://developers.google.com/search/docs/fundamentals/how-search-works?hl=he", key: "faq.source_google" },
+  new_site: { href: "https://developers.openai.com/api/docs/bots", key: "faq.source_chatgpt" },
+};
 
 export default async function JoinPage({ params }) {
   const { locale } = await params;
@@ -143,6 +154,7 @@ export default async function JoinPage({ params }) {
           <span data-join-hero-cta className="inline-block">
             <BusinessCtaLink
               href="/register/producer"
+              trackPlacement="join-hero"
               data-testid="join-cta"
               className="inline-flex items-center gap-2 bg-primary text-white rounded-lg px-8 py-3.5 font-medium transition hover:bg-primary-dark"
             >
@@ -176,8 +188,10 @@ export default async function JoinPage({ params }) {
               {t("draft.title")}
             </p>
             <p className="text-text/85 leading-relaxed mb-3">{t("draft.body")}</p>
-            <Link href="/contact" className={LINK_CLASS}>
-              {t("draft.cta")}
+            {/* Sapir 07/12: the request lands in the admin outreach list as
+                «ביקשו עמוד» (it used to go to the general contact page). */}
+            <Link href={{ pathname: "/recommend", query: { mine: "1" } }} className={LINK_CLASS} data-testid="join-draft-cta">
+              {t("draft.cta_own")}
               <ArrowLeft size={16} aria-hidden="true" />
             </Link>
           </div>
@@ -267,6 +281,20 @@ export default async function JoinPage({ params }) {
                     </>
                   )}
                 </p>
+                {FAQ_SOURCES[key] && (
+                  // Its own line, so the answer paragraph keeps exactly the approved text.
+                  <p className="-mt-2 px-5 pb-5">
+                    <UiLink
+                      href={FAQ_SOURCES[key].href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={LINK_CLASS}
+                      data-testid={`join-faq-source-${key}`}
+                    >
+                      {t(FAQ_SOURCES[key].key)}
+                    </UiLink>
+                  </p>
+                )}
               </details>
             ))}
           </div>
@@ -287,12 +315,14 @@ export default async function JoinPage({ params }) {
         body={t("closing.line")}
         ctaHref="/register/producer"
         ctaLabel={t("cta")}
+        ctaPlacement="join-closing"
         ctaTestId="join-closing-cta"
         meta={t("meta_line")}
         contact
       />
 
       <JoinStickyBar />
+      <JoinViewBeacon />
     </div>
   );
 }

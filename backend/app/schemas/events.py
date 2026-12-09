@@ -11,6 +11,7 @@ from typing import Literal, Self
 from uuid import UUID
 from pydantic import BaseModel, Field, field_validator, model_validator
 from app.services.sanitization import sanitize_text
+from app.services.price_on_request import refuse_negative_price  # MEH-4423
 from app.schemas.schemas import (
     SanitizedTitleField,
     _image_url_validator,
@@ -75,6 +76,8 @@ class EventCreate(BaseModel):
     image_url: str | None = None
     category: str = Field(..., min_length=1, max_length=30)
     price: int = 0
+    # MEH-4423: «מחיר בפנייה» — the API then stores price 0 (never «חינם»).
+    price_on_request: bool = False
     max_participants: int | None = None
     registration_url: str | None = None
     registration_method: EventRegistrationMethod = "site_form"  # MEH-2763, MEH-4080
@@ -83,6 +86,12 @@ class EventCreate(BaseModel):
     repeat_weekly_until: date | None = None
 
     # MEH-2469: wall-clock times, offsets dropped before any comparison.
+    # MEH-4423: a negative price reached the price/flag CHECK as a 500.
+    @field_validator("price")
+    @classmethod
+    def _non_negative_price(cls, v: int | None) -> int | None:
+        return refuse_negative_price(v)
+
     @field_validator("event_time", "end_time")
     @classmethod
     def _naive_times(cls, v: time | None) -> time | None:
@@ -154,12 +163,19 @@ class EventUpdate(BaseModel):
     image_url: str | None = None
     category: str | None = None
     price: int | None = None
+    price_on_request: bool | None = None  # MEH-4423: null = unchanged
     max_participants: int | None = None
     registration_url: str | None = None
     registration_method: EventRegistrationMethod | None = None  # MEH-2763, MEH-4080
     is_active: bool | None = None
 
     # MEH-2469: wall-clock times, offsets dropped before any comparison.
+    # MEH-4423: a negative price reached the price/flag CHECK as a 500.
+    @field_validator("price")
+    @classmethod
+    def _non_negative_price(cls, v: int | None) -> int | None:
+        return refuse_negative_price(v)
+
     @field_validator("event_time", "end_time")
     @classmethod
     def _naive_times(cls, v: time | None) -> time | None:
@@ -214,6 +230,7 @@ class EventOut(BaseModel):
     image_url: str | None = None
     category: str
     price: int
+    price_on_request: bool = False  # MEH-4423
     max_participants: int | None = None
     registration_url: str | None = None
     # MEH-2763: «איך נרשמים?» + the on-site tally (0 for other methods).

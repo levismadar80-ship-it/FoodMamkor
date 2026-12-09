@@ -43,7 +43,8 @@ export default function MapRescueRow({ producer }) {
     >
       <Basket size={18} weight="regular" aria-hidden="true" className="shrink-0 text-primary" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-sm font-bold leading-5">{t("section.title")}</span>
+        {/* MEH-4421: a single item is named by itself, not «סל הפתעה». */}
+        <span className="text-sm font-bold leading-5 truncate">{bag.item_name || t("section.title")}</span>
         {from && until && (
           <span className="text-xs leading-4 text-fg-muted" data-testid="map-rescue-row-window">
             {/* LRI … PDI around the whole window: «19:00–21:00» inside Hebrew
