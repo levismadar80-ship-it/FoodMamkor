@@ -462,8 +462,26 @@ describe("RescueOfferPage — what buyers say (Sapir 05/12)", () => {
     readFirstReviewsPage.mockResolvedValue({ reviews: [{ id: "r1", rating: 5, body: "סל מעולה, לחם טרי" }] });
     await renderWith(offer());
     const quote = await screen.findByTestId("review-excerpt");
+    // In the same frame as the bag, above the reserve card (Sapir 09/12).
+    const after = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(after(screen.getByTestId("rescue-offer-business"), quote)).toBe(true);
+    expect(after(quote, screen.getAllByTestId("rescue-offer-action")[0])).toBe(true);
     expect(quote.textContent).toContain("סל מעולה, לחם טרי");
     expect(quote.getAttribute("href")).toBe("/hatzala#reviews");
+  });
+
+  it("the quote is drawn with the bag, never after it", async () => {
+    readFirstReviewsPage.mockResolvedValue({ reviews: [{ id: "r1", rating: 5, body: "סל מעולה" }] });
+    fetchOffer.mockResolvedValue(offer());
+    render(<RescueOfferPage offerId="o1" />);
+    await screen.findByTestId("rescue-offer-page");
+    expect(screen.getByTestId("review-excerpt")).toBeTruthy();
+  });
+
+  it("a failed reviews read: the bag, no quote", async () => {
+    readFirstReviewsPage.mockRejectedValue(new Error("down"));
+    await renderWith(offer());
+    expect(screen.queryByTestId("review-excerpt")).toBeNull();
   });
 
   it("a business with no reviews: no quote and no read", async () => {

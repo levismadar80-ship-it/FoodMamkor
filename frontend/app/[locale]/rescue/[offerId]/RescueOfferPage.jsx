@@ -17,6 +17,8 @@ import RatingCompact from "@/components/ui/RatingCompact";
 import EmptyState from "@/components/ui/EmptyState";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { bagDay, fetchOffer, israelTime } from "@/lib/rescue";
+import { readFirstReviewsPage } from "@/lib/reviews-page";
+import { excerptFromReviewsPage } from "@/lib/review-excerpt";
 import useIsraelToday from "@/lib/use-israel-today";
 import { producerPath } from "@/lib/producer-path";
 import useRescueReservation from "@/lib/use-rescue-reservation";
@@ -45,12 +47,23 @@ export default function RescueOfferPage({ offerId }) {
   const t = useTranslations("rescue");
   const [offer, setOffer] = useState(/** @type {any} */ (undefined));
   const [failed, setFailed] = useState(false);
+  const [quote, setQuote] = useState(/** @type {string | null} */ (null));
 
   const load = useCallback(
     (keepOnError = false) =>
       fetchOffer(offerId)
-        .then((row) => {
+        // Sapir 09/12: the review quote sits under the business row, so it is
+        // read with the bag and drawn in the same frame: nothing below it (the
+        // reserve card) moves. No reviews → no read. A failed read → no quote.
+        .then(async (row) => {
+          const excerpt =
+            row?.producer?.reviews_count > 0
+              ? await readFirstReviewsPage(row.producer.id)
+                  .then(excerptFromReviewsPage)
+                  .catch(() => null)
+              : null;
           setOffer(row);
+          setQuote(excerpt);
           setFailed(false);
         })
         .catch(() => {
@@ -150,6 +163,14 @@ export default function RescueOfferPage({ offerId }) {
               )}
             </span>
           </OwnerRow>
+          {/* Sapir 05/12 · 09/12: what buyers say, beside who packs the bag, as
+              Too Good To Go and Wolt put it — the business page's own quote,
+              linked to its reviews. Read with the bag (load), never after. */}
+          <ReviewExcerpt
+            producerId={producer.id}
+            initialExcerpt={quote}
+            href={producerPath(producer, "reviews") || "#reviews"}
+          />
         </div>
 
         <aside className="mt-6 lg:mt-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24">
@@ -158,14 +179,6 @@ export default function RescueOfferPage({ offerId }) {
 
         <div className="lg:col-start-1">
           <RescueOfferDetails offer={offer} />
-          {/* Sapir 05/12: what buyers say, as Too Good To Go's bag page does —
-              the business page's own quote, linked to its reviews. Last on the
-              page, so the quote that arrives after load pushes nothing down. */}
-          <ReviewExcerpt
-            producerId={producer.id}
-            reviewsCount={producer.reviews_count}
-            href={producerPath(producer, "reviews") || "#reviews"}
-          />
         </div>
       </div>
     </div>
