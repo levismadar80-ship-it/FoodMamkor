@@ -43,6 +43,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `models/analytics.py` | Counters and daily rollups: page views, contact and WhatsApp clicks, per-day analytics. |
 | `models/billing.py` | The 'billable_events' table — one row per booking a business got through the site (ADR-042), kept so the count survives after the booking itself is purged or … |
 | `models/catalog.py` | What a business sells and where: products, delivery areas, locations (branches and sale points) and offers. |
+| `models/catalog_sync.py` | Where a business's catalog comes from (a connection: a sheet, a CSV, a store), and the log of each time it was read (a run). The schema of ADR-044 §7; … |
 | `models/email_events.py` | One delivery event Resend reported for an email we sent (delivered, bounced, marked as spam, suppressed, clicked), so we can see which emails reach people and … |
 | `models/email_outbox.py` | One email the site owes someone, written in the same transaction as the thing that caused it (a business approved, a sign-up taken), so a deploy, a crash or a … |
 | `models/engagement.py` | What visitors do with a business page: favourites, saved items, alerts, delivery waitlist, reviews, newsletter, contact messages, reports, search queries. |
@@ -173,6 +174,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `schemas/cities_match.py` | Body and answer of POST /cities/match — a pasted list of city names checked against the canonical city list in one request (MEH-3867). |
 | `schemas/community.py` | Users, favourites and reports. |
 | `schemas/delivery_time.py` | One rule for «מגיע תוך 3–5 ימי עסקים» wherever it is stored (the business, a delivery zone — MEH-3511): whole business days within bounds, and the shorter end … |
+| `schemas/dismissed_hints.py` | MEH-4463: request and response of PUT /producers/me/dismissed-hints (ADR-006 R1). |
 | `schemas/events.py` | Events, organisers and the event filters. |
 | `schemas/experiences.py` | Workshops (experiences) and their registrations. |
 | `schemas/form_fill.py` | The shared «fill the form from text» route (MEH-3740): the owner's free text in, a draft of one dashboard form out. Nothing is saved. |
@@ -464,6 +466,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/sanitization.py` | HTML sanitization helper — defense-in-depth per ASVS V13 (MEH-329). |
 | `services/search_service.py` | The one entry point for finding businesses: text + filters + sort in, (rows, total) out. … |
 | `services/semantic_search.py` | Meaning-based fallback for a text search that matched nothing (MEH-4369). Every business gets one embedding of its search document (name, tagline, … |
+| `services/send_stamp.py` | MEH-4455: the values of a bookkeeping stamp on a business row. |
 | `services/share_links.py` | Mint and resolve the short code behind a draft's preview link (/v/<code>) and claim link (/c/<code>) — MEH-3896. … |
 | `services/signup_fill_digest.py` | Once a week (Sunday, Israel clock) check what share of the businesses that signed up in the last 7 days have a referral source («מאיפה שמעתם») and a location, … |
 | `services/signup_race.py` | Commit a brand-new account (email signup or first Google / Apple login) and, when a parallel request with the same email committed first, answer from the … |
