@@ -13,6 +13,7 @@ The caller owns everything around the deletion: auth checks, rate limits and
 whether a confirmation email is sent. This function commits.
 """
 
+from typing import Any
 from uuid import UUID
 from fastapi import BackgroundTasks
 from sqlalchemy import func
@@ -229,9 +230,8 @@ def _capture_image_urls(
         if producer.logo_url:  # MEH-3611
             captured_urls.append(producer.logo_url)  # type: ignore[arg-type]
         # MEH-4271: praise screenshots, every status: they show customers' messages.
-        captured_urls += [
-            e["url"] for e in producer.testimonial_images or [] if e.get("url")
-        ]
+        shots: list[dict[str, Any]] = list(producer.testimonial_images or [])
+        captured_urls += [str(e["url"]) for e in shots if e.get("url")]
         products = db.query(Product).filter(Product.producer_id == producer.id)
         for p in products.all():
             # MEH-4254: the package-stamp photo is the business's image too.
