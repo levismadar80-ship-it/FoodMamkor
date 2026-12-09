@@ -9,7 +9,7 @@
     "prebuild": "node scripts/build-copy-screens.mjs",
     "build": "next build",
     "postbuild": "node scripts/static-routes-guard.mjs && node scripts/icon-weights-build-check.mjs",
-    "start": "next start -p 3000",
+    "start": "node --require ./scripts/next-proxy-fresh-socket.cjs ./node_modules/next/dist/bin/next start -p 3000",
     "lint": "eslint .",
     "test": "node scripts/vitest-guard.mjs",
     "test:e2e": "playwright test",
