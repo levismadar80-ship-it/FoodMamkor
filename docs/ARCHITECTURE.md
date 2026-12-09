@@ -126,6 +126,7 @@ cause was that the existing thing could not be found.
 | Scheduled job (server + GitHub cron) | `docs/JOBS.md` — generated (MEH-3599, PR #5058) | `tests/test_meh3599_jobs_map.py` |
 | CI workflow (`.github/workflows/`) | `docs/CI_CATALOG.md` — generated from the workflows + `docs/ci/catalog.tsv` (MEH-4226) | `tests/test_ci_catalog.py` |
 | Email / WhatsApp / push a user receives | `docs/NOTIFICATIONS.md` — generated (MEH-3594, PR #5052) | `tests/test_meh3594_notifications_map.py` |
+| Analytics event sent to PostHog, and what it measures | `docs/analytics-events.tsv` (MEH-4456) | `tests/test_meh4456_analytics_events.py` |
 | External service, store, what breaks first | `docs/SYSTEM_MAP.md` | — (reviewer question, `.claude/rules/system-map.md`) |
 | Permanent decision | `docs/decisions/README.md` | `scripts/checks/adr-citation-guard.sh` |
 | Repo guard | `scripts/checks/README.md` | — (`scripts/checks/run-all.sh` runs every executable `*.sh`) |
