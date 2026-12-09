@@ -191,9 +191,10 @@ RULES=(
   # channel. Write «כפתור יצירת הקשר» or «בוואטסאפ, בטלפון או בערוץ שבחרתם».
   # Copy shown only behind a WhatsApp gate (isWhatsAppPrimary, a wa.me link)
   # or naming a WhatsApp-only metric is baselined with that reason.
+  # Both spellings count: וואטסאפ / ווטסאפ and ווצאפ / וואצאפ.
   # No `{m,n}` intervals: mawk 1.3.4 has none, so the in-between words are
   # spelled out.
-  $'whatsapp-only-channel\tכפתור[[:space:]]+(ה)?וו(א)?טסאפ|שיחה[[:space:]]+בוו(א)?טסאפ|לחצו[[:space:]]+על[[:space:]]+(ה)?וו(א)?טסאפ|(לשאול|לפנות|פונים|פונות)[[:space:]]+(את[[:space:]]+)?(אל[[:space:]]+)?(בית[[:space:]]+העסק[[:space:]]+|אליכם[[:space:]]+|ישירות[[:space:]]+)?בוו(א)?טסאפ\t-\t'
+  $'whatsapp-only-channel\tכפתור[[:space:]]+(ה)?וו(א)?(טס|צ)אפ|שיחה[[:space:]]+בוו(א)?(טס|צ)אפ|לחצו[[:space:]]+על[[:space:]]+(ה)?וו(א)?(טס|צ)אפ|(לשאול|לפנות|פונים|פונות)[[:space:]]+(את[[:space:]]+)?(אל[[:space:]]+)?(בית[[:space:]]+העסק[[:space:]]+|אליכם[[:space:]]+|ישירות[[:space:]]+)?בוו(א)?(טס|צ)אפ\t-\t'
   $'forward-arrow\t(א|ב|ג|ד|ה|ו|ז|ח|ט|י|כ|ך|ל|מ|ם|נ|ן|ס|ע|פ|ף|צ|ץ|ק|ר|ש|ת)[^אבגדהוזחטיכךלמםנןסעפףצץקרשת׳״[:space:]]?[^אבגדהוזחטיכךלמםנןסעפףצץקרשת׳״[:space:]]?[[:space:]]*→\t-\t'
 )
 
@@ -539,7 +540,7 @@ AR
   cat > "$tmp/frontend/components/WaOnly.jsx" <<'WA'
 export const A = () => <p>וכפתור שפותח שיחה בוואטסאפ.</p>;
 export const B = () => <p>אפשר לשאול את בית העסק בוואטסאפ.</p>;
-export const C = () => <p>כמה לחצו על הוואטסאפ, מאילו ערים</p>;
+export const C = () => <p>כמה לחצו על הווצאפ, מאילו ערים</p>;
 export const D = () => <p>וכפתור שפותח שיחה איתכם, בוואטסאפ, בטלפון או בערוץ שבחרתם.</p>;
 export const E = () => <p>כמה לחצו על כפתור יצירת הקשר. אפשר לפנות לבית העסק ולשאול.</p>;
 WA
