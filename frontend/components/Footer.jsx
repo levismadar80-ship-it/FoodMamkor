@@ -200,6 +200,8 @@ export default function Footer({ year }) {
     // The label repeats the page's approved title (guides.index.meta_title) —
     // its own key, because guides is a server-only namespace.
     { href: "/about/for-businesses/guides", label: t("nav.footer.guides") },
+    // MEH-2109: owners manage their page from Claude or ChatGPT (owner MCP).
+    { href: "/mcp#business", label: t("nav.footer.ai_manage_page") },
   ];
 
   return (
