@@ -449,6 +449,12 @@
           "inbox_hint": "Didn't get it? Check spam or try again in a minute.",
           "inbox_next": "You can log in right now with your email and password and continue completing your page. The link in the email verifies your email address.",
           "back_home": "Back to home"
+        },
+        "description_placeholder": {
+          "spring": "On my farm in the Jezreel Valley, I have grown organic strawberries by hand since 2018. When the first strawberry of the season ripens, I know spring has come. Every morning I pick only the ripe ones, and every customer gets a box picked for her that morning.",
+          "summer": "Our farm in the Golan Heights specialises in vine tomatoes grown in the open field, without a greenhouse. Our summer is long and hot, which is exactly what tomatoes love. Every tomato is picked by hand at the peak of ripeness.",
+          "fall": "In my apiary in the Western Galilee, I make honey from 50 hives set among wild fields. In autumn, when the eucalyptus starts to bloom, I begin the harvest. My honey is a record of a whole season, of what my bees tasted.",
+          "winter": "I bake sourdough bread from a 12-year-old starter on Kibbutz Einat. Winter is my season: the cold makes the starter work slowly, and the loaves come out more complex. Every Thursday night I bake 80 loaves, half for pre-orders and half for the shop."
         }
       }
     },
@@ -8170,7 +8176,12 @@
         "pickup_cutoff_half": "Pick both a day and a time.",
         "pickup_cutoff_none": "No day",
         "pickup_cutoff_day_aria": "Last day to order",
-        "pickup_cutoff_time_aria": "Last time to order"
+        "pickup_cutoff_time_aria": "Last time to order",
+        "errors": {
+          "kind_required": "Choose a location type",
+          "lat_invalid": "Invalid latitude",
+          "lng_invalid": "Invalid longitude"
+        }
       },
       "save_cta": "Save",
       "saving": "Saving…",

@@ -31,7 +31,7 @@ import {
 const ADDRESS_CONFIRM_ZOOM = 16;
 import { validateIsraeliPhone } from "@/lib/validators";
 import { useAuth } from "@/lib/auth-context";
-import { getSeasonalPlaceholder } from "@/lib/producer-description-placeholders";
+import { getPlaceholderSeason } from "@/lib/producer-description-placeholders";
 import { licenseRequiringCategoryNames } from "@/lib/license-required-categories";
 // MEH-1977: the draft's on-disk rules (envelope, 7-day expiry, what counts as
 // content) live in one module so they can be tested without rendering this
@@ -189,7 +189,8 @@ function RegisterProducerPageBody({ routeKind }) {
   // MEH-532: seasonal placeholder is locked to the value at first render
   // so it doesn't flicker if the user crosses a season boundary mid-session.
   // Disabled flag is set when the seller picks "אני אכתוב אחר כך".
-  const [descriptionPlaceholder] = useState(() => getSeasonalPlaceholder());
+  const [placeholderSeason] = useState(() => getPlaceholderSeason());
+  const descriptionPlaceholder = t(`auth.register.producer.description_placeholder.${placeholderSeason}`);
   const [descriptionDisabled, setDescriptionDisabled] = useState(false);
   // MEH-619: snapshot of the user-typed description captured at the moment
   // they click "אני אכתוב אחר כך", so the matching "ערוך תיאור" undo link

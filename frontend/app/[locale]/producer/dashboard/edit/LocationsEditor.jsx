@@ -53,7 +53,7 @@ import SHARED from "@/lib/server-constants.json";
 // MEH-1943: codes this editor maps to settings.locations.errors.<code>.
 const LOCATION_ERROR_CODES = new Set(["one_primary_required", "primary_must_be_branch"]);
 import { showToast } from "@/lib/toast";
-import { LocationInputSchema } from "@/lib/schemas";
+import { LocationInputSchema, LOCATION_INPUT_ERROR_KEYS } from "@/lib/schemas";
 import EmptyState from "@/components/ui/EmptyState";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
@@ -339,9 +339,14 @@ export default function LocationsEditor({
     const payload = buildPayload(form);
     if (hoursElsewhere) delete payload.opening_hours;
     const parsed = LocationInputSchema.safeParse(payload);
-    if (!parsed.success) return { error: parsed.error.issues[0].message };
+    if (!parsed.success) {
+      const message = parsed.error.issues[0].message;
+      return {
+        error: LOCATION_INPUT_ERROR_KEYS.includes(message) ? t(`form.errors.${message}`) : message,
+      };
+    }
     return { data: parsed.data };
-  }, [hoursElsewhere]);
+  }, [hoursElsewhere, t]);
 
   const handleCreate = useCallback(
     async (form) => {

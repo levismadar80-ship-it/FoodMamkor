@@ -10,6 +10,25 @@
  * articles, admin screens (Hebrew-only, ADR-037), app/global-error.js (renders
  * outside the i18n provider), Hebrew-valued enums the API matches on.
  *
+ * 09/12/2026 (MEH-3158): 150 left in 21 files, sorted file by file. None is
+ * screen copy that the English locale could translate today:
+ *   - Data the server or the search matches on: category names
+ *     (category-taxonomy, home-categories, map-chips), city canonicals
+ *     (CityPickerModal, LocationModal), event types (EventEntryRow), holiday
+ *     search words (holidays), negation words (holiday-shelf-rows), question
+ *     text (resolved-questions), legacy API `detail` strings (errors,
+ *     rescue, use-admin-producers).
+ *   - Deliberate: the dev gallery (fixtures, 404 in production), admin CSV
+ *     headers (admin-producers-export, Hebrew-only per ADR-037),
+ *     global-error.js (outside the i18n provider), constants.js (approved
+ *     brand sentences and founder names read by server metadata),
+ *     LanguageToggle («עברית / English» is bilingual by design), a nav-registry
+ *     guard message that quotes he.json.
+ *   - Formatters that already branch on the locale but still build the
+ *     Hebrew form in code: distance («כ-N ק״מ»), utils formatPrice («מ-»),
+ *     ui/Button's loading aria-label. Moving these means passing a
+ *     translator to every caller; they are the next candidates.
+ *
  * This is a per-file ratchet (industry pattern: eslint-plugin-i18next /
  * formatjs "no-literal-string", applied with a baseline so the debt cannot
  * grow while it is paid down). A file may only go DOWN. A file not in the
