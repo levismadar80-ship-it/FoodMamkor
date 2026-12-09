@@ -134,3 +134,12 @@ def test_every_order_template_class_has_a_body(market):
         and getattr(cls, "name", "").startswith("product_order_")
     }
     assert order == set(bodies) & order and order
+
+
+@pytest.mark.parametrize("market", sorted(MARKETS))
+def test_every_template_class_has_a_body(market):
+    """Every template the code can send has its approved text in this market's
+    language (copied from WhatsApp Manager 9/12/2026, MEH-4443)."""
+    bodies = META_BODIES_BY_LANGUAGE.get(MARKETS[market].whatsapp_language, {})
+    missing = sorted(set(_CLASSES) - set(bodies))
+    assert not missing, f"{market}: no body for {missing}"
