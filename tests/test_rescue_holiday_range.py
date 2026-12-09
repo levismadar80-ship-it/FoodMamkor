@@ -11,7 +11,7 @@ Each guard below was shown red against a broken build (PR body):
 # ruff: noqa: F811 — fixtures reused from the routine tests are injected by name.
 from datetime import datetime, time, timedelta
 
-from conftest import auth_header
+from conftest import auth_header, make_user
 
 from app.models.models import ProducerLocation, RescueOffer
 from app.services.rescue_schedule import publish_due, save_routine, stored
@@ -181,4 +181,17 @@ class TestSkipRange:
         )
         assert r.status_code == 200
         assert r.json() == []
+        assert _skips(db, shop["location"]) == []
+
+    def test_no_login_is_401_and_a_consumer_is_403(self, client, db, shop, morning):
+        save_routine(shop["location"], _routine(), morning)
+        db.commit()
+        body = {
+            "start": (morning + 3 * DAY).isoformat(),
+            "end": (morning + 4 * DAY).isoformat(),
+        }
+        assert client.put(URL, json=body).status_code == 401
+        consumer = make_user(db, email="buyer@example.com", role="consumer")
+        r = client.put(URL, json=body, headers=auth_header(consumer))
+        assert r.status_code == 403
         assert _skips(db, shop["location"]) == []

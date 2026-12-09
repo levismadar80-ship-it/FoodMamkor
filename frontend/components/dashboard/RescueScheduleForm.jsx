@@ -23,7 +23,10 @@ import { useTranslations } from "next-intl";
 
 import { Link as LocaleLink } from "@/i18n/navigation";
 import api from "@/lib/api";
-import { ListMySchedulesProducersMeRescueSchedulesGetResponse as SchedulesOut } from "@/lib/generated/api.zod";
+import {
+  ListMySchedulesProducersMeRescueSchedulesGetResponse as SchedulesOut,
+  SkipMyRangeProducersMeRescueSchedulesSkipRangePutResponse as SkipRangeOut,
+} from "@/lib/generated/api.zod";
 import { israelToday } from "@/lib/israel-date";
 import useIsraelToday from "@/lib/use-israel-today";
 import { detailToMessage } from "@/lib/errors";
@@ -118,7 +121,7 @@ export function skippedRuns(rows, today) {
 }
 
 /** dd/mm of an ISO day. @param {string} d */
-const ddmm = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+const dayMonth = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 /** @param {{ rows: any[], today: string, onRows: (rows: any[]) => void }} props */
 function HolidayRange({ rows, today, onRows }) {
@@ -136,7 +139,10 @@ function HolidayRange({ rows, today, onRows }) {
     setNote(null);
     try {
       const res = await api.put("/producers/me/rescue/schedules/skip-range", { start: from, end: to, skip });
-      onRows(res.data);
+      // Rule 19: the shape is checked before it is read.
+      const parsed = SkipRangeOut.safeParse(res.data);
+      if (!parsed.success) throw new Error("skip-range response shape");
+      onRows(parsed.data);
       if (skip) {
         setStart("");
         setEnd("");
@@ -178,7 +184,7 @@ function HolidayRange({ rows, today, onRows }) {
             {runs.map((run) => (
               <li key={run.start} className="flex items-center justify-between gap-2" data-testid="rescue-holiday-run">
                 <span className="font-body-sm text-sm text-text" dir="ltr">
-                  {run.start === run.end ? ddmm(run.start) : `${ddmm(run.start)}–${ddmm(run.end)}`}
+                  {run.start === run.end ? dayMonth(run.start) : `${dayMonth(run.start)}–${dayMonth(run.end)}`}
                 </span>
                 <Button type="button" variant="text" size="sm" disabled={busy} onClick={() => send(run.start, run.end, false)} data-testid="rescue-holiday-bring-back" className="underline">
                   {t("holiday_bring_back")}
