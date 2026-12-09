@@ -775,7 +775,7 @@ test.describe("dashboard shell — tools tab", () => {
     const grid = await openTools(page);
     const cards = [
       grid.getByTestId("tool-group-events"),
-      grid.getByTestId("tool-group-opportunities"),
+      grid.getByTestId("tool-group-group-buys"),
       grid.locator('a[href$="/producer/dashboard/reviews"]'),
       grid.locator('a[href$="/producer/dashboard/recipes"]'),
       grid.getByTestId("tools-share-tile"),

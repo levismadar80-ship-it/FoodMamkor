@@ -199,6 +199,13 @@ class ProducerListOut(BaseModel):
     # columns. `days_since_created` is derived from created_at; counts
     # come from the already-joinloaded relationships.
     days_since_created: int | None = None
+    # MEH-1291: public freshness signal ("עודכן לאחרונה"). Nullable — NULL for
+    # producers never edited since the Chunk A migration (a3f1c9d2e4b7 added the
+    # column without backfill). Stamped by the model-level onupdate=func.now()
+    # on every owner/admin edit. Read-only exposure — never accepted as input.
+    # On the LIST contract since the indexing fix: sitemap.js emits it as
+    # <lastmod>, which Bing uses to decide what to recrawl.
+    updated_at: datetime | None = None
     products_count: int = 0
     delivery_count: int = 0
     avg_rating: float = 0
@@ -506,12 +513,8 @@ class ProducerDetailOut(ProducerListOut):
     delivery_areas: list[DeliveryAreaOut] = []
     report_count: int = 0
     created_at: datetime | None = None
-    # MEH-1291: public freshness signal ("עודכן לאחרונה"). Nullable — NULL for
-    # producers never edited since the Chunk A migration (a3f1c9d2e4b7 added the
-    # column without backfill), so the page renders nothing for them. Stamped by
-    # the model-level onupdate=func.now() (models.py:186) on every owner/admin
-    # edit. Read-only exposure — never accepted as input.
-    updated_at: datetime | None = None
+    # MEH-1291: `updated_at` ("עודכן לאחרונה") moved up to ProducerListOut —
+    # this class inherits it, so the detail contract is unchanged.
     # MEH-53: Instagram story card URL (Cloudinary).
     story_card_url: str | None = None
     # MEH-1335: owner story fields — deliberately PUBLIC (unlike address just

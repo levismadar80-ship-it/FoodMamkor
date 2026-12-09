@@ -7,6 +7,7 @@
 **Routes**
 * `frontend/app/[locale]/register/` · `frontend/app/[locale]/register/producer/` · `frontend/app/[locale]/register/organizer/`
 * `frontend/app/[locale]/join/` · `frontend/app/[locale]/join/pricing/` · `frontend/app/[locale]/join/tools/`
+* MEH-4459: בשאלות הנפוצות ב-`/join`, תשובה שאומרת שגוגל או ChatGPT מוצאים את העמוד מקבלת שורת מקור (`FAQ_SOURCES` ב-`frontend/app/[locale]/join/page.js`): ההסבר של גוגל, ודף הסורקים של OpenAI. הטסט: `frontend/__tests__/JoinFaqSources.test.jsx`.
 * `frontend/app/[locale]/claim/` · `frontend/app/[locale]/claim/[token]/`
 * `frontend/app/[locale]/owner-invite/` · `frontend/app/[locale]/owner-invite/[token]/`
 * `frontend/app/[locale]/draft-preview/[token]/` — הטיוטה כמו שתיראה באתר, לקריאה בלבד. מתחת לפס התצוגה המקדימה יש תיבה «מה זה מהמקור?» (02/12): מה האתר, שהעמוד נבנה ממה שבית העסק פרסם ואפשר לתקן או למחוק אותו, לענות «מאשרים», וקישורים ל-/about ול-/join. ‏MEH-4370 (06/12): בקישור קצר (/v/) יש בתיבה גם כפתור «חיבור העמוד לחשבון» ל-/c/ עם אותו קוד, כי קוד התצוגה מקבל עכשיו גם בעלות על טיוטה בלי בעלים (`tests/test_meh4370_preview_code_claims.py`).

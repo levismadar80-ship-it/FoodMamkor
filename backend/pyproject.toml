@@ -106,32 +106,33 @@ only_mutate = [
     "app/services/prepay_refunds.py",
 ]
 # Test files appended to pytest's command line. mutmut runs from
-# `backend/mutants/`, so the repo-root tests/ is two levels up. mutmut 3 maps
+# `backend/mutants/`; run.sh links mutants/tests -> ../../tests so the ids keep
+# their file part (MEH-4448: ../../tests gave "::test_x", all suspicious). mutmut 3 maps
 # each function to the tests that execute it and runs only those per mutant.
 pytest_add_cli_args_test_selection = [
-    "../../tests/test_auth.py",
-    "../../tests/test_password_policy.py",
-    "../../tests/test_forgot_password.py",
-    "../../tests/test_verify_email.py",
-    "../../tests/test_oauth_unconfigured.py",
-    "../../tests/test_auth_email_notify.py",
-    "../../tests/test_verified_email_enforcement.py",
-    "../../tests/test_expansion_auth_jwt.py",
-    "../../tests/test_expansion_admin_authz.py",
-    "../../tests/test_admin_role_orphan_source.py",
-    "../../tests/test_meh2900_admin_role_endpoint.py",
-    "../../tests/test_optional_auth_contract.py",
-    "../../tests/test_meh3022_resource_caps.py",
-    "../../tests/test_meh3179_billing_ledger.py",
-    "../../tests/test_group_buy_pricing.py",
-    "../../tests/test_meh3897_prepay_emails.py",
-    "../../tests/test_meh3179_pricing_mirror.py",
-    "../../tests/test_meh3180_billing_state.py",
-    "../../tests/test_meh3181_billing_summary.py",
-    "../../tests/test_meh3208_ledger_outlives_business.py",
-    "../../tests/test_meh4320_product_order_ledger.py",
-    "../../tests/test_meh3295_properties.py",
-    "../../tests/test_meh3295_auth_tokens.py",
+    "tests/test_auth.py",
+    "tests/test_password_policy.py",
+    "tests/test_forgot_password.py",
+    "tests/test_verify_email.py",
+    "tests/test_oauth_unconfigured.py",
+    "tests/test_auth_email_notify.py",
+    "tests/test_verified_email_enforcement.py",
+    "tests/test_expansion_auth_jwt.py",
+    "tests/test_expansion_admin_authz.py",
+    "tests/test_admin_role_orphan_source.py",
+    "tests/test_meh2900_admin_role_endpoint.py",
+    "tests/test_optional_auth_contract.py",
+    "tests/test_meh3022_resource_caps.py",
+    "tests/test_meh3179_billing_ledger.py",
+    "tests/test_group_buy_pricing.py",
+    "tests/test_meh3897_prepay_emails.py",
+    "tests/test_meh3179_pricing_mirror.py",
+    "tests/test_meh3180_billing_state.py",
+    "tests/test_meh3181_billing_summary.py",
+    "tests/test_meh3208_ledger_outlives_business.py",
+    "tests/test_meh4320_product_order_ledger.py",
+    "tests/test_meh3295_properties.py",
+    "tests/test_meh3295_auth_tokens.py",
 ]
 # Mutmut v3 mutates operators/conditionals/numbers/strings by default.
 
@@ -207,6 +208,9 @@ files = [
     "app/services/oauth_server.py",  # MEH-2109 owner MCP
     "app/services/mcp_owner_tools.py",  # MEH-2109 owner MCP
     "app/services/mcp_owner_orders.py",  # MEH-2109 owner MCP order tools
+    "app/services/mcp_owner_page.py",  # MEH-2109 owner MCP page reads
+    "app/services/mcp_owner_page_writes.py",  # MEH-2109 owner MCP page writes
+    "app/services/owner_page_writes.py",  # MEH-2109 dashboard product/availability saves
     "app/routers/oauth.py",  # MEH-2109 owner MCP
     "app/routers/mcp_owner.py",  # MEH-2109 owner MCP
     "app/services/mcp_customer_tools.py",  # MEH-2109 customer MCP
@@ -576,9 +580,11 @@ files = [
     "app/services/retired_slugs.py",
     "app/services/sanitization.py",
     "app/services/staging_reset_job.py",
+    "app/services/send_stamp.py",
     "app/services/submission_confirmation.py",
     "app/services/submission_gate.py",
     "app/services/trust_tier.py",
+    "app/services/top_categories.py",
     "app/services/user_deletion.py",
     "app/services/user_phone_verify.py",
     "app/services/vacation_state.py",

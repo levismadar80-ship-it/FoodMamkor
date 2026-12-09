@@ -66,7 +66,7 @@ This page links to those and does not repeat their numbers.
 | Backend | Google Places | the owner's «הפרופיל שלכם בגוגל» tool (MEH-3641): search, link check, live comparison; only the place_id is stored; 10/hour per route | the tool says «לא זמין» (503); nothing else depends on it |
 | Backend | Gemini API (`gemini-embedding-001`, free tier, MEH-4369) | hourly: an embedding of each changed business page; on a text search with 0 results: one embedding of the query (cached; 1,000 Gemini requests per Israel day, refresh included) | the meaning-based fallback is off; a 0-result search stays 0 |
 | AI assistants (any MCP client: Claude, ChatGPT and others) | Backend, `POST /mcp` via `https://mehamakor.co.il/api/mcp` (MEH-2109) | read-only search of the approved businesses, one business, the categories, and their events, experiences, open group buys, rescue bags and recipes, a business's order menu and a price quote (protocol by the official SDK, `services/mcp_sdk.py`; tools in `services/mcp_protocol.py`, `services/mcp_directory.py`, `services/mcp_activities.py`, `services/mcp_orders.py`); 60/min per IP; hosts with MCP Apps also read one `ui://` card view (MEH-2109) | the assistant gets no answer from us; nothing else depends on it |
-| AI apps a business owner connected (Claude, ChatGPT) | Backend, `POST /mcp/owner` via `https://mehamakor.co.il/api/mcp/owner`, after OAuth 2.1 (`/oauth/*`, `/.well-known/oauth-*`) | the owner MCP server: only the connected owner's own business (`services/mcp_owner_tools.py`); reads her orders and confirms, declines or proposes a change to one, which writes `product_orders` and queues the customer's message like the dashboard (`services/mcp_owner_orders.py`); token checked against the owner on every call (`services/oauth_server.py`); 120/min per connection (keyed on the token hash, since every owner's calls share the vendor's IPs); at most 10 connected apps per business | the owner's assistant cannot reach her page; the site and dashboard are unaffected |
+| AI apps a business owner connected (Claude, ChatGPT) | Backend, `POST /mcp/owner` via `https://mehamakor.co.il/api/mcp/owner`, after OAuth 2.1 (`/oauth/*`, `/.well-known/oauth-*`) | the owner MCP server: only the connected owner's own business (`services/mcp_owner_tools.py`); reads her orders and confirms, declines or proposes a change to one, which writes `product_orders` and queues the customer's message like the dashboard (`services/mcp_owner_orders.py`); edits her page through the dashboard's own saves (`services/mcp_owner_page_writes.py`: `producers`, `products`, `product_tags`, with the same AI review of changed text, admin pings and follower alerts, which run right after the save, before the answer; 60 applied writes an hour per business); token checked against the owner on every call (`services/oauth_server.py`); 120/min per connection (keyed on the token hash, since every owner's calls share the vendor's IPs); at most 10 connected apps per business | the owner's assistant cannot reach her page; the site and dashboard are unaffected |
 | AI apps a customer connected to her account (Claude, ChatGPT) | Backend, `POST /mcp/customer` via `https://mehamakor.co.il/api/mcp/customer`, after the same OAuth 2.1 server (customer `resource`) | the customer MCP server (`services/mcp_customer_tools.py`, MEH-2109): her own account only; reads her orders, sends one, cancels one or accepts a change, which writes `product_orders` and queues the business's message like the site (`services/mcp_customer_orders.py`, every write after a preview and a confirm token); token checked on every call; 120/min per connection; at most 10 apps per customer; off unless `MCP_CUSTOMER_ENABLED` | the customer's assistant cannot reach her account; the site is unaffected |
 | Backend | Claude / ChatGPT client metadata documents (CIMD) | reads an AI app's `client_id` document, only from claude.ai, claude.com, chatgpt.com, openai.com; 5 s timeout, 16 KB cap, no redirects, cached an hour (`services/oauth_clients.py`) | that app cannot start a new connection; existing ones keep working |
 | An AI agent in the visitor's browser (WebMCP) | Browser, `document.modelContext` → the same `POST /api/mcp` (MEH-2109) | one read-only tool, `search_businesses`, registered on every page by `frontend/components/WebMcpTools.jsx`; discovery: `frontend/public/.well-known/mcp/server-card.json`, `frontend/public/.well-known/ard.json` (+ `ai-catalog.json` alias) and `/llms.txt` |
@@ -121,6 +121,7 @@ This page links to those and does not repeat their numbers.
 | The pages she just left (MEH-3987: Next `cacheComponents` keeps up to three routes mounted and hidden, React Activity) | browser tab memory | their DOM, scroll position and component state come back on Back; their effects are cleaned up while hidden and run again when shown; gone on reload |
 | Photos the «הוסף למהמקור» extension took from a profile, and its profile picture offered as the logo (MEH-3611), waiting for the admin form (MEH-4049) | the extension's `chrome.storage.local`, `photos:<one-time key>` | handed to the form once and deleted; anything never taken is deleted after 1 hour. Never on our server until the admin ticks it into the gallery |
 | The drafts the admin opened lately, for the extension's «הוספה לטיוטה» menu (MEH-4141) | the extension's `chrome.storage.local`, `drafts` | the last 6: id, name, Instagram handle, site. Never sent anywhere; replaced as new drafts are opened |
+| The food types in the site chat's intro (MEH-4459, `backend/app/services/top_categories.py`) | backend process memory, per worker | the top 4 categories by live-business count, counted at most once an hour per worker; a failed count is not kept, the chat then uses its fixed list. Workers can disagree for up to an hour after the ranking changes |
 | Answers to client-side reads made through `frontend/lib/use-api.js` (MEH-3536; SWR) | browser tab memory | one cache per tab, gone on reload; reads that depend on the signed-in account (`useUserApi`) are keyed by the user id, so the next account in the same tab never reads the previous one's entries. A logout does not empty it: the previous account's entries stay in memory, unread, until the tab reloads |
 | The visitor's «התאמה אישית» answers (MEH-4360): diet, allergens, settlement, delivery or pickup | browser `localStorage`, `personal_match_v1` (`frontend/lib/personal-match.js`) | until «ניקוי» or the browser's storage is cleared; never stored on the server. The answers go to the server only as the existing `GET /producers` filter params (plus `allergen_free`), like any filter tap |
 | Which «קישור אחד לכל מקום» rows the owner ticked (MEH-3331) | browser `localStorage`, `mehamakor.link-everywhere.<producer id>` | a per-device reminder; never on the server, lost with the browser's storage |
@@ -177,10 +178,12 @@ inventory.
    page on its slug route (`/{slug}`) reads `/events`, `/experiences` and
    `/group-buys` by `producer_id` (MEH-3819) and `/producers/{slug}/recipes`
    (MEH-3836) on the server, plus page 1 of `/producers/{id}/reviews` for a
-   business with reviews (the quote under the header, MEH-3950): up to five
-   reads cached 60 s per business. Under a crawl across many slugs these can
-   hit the 120/min limit, and the reviews read its own 60/min first; the page
-   then falls back to reading the lists, or the quote, in the browser.
+   business with reviews (the quote under the header, MEH-3950), plus two
+   `/producers` list reads for the «similar» and «nearby» band under the fine
+   print (by category and by city, MEH-4452): up to seven reads cached 60 s
+   per business. Under a crawl across many slugs these can hit the 120/min
+   limit, and the reviews read its own 60/min first; the page then falls back
+   to reading the lists, the quote, or the band in the browser.
    The landing pages `/producers/<category>` and `/producers/region/<key>`
    (MEH-4406) add one or two uncached middleware counts per request (the
    category list is memoized 5 min) and about 24 sibling counts per page
@@ -214,7 +217,9 @@ inventory.
    among its fetches (the home page, `/events`, `/experiences`, `/group-buys`
    and the stories at 60 s in the route table of 01/12; `/about` at an hour).
    A `"use cache"` function adds its own (`cacheLife`): the sitemap and
-   `/llms.txt` for an hour, and in the locale layout the nav supply and the
+   `/llms.txt` for an hour, the top-categories line of the home, `/producers`
+   and region descriptions (`frontend/lib/top-categories.js`, MEH-4459; one
+   walk of every business per locale) for an hour, and in the locale layout the nav supply and the
    render time for an hour (the supply a minute while an answer is unknown).
    The render time is the "now" every client component draws with on the
    server (`RenderTimeProvider`, `frontend/lib/use-israel-today.js`): a
