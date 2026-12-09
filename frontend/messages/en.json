@@ -517,6 +517,7 @@
       "claim_phone_code_needed": "Enter the code you got on WhatsApp.",
       "claim_no_phone": "This page has no phone number yet, so we can't send a code. Write to us and we'll connect you.",
       "rescue_already_reviewed": "You already rated this bag",
+      "rescue_organizer_no_bags": "A market or event organizer can't publish a surprise bag",
       "report_duplicate_recipe": "You already reported this recipe",
       "report_duplicate_experience": "You already reported this experience",
       "report_duplicate_event": "You already reported this event",

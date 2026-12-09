@@ -26,6 +26,7 @@ from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app import pricing
+from app.api_errors import api_error_detail
 from app.auth import require_verified_producer
 from app.database import get_db
 from app.models.billing import BILLING_STATES, BusinessBilling
@@ -159,7 +160,11 @@ def require_paid_tool(db: Session, producer_id: Any, tool: str) -> None:
 
 
 # MEH-4503: the refusal an organizer gets on every bag-publishing route.
-ORGANIZER_NO_BAGS_DETAIL: Final = "מארגן שווקים ואירועים לא יכול לפרסם סל הפתעה"
+# api_error_detail, not a bare sentence (MEH-1943): the copy lives in
+# frontend/messages/*.json under error.api.rescue_organizer_no_bags.
+ORGANIZER_NO_BAGS_DETAIL: Final = api_error_detail(
+    "rescue_organizer_no_bags", "מארגן שווקים ואירועים לא יכול לפרסם סל הפתעה"
+)
 
 
 def bags_open(
