@@ -5111,7 +5111,9 @@
       "q_home": "Working from home. Will my address show on the site?",
       "a_home": "Only if you choose to. Your page shows only the town, and on the map you can choose an approximate location. A full address appears only if you set a pickup point with an exact location.",
       "q_branches": "We have several branches",
-      "a_branches": "One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard."
+      "a_branches": "One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard.",
+      "source_google": "How Google explains finding pages",
+      "source_chatgpt": "How OpenAI explains ChatGPT finding sites"
     },
     "draft": {
       "title": "No time for forms? We'll prepare a draft for you",
@@ -6244,6 +6246,10 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_38": {
+            "i0": "You can now add up to 3 price tiers to a group buy: once the total ordered reaches the quantity you set, the price drops for every participant.",
+            "i1": "Products have new price units: per jar, per liter, per tray, per pan, per loaf and per person. Workshops and events can show «Price on request» when the price is set with each customer."
+          },
           "v1_5_37": {
             "i0": "Your business page now has a «Something not on the list?» row, where customers ask for a custom order (a cake for an event, a platter). Turn it on in the order settings, and send a price for each request for the customer to approve.",
             "i1": "Insights now has a line with the number of joins to your group buys in the last 30 days, and how many units they ordered. With no joins, the line stays hidden."
@@ -6495,8 +6501,7 @@
           "reviews_heading": "Customer reviews",
           "reach_heading": "Bring in customers",
           "staff_heading": "Team",
-          "events_sub": "A one-time event, or an experience people sign up for",
-          "opportunities_sub": "A group buy, or surprise bags from what is left today"
+          "events_sub": "A one-time event, or an experience people sign up for"
         },
         "group_buys": {
           "title": "Manage group buys",
@@ -9162,7 +9167,8 @@
       "tooltip": "The products are under kosher supervision.",
       "tooltip_dated": "The products are under kosher supervision. The Mehamakor team checked the certificate on {date}.",
       "date_locale": "en",
-      "portal_link": "Check a kosher certificate on the Rabbinate's portal (Hebrew)"
+      "portal_link": "Check a kosher certificate on the Rabbinate's portal (Hebrew)",
+      "date_locale": "en"
     },
     "delivery": {
       "label": "Delivery",
@@ -10144,7 +10150,13 @@
     "100g": "per 100 g",
     "bottle": "per bottle",
     "box": "per box",
-    "pack": "per pack"
+    "pack": "per pack",
+    "jar": "per jar",
+    "liter": "per liter",
+    "tray": "per tray",
+    "pan": "per pan",
+    "loaf": "per loaf",
+    "person": "per person"
   },
   "product_price": {
     "varies": "Price on request"

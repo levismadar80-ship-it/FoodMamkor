@@ -160,7 +160,7 @@ const KNOWN_UNDECLARED = {
     "report_count",
     "status",
     "story_card_url",
-    "updated_at",
+    // MEH-4455: updated_at declared on ProducerListSchema (sitemap lastmod).
     "vacation_until",
     // MEH-1508 chunk 3ב-2: vegan_scope / vegetarian_scope declared (inherited
     // from ProducerListSchema) — removed here for the same reason.
