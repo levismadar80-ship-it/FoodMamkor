@@ -139,6 +139,7 @@ pytest_add_cli_args_test_selection = [
     "tests/test_meh3295_auth_tokens.py",
     "tests/test_meh4448_survivors_pricing_limits.py",
     "tests/test_meh4448_survivors_auth.py",
+    "tests/test_meh4448_survivors_auth_access.py",
     "tests/test_meh4448_survivors_billing_summary.py",
     "tests/test_meh4448_survivors_billing_ledger.py",
     "tests/test_meh4448_survivors_group_buy_pricing.py",
