@@ -12,12 +12,16 @@ the new-order email names what sold out.
 """
 
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta, timezone
+
+import pytest
 
 from app.models.catalog import ProductVariant
 from app.models.product_orders import ProductOrder, ProductOrderItem
 from app.services import product_daily_stock as ds
 from app.services import product_order_outbox as outbox
+from app.routers import product_order_offer
+from app.utils.clock import ISRAEL_TZ, israel_now
 from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     OTHER_PHONE,
     Shop,
@@ -452,6 +456,10 @@ def test_booked_leaves_out_the_order_being_moved(db):
 def _two_days(client, shop):
     """Two pickup slots on different Israel days, and one more on the first."""
     starts = [s["start"] for s in _menu(client, shop)["slots"] if s["fulfilment"] == "pickup"]
+    # MEH-3948: a slot that starts within minutes can begin between this read
+    # and the order's POST (the same reason slot_of takes nth=1).
+    soon = datetime.now(timezone.utc) + timedelta(minutes=5)
+    starts = [s for s in starts if datetime.fromisoformat(s) > soon]
     # MEH-3930: late in the Israel day today keeps one slot only, so "first" is
     # the earliest slot whose day still has a second one (was red ~18:00 Israel).
     days = [_day_of(s) for s in starts]
@@ -500,9 +508,31 @@ def test_accepting_a_day_that_sold_out_since_the_proposal_is_refused(
     assert order.status == "change_proposed"
 
 
+def _menu_read_at(monkeypatch, weekday, at):
+    """The order menu reads the clock as the next `weekday` (0 = Monday) at
+    `at` Israel time, at least a day ahead, so every slot it offers is still in
+    the future for the routes that check the order against the real clock."""
+    now = israel_now()
+    day = now.date() + timedelta(days=1)
+    day += timedelta(days=(weekday - day.weekday()) % 7)
+    frozen = datetime.combine(day, at, tzinfo=ISRAEL_TZ).astimezone(timezone.utc)
+    monkeypatch.setattr(product_order_offer, "utc_now", lambda: frozen.replace(tzinfo=None))
+
+
+# MEH-3948: reported red on Friday 27/11 at 18:10 Israel. The menu is read at
+# fixed points of the week instead of whenever the suite runs: Friday 18:10
+# (one hour slot left today, 19:00, so the pair has to come from another day:
+# red with `first = starts[0]`), Friday 19:10 (none left today), Wednesday
+# 10:00 (the plain case).
+@pytest.mark.parametrize(
+    "weekday,at",
+    [(4, time(18, 10)), (4, time(19, 10)), (2, time(10, 0))],
+    ids=["fri-18-10", "fri-19-10", "wed-10-00"],
+)
 def test_moving_within_the_same_day_does_not_count_the_order_twice(
-    client, db, flag_on, sent
+    client, db, flag_on, sent, monkeypatch, weekday, at
 ):
+    _menu_read_at(monkeypatch, weekday, at)
     shop = Shop(db)
     shop.bread.daily_limit = 2
     db.commit()
