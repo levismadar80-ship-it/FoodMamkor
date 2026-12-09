@@ -67,13 +67,15 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
   // MEH-3044: × closes the open form back to the chip; focus returns to it.
   const tCommon = useTranslations("common.aria");
   const ctaRef = useRef(null);
-  const [refocus, setRefocus] = useState(false);
+  // Set by ×; read once the chip is back on screen (a ref, not state, so the
+  // effect does not set state to clear it — react-hooks/set-state-in-effect).
+  const refocusRef = useRef(false);
   useEffect(() => {
-    if (refocus && phase === "idle") {
+    if (refocusRef.current && phase === "idle") {
+      refocusRef.current = false;
       ctaRef.current?.focus();
-      setRefocus(false);
     }
-  }, [refocus, phase]);
+  }, [phase]);
 
   if (!producer?.id || !value) return null;
 
@@ -188,8 +190,8 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
           type="button"
           onClick={() => {
             setError(false);
+            refocusRef.current = true;
             setPhase("idle");
-            setRefocus(true);
           }}
           disabled={phase === "busy"}
           aria-label={tCommon("close")}

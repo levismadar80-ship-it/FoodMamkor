@@ -344,7 +344,6 @@ frontend/components/AccountDeleteCard.jsx	design-system/no-html-button	3
 frontend/components/AccountDeleteCard.jsx	design-system/no-html-heading	2
 frontend/components/AccountSheet.jsx	design-system/no-html-button	3
 frontend/components/AccountSheet.jsx	react-hooks/set-state-in-effect	1
-frontend/components/AddressSearch.jsx	react-hooks/set-state-in-effect	1
 frontend/components/AlertPrefsPanel.jsx	design-system/no-html-button	3
 frontend/components/AlertPrefsPanel.jsx	design-system/no-html-heading	1
 frontend/components/AllergenPicker.jsx	design-system/no-html-button	1
@@ -388,7 +387,6 @@ frontend/components/DeliveryBlock.jsx	design-system/no-html-anchor	3
 frontend/components/DeliveryBlock.jsx	eqeqeq	5
 frontend/components/DeliveryDayRow.jsx	design-system/no-html-button	3
 frontend/components/DeliveryWaitlistForm.jsx	design-system/no-html-button	2
-frontend/components/DeliveryWaitlistForm.jsx	react-hooks/set-state-in-effect	1
 frontend/components/EditAccordionCard.jsx	design-system/no-html-button	1
 frontend/components/EditAccordionCard.jsx	design-system/no-html-heading	1
 frontend/components/EditHubCard.jsx	design-system/no-html-button	1
@@ -456,7 +454,6 @@ frontend/components/LocationModal.jsx	design-system/no-html-button	3
 frontend/components/LocationModal.jsx	design-system/no-html-heading	1
 frontend/components/LocationModal.jsx	jsx-a11y/click-events-have-key-events	1
 frontend/components/LocationModal.jsx	jsx-a11y/no-static-element-interactions	1
-frontend/components/LocationModal.jsx	react-hooks/set-state-in-effect	1
 frontend/components/LoginPromptModal.jsx	design-system/no-html-anchor	1
 frontend/components/LoginPromptModal.jsx	design-system/no-html-button	2
 frontend/components/LoginPromptModal.jsx	design-system/no-html-heading	1
@@ -482,7 +479,6 @@ frontend/components/Pagination.jsx	design-system/no-html-button	3
 frontend/components/Pagination.jsx	design-system/no-html-select	1
 frontend/components/PasswordInput.jsx	design-system/no-html-button	1
 frontend/components/PasswordInput.jsx	no-restricted-syntax	2
-frontend/components/PasswordInput.jsx	react-hooks/set-state-in-effect	1
 frontend/components/PhoneVerifyCard.jsx	design-system/no-html-button	1
 frontend/components/PhoneVerifyCard.jsx	react-hooks/set-state-in-effect	1
 frontend/components/PrimaryContactButton.jsx	design-system/no-html-anchor	1
@@ -555,7 +551,6 @@ frontend/components/ReviewsSection.jsx	react-hooks/refs	1
 frontend/components/ReviewsSection.jsx	react-hooks/set-state-in-effect	3
 frontend/components/SaveButton.jsx	design-system/no-html-button	1
 frontend/components/SaveButton.jsx	react-hooks/refs	1
-frontend/components/SaveButton.jsx	react-hooks/set-state-in-effect	1
 frontend/components/SearchCorrectionNote.jsx	design-system/no-html-button	1
 frontend/components/SectionAnchorNav.jsx	design-system/no-html-anchor	1
 frontend/components/SectionAnchorNav.jsx	react-hooks/exhaustive-deps	1
@@ -725,7 +720,6 @@ frontend/lib/use-account-prefill.js	react-hooks/refs	1
 frontend/lib/use-admin-action.js	react-hooks/exhaustive-deps	1
 frontend/lib/use-events-nav-gate.js	react-hooks/set-state-in-effect	1
 frontend/lib/use-experiences-nav-gate.js	react-hooks/set-state-in-effect	1
-frontend/lib/use-favorite-producers.js	react-hooks/set-state-in-effect	1
 frontend/lib/use-home-page.js	react-hooks/exhaustive-deps	1
 frontend/lib/use-rescue-reservation.js	react-hooks/refs	1
 frontend/lib/use-user-city.js	react-hooks/set-state-in-effect	1
