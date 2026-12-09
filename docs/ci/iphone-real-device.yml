@@ -1,0 +1,65 @@
+# Real iPhone check (MEH-4167) — Safari on a real iPhone at BrowserStack
+# Automate: list → business page → swipe Back from the left edge, then the
+# session video is searched for a frame that cuts to dark and back (the 09/12
+# black frame). scripts/ios-sim/browserstack_swipe.py.
+#
+# Free-plan minutes are counted (100 at sign-up, 09/12), so it runs by hand
+# and on a release PR to main only. Public URLs only: the address bar is in
+# BrowserStack's video. The keys come from repo secrets and are never printed.
+# Prepared in docs/ci/iphone-real-device.yml; applied by the web editor.
+name: Real iPhone check (BrowserStack)
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Public site to check (no secrets)"
+        default: "https://mehamakor.co.il"
+        required: true
+      device:
+        description: "BrowserStack device name"
+        default: "iPhone 17"
+        required: true
+      os_version:
+        description: "iOS version"
+        default: "26"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-real-device
+  cancel-in-progress: false
+
+jobs:
+  real-iphone:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # A release PR checks the staging site it is about to ship.
+      BASE_URL: ${{ inputs.base_url || 'https://staging.mehamakor.co.il' }}
+      DEVICE: ${{ inputs.device || 'iPhone 17' }}
+      OS_VERSION: ${{ inputs.os_version || '26' }}
+      BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+      BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Install the script's packages
+        run: python -m pip install Appium-Python-Client==6.7.0 numpy==2.3.5 imageio-ffmpeg==0.6.0
+      - name: Swipe Back on a real iPhone (record + find dark frames)
+        run: python scripts/ios-sim/browserstack_swipe.py --base "$BASE_URL" --device "$DEVICE" --os-version "$OS_VERSION" --out bs-out
+      - name: Upload the video and findings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: real-iphone-check
+          path: bs-out/
+          retention-days: 14

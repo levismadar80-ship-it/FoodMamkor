@@ -15,6 +15,7 @@ History:  MEH-4167 (creation, 09/12): Sapir's recording shows the black frame
           only after a swipe Back, the moment Safari drops its swipe snapshot
           for the live page; back_check.py's history.back() never shows one.
 """
+import glob
 import os
 import subprocess
 import sys
@@ -48,6 +49,12 @@ def install_idb():
         return
     env_ok = {"HOMEBREW_NO_AUTO_UPDATE": "1", "HOMEBREW_NO_INSTALL_CLEANUP": "1"}
     os.environ.update(env_ok)
+    # 09/12 run 48362316369: Homebrew builds idb-companion from source and
+    # refuses with only the Command Line Tools selected ("A full installation
+    # of Xcode.app 26.0 is required"); the runner has Xcode apps installed.
+    apps = sorted(glob.glob("/Applications/Xcode_26*.app")) or sorted(glob.glob("/Applications/Xcode*.app"))
+    if apps:
+        sh(["sudo", "xcode-select", "-s", apps[-1]], check=False)
     sh(["brew", "tap", "facebook/fb"], check=False)
     sh(["brew", "install", "facebook/fb/idb-companion"], timeout=900)
     sh([sys.executable, "-m", "pip", "install", "fb-idb==1.1.7"])
