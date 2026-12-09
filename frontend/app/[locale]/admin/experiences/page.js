@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { MapPin, Leaf, CurrencyCircleDollar, Lightbulb } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
@@ -13,6 +13,7 @@ import InfoTooltip from "@/components/InfoTooltip";
 import { SkeletonTable } from "@/components/Skeleton";
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
+import { useAdminList } from "@/lib/use-admin-list";
 
 // Tab values map to admin.experiences.tabs.* keys; labels resolved in render
 const TAB_VALUES = ["pending", "changes_requested", "approved", "rejected", "all"];
@@ -26,9 +27,13 @@ export default function AdminExperiencesPage() {
   const t = useTranslations("admin");
   const locale = useLocale();
   const [tab, setTab] = useState("pending");
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  // MEH-4467: the queue is a cached read (useAdminList), not a load() that
+  // an effect calls; `reload` after a write.
+  const list = useAdminList("/admin/experiences", { params: { status: tab } });
+  const { rows, loading } = list;
+  const error = list.error
+    ? detailToMessage(list.error.response?.data?.detail) || t("experiences.error_loading")
+    : "";
 
   // Modal state for request-changes / reject
   const [modalEx, setModalEx] = useState(null);
@@ -36,23 +41,7 @@ export default function AdminExperiencesPage() {
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(() => {
-    setLoading(true);
-    api
-      .get("/admin/experiences", { params: { status: tab } })
-      .then((r) => {
-        setRows(r.data);
-        setError("");
-      })
-      .catch((e) =>
-        setError(detailToMessage(e.response?.data?.detail) || t("experiences.error_loading"))
-      )
-      .finally(() => setLoading(false));
-  }, [tab, t]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const load = list.reload;
 
   const approve = async (ex) => {
     setBusy(true);
