@@ -171,6 +171,7 @@ duplicate	2	יש למלא הערה
 duplicate	2	כדי לשמור עסקים אוהבים — היכנסו
 duplicate	2	ככה גוגל מסביר את זה
 duplicate	2	כל הכלים לבתי עסק
+duplicate	2	כמה זה עולה?
 duplicate	2	כשרות
 duplicate	2	כתובת
 duplicate	2	לא הגיע
@@ -547,7 +548,6 @@ unused	about.consumer.contact.email_direct
 unused	admin.common.no_data
 unused	admin.reports.flagged.default_reason
 unused	admin.reports.flagged.removing
-unused	admin.reports.hidden.restore
 unused	admin.reports.remove_reason_prompt
 unused	admin.reports.tabs.flagged
 unused	auth.register.producer.preflight.after_link

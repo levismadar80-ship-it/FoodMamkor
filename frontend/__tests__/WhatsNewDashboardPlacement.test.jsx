@@ -66,6 +66,7 @@ vi.mock("@/components/ReviewCardCanvas", () => ({
 }));
 vi.mock("@phosphor-icons/react", () => ({
   ClipboardText: (p) => <span {...p} />, // ChangesRequestedBanner
+  DotsThreeVertical: (p) => <span {...p} />, // MEH-4463: the ⋮ menu on customer questions
   ChatText: (p) => <span {...p} />,
   PencilSimple: (p) => <span {...p} />,
   Warning: (p) => <span {...p} />,
