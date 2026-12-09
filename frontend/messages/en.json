@@ -9549,7 +9549,7 @@
         "tile_line": "WhatsApp, phone or website, as you choose"
       },
       "wa_prefill": {
-        "label": "A ready-made message: \"I came through Mehamakor\"",
+        "label": "On WhatsApp, the customer's message opens with \"I found you on Mehamakor\"",
         "tile_title": "Ready-made message",
         "tile_line": "On WhatsApp: \"I came through Mehamakor\""
       },
@@ -9651,10 +9651,10 @@
         "tile_line": "Over 7 days, 30 days or all time"
       },
       "search_impressions": {
-        "label": "Arrivals from search on the site"
+        "label": "How many times your page showed up in search on the site"
       },
       "contact_clicks": {
-        "label": "Clicks on WhatsApp, phone and website",
+        "label": "How many tapped to contact you: WhatsApp, phone or website",
         "tile_title": "Clicks",
         "tile_line": "WhatsApp, phone and website"
       },
@@ -9667,7 +9667,7 @@
         "tile_line": "Where your visitors come from"
       },
       "demand_cities": {
-        "label": "Demand from cities you do not deliver to yet",
+        "label": "Which cities asked for delivery you don't offer yet",
         "tile_title": "New demand",
         "tile_line": "Cities you do not deliver to yet"
       },
