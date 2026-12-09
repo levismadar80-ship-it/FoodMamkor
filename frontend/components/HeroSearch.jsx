@@ -14,7 +14,7 @@ import { useRouter } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { MagnifyingGlass, ClockCounterClockwise } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import { useMediaQuery, useStoredValue } from "@/lib/use-client-store";
+import { notifyClientStore, useMediaQuery, useStoredValue } from "@/lib/use-client-store";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
 import api from "@/lib/api";
@@ -97,6 +97,15 @@ function readRecent() {
   }
 }
 
+/** @param {string[]} list true when storage holds exactly this list */
+function recentStored(list) {
+  try {
+    return readRecentRaw() === JSON.stringify(list);
+  } catch {
+    return false;
+  }
+}
+
 /** @param {string | null} raw */
 function parseRecent(raw) {
   try {
@@ -157,7 +166,14 @@ export default function HeroSearch({
   // MEH-4467: storage read as a store (empty on the server and while
   // hydrating); a write here replaces it for the rest of the visit.
   const storedRecentRaw = useStoredValue(readRecentRaw, null);
-  const [recentOverride, setRecentSearches] = useState(/** @type {string[] | null} */ (null));
+  const [recentOverride, setRecentOverride] = useState(/** @type {string[] | null} */ (null));
+  // A list that storage took is read back from the store (so another tab's
+  // change still arrives); only a list storage refused is held here.
+  /** @param {string[]} next */
+  const setRecentSearches = (next) => {
+    notifyClientStore();
+    setRecentOverride(recentStored(next) ? null : next);
+  };
   const recentSearches = useMemo(
     () => recentOverride ?? parseRecent(storedRecentRaw),
     [recentOverride, storedRecentRaw]
