@@ -999,6 +999,20 @@ product_order_items    (id uuid PK, order_id uuid FK→product_orders CASCADE,
                         variant_id uuid FK→product_variants SET NULL nullable,
                         variant_name varchar(40) nullable,            -- MEH-3617: copied at order time
                         note varchar(140) nullable)                   -- MEH-4073: the buyer's note on this dish
+catalog_connections    (id uuid PK, producer_id uuid FK→producers CASCADE,
+                        kind varchar(20) CHECK sheet|csv|mypips|shopify|woocommerce, source_url text, source_key varchar(300),
+                        status varchar(20) CHECK active|paused|error|revoked default 'active', is_primary bool default false,
+                        consent_at timestamptz NOT NULL, consented_by uuid FK→users SET NULL nullable,
+                        last_run_at, last_ok_at timestamptz nullable, failure_count int default 0, last_error text nullable,
+                        created_at, updated_at; UNIQUE (producer_id, kind, source_key),
+                        UNIQUE (producer_id) WHERE is_primary AND status <> 'revoked')  -- MEH-4422, ADR-044 §7; no writer yet
+catalog_sync_runs      (id uuid PK, connection_id uuid FK→catalog_connections CASCADE, started_at, finished_at nullable,
+                        outcome varchar(20) NULL|ok|aborted|error, items_seen/created/updated/skipped int,
+                        truncated bool, snapshot_hash varchar(64), error text;
+                        INDEX (connection_id, started_at), UNIQUE (connection_id) WHERE finished_at IS NULL)  -- MEH-4422
+                        products gains connection_id FK SET NULL, external_id varchar(200), source_hash varchar(64),
+                        owner_edited_fields text[], source_seen_at; UNIQUE (connection_id, external_id) WHERE both set.
+                        product_variants gains external_id varchar(200); UNIQUE (product_id, external_id) WHERE set.
 product_tags           (id uuid PK, product_id uuid FK→products CASCADE,
                         code text (app/diet_tags.py DIET_TAGS; no CHECK — a new tag is code, not a migration),
                         source text CHECK owner|team|suggested|unknown,
