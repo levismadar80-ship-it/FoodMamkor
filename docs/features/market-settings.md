@@ -11,7 +11,8 @@
 * `frontend/lib/phone.js` — `marketNational`: התאום של `split_number` באתר (MEH-4465). קורא כל כתיב של מספר לפי `MARKET.phone` (קידומת מקומית, והכללים בשמם: `any`, ‏`whatsapp`, ‏`mobile`, ‏`signup`). ‏`normalizePhone` / `toE164Phone` (`frontend/lib/utils.js`), ‏`validateIsraeliPhone` (`frontend/lib/validators.js`), ‏`sameIlPhone` (`frontend/lib/order-sheet.js`) ו-`localPhone` (`frontend/lib/product-orders.js`) בנויים עליו. לא libphonenumber-js: נמדד 29.6KB gzip לכל דף עם כפתור וואטסאפ (9.8KB עם ישראל בלבד).
 * `scripts/checks/market-hardcode-guard.sh` + `scripts/checks/market-hardcode-baseline.txt` — ratchet: מספר הערכים הקשיחים (`Asia/Jerusalem`, ‏`"ILS"`, ‏₪, ‏`countrycodes=` / `regionCode`, ‏`"972"`) בכל קובץ רק יורד.
 * סוף שבוע, מרכז המפה וכתובת האתר (MEH-4443, חלק B3): `MARKET.weekend` / `weekend_days` (ראשון = 0) נקרא ב-`backend/app/utils/clock.py` (ימי עסקים), ב-`backend/app/services/page_freshness.py` (ימים שלא שולחים בהם) וב-`frontend/lib/event-date-filter.js` («סוף השבוע»); `MARKET.map` ב-`frontend/components/MapComponent.jsx`, ב-`frontend/app/[locale]/map/MapClient.jsx` וב-`frontend/components/HomepageMiniMap.jsx`; `MARKET.siteDomain` ב-`frontend/lib/env.client.js` (ברירת המחדל של `SITE_URL`).
-* `scripts/checks/market-hardcode-guard.sh` + `scripts/checks/market-hardcode-baseline.txt` — ratchet: מספר הערכים הקשיחים (`Asia/Jerusalem`, ‏`"ILS"`, ‏₪, ‏`countrycodes=` / `regionCode`, ‏`mehamakor.co.il`) בכל קובץ רק יורד.
+* תאריכים ומספרים (MEH-4443, חלק B4): `MARKET.locale` נקרא ב-`frontend/lib/format-date.js`, ב-`frontend/lib/rescue.js`, ב-`frontend/lib/product-orders.js`, ב-`frontend/lib/seo.js` וב-`frontend/components/public/RecipeJsonLd.jsx` (שפת ה-JSON-LD).
+* `scripts/checks/market-hardcode-guard.sh` + `scripts/checks/market-hardcode-baseline.txt` — ratchet: מספר הערכים הקשיחים (`Asia/Jerusalem`, ‏`"ILS"`, ‏₪, ‏`countrycodes=` / `regionCode`, ‏`mehamakor.co.il`, ‏`"he-IL"`) בכל קובץ רק יורד.
 
 **איך מוסיפים מדינה**
 1. שורה ב-`MARKETS` (שרת) ושורה זהה ב-`REGIONS` (פרונט). הטסט משווה ביניהן.
@@ -29,4 +30,5 @@
 * `frontend/__tests__/MarketCurrency.test.js` — `formatPrice` בשוק אחר (€, de-DE) מחזיר את הסימן והחלוקה של אותו שוק.
 * `tests/test_meh4444_market.py` — כל קבוע שעון של הקרונים הוא אזור הזמן של השוק; ימי עסקים והימים בלי שליחה הולכים אחרי סוף השבוע של השוק; מטבע במחבר ה-AI הולך אחרי השוק; הטבלה בפרונט זהה לשרת.
 * `frontend/__tests__/MarketWeekend.test.js` — «סוף השבוע» בשוק שבת–ראשון.
+* `frontend/__tests__/MarketLocale.test.js` — תאריכים בעמוד /he נכתבים לפי `MARKET.locale`.
 * `frontend/__tests__/MarketSettings.test.js` — `MARKET` הוא השורה של `SITE_REGION`; חיפוש כתובות מוגבל למדינת השוק.
