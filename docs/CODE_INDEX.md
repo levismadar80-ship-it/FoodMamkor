@@ -376,6 +376,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/owner_invite_google.py` | Let a FRESH Google sign-in stand in for the email code when a signed-in account accepts an owner invite (MEH-3675, Sapir's choice 22/11: «כן, רק בכניסה טרייה»). |
 | `services/owner_page_writes.py` | The owner's product create/update and availability (pause, vacation) saves, as functions both the dashboard routes and the owner MCP tools call, so an AI app … |
 | `services/owner_products.py` | The owner's own product rows: the lookup that keeps a draft (the admin import's until approved) and another business's product out, and the rules a product … |
+| `services/owner_tomorrow_email.py` | MEH-3962 — the evening before, each business with orders for tomorrow gets one email «מחר אצלכם»: every accepted order with its hour, first name and items, … |
 | `services/packaging_stamp.py` | The review status of a product's package stamp (MEH-4254): any owner change to the body name or the stamp photo sends it back to 'pending', so nothing an … |
 | `services/page_filler.py` | Read what an owner wrote about her business and return a DRAFT of the page fields (MEH-3483). Nothing is saved here. |
 | `services/page_freshness.py` | The monthly "is everything on your page still correct?" email to a live business's owner, and the signed link whose «כן, הכול נכון» stamps … |
