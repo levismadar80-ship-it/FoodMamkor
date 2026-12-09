@@ -120,7 +120,6 @@ frontend/app/[locale]/contact/ContactClient.jsx	design-system/no-html-button	1
 frontend/app/[locale]/contact/ContactClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/contact/ContactClient.jsx	design-system/no-html-select	1
 frontend/app/[locale]/contact/ContactClient.jsx	design-system/no-html-textarea	1
-frontend/app/[locale]/contact/ContactClient.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/contact/ContactClient.jsx	sonarjs/super-linear-regex	1
 frontend/app/[locale]/dev/components/page.jsx	design-system/no-readonly-or-disabled-inputs	1
 frontend/app/[locale]/error.js	design-system/no-html-heading	1
@@ -130,6 +129,7 @@ frontend/app/[locale]/events/EventsClient.jsx	eqeqeq	1
 frontend/app/[locale]/events/EventsClient.jsx	react-hooks/immutability	1
 frontend/app/[locale]/events/[id]/EventDetailClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/events/[id]/EventDetailClient.jsx	react-hooks/set-state-in-effect	1
+frontend/app/[locale]/events/[id]/EventDetailClient.jsx	eqeqeq	3
 frontend/app/[locale]/experiences/[id]/ExperienceDetailClient.jsx	design-system/no-html-button	1
 frontend/app/[locale]/experiences/[id]/ExperienceDetailClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/experiences/[id]/ExperienceDetailClient.jsx	no-restricted-syntax	2
@@ -142,11 +142,10 @@ frontend/app/[locale]/group-buys/GroupBuysClient.jsx	design-system/no-html-headi
 frontend/app/[locale]/group-buys/GroupBuysClient.jsx	react-hooks/immutability	1
 frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	design-system/no-html-button	1
 frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	design-system/no-html-heading	2
-frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	react-hooks/set-state-in-effect	3
+frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	react-hooks/set-state-in-effect	2
 frontend/app/[locale]/home/ActiveFilterChip.jsx	design-system/no-html-button	1
 frontend/app/[locale]/home/HomeCategoryGrid.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/home/HomeHero.jsx	design-system/no-html-button	2
-frontend/app/[locale]/home/HomeHolidayShelf.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/home/HomeProducersGrid.jsx	design-system/no-html-button	4
 frontend/app/[locale]/home/HomeProducersGrid.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/home/HomeStaticBlocks.jsx	design-system/no-html-anchor	1
@@ -286,7 +285,6 @@ frontend/app/[locale]/producer/dashboard/whats-new/page.js	jsx-a11y/no-redundant
 frontend/app/[locale]/producers/[category]/[region]/page.js	design-system/no-html-heading	3
 frontend/app/[locale]/producers/diet/[dietSlug]/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/producers/holiday/[holidaySlug]/page.js	no-restricted-syntax	1
-frontend/app/[locale]/recommend/RecommendClient.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/recommend/RecommendFormParts.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/register/RegisterClient.jsx	design-system/no-html-button	1
 frontend/app/[locale]/register/RegisterClient.jsx	design-system/no-html-heading	2
@@ -483,7 +481,6 @@ frontend/components/ProductsSection.jsx	design-system/no-html-heading	1
 frontend/components/ProductsSection.jsx	design-system/no-html-textarea	2
 frontend/components/ProductsSection.jsx	no-restricted-syntax	2
 frontend/components/ProductsSection.jsx	eqeqeq	9
-frontend/components/ProductsSection.jsx	react-hooks/set-state-in-effect	1
 frontend/components/ProfileCompletenessCard.jsx	design-system/no-html-button	1
 frontend/components/ProfileCompletenessCard.jsx	design-system/no-html-heading	1
 frontend/components/PromotedServiceChips.jsx	design-system/no-html-button	1
@@ -520,7 +517,7 @@ frontend/components/ReviewsSection.jsx	design-system/no-html-button	5
 frontend/components/ReviewsSection.jsx	design-system/no-html-heading	1
 frontend/components/ReviewsSection.jsx	design-system/no-html-textarea	2
 frontend/components/ReviewsSection.jsx	react-hooks/refs	1
-frontend/components/ReviewsSection.jsx	react-hooks/set-state-in-effect	3
+frontend/components/ReviewsSection.jsx	react-hooks/set-state-in-effect	2
 frontend/components/SaveButton.jsx	design-system/no-html-button	1
 frontend/components/SaveButton.jsx	react-hooks/refs	1
 frontend/components/SearchCorrectionNote.jsx	design-system/no-html-button	1

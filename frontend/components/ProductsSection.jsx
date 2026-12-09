@@ -147,7 +147,6 @@ export default function ProductsSection({
   const tErr = useTranslations("settings.products.errors");
   const tPrice = useTranslations("product_price"); // MEH-2924
   const [products, setProducts] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: "", description: "", image_url: "", price_min: "", price_max: "", price_unit: "unit", is_gluten_free: false, is_vegan: false, is_vegetarian: false, is_lactose_free: false, is_no_added_sugar: false, ingredients: "", allergens: [], may_contain: [], storage_info: "", gluten_detail: "", nuts_detail: "", no_allergens: false, available_weekdays: null });
   const [uploading, setUploading] = useState(false);
@@ -173,12 +172,16 @@ export default function ProductsSection({
   // MEH-1261 F1: a failed catalog fetch is NOT an empty catalog. `loadError`
   // renders a distinct error card + retry instead of the "no products yet"
   // EmptyState; `reloadKey` re-fires the mount fetch on retry.
-  const [loadError, setLoadError] = useState(false);
+  // Which `reloadKey` the last catalog read answered, and whether it failed:
+  // loading and the error are derived from it, never reset in the effect.
+  const [settled, setSettled] = useState({ key: -1, failed: false });
   // MEH-1976: product id → the image src that failed to load. A map rather
   // than a boolean because the thumbs render inside a .map(); one shared flag
   // would blank every sibling when a single image 401s (MEH-1925).
   const [failedThumbs, setFailedThumbs] = useState({});
   const [reloadKey, setReloadKey] = useState(0);
+  const loading = settled.key !== reloadKey;
+  const loadError = !loading && settled.failed;
   // MEH-2094: id of the row whose top-product PUT is in flight (disables that
   // one toggle only — a shared boolean would freeze every sibling, the
   // MEH-1976 failedThumbs lesson applied to a different control).
@@ -250,12 +253,19 @@ export default function ProductsSection({
   };
 
   useEffect(() => {
-    setLoading(true);
-    setLoadError(false);
+    let alive = true;
     api.get("/producers/me/products")
-      .then((r) => setProducts(orderProducts(r.data || []))) // MEH-3055: owner order
-      .catch(() => setLoadError(true))
-      .finally(() => setLoading(false));
+      .then((r) => {
+        if (!alive) return;
+        setProducts(orderProducts(r.data || [])); // MEH-3055: owner order
+        setSettled({ key: reloadKey, failed: false });
+      })
+      .catch(() => {
+        if (alive) setSettled({ key: reloadKey, failed: true });
+      });
+    return () => {
+      alive = false;
+    };
   }, [reloadKey]);
 
   // MEH-1116: single reporting point — fires on fetch, add, and delete alike.

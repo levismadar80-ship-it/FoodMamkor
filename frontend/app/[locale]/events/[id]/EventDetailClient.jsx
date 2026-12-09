@@ -79,7 +79,9 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   const [loading, setLoading] = useState(!initialEvent);
   // MEH-2548: the owner's upcoming events — «עוד אירועים של…» and, on a
   // past event, «the next one». Best effort: a failure just hides them.
-  const [moreEvents, setMoreEvents] = useState([]);
+  // Which owner the list answers: a new owner (client-side navigation) never
+  // shows the previous owner's list.
+  const [moreFor, setMoreFor] = useState(/** @type {{ ownerId: any, list: any[] }} */ ({ ownerId: null, list: [] }));
 
   useEffect(() => {
     api
@@ -93,16 +95,15 @@ export default function EventDetailClient({ initialEvent = null } = {}) {
   }, [id, initialEvent]);
 
   const ownerId = event?.producer_id;
+  const moreEvents = ownerId && moreFor.ownerId === ownerId ? moreFor.list : [];
   useEffect(() => {
-    // A new owner (client-side navigation) never shows the previous owner's list.
-    setMoreEvents([]);
     if (!ownerId) return;
     let live = true;
     api
       // Upcoming only, date-ascending (list_events) — so others[0] is the next one.
       .get("/events", { params: { producer_id: ownerId } })
-      .then((r) => live && setMoreEvents(Array.isArray(r.data) ? r.data : []))
-      .catch(() => live && setMoreEvents([]));
+      .then((r) => live && setMoreFor({ ownerId, list: Array.isArray(r.data) ? r.data : [] }))
+      .catch(() => live && setMoreFor({ ownerId, list: [] }));
     return () => {
       live = false;
     };
