@@ -754,23 +754,28 @@ export const CoordSchema = z.object({
 // single-primary + same-city-label rules are cross-row and stay server-side
 // (surfaced as a 422 toast). lat/lng are nullable — the owner may save a point
 // before she has exact coordinates (manual entry, no geocoding this chunk).
+// The three hand-written messages are keys under settings.locations.form.errors
+// (LOCATION_INPUT_ERROR_KEYS); LocationsEditor translates them. Zod's own
+// messages (max length) pass through as before.
+export const LOCATION_INPUT_ERROR_KEYS = Object.freeze(["kind_required", "lat_invalid", "lng_invalid"]);
+
 export const LocationInputSchema = z.object({
   kind: z.enum(["branch", "pickup", "market_stand"], {
-    error: "בחרו סוג מיקום",
+    error: "kind_required",
   }),
   label: z.string().trim().max(200).nullable().optional(),
   city: z.string().trim().max(100).nullable().optional(),
   address: z.string().trim().max(255).nullable().optional(),
   lat: z
-    .number({ error: "קו רוחב לא תקין" })
-    .min(-90, "קו רוחב לא תקין")
-    .max(90, "קו רוחב לא תקין")
+    .number({ error: "lat_invalid" })
+    .min(-90, "lat_invalid")
+    .max(90, "lat_invalid")
     .nullable()
     .optional(),
   lng: z
-    .number({ error: "קו אורך לא תקין" })
-    .min(-180, "קו אורך לא תקין")
-    .max(180, "קו אורך לא תקין")
+    .number({ error: "lng_invalid" })
+    .min(-180, "lng_invalid")
+    .max(180, "lng_invalid")
     .nullable()
     .optional(),
   opening_hours: z.string().trim().max(2000).nullable().optional(),
