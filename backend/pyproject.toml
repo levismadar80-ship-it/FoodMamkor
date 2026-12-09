@@ -187,6 +187,7 @@ files = [
     "app/services/claim_phone_code.py",  # MEH-4370
     "app/routers/leads_sync.py",  # MEH-4310
     "app/services/leads_sync.py",  # MEH-4310
+    "app/schemas/dismissed_hints.py",  # MEH-4463
     "app/schemas/leads_sync.py",  # MEH-4310
     "app/schemas/packaging_stamp.py",  # MEH-4254
     "app/routers/admin_product_stamps.py",  # MEH-4254
@@ -487,6 +488,8 @@ files = [
     "app/services/owner_attention.py",
     "app/services/owner_detach.py",
     "app/services/page_freshness.py",
+    "app/services/customer_questions.py",
+    "app/services/dismissed_hints.py",
     "app/services/freshness_month_numbers.py",
     "app/services/page_freshness_digest.py",
     "app/services/signup_fill_digest.py",
