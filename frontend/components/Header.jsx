@@ -201,9 +201,13 @@ export default function Header() {
 
   // Close the avatar dropdown on route change so it doesn't look stuck
   // during the fade. (MEH-789 PR-B: the drawer's menuOpen reset left with it.)
-  useEffect(() => {
+  // Adjusted during render when the path changes, not in an effect
+  // (react-hooks/set-state-in-effect).
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
     setUserMenuOpen(false);
-  }, [pathname]);
+  }
 
   // MEH-4059 (06/12): the header has NO scroll listener and no scroll state.
   // Until then the band was `transparent` on the home page while scrollY < 60
@@ -756,6 +760,13 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
   // MEH-2199: the roving tab stop. Reset to the first item on every open, so a
   // reopened menu always starts at the top rather than wherever it was left.
   const [activeItem, setActiveItem] = useState(0);
+  // Adjusted during render on the closed→open change, not in the focus effect
+  // below (react-hooks/set-state-in-effect).
+  const [seenOpen, setSeenOpen] = useState(open);
+  if (seenOpen !== open) {
+    setSeenOpen(open);
+    if (open) setActiveItem(0);
+  }
   // MEH-4358: the theme choice, kept in step with every picker on the page.
   const themeChoice = useThemeChoice() ?? "light";
   const triggerRef = useRef(null);
@@ -779,7 +790,6 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
   // wait for it. Keyed on `open` rather than done inline in the handler.
   useEffect(() => {
     if (!open) return;
-    setActiveItem(0);
     const intent = openIntentRef.current;
     openIntentRef.current = null;
     if (!intent) return;
