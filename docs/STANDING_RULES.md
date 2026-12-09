@@ -75,10 +75,19 @@ of project memory (03/12/2026) and read by any session on any account.
   PRs on her phone. Upload to the Drive evidence folder (`QA-evidence`, parent
   `16cZYv36Y0EoMTCzggHXZU-d2xvPLn4MW`) and attach one Artifact gallery to the
   reply. Run `screenshot-review` first.
+  **What to capture (09/12):** only changes that move pixels. One sheet per
+  changed component (phone + desktop), not every page that uses it; none for a
+  change that renders the same. A light model (Haiku) captures, compresses and
+  uploads, and flags anything that looks wrong; the session reads only the
+  flagged ones. VRT covers the key pages.
 - **Token efficiency (18/11, 02/12):** don't poll CI; end the turn and come
   back. Green PRs go into a merge train / release train run by one thread,
   not merged one by one (no GitHub merge queue on her plan). Open PRs as
   drafts with the full body and labels, mark ready once (workflow rule 46).
+  More (09/12): a light model (Haiku) reads CI logs and collects files, and
+  hands back the conclusion. A repeated edit is a codemod, not file-by-file
+  hand edits. Only the tests the change touches, then one full run before the
+  PR. One CI check at the time the run should end, not every few minutes.
 - **Merge queue (08/12, MEH-4440):** a PR that is done (gates green,
   reviewer run, evidence lines in the body) gets the label `merge-queue`, set
   with the others before it is marked ready. Mergify (`.mergify.yml`) merges
