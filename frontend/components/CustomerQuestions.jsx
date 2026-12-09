@@ -23,6 +23,7 @@ import { useTranslations } from "next-intl";
 import { trackEvent } from "@/lib/analytics";
 import { CaretLeft } from "@phosphor-icons/react";
 import DismissHintMenu from "@/components/DismissHintMenu";
+import Heading from "@/components/ui/Heading";
 
 const EDIT_HUB = "/producer/dashboard/edit";
 const MAX_SHOWN = 3;
@@ -62,9 +63,9 @@ export default function CustomerQuestions({ producer, dh }) {
 
   return (
     <section className="mt-6 border-t border-border pt-5" data-testid="customer-questions" aria-labelledby="customer-questions-title">
-      <h3 id="customer-questions-title" className="font-headline-md text-base font-bold text-text">
+      <Heading level={3} size={4} id="customer-questions-title">
         {t("title")}
-      </h3>
+      </Heading>
       <p className="text-sm text-fg-muted mt-1">{t("sub")}</p>
       {justHidden && (
         <p role="status" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-text" data-testid="customer-question-hidden">
