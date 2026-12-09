@@ -65,6 +65,7 @@ vi.mock("@phosphor-icons/react", () => ({
   ShoppingBag: (p) => <span {...p} />,
   LockSimple: (p) => <span {...p} />,
   PaperPlaneTilt: (p) => <span {...p} />,
+  DotsThreeVertical: (p) => <span {...p} />, // MEH-4463: the ⋮ menu on customer questions
 }));
 vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 vi.mock("@/components/PhoneVerifyCard", () => ({ default: () => null }));
