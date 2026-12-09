@@ -150,7 +150,9 @@ def _views(db: Session, orders: list[ProductOrder]) -> list[dict[str, Any]]:
 
 def _with_lines(query: Any) -> Any:
     # The lines and the weekly repeat in one read each, not one per order.
-    return query.options(selectinload(ProductOrder.items), selectinload(ProductOrder.repeat))
+    return query.options(
+        selectinload(ProductOrder.items), selectinload(ProductOrder.repeat)
+    )
 
 
 @router.get("/board", response_model=BusinessOrdersOut)
@@ -186,7 +188,9 @@ def order_board(
             .all()
         )
         picked += reversed(tail)
-    picked += _with_lines(only_unpaid(base)).order_by(*soonest).limit(BOARD_OPEN_CAP).all()
+    picked += (
+        _with_lines(only_unpaid(base)).order_by(*soonest).limit(BOARD_OPEN_CAP).all()
+    )
     orders = list({order.id: order for order in picked}.values())  # first place kept
     response.headers["Cache-Control"] = "no-store"
     return {"orders": _views(db, orders), "total": len(orders)}
