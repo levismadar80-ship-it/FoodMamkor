@@ -15,6 +15,7 @@
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { topCategoryList } from "@/lib/top-categories"; // MEH-4459
 import LandingListingPage from "@/components/landing/LandingListingPage";
 import { categoryLabel } from "@/lib/category-label";
 import { fetchLandingCategories, fetchListing, landingMetadata, landingBodyLabels, landingJsonLd, siblingTotal } from "@/lib/landing-listing";
@@ -76,7 +77,12 @@ export async function generateMetadata({ params }) {
   const tCell = await getTranslations({ locale, namespace: "region_pages" });
   const regionIn = tCell(`regions.${regionKey}`);
   const title = t("h1", { region_in: regionIn });
-  const description = t("meta_description", { count: resolved.total, region_in: regionIn });
+  // MEH-4459: the categories most common on the region's first listing page
+  // (PER_PAGE rows, the same rows the page shows); no second fetch.
+  const types = topCategoryList(resolved.items, locale);
+  const description = types
+    ? t("meta_description_types", { count: resolved.total, region_in: regionIn, types })
+    : t("meta_description", { count: resolved.total, region_in: regionIn });
   return landingMetadata({ title, description, path: regionOnlyPagePath(regionKey), locale });
 }
 

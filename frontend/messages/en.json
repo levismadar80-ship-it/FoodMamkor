@@ -752,7 +752,8 @@
     },
     "site": {
       "title": "Mehamakor — real food, straight from the source",
-      "description": "Mehamakor is where you find food from local businesses near you, all in one place.",
+      "description": "Mehamakor is where you find food from local businesses near you. Every business is checked before it goes live, and you contact it directly, with no middleman.",
+      "description_types": "Food from local businesses near you: {types} and more. Every business is checked first, and you contact it directly.",
       "og_title": "Mehamakor — real food, straight from the source",
       "og_description": "Food from local businesses we've personally chosen — close to you, without searching for hours.",
       "twitter_title": "Mehamakor — real food, straight from the source",
@@ -816,7 +817,7 @@
     },
     "join": {
       "title": "Join as a business",
-      "description": "A page of your own with photos and a story, every business hand-picked, and customers contact you directly on the channel you choose. Free to join.",
+      "description": "Your own page with photos and a story, on the map and in search. Customers contact you directly on the channel you choose. Hand-picked businesses, free to join.",
       "og_title": "Your business. A page of its own.",
       "og_description": "How local businesses get their own page on Mehamakor — about 3 minutes."
     },
@@ -834,7 +835,7 @@
     },
     "map": {
       "title": "Map of local food businesses",
-      "description": "Find local food businesses on the map. Real, fresh, healthy food near you.",
+      "description": "Local food businesses on the map, all in one place. Filter by city, type of food, delivery or pickup, and see what is near you.",
       "og_title": "Map of local food businesses",
       "og_description": "Local businesses on the map — real food near you."
     },
@@ -870,7 +871,7 @@
     },
     "register_producer": {
       "title": "Register your business",
-      "description": "Join Mehamakor — register your local food business. Every business is hand-picked."
+      "description": "Join Mehamakor: register your local food business. Fill in a short form about what you make and where, and a person reads and checks every request."
     },
     "register_organizer": {
       "title": "Sign up as a market or event organizer"
@@ -903,7 +904,7 @@
     },
     "pricing": {
       "title": "Price list for businesses",
-      "description": "What is free for businesses on Mehamakor, what costs money and when payment starts. Your page is free, and during the launch period so is every tool.",
+      "description": "What is free for businesses on Mehamakor, what costs money and when payment starts. Your page is free, and so is every tool during the launch.",
       "og_title": "Price list for businesses",
       "og_description": "What is free, what costs money, and when payment starts."
     },
@@ -921,7 +922,7 @@
     },
     "group_buys_guide": {
       "title": "How to open a group buy · For businesses",
-      "description": "How a business opens a group buy through Mehamakor: what the customer does, what you get, 5 steps to start, and answers.",
+      "description": "How a business opens a group buy through Mehamakor: what the customer does, what you get, 5 steps to start, and answers. Target not reached? Nobody pays.",
       "og_title": "Sell a lot at once with a group buy",
       "og_description": "Customers join on the site, and you prepare only after the group reaches its goal. 5 steps to start."
     },
@@ -930,7 +931,7 @@
     },
     "join_tools": {
       "title": "All the tools for businesses",
-      "description": "Everything a business gets on Mehamakor: its own page, the map, orders, delivery, reviews and stats. Free during the launch.",
+      "description": "What a business gets on Mehamakor: its own page, the map, orders, delivery, reviews and stats. Free during the launch, and we can draft your page.",
       "og_title": "All the tools for businesses",
       "og_description": "What a business gets on Mehamakor, tool by tool."
     },
@@ -4509,7 +4510,8 @@
       "page_of": "Page {page} of {totalPages}"
     },
     "index_meta": {
-      "description": "Browse all local food businesses, growers, and farms on Mehamakor."
+      "description": "Every local food business on Mehamakor, from across Israel. Filter by category and region, and contact the business directly.",
+      "description_types": "Local food businesses across Israel: {types} and more. Filter by category and region, and contact them directly."
     },
     "order_date": {
       "title": "When?",
@@ -5023,7 +5025,7 @@
   },
   "accessibility": {
     "meta_title": "Accessibility Statement",
-    "meta_description": "Mehamakor's accessibility statement — we are committed to making the site usable for all users, including people with disabilities.",
+    "meta_description": "Mehamakor's accessibility statement: what we did so everyone, including people with disabilities, can use the site, and how to reach us.",
     "heading": "Accessibility Statement",
     "date_label": "We tested the site in November 2026 with automated tools, at phone and desktop screen sizes. A formal audit by an external certified accessibility examiner has not yet been performed.",
     "statement_date": "Statement last updated: November 2026",
@@ -5164,9 +5166,9 @@
     }
   },
   "about_business": {
-    "meta_title": "FAQ for businesses",
+    "meta_title": "Frequently asked questions for businesses",
     "meta_description": "Frequently-asked questions from local businesses about Mehamakor: cost, value, time, trust, and customer control. Direct, transparent answers.",
-    "og_title": "FAQ for businesses",
+    "og_title": "Frequently asked questions for businesses",
     "og_description": "Common questions + direct answers for businesses deciding whether to join.",
     "eyebrow": "For businesses",
     "heading": "Frequently-asked questions for businesses",
@@ -5447,7 +5449,7 @@
   },
   "terms": {
     "meta_title": "Terms of Use",
-    "meta_description": "Terms of use for Mehamakor — local food businesses from across Israel, in one place.",
+    "meta_description": "Terms of use for Mehamakor, which connects local food businesses with shoppers in Israel: the rules for using the site and what each side is responsible for.",
     "heading": "Terms of Use",
     "date_label": "Last updated: December 2026",
     "sections": {
@@ -5568,6 +5570,7 @@
     }
   },
   "guides": {
+    "meta_suffix": "A short, practical guide for local businesses, from Mehamakor.",
     "pricing_calculator": {
       "title": "Price calculator",
       "intro": "The numbers already filled in are the jam jar from the example. Type your own numbers in order and the price below updates as you go.",
@@ -8234,9 +8237,9 @@
   },
   "process": {
     "meta": {
-      "title": "Our Acceptance Process",
+      "title": "How businesses are accepted",
       "description": "Every business on Mehamakor is checked before it goes live: identity and story. Here's our acceptance process, and the criteria by category, in full transparency.",
-      "og_title": "Our Acceptance Process",
+      "og_title": "How businesses are accepted",
       "og_description": "How a business is accepted to Mehamakor, and what's checked in every category."
     },
     "tier": {
@@ -8371,8 +8374,8 @@
     "order_window": "Like opening hours, but for orders. Fixed and weekly; it changes only when you change it. Shown on the business page as a status and a day strip. This schedule applies to the whole business. Branch or pickup-point hours are set separately in the location editor."
   },
   "about_badges": {
-    "meta_title": "What the badges mean",
-    "meta_description": "What each badge on the site means, and who stands behind it.",
+    "meta_title": "What the badges next to businesses mean",
+    "meta_description": "What each badge next to a business name on Mehamakor means, and who stands behind it. Badges do not change the order businesses appear in, and cannot be bought.",
     "h1": "What the badges mean",
     "intro": "Some businesses show badges next to their name. Here is what each one means and who stands behind it. Badges don't affect the order businesses appear in, and they can't be bought.",
     "groups": {
@@ -8395,9 +8398,9 @@
     }
   },
   "about_why_local": {
-    "meta_title": "Why local?",
+    "meta_title": "Why choose local food?",
     "meta_description": "Five reasons to choose local food — taste, local economy, fairness, transparency, and the environment — and how to find local businesses on Mehamakor.",
-    "og_title": "Why local?",
+    "og_title": "Why choose local food?",
     "og_description": "Food grown, baked, or made close to home. Five good reasons to choose local — and how to find it.",
     "h1": "Why local?",
     "intro": "\"Local\" is a simple thing: food grown, baked, or made close to home, in season, from people with names and faces. Five good reasons to choose it — and how to find it.",
@@ -8489,6 +8492,7 @@
   },
   "holiday_pages": {
     "meta_title": "{name}: {heading}",
+    "meta_description": "{tagline}. Local businesses ready for {name}, each checked first. Contact the business directly for delivery or pickup.",
     "date_line": "Next {name}: {date}",
     "empty": "No businesses here for {name} yet. In the meantime, see all the businesses on the site.",
     "showing": "Showing {shown} of {total} businesses",
@@ -8505,8 +8509,10 @@
     "honesty": "Marked according to the business's own declaration about products in its catalog.",
     "pages": {
       "vegan": {
-        "meta_description": "Local businesses that marked vegan products in their catalog — plant-based cheeses, baked goods, spreads and desserts. Marked by the business itself.",
-        "intro": "Almond cheeses, baked goods without butter or eggs, spreads and desserts that are entirely plant-based. Every business here marked at least one product in its catalog as vegan — some work fully vegan, others keep a vegan line alongside the rest.",
+        "meta_description": "Local businesses that marked vegan products in their catalog. Marked by the business itself.",
+        "meta_description_types": "Local businesses that marked vegan products in their catalog: {types} and more. Marked by the business itself.",
+        "intro": "Every business on this page marked at least one product in its catalog as vegan. Some work fully vegan, others keep a vegan line alongside the rest.",
+        "intro_types": "The businesses on this page offer {types} and more. Each of them marked at least one product in its catalog as vegan. Some work fully vegan, others keep a vegan line alongside the rest.",
         "faq": [
           {
             "question": "Are all products at these businesses vegan?",
@@ -8519,8 +8525,10 @@
         ]
       },
       "vegetarian": {
-        "meta_description": "Local businesses that marked vegetarian products in their catalog — cheeses, baked goods, spreads and dishes without meat or fish. Marked by the business itself.",
-        "intro": "Cheeses, baked goods, spreads and dishes without meat or fish. Every business here marked at least one product in its catalog as vegetarian — and a vegan product counts as vegetarian too, so vegan businesses appear in this list as well.",
+        "meta_description": "Local businesses that marked vegetarian products in their catalog. Marked by the business itself.",
+        "meta_description_types": "Local businesses that marked vegetarian products in their catalog: {types} and more. Marked by the business itself.",
+        "intro": "Every business on this page marked at least one product in its catalog as vegetarian, meaning without meat or fish. A vegan product counts as vegetarian too, so vegan businesses appear in this list as well.",
+        "intro_types": "The businesses on this page offer {types} and more. Each of them marked at least one product in its catalog as vegetarian, meaning without meat or fish. A vegan product counts as vegetarian too, so vegan businesses appear in this list as well.",
         "faq": [
           {
             "question": "What is the difference between vegetarian and vegan here?",
@@ -8533,8 +8541,10 @@
         ]
       },
       "gluten_free": {
-        "meta_description": "Local businesses that marked gluten-free products in their catalog — breads from alternative flours, cakes and spreads. Marked by the business itself.",
-        "intro": "Breads from alternative flours, cakes based on almonds or buckwheat, and spreads and sauces without wheat flour. Every business here marked at least one product in its catalog as gluten-free.",
+        "meta_description": "Local businesses that marked gluten-free products in their catalog. Marked by the business itself.",
+        "meta_description_types": "Local businesses that marked gluten-free products in their catalog: {types} and more. Marked by the business itself.",
+        "intro": "Every business on this page marked at least one product in its catalog as gluten-free.",
+        "intro_types": "The businesses on this page offer {types} and more. Each of them marked at least one product in its catalog as gluten-free.",
         "faq": [
           {
             "question": "Is the kitchen completely gluten-free?",
@@ -8547,8 +8557,10 @@
         ]
       },
       "lactose_free": {
-        "meta_description": "Local businesses that marked lactose-free products in their catalog — aged cheeses, plant-based desserts and spreads. Marked by the business itself.",
-        "intro": "Sheep's or goat's milk cheeses that have been aged, plant-based desserts, and spreads without cow's milk. Every business here marked at least one product in its catalog as lactose-free.",
+        "meta_description": "Local businesses that marked lactose-free products in their catalog. Marked by the business itself.",
+        "meta_description_types": "Local businesses that marked lactose-free products in their catalog: {types} and more. Marked by the business itself.",
+        "intro": "Every business on this page marked at least one product in its catalog as lactose-free.",
+        "intro_types": "The businesses on this page offer {types} and more. Each of them marked at least one product in its catalog as lactose-free.",
         "faq": [
           {
             "question": "What counts as lactose-free?",
@@ -9373,13 +9385,14 @@
     "care": "Care & home"
   },
   "category_pages": {
-    "meta_description": "{count} local {category} businesses across Israel. Every business is checked before going live, and you contact it directly.",
+    "meta_description": "{count} local {category} businesses across Israel. Every business is checked before going live, and you contact it directly for delivery or pickup.",
     "h1": "{category} from local businesses",
     "chips_regions": "{category} by region",
     "chips_categories": "More categories"
   },
   "region_only_pages": {
-    "meta_description": "{count} local businesses in {region_in}. Every business is checked before going live, and you contact it directly.",
+    "meta_description": "{count} local food businesses in {region_in}. Every business is checked before going live, and you contact it directly.",
+    "meta_description_types": "{count} local food businesses in {region_in}: {types} and more. Each is checked first, and you contact it directly.",
     "h1": "Local businesses in {region_in}",
     "chips_categories": "By category in {region_in}",
     "chips_regions": "More regions"
