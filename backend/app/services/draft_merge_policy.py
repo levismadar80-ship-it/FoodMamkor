@@ -111,6 +111,7 @@ OWNER_WINS = (
     "email_followup_4_sent_at",
     "email_followup_5_sent_at",
     "email_pending_nudge_sent_at",
+    "dismissed_hints",  # MEH-4463: the hints she marked «לא רלוונטי»
 )
 # The admin's prose stays; hers fills only a blank.
 FILL_IF_BLANK = ("description", "short_description", "owner_bio", "opening_hours")

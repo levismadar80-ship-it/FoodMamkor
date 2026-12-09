@@ -26,8 +26,8 @@ business page already shows. Card: MEH-2109.
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `no_kashrut_certificate` (bool, MEH-4476; not with `kosher`), `delivery_day` (Hebrew weekday), `limit` (≤ 20) — all optional | `total`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates (current only), **kashrut_certificate** (yes / no: the owner said none / unknown), delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), rating, verification) |
-| `get_business` | `slug` | the same summary plus opening hours, delivery areas, contact links (phone, website, Instagram — what the page shows), up to 30 products with price and allergens |
+| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `no_kashrut_certificate` (bool, MEH-4476; not with `kosher`), `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset`, and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates, delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), rating, verification) |
+| `get_business` | `slug` | the same summary plus opening hours, delivery areas, contact links (phone, website, Instagram — what the page shows), delivery fees and per-town details, order hours, payment, places, up to 30 products with price, diet marks, allergens (null = not declared, [] = none), ingredients, days and sizes (`backend/app/services/mcp_business_out.py`) |
 | `list_categories` | — | every category's name and slug |
 | `search_events` | `query`, `city`, `category` (שוק / קטיף / טעימות / אחר), `from_date`, `to_date` (`YYYY-MM-DD`), `limit` | upcoming public events, soonest first: title, **url**, date, times, city, place, price (null with `price_on_request` true when the business gives it only on request), places left, the business and its page |
 | `search_experiences` | `query`, `city`, `category` (the experience categories), `limit` | approved upcoming or recurring experiences of a live business: title, **url**, date (none when «בתיאום מראש»), time, duration, recurring schedule, upcoming dates, price per person, `price_on_request`, places left, the business |
@@ -150,6 +150,16 @@ takes `offset` and answers `next_offset` (null on the last page). Added 08/12:
 search returned 20 of 29 businesses with no next page, so an agent never saw
 nine a visitor sees. A tool with a `limit` and no `offset` fails
 `tests/test_meh2109_mcp_output_docs.py`.
+
+**The agent sees what the site shows.** Every axis of the public business list
+(`SearchFilters`, `backend/app/services/search_service.py`) is either a
+`search_businesses` argument or in `NOT_EXPOSED` with a reason
+(`backend/app/services/mcp_search_args.py`), and every field of the business
+page payload (`ProducerDetailOut`, `ProductOut`) is either shown or in a
+`*_NOT_SHOWN` table with a reason (`backend/app/services/mcp_business_out.py`).
+`tests/test_meh2109_mcp_parity.py` fails on a new filter or field until one
+of the two is chosen. Added 08/12: the agent had 6 of the page's ~30 filters
+and 4 of 28 product fields, and could not tell a vegan product from text.
 
 **Agent questions** (`scripts/mcp/agent_questions.py`, run by hand; it spends
 Claude API tokens): asks Claude a customer's yes/no questions through the

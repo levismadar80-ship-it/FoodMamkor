@@ -1399,6 +1399,7 @@
 | `kashrut_dairy` | `VARCHAR(5)` | yes |  |  | business |
 | `kashrut_none_declared_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `cuisine_styles` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
+| `dismissed_hints` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
 | `custom_questions` | `TEXT[]` | yes |  |  | business |
 | `rejection_reason` | `TEXT` | yes |  |  | business |
 | `rejection_reason_code` | `VARCHAR(40)` | yes |  |  | business |
@@ -1438,6 +1439,7 @@
 - `producer_location_mode`: `has_physical_location OR offers_delivery OR cardinality(partner_stores) > 0`
 - `producer_nationwide_requires_delivery`: `NOT (delivery_nationwide AND NOT offers_delivery)`
 - `producer_partner_stores_cap`: `cardinality(partner_stores) <= 10`
+- `producers_dismissed_hints_cap`: `cardinality(dismissed_hints) <= 40`
 - `producers_kashrut_dairy_check`: `kashrut_dairy IN ('dairy', 'meat', 'parve')`
 
 **UNIQUE**

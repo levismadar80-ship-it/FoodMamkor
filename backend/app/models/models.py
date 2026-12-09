@@ -651,6 +651,16 @@ class Producer(Base):
         default=[],
         server_default=text("'{}'::text[]"),
     )
+    # MEH-4463: dashboard tips the owner marked «לא רלוונטי לעסק שלנו», e.g.
+    # "question:kosher" or "checklist:hours" (allowed keys:
+    # services/dismissed_hints.py). A dismissed tip is left out of the
+    # dashboard card and the monthly email. Capped by a DB CHECK.
+    dismissed_hints: Column[list[str]] = Column(
+        ARRAY(Text),
+        nullable=False,
+        default=[],
+        server_default=text("'{}'::text[]"),
+    )
     # MEH-210 Phase 2 — producer-defined WhatsApp question chips (overrides category defaults).
     custom_questions: Column[list[str]] = Column(ARRAY(Text), nullable=True)
     # MEH-283 — admin reject reason surfaced on /auth/me as producer_rejection_reason.
@@ -1003,6 +1013,11 @@ class Producer(Base):
         CheckConstraint(
             "cardinality(cuisine_styles) <= 3",
             name="producer_cuisine_styles_cap",
+        ),
+        # MEH-4463: dismissed dashboard tips. Migration 9b2bfd743731.
+        CheckConstraint(
+            "cardinality(dismissed_hints) <= 40",
+            name="producers_dismissed_hints_cap",
         ),
         # MEH-2459: the only two kinds. Mirrors migration f1a2b3c4d5e6 so a
         # bootstrapped DB (`create_all`, CI) carries the same guard as staging.
