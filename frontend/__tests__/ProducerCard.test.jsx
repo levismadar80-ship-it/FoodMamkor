@@ -852,6 +852,35 @@ describe("ProducerCard — delivery fee row (MEH-1678)", () => {
   });
 });
 
+describe("ProducerCard — state that follows props and auth (MEH-4467)", () => {
+  it("a guest-saved heart clears on login and stays clear after a logout in place", () => {
+    const view = render(<ProducerCard producer={fullProducer} />);
+    fireEvent.click(screen.getByTestId("card-heart"));
+    expect(screen.getByTestId("card-heart")).toHaveAttribute("aria-pressed", "true");
+    authState.user = { id: "u1", producer_id: null };
+    view.rerender(<ProducerCard producer={fullProducer} />);
+    authState.user = null;
+    view.rerender(<ProducerCard producer={fullProducer} />);
+    expect(screen.getByTestId("card-heart")).toHaveAttribute("aria-pressed", "false");
+    enqueueSpy.mockClear();
+    fireEvent.click(screen.getByTestId("card-heart"));
+    expect(enqueueSpy).toHaveBeenCalledWith("producer-1");
+  });
+
+  it("the saved count follows every new server count, also back to the one before an own tap", async () => {
+    authState.user = { id: "u1", producer_id: null };
+    const at = (n) => <ProducerCard producer={{ ...fullProducer, favorites_count: n }} />;
+    const view = render(at(7));
+    expect(screen.getByText("7 שמרו")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("card-heart"));
+    await waitFor(() => expect(screen.getByText("8 שמרו")).toBeInTheDocument());
+    view.rerender(at(8));
+    expect(screen.getByText("8 שמרו")).toBeInTheDocument();
+    view.rerender(at(7));
+    expect(screen.getByText("7 שמרו")).toBeInTheDocument();
+  });
+});
+
 describe("ProducerCard — heart (Phase C)", () => {
   it("renders an unfilled heart for guests", () => {
     render(<ProducerCard producer={fullProducer} />);

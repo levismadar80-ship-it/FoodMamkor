@@ -65,6 +65,13 @@ function CardHeart({ producer, onCountChange }) {
   const [favorited, setFavorited] = useState(false);
   const [guestSaved, setGuestSaved] = useState(false);
 
+  // MEH-730 (restored from pre-v4): clear the guest-saved flag the moment a
+  // user logs in — otherwise a heart saved as guest stays visually stuck
+  // "on" even when the account's real favorites say otherwise, and after a
+  // logout in place a guest tap works again. MEH-4467: cleared during render
+  // (guarded), not in the effect below.
+  if (user && guestSaved) setGuestSaved(false);
+
   useEffect(() => {
     if (!user) return;
     return watchFavorited(producer.id, setFavorited);
@@ -72,11 +79,7 @@ function CardHeart({ producer, onCountChange }) {
 
   if (user && user.producer_id === producer.id) return null;
 
-  // MEH-730 (restored from pre-v4): the guest-saved flag counts only while
-  // nobody is logged in — otherwise a heart saved as guest stays visually
-  // stuck "on" even when the account's real favorites say otherwise.
-  // MEH-4467: gated here, where an effect used to clear it after login.
-  const filled = favorited || (guestSaved && !user);
+  const filled = favorited || guestSaved;
 
   const toggle = async (e) => {
     e.stopPropagation();
@@ -261,18 +264,18 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   const tKashrut = useTranslations("kashrut");
   const withBadgeCopy = useBadgeCopy();
   const router = useRouter();
-  // The card's own heart moves the count at once; a new count from the server
-  // replaces it. MEH-4467: the local count remembers which server count it
-  // started from, instead of an effect copying the prop back in.
+  // The card's own heart moves the count at once; any new count from the
+  // server replaces it. MEH-4467: re-seeded during render when the server
+  // count changes (guarded), instead of an effect copying the prop back in.
   const serverFavCount = producer.favorites_count ?? 0;
-  const [favLocal, setFavLocal] = useState({ base: serverFavCount, count: serverFavCount });
-  const localFavCount = favLocal.base === serverFavCount ? favLocal.count : serverFavCount;
+  const [localFavCount, setLocalFavCount] = useState(serverFavCount);
+  const [favSeed, setFavSeed] = useState(serverFavCount);
+  if (favSeed !== serverFavCount) {
+    setFavSeed(serverFavCount);
+    setLocalFavCount(serverFavCount);
+  }
   /** @param {number} delta */
-  const bumpFavCount = (delta) =>
-    setFavLocal((prev) => ({
-      base: serverFavCount,
-      count: Math.max(0, (prev.base === serverFavCount ? prev.count : serverFavCount) + delta),
-    }));
+  const bumpFavCount = (delta) => setLocalFavCount((count) => Math.max(0, count + delta));
   // MEH-1592: collision boundary handed to the +N Popover and the badge
   // tooltips. Since MEH-3508 the badge strip's own popovers use
   // badgeStripRef below; this one serves the body's TrustBadge.
