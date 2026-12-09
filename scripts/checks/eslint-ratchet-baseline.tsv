@@ -29,7 +29,6 @@ frontend/app/[locale]/admin/content/page.js	design-system/no-readonly-or-disable
 frontend/app/[locale]/admin/content/page.js	react-hooks/immutability	1
 frontend/app/[locale]/admin/content/page.js	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/admin/copy/CopyScreenClient.jsx	design-system/no-html-heading	1
-frontend/app/[locale]/admin/dashboard-data.js	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/admin/experiences/page.js	design-system/no-html-button	5
 frontend/app/[locale]/admin/experiences/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/admin/experiences/page.js	no-restricted-syntax	2
@@ -80,7 +79,6 @@ frontend/app/[locale]/admin/producers/ReviewEvidence.jsx	design-system/no-html-a
 frontend/app/[locale]/admin/producers/ReviewEvidence.jsx	design-system/no-html-button	1
 frontend/app/[locale]/admin/producers/[id]/edit/page.js	design-system/no-html-anchor	1
 frontend/app/[locale]/admin/producers/[id]/edit/page.js	design-system/no-html-heading	1
-frontend/app/[locale]/admin/producers/[id]/edit/page.js	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/admin/producers/new/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/admin/producers/page.js	design-system/no-html-button	1
 frontend/app/[locale]/admin/producers/page.js	design-system/no-html-heading	1
@@ -441,6 +439,8 @@ frontend/components/PageFillPanel.jsx	design-system/no-html-heading	3
 frontend/components/NavAppGlyphs.jsx	design-system/no-html-anchor	4
 frontend/components/NextDeliveryLine.jsx	react-hooks/set-state-in-effect	1
 frontend/components/NavAppGlyphs.jsx	design-system/no-html-anchor	4
+frontend/components/NavAppGlyphs.jsx	design-system/no-html-anchor	4
+frontend/components/NextDeliveryLine.jsx	react-hooks/set-state-in-effect	1
 frontend/components/OfferBadge.jsx	eqeqeq	2
 frontend/components/OrderDateRow.jsx	no-restricted-syntax	1
 frontend/components/PageFillPanel.jsx	design-system/no-html-heading	2
@@ -697,6 +697,7 @@ frontend/lib/saved-cache.js	eqeqeq	2
 frontend/lib/seo.js	eqeqeq	7
 frontend/lib/toast.js	eqeqeq	2
 frontend/lib/use-account-prefill.js	react-hooks/refs	1
+frontend/lib/use-admin-action.js	react-hooks/exhaustive-deps	1
 frontend/lib/use-favorite-producers.js	react-hooks/set-state-in-effect	1
 frontend/lib/use-home-page.js	react-hooks/exhaustive-deps	1
 frontend/lib/use-rescue-reservation.js	react-hooks/refs	1

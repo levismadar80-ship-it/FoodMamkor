@@ -39,17 +39,30 @@ import useDraftImport from "@/components/admin/useDraftImport"; // MEH-4141
 import AdminIdentityMatchesPanel from "@/components/admin/AdminIdentityMatchesPanel"; // MEH-3885
 import PageTitle from "@/components/ui/PageTitle";
 
+/** @type {{ key: string|null, producer: any, loadError: boolean }} */
+const NO_READ = { key: null, producer: null, loadError: false };
+
 export default function EditProducerPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const { id } = useParams();
-  const [producer, setProducer] = useState(null);
-  const [fetching, setFetching] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
+  // One read per (business, reload). The answer is stored with the key it
+  // answered, so «still loading» is simply «no answer for this key yet»: no
+  // flag is reset inside the effect (react-hooks/set-state-in-effect).
   // MEH-2096: a catch that nulled the producer fell through to the "not found"
   // branch, so a failed request told the admin the business does not exist.
   // A 404 and an unreachable API are different facts and now render differently.
-  const [loadError, setLoadError] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
+  const isAdmin = user?.role === "admin";
+  const readKey = `${id}:${reloadKey}`;
+  const [read, setRead] = useState(NO_READ);
+  const fetching = read.key !== readKey;
+  // The last loaded producer stays during a reload (the skeleton hides it),
+  // so useDraftImport keeps its extension photos instead of re-asking.
+  const producer = read.producer;
+  const loadError = !fetching && read.loadError;
+  /** Replace the shown producer without a new read (after a save / import). */
+  const setProducer = (next) => setRead((r) => ({ ...r, producer: next }));
   const [fillKey, setFillKey] = useState(0); // MEH-3483: remount the forms after a page fill
   // MEH-3472: the organizer orders the WHOLE catalog the admin is building —
   // published products (producer.products) and drafts (reported by the
@@ -74,9 +87,8 @@ export default function EditProducerPage() {
   }, [user, loading, router]);
 
   useEffect(() => {
-    if (!user || user.role !== "admin") return;
-    setFetching(true);
-    setLoadError(false);
+    if (!isAdmin) return;
+    let cancelled = false;
     api
       // MEH-2072: the ADMIN shape, not the public one. This used to call
       // `/producers/${id}` -> ProducerDetailOut, which by design carries no
@@ -85,15 +97,19 @@ export default function EditProducerPage() {
       // those blanks back on save. Measured: a save that changed only the name
       // wiped producer_license_number '1234567' -> '' and address -> NULL.
       .get(`/admin/producers/${id}`)
-      .then((r) => { setProducer(r.data); setLoadError(false); })
+      .then((r) => {
+        if (!cancelled) setRead({ key: readKey, producer: r.data, loadError: false });
+      })
       .catch((err) => {
+        if (cancelled) return;
         // A real 404 keeps the existing "not found" copy; anything else — network
         // down, 500, timeout — is a load failure the admin can retry.
-        if (err?.response?.status === 404) setProducer(null);
-        else setLoadError(true);
-      })
-      .finally(() => setFetching(false));
-  }, [id, user, reloadKey]);
+        setRead({ key: readKey, producer: null, loadError: err?.response?.status !== 404 });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdmin, id, readKey]);
 
   const organizeProducts = useMemo(
     () =>
