@@ -1,7 +1,7 @@
 """meh4463_dismissed_hints
 
 Revision ID: 9b2bfd743731
-Revises: 2bfca0f512a7
+Revises: 9ac559e2a63a
 Create Date: 2026-12-08 21:00:00.000000+00:00
 
 MEH-4463 — «לא רלוונטי לעסק שלנו» on dashboard tips (the questions customers
@@ -32,7 +32,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "9b2bfd743731"
-down_revision: Union[str, None] = "2bfca0f512a7"
+down_revision: Union[str, None] = "9ac559e2a63a"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
