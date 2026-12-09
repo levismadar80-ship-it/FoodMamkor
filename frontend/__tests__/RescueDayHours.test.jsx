@@ -136,3 +136,25 @@ describe("the strip line for tomorrow", () => {
     expect(line.textContent).toContain("18:00");
   });
 });
+
+describe("a day row the save would refuse", () => {
+  it("turns save off while the day's window ends before it starts, and names the day on its remove button", async () => {
+    get.mockResolvedValue({ data: [point({ schedule: sched({ day_hours: [{ ...FRI_ROW, pickup_start: "14:00", pickup_end: "13:30" }] }) })] });
+    render(<Form today={THU} />);
+    const block = await screen.findByTestId("rescue-day-hours");
+    expect(screen.getByTestId("rescue-schedule-save").disabled).toBe(true);
+    expect(within(block).getByTestId("rescue-day-hours-remove").getAttribute("aria-label")).toBe(`${s.day_hours_remove} שישי`);
+    expect(within(block).getByRole("group", { name: "שישי" })).toBeTruthy();
+  });
+
+  it("a saved form with typed numbers is not «unsaved»: the copy button stays on", async () => {
+    const other = point({ producer_location_id: "22222222-2222-4222-8222-222222222222", label: "הדוכן", schedule: null });
+    get.mockResolvedValue({ data: [point({ schedule: sched({ day_hours: [FRI_ROW] }) }), other] });
+    render(<Form today={THU} />);
+    const block = (await screen.findAllByTestId("rescue-day-hours"))[0];
+    fireEvent.change(within(block).getByTestId("rescue-day-hours-qty"), { target: { value: "9" } });
+    fireEvent.click(screen.getAllByTestId("rescue-schedule-save")[0]);
+    await waitFor(() => expect(put).toHaveBeenCalled());
+    await waitFor(() => expect(screen.getByTestId("rescue-schedule-copy").disabled).toBe(false));
+  });
+});

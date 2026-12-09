@@ -257,11 +257,12 @@ function DayHoursRows({ draft, set, pointId }) {
       <p className="font-body-sm text-sm text-fg-muted">{t("day_hours_help")}</p>
       {shown.map((d) => {
         const name = longDays[Math.log2(d.weekday)];
+        const nameId = `rescue-day-hours-${pointId}-${d.weekday}`;
         return (
-          <div key={d.weekday} className="space-y-2 rounded-md bg-surface-card px-3 py-3" data-testid="rescue-day-hours-row">
+          <div key={d.weekday} role="group" aria-labelledby={nameId} className="space-y-2 rounded-md bg-surface-card px-3 py-3" data-testid="rescue-day-hours-row">
             <div className="flex items-center justify-between gap-2">
-              <p className="font-body-sm text-sm text-text font-medium">{name}</p>
-              <Button type="button" variant="text" size="sm" onClick={() => set({ day_hours: draft.day_hours.filter((x) => x.weekday !== d.weekday) })} data-testid="rescue-day-hours-remove" className="underline">
+              <p id={nameId} className="font-body-sm text-sm text-text font-medium">{name}</p>
+              <Button type="button" variant="text" size="sm" aria-label={`${t("day_hours_remove")} ${name}`} onClick={() => set({ day_hours: draft.day_hours.filter((x) => x.weekday !== d.weekday) })} data-testid="rescue-day-hours-remove" className="underline">
                 {t("day_hours_remove")}
               </Button>
             </div>
@@ -388,7 +389,11 @@ function PointRoutine({ row, today, onSaved, others = [], onCopied = () => {} })
   const overwritten = others.filter((o) => o.schedule).map(placeOf);
   // The copy sends the saved routine; with edits not yet saved it would send
   // something other than what is on screen, so it waits for the save.
-  const dirty = Boolean(row.schedule) && JSON.stringify(draft) !== JSON.stringify(draftOf(row.schedule));
+  // Typed numbers are text until saved; compare them as numbers, or a save
+  // would leave the form «unsaved» and the copy button off.
+  const asSaved = (/** @type {Draft} */ d) => ({ ...d, qty: Number(d.qty), day_hours: dayHoursBody(d.day_hours, d.weekdays) });
+  const dirty = Boolean(row.schedule) && JSON.stringify(asSaved(draft)) !== JSON.stringify(asSaved(draftOf(row.schedule)));
+  const badDay = draft.day_hours.some((d) => (draft.weekdays & d.weekday) !== 0 && (d.pickup_end <= d.pickup_start || !(Number(d.qty) >= 1)));
 
   const place = placeOf(row);
   const daysId = `rescue-schedule-days-${id}`;
@@ -475,7 +480,7 @@ function PointRoutine({ row, today, onSaved, others = [], onCopied = () => {} })
         </Checkbox>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="primary" disabled={busy || draft.weekdays === 0} onClick={save} data-testid="rescue-schedule-save">
+        <Button type="button" variant="primary" disabled={busy || draft.weekdays === 0 || badDay} onClick={save} data-testid="rescue-schedule-save">
           {t("save")}
         </Button>
         {row.schedule && (
