@@ -116,6 +116,19 @@ describe("OrderSheet: a city the business does not deliver to", () => {
     fireEvent.click(screen.getByTestId("order-sheet-to-pickup"));
     expect(screen.getByRole("radio", { name: S.pickup }).getAttribute("aria-checked")).toBe("true");
     expect(screen.queryByTestId("order-sheet-no-delivery-help")).toBeNull();
+    // The delivery refusal does not follow her to pickup.
+    expect(screen.queryByText("בית העסק לא עושה משלוחים לעיר הזאת")).toBeNull();
+  });
+
+  it("a new city drops the old refusal at once, before its own answer", async () => {
+    vi.mocked(api.post).mockRejectedValueOnce(refuse("city_not_served", "בית העסק לא עושה משלוחים לעיר הזאת"));
+    vi.mocked(api.post).mockReturnValue(new Promise(() => {}));
+    renderSheet({ slots: [delivery(FRI_10)], areas: [{ city: "חדרה" }] });
+    typeCity("אילת");
+    await screen.findByTestId("order-sheet-city-refused", {}, { timeout: 2000 });
+    typeCity("חדרה");
+    expect(screen.queryByTestId("order-sheet-city-refused")).toBeNull();
+    expect(screen.getByTestId("order-sheet-slot")).toBeTruthy();
   });
 
   it("more cities than the cap: the first ones and «ועוד N»; no pickup offered: no button", async () => {

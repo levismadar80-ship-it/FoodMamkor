@@ -170,8 +170,9 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   const [error, setError] = useState(/** @type {string | null} */ (null));
   // Kept apart from `error`: a quote that arrives after a failed send must
   // not wipe the send's message. MEH-4231: `code` tells a city the business
-  // does not serve from the other refusals.
-  const [quoteError, setQuoteError] = useState(/** @type {{ text: string | null, code: string | null } | null} */ (null));
+  // does not serve from the other refusals; `body` is the request it answers,
+  // so a refusal of the city she just changed is not shown for the new one.
+  const [quoteErrorAt, setQuoteError] = useState(/** @type {{ text: string | null, code: string | null, body: string } | null} */ (null));
   const [busy, setBusy] = useState(false);
   /** @param {Partial<typeof form>} change */
   const set = (change) => setForm((old) => ({ ...old, ...change }));
@@ -206,8 +207,12 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   const inert = usePreviewMode() && !manual;
   useQuote(needsCity || inert ? null : body, setAnswer, setQuoteError, onStale, manual);
   const quote = answer && answer.body === body ? answer.quote : null;
+  // Only a city refusal is dropped when the form moved on: another refusal
+  // (a product sold out since the page loaded) still explains the change.
+  const quoteError = quoteErrorAt && (quoteErrorAt.code !== "city_not_served" || quoteErrorAt.body === body) ? quoteErrorAt : null;
   // MEH-4231: the server said the business does not deliver to her city.
-  const cityRefused = delivery && !needsCity && quoteError?.code === "city_not_served";
+  // Not for the business adding an order: she knows where she delivers.
+  const cityRefused = delivery && !manual && !needsCity && quoteError?.code === "city_not_served";
 
   const submit = async (/** @type {any} */ e) => {
     e.preventDefault();
@@ -354,7 +359,7 @@ function useQuote(body, setAnswer, setError, onStale, manual) {
         .catch((err) => {
           if (!live) return;
           const detail = err?.response?.data?.detail;
-          setError({ text: detailToMessage(detail), code: typeof detail?.code === "string" ? detail.code : null });
+          setError({ text: detailToMessage(detail), code: typeof detail?.code === "string" ? detail.code : null, body });
           if (err?.response?.status === CONFLICT) onStale();
         });
     }, QUOTE_DELAY_MS);
