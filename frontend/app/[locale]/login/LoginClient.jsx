@@ -275,33 +275,8 @@ function LoginPageBody() {
       )}
       {queryReader}
 
-      {/* Image pane — END (left) on desktop only (MEH-788). MEH-2397: the
-          30vh top band on mobile pushed the first field below the fold and the
-          footer outgrew the form; desktop keeps the split screen untouched. */}
-      <div className="relative hidden lg:block lg:order-2 overflow-hidden">
-        <Image
-          src={heroSrc}
-          alt=""
-          fill
-          sizes="(min-width: 1024px) 50vw"
-          className="object-cover"
-        />
-        {/* scrim — keeps the overlay AA-readable over any part of the photo */}
-        <div
-          className="absolute inset-0 bg-gradient-to-t from-green-900/90 via-green-900/30 to-transparent"
-          aria-hidden="true"
-        />
-        <div className="absolute inset-x-0 bottom-0 p-6 lg:p-10">
-          {/* MEH-3676: the logo closes the line that ends in «מהמקור» (Sapir 22/11, option ב׳). */}
-          <p className="font-headline-display font-black text-2xl lg:text-4xl leading-tight text-green-50 flex flex-wrap items-center gap-3">
-            {t("hero_overlay")}
-            <SeedMark size={HERO_MARK_PX} variant="dark" className="shrink-0" />
-          </p>
-        </div>
-      </div>
-
       {/* Form pane — START (right) on desktop */}
-      <div className="lg:order-1 flex items-center justify-center px-4 py-12 md:py-16">
+      <div className="flex items-center justify-center px-4 py-12 md:py-16">
         {/* S9 "Two Doors": open fields on cream — no floating white auth card. */}
         <div className="w-full max-w-[416px] mx-auto grid gap-6">
 
@@ -544,6 +519,36 @@ function LoginPageBody() {
             {t("register_cta")}
           </Link>
         </p>
+        </div>
+      </div>
+
+      {/* MEH-4417: the photo pane comes AFTER the form pane in the DOM, so
+          the grid places it in the second column by source order. With the
+          photo first and `lg:order-*` moving it, a frame painted while the
+          HTML was still arriving drew the photo alone in the form's column,
+          and it jumped 720 px when the form arrived (CLS 0.400). */}
+      {/* Image pane — END (left) on desktop only (MEH-788). MEH-2397: the
+          30vh top band on mobile pushed the first field below the fold and the
+          footer outgrew the form; desktop keeps the split screen untouched. */}
+      <div className="relative hidden lg:block overflow-hidden">
+        <Image
+          src={heroSrc}
+          alt=""
+          fill
+          sizes="(min-width: 1024px) 50vw"
+          className="object-cover"
+        />
+        {/* scrim — keeps the overlay AA-readable over any part of the photo */}
+        <div
+          className="absolute inset-0 bg-gradient-to-t from-green-900/90 via-green-900/30 to-transparent"
+          aria-hidden="true"
+        />
+        <div className="absolute inset-x-0 bottom-0 p-6 lg:p-10">
+          {/* MEH-3676: the logo closes the line that ends in «מהמקור» (Sapir 22/11, option ב׳). */}
+          <p className="font-headline-display font-black text-2xl lg:text-4xl leading-tight text-green-50 flex flex-wrap items-center gap-3">
+            {t("hero_overlay")}
+            <SeedMark size={HERO_MARK_PX} variant="dark" className="shrink-0" />
+          </p>
         </div>
       </div>
     </div>

@@ -52,6 +52,16 @@ function expectTemplate(container) {
   expect(pane.querySelector("h1"), "the page title is the template's h1").not.toBeNull();
   const hero = screen.getByTestId("auth-hero-pane");
   expect(hero.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "lg:block"]));
+  // MEH-4417: the photo pane follows the form pane in the DOM. When it came
+  // first (moved behind the form with `lg:order-*`), a frame painted while
+  // the HTML was still arriving drew it in the form's column and it jumped
+  // 720 px when the form was parsed (CLS 0.400 on /forgot-password).
+  const formColumn = pane.parentElement;
+  expect(formColumn.parentElement, "form column and photo pane are siblings in the grid").toBe(hero.parentElement);
+  expect(
+    formColumn.compareDocumentPosition(hero) & Node.DOCUMENT_POSITION_FOLLOWING,
+    "the photo pane comes after the form column in the DOM",
+  ).toBeTruthy();
   const cards = [...container.querySelectorAll(".bg-surface")].filter((el) => el.contains(pane) || pane.contains(el) && el.querySelector("form"));
   expect(cards, "no white card around the form").toHaveLength(0);
 }

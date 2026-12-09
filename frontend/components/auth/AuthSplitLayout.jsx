@@ -36,8 +36,34 @@ export default function AuthSplitLayout({
       className="min-h-[calc(100svh-180px)] flex flex-col bg-background lg:grid lg:grid-cols-2"
       data-testid={testId}
     >
+      {/* Form pane first in the DOM, photo pane second, so the grid places
+          them by source order: the form in the first column (the inline-start,
+          right in Hebrew) and the photo after it. MEH-4417: the photo used to
+          come first and was moved behind the form with `lg:order-*`. While
+          the HTML was still arriving the photo was the grid's only child, so
+          it was drawn in the form's column and jumped 720 px when the form
+          was parsed (CLS 0.400 on /forgot-password, desktop). Never reorder
+          the two panes with CSS (__tests__/VisualOrderGuard.test.js). */}
+      <div className="flex items-center justify-center px-4 py-12 md:py-16">
+        <div
+          className="w-full max-w-[416px] mx-auto grid gap-6"
+          data-testid="auth-form-pane"
+        >
+          {(title || subtitle) && (
+            <div className="grid gap-2 text-start">
+              {title && (
+                <h1 className="font-headline-lg font-black text-headline-lg leading-tight text-text">
+                  {title}
+                </h1>
+              )}
+              {subtitle && <p className="text-fg-muted text-sm">{subtitle}</p>}
+            </div>
+          )}
+          {children}
+        </div>
+      </div>
       <div
-        className="relative hidden lg:block lg:order-2 overflow-hidden"
+        className="relative hidden lg:block overflow-hidden"
         data-testid="auth-hero-pane"
       >
         <Image
@@ -57,25 +83,6 @@ export default function AuthSplitLayout({
           <p className="font-headline-display font-black text-2xl lg:text-4xl leading-tight text-green-50">
             {t("hero_overlay")}
           </p>
-        </div>
-      </div>
-
-      <div className="lg:order-1 flex items-center justify-center px-4 py-12 md:py-16">
-        <div
-          className="w-full max-w-[416px] mx-auto grid gap-6"
-          data-testid="auth-form-pane"
-        >
-          {(title || subtitle) && (
-            <div className="grid gap-2 text-start">
-              {title && (
-                <h1 className="font-headline-lg font-black text-headline-lg leading-tight text-text">
-                  {title}
-                </h1>
-              )}
-              {subtitle && <p className="text-fg-muted text-sm">{subtitle}</p>}
-            </div>
-          )}
-          {children}
         </div>
       </div>
     </div>
