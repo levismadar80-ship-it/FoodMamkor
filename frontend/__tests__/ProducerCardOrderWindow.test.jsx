@@ -32,6 +32,12 @@ vi.mock("next-intl", () => ({
       // the card interpolating the cutoff, not about copy text.
       return `פתוח להזמנות · עד ${values.time}`;
     }
+    if (key === "producer.detail.header.status.orders_closed") {
+      return `ההזמנות סגורות עכשיו · נפתחות ${values.day} ב־${values.time}`;
+    }
+    if (key === "producer.detail.header.status.preorder") {
+      return `הזמנה מראש · שעות ההזמנות מ${values.day} ב־${values.time}`;
+    }
     return key;
   },
   useLocale: () => "he",
@@ -107,6 +113,7 @@ const base = {
 };
 
 const LINE = () => screen.queryByTestId("card-order-window");
+const CLOSED = () => screen.queryByTestId("card-order-window-closed");
 
 describe("ProducerCard — order-window line (MEH-1880)", () => {
   beforeEach(() => {
@@ -135,16 +142,36 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
     expect(html).toContain("13:00");
   });
 
-  it("renders NOTHING when the window is closed now — discriminating case", () => {
+  // 09/12, Sapir's decision card: a closed window still shows a line, in the
+  // business page's words, so the card has the same height in both states
+  // and a status that flips after hydration changes only the text.
+  it("shows the closed line, with the reopening day and time, when the window is closed now", () => {
     vi.setSystemTime(SUNDAY_2200_ISRAEL);
     render(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW }} />);
     expect(LINE()).toBeNull();
+    const el = CLOSED();
+    expect(el).toBeTruthy();
+    // Next opening is next Sunday 09:00, from the real derivation.
+    expect(el.textContent).toBe("ההזמנות סגורות עכשיו · נפתחות opening_hours.weekdays.sun ב־9:00");
+  });
+
+  it("a closed window is in the server HTML too, so both states take one line", () => {
+    vi.setSystemTime(SUNDAY_2200_ISRAEL);
+    const html = renderToString(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW }} />);
+    expect(html).toContain('data-testid="card-order-window-closed"');
+  });
+
+  it("a closed card of a business that takes site orders says pre-order, as the page does", () => {
+    vi.setSystemTime(SUNDAY_2200_ISRAEL);
+    render(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW, takes_site_orders: true }} />);
+    expect(CLOSED().textContent).toContain("הזמנה מראש");
   });
 
   it("renders NOTHING when the producer has no window at all", () => {
     vi.setSystemTime(SUNDAY_1000_ISRAEL);
     render(<ProducerCard producer={{ ...base, order_window: null }} />);
     expect(LINE()).toBeNull();
+    expect(CLOSED()).toBeNull();
   });
 
   it("suppresses the line on vacation even while the window is open", () => {
@@ -158,12 +185,13 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
       />
     );
     expect(LINE()).toBeNull();
+    expect(CLOSED()).toBeNull();
   });
 
   // MEH-2264: today's special_hours override wins over the weekly map. Both
   // cases are DISAGREEMENT cases — against a card that ignores special_hours
   // each renders the weekly answer, which is exactly the drift they guard.
-  it("renders NOTHING when today is overridden CLOSED although the weekly day is open", () => {
+  it("shows the closed line when today is overridden CLOSED although the weekly day is open", () => {
     vi.setSystemTime(SUNDAY_1000_ISRAEL);
     render(
       <ProducerCard
@@ -175,6 +203,7 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
       />,
     );
     expect(LINE()).toBeNull();
+    expect(CLOSED()).toBeTruthy();
   });
 
   it("renders the line, with the override's cutoff, when today is overridden OPEN on a weekly-closed day", () => {

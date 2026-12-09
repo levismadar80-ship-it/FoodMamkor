@@ -31,9 +31,8 @@ import { categoryLabel } from "@/lib/category-label";
 // lib/order-status.js for the precedence and the contradiction it avoids.
 // (Copy itself lives in messages/{he,en}.json; comments stay English per
 // docs/CLAUDE-REVIEW.md rule 5.)
-import { israelDayKey, israelTime, resolveHeaderStatus, statusTagTone } from "../lib/order-status";
+import { orderStatusLabel, resolveHeaderStatus, statusTagTone } from "../lib/order-status";
 import { publicConfirmedDays } from "@/lib/availability-confirmed";
-import { humanTime } from "@/lib/time-format";
 import { takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-3961
 import { useNow } from "@/lib/use-israel-today";
 import SERVER from "@/lib/server-constants.json";
@@ -201,39 +200,12 @@ export default function ProducerHeader({
     takesSiteOrders: takesSiteOrdersFirst(producer),
   });
   const confirmedDays = publicConfirmedDays(producer.availability_confirmed_at, now); // MEH-2697
-  const statusLabel = status && {
-    vacation: () =>
-      vacationDate
+  const statusLabel =
+    status?.branch === "vacation"
+      ? vacationDate
         ? t("producer.detail.header.status.vacation", { date: vacationDate })
-        : t("producer.detail.header.status.vacation_no_date"),
-    closed: () => t("producer.detail.header.status.closed"),
-    // The mapper guarantees nextChange is a Date on this branch. The dayKey
-    // fallback covers the residual case where ICU returns an abbreviation we
-    // don't recognise — better the plain closed copy than `weekdays.undefined`.
-    orders_closed: () => {
-      const dayKey = israelDayKey(status.nextChange);
-      return dayKey
-        ? t("producer.detail.header.status.orders_closed", {
-            day: t(`opening_hours.weekdays.${dayKey}`),
-            time: humanTime(israelTime(status.nextChange)),
-          })
-        : t("producer.detail.header.status.closed");
-    },
-    preorder: () => {
-      const dayKey = israelDayKey(status.nextChange);
-      return dayKey
-        ? t("producer.detail.header.status.preorder", {
-            day: t(`opening_hours.weekdays.${dayKey}`),
-            time: humanTime(israelTime(status.nextChange)),
-          })
-        : t("producer.detail.header.status.preorder_no_time");
-    },
-    preorder_no_time: () => t("producer.detail.header.status.preorder_no_time"),
-    orders_open: () =>
-      t("producer.detail.header.status.orders_open", {
-        time: humanTime(israelTime(status.nextChange)),
-      }),
-  }[status.branch]();
+        : t("producer.detail.header.status.vacation_no_date")
+      : orderStatusLabel(status, t);
 
   // Single verified seal next to the name — every other earned badge left the
   // header (MEH-1334 decision 4). hideKeys derives from the live badge set so

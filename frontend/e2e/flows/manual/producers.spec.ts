@@ -1064,9 +1064,15 @@ test.describe("manual › «פתוח להזמנות» card line (MEH-1880)", () 
     expect(EXPECTED_OPEN_LINE).toMatch(/\d{1,2}:\d{2}/);
     for (const p of [P_CLOSED_BETWEEN, P_NO_WINDOW, P_VACATION]) {
       const card = cardOf(page, p);
-      await expect(card.getByTestId("card-order-window"), `${p.name} must render no line`).toHaveCount(0);
+      await expect(card.getByTestId("card-order-window"), `${p.name} must render no open line`).toHaveCount(0);
       // The rest of the card is intact — the location line still renders.
       await expect(card.getByTestId("location-line")).toHaveCount(1);
+    }
+    // 09/12 (Sapir's decision card): a closed window shows the page's closed
+    // line instead of nothing; no window and vacation still show none.
+    await expect(cardOf(page, P_CLOSED_BETWEEN).getByTestId("card-order-window-closed")).toHaveCount(1);
+    for (const p of [P_NO_WINDOW, P_VACATION]) {
+      await expect(cardOf(page, p).getByTestId("card-order-window-closed")).toHaveCount(0);
     }
   });
 

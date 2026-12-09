@@ -17,13 +17,12 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { highlightMatch } from "@/lib/highlight-match";
 import { getOrderWindowStatus } from "@/lib/order-window-status";
 import { resolveDeliveryFee } from "@/lib/delivery-fee";
-// MEH-1880: imported from the producer PAGE's lib on purpose. `israelTime` is
-// the canonical Israel-local "HH:MM" formatter and the card interpolates it
-// into the very same `orders_open` string the page renders — a second copy here
-// would be two owners for one format, and they would drift on the first change.
+// MEH-1880: imported from the producer PAGE's lib on purpose. The card shows
+// the same status, in the same words, as the page header — a second copy here
+// would be two owners for one status, and they would drift on the first change.
 // The alternative (relocating it to lib/) touches a file outside this ticket's
 // scope. Nothing is mutated there; this is a read-only reuse of a pure helper.
-import { israelTime } from "@/app/[locale]/producer/[id]/lib/order-status";
+import { orderStatusLabel, resolveHeaderStatus } from "@/app/[locale]/producer/[id]/lib/order-status";
 import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, formatDistance } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
@@ -43,7 +42,6 @@ import { watchFavorited } from "@/lib/watch-favorited";
 import api from "@/lib/api";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
-import { humanTime } from "@/lib/time-format";
 import RatingCompact from "@/components/ui/RatingCompact";
 import { hasCardRating } from "@/lib/rating-gate";
 import { producerPath } from "@/lib/producer-path";
@@ -366,26 +364,33 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // — a card must not say "open" on a date the owner marked closed.
   const orderStatus = getOrderWindowStatus(producer.order_window, now, producer.special_hours);
 
-  // Only the OPEN half is shown. `closing_soon` is folded in deliberately —
-  // order-status.js:62 records that it is not a separate visual state, and the
-  // "עד {time}" suffix already carries the cutoff honestly (no urgency styling,
-  // no countdown). Closed and no-window render nothing at all: a card must not
-  // shout "סגור" (MEH-1652 copy-honesty — describe declared mechanics, never
-  // promise on the business's behalf), and the async CTA stays either way.
+  // 09/12, Sapir's decision card: a card with order hours always shows a
+  // line, open or closed, in the words the business page header uses
+  // (resolveHeaderStatus + orderStatusLabel, one owner). Why always: the
+  // status is decided from the render moment, which the layout caches for up
+  // to an hour; near a boundary the visitor's clock can flip it right after
+  // hydration. With a line in both states only the text changes, so the card
+  // never grows or shrinks (Wolt and Google Maps also keep a closed line:
+  // «סגור · נפתח ב…»). No window → no line (MEH-4052).
   //
-  // Vacation wins, matching the page's existing precedence. `isOnVacation`
-  // is the one owner of "is this producer on vacation" on this card.
-  //
-  // `nextChange` is checked, not assumed. On the open branch it is always a
-  // Date today — but MEH-1546's review caught the mirror of this on the CLOSED
-  // branch, where a window whose every day violated `close > open` yielded
-  // `nextChange: null` and the label rendered the epoch ("עד 02:00"). Rather
-  // than re-derive that the open branch is safe on every future edit to
-  // getOrderWindowStatus, the render is gated on the value it actually needs.
-  const showOrderWindowLine =
-    !isOnVacation &&
-    (orderStatus?.state === "open" || orderStatus?.state === "closing_soon") &&
-    orderStatus.nextChange != null;
+  // Vacation wins and shows no line here: the card has its own vacation
+  // signal. `isOnVacation` is the one owner of it on this card.
+  // `takes_site_orders` is set per page by GET /producers with the same test
+  // as the business page (product_order_menu.attach_takes_site_orders_list),
+  // so a closed card of a business that takes site orders says «הזמנה מראש»,
+  // as the page does (MEH-3961).
+  const orderLineStatus = resolveHeaderStatus({
+    isVacation: isOnVacation,
+    orderStatus,
+    takesSiteOrders: Boolean(producer.takes_site_orders),
+  });
+  // `nextChange` is checked on the open branch, not assumed (MEH-1546 found
+  // a null one on the closed branch rendering the epoch).
+  const orderLineOpen = orderLineStatus?.branch === "orders_open";
+  const orderLineLabel =
+    orderLineStatus?.branch === "vacation" || (orderLineOpen && orderLineStatus.nextChange == null)
+      ? null
+      : orderStatusLabel(orderLineStatus, t);
 
   const handleRootClick = (e) => {
     if (e.target.closest("a, button")) return;
@@ -785,34 +790,27 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           freeAbove={freeAbove}
         />
 
-        {/* MEH-1880: rendered ONLY when the declared window is open right now.
-            Closed or absent → this whole node is absent. Decided from the
-            render moment (useNow), so it is in the server HTML already and
-            never arrives after the paint. Copy is reused verbatim from the
-            producer page's status branch — zero new keys in either locale. */}
-        {showOrderWindowLine && (
-          // `text-primary` is not a free choice: it is the tone the producer
-          // page's own `open` branch resolves to (order-status.js:99), so the
-          // card says the same thing in the same colour. No new colour token.
+        {/* MEH-1880 + 09/12: one line whenever the business declares order
+            hours, open or closed; no window, or vacation → no node. Decided
+            from the render moment (useNow), so it is in the server HTML and
+            never arrives after the paint. Copy and tone come from the
+            business page's status mapper — zero new keys in either locale. */}
+        {orderLineLabel && (
+          // Tone from the mapper: `text-primary` open, `text-muted` closed —
+          // the colours the page header uses. No new colour token.
           //
           // NOT `truncate`, and that is a measured decision. At 375px the card
-          // body is 132px wide and this string needs 138 — a 6px overflow, the
-          // only width where it does not fit (414/768/1440 all clear). In RTL
-          // the ellipsis lands at the visual left, which is exactly where the
-          // cutoff time sits, so truncating drops the ONE datum the line
-          // carries and leaves a line that says "open · until…". Wrapping
-          // keeps the time. It costs a second line at 375px on open cards
-          // only; the closed/null/vacation states render no node at all, so
-          // the AC's "no layout shift" case is untouched.
+          // body is 132px wide and the open string needs 138. In RTL the
+          // ellipsis lands at the visual left, which is exactly where the
+          // time sits, so truncating drops the ONE datum the line carries.
+          // Wrapping keeps the time.
           // MEH-3508: a fact line like delivery — 12px, 14px icon, same gap.
           <p
-            className="flex items-start gap-1 text-xs text-primary"
-            data-testid="card-order-window"
+            className={`flex items-start gap-1 text-xs ${orderLineStatus.tone}`}
+            data-testid={orderLineOpen ? "card-order-window" : "card-order-window-closed"}
           >
             <Clock size={14} className="shrink-0 mt-[1px]" aria-hidden="true" />
-            <span className="min-w-0">{t("producer.detail.header.status.orders_open", {
-              time: humanTime(israelTime(orderStatus.nextChange)),
-            })}</span>
+            <span className="min-w-0">{orderLineLabel}</span>
           </p>
         )}
 
