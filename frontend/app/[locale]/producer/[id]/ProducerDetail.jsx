@@ -68,9 +68,13 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
  * picked on the server ([slug]/page.js) so it is in the first frame. A string,
  * null (no quote), or undefined (not read: ReviewExcerpt reads it).
  *
- * @param {{ initialProducer?: object | null, initialActivities?: { events: any[], experiences: any[], groupBuys: any[] } | null, activitiesFixed?: boolean, fetchPath?: string | null, hideHistoryBack?: boolean, initialReviewExcerpt?: string | null }} props
+ * `initialOtherBusinesses` (MEH-4452): the similar + nearby rows, read on the
+ * server so the band below the fine print is in the first frame; null → the
+ * browser reads them (useProducerData).
+ *
+ * @param {{ initialOtherBusinesses?: { similar: any[], nearby: any[] } | null, initialProducer?: object | null, initialActivities?: { events: any[], experiences: any[], groupBuys: any[] } | null, activitiesFixed?: boolean, fetchPath?: string | null, hideHistoryBack?: boolean, initialReviewExcerpt?: string | null }} props
  */
-export default function ProducerDetail({ initialProducer = null, initialActivities = null, activitiesFixed = false, fetchPath = null, hideHistoryBack = false, initialReviewExcerpt = undefined }) {
+export default function ProducerDetail({ initialProducer = null, initialActivities = null, activitiesFixed = false, fetchPath = null, hideHistoryBack = false, initialReviewExcerpt = undefined, initialOtherBusinesses = null }) {
   const params = useParams();
   const { user } = useAuth();
   const t = useTranslations();
@@ -96,6 +100,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
     params,
     fetchPath,
     initialProducer,
+    initialOtherBusinesses,
   });
   // MEH-3819: events, experiences and group buys, read together. The client
   // route (/producer/<id>, no server data) reads them alongside the producer
