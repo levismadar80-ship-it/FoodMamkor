@@ -109,7 +109,7 @@
         "invalid_link": "The reset link is invalid",
         "request_new_link": "Request a new link",
         "title": "New password",
-        "subtitle": "Enter a new password (at least {min} characters)",
+        "subtitle": "At least {min} characters",
         "password_placeholder": "New password",
         "password_aria": "New password",
         "confirm_placeholder": "Confirm password",
@@ -226,7 +226,7 @@
         },
         "email_sent": {
           "title": "Check your inbox",
-          "body": "If the email is available, a verification message has been sent. Please check your inbox.",
+          "body": "If the email is available, a verification message has been sent. If it doesn't arrive, check your spam folder.",
           "hint": "Didn't get it? Check spam or try again in a minute.",
           "back_home": "Back to home"
         }
@@ -445,7 +445,7 @@
           "share_msg": "Hi, I just joined Mehamakor — local food businesses across Israel, all in one place. Come join: https://mehamakor.co.il/register/producer",
           "share_cta": "Invite a neighbour",
           "inbox_title": "Check your inbox",
-          "inbox_body": "If the email is available, a verification message has been sent. Please check your inbox.",
+          "inbox_body": "If the email is available, a verification message has been sent. If it doesn't arrive, check your spam folder.",
           "inbox_hint": "Didn't get it? Check spam or try again in a minute.",
           "inbox_next": "You can log in right now with your email and password and continue completing your page. The link in the email verifies your email address.",
           "back_home": "Back to home"
@@ -563,7 +563,7 @@
       "video_business_not_found": "Business not found",
       "video_pending_changed": "The business changed the link meanwhile. Refresh and check the new video.",
       "oauth_request_invalid": "The connection request is not valid. Start the connection again from the assistant.",
-      "oauth_no_business": "This connection is for business owners. This account is not linked to a business.",
+      "oauth_no_business": "This connection is for business owners, and this account is not linked to any business.",
       "campaign_not_found": "Campaign not found",
       "campaign_not_draft": "Only a draft campaign can be changed",
       "campaign_send_at_past": "The send time has already passed",
@@ -648,7 +648,7 @@
       "day_empty_suggestion": "No delivery to {city} on {day} right now",
       "day_empty_clear_cta": "Remove day filter",
       "clear_location_filter": "Remove location filter",
-      "geo_empty": "No businesses found nearby — showing all businesses",
+      "geo_empty": "No businesses found nearby, so showing all of them",
       "region_fallback_header": "No deliveries to {city} yet — businesses that reach the {region} area:",
       "region_fallback_header_days": "Meanwhile — businesses reaching the {region} area:",
       "fallback_day_caption": "Delivers to {city}: {days}",
@@ -1074,7 +1074,7 @@
           "kosher": "Kosher"
         },
         "gluten_facility": {
-          "shared": "Gluten is present in the production facility — as declared by the business. If you have celiac disease, please confirm directly with the business.",
+          "shared": "Gluten is present in the production facility — as declared by the business. If you have celiac disease, please ask them directly.",
           "dedicated": "No gluten in the production facility — as declared by the business."
         },
         "vacation": "This business is on break right now",
@@ -3764,9 +3764,9 @@
   },
   "events": {
     "list": {
-      "title": "What's on near you",
+      "title": "What's on at local businesses",
       "subtitle": "Weekend after weekend, straight from the source",
-      "subtitle_experiences": "Learn, taste, and discover — food experiences at local businesses",
+      "subtitle_experiences": "Learn, taste, and discover at local businesses",
       "eyebrow_events": "EVENTS · Close to home",
       "eyebrow_experiences": "EXPERIENCES",
       "h1_experiences": "Food experiences & workshops",
@@ -6541,7 +6541,7 @@
       "pulse": {
         "section_aria": "Recent activity",
         "window_7d": "Last 7 days",
-        "hero": "{count, plural, one {One new click on the WhatsApp button — worth checking for messages} other {# new clicks on the WhatsApp button — worth checking for messages}}",
+        "hero": "There were new clicks on the WhatsApp button. Worth checking for messages.",
         "rows": {
           "whatsapp": "WhatsApp button click",
           "view": "Profile view"
@@ -6784,7 +6784,7 @@
       },
       "logo": {
         "label": "Logo",
-        "where": "Shown beside the business name on the business page and the bag page",
+        "where": "Shown beside the name on the business page and the bag page",
         "hint": "A square logo on a light background works best.",
         "cta": "Upload a logo",
         "replace_cta": "Replace logo",
@@ -9140,11 +9140,11 @@
     },
     "vegan": {
       "label": "Vegan options",
-      "tooltip": "The business has products marked vegan in its catalog. If you have a milk or egg allergy, please check directly with the business."
+      "tooltip": "The business has products marked vegan in its catalog. If you have a milk or egg allergy, please ask them directly."
     },
     "vegan_all": {
       "label": "Vegan",
-      "tooltip": "As declared by the business. If you have a milk or egg allergy, please check directly with the business."
+      "tooltip": "As declared by the business. If you have a milk or egg allergy, please ask them directly."
     },
     "vegetarian_all": {
       "label": "Vegetarian",

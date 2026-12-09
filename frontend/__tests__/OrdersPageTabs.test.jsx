@@ -134,6 +134,16 @@ describe("MEH-4375 — the orders page tabs", () => {
     expect(shown()).toEqual(["products"]);
   });
 
+  it("«מה חסר» is there with the tabs, not a read later (MEH-4451 CLS), and the products are read once", async () => {
+    await renderPage();
+    // Same render as the tabs: no wait. Before the fix the checklist waited
+    // for the products card's own read and pushed the tabs down on arrival.
+    expect(screen.getByTestId("order-setup-product")).toBeTruthy();
+    const productReads = () => apiMock.get.mock.calls.filter(([url]) => url === "/producers/me/products/ordering").length;
+    await waitFor(() => expect(screen.getByTestId("orders-panel-products")).toBeTruthy());
+    expect(productReads()).toBe(1);
+  });
+
   it("arrows move between the tabs (RTL: ArrowLeft is next)", async () => {
     await renderPage();
     fireEvent.keyDown(tab("orders"), { key: "ArrowLeft" });

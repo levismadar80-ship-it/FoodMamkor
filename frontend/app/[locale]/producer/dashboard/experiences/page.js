@@ -51,11 +51,22 @@ const KNOWN_STATUSES = ["pending", "approved", "rejected", "changes_requested"];
 // MEH-2766: with «טופס הרשמה באתר» the site counts its own sign-ups, so this
 // field becomes the OTHER ones only («נרשמו מחוץ לאתר») and its ceiling is
 // what the site sign-ups leave.
+// MEH-4451: the rule behind the field («מופיע בדף החוויה כשנשארו 3 מקומות או
+// פחות») is the same for every row, so it is rendered ONCE above the list
+// (SIGNUP_HINT_ID) and every field points at it with aria-describedby.
+const SIGNUP_HINT_ID = "experience-signup-hint";
+
+/** An experience row shows the sign-up count field. */
+function showsSignupField(ex, today) {
+  const past = ex.status === "approved" && !ex.by_arrangement && ex.event_date < today;
+  return ex.status === "approved" && !past && ex.max_participants != null;
+}
+
 function SignupCountField({ ex, t, onSaved, label, max }) {
   const [value, setValue] = useState(String(ex.participants_count ?? 0));
   const [state, setState] = useState("idle"); // idle | saving | saved
   const id = `signed-up-${ex.id}`;
-  const hintId = `${id}-hint`;
+  const hintId = SIGNUP_HINT_ID;
 
   const save = async () => {
     const n = Number(value);
@@ -113,9 +124,6 @@ function SignupCountField({ ex, t, onSaved, label, max }) {
         <span className="text-sm text-fg-muted numeric" aria-hidden="true">/ {ex.max_participants}</span>
         {state === "saved" && <Check size={18} weight="bold" className="text-primary" aria-hidden="true" />}
       </div>
-      <p id={hintId} className="basis-full text-xs text-fg-muted">
-        {t("signed_up_hint")}
-      </p>
     </div>
   );
 }
@@ -212,6 +220,12 @@ export default function ManageExperiencesPage() {
           ctaHref="/producer/dashboard/experiences/new"
         />
       ) : (
+        <>
+        {items.some((ex) => showsSignupField(ex, today)) && (
+          <p id={SIGNUP_HINT_ID} data-testid="experience-signup-hint" className="text-xs text-fg-muted mb-2">
+            {t("signed_up_hint")}
+          </p>
+        )}
         <ul className="space-y-3">
           {items.map((ex) => {
             // MEH-1419: cancelled = the host toggled it off.
@@ -307,7 +321,7 @@ export default function ManageExperiencesPage() {
                   </button>
                 </div>
               </div>
-              {ex.status === "approved" && !past && ex.max_participants != null && (
+              {showsSignupField(ex, today) && (
                 <SignupCountField
                   ex={ex}
                   t={t}
@@ -328,6 +342,7 @@ export default function ManageExperiencesPage() {
             );
           })}
         </ul>
+        </>
       )}
     </div>
   );

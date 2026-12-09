@@ -151,6 +151,25 @@ describe("dashboard — «כמה כבר נרשמו»", () => {
     expect(screen.queryByText(/נרשמו באתר/)).not.toBeInTheDocument();
   });
 
+  // MEH-4451: the rule is the same on every row, so it is said once.
+  it("many rows with a field → the hint is rendered once, and every field points at it", async () => {
+    await dash([
+      { ...BASE, id: "x-1", title: "סדנה א" },
+      { ...BASE, id: "x-2", title: "סדנה ב" },
+      { ...BASE, id: "x-3", title: "סדנה ג" },
+    ]);
+    expect(screen.getAllByText(M.signed_up_hint)).toHaveLength(1);
+    const fields = screen.getAllByLabelText(M.signed_up_label);
+    expect(fields).toHaveLength(3);
+    const hintId = screen.getByTestId("experience-signup-hint").id;
+    for (const f of fields) expect(f.getAttribute("aria-describedby")).toBe(hintId);
+  });
+
+  it("rows without a field → no hint at all", async () => {
+    await dash([{ ...BASE, status: "pending" }, { ...BASE, id: "x-2", title: "סדנה ב", max_participants: null }]);
+    expect(screen.queryByText(M.signed_up_hint)).not.toBeInTheDocument();
+  });
+
   it.each([
     ["no cap", { max_participants: null }],
     ["pending", { status: "pending" }],

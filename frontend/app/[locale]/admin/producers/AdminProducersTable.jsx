@@ -315,12 +315,13 @@ function ReferralSource({ producer }) {
     "auth.register.producer.fields.referral_source.options",
   );
   const key = producer.referral_source;
-  let value = "—";
+  // MEH-4451: no answer → no line. «מאיפה שמעו: —» on every empty row was
+  // noise (25 of them on one staging page).
+  if (!key) return null;
+  let value = tOpt(key);
   if (key === "other") {
     const other = (producer.referral_source_other || "").trim();
-    value = other ? `${tOpt("other")}: ${other}` : tOpt("other");
-  } else if (key) {
-    value = tOpt(key);
+    if (other) value = `${tOpt("other")}: ${other}`;
   }
   return (
     <div className="text-2xs text-muted mt-0.5">

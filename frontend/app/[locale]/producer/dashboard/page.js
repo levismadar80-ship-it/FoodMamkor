@@ -923,10 +923,11 @@ export default function ProducerDashboardPage() {
 }
 
 // ============================================================
-// MEH-964 1B: locked top-line 4-KPI strip (conversion line removed, MEH-2430).
-// RTL order (right->left): WhatsApp leads -> contact clicks -> rating ->
-// views. 2x2 grid, identical mobile + desktop. Uniform "last 7 days" window
-// label, NO per-KPI deltas/arrows — the analytics payload has no per-metric
+// MEH-964 1B: top-line KPI strip (conversion line removed, MEH-2430).
+// RTL order (right->left): WhatsApp leads -> contact clicks -> views, one row
+// under one "last 7 days" label; the all-time rating below them in its own
+// tile (MEH-4451, Sapir 08/12 «תחליט»). Identical mobile + desktop.
+// NO per-KPI deltas/arrows — the analytics payload has no per-metric
 // prior-period counts (only views had a categorical trend), so the AC's
 // "labeled deltas" is superseded by data reality and deferred to a backend
 // follow-up. The DEEP analytics (windowed cards + charts) live in the
@@ -1000,26 +1001,44 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
 
   // DOM order == locked RTL order; the dir="rtl" page lays the 2-col grid out
   // right->left, so kpis[0] renders top-right and reading flows as locked.
+  // MEH-4451: the 7-day window is said once, above the three counters it
+  // applies to. The rating covers every review ever, so it sits outside that
+  // label in its own tile — one heading over a mixed group read as «4.7 this
+  // week» (dashboards label each card's range or separate the all-time one).
   const kpis = [
-    { key: "whatsapp_leads", value: whatsapp_clicks?.last_7d ?? 0, sub: t("kpi.window_7d") },
-    { key: "contact_clicks", value: contact_clicks?.last_7d ?? 0, sub: t("kpi.window_7d") },
-    { key: "rating", value: average_rating ? average_rating.toFixed(1) : "—", sub: t("kpi.rating_sub", { count: total_reviews ?? 0 }) },
-    { key: "views", value: profile_views?.last_7d ?? 0, sub: t("kpi.window_7d") },
+    { key: "whatsapp_leads", value: whatsapp_clicks?.last_7d ?? 0 },
+    { key: "contact_clicks", value: contact_clicks?.last_7d ?? 0 },
+    { key: "views", value: profile_views?.last_7d ?? 0 },
   ];
 
   return (
     <div className="space-y-4 mb-10">
-      {/* 2x2 KPI strip — identical mobile + desktop, uniform window label,
-          no deltas/arrows (data reality; see header). */}
+      {/* KPI strip — identical mobile + desktop: three 7-day counters under
+          one window label, then the all-time rating. No deltas/arrows (data
+          reality; see header). */}
       <WeekWhatsappNudge count={whatsapp_clicks?.last_7d ?? 0} />
-      <div data-testid="overview-kpi-strip" className="grid grid-cols-2 gap-3">
-        {kpis.map((kpi) => (
-          <div key={kpi.key} className="bg-surface border border-border rounded-lg p-4 text-center">
-            <p className="text-xs text-fg-muted mb-1">{t(`kpi.${kpi.key}`)}</p>
-            <p className="font-headline-lg text-3xl font-bold text-primary">{kpi.value}</p>
-            <p className="text-xs text-fg-muted mt-1">{kpi.sub}</p>
-          </div>
-        ))}
+      <div data-testid="overview-kpi-strip" className="space-y-3">
+        <p data-testid="overview-kpi-window" className="text-xs text-fg-muted">{t("kpi.window_7d")}</p>
+        <div className="grid grid-cols-3 gap-2">
+          {kpis.map((kpi) => (
+            <div key={kpi.key} className="bg-surface border border-border rounded-lg p-3 text-center flex flex-col justify-between">
+              <p className="text-xs text-fg-muted mb-1">{t(`kpi.${kpi.key}`)}</p>
+              <p className="font-headline-lg text-3xl font-bold text-primary">{kpi.value}</p>
+            </div>
+          ))}
+        </div>
+        <div
+          data-testid="overview-kpi-rating"
+          className="bg-surface border border-border rounded-lg p-4 flex items-center justify-between gap-3"
+        >
+          <p className="text-xs text-fg-muted">{t("kpi.rating")}</p>
+          <p className="flex items-baseline gap-2">
+            <span className="font-headline-lg text-2xl font-bold text-primary">
+              {average_rating ? average_rating.toFixed(1) : "—"}
+            </span>
+            <span className="text-xs text-fg-muted">{t("kpi.rating_sub", { count: total_reviews ?? 0 })}</span>
+          </p>
+        </div>
       </div>
 
       {/* MEH-2430: two blocks removed here, both approved by Sapir 27/10.

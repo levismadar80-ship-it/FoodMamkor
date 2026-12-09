@@ -60,6 +60,7 @@ import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { ORDERS_CHANGED_EVENT, isSetUp, loadOrders, loadSettings, loadWindows } from "@/lib/product-orders";
 import { ORDER_STYLES, defaultStyleId, styleOf } from "@/lib/order-style";
 import { prepayLink } from "@/lib/payment-info"; // MEH-4199
+import { loadProductsOrdering } from "@/lib/orderable-products";
 
 const Skeleton = /** @type {any} */ (SkeletonList);
 
@@ -72,10 +73,15 @@ async function loadStaff() {
 async function loadAll() {
   const settings = await loadSettings();
   if (settings === null) return { settings: null };
-  const [{ windows, deliveryPriced, pickupPoints }, orders, me] = await Promise.all([
+  // MEH-4451: the products come in the same round. «מה חסר» above the tabs
+  // waits for their count, and when the products card fetched them itself
+  // the checklist landed ~0.9 s later and pushed the tabs down (CLS 0.21,
+  // mobile). A failed read leaves `products` null and the card retries it.
+  const [{ windows, deliveryPriced, pickupPoints }, orders, me, products] = await Promise.all([
     loadWindows(),
     loadOrders(),
     api.get("/producers/me").then((res) => res.data).catch(() => null),
+    loadProductsOrdering().catch(() => null),
   ]);
   const setUp = isSetUp(settings, windows);
   // MEH-3931: the name and page link for «מה יש השבוע».
@@ -84,7 +90,7 @@ async function loadAll() {
   const suggested = setUp || styleOf(settings, windows) ? null : { ...ORDER_STYLES[defaultStyleId(me?.categories)] };
   // MEH-4199: her prepay link, for the payment reminder on each order card.
   const payLink = prepayLink(me?.payment_info);
-  return { settings, windows, deliveryPriced, pickupPoints, orders, orderWindow: me?.order_window ?? null, setUp, business, suggested, payLink };
+  return { settings, windows, deliveryPriced, pickupPoints, orders, products, orderWindow: me?.order_window ?? null, setUp, business, suggested, payLink };
 }
 
 export default function OrdersPage() {
@@ -218,8 +224,8 @@ export default function OrdersPage() {
           <OrderSetupChecklist
             settings={data.settings}
             windowsCount={windowsCount ?? data.windows.length}
-            orderableCount={products?.orderable ?? null}
-            hasProducts={Boolean(products?.total)}
+            orderableCount={products?.orderable ?? data.products?.filter((/** @type {any} */ p) => p.is_orderable).length ?? null}
+            hasProducts={Boolean(products?.total ?? data.products?.length)}
             onGo={tabs.go}
           />
           <OrdersSectionTabs current={tabs.section} onChange={tabs.select} />
@@ -245,7 +251,7 @@ export default function OrdersPage() {
           </SectionPanel>
           <SectionPanel value="products" current={tabs.section}>
             {/* MEH-3216 gaps: «אזל כרגע» and the daily switches. */}
-            <OrderProductsCard setUp={setUp} onChange={countProducts} onError={noProducts} draft={draft} />
+            <OrderProductsCard setUp={setUp} initial={data.products} onChange={countProducts} onError={noProducts} draft={draft} />
             {/* MEH-3931: «מה יש השבוע», once ordering is set up; a link to an
                 off ordering would open a page that takes no orders. */}
             {setUp && <OrderWeekShareCard business={data.business} refresh={productsSeen} />}

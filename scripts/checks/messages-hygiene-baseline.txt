@@ -46,7 +46,7 @@ duplicate	2	אירוע חדש
 duplicate	2	אירועים קרובים
 duplicate	2	אירועים של בתי עסק מקומיים — ימים פתוחים, דוכנים בשוק וקטיף
 duplicate	2	אישור הרשמה
-duplicate	2	אם המייל פנוי, נשלחה אליכם הודעת אימות. כדאי לבדוק את תיבת הדואר (גם בספאם).
+duplicate	2	אם המייל פנוי, נשלחה אליכם הודעת אימות. אם היא לא מגיעה, כדאי לבדוק בספאם.
 duplicate	2	אני רוצה להצטרף!
 duplicate	2	אנליטיקס
 duplicate	2	אשראי
@@ -200,6 +200,7 @@ duplicate	2	למדיניות הפרטיות
 duplicate	2	למה המספר הזה? (למשל: להזמנות)
 duplicate	2	למה לבחור אוכל מקומי?
 duplicate	2	למה מהמקור
+duplicate	2	לפחות {min} תווים
 duplicate	2	לקראת {holiday}
 duplicate	2	לתנאי השימוש
 duplicate	2	מאומת: אישור פטור מהרשות המקומית.
@@ -217,7 +218,6 @@ duplicate	2	מה כדאי להכין
 duplicate	2	מה לא לעשות
 duplicate	2	מה מחכה לטיפול
 duplicate	2	מה קורה אם לא אספתי?
-duplicate	2	מה קורה אצל בתי העסק
 duplicate	2	מה שנשלח כאן מיועד לפרסום באתר, אחרי בדיקה.
 duplicate	2	מהמקור
 duplicate	2	מהמקור / Mehamakor.
@@ -414,6 +414,7 @@ duplicate	3	לנסות שוב
 duplicate	3	מאושר
 duplicate	3	מאושרות
 duplicate	3	מאחורי העסק
+duplicate	3	מה קורה אצל בתי העסק
 duplicate	3	מהמקור — בתי עסק מקומיים בתחום המזון, כולם במקום אחד
 duplicate	3	מועדפים
 duplicate	3	מופיע בעמוד העסק
