@@ -103,6 +103,8 @@ test.beforeAll(() => {
     throw new Error(`DIET_CHIP_MIN = 5 businesses selling on site are needed to un-gate on_site, got ${onSite}`);
   if (PROMOTED.includes("verified"))
     throw new Error("«מאומת» is promoted again — MT:1418:2 below asserts it lives in the sheet only (MEH-2598)");
+  if (!PRODUCERS.some((p) => p.open_saturday))
+    throw new Error("open_saturday is gated (gateMin 1): one fixture business must be open on Saturday (MEH-4475)");
   const windowed = PRODUCERS.filter((p) => p.order_window).length;
   if (windowed < 5)
     throw new Error(`OPEN_NOW_CHIP_MIN = 5 declared windows are needed to un-gate open_for_orders_now, got ${windowed}`);
