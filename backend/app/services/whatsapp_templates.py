@@ -473,3 +473,18 @@ class ProductOrderTomorrowV1(WhatsAppTemplate):
     starts: str
     ends: str
     link: str
+
+
+class OwnerEmailFailingV1(WhatsAppTemplate):
+    """To the business owner, once per business per 24 h, when email to her
+    account bounces, is marked as spam or is suppressed (Refs MEH-4259).
+
+    Body as submitted to Meta: whatsapp_template_bodies.META_BODIES[name].
+    UTILITY: it is about the recipient's own account (notifications.md).
+    """
+
+    name: ClassVar[str] = "owner_email_failing_v1"
+    # Not yet submitted to Meta (09/12/2026): set to what WhatsApp Manager
+    # shows once it is approved.
+    meta_category: ClassVar[str] = "UTILITY"
+    producer_name: str

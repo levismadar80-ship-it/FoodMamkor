@@ -985,6 +985,7 @@ from app.schemas.catalog import (  # noqa: E402
     _optional_label_letters as _optional_label_letters,
 )
 from app.schemas.community import (  # noqa: E402
+    EmailStatusOut as EmailStatusOut,
     FavoriteOut as FavoriteOut,
     ProducerInfoReportCreate as ProducerInfoReportCreate,
     ReportCreate as ReportCreate,

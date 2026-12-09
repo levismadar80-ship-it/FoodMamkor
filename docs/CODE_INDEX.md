@@ -1199,6 +1199,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `producer/CounterCardBusinessName.jsx` | The business's own name on the rescue counter card's brand row, so the card by the till says whose card it is (Sapir 04/12). |
 | `producer/DashboardSearch.jsx` | MEH-4037 — «מה תרצו לעשות?» on the dashboard home: type a word, get a link to every tool or tab that matches. … |
 | `producer/DraftSubmitBanner.jsx` | — אין כותרת — |
+| `producer/EmailBouncedBanner.jsx` | Tells a business owner that our emails to her address bounce, and what to do: change the address in /settings, or (a Google / Apple account, whose address … |
 | `producer/FeedPostCanvas.jsx` | MEH-3330 — the «פוסט מוכן לשיתוף» card in the owner's share kit. She picks a moment (this week · a new product · an upcoming holiday), sees the 4:5 post built … |
 | `producer/FirstMomentCard.jsx` | A once-only «רגע ראשון» card at the top of the dashboard home — first review, first WhatsApp click, 100 views, first follower (MEH-3200 part 2; … |
 | `producer/GroupBuyJoinsLine.jsx` | One line on the insights page: how many people joined this business's group buys in the last 30 days, and how many units they took. … |

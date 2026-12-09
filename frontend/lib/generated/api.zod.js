@@ -13147,6 +13147,19 @@ export const UpdateProfileUsersMePatchResponse = /*#__PURE__*/ zod.object({
 
 
 /**
+ * The owner dashboard's «our emails bounce» banner reads this (Refs
+ * MEH-4259, Sapir's choice 09/12/2026). Derived from email_events each
+ * time, so it clears on the next delivered email.
+ * @summary Get Email Status
+ */
+export const GetEmailStatusUsersMeEmailStatusGetResponse = /*#__PURE__*/ zod.object({
+  "can_change": /*#__PURE__*/ zod.boolean(),
+  "email": /*#__PURE__*/ zod.string(),
+  "undeliverable": /*#__PURE__*/ zod.boolean()
+}).check(/*#__PURE__*/ zod.describe('Refs MEH-4259: is our mail reaching this account\'s address?\nGET /users/me/email-status; the owner dashboard banner reads it.'))
+
+
+/**
  * @summary Get Favorites
  */
 export const getFavoritesUsersMeFavoritesGetResponseProducerAmbassadorDefault = false;
