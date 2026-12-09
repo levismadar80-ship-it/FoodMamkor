@@ -19,6 +19,7 @@ import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { copyText } from "@/lib/clipboard";
 import { DemoDraftCell, SELF_REQUEST_SOURCE, SelfRequestBadge } from "@/components/admin/OutreachDemoRequest";
+import Select from "@/components/ui/Select";
 
 /**
  * /admin/outreach — manual lead pipeline (MEH-22).
@@ -353,10 +354,9 @@ export default function AdminOutreachPage() {
                       )}
                     </td>
                     <td className="px-3 py-3" data-label={t("outreach.columns.status")}>
-                      <select
+                      <Select inline size="xs"
                         value={lead.status}
                         onChange={(e) => handleStatusChange(lead.id, e.target.value)}
-                        className="text-xs border border-border rounded-sm px-2 py-1 bg-surface focus-ring"
                         aria-label={t("outreach.columns.status")}
                         data-testid={`status-select-${lead.id}`}
                       >
@@ -365,7 +365,7 @@ export default function AdminOutreachPage() {
                             {t(`outreach.status.${s}`)}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </td>
                     <td className="px-3 py-3" data-cell="actions">
                       <div className="flex flex-wrap gap-1.5">
