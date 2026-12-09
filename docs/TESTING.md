@@ -188,6 +188,16 @@ Report only the REAL issues."
 
 ---
 
+## להריץ רק את הטסטים שהשינוי נוגע בהם (MEH-4453)
+
+```bash
+python scripts/test_related.py            # מה שהשתנה מול origin/staging + עץ העבודה
+python scripts/test_related.py --list     # רק להדפיס את הרשימה
+python scripts/test_related.py backend/app/routers/admin_kashrut.py
+```
+
+צד לקוח: `vitest related`. צד שרת: מפת ה-imports של `backend/app` (צעד אחד למעלה; `--deep` לכל הגרף). הכלל המלא: `.claude/rules/testing.md`.
+
 ## בדיקות לפי פיצ'ר — הרץ בסדר הזה
 
 ### 1. עיצוב ו-UI
