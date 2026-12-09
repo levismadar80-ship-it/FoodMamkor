@@ -69,8 +69,11 @@ def _security_schemes() -> dict[str, Any]:
             "description": (
                 "OAuth 2.1 with PKCE (S256) and dynamic client registration, for "
                 "the owner MCP server (" + site + "/api/mcp/owner) and the "
-                "customer one (" + site + "/api/mcp/customer). Metadata: "
-                + site + "/.well-known/oauth-authorization-server"
+                "customer one ("
+                + site
+                + "/api/mcp/customer). Metadata: "
+                + site
+                + "/.well-known/oauth-authorization-server"
             ),
             "flows": {
                 "authorizationCode": {
