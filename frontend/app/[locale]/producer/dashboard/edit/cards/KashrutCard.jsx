@@ -39,6 +39,7 @@ import KashrutKitchenField from "./KashrutKitchenField"; // MEH-4379
 // already imports for the approved-badges zone. There is no marginal cost here
 // and never was.
 const KASHRUT_CODES = Object.keys(CODE_TO_KEY);
+import Select from "@/components/ui/Select";
 
 // Exported for isolation tests (EditTabKashrutCard.test.jsx) — see CategoriesCard.
 export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {} }) {
@@ -225,14 +226,13 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
           <label htmlFor="kashrut-badge-select" className="text-sm font-medium block">
             {t("select_label")}
           </label>
-          <select
+          <Select tone="tinted"
             id="kashrut-badge-select"
             value={badgeCode}
             onChange={(e) => {
               setBadgeCode(e.target.value);
               setSubmitted(false);
             }}
-            className="w-full border border-primary/30 bg-primary/5 rounded-sm px-3 py-2 text-sm focus-ring"
             data-testid="kashrut-badge-select"
           >
             <option value="">{t("select_placeholder")}</option>
@@ -241,7 +241,7 @@ export function KashrutCard({ profile, reportDirty = () => {}, onSave = () => {}
                 {tBadges(`${CODE_TO_KEY[code]}.label`)}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div className="space-y-1.5">

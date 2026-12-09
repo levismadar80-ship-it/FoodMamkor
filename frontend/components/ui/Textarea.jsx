@@ -17,6 +17,9 @@ import { fieldClasses, FieldShell } from "./field";
  *
  * No resize default: pass `resize-none` or `resize-y` in `className`.
  *
+ * `invalid` marks the field (red border + aria-invalid) with no message of its
+ * own, for a caller that renders the error itself (same as ui/Input, MEH-3145).
+ *
  * `inline` renders the bare <textarea> with no wrapper and no `w-full`, for a
  * control inside a row (the caller sets the width in `className`).
  *
@@ -26,6 +29,7 @@ import { fieldClasses, FieldShell } from "./field";
  *   error?: import("react").ReactNode,
  *   size?: "sm" | "xs",
  *   inline?: boolean,
+ *   tone?: "default" | "tinted",
  *   id?: string,
  *   className?: string,
  *   required?: boolean,
@@ -38,6 +42,8 @@ const Textarea = forwardRef(function Textarea({
   error,
   size = "sm",
   inline = false,
+  tone = "default",
+  invalid: invalidProp = false,
   id,
   className = "",
   required = false,
@@ -47,7 +53,7 @@ const Textarea = forwardRef(function Textarea({
   const autoId = useId();
   const fieldId = id || autoId;
   const describedById = `${fieldId}-desc`;
-  const invalid = !!error;
+  const invalid = invalidProp || !!error;
   const message = error || helperText;
   const hasShell = !inline || !!label || !!message;
 
@@ -57,7 +63,7 @@ const Textarea = forwardRef(function Textarea({
       required={required || undefined}
       aria-invalid={invalid || undefined}
       aria-describedby={message ? describedById : undefined}
-      className={`${fieldClasses({ size, invalid, block: !inline })} ${className}`.trim()}
+      className={`${fieldClasses({ size, invalid, block: !inline, tone })} ${className}`.trim()}
       rows={rows}
       ref={ref}
       {...rest}

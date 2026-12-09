@@ -4,7 +4,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
-import { MagnifyingGlass, Plant, Leaf, CaretDown, Faders, MapPin, ArrowLeft } from "@phosphor-icons/react";
+import { MagnifyingGlass, Plant, Leaf, Faders, MapPin, ArrowLeft } from "@phosphor-icons/react";
 import { producersToMapQuery } from "@/lib/filter-url";
 import { useTranslations } from "next-intl";
 import { categoryLabel } from "@/lib/category-label"; // MEH-3076: name follows the locale
@@ -61,6 +61,7 @@ import ButtonSpinner from "@/components/ButtonSpinner";
 import { cardImagePriority } from "@/lib/card-image-priority";
 import { PageOverflowState, ServerPageLinks } from "@/components/ProducersPageLinks";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
+import SortSelect from "@/components/ui/SortSelect";
 
 const FILTER_LIMIT = 100;
 const PAGE_SIZE = 24; // matches PER_PAGE in page.jsx
@@ -1234,16 +1235,14 @@ export default function ProducersClient({
           {/* MEH-2616: always rendered — "מרחק" is a trigger now, so even below
               the rating threshold there are two real choices (newest +
               distance), the same shape /map keeps. */}
-          <div className="relative inline-flex items-center shrink-0 ms-auto">
-            <span className="text-fg-muted" aria-hidden="true">{t("sort.label")}</span>
-            <select
+          <SortSelect
+            label={t("sort.label")} className="ms-auto"
               value={effectiveSort}
               onChange={handleSortChange}
               disabled={geoSortPending}
               aria-busy={geoSortPending || undefined}
               aria-label={t("sort.aria_label")}
               data-testid="producers-sort"
-              className="appearance-none bg-transparent border-0 font-medium text-primary min-h-touch ps-1 pe-6 cursor-pointer rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-50"
             >
               <option value="newest">{t("sort.newest")}</option>
               {ratingSortEnabled && <option value="rating">{t("sort.top_rated")}</option>}
@@ -1252,14 +1251,7 @@ export default function ProducersClient({
               <option value={SORT_DISTANCE} data-testid="producers-sort-distance">
                 {t("sort.distance")}
               </option>
-            </select>
-            <CaretDown
-              size={14}
-              weight="bold"
-              aria-hidden="true"
-              className="pointer-events-none absolute end-1 text-primary"
-            />
-          </div>
+          </SortSelect>
         </div>
       )}
 

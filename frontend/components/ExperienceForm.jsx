@@ -549,18 +549,15 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
       />
 
       <Field id="experience-description" label={t("field_description")} required error={fieldErrors.description}>
-        <textarea
+        <Textarea
           id="experience-description"
           aria-required={true}
           value={form.description}
           onChange={setField("description")}
           rows={5}
           placeholder={t("field_description_placeholder")}
-          className={`w-full border rounded-sm px-3 py-2 bg-surface focus-ring ${
-            fieldErrors.description ? "border-error" : "border-border"
-          }`}
+          invalid={!!fieldErrors.description}
           required
-          aria-invalid={fieldErrors.description ? true : undefined}
           aria-describedby={fieldErrors.description ? "experience-description-error" : undefined}
         />
       </Field>
