@@ -33,7 +33,7 @@ export { replyName };
 
 /** The text key of a reply: «ready» has its own words for a delivery (MEH-4233).
  * @param {string} key @param {string | null | undefined} fulfilment */
-export function replyTextKey(key, fulfilment) {
+function replyTextKey(key, fulfilment) {
   return key === "ready" && fulfilment === "delivery" ? "ready_delivery" : key;
 }
 
