@@ -310,3 +310,26 @@ describe("MEH-4138 upgrade banner: registering leaves the team", () => {
     expect(screen.queryByTestId("register-upgrade-leaves-staff")).toBeNull();
   });
 });
+
+// MEH-4467: the jump past the account step when the sign-in resolves late now
+// happens during render (it was an effect keyed on isUpgrade). A sign-out and
+// a second sign-in mid-wizard must not move her back or skip anything.
+describe("MEH-4467 late sign-in jumps past the account step", () => {
+  it("guest → signed in → signed out → signed in keeps the details step", () => {
+    authState.user = null;
+    const { rerender } = render(<RegisterProducerClient />, { wrapper: FreshSwr });
+    expect(screen.getByTestId("oauth")).toBeInTheDocument();
+    expect(screen.queryByTestId("city")).toBeNull();
+
+    authState.user = { email: "dana@example.com", staff_of: null };
+    rerender(<RegisterProducerClient />);
+    expect(screen.getByTestId("city")).toBeInTheDocument();
+    expect(screen.queryByTestId("oauth")).toBeNull();
+
+    authState.user = null;
+    rerender(<RegisterProducerClient />);
+    authState.user = { email: "dana@example.com", staff_of: null };
+    rerender(<RegisterProducerClient />);
+    expect(screen.getByTestId("city")).toBeInTheDocument();
+  });
+});
