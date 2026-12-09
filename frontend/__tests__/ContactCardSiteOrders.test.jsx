@@ -46,7 +46,7 @@ const base = {
   phone: "0522518862",
   primary_contact_method: "whatsapp",
 };
-const takes = (n) => ({ ...base, takes_site_orders: true, products: Array.from({ length: n }, (_, i) => product(i + 1)) });
+const takes = (n) => ({ ...base, takes_site_orders: true, order_slot_open: true, products: Array.from({ length: n }, (_, i) => product(i + 1)) });
 
 beforeEach(() => {
   tracked.mockClear();
@@ -112,6 +112,14 @@ describe("ContactCard — «להזמנה» first (MEH-4001)", () => {
 
   it("takes orders but has no products: nothing to scroll to, the contact button stays", () => {
     render(<ContactCard producer={takes(0)} isVacation={false} />);
+    expect(screen.queryByTestId("site-order-cta")).toBeNull();
+    expect(screen.getByTestId("primary-contact-button")).toBeInTheDocument();
+  });
+
+  // MEH-4261: products and site orders on, but no pickup or delivery time to
+  // offer: «להזמנה» would open a form with nothing to pick.
+  it("takes orders but has no open time: no «להזמנה», the contact button stays", () => {
+    render(<ContactCard producer={{ ...takes(2), order_slot_open: false }} isVacation={false} />);
     expect(screen.queryByTestId("site-order-cta")).toBeNull();
     expect(screen.getByTestId("primary-contact-button")).toBeInTheDocument();
   });

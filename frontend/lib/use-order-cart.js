@@ -27,7 +27,7 @@ import { useTranslations } from "next-intl";
 import { applyOrderAgain, takeOrderAgain } from "@/lib/order-again";
 import { readSavedCart, saveCart } from "@/lib/order-cart-saved";
 import { showToast } from "@/lib/toast";
-import { keepOrderable, loadOrderMenu, loadOwnerMenuPreview, pickedCount, pickedTotalAgorot, setQty } from "@/lib/order-cart";
+import { keepOrderable, loadOrderMenu, siteOrdersOpen, loadOwnerMenuPreview, pickedCount, pickedTotalAgorot, setQty } from "@/lib/order-cart";
 import { useOwnerOrderMenu } from "@/lib/preview-mode";
 
 /** @typedef {import("@/lib/order-cart").OrderMenu} OrderMenu */
@@ -63,7 +63,7 @@ function orderAgainToast(t, { added, skipped }, reason) {
 const NO_PICKS = Object.freeze({});
 
 /**
- * @param {{ id?: string, takes_site_orders?: boolean } | null | undefined} producer
+ * @param {{ id?: string, takes_site_orders?: boolean, order_slot_open?: boolean } | null | undefined} producer
  * @returns {OrderCart}
  */
 export function useOrderCart(producer) {
@@ -73,7 +73,7 @@ export function useOrderCart(producer) {
   // Only where the page opts in (OrderPreviewClient), never from preview mode
   // alone: the draft-preview page has no owner session (fresh review).
   const preview = useOwnerOrderMenu();
-  const takesOrders = preview || Boolean(producer?.takes_site_orders);
+  const takesOrders = preview || siteOrdersOpen(producer); // MEH-4261
   const [menu, setMenu] = useState(/** @type {OrderMenu | null} */ (null));
   const [picks, setPicks] = useState(/** @type {Record<string, number>} */ ({}));
   // Bumped to read the menu again: the order sheet does it when the server

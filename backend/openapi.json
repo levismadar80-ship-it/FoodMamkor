@@ -16180,6 +16180,11 @@
             ],
             "title": "Opening Hours"
           },
+          "order_slot_open": {
+            "default": false,
+            "title": "Order Slot Open",
+            "type": "boolean"
+          },
           "order_window": {
             "anyOf": [
               {
@@ -18384,6 +18389,11 @@
               }
             ],
             "title": "Opening Hours"
+          },
+          "order_slot_open": {
+            "default": false,
+            "title": "Order Slot Open",
+            "type": "boolean"
           },
           "order_window": {
             "anyOf": [
@@ -21407,6 +21417,11 @@
               }
             ],
             "title": "Opening Hours"
+          },
+          "order_slot_open": {
+            "default": false,
+            "title": "Order Slot Open",
+            "type": "boolean"
           },
           "order_window": {
             "anyOf": [

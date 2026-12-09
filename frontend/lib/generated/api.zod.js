@@ -1337,6 +1337,7 @@ export const listProducersAdminProducersGetResponseLocationsDefault = [];
 export const listProducersAdminProducersGetResponseNoindexDefault = false;
 export const listProducersAdminProducersGetResponseOffersDeliveryDefault = false;
 export const listProducersAdminProducersGetResponseOffersPickupDefault = false;
+export const listProducersAdminProducersGetResponseOrderSlotOpenDefault = false;
 export const listProducersAdminProducersGetResponseOrganicCertifiedDefault = false;
 export const listProducersAdminProducersGetResponsePartnerStoresDefault = [];
 export const listProducersAdminProducersGetResponsePhoneVerifiedDefault = false;
@@ -1528,6 +1529,7 @@ export const ListProducersAdminProducersGetResponseItem = /*#__PURE__*/ zod.obje
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersAdminProducersGetResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersAdminProducersGetResponseOffersPickupDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "order_slot_open": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersAdminProducersGetResponseOrderSlotOpenDefault),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersAdminProducersGetResponseOrganicCertifiedDefault),
   "owner": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
@@ -1709,6 +1711,7 @@ export const adminCreateProducerAdminProducersPostResponseLocationsDefault = [];
 export const adminCreateProducerAdminProducersPostResponseNoindexDefault = false;
 export const adminCreateProducerAdminProducersPostResponseOffersDeliveryDefault = false;
 export const adminCreateProducerAdminProducersPostResponseOffersPickupDefault = false;
+export const adminCreateProducerAdminProducersPostResponseOrderSlotOpenDefault = false;
 export const adminCreateProducerAdminProducersPostResponseOrganicCertifiedDefault = false;
 export const adminCreateProducerAdminProducersPostResponsePartnerStoresDefault = [];
 export const adminCreateProducerAdminProducersPostResponsePhoneVerifiedDefault = false;
@@ -1900,6 +1903,7 @@ export const AdminCreateProducerAdminProducersPostResponse = /*#__PURE__*/ zod.o
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminCreateProducerAdminProducersPostResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminCreateProducerAdminProducersPostResponseOffersPickupDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "order_slot_open": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminCreateProducerAdminProducersPostResponseOrderSlotOpenDefault),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminCreateProducerAdminProducersPostResponseOrganicCertifiedDefault),
   "owner": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
@@ -2078,6 +2082,7 @@ export const pendingProducersAdminProducersPendingGetResponseLocationsDefault = 
 export const pendingProducersAdminProducersPendingGetResponseNoindexDefault = false;
 export const pendingProducersAdminProducersPendingGetResponseOffersDeliveryDefault = false;
 export const pendingProducersAdminProducersPendingGetResponseOffersPickupDefault = false;
+export const pendingProducersAdminProducersPendingGetResponseOrderSlotOpenDefault = false;
 export const pendingProducersAdminProducersPendingGetResponseOrganicCertifiedDefault = false;
 export const pendingProducersAdminProducersPendingGetResponsePartnerStoresDefault = [];
 export const pendingProducersAdminProducersPendingGetResponsePhoneVerifiedDefault = false;
@@ -2269,6 +2274,7 @@ export const PendingProducersAdminProducersPendingGetResponseItem = /*#__PURE__*
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), pendingProducersAdminProducersPendingGetResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), pendingProducersAdminProducersPendingGetResponseOffersPickupDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "order_slot_open": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), pendingProducersAdminProducersPendingGetResponseOrderSlotOpenDefault),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), pendingProducersAdminProducersPendingGetResponseOrganicCertifiedDefault),
   "owner": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
@@ -2532,6 +2538,7 @@ export const adminGetProducerAdminProducersProducerIdGetResponseLocationsDefault
 export const adminGetProducerAdminProducersProducerIdGetResponseNoindexDefault = false;
 export const adminGetProducerAdminProducersProducerIdGetResponseOffersDeliveryDefault = false;
 export const adminGetProducerAdminProducersProducerIdGetResponseOffersPickupDefault = false;
+export const adminGetProducerAdminProducersProducerIdGetResponseOrderSlotOpenDefault = false;
 export const adminGetProducerAdminProducersProducerIdGetResponseOrganicCertifiedDefault = false;
 export const adminGetProducerAdminProducersProducerIdGetResponsePartnerStoresDefault = [];
 export const adminGetProducerAdminProducersProducerIdGetResponsePhoneVerifiedDefault = false;
@@ -2723,6 +2730,7 @@ export const AdminGetProducerAdminProducersProducerIdGetResponse = /*#__PURE__*/
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminGetProducerAdminProducersProducerIdGetResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminGetProducerAdminProducersProducerIdGetResponseOffersPickupDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "order_slot_open": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminGetProducerAdminProducersProducerIdGetResponseOrderSlotOpenDefault),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminGetProducerAdminProducersProducerIdGetResponseOrganicCertifiedDefault),
   "owner": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
@@ -2901,6 +2909,7 @@ export const adminUpdateProducerAdminProducersProducerIdPutResponseLocationsDefa
 export const adminUpdateProducerAdminProducersProducerIdPutResponseNoindexDefault = false;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseOffersDeliveryDefault = false;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseOffersPickupDefault = false;
+export const adminUpdateProducerAdminProducersProducerIdPutResponseOrderSlotOpenDefault = false;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseOrganicCertifiedDefault = false;
 export const adminUpdateProducerAdminProducersProducerIdPutResponsePartnerStoresDefault = [];
 export const adminUpdateProducerAdminProducersProducerIdPutResponsePhoneVerifiedDefault = false;
@@ -3092,6 +3101,7 @@ export const AdminUpdateProducerAdminProducersProducerIdPutResponse = /*#__PURE_
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminUpdateProducerAdminProducersProducerIdPutResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminUpdateProducerAdminProducersProducerIdPutResponseOffersPickupDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "order_slot_open": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminUpdateProducerAdminProducersProducerIdPutResponseOrderSlotOpenDefault),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminUpdateProducerAdminProducersProducerIdPutResponseOrganicCertifiedDefault),
   "owner": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
@@ -7186,6 +7196,7 @@ export const readDraftPreviewProducerPreviewTokenGetResponseLocationsDefault = [
 export const readDraftPreviewProducerPreviewTokenGetResponseNoindexDefault = false;
 export const readDraftPreviewProducerPreviewTokenGetResponseOffersDeliveryDefault = false;
 export const readDraftPreviewProducerPreviewTokenGetResponseOffersPickupDefault = false;
+export const readDraftPreviewProducerPreviewTokenGetResponseOrderSlotOpenDefault = false;
 export const readDraftPreviewProducerPreviewTokenGetResponseOrganicCertifiedDefault = false;
 export const readDraftPreviewProducerPreviewTokenGetResponsePartnerStoresDefault = [];
 export const readDraftPreviewProducerPreviewTokenGetResponsePhoneVerifiedDefault = false;
@@ -7340,6 +7351,7 @@ export const ReadDraftPreviewProducerPreviewTokenGetResponse = /*#__PURE__*/ zod
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readDraftPreviewProducerPreviewTokenGetResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readDraftPreviewProducerPreviewTokenGetResponseOffersPickupDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "order_slot_open": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readDraftPreviewProducerPreviewTokenGetResponseOrderSlotOpenDefault),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readDraftPreviewProducerPreviewTokenGetResponseOrganicCertifiedDefault),
   "owner_bio": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -7750,6 +7762,7 @@ export const getProducerBySlugProducersBySlugSlugGetResponseLocationsDefault = [
 export const getProducerBySlugProducersBySlugSlugGetResponseNoindexDefault = false;
 export const getProducerBySlugProducersBySlugSlugGetResponseOffersDeliveryDefault = false;
 export const getProducerBySlugProducersBySlugSlugGetResponseOffersPickupDefault = false;
+export const getProducerBySlugProducersBySlugSlugGetResponseOrderSlotOpenDefault = false;
 export const getProducerBySlugProducersBySlugSlugGetResponseOrganicCertifiedDefault = false;
 export const getProducerBySlugProducersBySlugSlugGetResponsePartnerStoresDefault = [];
 export const getProducerBySlugProducersBySlugSlugGetResponsePhoneVerifiedDefault = false;
@@ -7904,6 +7917,7 @@ export const GetProducerBySlugProducersBySlugSlugGetResponse = /*#__PURE__*/ zod
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerBySlugProducersBySlugSlugGetResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerBySlugProducersBySlugSlugGetResponseOffersPickupDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "order_slot_open": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerBySlugProducersBySlugSlugGetResponseOrderSlotOpenDefault),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerBySlugProducersBySlugSlugGetResponseOrganicCertifiedDefault),
   "owner_bio": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -8067,6 +8081,7 @@ export const getMyProducerProducersMeGetResponseLocationsDefault = [];
 export const getMyProducerProducersMeGetResponseNoindexDefault = false;
 export const getMyProducerProducersMeGetResponseOffersDeliveryDefault = false;
 export const getMyProducerProducersMeGetResponseOffersPickupDefault = false;
+export const getMyProducerProducersMeGetResponseOrderSlotOpenDefault = false;
 export const getMyProducerProducersMeGetResponseOrganicCertifiedDefault = false;
 export const getMyProducerProducersMeGetResponseOwnerEmailVerifiedDefault = false;
 export const getMyProducerProducersMeGetResponseOwnerExperiencesCountDefault = 0;
@@ -8241,6 +8256,7 @@ export const GetMyProducerProducersMeGetResponse = /*#__PURE__*/ zod.object({
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyProducerProducersMeGetResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyProducerProducersMeGetResponseOffersPickupDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "order_slot_open": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyProducerProducersMeGetResponseOrderSlotOpenDefault),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyProducerProducersMeGetResponseOrganicCertifiedDefault),
   "owner_bio": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -8400,6 +8416,7 @@ export const updateMyProducerProducersMePutResponseLocationsDefault = [];
 export const updateMyProducerProducersMePutResponseNoindexDefault = false;
 export const updateMyProducerProducersMePutResponseOffersDeliveryDefault = false;
 export const updateMyProducerProducersMePutResponseOffersPickupDefault = false;
+export const updateMyProducerProducersMePutResponseOrderSlotOpenDefault = false;
 export const updateMyProducerProducersMePutResponseOrganicCertifiedDefault = false;
 export const updateMyProducerProducersMePutResponseOwnerEmailVerifiedDefault = false;
 export const updateMyProducerProducersMePutResponseOwnerExperiencesCountDefault = 0;
@@ -8574,6 +8591,7 @@ export const UpdateMyProducerProducersMePutResponse = /*#__PURE__*/ zod.object({
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateMyProducerProducersMePutResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateMyProducerProducersMePutResponseOffersPickupDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "order_slot_open": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateMyProducerProducersMePutResponseOrderSlotOpenDefault),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateMyProducerProducersMePutResponseOrganicCertifiedDefault),
   "owner_bio": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -11411,6 +11429,7 @@ export const getProducerProducersProducerIdGetResponseLocationsDefault = [];
 export const getProducerProducersProducerIdGetResponseNoindexDefault = false;
 export const getProducerProducersProducerIdGetResponseOffersDeliveryDefault = false;
 export const getProducerProducersProducerIdGetResponseOffersPickupDefault = false;
+export const getProducerProducersProducerIdGetResponseOrderSlotOpenDefault = false;
 export const getProducerProducersProducerIdGetResponseOrganicCertifiedDefault = false;
 export const getProducerProducersProducerIdGetResponsePartnerStoresDefault = [];
 export const getProducerProducersProducerIdGetResponsePhoneVerifiedDefault = false;
@@ -11565,6 +11584,7 @@ export const GetProducerProducersProducerIdGetResponse = /*#__PURE__*/ zod.objec
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerProducersProducerIdGetResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerProducersProducerIdGetResponseOffersPickupDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "order_slot_open": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerProducersProducerIdGetResponseOrderSlotOpenDefault),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerProducersProducerIdGetResponseOrganicCertifiedDefault),
   "owner_bio": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),

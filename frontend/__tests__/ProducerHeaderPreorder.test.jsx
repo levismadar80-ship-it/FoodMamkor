@@ -57,7 +57,7 @@ describe("ProducerHeader — order hours closed (MEH-3961)", () => {
   afterEach(() => vi.useRealTimers());
 
   it("offers a pre-order when the business takes orders on the site", async () => {
-    render(<ProducerHeader producer={{ ...base, takes_site_orders: true, products: [{ id: 1 }] }} />);
+    render(<ProducerHeader producer={{ ...base, takes_site_orders: true, order_slot_open: true, products: [{ id: 1 }] }} />);
     const tag = await screen.findByTestId("status-preorder");
     expect(tag).toHaveTextContent("producer.detail.header.status.preorder|opening_hours.weekdays.sun|7:00");
     expect(screen.queryByTestId("status-orders-closed")).toBeNull();
@@ -72,7 +72,16 @@ describe("ProducerHeader — order hours closed (MEH-3961)", () => {
   });
 
   it("still says orders are closed when site orders are on but there is nothing to order", async () => {
-    render(<ProducerHeader producer={{ ...base, takes_site_orders: true, products: [] }} />);
+    render(<ProducerHeader producer={{ ...base, takes_site_orders: true, order_slot_open: true, products: [] }} />);
     expect(await screen.findByTestId("status-orders-closed")).toBeInTheDocument();
+  });
+
+  // MEH-4261: the same answer as «להזמנה» — no open time, no pre-order line.
+  it("still says orders are closed when there is no open pickup or delivery time", async () => {
+    render(
+      <ProducerHeader producer={{ ...base, takes_site_orders: true, order_slot_open: false, products: [{ id: 1 }] }} />,
+    );
+    expect(await screen.findByTestId("status-orders-closed")).toBeInTheDocument();
+    expect(screen.queryByTestId("status-preorder")).toBeNull();
   });
 });

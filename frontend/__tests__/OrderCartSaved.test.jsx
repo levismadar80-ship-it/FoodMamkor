@@ -48,7 +48,7 @@ const wrapper = ({ children }) => (
     {children}
   </NextIntlClientProvider>
 );
-const takes = (id = SHOP) => ({ id, takes_site_orders: true });
+const takes = (id = SHOP) => ({ id, takes_site_orders: true, order_slot_open: true });
 const open = (id = SHOP) => renderHook(() => useOrderCart(takes(id)), { wrapper });
 
 beforeEach(() => {

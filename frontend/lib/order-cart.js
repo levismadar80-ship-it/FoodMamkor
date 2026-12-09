@@ -13,7 +13,8 @@
  * History:  MEH-3216 stage 5b (creation); MEH-3617 (a pick is a product or
  *           one of its variants: the key is lib/product-variants.js::lineKey);
  *           MEH-3746 (the owner's preview reads her own menu); daily stock
- *           (27/11: `left` on each product and variant)
+ *           (27/11: `left` on each product and variant); MEH-4261
+ *           (siteOrdersOpen: ordering also needs a time to offer)
  */
 
 import api from "@/lib/api";
@@ -32,6 +33,18 @@ export const MAX_LINES = SHARED.order_max_lines;
 /** @typedef {import("zod").infer<typeof GetOrderMenuProducersProducerIdOrderMenuGetResponse>} OrderMenu */
 /** @typedef {OrderMenu["products"][number]} MenuProduct */
 /** @typedef {Record<string, number>} Picks line key (product id, or product~variant) → quantity, only quantities ≥ 1 */
+
+/**
+ * MEH-4261: the one answer to «can a buyer order on this page now». The
+ * business takes site orders and the form has at least one pickup or delivery
+ * time (`order_slot_open`, from the same slots the menu offers). «להזמנה», the
+ * header's «הזמנה מראש» and the «הוספה» steppers all read it, so none of them
+ * leads to a form with no time to pick.
+ * @param {{ takes_site_orders?: boolean, order_slot_open?: boolean } | null | undefined} producer
+ */
+export function siteOrdersOpen(producer) {
+  return Boolean(producer?.takes_site_orders && producer?.order_slot_open);
+}
 
 /**
  * The menu, or null when the business does not take orders after all (the

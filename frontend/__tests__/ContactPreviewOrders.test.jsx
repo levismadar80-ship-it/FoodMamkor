@@ -85,11 +85,20 @@ describe("ContactPreview — see it with site orders", () => {
 
   it("already takes orders: the real state, no switch and no link", async () => {
     loadSettings.mockResolvedValue({ enabled: true });
-    render(<ContactPreview producer={producer({ takes_site_orders: true })} />);
+    render(<ContactPreview producer={producer({ takes_site_orders: true, order_slot_open: true })} />);
     await waitFor(() => expect(loadSettings).toHaveBeenCalled());
     expect(orderCta()).not.toBeNull();
     expect(toggle()).toBeNull();
     expect(link()).toBeNull();
+  });
+
+  // MEH-4261: her public page shows no «להזמנה» while no time is open, and
+  // the preview says the same.
+  it("takes orders with no open time: the preview shows no «להזמנה», like her page", async () => {
+    loadSettings.mockResolvedValue({ enabled: true });
+    render(<ContactPreview producer={producer({ takes_site_orders: true, order_slot_open: false })} />);
+    await waitFor(() => expect(loadSettings).toHaveBeenCalled());
+    expect(orderCta()).toBeNull();
   });
 
   it.each([

@@ -530,6 +530,11 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
   // none. Declared because z.object strips undeclared keys: without it the
   // «לבקשת הזמנה אישית» row never shows.
   custom_request_lead_days: z.number().int().nullable().optional(),
+  // MEH-4261: the order form has a pickup or delivery time to offer now.
+  // Declared because z.object strips undeclared keys: without it «להזמנה»
+  // never shows on a page parsed through this schema (lib/order-cart.js
+  // siteOrdersOpen).
+  order_slot_open: z.boolean().optional(),
   // MEH-3055: the owner's product groups, in her order — the public page turns
   // them into filter chips. Declared because z.object strips undeclared keys:
   // without it, any strict parse of this payload drops every chip.

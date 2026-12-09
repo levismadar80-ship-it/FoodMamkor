@@ -56,6 +56,9 @@ const DETAIL_ONLY = [
   // MEH-4390: detail-only — the business page's «משהו שלא ברשימה?» row reads
   // it; the snapshot lists it on ProducerDetailOut and not on ProducerListOut.
   "custom_request_lead_days",
+  // MEH-4261: detail-only — the order form has a time to offer now; the page's
+  // «להזמנה» reads it. The listing filter keeps takes_site_orders alone.
+  "order_slot_open",
   // MEH-3611's logo_url left this list in MEH-3894: a list card with no
   // photo shows it, so it is on ProducerListOut / ProducerListSchema now.
   // MEH-3339: detail-only — the second phone + its label, shown as one text

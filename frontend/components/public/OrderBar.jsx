@@ -17,7 +17,8 @@
  * History:  MEH-3216 stage 5b (creation; placement A, Sapir 14/11);
  *           MEH-4001 (ContactCircle, takesSiteOrdersFirst and scrollToProducts
  *           exported: the top of the page pairs «להזמנה» with the same circle
- *           before any product is picked)
+ *           before any product is picked); MEH-4261 (takesSiteOrdersFirst
+ *           also needs an open pickup or delivery time)
  */
 
 import { useTranslations } from "next-intl";
@@ -26,6 +27,7 @@ import { getCtaVariant } from "@/components/ContactCtaVariants";
 import { getPrimaryContactHref, getPrimaryContactLabel, getPrimaryMethod, isPrimaryExternal } from "@/lib/contact-method";
 import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import { usePreviewMode } from "@/lib/preview-mode";
+import { siteOrdersOpen } from "@/lib/order-cart"; // MEH-4261
 import { shekelsText } from "@/lib/product-orders";
 import { withReferralParams } from "@/lib/utils";
 
@@ -67,10 +69,12 @@ const PRODUCTS_SECTION_ID = "section-products";
  * MEH-4001: the business takes orders on the site and has something to order,
  * so the page leads with «להזמנה» and the contact steps into a circle. With no
  * products there is nothing to scroll to, and the page keeps its contact button.
+ * MEH-4261: and the order form has a time to offer (siteOrdersOpen); with none,
+ * the page keeps its contact button and the header no «הזמנה מראש».
  * @param {any} producer
  */
 export function takesSiteOrdersFirst(producer) {
-  return Boolean(producer?.takes_site_orders && producer?.products?.length > 0);
+  return siteOrdersOpen(producer) && producer?.products?.length > 0;
 }
 
 /** MEH-4001: «להזמנה» scrolls to the products, where «הוספה» starts an order. */

@@ -200,6 +200,37 @@ def attach_takes_site_orders(db: Session, result: Any, producer: Producer) -> No
     result.takes_site_orders = takes_site_orders(db, producer)
 
 
+def has_open_slot(db: Session, producer: Producer, now_utc: datetime) -> bool:
+    """MEH-4261: does the order form have at least one time to offer now?
+
+    The same slots the menu and the order route offer (offered_slots), so the
+    page shows «להזמנה» and «הזמנה מראש» only when the form behind them has a
+    time to pick. Kept apart from takes_site_orders on purpose: the listing's
+    «הזמנה במהמקור» filter and its SQL twin stay a question about the business
+    (MEH-4000 mirror), not about this hour's free slots.
+    """
+    row = (
+        db.query(ProducerOrderSettings)
+        .filter(ProducerOrderSettings.producer_id == producer.id)
+        .first()
+    )
+    if row is None or not takes_orders(producer, row):
+        return False
+    return bool(offered_slots(db, producer, row, now_utc))
+
+
+def attach_order_slot_open(
+    db: Session, result: Any, producer: Producer, now_utc: datetime
+) -> None:
+    """MEH-4261: set `order_slot_open` on a payload that already says
+    `takes_site_orders`. Left False when the business takes no site orders,
+    so no slot is computed for almost every page view."""
+    if not getattr(result, "takes_site_orders", False):
+        result.order_slot_open = False
+        return
+    result.order_slot_open = has_open_slot(db, producer, now_utc)
+
+
 def attach_takes_site_orders_list(producers: list[Any], db: Session) -> list[Any]:
     """MEH-4000: batch-set `takes_site_orders` on one page of the listing.
 

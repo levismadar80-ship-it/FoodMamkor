@@ -493,6 +493,12 @@ class ProducerDetailOut(ProducerListOut):
     # older payload) keeps the CTA rather than silently losing it -- the failure
     # that matters here is the feature vanishing, not it appearing.
     coverage_cta_enabled: bool = True
+    # MEH-4261: the order form has at least one pickup or delivery time to
+    # offer right now (product_order_menu.attach_order_slot_open). The page
+    # shows «להזמנה» and «הזמנה מראש» only with it; False whenever
+    # `takes_site_orders` is False. Detail page only: the listing filter keeps
+    # `takes_site_orders` alone (MEH-4000 mirror).
+    order_slot_open: bool = False
     # MEH-2952 chunk 3 (Sapir 11/11 ruling 2): in EVERY answer — false for a
     # live business, true for a seeded test row. Read from the model property
     # `Producer.noindex` (models.py), so every builder fills it; the column

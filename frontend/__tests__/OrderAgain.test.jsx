@@ -209,7 +209,7 @@ describe("the merge against the live menu", () => {
 });
 
 describe("the business page cart (useOrderCart) takes the stash", () => {
-  const takes = { id: SHOP, takes_site_orders: true };
+  const takes = { id: SHOP, takes_site_orders: true, order_slot_open: true };
 
   it("all orderable: the cart fills and the toast says so", async () => {
     menuRead.mockResolvedValue({ producer_id: SHOP, products: [bread, cheese] });

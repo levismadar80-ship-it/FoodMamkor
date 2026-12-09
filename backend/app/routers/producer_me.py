@@ -37,7 +37,10 @@ from app.schemas.schemas import (
     ProductUpdate,
 )
 from app.services.owner_attention import owner_attention  # MEH-3108
-from app.services.product_order_menu import attach_takes_site_orders  # MEH-3999
+from app.services.product_order_menu import (  # MEH-3999 · MEH-4261
+    attach_order_slot_open,
+    attach_takes_site_orders,
+)
 from app.schemas.catalog import OwnerProductOut  # MEH-4254
 from app.services.submission_gate import (
     attach_owner_email_verified,
@@ -108,6 +111,7 @@ def get_my_producer(
     # MEH-3999 follow-up: the same answer as the public page, for the
     # contact-card preview in «עריכה».
     attach_takes_site_orders(db, producer, producer)
+    attach_order_slot_open(db, producer, producer, utc_now())  # MEH-4261
     return producer
 
 

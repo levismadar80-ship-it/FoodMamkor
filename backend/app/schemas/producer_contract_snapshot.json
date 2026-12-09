@@ -172,6 +172,7 @@
     "offers_delivery",
     "offers_pickup",
     "opening_hours",
+    "order_slot_open",
     "order_window",
     "organic_certified",
     "owner_bio",

@@ -91,7 +91,10 @@ function previewProducer(producer, ordersOn, count) {
   let products = producer?.products ?? [];
   if (count === 0) products = [];
   else if (products.length === 0) products = [{ id: "preview" }];
-  return { ...producer, takes_site_orders: takes, products };
+  // MEH-4261: the switch is a look at the page with ordering on; otherwise the
+  // owner read's own answer, so the preview matches her public page.
+  const slotOpen = ordersOn || Boolean(producer?.order_slot_open);
+  return { ...producer, takes_site_orders: takes, order_slot_open: slotOpen, products };
 }
 
 /** @param {{ producer: Record<string, any>, productsCount?: number | null }} props */
