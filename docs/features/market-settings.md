@@ -13,6 +13,8 @@
 * סוף שבוע, מרכז המפה וכתובת האתר (MEH-4443, חלק B3): `MARKET.weekend` / `weekend_days` (ראשון = 0) נקרא ב-`backend/app/utils/clock.py` (ימי עסקים), ב-`backend/app/services/page_freshness.py` (ימים שלא שולחים בהם) וב-`frontend/lib/event-date-filter.js` («סוף השבוע»); `MARKET.map` ב-`frontend/components/MapComponent.jsx`, ב-`frontend/app/[locale]/map/MapClient.jsx` וב-`frontend/components/HomepageMiniMap.jsx`; `MARKET.siteDomain` ב-`frontend/lib/env.client.js` (ברירת המחדל של `SITE_URL`).
 * תאריכים ומספרים (MEH-4443, חלק B4): `MARKET.locale` נקרא ב-`frontend/lib/format-date.js`, ב-`frontend/lib/rescue.js`, ב-`frontend/lib/product-orders.js`, ב-`frontend/lib/seo.js` וב-`frontend/components/public/RecipeJsonLd.jsx` (שפת ה-JSON-LD).
 * `scripts/checks/market-hardcode-guard.sh` + `scripts/checks/market-hardcode-baseline.txt` — ratchet: מספר הערכים הקשיחים (`Asia/Jerusalem`, ‏`"ILS"`, ‏₪, ‏`countrycodes=` / `regionCode`, ‏`mehamakor.co.il`, ‏`"he-IL"`) בכל קובץ רק יורד.
+* כתובת האתר בשאר הקוד (MEH-4443): `MARKET.site_domain` / `MARKET.siteDomain` בונים את כתובת השולח, ה-Origins של MCP, בסיס ה-OpenAPI הציבורי, מארח התמונות `img.` (`frontend/lib/cloudinary.js`), זיהוי סביבת Sentry, ה-UID של קובץ היומן ואת הכתובת המודפסת בדף היום ובערכת ההדפסה. מה שנשאר בשומר: הערות, הנחיות ה-AI ותבניות WhatsApp שאושרו במטא (משתנים רק כשנבחרת מדינה), והדומיין הישן `mehamakor.online`.
+* `scripts/checks/market-hardcode-guard.sh` + `scripts/checks/market-hardcode-baseline.txt` — ratchet: מספר הערכים הקשיחים (`Asia/Jerusalem`, ‏`"ILS"`, ‏₪, ‏`countrycodes=` / `regionCode`, ‏`mehamakor.co.il`) בכל קובץ רק יורד.
 
 **איך מוסיפים מדינה**
 1. שורה ב-`MARKETS` (שרת) ושורה זהה ב-`REGIONS` (פרונט). הטסט משווה ביניהן.

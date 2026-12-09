@@ -15,7 +15,7 @@
  */
 
 import { addressLine } from "./address-line";
-import { MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
+import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 
 const ISRAEL_TZ = MARKET_TIME_ZONE;
 
@@ -115,7 +115,7 @@ export function buildEventIcs(event, { url = "", now = new Date() } = {}) {
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:event-${event.id}@mehamakor.co.il`,
+    `UID:event-${event.id}@${MARKET.siteDomain}`,
     `DTSTAMP:${stamp}`,
   ];
   if (event.event_time) {
@@ -163,7 +163,7 @@ export function buildSlotIcs(slot, { now = new Date() } = {}) {
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:${slot.uid}@mehamakor.co.il`,
+    `UID:${slot.uid}@${MARKET.siteDomain}`,
     `DTSTAMP:${utcStamp(now)}`,
     `DTSTART:${utcStamp(slot.start)}`,
     `DTEND:${utcStamp(slot.end)}`,

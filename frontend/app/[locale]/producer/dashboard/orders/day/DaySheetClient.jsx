@@ -24,6 +24,7 @@ import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonList } from "@/components/Skeleton";
+import { MARKET } from "@/lib/site-region"; // MEH-4443
 import OrderDaySheet from "@/components/dashboard/orders/OrderDaySheet";
 import { useRouter } from "@/i18n/navigation";
 import { loadAcceptedOrders } from "@/lib/product-orders";
@@ -117,7 +118,7 @@ export default function DaySheetClient() {
       {/* MEH-4299: paper only — the mark and the domain at the head of the sheet. */}
       <p className="hidden print:flex items-center gap-2 text-sm text-fg-muted" dir="ltr" data-testid="order-day-brand">
         <SeedMark size={24} />
-        <span>mehamakor.co.il</span>
+        <span>{MARKET.siteDomain}</span>
       </p>
       <div className="flex flex-wrap items-center justify-between gap-3 print:border-b-2 print:border-primary print:pb-3">
         <div>
