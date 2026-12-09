@@ -120,6 +120,21 @@ def screen_points(udid):
         return 420, 912  # iPhone Air
 
 
+def shot(udid, path):
+    """A screenshot as a small gray array (the artifact cannot be read from
+    every place, so each round says in the log whether it navigated)."""
+    import numpy as np
+
+    sh(["xcrun", "simctl", "io", udid, "screenshot", path])
+    raw = subprocess.run([flash_detect.ffmpeg_exe(), "-v", "error", "-i", path, "-vf", "scale=48:104",
+                          "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.uint8).astype(np.int16).reshape(104, 48)
+
+
+def differs(a, b):
+    return float(abs(a[8:] - b[8:]).mean())
+
+
 def dark_frames(a):
     """A cut to a blank content area and back within MAX_DARK_FRAMES.
 
@@ -169,13 +184,18 @@ def run(udid, base, out):
             time.sleep(7)
             # a card in the first row, in the second column on the left
             x = int(w * (0.28 if i % 2 else 0.72))
+            listed = shot(udid, os.path.join(out, f"r{i}-list.png"))
             idb(udid, "ui", "tap", str(x), str(int(h * 0.42)))
             time.sleep(6)
+            opened = shot(udid, os.path.join(out, f"r{i}-page.png"))
             t = time.monotonic() - t0
             idb(udid, "ui", "swipe", "2", str(int(h * 0.5)), str(int(w * 0.85)), str(int(h * 0.5)),
                 "--duration", "0.35", "--delta", "10")
-            swipes.append(round(t, 2))
             time.sleep(4)
+            back = shot(udid, os.path.join(out, f"r{i}-back.png"))
+            went, came = differs(listed, opened), differs(listed, back)
+            print(f"swipe_check: round {i}: list→page diff {went:.1f}, list→after-swipe diff {came:.1f}", file=sys.stderr)
+            swipes.append({"t": round(t, 2), "opened": went > 12, "back": came < went / 3})
     finally:
         companion.terminate()
         proc.send_signal(2)
@@ -185,14 +205,17 @@ def run(udid, base, out):
             proc.kill()
     a = flash_detect.frames(video, FPS)
     found, means = dark_frames(a)
-    print(f"swipe_check: {len(swipes)} swipes, {len(a)} frames, {len(found)} dark frame(s)")
+    ok = sum(1 for r in swipes if r["opened"] and r["back"])
+    print(f"swipe_check: {ok} of {len(swipes)} rounds opened a page and swiped Back; {len(a)} frames, {len(found)} blank frame(s)")
     for f in found:
         print(f"  dark {f['t']:7.2f}s  frame {f['frame']}  luma {f['luma']}")
     with open(os.path.join(out, "swipe-findings.json"), "w") as fh:
         import json
         json.dump({"base": base, "swipes": swipes, "dark": found,
                    "luma_min": round(min(means), 1) if means else None}, fh, indent=1)
-    if len(a) < FPS * 10:
-        print("swipe_check: under 10 s of video — this run proves nothing", file=sys.stderr)
+    if found:
+        return 1
+    if len(a) < FPS * 10 or ok == 0:
+        print("swipe_check: no round both opened a page and swiped Back — this run proves nothing", file=sys.stderr)
         return 2
-    return 1 if found else 0
+    return 0
