@@ -29,6 +29,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import flash_detect  # noqa: E402
+import swipe_check  # noqa: E402
 
 from selenium import webdriver  # noqa: E402
 from selenium.webdriver.common.by import By  # noqa: E402
@@ -177,6 +178,19 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     video = os.path.join(args.out, "back.mp4")
 
+    # MEH-4167: the real edge swipe first, with no WebDriver attached (a
+    # session blocks touch). Its result counts as much as the Backs below.
+    try:
+        swipe_rc = swipe_check.run(args.udid, args.base, args.out)
+    except Exception as exc:
+        print(f"back_check: the swipe check stopped — {type(exc).__name__}: {exc}", file=sys.stderr)
+        swipe_rc = 2
+    rc = _backs(args, video)
+    return max(rc, swipe_rc)
+
+
+def _backs(args, video):
+    """The history.back() rounds (MEH-4167), driven by safaridriver."""
     opts = Options()
     opts.set_capability("platformName", "iOS")
     opts.set_capability("safari:useSimulator", True)
@@ -188,7 +202,7 @@ def main():
         STEP["name"] = "start the recording"
         proc, t0 = start_recording(args.udid, video, os.path.join(args.out, "simctl.log"))
         for i, (path, grid) in enumerate(ROUNDS):
-            backs.append({"path": path, "t": round(one_round(driver, args.base, path, grid, 900 + 300 * i, t0), 2)})
+            backs.append({"path": path, "t": round(one_round(driver, swipe_check.split_base(args.base)[0], path, grid, 900 + 300 * i, t0), 2)})
     except Exception as exc:  # 09/12: the Backs that finished are still read (run 47069842055 lost three good rounds)
         stopped = STEP["name"]
         print(f"back_check: the run stopped early at step «{stopped}» — {type(exc).__name__}: {exc}", file=sys.stderr)

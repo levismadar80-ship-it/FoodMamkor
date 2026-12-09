@@ -1,0 +1,137 @@
+"""
+Module:   swipe_check
+Purpose:  The iPhone path back_check.py cannot take: a real edge swipe Back
+          in Safari on the iOS Simulator, with no WebDriver attached (a
+          WebDriver session blocks touch input). Open a list, tap a business
+          card, swipe Back from the left edge, record the screen, and look
+          for a whole frame that goes dark (09/12 black frame, MEH-4167).
+Touches:  the booted simulator (xcrun simctl openurl / recordVideo), idb
+          (installed here: idb-companion from Homebrew, fb-idb from pip) for
+          the tap and the swipe, the target site (GET only).
+Does NOT: read the DOM (no WebDriver); a tap that misses a card is caught by
+          comparing frames before and after it.
+Related:  scripts/ios-sim/back_check.py (calls this first), flash_detect.py.
+History:  MEH-4167 (creation, 09/12): Sapir's recording shows the black frame
+          only after a swipe Back, the moment Safari drops its swipe snapshot
+          for the live page; back_check.py's history.back() never shows one.
+"""
+import os
+import subprocess
+import sys
+import time
+from urllib.parse import urlsplit, urlunsplit
+
+import flash_detect
+
+FPS = 60
+DARK = 60          # a frame whose content area averages under this luma is dark
+LIGHT = 150        # ... when the frames around it average over this
+MAX_DARK_FRAMES = 3  # 50 ms at 60 fps
+TOP_SKIP = 0.07    # the status bar keeps its colour in a black frame; skip it
+ROUNDS = 4
+
+
+def sh(cmd, check=True, timeout=600):
+    print("swipe_check: $ " + " ".join(cmd), file=sys.stderr)
+    return subprocess.run(cmd, check=check, timeout=timeout, capture_output=True, text=True)
+
+
+def install_idb():
+    """idb drives touches through the simulator's HID, which a real swipe
+    needs (simctl has no touch command)."""
+    if subprocess.run(["which", "idb"], capture_output=True).returncode == 0:
+        return
+    sh(["brew", "tap", "facebook/fb"], check=False)
+    sh(["brew", "install", "idb-companion"], timeout=900)
+    sh([sys.executable, "-m", "pip", "install", "fb-idb==1.1.7"])
+
+
+def idb(udid, *args):
+    return sh(["idb", *args, "--udid", udid], timeout=60)
+
+
+def split_base(base):
+    """A base may carry a query (a Vercel share link, ?_vercel_share=…): open
+    it once so the cookie is set, then build paths on the origin."""
+    u = urlsplit(base)
+    origin = urlunsplit((u.scheme, u.netloc, "", "", ""))
+    return origin, (base if u.query else None)
+
+
+def screen_points(udid):
+    out = sh(["idb", "describe", "--udid", udid, "--json"], check=False).stdout
+    import json
+    try:
+        d = json.loads(out)
+        sd = d.get("screen_dimensions") or {}
+        return int(sd["width_points"]), int(sd["height_points"])
+    except Exception:
+        return 420, 912  # iPhone Air
+
+
+def dark_frames(a):
+    """A cut from a light frame straight to a dark content area and back to
+    light within MAX_DARK_FRAMES: Sapir's frame is 1/60 s of black between
+    cream frames. A fade passes through mid greys; a dark page never returns."""
+    n, h, _ = a.shape
+    top = int(h * TOP_SKIP)
+    means = a[:, top:, :].mean(axis=(1, 2)).tolist()
+    found = []
+    for i in range(1, n):
+        if not (means[i] < DARK and means[i - 1] > LIGHT):
+            continue  # not the first frame of a cut to dark
+        j = i
+        while j < n and means[j] < LIGHT:
+            j += 1
+        if j < n and j - i <= MAX_DARK_FRAMES:  # a cut back to light, soon: a flash, not a fade or a dark page
+            found.append({"frame": i, "t": round(i / FPS, 3), "luma": round(means[i], 1), "frames": j - i})
+    return found, means
+
+
+def run(udid, base, out):
+    install_idb()
+    sh(["idb", "connect", udid], check=False)
+    origin, share = split_base(base)
+    w, h = screen_points(udid)
+    video = os.path.join(out, "swipe.mp4")
+    if share:
+        sh(["xcrun", "simctl", "openurl", udid, share])
+        time.sleep(8)
+    log = open(os.path.join(out, "swipe-simctl.log"), "w")
+    proc = subprocess.Popen(["xcrun", "simctl", "io", udid, "recordVideo", "--codec=h264", "--force", video],
+                            stdout=log, stderr=subprocess.STDOUT)
+    time.sleep(3)
+    swipes = []
+    t0 = time.monotonic()
+    try:
+        for i in range(ROUNDS):
+            sh(["xcrun", "simctl", "openurl", udid, origin + "/producers"])
+            time.sleep(7)
+            # a card in the first row, in the second column on the left
+            x = int(w * (0.28 if i % 2 else 0.72))
+            idb(udid, "ui", "tap", str(x), str(int(h * 0.42)))
+            time.sleep(6)
+            t = time.monotonic() - t0
+            idb(udid, "ui", "swipe", "2", str(int(h * 0.5)), str(int(w * 0.85)), str(int(h * 0.5)),
+                "--duration", "0.35", "--delta", "10")
+            swipes.append(round(t, 2))
+            time.sleep(4)
+    finally:
+        proc.send_signal(2)
+        try:
+            proc.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+    a = flash_detect.frames(video, FPS)
+    found, means = dark_frames(a)
+    print(f"swipe_check: {len(swipes)} swipes, {len(a)} frames, {len(found)} dark frame(s)")
+    for f in found:
+        print(f"  dark {f['t']:7.2f}s  frame {f['frame']}  luma {f['luma']}")
+    with open(os.path.join(out, "swipe-findings.json"), "w") as fh:
+        import json
+        json.dump({"base": base, "swipes": swipes, "dark": found,
+                   "luma_min": round(min(means), 1) if means else None}, fh, indent=1)
+    if len(a) < FPS * 10:
+        print("swipe_check: under 10 s of video — this run proves nothing", file=sys.stderr)
+        return 2
+    return 1 if found else 0
