@@ -822,15 +822,17 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   Experiences follow it too (`owner_image_url`). A photo the browser cannot
   load drops to the same tile (`frontend/lib/use-image-loads.js` on the rows
   and covers drawn as a CSS background), never an empty box.
-- **Event cover fallback (MEH-3459):** an event without its own photo opens on
-  its owner's first photo (`owner_image_url`), the photo its card and list row
-  already show (MEH-2546); the green band only when neither exists. The share
-  preview (OG / Twitter) follows the same order.
-- **Event rows on the owner's own page (MEH-3892):** on the business page and
-  the organizer page a row without its own photo takes one of the owner's
-  gallery photos (`withOwnGallery`, `frontend/lib/event-entry.js`): the
-  non-cover photos first, in turn by date; the cover only when it is the only
-  one; the category tile only when there are none. No owner initial there.
+- **Event photo fallback, one pick per event (MEH-2546 · MEH-3459 · MEH-3892):**
+  an event without its own photo shows `owner_image_url`, which the API picks
+  once (`event_fallback_image`, `backend/app/services/producer_images.py`):
+  one of the owner's non-cover photos, by the event's week, so a weekly
+  event's dates take consecutive photos; the cover only when it is the only
+  one; the green band / category tile only when there are none. The row on
+  the business and organizer pages, the `/events` list, the home card, the
+  event page and its share preview all read that one value, so tapping a row
+  never opens on another photo (production 08/12: the page picked from the
+  gallery in the browser while the event page showed the cover). No owner
+  initial on the owner's own page.
 - **Producer detail — Quiet Direction v3 (MEH-1334, PR #1936 — ADOPTED; supersedes
   the stale sub-details in the surrounding pre-1334 blocks where they conflict):**
   the `/producer/[id]` editorial refresh. **Header = 4 groups:** [name + single
