@@ -244,7 +244,7 @@ export function ReviewReply({ review, isOwner, onSaved }) {
           rows={2}
           maxLength={1000}
           placeholder={t("reply_placeholder")}
-          className="w-full resize-none outline-none"
+          className="w-full resize-none"
         />
         {error && (
           <InlineMessage className="mt-1">{error}</InlineMessage>
@@ -800,7 +800,7 @@ export default function ReviewsSection({
                 onChange={(e) => setBody(e.target.value)}
                 rows={4}
                 maxLength={500}
-                className="w-full resize-none outline-none"
+                className="w-full resize-none"
                 placeholder={t("body_placeholder")}
               />
               <p className="text-xs text-fg-muted mt-1">{body.length}/500</p>

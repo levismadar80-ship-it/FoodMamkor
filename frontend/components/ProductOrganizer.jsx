@@ -514,7 +514,7 @@ function OrderRow({ product, index, last, groups, onDrop, onMove, onAssign, chec
               value={product.group_id || ""}
               onChange={(e) => onAssign(product.id, e.target.value)}
               title={groups.find((g) => g.id === product.group_id)?.name || t("product_group_none")}
-              className="flex-1 min-w-0 sm:flex-none sm:w-48 truncate"
+              className="flex-1 min-w-0 sm:flex-none sm:w-48 truncate min-h-touch"
             >
               <option value="">{t("product_group_none")}</option>
               {groups.map((g) => (
@@ -593,7 +593,7 @@ function SelectionBar({ count, groups, onMove, onEdge, onClear, t }) {
             id="move-selected-group"
             value="__"
             onChange={(e) => onMove(e.target.value)}
-            className="max-w-[12rem] truncate"
+            className="min-h-touch max-w-[12rem] truncate"
           >
             <option value="__" disabled>{t("move_to_group")}</option>
             {groups.map((g) => (

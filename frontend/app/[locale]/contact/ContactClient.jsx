@@ -213,7 +213,7 @@ export default function ContactClient() {
                   data-testid="contact-topic"
                   value={form.topic}
                   onChange={set("topic")}
-                  className="w-full"
+                  className="w-full min-h-touch"
                 >
                   {CONTACT_TOPICS.map((key) => (
                     <option key={key} value={key}>

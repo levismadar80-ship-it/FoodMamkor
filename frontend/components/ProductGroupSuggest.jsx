@@ -161,7 +161,7 @@ function SuggestedRow({ product, groups, value, onChange, t }) {
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full sm:w-36 shrink-0 truncate"
+        className="w-full sm:w-36 shrink-0 min-h-touch truncate"
       >
         <option value="">{t("product_group_none")}</option>
         {groups.map((g) => (

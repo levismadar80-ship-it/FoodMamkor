@@ -38,7 +38,9 @@ const { parse } = require("@babel/parser");
 const LOOK = [
   /^border(-[a-z-]+)?$/, /^rounded(-[a-z0-9]+)?$/, /^p[xy]?-[0-9.]+$/, /^bg-surface(-card)?$/,
   /^bg-background$/, /^text-(sm|xs|base|text)$/, /^focus(-ring|:.*|-visible:.*)$/,
-  /^min-h-(touch|8|9|10|11)$/, /^md:min-h-(8|0)$/, /^h-(8|9|10|11)$/, /^input-base$/,
+  // min-h-touch and md:min-h-* stay: fieldClasses has no height floor, so the
+  // 44px tap floor belongs to the caller (MEH-4467 review).
+  /^min-h-(8|9|10|11)$/, /^h-(8|9|10|11)$/, /^input-base$/,
 ];
 
 /** @param {string} cls */

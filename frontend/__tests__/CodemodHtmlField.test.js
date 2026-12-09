@@ -45,7 +45,7 @@ describe("html-field codemod", () => {
   });
 
   it("picks the xs size for a compact select", () => {
-    expect(splitClasses("min-h-touch md:min-h-8 border px-2 py-1 bg-surface focus-ring")).toEqual({ keep: "", size: "xs" });
+    expect(splitClasses("min-h-touch md:min-h-8 border px-2 py-1 bg-surface focus-ring")).toEqual({ keep: "min-h-touch md:min-h-8", size: "xs" });
   });
 
   it("skips a non-literal className and reports its line", () => {
