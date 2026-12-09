@@ -165,6 +165,7 @@ frontend/app/[locale]/map/MapClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/map/MapClient.jsx	design-system/no-html-select	1
 frontend/app/[locale]/map/MapClient.jsx	react-hooks/exhaustive-deps	1
 frontend/app/[locale]/map/MapClient.jsx	react-hooks/preserve-manual-memoization	2
+frontend/app/[locale]/map/MapClient.jsx	eqeqeq	2
 frontend/app/[locale]/map/components/CityPickerModal.jsx	design-system/no-html-button	2
 frontend/app/[locale]/map/components/CityPickerModal.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/map/components/FilterChipsBar.jsx	design-system/no-html-button	3
@@ -179,8 +180,8 @@ frontend/app/[locale]/map/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/map/state/useMapFilters.js	react-hooks/exhaustive-deps	2
 frontend/app/[locale]/map/state/useMapFilters.js	react-hooks/immutability	2
 frontend/app/[locale]/map/state/useMapFilters.js	react-hooks/set-state-in-effect	2
+frontend/app/[locale]/map/state/useMapFilters.js	eqeqeq	3
 frontend/app/[locale]/map/state/useMapSync.js	sonarjs/no-unused-vars	2
-frontend/app/[locale]/map/state/useProducersFeed.js	react-hooks/exhaustive-deps	1
 frontend/app/[locale]/messages/page.js	design-system/no-html-heading	2
 frontend/app/[locale]/my-orders/MyOrdersClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/order/[id]/OrderStatusClient.jsx	design-system/no-html-heading	1

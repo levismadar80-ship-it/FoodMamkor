@@ -334,6 +334,10 @@ export default function MapPage({ initialChipGate = null }) {
     loadArea: feed.loadArea,
     setSheetSnap: hints.setSheetSnap,
   });
+  // MEH-4467: the ref object itself, so the React Compiler can keep the
+  // callbacks below memoized (a `sync.mapApiRef` dependency is a property
+  // read it cannot prove stable). Also read by the sheet-pan effect below.
+  const { mapApiRef } = sync;
 
   // ============================================================
   // Cross-hook handlers / effects (lifted from useFirstVisitHints
@@ -385,7 +389,7 @@ export default function MapPage({ initialChipGate = null }) {
           // Replaces any GPS fix — one key, so mutual exclusion is structural.
           setUserLocation(coords.lat, coords.lng, { source: SOURCE_CITY, city });
           setSortBy("nearest");
-          sync.mapApiRef.current
+          mapApiRef.current
             ?.getMap()
             ?.flyTo([coords.lat, coords.lng], CITY_FLY_ZOOM, { duration: 1.2 });
         })
@@ -400,7 +404,7 @@ export default function MapPage({ initialChipGate = null }) {
           if (token === cityOriginRequestRef.current) setCityOriginPending(false);
         });
     },
-    [sync.mapApiRef, t]
+    [mapApiRef, t]
   );
 
   // Was MapClient.jsx:171-180 — handleMapCitySelected
@@ -442,7 +446,7 @@ export default function MapPage({ initialChipGate = null }) {
         // MEH-1230: persist the fix so "מרחק" sort unlocks + card distance labels
         // render live (useUserLocation subscribers re-render on the event).
         setUserLocation(lat, lng);
-        sync.mapApiRef.current?.getMap()?.flyTo([lat, lng], 13, { duration: 1.2 });
+        mapApiRef.current?.getMap()?.flyTo([lat, lng], 13, { duration: 1.2 });
       },
       (err) => {
         setGpsLoading(false);
@@ -461,7 +465,7 @@ export default function MapPage({ initialChipGate = null }) {
       },
       { timeout: 8000, enableHighAccuracy: true }
     );
-  }, [gpsLoading, sync.mapApiRef]);
+  }, [gpsLoading, mapApiRef, t]);
 
   // MEH-2014: "מרחק" used to be <option disabled> whenever no fix was cached,
   // and the ONLY writer of a fix was a button on another page — so landing
@@ -537,7 +541,7 @@ export default function MapPage({ initialChipGate = null }) {
   // MEH-932 default view so the map shows ALL producers instead of a blank
   // near-me result. It NEVER clears the producer set (allProducers untouched).
   const handleGoToMyLocation = useCallback(() => {
-    sync.mapApiRef.current?.goToMyLocation(
+    mapApiRef.current?.goToMyLocation(
       () => setLocationModalOpen(true),
       ({ lat, lng }) => {
         // MEH-1938 chunk 3: read through producerPoints() instead of
@@ -556,13 +560,13 @@ export default function MapPage({ initialChipGate = null }) {
         // it moved; the explanation has to persist as long as the state does.
         setNearMeEmpty(!hasNearby);
         if (!hasNearby) {
-          sync.mapApiRef.current
+          mapApiRef.current
             ?.getMap()
             ?.flyTo(NEAR_ME_DEFAULT_CENTER, NEAR_ME_DEFAULT_ZOOM, { duration: 1.2 });
         }
       }
     );
-  }, [sync.mapApiRef, feed.allProducers, filters.showAllPickupPoints]);
+  }, [mapApiRef, feed.allProducers, filters.showAllPickupPoints]);
 
   // MEH-970: the 800ms first-visit auto-open of LocationModal was removed
   // here — /map now renders immediately on the MEH-932 producer-band default
@@ -756,7 +760,6 @@ export default function MapPage({ initialChipGate = null }) {
   // pan's moveend would consume the fly's programmatic flag so the fly's own
   // moveend raised the banner. So: if the map is moving when the sheet has
   // settled, measure and pan once that move has ended.
-  const { mapApiRef } = sync;
   const { sheetSnap } = hints;
   useEffect(() => {
     if (!selectedProducer || typeof window === "undefined") return undefined;
