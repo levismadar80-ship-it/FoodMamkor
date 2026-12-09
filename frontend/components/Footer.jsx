@@ -32,6 +32,7 @@ import { SEEDS_DARK } from "@/lib/brand-seeds";
 // every browser agree on it on New Year's night — see lib/established-year.
 import { currentIsraelYear } from "@/lib/established-year";
 import LanguageToggle from "@/components/LanguageToggle";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 /**
  * Footer (MEH-37 redesign) — brings the implementation in line with the
@@ -250,15 +251,14 @@ export default function Footer({ year }) {
                 { href: "https://www.youtube.com/@Mehamakor", Icon: YoutubeLogo, label: "nav.footer.youtube_aria" },
               ].map(({ href, Icon, label }) => (
                 <li key={href}>
-                  <a
+                  <ExternalLink
                     href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    newTab
                     className="inline-flex items-center justify-center w-11 h-11 text-green-100 hover:text-white transition"
                   >
                     <Icon size={20} aria-hidden="true" />
                     <span className="sr-only">{t(label)}</span>
-                  </a>
+                  </ExternalLink>
                 </li>
               ))}
             </ul>

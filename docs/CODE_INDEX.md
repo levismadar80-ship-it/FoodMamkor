@@ -751,6 +751,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `sentry-capture.js` | The calls the app makes into Sentry (captureException, captureMessage, setTag), without importing the SDK. … |
 | `sentry-environment.js` | Label every Sentry event with where it really ran. NODE_ENV is "production" in every Vercel build, staging included, so staging events used to arrive as … |
 | `sentry-replay-gate.js` | decide when the browser may record a Sentry error replay. Two conditions, both required: the visitor accepted ALL cookies (a replay is a session recording, … |
+| `sentry-replay.js` | The one export lib/sentry-browser.js loads lazily, once a replay is allowed. A dynamic import of "@sentry/nextjs" itself returns the whole namespace, so the … |
 | `sentry-sampling.js` | MEH-2887 — one place that decides the Sentry traces sample rate, so staging and previews stop burning the span quota production shares with them (≈95% of it, … |
 | `seo-page-metadata.js` | generateMetadata for a static page whose copy lives in an 'seo.<page>' block (title, description, og_title, og_description). … |
 | `seo.js` | Shared SEO helpers for producer pages (both /producer/[id] and /[slug]). |
@@ -1255,6 +1256,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `ui/DateTimeField.jsx` | A date and a 24-hour clock time in one field, with the value an <input type="datetime-local"> gives («YYYY-MM-DDTHH:MM»), so the time never reads AM/PM … |
 | `ui/Dialog.jsx` | — אין כותרת — |
 | `ui/EmptyState.jsx` | — אין כותרת — |
+| `ui/ExternalLink.jsx` | The one owner of a hand-written '<a>' to somewhere that is not a page of ours. 'newTab' sets 'target="_blank"' with 'rel="noopener noreferrer"', kept with any … |
 | `ui/FactLine.jsx` | The only way a fact line on the business page gets an icon, so every such icon has the same size, colour and spacing. … |
 | `ui/GoogleButton.jsx` | Our own «להמשיך עם Google» button (MEH-3690). Drawn by us, so it is on screen with the page or the modal — Google's rendered button arrived about a second … |
 | `ui/Heading.jsx` | Render h1-h4 with the project's font tokens so pages stop repeating inline 'font-headline-* text-* font-bold' triplets. Net-new atom. |

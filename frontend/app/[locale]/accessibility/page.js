@@ -4,6 +4,7 @@ import { Envelope, Phone } from "@phosphor-icons/react/ssr";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -43,15 +44,14 @@ const SECTIONS = [
       t.rich("sections.standard.body", {
         standard: (chunks) => <strong>{chunks}</strong>,
         wcag: (chunks) => (
-          <a
+          <ExternalLink
             href="https://www.w3.org/WAI/WCAG21/quickref/"
-            target="_blank"
-            rel="noopener noreferrer"
+            newTab
             className="text-primary underline"
             dir="ltr"
           >
             {chunks}
-          </a>
+          </ExternalLink>
         ),
       }),
   },
@@ -79,26 +79,26 @@ const SECTIONS = [
         {t("sections.contact.coordinator_value")}
         <br />
         <Envelope size={16} className="inline align-[-2px] text-primary" aria-hidden="true" />{" "}
-        <a
+        <ExternalLink
           href={`mailto:${CONTACT_EMAIL}`}
           className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current break-all"
           dir="ltr"
         >
           {CONTACT_EMAIL}
-        </a>
+        </ExternalLink>
         <br />
         {/* MEH-1074 legal review (12/07): named coordinator + real phone line
             restored per תקנות שוויון זכויות (requires a named contact + phone).
             The number is the approved business WhatsApp line. */}
         <Phone size={16} className="inline align-[-2px] text-primary" aria-hidden="true" />{" "}
         <strong>{t("sections.contact.phone_label")}</strong>{" "}
-        <a
+        <ExternalLink
           href="tel:+972552553744"
           className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
           dir="ltr"
         >
           055-255-3744
-        </a>
+        </ExternalLink>
         <br />
         <span className="text-sm text-fg-muted">
           {t("sections.contact.footnote")}
@@ -111,14 +111,13 @@ const SECTIONS = [
     renderBody: (t) =>
       t.rich("sections.authority.body", {
         link: (chunks) => (
-          <a
+          <ExternalLink
             href="https://www.gov.il/he/departments/accessibility"
-            target="_blank"
-            rel="noopener noreferrer"
+            newTab
             className="text-primary underline"
           >
             {chunks}
-          </a>
+          </ExternalLink>
         ),
       }),
   },

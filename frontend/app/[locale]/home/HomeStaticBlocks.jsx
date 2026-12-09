@@ -15,6 +15,7 @@ import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { producerPath } from "@/lib/producer-path";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 /**
  * RECENTLY VIEWED (task 13) — horizontal scroll strip of producers
@@ -304,14 +305,13 @@ export function HomeFeaturedProducer({ featured }) {
                 </Link>
               )}
               {featured.writeHref && (
-                <a
+                <ExternalLink
                   href={featured.writeHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  newTab
                   className="text-background/90 underline decoration-gold-on-dark underline-offset-4 hover:text-gold-on-dark transition rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
                 >
                   {t("cta_write", { name: featured.name })}
-                </a>
+                </ExternalLink>
               )}
             </div>
           </FadeInSection>

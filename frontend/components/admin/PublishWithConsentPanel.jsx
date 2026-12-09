@@ -10,6 +10,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import Checkbox from "@/components/ui/Checkbox";
 import { isLatinSlug, normaliseLatinSlug } from "@/lib/slug";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 /**
  * Module:   PublishWithConsentPanel
@@ -132,9 +133,9 @@ export default function PublishWithConsentPanel({ producerId, onPublished }) {
           </label>
           {shotUrl ? (
             <div className="flex items-center gap-3 text-sm" data-testid="consent-publish-screenshot-attached">
-              <a href={shotUrl} target="_blank" rel="noopener noreferrer" className="underline text-primary">
+              <ExternalLink href={shotUrl} newTab className="underline text-primary">
                 {t("screenshot_attached")}
-              </a>
+              </ExternalLink>
               <Button
                 type="button"
                 data-testid="consent-publish-screenshot-remove"

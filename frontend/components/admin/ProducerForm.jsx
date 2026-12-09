@@ -43,6 +43,7 @@ import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
 import PlaceWhenField from "@/components/PlaceWhenField";
 import useExtensionPrefill from "@/components/admin/useExtensionPrefill";
 import SHARED from "@/lib/server-constants.json";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 // MEH-1297: a producer may hold at most 5 categories (MEH-2925: was 3); the first-selected is the
 // primary (drives categories[0] on the card/map pin). Reads the backend cap
@@ -149,15 +150,14 @@ function ProducerLicenseField({ form, categories, update }) {
       </div>
       {/* MEH-1271: manual cross-check against the Ministry of Health food
           manufacturers registry (by business name / license number). */}
-      <a
+      <ExternalLink
         href={HEALTH_MINISTRY_FOOD_REGISTRY_URL}
-        target="_blank"
-        rel="noopener noreferrer"
+        newTab
         className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-2"
       >
         <ArrowSquareOut size={14} weight="bold" aria-hidden="true" />
         {t("producers.form.fields.license_registry_link")}
-      </a>
+      </ExternalLink>
     </div>
   );
 }

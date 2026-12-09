@@ -38,6 +38,7 @@ import {
 } from "@/lib/contact-method";
 import { markWhatsAppClickedLocal, pingWhatsAppBeacon, trackPrimaryCtaClick } from "@/lib/contact-tracking";
 import IconButton from "@/components/ui/IconButton";
+import ExternalLink from "@/components/ui/ExternalLink";
 import { getCtaVariant } from "@/components/ContactCtaVariants"; // MEH-4147
 
 /**
@@ -710,17 +711,16 @@ export default function ProductSheet({
             </a>
 
             {showSecondaryWa && (
-              <a
+              <ExternalLink
                 href={waHref}
-                target="_blank"
-                rel="noopener noreferrer"
+                newTab
                 data-testid="product-sheet-wa-secondary"
                 onClick={fireWaTracking}
                 className="mt-3 flex min-h-touch items-center justify-center gap-1.5 text-sm text-fg-muted underline underline-offset-4 transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <WhatsappLogo size={16} weight="fill" aria-hidden="true" />
                 {t("producer.detail.sections.products.sheet_secondary_wa")}
-              </a>
+              </ExternalLink>
             )}
           </div>
         )}

@@ -5,6 +5,7 @@ import { CONTACT_EMAIL } from "@/lib/env.client";
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import CookieSettingsButton from "@/components/CookieSettingsButton";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -63,13 +64,13 @@ const RIGHTS_ITEMS = ["access", "rectify", "erase", "object", "portability", "wi
 
 function MailLink({ email }) {
   return (
-    <a
+    <ExternalLink
       href={`mailto:${email}`}
       className="text-primary underline break-all"
       dir="ltr"
     >
       {email}
-    </a>
+    </ExternalLink>
   );
 }
 

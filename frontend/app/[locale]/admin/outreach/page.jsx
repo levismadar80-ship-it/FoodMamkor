@@ -19,6 +19,7 @@ import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { copyText } from "@/lib/clipboard";
 import { DemoDraftCell, SELF_REQUEST_SOURCE, SelfRequestBadge } from "@/components/admin/OutreachDemoRequest";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 /**
  * /admin/outreach — manual lead pipeline (MEH-22).
@@ -313,13 +314,13 @@ export default function AdminOutreachPage() {
                         <p className="mt-1 text-xs text-muted font-normal">
                           {lead.suggested_by_name || "—"}
                           {lead.suggested_by_email && (
-                            <a
+                            <ExternalLink
                               dir="ltr"
                               href={`mailto:${lead.suggested_by_email}`}
                               className="ms-2 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
                             >
                               {lead.suggested_by_email}
-                            </a>
+                            </ExternalLink>
                           )}
                         </p>
                       )}
@@ -330,24 +331,23 @@ export default function AdminOutreachPage() {
                         the stacked-card label keeps the RTL start side. */}
                     <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.phone")}>
                       {lead.phone ? (
-                        <a href={telHref(lead.phone) ?? undefined} dir="ltr" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
+                        <ExternalLink href={telHref(lead.phone) ?? undefined} dir="ltr" className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current">
                           {lead.phone}
-                        </a>
+                        </ExternalLink>
                       ) : (
                         "—"
                       )}
                     </td>
                     <td className="px-3 py-3 text-muted" data-label={t("outreach.columns.instagram")}>
                       {instagramHandle(lead.instagram) ? (
-                        <a
+                        <ExternalLink
                           dir="ltr"
                           href={instagramUrl(lead.instagram)}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          newTab
                           className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
                         >
                           @{instagramHandle(lead.instagram)}
-                        </a>
+                        </ExternalLink>
                       ) : (
                         "—"
                       )}
