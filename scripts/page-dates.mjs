@@ -18,9 +18,9 @@
  * Usage: node scripts/page-dates.mjs --check | --write
  */
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "frontend/lib/page-dates.json");
@@ -96,7 +96,11 @@ function main(mode) {
   return 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Compare real paths as file URLs, so a Windows path, a space or a symlink
+// still counts as "run directly" (rule-5a reviewer: a silent no-op otherwise).
+const invokedDirectly =
+  Boolean(process.argv[1]) && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+if (invokedDirectly) {
   const mode = process.argv[2];
   if (mode !== "--check" && mode !== "--write") {
     console.error("usage: node scripts/page-dates.mjs --check | --write");
