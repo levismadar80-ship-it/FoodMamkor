@@ -1254,6 +1254,12 @@ The compact field sizes of `ui/field.jsx` (`sm`, `xs`, used by `ui/Input`,
 the drawn padding is the same, the box is 44px tall on a phone. A column of
 stacked small links (the `/about` closing links) gives each link a 44px row
 with no gap instead of `.tap-area`, so two hit areas never overlap.
+Two inline links side by side (a row's «עריכה · מחיקה») take `min-h-touch
+md:min-h-0` (height only), not `.tap-area`, whose 44px-wide `::before` would
+overlap the neighbour. On a phone, `.table-stack` action cells give each
+button and link 44×44 (MEH-4482, was 40), and Leaflet's zoom buttons are 44px
+(`globals.css`, `.leaflet-touch .leaflet-bar a`; desktop keeps 30). A compact
+admin control with `md:min-h-8` grows to the 32px pointer floor on desktop.
 
 When the control must keep its drawn size (an «i» button, a badge chip, a
 crumb, a back link: growing the box would move the line), give it the
