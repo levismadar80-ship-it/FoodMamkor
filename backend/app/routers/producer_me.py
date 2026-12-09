@@ -2,12 +2,12 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from app.limits import enforce_cap
+from app.schemas.dismissed_hints import DismissHintIn, DismissHintOut  # MEH-4463
 from app.api_errors import api_error_detail
 from app.auth import require_producer
 from app.config import settings
@@ -49,7 +49,7 @@ from app.services.customer_questions import (
     attach_customer_questions,
     missing_questions,
 )  # MEH-4463
-from app.services.dismissed_hints import ALLOWED_HINTS, set_dismissed  # MEH-4463
+from app.services.dismissed_hints import set_dismissed  # MEH-4463
 from app.services.image_ownership import (
     assert_own_new_images,
     assert_own_upload,
@@ -175,28 +175,6 @@ def update_my_producer(
 ) -> ProducerOwnerOut | Producer:
     # MEH-3841: the whole save lives in services/producer_owner_update.py.
     return update_owner_producer(db, user, data, background_tasks)
-
-
-class DismissHintIn(BaseModel):
-    """MEH-4463: one tip, marked «לא רלוונטי לעסק שלנו» or brought back."""
-
-    key: str = Field(..., max_length=40)
-    dismissed: bool
-
-    @field_validator("key")
-    @classmethod
-    def _known_key(cls, v: str) -> str:
-        # Only keys the dashboard itself sends; a required checklist item is
-        # never one (services/dismissed_hints.py). Unknown → 422, no copy:
-        # the dashboard never sends one.
-        if v not in ALLOWED_HINTS:
-            raise ValueError("unknown hint key")
-        return v
-
-
-class DismissHintOut(BaseModel):
-    dismissed_hints: list[str]
-    customer_questions_missing: list[str]
 
 
 @router.put("/dismissed-hints", response_model=DismissHintOut)
