@@ -94,6 +94,7 @@ from app.schemas.rescue import (
     RescueOrderOut,
     RescueDonatedIn,
     RescueHandedOut,  # MEH-4461
+    RescueOwnerHistoryOut,  # MEH-4461
     RescueOwnerOfferOut,
     RescueOwnerOrderOut,
     RescuePaidIn,
@@ -160,6 +161,7 @@ from app.services.order_access import OrderAccess, require_hand_over_access  # M
 from app.services.rescue_reads import (  # MEH-3541
     ALL_TOWNS,
     RESERVE_CLOSES_BEFORE_END,  # noqa: F401 — re-exported for tests
+    business_offer_history,  # MEH-4461
     business_offers_today,
     business_orders_today,
     my_reservation_history,
@@ -731,6 +733,29 @@ def list_my_offers(
             status_code=status.HTTP_403_FORBIDDEN, detail="אין בית עסק מקושר"
         )
     return business_offers_today(
+        db, producer_id=current_user.producer_id, today=israel_today()
+    )
+
+
+@me_router.get(
+    "/producers/me/rescue/history",
+    response_model=list[RescueOwnerHistoryOut],
+    dependencies=[Depends(require_rescue_enabled)],
+)
+@limiter.limit("60/minute")
+def list_my_offer_history(
+    request: Request,
+    current_user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> list[RescueOwnerHistoryOut] | list[dict[str, Any]]:
+    """MEH-4461: «סלים קודמים» — this business's bags of the last 30 days,
+    yesterday first. Read only; no buyer identity."""
+    if not current_user.producer_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=api_error_detail("no_linked_business", "אין בית עסק מקושר"),
+        )
+    return business_offer_history(
         db, producer_id=current_user.producer_id, today=israel_today()
     )
 

@@ -534,6 +534,27 @@ class RescueOwnerOfferOut(BaseModel):
     reason: RescueReason | None = None
 
 
+class RescueOwnerHistoryOut(BaseModel):
+    """One past bag on the business's «סלים קודמים» list (MEH-4461).
+
+    `reserved` counts reservations that were not cancelled; `handed` and
+    `no_show` are the ones the business marked. No buyer identity.
+    """
+
+    id: UUID
+    producer_location_id: UUID | None = None
+    date: date_type
+    status: str
+    pickup_start: UtcDatetimeOut
+    pickup_end: UtcDatetimeOut
+    item_name: str | None = None
+    qty_total: int
+    reserved: int
+    handed: int
+    no_show: int
+    donated: int
+
+
 class RescueDonatedIn(BaseModel):
     """How many uncollected bags were given away free. A set, not an
     increment: a second tap with the same number is a no-op, and a mistake is

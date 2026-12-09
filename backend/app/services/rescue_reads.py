@@ -588,6 +588,66 @@ def business_offers_today(
     return [owner_offer_row(o, now) for o in offers]
 
 
+# MEH-4461: how far back «סלים קודמים» reaches, and a bound on one response
+# (a business publishing several bags a day for a month stays well under it).
+OWNER_HISTORY_DAYS = 30
+OWNER_HISTORY_MAX_ROWS = 300
+
+
+def business_offer_history(
+    db: Session, *, producer_id: Any, today: date
+) -> list[dict[str, Any]]:
+    """The business's bags of the last OWNER_HISTORY_DAYS days, newest first.
+
+    Yesterday back to today - 30, by the Israel clock: today and tomorrow are
+    on the counter screen already (`business_offers_today`). Counts come from
+    the reservations, not from `qty_left`, because a cancelled offer does not
+    restore `qty_left` (MEH-2737). `reserved` counts every reservation that
+    stood (not cancelled); `handed` and `no_show` are its marked parts, so a
+    reservation the business never marked is `reserved - handed - no_show`.
+
+    No buyer identity is returned, as on the counter screen.
+    """
+    offers = (
+        db.query(RescueOffer)
+        .options(selectinload(RescueOffer.orders))
+        .join(
+            ProducerLocation,
+            RescueOffer.producer_location_id == ProducerLocation.id,
+        )
+        .filter(
+            ProducerLocation.producer_id == producer_id,
+            RescueOffer.date.between(
+                today - timedelta(days=OWNER_HISTORY_DAYS),
+                today - timedelta(days=1),
+            ),
+        )
+        .order_by(RescueOffer.date.desc(), RescueOffer.pickup_start.desc())
+        .limit(OWNER_HISTORY_MAX_ROWS)
+        .all()
+    )
+    rows = []
+    for offer in offers:
+        stood = [o for o in offer.orders if o.status != "cancelled"]
+        rows.append(
+            {
+                "id": offer.id,
+                "producer_location_id": offer.producer_location_id,
+                "date": offer.date,
+                "status": offer.status,
+                "pickup_start": offer.pickup_start,
+                "pickup_end": offer.pickup_end,
+                "item_name": offer.item_name,
+                "qty_total": offer.qty_total,
+                "reserved": sum(o.qty for o in stood),
+                "handed": sum(o.qty for o in stood if o.status == "handed"),
+                "no_show": sum(o.qty for o in stood if o.status == "no_show"),
+                "donated": offer.qty_donated or 0,
+            }
+        )
+    return rows
+
+
 def pilot_numbers(db: Session, *, today: date, days: int) -> dict[str, Any]:
     """The pilot's four numbers, read-only.
 

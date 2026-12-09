@@ -505,6 +505,7 @@
     "api": {
       "orders_range_invalid": "Both a start and an end date are needed, and the end can't be before the start",
       "orders_range_too_long": "Up to {days} days can be shown at once",
+      "no_linked_business": "No business is linked to this account",
       "claim_phone_code_daily_cap": "We've already sent several codes for this page today. Try again tomorrow, or write to us.",
       "claim_phone_code_wrong": "Wrong or expired code. Try again.",
       "claim_phone_code_needed": "Enter the code you got on WhatsApp.",
@@ -7361,9 +7362,21 @@
           "today": "Today",
           "done": "Done"
         },
+        "tools": {
+          "filter": "Show",
+          "kind_all": "All",
+          "kind_order": "Site orders",
+          "line": "{count} × {name}",
+          "pickup_at": "Pickup at {time}",
+          "bags_reserved": "{reserved} of {total} reserved",
+          "bags_done": "{handed} handed over · {no_show} no-show",
+          "codes_link": "Pickup codes",
+          "details_link": "Details"
+        },
         "sections": {
           "aria": "Orders page sections",
-          "messages": "Customer messages"
+          "messages": "Customer messages",
+          "customers": "Customers"
         },
         "empty": "No orders yet. When the first one arrives, we will let you know on WhatsApp and by email.",
         "empty_list": "No orders here right now.",

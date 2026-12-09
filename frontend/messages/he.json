@@ -505,6 +505,7 @@
     "api": {
       "orders_range_invalid": "צריך לבחור תאריך התחלה ותאריך סיום, והסיום לא יכול להיות לפני ההתחלה",
       "orders_range_too_long": "אפשר להציג עד {days} ימים בבת אחת",
+      "no_linked_business": "אין בית עסק מקושר",
       "claim_phone_code_daily_cap": "שלחנו כבר כמה קודים לעמוד הזה היום. אפשר לנסות שוב מחר, או לכתוב לנו.",
       "claim_phone_code_wrong": "קוד שגוי או שפג תוקפו. נסו שוב.",
       "claim_phone_code_needed": "הזינו את הקוד שקיבלתם בוואטסאפ.",
@@ -7345,9 +7346,21 @@
           "today": "היום",
           "done": "הסתיימו"
         },
+        "tools": {
+          "filter": "מה להציג",
+          "kind_all": "הכל",
+          "kind_order": "הזמנות מהאתר",
+          "line": "{count} × {name}",
+          "pickup_at": "איסוף ב-{time}",
+          "bags_reserved": "שוריינו {reserved} מתוך {total}",
+          "bags_done": "נמסרו {handed} · לא הגיעו {no_show}",
+          "codes_link": "לקודי האיסוף",
+          "details_link": "לפרטים"
+        },
         "sections": {
           "aria": "חלקי דף ההזמנות",
-          "messages": "הודעות ללקוחות"
+          "messages": "הודעות ללקוחות",
+          "customers": "לקוחות"
         },
         "empty": "עוד אין הזמנות. כשתגיע הראשונה, נודיע לכם בוואטסאפ ובמייל.",
         "empty_list": "אין כאן הזמנות כרגע.",
