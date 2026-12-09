@@ -230,11 +230,16 @@ test.describe("MEH-217 — admin panel tabs", () => {
     // timer won, and the scroll-to-current effect did not re-run for it, so
     // the strip sat at its start until the counts arrived. Hold the counts
     // past the timer to put every run on that path.
+    let held = 0;
     await page.route("**/admin/dashboard*", async (route) => {
       if (!["fetch", "xhr"].includes(route.request().resourceType())) return route.fallback();
+      held += 1;
       await new Promise((r) => setTimeout(r, 4_500));
       await route.fallback();
     });
     await measureStrip(page, "/admin/outreach");
+    // Without this the test is green on the counts-first path too, if the
+    // route ever stopped matching the counts read.
+    expect(held, "the counts read was held past the strip's wait").toBeGreaterThan(0);
   });
 });
