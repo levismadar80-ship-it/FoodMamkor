@@ -136,7 +136,6 @@ frontend/app/[locale]/error.js	design-system/no-html-heading	1
 frontend/app/[locale]/events/EventsClient.jsx	design-system/no-html-button	2
 frontend/app/[locale]/events/EventsClient.jsx	eqeqeq	1
 frontend/app/[locale]/events/EventsClient.jsx	jsx-a11y/interactive-supports-focus	1
-frontend/app/[locale]/events/EventsClient.jsx	react-hooks/immutability	1
 frontend/app/[locale]/events/[id]/EventDetailClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/events/[id]/EventDetailClient.jsx	eqeqeq	3
 frontend/app/[locale]/events/[id]/EventDetailClient.jsx	react-hooks/set-state-in-effect	1
@@ -148,7 +147,6 @@ frontend/app/[locale]/favorites/FavoritesClient.jsx	design-system/no-html-button
 frontend/app/[locale]/favorites/FavoritesClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/forgot-password/ForgotPasswordClient.jsx	design-system/no-placeholder-as-label	1
 frontend/app/[locale]/group-buys/GroupBuysClient.jsx	design-system/no-html-heading	1
-frontend/app/[locale]/group-buys/GroupBuysClient.jsx	react-hooks/immutability	1
 frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	design-system/no-html-button	1
 frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx	react-hooks/set-state-in-effect	3
