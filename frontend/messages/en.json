@@ -9468,10 +9468,10 @@
         "tile_line": "Logo, photos, \"About\" and \"Behind the business\""
       },
       "page_fill": {
-        "label": "Fill the page from free text: write about the business, check, approve"
+        "label": "Tell us about your business in your own words, and the page fills itself in. You check it before saving"
       },
       "owner_assistant": {
-        "label": "Dashboard assistant: answers questions, fills in details and adds products from the chat"
+        "label": "A chat in your dashboard: ask a question or ask for a change, and it updates your page once you approve"
       },
       "product_details": {
         "label": "Products with price, ingredients and allergens",
@@ -9479,7 +9479,7 @@
         "tile_line": "With price, ingredients and allergens"
       },
       "top_product": {
-        "label": "A featured product at the top of the list"
+        "label": "Pick one product to show first on your page"
       },
       "hours": {
         "label": "Opening hours, order hours and special hours for holidays",
@@ -9490,11 +9490,11 @@
         "label": "Vacation mode, with a return date"
       },
       "map_precision": {
-        "label": "Location and pickup points on the map, exact or just the area",
+        "label": "The map shows your exact address or just the area, your choice",
         "tip": "If your place is not a shop, for example a farm or a production site, you can show only the area on the map. Customers know where you are from, and you decide where you meet."
       },
       "multi_locations": {
-        "label": "Several locations: a branch, a pickup point or a market stall"
+        "label": "Several branches, pickup points and market stalls, on one page"
       },
       "draft_claim": {
         "label": "We prepare a draft of your page, and you just approve it",
@@ -9514,7 +9514,7 @@
         "label": "A WhatsApp message when your page is approved"
       },
       "onboarding_emails": {
-        "label": "Emails that guide you through the first month"
+        "label": "In your first month: emails with tips and numbers about your page"
       },
       "vanity_link": {
         "label": "A short link to your page, for Instagram and WhatsApp",
