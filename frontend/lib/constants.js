@@ -60,8 +60,12 @@ export const BRAND_SAME_AS = [
 // MEH-2109 (09/12): identity profiles for the Organization node only, not
 // for the footer. Agent scanners (ora.ai «JSON-LD entity linking») count
 // only Wikipedia, Wikidata, LinkedIn, Crunchbase or GitHub as identity.
-// The GitHub org holds the public agent skill (mehamakor-il/skills).
-export const ORG_IDENTITY_SAME_AS = ["https://github.com/mehamakor-il"];
+// The GitHub org holds the public agent skill (mehamakor-il/skills); the
+// LinkedIn company page was opened the same night (id 145590076).
+export const ORG_IDENTITY_SAME_AS = [
+  "https://github.com/mehamakor-il",
+  "https://www.linkedin.com/company/mehamakor",
+];
 
 // MEH-3323: the founders, one place. Two sisters founded Mehamakor (Sapir
 // 15/11) — every surface that names a founder reads from here or from copy
