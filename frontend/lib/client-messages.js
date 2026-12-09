@@ -121,10 +121,10 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/seasonal-calendar": ["google_profile", "settings"],
   "about/for-businesses/guides/whatsapp-replies": ["google_profile", "settings"],
   "account-deleted": ["account_deleted"],
-  "c/[token]": ["claim", "phone_verify"], // MEH-4370: the WhatsApp-code step
-  "claim": ["claim", "phone_verify"], // MEH-4370: the WhatsApp-code step
+  "c/[token]": ["auth", "claim", "phone_verify"], // MEH-4370: the WhatsApp-code step
+  "claim": ["auth", "claim", "phone_verify"], // MEH-4370: the WhatsApp-code step
   // Owner MCP: the consent page for connecting Claude / ChatGPT.
-  "oauth": ["oauth_authorize"],
+  "oauth": ["auth", "oauth_authorize"],
   "contact": ["contact", "forms", "registration"],
   "delivery-waitlist/host-confirm": ["delivery_waitlist_host_confirm"],
   "delivery-waitlist/unsubscribe": ["delivery_waitlist_unsubscribe"],
@@ -146,6 +146,7 @@ export const ROUTE_NAMESPACES = {
     "gallery",
     "group_buys",
     "handover_choice",
+    "join",
     "kashrut",
     "map",
     "map_category_chips",
@@ -185,7 +186,7 @@ export const ROUTE_NAMESPACES = {
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],
   "order/[id]": ["common", "events", "group_buys", "handover_choice", "map", "opening_hours", "order_again", "order_repeat", "order_status", "prepay", "product_weekdays"],
   "organizers/[slug]": ["badges", "events", "experiences", "favorites", "gallery", "group_buys", "handover_choice", "opening_hours", "product_price"],
-  "owner-invite": ["forms", "owner_invite"],
+  "owner-invite": ["auth", "forms", "owner_invite"],
   "producer/[id]": [
     "badges",
     "category_names",
@@ -227,15 +228,15 @@ export const ROUTE_NAMESPACES = {
   // MEH-4285: the holiday page's name, heading and tagline (server-read, but
   // its loading / not-found screens sit under the same layout).
   "producers/holiday": ["holidays"],
-  "recommend": ["contact", "contact_fields", "home", "recommend", "search", "whats_this"],
-  "register": ["forms"],
+  "recommend": ["contact", "contact_fields", "home", "join", "recommend", "search", "whats_this"],
+  "register": ["auth", "forms"],
   "register/organizer": ["badges", "category_names", "map", "map_category_chips", "search"],
   "register/producer": ["badges", "category_names", "map", "map_category_chips", "search"],
   "registration/[token]": ["common", "experiences", "registration"],
   "rescue": ["common", "events", "group_buys", "home", "hub_alert_hint", "hub_faq", "process", "rescue", "search"],
   "rescue/[offerId]": ["badges", "category_names", "directory", "map", "map_category_chips", "prepay", "settings"],
-  "reset-password": ["forms"],
-  "settings": ["common", "forms", "search", "settings"],
+  "reset-password": ["auth", "forms"],
+  "settings": ["auth", "common", "forms", "search", "settings"],
   "staff-invite": ["staff_invite"],
   "stories/[slug]": ["badges", "category_names", "common", "cuisine", "filter_axes", "google_profile", "group_buys", "kashrut", "map", "rescue", "settings", "stories", "trust"],
   "unsubscribe/weekly": ["weekly_summary_unsubscribe"],
@@ -254,6 +255,7 @@ export const ROUTE_NAMESPACES = {
     "gallery",
     "group_buys",
     "handover_choice",
+    "join",
     "kashrut",
     "map",
     "map_category_chips",
@@ -277,7 +279,53 @@ export const ROUTE_NAMESPACES = {
     "trust",
     "whatsapp",
   ],
+  // MEH-4519: the sign-in and /join pages read all of `auth` / `join`, which
+  // the root ships only in part (CORE_SUBTREES).
+  "forgot-password": ["auth"],
+  "join": ["join"],
+  "login": ["auth"],
+  "verify-email": ["auth"],
 };
+
+/**
+ * MEH-4519: core namespaces the site chrome reads only a few subtrees of. The
+ * root provider ships just these subtrees (the sign-up privacy link, the
+ * collection notice, the verify banner…); a route that reads anything else in
+ * the namespace lists the namespace in ROUTE_NAMESPACES and gets all of it
+ * (the merge is shallow, so the route's copy replaces the root's partial one).
+ * Measured 09/12 on the home page: auth 22 KB, privacy 18 KB, terms 15 KB and
+ * join 8 KB of raw JSON were sent with every page for ~6 KB of keys.
+ * __tests__/RouteMessagesScope.test.jsx counts a read inside these subtrees as
+ * core, and any other read of the namespace as the route's own.
+ * @type {Record<string, string[]>}
+ */
+export const CORE_SUBTREES = {
+  auth: ["login", "oauth", "register.consumer.oauth_divider", "register.consumer.terms", "toasts", "verify"],
+  join: ["closing.question", "cta", "draft.cta", "faq.a_cost", "faq.a_revenue", "guide_link"],
+  privacy: ["collection_notice"],
+  terms: ["sections.pricing"],
+};
+
+/** @param {any} tree @param {string[]} paths */
+function pickSubtrees(tree, paths) {
+  /** @type {Record<string, any>} */
+  const out = {};
+  for (const dotted of paths) {
+    const keys = dotted.split(".");
+    let from = tree;
+    let to = out;
+    for (const [i, k] of keys.entries()) {
+      if (!from || typeof from !== "object" || !(k in from)) break;
+      if (i === keys.length - 1) to[k] = from[k];
+      else {
+        to[k] = to[k] && typeof to[k] === "object" ? to[k] : {};
+        to = to[k];
+        from = from[k];
+      }
+    }
+  }
+  return out;
+}
 
 const OMITTED = new Set([...ROUTE_SCOPED_NAMESPACES, ...SERVER_ONLY_NAMESPACES]);
 
@@ -288,7 +336,11 @@ function pickNamespaces(messages, namespaces) {
 
 /** What the root provider ships to every page (MEH-4088: CORE only). */
 export function rootClientMessages(messages) {
-  return pickNamespaces(messages, CORE_NAMESPACES);
+  const picked = pickNamespaces(messages, CORE_NAMESPACES);
+  for (const [ns, paths] of Object.entries(CORE_SUBTREES)) {
+    if (ns in picked) picked[ns] = pickSubtrees(picked[ns], paths);
+  }
+  return picked;
 }
 
 /**
@@ -297,7 +349,8 @@ export function rootClientMessages(messages) {
  * components, so they get the whole client catalog, as before).
  */
 export function routeScopedMessages(messages) {
-  const core = new Set(CORE_NAMESPACES);
+  // MEH-4519: a partly-shipped core namespace comes whole here.
+  const core = new Set(CORE_NAMESPACES.filter((ns) => !(ns in CORE_SUBTREES)));
   return pickNamespaces(messages, Object.keys(messages).filter((ns) => !core.has(ns) && !SERVER_ONLY_NAMESPACES.includes(ns)));
 }
 
