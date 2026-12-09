@@ -20,7 +20,7 @@ import { detailToMessage } from "@/lib/errors";
  * @param {string} fallbackError  shown when the server sends no message.
  * @param {(payload: object) => Promise<unknown>} [send]  the write. MEH-4476:
  *   a one-field route (PUT /producers/me/kashrut-none) passes its own call, as
- *   a literal `api.put("/path")` so the route-contract scan sees the caller.
+ *   written as a literal api call in the caller so the route-contract scan sees it.
  */
 const putProfile = (/** @type {object} */ payload) => api.put("/producers/me", payload);
 
