@@ -94,6 +94,29 @@ of project memory (03/12/2026) and read by any session on any account.
   it into staging when its required checks are green, one PR at a time. It
   does not fix conflicts: a PR that conflicts leaves the queue, and its own
   thread merges staging in and pushes once. Releases to main stay manual.
+- **Token rules held in code (09/12, MEH-4467, Sapir's card «1+2+3»).**
+  `scripts/hooks/token_guard.py` refuses a wait inside the turn: a `sleep`
+  over 60 s, `gh run watch`, `gh pr checks --watch`, `watch`, a loop that
+  polls CI, and the 4th CI-status read by one session within 10 minutes.
+  Wait by ending the turn (send_later, a PR subscription, a background run).
+  A wait that is really needed carries `# wait-ok: <reason>`, which is logged.
+  A subagent started with no model runs on Sonnet
+  (`CLAUDE_CODE_SUBAGENT_MODEL` in `.claude/settings.json`); a search or
+  log-reading subagent still names `haiku`. **The rule-5a reviewer is not
+  changed (Sapir 09/12, «אל תחליף עדיין»):** start it with an explicit
+  `model`, the one it ran on before this default existed (`fable` on RED), so
+  the default never picks it. Moving it is her decision, not this rule's.
+  `scripts/usage/thread_usage_report.py` prints the weekly per-thread report
+  from the audit log. All of this runs only where the hooks load. On Sapir's
+  PC, Claude Code reads the repo's `.claude/settings.json` itself. In a cloud
+  thread nothing loads unless **that account's** environment has this setup
+  script (each account has its own environments; set it once per account):
+  `[ -f FoodMamkor/scripts/hooks/thread-setup.sh ] && bash FoodMamkor/scripts/hooks/thread-setup.sh; exit 0`.
+  **Sapir does not have to remember this:** a session that starts and finds
+  no `/etc/claude-code/managed-settings.json` proposes the line itself with
+  `update_environment` (she only taps approve), and says so in one line. The
+  audit log and the weekly report are per account (each project's own
+  files).
 
 ## Messages to businesses
 
