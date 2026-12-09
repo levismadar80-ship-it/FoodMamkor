@@ -158,6 +158,10 @@ def require_paid_tool(db: Session, producer_id: Any, tool: str) -> None:
         raise HTTPException(status_code=403, detail=PAID_TOOL_CLOSED_DETAIL)
 
 
+# MEH-4503: the refusal an organizer gets on every bag-publishing route.
+ORGANIZER_NO_BAGS_DETAIL: Final = "מארגן שווקים ואירועים לא יכול לפרסם סל הפתעה"
+
+
 def bags_open(
     current_user: User = Depends(require_verified_producer),
     db: Session = Depends(get_db),
@@ -169,7 +173,5 @@ def bags_open(
     # group_buys.py (MEH-2459).
     kind = db.query(Producer.kind).filter(Producer.id == producer_id).scalar()
     if kind is not None and kind != "producer":
-        raise HTTPException(
-            status_code=403, detail="מארגן שווקים ואירועים לא יכול לפרסם סל הפתעה"
-        )
+        raise HTTPException(status_code=403, detail=ORGANIZER_NO_BAGS_DETAIL)
     require_paid_tool(db, producer_id, "rescue_bags")
