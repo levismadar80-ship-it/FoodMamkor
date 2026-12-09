@@ -6381,8 +6381,7 @@
       "share_tabs": {
         "aria": "Share page sections",
         "link": "Link and QR",
-        "posts": "Ready posts",
-        "reviews": "Reviews"
+        "posts": "Ready posts"
       },
       "section_errors": {
         "analytics": "We couldn't load your stats",

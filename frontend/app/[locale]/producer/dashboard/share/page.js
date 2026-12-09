@@ -178,7 +178,11 @@ export default function ProducerDashboardSharePage() {
             idPrefix={PREFIX}
             value={tab}
             onChange={setTab}
-            tabs={TABS.map((value) => ({ value, label: t(`share_tabs.${value}`) }))}
+            // «ביקורות» reuses the quick-link's label (one key per string).
+            tabs={TABS.map((value) => ({
+              value,
+              label: value === "reviews" ? t("quick_links.reviews.title") : t(`share_tabs.${value}`),
+            }))}
           />
           <SharePanel value="link" current={tab}>
             <MyLink profile={profile} />
