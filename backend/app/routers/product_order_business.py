@@ -53,7 +53,7 @@ from app.schemas.product_order_buy import (
 from app.services import order_places  # MEH-4205
 from app.services import product_order_actions as actions
 from app.services.product_order_customer_messages import customer_messages
-from app.services.product_order_customers import list_customers
+from app.services.product_order_customers import customer_order_counts, list_customers
 from app.services.product_order_history import order_history
 from app.services.product_order_paid import only_unpaid, set_order_paid  # MEH-3962
 from app.services.product_order_repeat import stop_repeat  # MEH-3933
@@ -139,11 +139,15 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
     response.headers["Cache-Control"] = "no-store"
     # MEH-4205: each business's single places, read once, not once per order.
     only: dict[Any, dict[str, str]] = {}
+    # Refs MEH-3962: every buyer's order count on this page, in one query.
+    counts = customer_order_counts(
+        db, access.producer_id, (order.customer_phone for order in orders)
+    )
     views = []
     for order in orders:
         if order.producer_id not in only:
             only[order.producer_id] = order_places.only_places(db, order.producer)
-        views.append(business_view(db, order, only[order.producer_id]))
+        views.append(business_view(db, order, only[order.producer_id], counts))
     return {"orders": views, "total": total}
 
 

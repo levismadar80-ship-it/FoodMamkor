@@ -36,6 +36,7 @@ from app.services.review_invite import review_invite_url
 from app.utils.clock import utc_now
 from app.services.address_line import address_line  # MEH-3959
 from app.services import order_places  # MEH-4205
+from app.services.product_order_customers import customer_order_counts  # MEH-3962
 
 # A token never expires on its own, so the page behind it stops answering a
 # while after the order closed: it holds a name and a city. Except by id for
@@ -259,12 +260,20 @@ def buyer_view(db: Session, order: ProductOrder) -> dict[str, Any]:
 
 
 def business_view(
-    db: Session, order: ProductOrder, only: dict[str, str] | None = None
+    db: Session,
+    order: ProductOrder,
+    only: dict[str, str] | None = None,
+    counts: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     """The owner's view. `only` is order_places.only_places for the order's
-    business; a list passes it once for all its orders."""
+    business and `counts` product_order_customers.customer_order_counts; a
+    list passes both once for all its orders."""
     if only is None:
         only = order_places.only_places(db, order.producer)
+    if counts is None:
+        counts = customer_order_counts(
+            db, order.producer_id, [str(order.customer_phone)]
+        )
     return {
         **_common(order),
         # MEH-4205: not the business's one place of that kind, so the order
@@ -286,4 +295,7 @@ def business_view(
         "owed": is_owed(order),
         # MEH-4200: "owner" = the business added it itself (phone, WhatsApp).
         "source": order.source,
+        # Refs MEH-3962: her orders with this business, this one included; the
+        # card tags a repeat customer. 0 when the phone was erased.
+        "customer_orders": counts.get(str(order.customer_phone), 0),
     }
