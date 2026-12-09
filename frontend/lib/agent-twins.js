@@ -14,9 +14,9 @@
  */
 import { SITE_URL } from "@/lib/env";
 import { producerPath } from "@/lib/producer-path";
+import { CONTACT_EMAIL } from "@/lib/env.client";
 import { join, pageUrl } from "@/lib/page-md";
 import { oneLine } from "@/lib/llms-txt";
-import { CONTACT_EMAIL } from "@/lib/env.client";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 
@@ -36,7 +36,6 @@ function plain(text) {
     .replace(/‏/g, "");
 }
 
-/** @param {"he" | "en"} locale @param {string} path */
 /** The server address each section of /mcp names, shown after its text. */
 const SECTION_URLS = {
   address: [`${SITE_URL}/api/mcp`],
