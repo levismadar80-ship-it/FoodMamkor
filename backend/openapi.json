@@ -45247,7 +45247,7 @@
     },
     "/producers/me/product-orders": {
       "get": {
-        "description": "The business's orders, the soonest slot first.",
+        "description": "The business's orders, the soonest slot first. `from` / `to` (Israel\ndates, both ends included) keep the orders whose slot starts on those days:\nthe day / week / month view of the board.",
         "operationId": "list_business_orders_producers_me_product_orders_get",
         "parameters": [
           {
@@ -45316,6 +45316,40 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
             }
           }
         ],

@@ -674,6 +674,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `og-site-image.js` | The one owner of the site's link-preview image path, per locale. A page that sets its own 'openGraph' replaces the layout's object (Next merges metadata … |
 | `optional-chunk.js` | A lazily loaded add-on (the chat widget, a mini map) whose code fails to download renders nothing instead of taking the page down. … |
 | `order-again.js` | «להזמין שוב» and «לשנות את ההזמנה» (MEH-4125): carry an order's lines from its status page to the business page, where they fill the cart again — the items … |
+| `order-calendar.js` | The owner orders board by date: which days a day / week / month view covers, the orders of each day with its count and sum, and the three numbers above the … |
 | `order-cart-saved.js` | Keep the buyer's picks on a business page through a reload, a back-swipe or a visit to another page, the way Wolt's saved basket does: one cart per business, … |
 | `order-cart.js` | What a buyer has picked on a business page before she sends an order request: the menu read, and the pure sums over her picks. |
 | `order-customers.js` | «הלקוחות שלכם» — read the business's customers and turn them into a CSV the business can open in Excel or Google Sheets. |
@@ -1160,7 +1161,10 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `dashboard/orders/OrderWeekShareCard.jsx` | «מה יש השבוע» in the «הזמנות» tab: a ready message with what can be ordered this week, the open days and the order link, with «שליחה בוואטסאפ» (she picks the … |
 | `dashboard/orders/OrderWindowsCard.jsx` | The weekly hand-over windows: on which days and hours a customer can collect (or get a delivery). The order slots are cut from these. |
 | `dashboard/orders/OrdersBoard.jsx` | The four order lists of the «הזמנות» tab — מחכות לטיפול / מאושרות / היום / הסתיימו — with a count on each tab, and the empty states: no order ever (approved … |
+| `dashboard/orders/OrdersCalendar.jsx` | The owner's orders by date — a day, a week (Sunday to Saturday) or a month — with three numbers on top (orders, their sum, what is still to collect) and each … |
+| `dashboard/orders/OrdersCalendarDay.jsx` | One day of the orders calendar: the day's heading with how many orders and their sum, and a row per order (time, who, status, what, how much, paid or not). … |
 | `dashboard/orders/OrdersSections.jsx` | The owner orders page in four tabs (Sapir 06/12: «הזמנות» · «מוצרים» · «הגדרות» · «הודעות ללקוחות»): which tab is open, the tab row, and one panel per tab. |
+| `dashboard/orders/OrdersViewSwitch.jsx` | «לפי מצב» or «לפי תאריך» above the owner's orders: the status lists she has today (OrdersBoard) or the day / week / month calendar (OrdersCalendar). … |
 | `dashboard/orders/OwnerNoteField.jsx` | A business's private note (MEH-4038), closed by default: a small «הוספת …» button when there is no note, the note on one line with «עריכה» when there is, and … |
 | `dashboard/orders/PrepToolLines.jsx` | The day's group buys and surprise bags as lines of «מה להכין» and of the day sheet's «מה לארוז»: how many units of a group buy are picked up that day, and how … |
 | `dashboard/orders/ProductsBulkBar.jsx` | «בחירת כמה» in the orders tab's products card (MEH-4344): with products ticked, one tap opens, closes, marks sold out or back in stock, or sets how far ahead … |
