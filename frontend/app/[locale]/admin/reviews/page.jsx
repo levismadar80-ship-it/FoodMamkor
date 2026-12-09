@@ -411,7 +411,7 @@ export default function AdminReviewsPage() {
                           onClick={() => setHidden(r, { hide: !r.is_hidden })}
                           aria-disabled={togglingIds.has(r.id)}
                           data-testid={r.is_hidden ? "review-unhide" : "review-hide"}
-                          className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-fg-muted hover:bg-surface aria-disabled:opacity-50 aria-disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary"
+                          className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-fg-muted hover:bg-surface aria-disabled:opacity-50 aria-disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary min-h-touch md:min-h-8"
                           aria-label={t(r.is_hidden ? "reviews.unhide_aria" : "reviews.hide_aria", {
                             user: r.user_name || t("reviews.default_user"),
                           })}
@@ -425,7 +425,7 @@ export default function AdminReviewsPage() {
                             onClick={() => keepHidden(r)}
                             aria-disabled={togglingIds.has(r.id)}
                             data-testid="review-keep-hidden"
-                            className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-fg-muted hover:bg-surface aria-disabled:opacity-50 aria-disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary"
+                            className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-fg-muted hover:bg-surface aria-disabled:opacity-50 aria-disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary min-h-touch md:min-h-8"
                           >
                             <EyeSlash size={14} />
                             {t("reviews.keep_hidden")}
@@ -435,7 +435,7 @@ export default function AdminReviewsPage() {
                           type="button"
                           onClick={() => handleDelete(r)}
                           disabled={deletingId === r.id}
-                          className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-danger-400/40"
+                          className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-danger-400/40 min-h-touch md:min-h-8"
                           aria-label={t("reviews.delete_aria", { user: r.user_name || t("reviews.default_user") })}
                         >
                           <Trash size={14} />

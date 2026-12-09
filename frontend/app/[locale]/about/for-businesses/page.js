@@ -222,7 +222,7 @@ export default async function FaqForBusinessesPage({ params }) {
                           <p className="mt-3">
                             <Link
                               href={PRICING_PATH}
-                              className="font-semibold text-primary underline underline-offset-2 hover:no-underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                              className="tap-area font-semibold text-primary underline underline-offset-2 hover:no-underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                               data-testid="for-businesses-pricing-link"
                             >
                               {tPricing("link_full")}
@@ -312,7 +312,7 @@ export default async function FaqForBusinessesPage({ params }) {
         <p className="mt-10 sm:mt-12 text-base">
           <Link
             href="/about/for-businesses/guides"
-            className="inline-flex items-center gap-1 underline text-primary focus-ring rounded-sm"
+            className="tap-area inline-flex items-center gap-1 underline text-primary focus-ring rounded-sm"
           >
             {t("guides_link")}
             <span aria-hidden="true">←</span>

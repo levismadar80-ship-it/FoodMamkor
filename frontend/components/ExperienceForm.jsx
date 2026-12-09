@@ -824,7 +824,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
               type="button"
               aria-pressed={form.location_type === lt.value}
               onClick={() => setLocationType(lt.value)}
-              className={`px-4 py-2 rounded-full text-sm transition ${
+              className={`min-h-touch md:min-h-0 px-4 py-2 rounded-full text-sm transition ${
                 form.location_type === lt.value
                   ? "bg-primary text-white"
                   : "bg-surface text-text border border-border hover:bg-green-50"
@@ -992,7 +992,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             {t("cancel")}
           </Button>
         ) : (
-          <Link href={cancelHref} className="text-sm text-fg-muted hover:text-primary">
+          <Link href={cancelHref} className="tap-area text-sm text-fg-muted hover:text-primary">
             {t("cancel")}
           </Link>
         )}

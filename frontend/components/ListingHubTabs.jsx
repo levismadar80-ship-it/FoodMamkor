@@ -175,7 +175,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
                     onSelect(tab.value);
                   }
                 }}
-                className={`pb-3 pt-2 min-h-touch inline-flex items-center whitespace-nowrap text-sm md:text-base font-semibold border-b-2 -mb-px transition ${
+                className={`pb-3 pt-2 min-h-touch min-w-touch justify-center inline-flex items-center whitespace-nowrap text-sm md:text-base font-semibold border-b-2 -mb-px transition ${
                   selected
                     ? "border-primary text-primary"
                     : "border-transparent text-fg-muted hover:text-primary"
