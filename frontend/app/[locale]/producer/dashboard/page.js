@@ -741,6 +741,7 @@ export default function ProducerDashboardPage() {
       )}
 
       {/* MEH-55: holiday hint — shown 28 days before (MEH-4283) and during a holiday.
+          MEH-4467: one brand-gold look for every holiday (was a colour per holiday, Chanuka in off-brand blue).
           MEH-2460: its CTA is the catalog — not for an organizer. */}
       {!isOrganizer && (() => {
         // eslint-disable-next-line no-restricted-syntax -- MEH-3861: the server renders null here (it returns null until auth is read in the browser)
@@ -748,8 +749,7 @@ export default function ProducerDashboardPage() {
         if (!h) return null;
         return (
           <div
-            className="rounded-lg p-4 mb-6 text-sm flex items-start gap-3"
-            style={{ backgroundColor: h.color + "15", border: `1.5px solid ${h.color}35` }}
+            className="rounded-lg p-4 mb-6 text-sm flex items-start gap-3 bg-gold-on-dark/20 border border-gold-on-dark"
           >
             {/* MEH-1687 D: Phosphor icon, not a colour emoji. */}
             <span className="text-xl shrink-0 flex" aria-hidden="true"><HolidayIcon name={h.icon} /></span>
@@ -760,8 +760,7 @@ export default function ProducerDashboardPage() {
                   card on the edit tab (KEY_TO_ANCHOR.products). */}
               <LocaleLink
                 href="/producer/dashboard/edit#products"
-                className="text-xs mt-1 inline-block hover:underline"
-                style={{ color: h.color }}
+                className="text-xs mt-1 inline-block hover:underline text-gold-deep"
               >
                 {t("holiday_catalog_cta")}
               </LocaleLink>

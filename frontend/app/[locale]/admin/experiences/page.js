@@ -226,7 +226,7 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
       ? "bg-warning-100 text-warning-800"
       : ex.moderation_status === "APPROVED"
       ? "bg-green-50 text-primary"
-      : "bg-gray-100 text-gray-600";
+      : "bg-background-alt text-fg-muted";
 
   return (
     <>

@@ -93,7 +93,7 @@ export function ResubmissionBadge({ producer }) {
   if (count <= 0 || producer.status !== "pending") return null;
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full bg-sky-100 text-sky-800 px-2 py-0.5 text-2xs font-medium"
+      className="inline-flex items-center gap-1 rounded-full bg-gold-on-dark/30 text-gold-deep px-2 py-0.5 text-2xs font-medium"
       title={producer.rejection_reason || undefined}
       data-testid="resubmission-badge"
       data-count={count}
@@ -122,7 +122,7 @@ export function WaitingBadge({ producer }) {
   const days = p.business_days_waiting ?? 0;
   // 0–1 neutral · 2 amber · >=3 red. Thresholds live here and in
   // __tests__/AdminQueueWaitingBadge.test.jsx, which pins each boundary.
-  let cls = "bg-gray-100 text-gray-600";
+  let cls = "bg-background-alt text-fg-muted";
   if (isQueued && days >= 3) cls = "bg-danger-100 text-danger-800";
   else if (isQueued && days === 2) cls = "bg-warning-100 text-warning-800";
 
@@ -168,7 +168,7 @@ export function WaitingBadge({ producer }) {
 // Tooltip surfaces the full reasoning when present.
 function RiskBadge({ score, reasoning }) {
   const t = useTranslations("admin");
-  let cls = "bg-gray-100 text-gray-600";
+  let cls = "bg-background-alt text-fg-muted";
   let label = t("producers.table.risk.unknown");
   if (typeof score === "number") {
     if (score <= RISK_LOW_MAX) {
@@ -286,7 +286,7 @@ export function ProducerTags({ producer }) {
         <span
           title={t(dedupTitleKey(producer._dup))}
           aria-label={t("producers.table.tags.dedup")}
-          className="inline-flex items-center gap-0.5 rounded-full bg-orange-100 text-orange-800 px-1.5 py-0.5 text-2xs font-medium"
+          className="inline-flex items-center gap-0.5 rounded-full bg-warning-100 text-warning-800 px-1.5 py-0.5 text-2xs font-medium"
         >
           <Warning size={ICON_SIZE_SM} weight="fill" aria-hidden="true" />
           {t("producers.table.tags.dedup")}

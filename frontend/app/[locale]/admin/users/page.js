@@ -241,7 +241,7 @@ export default function AdminUsersPage() {
                             </span>
                           )
                         ) : (
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">
+                          <span className="text-xs px-2 py-0.5 rounded-full bg-background-alt text-fg-muted">
                             {u.role === "producer" ? t("users.roles.producer") : t("users.roles.consumer")}
                           </span>
                         )}
