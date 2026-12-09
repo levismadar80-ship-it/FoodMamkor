@@ -10822,7 +10822,7 @@ export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteR
 export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneQtyMin = 1;
 export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneQtyMax = 20;
 
-export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneSkipDatesMax = 16;
+export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneSkipDatesMax = 122;
 
 export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneValueMaxAgorotOneMin = 0;
 export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneValueMaxAgorotOneMax = 1000000;
@@ -10876,7 +10876,7 @@ export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutRespon
 export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneQtyMin = 1;
 export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneQtyMax = 20;
 
-export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneSkipDatesMax = 16;
+export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneSkipDatesMax = 122;
 
 export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneValueMaxAgorotOneMin = 0;
 export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneValueMaxAgorotOneMax = 1000000;
@@ -10931,7 +10931,7 @@ export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDele
 export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneQtyMin = 1;
 export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneQtyMax = 20;
 
-export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneSkipDatesMax = 16;
+export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneSkipDatesMax = 122;
 
 export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneValueMaxAgorotOneMin = 0;
 export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneValueMaxAgorotOneMax = 1000000;
@@ -10992,7 +10992,7 @@ export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutRes
 export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneQtyMin = 1;
 export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneQtyMax = 20;
 
-export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneSkipDatesMax = 16;
+export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneSkipDatesMax = 122;
 
 export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneValueMaxAgorotOneMin = 0;
 export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneValueMaxAgorotOneMax = 1000000;
@@ -11135,7 +11135,7 @@ export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOnePric
 export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneQtyMin = 1;
 export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneQtyMax = 20;
 
-export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneSkipDatesMax = 16;
+export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneSkipDatesMax = 122;
 
 export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneValueMaxAgorotOneMin = 0;
 export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneValueMaxAgorotOneMax = 1000000;
@@ -11170,6 +11170,65 @@ export const ListMySchedulesProducersMeRescueSchedulesGetResponseItem = /*#__PUR
 }).check(/*#__PURE__*/ zod.describe('The column\'s JSON: the routine plus the days the business skipped.')),/*#__PURE__*/ zod.null()]))
 }).check(/*#__PURE__*/ zod.describe('One pickup point on the settings page: its routine, or none.'))
 export const ListMySchedulesProducersMeRescueSchedulesGetResponse = /*#__PURE__*/ zod.array(ListMySchedulesProducersMeRescueSchedulesGetResponseItem)
+
+
+/**
+ * A holiday or a vacation: skip, or bring back, every routine day in a
+ * range at every pickup point of this business, in one call. The range
+ * starts the day after tomorrow at the earliest, so no bag already up is in
+ * it and no reservation is cancelled; tomorrow is skipped from the strip.
+ * An account with no business has no points, so it gets an empty list.
+ * @summary Skip My Range
+ */
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponsePublishingDefault = false;
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneCancelMinutesDefault = 60;
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneCancelMinutesMin = 0;
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneCancelMinutesMax = 720;
+
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOnePausedDefault = false;
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOnePickupEndRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOnePickupStartRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOnePriceAgorotMin = 0;
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOnePriceAgorotMax = 1000000;
+
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneQtyMin = 1;
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneQtyMax = 20;
+
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneSkipDatesMax = 122;
+
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneValueMaxAgorotOneMin = 0;
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneValueMaxAgorotOneMax = 1000000;
+
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneValueMinAgorotOneMin = 0;
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneValueMinAgorotOneMax = 1000000;
+
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneWeekdaysMin = 1;
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneWeekdaysMax = 127;
+
+
+
+export const SkipMyRangeProducersMeRescueSchedulesSkipRangePutResponseItem = /*#__PURE__*/ zod.object({
+  "address": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "closed_days": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.iso.date())),
+  "exact": /*#__PURE__*/ zod.boolean(),
+  "label": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "producer_location_id": /*#__PURE__*/ zod.uuid(),
+  "publishing": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), skipMyRangeProducersMeRescueSchedulesSkipRangePutResponsePublishingDefault),
+  "schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
+  "cancel_minutes": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneCancelMinutesMin)).check(/*#__PURE__*/ zod.lte(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneCancelMinutesMax)), skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneCancelMinutesDefault),
+  "paused": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOnePausedDefault),
+  "pickup_end": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOnePickupEndRegExp)),
+  "pickup_start": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOnePickupStartRegExp)),
+  "price_agorot": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOnePriceAgorotMin)).check(/*#__PURE__*/ zod.lte(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOnePriceAgorotMax)),
+  "qty": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneQtyMin)).check(/*#__PURE__*/ zod.lte(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneQtyMax)),
+  "skip_dates": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.iso.date()).check(/*#__PURE__*/ zod.maxLength(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneSkipDatesMax))),
+  "value_max_agorot": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneValueMaxAgorotOneMin)).check(/*#__PURE__*/ zod.lte(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneValueMaxAgorotOneMax)),/*#__PURE__*/ zod.null()])),
+  "value_min_agorot": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneValueMinAgorotOneMin)).check(/*#__PURE__*/ zod.lte(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneValueMinAgorotOneMax)),/*#__PURE__*/ zod.null()])),
+  "weekdays": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneWeekdaysMin)).check(/*#__PURE__*/ zod.lte(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneWeekdaysMax))
+}).check(/*#__PURE__*/ zod.describe('The column\'s JSON: the routine plus the days the business skipped.')),/*#__PURE__*/ zod.null()]))
+}).check(/*#__PURE__*/ zod.describe('One pickup point on the settings page: its routine, or none.'))
+export const SkipMyRangeProducersMeRescueSchedulesSkipRangePutResponse = /*#__PURE__*/ zod.array(SkipMyRangeProducersMeRescueSchedulesSkipRangePutResponseItem)
 
 
 /**

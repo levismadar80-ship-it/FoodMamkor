@@ -24,6 +24,12 @@ from app.models.models import RESCUE_MAX_QTY_PER_OFFER
 ALL_WEEKDAYS = 127
 # How far ahead a day may be skipped. The settings page shows two weeks.
 SKIP_DAYS_AHEAD = 14
+# How far ahead a holiday or vacation (a range of days, every point at once)
+# may be set: a season of holidays, as Too Good To Go's «Special Days».
+HOLIDAY_DAYS_AHEAD = 120
+# The first day a range may start: tomorrow's bag may already be up and is
+# skipped from the strip, which asks before cancelling reservations.
+HOLIDAY_FIRST_DAY = 2
 # 12 hours: the longest «cancel up to N before pickup» a business is offered.
 MAX_CANCEL_MINUTES = 12 * 60
 # ₪10,000. A bound, so an absurd price is a 422 at save and never an
@@ -68,8 +74,24 @@ class RescueScheduleStored(RescueScheduleIn):
     """The column's JSON: the routine plus the days the business skipped."""
 
     skip_dates: list[date_type] = Field(
-        default_factory=list, max_length=SKIP_DAYS_AHEAD + 2
+        default_factory=list, max_length=HOLIDAY_DAYS_AHEAD + 2
     )
+
+
+class RescueSkipRangeIn(BaseModel):
+    """A holiday or a vacation: skip (or bring back) every routine day from
+    `start` to `end`, at every pickup point of the business that has a
+    routine."""
+
+    start: date_type
+    end: date_type
+    skip: bool = True
+
+    @model_validator(mode="after")
+    def _order(self) -> "RescueSkipRangeIn":
+        if self.end < self.start:
+            raise ValueError("תאריך הסיום חייב להיות אחרי תאריך ההתחלה")
+        return self
 
 
 class RescueScheduleRow(BaseModel):

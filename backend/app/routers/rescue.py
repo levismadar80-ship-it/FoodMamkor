@@ -104,6 +104,7 @@ from app.schemas.rescue import (
 from app.schemas.rescue_schedule import (  # MEH-3703
     RescueScheduleIn,
     RescueScheduleRow,
+    RescueSkipRangeIn,
 )
 from app.sentry import capture_background_exception
 from app.services.rescue_business_emails import (
@@ -126,6 +127,7 @@ from app.services.rescue_routine_writes import (  # MEH-3537
     save_schedule,
     schedule_row,
     schedule_rows,
+    skip_range_everywhere,
     unskip_day,
 )
 from app.services.rescue_no_show import (  # MEH-3226
@@ -905,6 +907,31 @@ def delete_my_schedule(
     """Stop the routine. Bags already published stay, as a pause leaves them."""
     location = owned_location(db, current_user, location_id)
     return clear_schedule(db, location, _routine_call())
+
+
+@me_router.put(
+    "/producers/me/rescue/schedules/skip-range",
+    response_model=list[RescueScheduleRow],
+    dependencies=[Depends(require_rescue_enabled)],
+)
+@limiter.limit("30/minute")
+def skip_my_range(
+    request: Request,
+    body: RescueSkipRangeIn,
+    current_user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> list[RescueScheduleRow]:
+    """A holiday or a vacation: skip, or bring back, every routine day in a
+    range at every pickup point of this business, in one call. The range
+    starts the day after tomorrow at the earliest, so no bag already up is in
+    it and no reservation is cancelled; tomorrow is skipped from the strip.
+    An account with no business has no points, so it gets an empty list."""
+    return skip_range_everywhere(
+        db,
+        current_user.producer_id,  # type: ignore[arg-type]
+        body,
+        _routine_call(),
+    )
 
 
 @me_router.put(
