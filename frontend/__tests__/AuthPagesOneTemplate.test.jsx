@@ -1,7 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import fs from "node:fs";
-import path from "node:path";
 import ForgotPasswordClient from "@/app/[locale]/forgot-password/ForgotPasswordClient";
 import ResetPasswordClient from "@/app/[locale]/reset-password/ResetPasswordClient";
 
@@ -16,7 +14,8 @@ import ResetPasswordClient from "@/app/[locale]/reset-password/ResetPasswordClie
  *   - forgot + reset (form and done states) render inside AuthSplitLayout's
  *     form pane, with the photo pane hidden below lg, and no `bg-surface` card
  *     wrapped around the form;
- *   - /register's photo pane is `hidden lg:block` like /login's.
+ *   - /register's photo pane is `hidden lg:block` like /login's: since
+ *     MEH-4417 rendered in SeedMarkBesideText.test.jsx.
  *
  * Shown failing (MEH-1619): with the old ForgotPasswordClient /
  * ResetPasswordClient restored from origin/staging, the four render cases fail
@@ -85,14 +84,8 @@ describe("account pages share the /login template (MEH-2568)", () => {
     expectTemplate(container);
   });
 
-  it("/register has no photo band on phones, like /login", () => {
-    const src = fs.readFileSync(
-      path.join(__dirname, "..", "app", "[locale]", "register", "RegisterClient.jsx"),
-      "utf8",
-    );
-    const line = src.split("\n").find((l) => l.includes('data-testid="register-hero-pane"'));
-    expect(line, "register-hero-pane exists").toBeTruthy();
-    expect(line).toContain("hidden lg:block");
-    expect(line).not.toContain("h-[30vh]");
-  });
+  // MEH-4417: /register (and /login) now draw the photo pane through
+  // AuthHeroPane; the rendered check of both pages, phone class and DOM order
+  // included, is in SeedMarkBesideText.test.jsx ("puts the photo pane after
+  // the form"). This case replaced a source-text read of RegisterClient.
 });

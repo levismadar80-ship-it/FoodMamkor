@@ -1090,6 +1090,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/useExtensionImport.js` | Reads the «הוסף למהמקור» extension's #import fragment once, clears it from the address bar, and fetches the photos the extension stashed. … |
 | `admin/useExtensionPrefill.js` | Puts the «הוסף למהמקור» extension's values on the admin form once: the create form as a draft (MEH-4049), or an existing draft's edit form (MEH-4141). … |
 | `admin/useGalleryUpload.js` | Uploads the admin's picked gallery photos one by one and keeps every photo that made it, even when a later one fails; … |
+| `auth/AuthHeroPane.jsx` | The photo pane of the account pages' split layout (/login, /register, AuthSplitLayout for /forgot-password and /reset-password): photo, green scrim, «טרי · … |
 | `auth/AuthSplitLayout.jsx` | — אין כותרת — |
 | `brand/LogoLockup.jsx` | LogoLockup — the site logo in the visitor's language (MEH-4380). |
 | `brand/Seed.jsx` | Seed — one seed, as a brand element (MEH-2833). Unlike the logo, a single seed may be rotated, scaled and given any seed colour. … |

@@ -1,8 +1,7 @@
 // @ts-check
 "use client";
 
-import Image from "next/image";
-import { useTranslations } from "next-intl";
+import AuthHeroPane from "@/components/auth/AuthHeroPane";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 
 /**
@@ -30,7 +29,6 @@ export default function AuthSplitLayout({
   heroSrc = DEFAULT_HERO,
   testId,
 }) {
-  const t = useTranslations("auth.login");
   return (
     <div
       className="min-h-[calc(100svh-180px)] flex flex-col bg-background lg:grid lg:grid-cols-2"
@@ -62,29 +60,7 @@ export default function AuthSplitLayout({
           {children}
         </div>
       </div>
-      <div
-        className="relative hidden lg:block overflow-hidden"
-        data-testid="auth-hero-pane"
-      >
-        <Image
-          src={optimizeCloudinary(heroSrc)}
-          alt=""
-          fill
-          // Hidden below lg; a sizes list needs a default, and 1px keeps any
-          // fetch below lg to the smallest variant.
-          sizes="(min-width: 1024px) 50vw, 1px"
-          className="object-cover"
-        />
-        <div
-          className="absolute inset-0 bg-gradient-to-t from-green-900/90 via-green-900/30 to-transparent"
-          aria-hidden="true"
-        />
-        <div className="absolute inset-x-0 bottom-0 p-6 lg:p-10">
-          <p className="font-headline-display font-black text-2xl lg:text-4xl leading-tight text-green-50">
-            {t("hero_overlay")}
-          </p>
-        </div>
-      </div>
+      <AuthHeroPane src={optimizeCloudinary(heroSrc)} testId="auth-hero-pane" />
     </div>
   );
 }

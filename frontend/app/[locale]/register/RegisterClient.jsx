@@ -4,7 +4,7 @@
 import { Suspense, useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
-import Image from "next/image";
+import AuthHeroPane from "@/components/auth/AuthHeroPane";
 import { useTranslations } from "next-intl";
 import { EnvelopeSimple } from "@phosphor-icons/react";
 import { useAuth } from "@/lib/auth-context";
@@ -25,11 +25,7 @@ import { rememberReturnPath } from "@/lib/post-auth-return";
 import { claimCodeForSignup } from "@/lib/claim-return";
 import { OAuthTermsLine, OrDivider } from "@/components/OAuthTermsLine";
 import { trackEvent } from "@/lib/analytics";
-import SeedMark from "@/components/brand/SeedMark";
 import Checkbox from "@/components/ui/Checkbox";
-
-// MEH-3676: display-scale size (DESIGN.md Icons), same as /login.
-const HERO_MARK_PX = 40;
 
 /**
  * Module:   RegisterClient
@@ -484,41 +480,9 @@ function RegisterPageBody() {
       </div>
       </div>
 
-      {/* MEH-4417: the photo pane comes AFTER the form pane in the DOM, so
-          the grid places it in the second column by source order. With the
-          photo first and `lg:order-*` moving it, a frame painted while the
-          HTML was still arriving drew the photo alone in the form's column,
-          and it jumped 720 px when the form arrived (CLS 0.400). */}
-      {/* Image pane — END (left) on desktop only. MEH-2568: the 30vh top band
-          on phones is gone, as on /login since MEH-2397 — it pushed the first
-          field below the fold, and the two pages looked like two sites.
-          REUSES: app/[locale]/login/LoginClient.jsx (split pane + scrim + overlay) */}
-      <div data-testid="register-hero-pane" className="relative hidden lg:block overflow-hidden">
-        <Image
-          src={heroSrc}
-          alt=""
-          fill
-          priority
-          // The pane is display:none below lg, but `priority` still preloads:
-          // the 1px fallback makes that preload the smallest variant.
-          sizes="(min-width: 1024px) 50vw, 1px"
-          className="object-cover"
-        />
-        {/* scrim — keeps the overlay AA-readable over any part of the photo */}
-        <div
-          className="absolute inset-0 bg-gradient-to-t from-green-900/90 via-green-900/30 to-transparent"
-          aria-hidden="true"
-        />
-        <div className="absolute inset-x-0 bottom-0 p-6 lg:p-10">
-          {/* Same locked string as /login — deliberately reads the auth.login
-              key (single owner) instead of duplicating it under auth.register.
-              MEH-3676: the same logo as /login closes the line that ends in «מהמקור». */}
-          <p className="font-headline-display font-black text-2xl lg:text-4xl leading-tight text-green-50 flex flex-wrap items-center gap-3">
-            {t("auth.login.hero_overlay")}
-            <SeedMark size={HERO_MARK_PX} variant="dark" className="shrink-0" />
-          </p>
-        </div>
-      </div>
+      {/* Image pane — END (left) on desktop only. After the form in the
+          DOM: AuthHeroPane says why (MEH-4417). */}
+      <AuthHeroPane src={heroSrc} priority testId="register-hero-pane" mark />
     </div>
   );
 }
