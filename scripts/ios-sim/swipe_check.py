@@ -172,6 +172,16 @@ def run(udid, base, out):
     if share:
         open_url(udid, share)
         time.sleep(8)
+    # WebKit release-logs why it removed the swipe snapshot and when the
+    # page's root layer was hidden and shown again (ViewGestureController.cpp,
+    # RemoteLayerTreeDrawingAreaProxy.mm). The last event before removal names
+    # what kept the page from painting.
+    wk_path = os.path.join(out, "webkit-swipe.log")
+    wk_log = open(wk_path, "w")  # noqa: SIM115 — lives as long as the stream
+    pred = ('eventMessage CONTAINS "Swipe Snapshot" OR eventMessage CONTAINS "hideContentUntilPendingUpdate"'
+            ' OR eventMessage CONTAINS "SnapshotRemoval" OR eventMessage CONTAINS "ViewGestureController"')
+    wk = subprocess.Popen(["xcrun", "simctl", "spawn", udid, "log", "stream", "--level", "debug",
+                           "--style", "compact", "--predicate", pred], stdout=wk_log, stderr=subprocess.STDOUT)
     log = open(os.path.join(out, "swipe-simctl.log"), "w")
     proc = subprocess.Popen(["xcrun", "simctl", "io", udid, "recordVideo", "--codec=h264", "--force", video],
                             stdout=log, stderr=subprocess.STDOUT)
@@ -197,12 +207,18 @@ def run(udid, base, out):
             print(f"swipe_check: round {i}: list→page diff {went:.1f}, list→after-swipe diff {came:.1f}", file=sys.stderr)
             swipes.append({"t": round(t, 2), "opened": went > 12, "back": came < went / 3})
     finally:
+        wk.terminate()
         companion.terminate()
         proc.send_signal(2)
         try:
             proc.wait(timeout=60)
         except subprocess.TimeoutExpired:
             proc.kill()
+    with open(wk_path) as fh:
+        wk_lines = [ln.rstrip() for ln in fh if "Snapshot" in ln or "hideContent" in ln or "Gesture" in ln]
+    print(f"swipe_check: WebKit log, {len(wk_lines)} lines:")
+    for ln in wk_lines[-80:]:
+        print("  wk " + ln[-260:])
     a = flash_detect.frames(video, FPS)
     found, means = dark_frames(a)
     ok = sum(1 for r in swipes if r["opened"] and r["back"])
