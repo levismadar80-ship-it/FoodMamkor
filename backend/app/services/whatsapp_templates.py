@@ -22,7 +22,7 @@ and field order verified against the call sites in Phase 0):
     producer_approved_v1   he  1 param  (producer_name)
     producer_changes_requested_v1 he 2 params (producer_name, missing_details)
     after_hours_response_he he 0 params
-    vacation_response_he_v2 he 1 param  (return_date, ISO date string)
+    vacation_response_he_v2 he 1 param  (recipient: who got the message)
     producer_otp_v1        he  1 param  (code) — AUTHENTICATION category,
                                               copy-code button
 
@@ -150,11 +150,16 @@ class AfterHoursResponseHe(WhatsAppTemplate):
 
 
 class VacationResponseHeV2(WhatsAppTemplate):
-    """Auto-reply while on vacation. One param: return date (ISO string)."""
+    """Auto-reply while on vacation. One param: who got the message.
+
+    Meta's approved body reads «הודעתך ל{{1}} התקבלה», so {{1}} is a name.
+    Until 9/12/2026 the code sent the ISO return date there, and customers
+    read «הודעתך ל2026-12-20 התקבלה» (Sapir chose the name, 9/12).
+    """
 
     name: ClassVar[str] = "vacation_response_he_v2"
     meta_category: ClassVar[str] = "MARKETING"  # WhatsApp Manager, read 21/11/2026
-    return_date: str
+    recipient: str
 
 
 class OtpCodeV1(WhatsAppTemplate):
