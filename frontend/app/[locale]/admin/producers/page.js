@@ -15,6 +15,7 @@ import { useReviewChecklist } from "./use-review-checklist";
 import { approveConfirmMessage } from "@/lib/admin-review-checklist";
 import { SkeletonTable } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
+import PageTitle from "@/components/ui/PageTitle";
 
 function SuspenseFallback() {
   const t = useTranslations("admin");
@@ -29,11 +30,11 @@ export default function ProducersPageWrapper() {
   );
 }
 
-function PageHeader({ count }) {
+function ProducersListHeader({ count }) {
   const t = useTranslations("admin");
   return (
     <div className="flex items-center justify-between">
-      <h1 className="text-2xl font-bold">{t("producers.list.title")}</h1>
+      <PageTitle kind="tool">{t("producers.list.title")}</PageTitle>
       <span className="text-sm text-muted">{t("producers.list.records_count", { count })}</span>
     </div>
   );
@@ -87,7 +88,7 @@ function ProducersAdminPage() {
 
   return (
     <div className="space-y-5">
-      <PageHeader count={h.visible.length} />
+      <ProducersListHeader count={h.visible.length} />
 
       {/* MEH-2138 chunk E: how many are waiting and how old the oldest is.
           `h.visible` — the full filtered set — NOT `h.pagedVisible`: pagination

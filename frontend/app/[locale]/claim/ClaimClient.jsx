@@ -23,6 +23,7 @@ import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import OwnerInviteConsents from "../owner-invite/OwnerInviteConsents";
 // MEH-4370: a /v/ preview code claims only with the WhatsApp code.
 import ClaimPhoneCode, { CLAIM_PHONE_CODE_LENGTH } from "./ClaimPhoneCode";
+import PageTitle from "@/components/ui/PageTitle";
 
 /**
  * Module:   ClaimClient
@@ -430,9 +431,9 @@ function Preview({ preview, kicker }) {
           <Image src={src} alt={preview.name} fill sizes="(max-width: 640px) 100vw, 560px" className="object-cover" />
         </div>
       )}
-      <h1 className="font-headline-lg text-3xl font-black text-text" data-testid="claim-name">
+      <PageTitle kind="page" data-testid="claim-name">
         {preview.name}
-      </h1>
+      </PageTitle>
       {preview.city && <p className="text-fg-muted mt-1">{preview.city}</p>}
       {preview.short_description && <p className="text-text mt-3">{preview.short_description}</p>}
     </div>

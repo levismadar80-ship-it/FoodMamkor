@@ -1,9 +1,6 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import dynamic from "next/dynamic";
-// MEH-3946: an add-on whose chunk fails to load renders nothing, not the error page.
-import { optionalChunk } from "@/lib/optional-chunk";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CheckCircle, Leaf } from "@phosphor-icons/react";
@@ -26,10 +23,9 @@ import {
   safeResumeStep,
   EMPTY_FORM,
 } from "./registerProducerShared";
-// MEH-1808: Leaflet touches `window` at import time, so the confirmation map is
-// client-only — same mount idiom as every other consumer
-// (ExperienceDetailClient.jsx:17, EventDetailClient.jsx).
-const MiniMap = dynamic(optionalChunk(() => import("@/components/MiniMap"), "MiniMap"), { ssr: false });
+// MEH-4452: the MiniMap dynamic import that sat here was never rendered in
+// this file (the confirmation map is mounted elsewhere); removed rather than
+// moved to MiniMapLazy.
 // Street-level framing for a "is this the right spot?" check. MiniMap's own
 // default (14) is neighbourhood context for a business page — a different job.
 const ADDRESS_CONFIRM_ZOOM = 16;
@@ -51,6 +47,7 @@ import { FARMER_DECLARATION_CATEGORIES } from "@/lib/farmer-declaration";
 import BrandLoader from "@/components/BrandLoader";
 import { showToast } from "@/lib/toast";
 import { shareOrCopyText } from "@/lib/share-link";
+import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-3294: wizard constants and pure helpers live in ./registerProducerShared.
 
@@ -795,7 +792,7 @@ function RegisterProducerPageBody({ routeKind }) {
           <div className="mb-4 flex justify-center">
             <CheckCircle size={64} weight="fill" className="text-primary" aria-hidden="true" />
           </div>
-          <h1 className="font-headline-lg text-3xl font-black text-text mb-2">{t("auth.register.producer.gate.producer_heading")}</h1>
+          <PageTitle kind="page" className="mb-2">{t("auth.register.producer.gate.producer_heading")}</PageTitle>
           <p className="text-fg-muted mb-6">{t("auth.register.producer.gate.producer_body")}</p>
           {/* CTA reuses the account-menu dashboard label (single owner, no new key). */}
           <button
@@ -814,7 +811,7 @@ function RegisterProducerPageBody({ routeKind }) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-12">
         <div className="bg-surface rounded-md p-8 text-center" data-testid="register-producer-gate-admin">
-          <h1 className="font-headline-lg text-3xl font-black text-text mb-2">{t("auth.register.producer.gate.admin_heading")}</h1>
+          <PageTitle kind="page" className="mb-2">{t("auth.register.producer.gate.admin_heading")}</PageTitle>
           <p className="text-fg-muted">{t("auth.register.producer.gate.admin_body")}</p>
         </div>
       </div>
@@ -834,9 +831,9 @@ function RegisterProducerPageBody({ routeKind }) {
             {/* MEH-2773: the organizer route has its own heading and line
                 (copy approved by Sapir 06/11); the subtitle reuses the
                 already-approved organizer_hint sentence. */}
-            <h1 data-testid="register-hero-heading" className="font-headline-lg text-3xl font-black text-text mb-2 text-center">
+            <PageTitle kind="page" data-testid="register-hero-heading" className="mb-2 text-center">
               {t(routeIsOrganizer ? "auth.register.producer.organizer_heading" : "auth.register.producer.heading")}
-            </h1>
+            </PageTitle>
             <p className="text-fg-muted text-center mb-4">
               {t(routeIsOrganizer ? "auth.register.producer.fields.organizer_hint" : "auth.register.producer.subtitle")}
             </p>

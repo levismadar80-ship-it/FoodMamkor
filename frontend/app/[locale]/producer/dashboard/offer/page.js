@@ -24,9 +24,9 @@ import { useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
-import BackLink from "@/components/ui/BackLink";
 import { OffersCard } from "../edit/cards/OffersCard";
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
+import PageHeader from "@/components/ui/PageHeader";
 
 /** The owner profile, with a retry. `null` while loading. */
 function useProfile() {
@@ -71,8 +71,7 @@ export default function ProducerDashboardOfferPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10" data-testid="offer-page">
-      <BackLink href="/producer/dashboard/tools" label={tEvents("back_to_tools")} />
-      <h1 className="font-headline-lg text-xl font-bold text-text mt-1 mb-6">{tOffer("card_title")}</h1>
+      <PageHeader back={{ href: "/producer/dashboard/tools", label: tEvents("back_to_tools") }} title={tOffer("card_title")} />
       {error && (
         <div role="alert" data-testid="offer-page-error" className="bg-surface border border-border rounded-lg p-5 text-center">
           <p className="text-fg-muted mb-3">{t("section_errors.profile")}</p>

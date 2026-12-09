@@ -11,6 +11,7 @@ import JoinViewBeacon from "@/components/join/JoinViewBeacon";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
+import PageTitle from "@/components/ui/PageTitle";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -101,9 +102,11 @@ const CARD_CLASS = "bg-background border border-primary/20 rounded-md px-5 py-4"
 // questions that stop a registration. (The price promise itself changed
 // with ADR-042 — MEH-3166; a_cost now takes its numbers from lib/pricing.js.) Then discovery, then the «one more place to
 // update» objection that keeps coming back in Topaz's calls.
+// Sapir, 08/12: «does it connect to my site?» right after «updates»,
+// the same objection from a business that already sells online.
 // MEH-3869 (Sapir, 25/11): «will it bring me customers?» stops a registration
 // the way cost does, so it sits right after the two money questions.
-const FAQ_KEYS = ["cost", "price", "new_site", "google", "updates", "home", "branches", "revenue", "customers"];
+const FAQ_KEYS = ["cost", "price", "new_site", "google", "updates", "integrations", "home", "branches", "revenue", "customers"];
 // MEH-3869: a question whose copy is the same word for word on the full FAQ
 // (/about/for-businesses) is read from there, so the text has one owner
 // (messages-hygiene-guard fails on a value held by two keys).
@@ -135,9 +138,9 @@ export default async function JoinPage({ params }) {
         {/* ── Hero (unchanged copy; MEH-2799 adds only the marker the sticky bar observes) ── */}
         <header className="text-center mb-8 sm:mb-10" data-testid="join-hero">
           <p className="text-sm font-medium text-accent mb-3">{t("eyebrow")}</p>
-          <h1 className="font-headline-lg font-black text-primary-dark leading-[1.15] mb-5 text-[clamp(32px,7vw,52px)]">
+          <PageTitle kind="hero" tone="primary" className="mb-5">
             {t("h1")}
-          </h1>
+          </PageTitle>
           <p className="text-text/85 leading-relaxed max-w-xl mx-auto mb-8">{t("subhead")}</p>
           {/* MEH-1489: auth-state-aware — producer sees a dashboard link,
               admin sees nothing; guest keeps the join-cta testid. */}

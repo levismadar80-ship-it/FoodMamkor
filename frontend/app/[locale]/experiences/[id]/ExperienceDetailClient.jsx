@@ -4,9 +4,6 @@
 import SeedMark from "@/components/brand/SeedMark";
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import dynamic from "next/dynamic";
-// MEH-3946: an add-on whose chunk fails to load renders nothing, not the error page.
-import { optionalChunk } from "@/lib/optional-chunk";
 // next-intl's Link keeps the /en prefix (next/link drops it).
 import { Link } from "@/i18n/navigation";
 import {
@@ -48,10 +45,13 @@ import { findExperienceCategory, OTHER_CATEGORY } from "@/lib/event-categories";
 import RegistrationCta from "@/components/RegistrationCta";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Avatar from "@/components/ui/Avatar";
+import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-1404: reuse the producer-detail static map + Waze/Gmaps block on
 // experiences with coords. ssr:false — leaflet touches window at module eval.
-const MiniMap = dynamic(optionalChunk(() => import("@/components/MiniMap"), "MiniMap"), { ssr: false });
+// MEH-4452: MiniMapLazy reserves the map's box in the server HTML, so the
+// map's late arrival moves nothing below it.
+import MiniMap from "@/components/MiniMapLazy";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -321,9 +321,9 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
             </Link>
           )}
 
-          <h1 className="font-headline-display text-4xl md:text-5xl font-bold text-text mb-3">
+          <PageTitle kind="page" className="mb-3">
             {ex.title}
-          </h1>
+          </PageTitle>
 
           {/* MEH-2549: the host right under the title, as on the event page. */}
           {hostName && (

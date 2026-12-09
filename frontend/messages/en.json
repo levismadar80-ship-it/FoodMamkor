@@ -3939,7 +3939,6 @@
       "usual_days": "Usually: {schedule}"
     },
     "new": {
-      "crumb_current": "New experience",
       "title": "Submit a new experience",
       "subtitle": "All submissions are reviewed by the Mehamakor team. We'll get back to you within 3 business days",
       "field_title": "Experience title",
@@ -5101,6 +5100,8 @@
       "q_updates": "Is this one more place I need to keep updated?",
       "a_google": "It is in addition to Google and Instagram, not instead of them. On Google, small businesses get buried under the big ones. Here people search by area and by type of food, and every page is built so Google can find it. You can put the link to your page in your Instagram bio.",
       "a_updates": "Hardly. You only update when something permanent changes, like a new product or a price. When a product runs out you mark it «Sold out for now» in one tap, and anyone who wants can get a message when it's back.",
+      "q_integrations": "I already have a website or an online shop. Does this connect to it?",
+      "a_integrations": "Your page here doesn't replace your website, and you can add a link to your shop on it. Your products can be moved over from your existing shop without typing everything again, and we help with that. There is no automatic sync of prices and stock between the sites yet, so when a price changes you update it here too.",
       "q_revenue": "If everything is free, how do you make money?",
       "a_revenue": "Right now we don't. Later, income will come from a subscription and a small commission on bookings that came through the site, and only from a business that already sees results. Not from selling a place at the top of the list, not from ads and not from selling data.",
       "q_customers": "Who gets the customers?",
@@ -6239,6 +6240,10 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_38": {
+            "i0": "You can now add up to 3 price tiers to a group buy: once the total ordered reaches the quantity you set, the price drops for every participant.",
+            "i1": "Products have new price units: per jar, per liter, per tray, per pan, per loaf and per person. Workshops and events can show «Price on request» when the price is set with each customer."
+          },
           "v1_5_37": {
             "i0": "Your business page now has a «Something not on the list?» row, where customers ask for a custom order (a cake for an event, a platter). Turn it on in the order settings, and send a price for each request for the customer to approve.",
             "i1": "Insights now has a line with the number of joins to your group buys in the last 30 days, and how many units they ordered. With no joins, the line stays hidden."
@@ -7838,7 +7843,6 @@
       "pending_success_hint": "The event will be shown to the public once the business is approved",
       "pending_success_dashboard": "Back to business management",
       "crumb_dashboard": "Business management",
-      "crumb_current": "New event",
       "subtitle": "An open day, a market stall, a harvest or a launch — what happens once",
       "info_paragraph": "An event is something that happens once, on a specific date — an open day, a market stall, a seasonal harvest or a launch. It appears on the events page and on your business page. A regular activity people sign up for, like a workshop or a tour, belongs under experiences.",
       "field_title_placeholder": "For example: an open day at the dairy",
@@ -10118,7 +10122,13 @@
     "100g": "per 100 g",
     "bottle": "per bottle",
     "box": "per box",
-    "pack": "per pack"
+    "pack": "per pack",
+    "jar": "per jar",
+    "liter": "per liter",
+    "tray": "per tray",
+    "pan": "per pan",
+    "loaf": "per loaf",
+    "person": "per person"
   },
   "product_price": {
     "varies": "Price on request"

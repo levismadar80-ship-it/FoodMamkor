@@ -30,6 +30,7 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import FadeInSection, { REVEAL_PRESET } from "@/components/FadeInSection";
 import { COLOR_CLASSES, VerifiedChip } from "@/components/BadgeRow";
 import SectionHeading from "@/components/ui/SectionHeading";
+import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-1130: the editorial image layer. Raw asset URLs — every transform is
 // applied by optimizeCloudinary at the call site, never baked into the string
@@ -180,9 +181,9 @@ export default function AboutPage() {
       {/* ======== 01 — Hero (cream editorial · anchored) ======== */}
       <section className="bg-background py-9 md:py-14 scroll-mt-24">
         <div className="max-w-3xl mx-auto px-4 md:px-12">
-          <h1 className="font-headline-display font-black text-text tracking-tight leading-[1.05] text-[clamp(28px,5vw,52px)] max-w-[15ch]">
+          <PageTitle kind="hero" className="max-w-[15ch]">
             {t("hero.heading")}
-          </h1>
+          </PageTitle>
           <p className="mt-4 font-body-md text-lg md:text-lg text-text/90 leading-relaxed max-w-[46ch]">
             {t("hero.subheading")}
           </p>

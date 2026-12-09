@@ -40,6 +40,7 @@ import ShareVisitsLine from "@/components/producer/ShareVisitsLine";
 import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
+import PageHeader from "@/components/ui/PageHeader";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -125,7 +126,7 @@ export default function ProducerDashboardInsightsPage() {
       {/* MEH-2429: every other dashboard page has an h1; this one had none, so
           a screen reader landed on a page with no heading. The visible text is
           the existing nav label — no new copy. */}
-      <h1 className="font-headline-lg text-xl font-bold text-text mb-6">{t("nav.insights")}</h1>
+      <PageHeader title={t("nav.insights")} />
       {/* MEH-1101: pre-publish zero-state — all-zero KPIs read as failure
           without the context that data starts flowing after approval
           (Site Kit hasZeroData pattern). KPI cards still render below. */}

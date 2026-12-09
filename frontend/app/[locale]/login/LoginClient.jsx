@@ -22,6 +22,7 @@ import { env } from "@/lib/env";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import InlineMessage from "@/components/ui/InlineMessage";
 import SeedMark from "@/components/brand/SeedMark";
+import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-3676: display-scale size (DESIGN.md Icons), on the photo scrim.
 const HERO_MARK_PX = 40;
@@ -312,9 +313,9 @@ function LoginPageBody() {
             {t("title")}
           </span>
           {/* MEH-131: utility-login scale, not /about hero — headline-lg token (32px/900) */}
-          <h1 className="font-headline-lg font-black text-headline-lg leading-tight text-text">
+          <PageTitle kind="page">
             {t("welcome")}
-          </h1>
+          </PageTitle>
           {fromFavorites && (
             <p data-testid="login-reason" className="text-base text-fg-muted">
               {t("reason_favorites")}
