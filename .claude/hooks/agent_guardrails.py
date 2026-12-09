@@ -174,9 +174,40 @@ def opt_out_hits(*fields: str) -> list[str]:
     return hits
 
 
+# MEH-4467: the outreach skill's sequence rule (references/messages.md,
+# «כלל הרצף»): one link per message. The first offer (nusach 1, or nusach 3
+# after the business answered) carries only the draft link (/v/) and asks for
+# «מאשרים»; the ownership link (/c/) goes in its own message (3ב) after they
+# answer. The old rule here (/v/ needs /c/ in the same message) predated that
+# and refused every approved first offer.
+# DO NOT drop the «מאשרים» check: a /v/ link with no consent ask is not a
+# wording Sapir approved.
+_FIRST_OFFER_ASK = re.compile(r"מאשרים")
+
+
+def _page_link_problems(plain: str) -> list[str]:
+    has_draft = bool(_DRAFT_LINK.search(plain))
+    if has_draft and _CLAIM_LINK.search(plain):
+        return [
+            (
+                "a draft page link (/v/) and the ownership link (/c/) in one message:"
+                " one link per message, /c/ goes only after the business answered"
+                " (outreach skill, nusach 3ב)"
+            )
+        ]
+    if has_draft and not _FIRST_OFFER_ASK.search(plain):
+        return [
+            (
+                "a draft page link (/v/) in a message that does not ask for «מאשרים»"
+                " (only the first offer, nusach 1 or 3, carries it)"
+            )
+        ]
+    return []
+
+
 def lint(text: str, *, whole_message: bool = True) -> list[str]:
     """Return the broken rules. `whole_message` False = a fragment being typed,
-    so the rule that needs the full text (the /v/ + /c/ pair) is skipped."""
+    so the rule that needs the full text (the page-link rule) is skipped."""
     problems = []
     plain = text or ""
     emojis = sorted(set(_EMOJI.findall(plain)))
@@ -194,10 +225,8 @@ def lint(text: str, *, whole_message: bool = True) -> list[str]:
             if m and not (exc and exc.search(line)):
                 problems.append(f"brand word [{rule_id}]: {m.group(0)}")
                 break
-    if whole_message and _DRAFT_LINK.search(plain) and not _CLAIM_LINK.search(plain):
-        problems.append(
-            "a draft page link (/v/) without the ownership link (/c/) in the same message"
-        )
+    if whole_message:
+        problems += _page_link_problems(plain)
     hits = opt_out_hits(plain)
     if hits:
         problems.append("opted-out business (never contact again): " + ", ".join(hits))
