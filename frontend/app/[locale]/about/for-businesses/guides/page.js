@@ -17,7 +17,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
-import { BUSINESS_GUIDES } from "@/lib/owner-guides";
+import { indexGuideGroups } from "@/lib/owner-guides";
+import Heading from "@/components/ui/Heading";
 import GuideCard from "@/components/GuideCard";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
@@ -52,7 +53,8 @@ export async function generateMetadata({ params }) {
 
 // 29/11/2026: the list moved to lib/owner-guides.js, shared with the
 // dashboard's «מדריכים» group. The reviews guide joined as the fourth.
-const GUIDES = BUSINESS_GUIDES;
+// 8/12/2026: shown in four topic groups (GUIDE_GROUPS), the same as the dashboard.
+const GROUPS = indexGuideGroups();
 
 // MEH-476 PR 3b2: async + setRequestLocale + getTranslations enables ● SSG.
 export default async function GuidesIndexPage({ params }) {
@@ -78,19 +80,28 @@ export default async function GuidesIndexPage({ params }) {
           </p>
         </header>
 
-        <ul className="flex flex-col gap-5">
-          {GUIDES.map((g) => (
-            <li key={g.slug}>
-              <GuideCard
-                guide={g}
-                minutes={tm("minutes", { minutes: g.readMinutes })}
-                title={t(`${g.nsKey}.title`)}
-                preview={t(g.cardKey)}
-                cta={ti("cta")}
-              />
-            </li>
-          ))}
-        </ul>
+        {GROUPS.map((group) => (
+          <section key={group.key} data-testid={`guides-group-${group.key}`} className="mb-10">
+            {/* The group is the h2; each card's title moves to h3 under it. */}
+            <Heading level={2} className="text-primary-dark mb-4">
+              {tm(`groups.${group.key}`)}
+            </Heading>
+            <ul className="flex flex-col gap-5">
+              {group.guides.map((g) => (
+                <li key={g.slug}>
+                  <GuideCard
+                    guide={g}
+                    minutes={tm("minutes", { minutes: g.readMinutes })}
+                    title={t(`${g.nsKey}.title`)}
+                    preview={t(g.cardKey)}
+                    cta={ti("cta")}
+                    headingLevel="h3"
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
 
         <footer className="mt-8 rounded-lg bg-background-alt p-5">
           {/* MEH-2832: questions go to the one contact form, not Instagram

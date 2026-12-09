@@ -22,6 +22,9 @@
 import { getTranslations } from "next-intl/server";
 import { BRAND_NAME } from "@/lib/constants";
 import SeedMark from "@/components/brand/SeedMark";
+import Link from "@/components/ui/Link";
+import FeatureTip from "@/components/join/FeatureTip";
+import GuideDetails from "@/components/GuideDetails";
 import SectionHeading from "@/components/ui/SectionHeading";
 import BackLink from "@/components/ui/BackLink";
 import GuideCard from "@/components/GuideCard";
@@ -58,6 +61,27 @@ function InlineBold({ text, idBase }) {
   });
 }
 
+// Sapir 9/12/2026: the industry name of an item, small, after it; linked to
+// its source (our own file where there is one) when it has an href.
+function GuideTerm({ term, newWindow, whatsThis }) {
+  return (
+    <span className="ms-1 text-sm font-normal text-text/60" data-testid="guide-term">
+      (
+      {term.href ? (
+        <Link href={term.href} target="_blank" rel="noopener noreferrer">
+          <bdi>{term.label}</bdi>
+          <span className="sr-only"> ({newWindow})</span>
+        </Link>
+      ) : (
+        // bdi: a Latin term inside Hebrew keeps its own order (MEH-3429).
+        <bdi>{term.label}</bdi>
+      )}
+      )
+      {term.tip ? <FeatureTip label={whatsThis} text={term.tip} describedBy={undefined} /> : null}
+    </span>
+  );
+}
+
 function renderBlock(block, i) {
   const key = `b-${i}`;
   switch (block.type) {
@@ -85,9 +109,10 @@ function renderBlock(block, i) {
       return (
         <h3
           key={key}
-          className="font-headline-md mt-8 mb-2 text-primary-dark text-lg font-bold"
+          className="relative font-headline-md mt-8 mb-2 text-primary-dark text-lg font-bold"
         >
           {block.text}
+          {block.term ? <GuideTerm term={block.term} newWindow={block.newWindow} whatsThis={block.whatsThis} /> : null}
         </h3>
       );
     case "p":
@@ -109,13 +134,33 @@ function renderBlock(block, i) {
       return (
         <Tag key={key} className={`${listClass} text-text/90`}>
           {block.items.map((item, j) => (
-            <li key={`${key}-${j}`}>
+            // relative: a term's «?» bubble opens under its own line.
+            <li key={`${key}-${j}`} className="relative">
               <InlineBold text={item} idBase={`${key}-${j}`} />
+              {block.terms?.[j] ? (
+                <GuideTerm term={block.terms[j]} newWindow={block.newWindow} whatsThis={block.whatsThis} />
+              ) : null}
             </li>
           ))}
         </Tag>
       );
     }
+    // Sapir 9/12/2026: a section closed by default, with a list inside.
+    case "details":
+      return (
+        <GuideDetails
+          key={key}
+          id={block.id}
+          summary={
+            <>
+              {block.text}
+              {block.term ? <GuideTerm term={block.term} newWindow={block.newWindow} whatsThis={block.whatsThis} /> : null}
+            </>
+          }
+        >
+          {renderBlock({ ...block.list, newWindow: block.newWindow, whatsThis: block.whatsThis }, `${i}-list`)}
+        </GuideDetails>
+      );
     case "blockquote":
       return (
         <blockquote
@@ -184,7 +229,7 @@ export default async function GuideArticle({
   const shown = withDashboardLinks(blocks, slug).map((b) =>
     "place" in b
       ? { ...b, label: t("dashboard_link", { place: tAll(DASHBOARD_PLACES[b.place].labelKey) }) }
-      : { ...b, newWindow: t("new_window") },
+      : { ...b, newWindow: t("new_window"), whatsThis: tAll("whats_this.trigger") },
   );
   const related = (RELATED_GUIDES[slug] ?? [])
     .map((s) => BUSINESS_GUIDES.find((g) => g.slug === s))
