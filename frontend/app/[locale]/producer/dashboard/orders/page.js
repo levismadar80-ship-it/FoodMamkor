@@ -258,8 +258,6 @@ export default function OrdersPage() {
             <OrderPrepList orders={data.orders} />
             {/* Refs MEH-3962: the lists, or the orders by day / week / month. */}
             <OrdersViewSwitch orders={data.orders} onChanged={replace} payLink={data.payLink} tools={toolLists(data.tools)} />
-            {/* MEH-3561: who ordered and who came back, with a CSV download. */}
-            <OrderCustomersCard />
             {/* Refs MEH-3962: «סיכום החודש» — the owner's cost, never staff's. */}
             {!staffOf && <OrderMonthCard />}
           </SectionPanel>
