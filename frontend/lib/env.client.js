@@ -20,6 +20,7 @@
 // MEH-464: invariant codified after PR #499 + hotfix #2 P0 cascade.
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
+import { MARKET } from "./site-region.js";
 
 // Safe to import from any component (client or server). Contains only
 // NEXT_PUBLIC_* vars. Server-only vars live in env.server.js.
@@ -53,7 +54,8 @@ export const env = createEnv({
     process.env.NODE_ENV === "test" || !!process.env.SKIP_ENV_VALIDATION,
 });
 
-const PRODUCTION_SITE_URL = "https://mehamakor.co.il";
+// MEH-4443: the market's production host.
+const PRODUCTION_SITE_URL = `https://${MARKET.siteDomain}`;
 
 // A non-production host in `og:url` / `canonical` / the sitemap on a page
 // served from mehamakor.co.il tells every crawler and every link preview to
