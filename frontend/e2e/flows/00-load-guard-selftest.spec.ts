@@ -1,5 +1,5 @@
 import { test, expect } from "./_cloudinary-stub";
-import { installLoadGuard, loadGuardFailures, CONSOLE_ALLOW, CLS_LIMIT, KNOWN_CLS, type LoadGuardState } from "./_load-guard";
+import { installLoadGuard, loadGuardFailures, apiErrorSource, CONSOLE_ALLOW, CLS_LIMIT, KNOWN_CLS, type LoadGuardState } from "./_load-guard";
 
 /**
  * MEH-3809 self-test for the load guard (testing.md «A classifier ships a
@@ -240,6 +240,25 @@ test.describe("load guard self-test (MEH-3809)", () => {
     const state = await loadChunks(page);
     await expect.poll(() => failed(state, MISSING_CHUNK).map((f) => f.status)).toContain(404);
     expect(failed(state, MISSING_CHUNK).every((f) => f.status === 404)).toBe(true);
+  });
+
+  // MEH-4502: an /api 5xx is printed with who made it. Two answers fulfilled
+  // with known headers: the local Next proxy's bare 500 and a backend 500.
+  test("an /api 500 is recorded with who made it: the Next proxy (no header) or the backend (X-Request-ID)", async ({ page }) => {
+    await page.route("**/api/__lg-proxy", (route) =>
+      route.fulfill({ status: 500, contentType: "text/plain", body: "Internal Server Error" }),
+    );
+    await page.route("**/api/__lg-backend", (route) =>
+      route.fulfill({ status: 500, headers: { "x-request-id": "abc123" }, contentType: "application/json", body: "{}" }),
+    );
+    await servePage(`<script>fetch("/api/__lg-proxy");fetch("/api/__lg-backend");</script>`)({ page });
+    const state = await installLoadGuard(page);
+    await page.goto(SELFTEST);
+    await expect.poll(() => (state.apiErrors ?? []).length).toBe(2);
+    const by = (p: string) => state.apiErrors?.find((a) => a.path === p)?.madeBy ?? "";
+    expect(by("/api/__lg-proxy")).toContain("the local Next proxy");
+    expect(by("/api/__lg-backend")).toBe("the backend (x-request-id abc123)");
+    expect(apiErrorSource({ "x-railway-request-id": "r1" })).toBe("the backend (x-railway-request-id r1)");
   });
 
   test("on Chromium, a probe that never reported fails instead of reading green", () => {
