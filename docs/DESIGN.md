@@ -514,7 +514,15 @@ band, the closing CTA band) keep their own h2.
 - `kind="tool"` — a working screen: the owner dashboard, admin, account.
   `headline-md`, Frank Ruhl 900, 24px.
 - `kind="page"` (default) — a public content page. `headline-lg`, 32px.
-- `kind="hero"` — the home page and landing pages. `headline-display`, 48px.
+- `kind="hero"` — the home page and landing pages (`/about`, `/join`), and the
+  imageless business masthead. `headline-lg` (32px) on a phone, `headline-display`
+  (48px) from `md`, leading 1.05, tight tracking. The hub band (`/rescue`,
+  `/events`, `/group-buys`) is compact and stays `kind="page"` on dark.
+
+`tone` picks the ink: `default` (`text-text`), `primary` (`text-primary-dark`,
+the about / guides / contact family) or `onDark` (the hub band). A business,
+event, experience, group buy or recipe page is `kind="page"`: its title is 32px
+at every width (Airbnb, Etsy and Eventbrite keep listing titles at 26–40px).
 
 `components/ui/PageHeader.jsx` is the top of every dashboard page, in one
 order: back link (optional) → title with an optional action at the end of the

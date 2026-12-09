@@ -22,6 +22,7 @@ import useRescueReservation from "@/lib/use-rescue-reservation";
 
 import RescueOfferAction from "./RescueOfferAction";
 import RescueOfferDetails from "./RescueOfferDetails";
+import PageTitle from "@/components/ui/PageTitle";
 
 /**
  * Module:   RescueOfferPage
@@ -127,9 +128,9 @@ export default function RescueOfferPage({ offerId }) {
               </div>
             )}
           </div>
-          <h1 className="font-headline-display text-4xl md:text-5xl font-black text-text mb-2" data-testid="rescue-offer-title">
+          <PageTitle kind="page" className="mb-2" data-testid="rescue-offer-title">
             {itemName || producer.name}
-          </h1>
+          </PageTitle>
           {/* TGTG puts the pickup window right under the name: it is the
               first thing a buyer decides on, and on a phone the «where»
               section starts below the fold. */}

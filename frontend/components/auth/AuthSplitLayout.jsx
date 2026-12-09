@@ -3,6 +3,7 @@
 
 import AuthHeroPane from "@/components/auth/AuthHeroPane";
 import { optimizeCloudinary } from "@/lib/cloudinary";
+import PageTitle from "@/components/ui/PageTitle";
 
 /**
  * Module:   AuthSplitLayout
@@ -50,9 +51,9 @@ export default function AuthSplitLayout({
           {(title || subtitle) && (
             <div className="grid gap-2 text-start">
               {title && (
-                <h1 className="font-headline-lg font-black text-headline-lg leading-tight text-text">
+                <PageTitle kind="page">
                   {title}
-                </h1>
+                </PageTitle>
               )}
               {subtitle && <p className="text-fg-muted text-sm">{subtitle}</p>}
             </div>

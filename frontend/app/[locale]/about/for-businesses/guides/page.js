@@ -20,6 +20,7 @@ import { siteOgImageUrl } from "@/lib/og-site-image";
 import { indexGuideGroups } from "@/lib/owner-guides";
 import Heading from "@/components/ui/Heading";
 import GuideCard from "@/components/GuideCard";
+import PageTitle from "@/components/ui/PageTitle";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -72,9 +73,9 @@ export default async function GuidesIndexPage({ params }) {
       <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-2">
         <header className="mb-10 sm:mb-14">
           {/* No eyebrow above the heading: it repeated the heading (1/12/2026). */}
-          <h1 className="font-headline-lg mb-4 text-primary-dark text-[clamp(28px,6vw,44px)] leading-[1.15] font-black">
+          <PageTitle kind="page" tone="primary" className="mb-4">
             {ti("heading")}
-          </h1>
+          </PageTitle>
           <p className="text-lg sm:text-lg leading-relaxed text-text/90">
             {ti("intro")}
           </p>

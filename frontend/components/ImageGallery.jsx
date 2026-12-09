@@ -18,6 +18,7 @@ import Popover from "./ui/Popover";
 // BadgeRow's hero chip cannot drift apart on the same page.
 import { getVerifiedPopoverBody } from "./BadgeRow";
 import { optimizeCloudinary } from "@/lib/cloudinary";
+import PageTitle from "@/components/ui/PageTitle";
 
 /**
  * The phone carousel's mounted slides: the current one FIRST (so the first
@@ -189,9 +190,9 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             {/* MEH-2833: a long single word wraps inside the capped block
                 instead of running into the bloom. */}
             <BusinessLogo url={logoUrl} size={64} />
-            <h1 className="font-headline-lg text-5xl md:text-6xl font-black text-text leading-tight [overflow-wrap:anywhere]">
+            <PageTitle kind="hero" className="[overflow-wrap:anywhere]">
               {producerName}
-            </h1>
+            </PageTitle>
             {/* MEH-1358: the masthead seal opens the SAME verification popover
                 as the header seal (BadgeRow hero branch) — imageless verified
                 producers previously had a static span and no way to open the

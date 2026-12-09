@@ -50,6 +50,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import BackLink from "@/components/ui/BackLink";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
 import IconButton from "@/components/ui/IconButton";
+import PageTitle from "@/components/ui/PageTitle";
 
 const LINK_FOCUS =
   "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
@@ -239,9 +240,9 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
 
         <header className="max-w-3xl">
           <p className="mt-4 text-sm font-medium text-accent">{t("eyebrow")}</p>
-          <h1 className="font-headline-lg text-3xl md:text-5xl md:leading-tight font-black text-text mt-1">
+          <PageTitle kind="page" className="mt-1">
             {recipe.title}
-          </h1>
+          </PageTitle>
           {recipe.description && (
             <p className="mt-3 text-lg text-text/85 leading-relaxed whitespace-pre-line">
               {recipe.description}

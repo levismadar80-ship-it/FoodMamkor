@@ -52,9 +52,28 @@ describe("PageTitle kinds (MEH-4469)", () => {
   it.each([
     ["tool", "text-headline-md"],
     ["page", "text-headline-lg"],
-    ["hero", "text-headline-display"],
+    ["hero", "md:text-headline-display"],
   ])("kind=%s sizes the h1 with %s", (kind, cls) => {
     render(<PageTitle kind={kind}>כותרת</PageTitle>);
-    expect(screen.getByRole("heading", { level: 1 }).className).toContain(cls);
+    expect(screen.getByRole("heading", { level: 1 }).className.split(" ")).toContain(cls);
+  });
+
+  it("hero is headline-lg on a phone, display from md", () => {
+    render(<PageTitle kind="hero">כותרת</PageTitle>);
+    const cls = screen.getByRole("heading", { level: 1 }).className.split(" ");
+    expect(cls).toContain("text-headline-lg");
+    expect(cls).not.toContain("text-headline-display");
+  });
+
+  it.each([
+    [undefined, "text-text"],
+    ["primary", "text-primary-dark"],
+    ["onDark", "text-background"],
+  ])("tone=%s inks the h1 %s, and only that", (tone, cls) => {
+    render(<PageTitle tone={tone}>כותרת</PageTitle>);
+    const list = screen.getByRole("heading", { level: 1 }).className.split(" ");
+    expect(list).toContain(cls);
+    const inks = list.filter((c) => ["text-text", "text-primary-dark", "text-background"].includes(c));
+    expect(inks).toEqual([cls]);
   });
 });
