@@ -37,7 +37,7 @@ import OrdersCalendarDay from "./OrdersCalendarDay";
 /** @param {{ label: string, value: string, tone?: string, testId: string }} props */
 function Stat({ label, value, tone = "bg-surface-card", testId }) {
   return (
-    <div className={`rounded-xl border border-border p-3 ${tone}`} data-testid={testId}>
+    <div className={`rounded-lg border border-border p-3 ${tone}`} data-testid={testId}>
       <div className="text-xs text-fg-muted">{label}</div>
       <div className="text-lg font-bold tabular-nums text-text">{value}</div>
     </div>
