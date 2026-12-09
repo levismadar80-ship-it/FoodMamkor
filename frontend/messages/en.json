@@ -5388,7 +5388,10 @@
           "sentry": "<b>Sentry</b> — technical error monitoring for fixing issues.",
           "clarity": "<b>Microsoft Clarity</b> — site usage analytics. Loaded only after analytics-cookie consent in the cookie banner.",
           "posthog": "<b>PostHog</b> — product analytics (which screens were viewed, which registration steps were completed). Loaded only after analytics-cookie consent in the cookie banner, with data stored on EU servers by default.",
-          "infra": "<b>Vercel & Railway</b> — site infrastructure and servers; the database is hosted on Railway."
+          "infra": "<b>Vercel & Railway</b> — site infrastructure and servers; the database is hosted on Railway.",
+          "push": "<b>Web Push</b> — browser notifications, only for those who asked to receive them. A notification passes through the push service of the browser maker (Google, Apple or Mozilla). The service sees the address the browser issued for notifications, but not the notification content, which is sent encrypted.",
+          "youtube": "<b>YouTube</b> — a video a business added to its page. The video loads only after a tap, in YouTube's privacy-enhanced mode (youtube-nocookie.com), and then YouTube sees the device's IP address.",
+          "hibp": "<b>Have I Been Pwned</b> — when you choose a new password, we check whether it appeared in known data leaks. Only the first 5 characters of a hash of the password are sent, so the password itself is never sent anywhere."
         },
         "transfer": "Some of these providers store and process data outside Israel, mainly in the United States and the European Union. We pass them only what is needed to run the service, subject to each provider's terms of service and privacy policy.",
         "outro": "We do <b>not sell</b> your information to third parties for marketing purposes.",
