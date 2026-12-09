@@ -74,6 +74,8 @@ export function indexGuideGroups() {
 
 /** @param {string} slug */
 export const guidePath = (slug) => `${GUIDES_INDEX_PATH}/${slug}`;
+// The self-check guide's closed «what we do» section; the FAQ «?» links here.
+export const SELF_CHECK_WHAT_WE_DO_ID = "what-we-do";
 
 export const PHOTO_GUIDE_PATH = guidePath("product-photography");
 export const REVIEWS_GUIDE_PATH = guidePath("asking-for-reviews");

@@ -49,7 +49,7 @@ describe("new business guides render all their copy", () => {
         const el = await Page({ params: Promise.resolve({ locale }) });
         // MEH-4124: a `node` block (the pricing calculator) carries no copy of
         // the guide's own; its strings are checked in PricingCalculator.test.jsx.
-        const texts = el.props.blocks.filter((b) => b.type !== "node").flatMap((b) => (b.items ? b.items : [b.text]));
+        const texts = el.props.blocks.filter((b) => b.type !== "node").flatMap((b) => (b.type === "details" ? [b.text, ...b.list.items] : b.items ? b.items : [b.text]));
         expect(texts.filter((t) => !t || t.includes("body."))).toEqual([]);
         expect(texts).toHaveLength(bodyStrings(MESSAGES[locale].guides[ns].body));
         expect(el.props.title).toBe(MESSAGES[locale].guides[ns].title);
@@ -76,10 +76,16 @@ describe("self-check «what we do» list shows the industry terms (Sapir 9/12)",
     globalThis.__guideLocale = "he";
     const { default: Page } = await import("@/app/[locale]/about/for-businesses/guides/self-check/page.js");
     const { blocks } = (await Page({ params: Promise.resolve({ locale: "he" }) })).props;
-    const list = blocks.find((b) => b.key === "b16");
+    const section = blocks.find((b) => b.type === "details");
+    expect(section.id).toBe("what-we-do");
+    const list = section.list;
     expect(list.terms.map((x) => x.label)).toEqual(["קישורים פנימיים", "Sitemap", "IndexNow", "Schema.org", "robots.txt", "llms.txt", "MCP"]);
     expect(list.terms[0].href).toBeUndefined();
     expect(list.terms[1].href).toBe("https://mehamakor.co.il/sitemap.xml");
     expect(list.terms).toHaveLength(list.items.length);
+    // Every term carries its one-sentence «?» (Sapir 9/12 09:12).
+    expect(list.terms.every((x) => x.tip && !x.tip.includes("term_tips."))).toBe(true);
+    expect(list.terms[6].tip).toBe(he.guides.self_check.term_tips.mcp);
+    expect(section.term).toEqual({ label: "SEO, GEO ו-AI Visibility", href: undefined, tip: he.guides.self_check.term_tips.geo });
   });
 });

@@ -6193,15 +6193,27 @@
       "subtitle": "What marketing agencies check for a fee, you can check yourself in half an hour, for free.",
       "preview": "Search on Google and Maps, the same details everywhere, reviews, and one question to ChatGPT.",
       "terms": {
-        "internal_links": "internal links"
+        "internal_links": "internal links",
+        "heading": "SEO, GEO and AI Visibility"
+      },
+      "term_tips": {
+        "geo": "GEO is everything done so that AI tools like ChatGPT find a business and mention it in their answers. SEO is the same for Google search; GEO is what comes after it. The result is called AI Visibility: how much the business shows up in AI answers.",
+        "internal_links": "Links between pages of the same site. They help Google see which pages belong together and find new ones.",
+        "sitemap": "A file listing every page on the site and when each one changed. Search engines read it to find new pages fast.",
+        "indexnow": "A way to tell search engines like Bing the moment a page changes, without waiting for them to come and check.",
+        "schema": "A shared way to write details such as name, address and opening hours on a page, so a computer understands them without guessing.",
+        "robots": "A file on the site that tells each search or AI tool which pages it may read.",
+        "llms": "A summary page of the site written for AI tools, so they quickly understand what is on the site and where.",
+        "mcp": "An orderly connection between AI tools and a site. Through it ChatGPT, Claude and Gemini can see your products and send an order, and only after the customer confirms."
       },
       "body": {
+        "b17": "Google picks which businesses to show by three things: how well the business matches the search, how close it is to the person searching, and how well known it is online, for example by reviews and links. The checks here help mostly with the first and the third. Distance can't be changed, only checked: make sure your address and area are right.",
         "b0": "1. Search for yourselves",
         "b1": "Search Google and Google Maps for your business name. Then search for what you sell together with your city, for example \"sourdough bread Haifa\". Check whether you appear, and where.",
         "b2": "2. The same details everywhere",
-        "b3": "Your name, phone, address and opening hours should be the same on Google, Instagram, Facebook, Mehamakor and every directory you appear in, for example B144 or Dapei Zahav. A customer who finds different hours in each place doesn't know when to come. Google and ChatGPT also check whether the details match.",
+        "b3": "Your name, phone, address and opening hours should be the same on Google, Instagram, Facebook, Mehamakor and any directory such as B144. A customer who finds different hours doesn't know when to come, and Google and ChatGPT also check that the details match.",
         "b4": "3. A complete Google profile",
-        "b5": "Open your Google profile and check every field is filled in: category, a short description of what you sell, products or menu, opening hours (and special hours for holidays), a link to your page, delivery or pickup, and photos from recent months. Also check the profile is verified. According to Google, verification makes it more likely your business shows up in search. How to connect the profile to your Mehamakor page is in the guide \"How customers find you\".",
+        "b5": "Open your Google profile and check that every field is filled in: category, description, products, opening hours (holidays too), a link to your page and recent photos. Check that the profile is verified as well, because that makes showing up more likely. How to connect the profile to your Mehamakor page is in the guide «How customers find you».",
         "b6": "4. Reviews",
         "b7": "Check how many reviews you have, when the latest was written, and whether you answered them. A short answer to every review, negative ones included, shows the next customers that someone answers. How to ask for reviews is in the guide \"How to ask customers for reviews\".",
         "b8": "5. One question to ChatGPT",
@@ -6210,7 +6222,7 @@
         "b11": "Google also takes into account how well known you are online. Every place that links to your page helps: your website, your Instagram bio, an article, or the site of a market you sell at.",
         "b12": "7. Once a month",
         "b13": "Repeat the check once a month, and especially after a change in your hours, phone or address.",
-        "b15": "What we do so your page gets found",
+        "b15": "For the curious: what we do so you get found",
         "b16": {
           "i0": "Every business also appears on its town's page and on its food type's page.",
           "i1": "We send Google and Bing a list of every page on the site, and it updates with every change.",
