@@ -551,7 +551,7 @@ export default function ProducerDashboardPage() {
           // MEH-3216: on-site ordering, once, before «חדש במהמקור».
           <OrdersIntroCard fallback={<WhatsNewCard />} settings={ordersSettings} />
         ))}
-      <OwnerAttentionCard attention={data?.attention} isOrganizer={isOrganizer} />
+      <OwnerAttentionCard attention={data?.attention} isOrganizer={isOrganizer} hasWorkshops={(Number(profile?.owner_experiences_count) || 0) > 0} />
       <EmailBouncedBanner onSupport={() => setSupportOpen(true)} />
 
       {/* MEH-1025 Chunk B: admin completion-request banner. Renders only when

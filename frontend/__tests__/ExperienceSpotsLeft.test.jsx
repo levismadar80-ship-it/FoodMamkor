@@ -119,6 +119,14 @@ describe("dashboard — «כמה כבר נרשמו»", () => {
     await waitFor(() => expect(api.put).toHaveBeenCalledWith("/experiences/x-1", { participants_count: 6 }));
   });
 
+  // MEH-4467 persona walkthrough: a cancelled workshop read «מאושרת» and
+  // «מבוטל» side by side. Cancelled is the one status that matters to her.
+  it("a cancelled workshop shows one badge, «מבוטל»", async () => {
+    await dash([{ ...BASE, is_active: false }]);
+    expect(screen.getByText(M.badge_inactive)).toBeInTheDocument();
+    expect(screen.queryByText(M.status_approved)).toBeNull();
+  });
+
   it("a number above the cap is clamped to the cap", async () => {
     await dash([{ ...BASE, participants_count: 0 }]);
     api.put.mockResolvedValue({ data: { ...BASE, participants_count: 8, spots_left: 0 } });

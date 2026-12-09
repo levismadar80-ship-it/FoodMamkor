@@ -7289,7 +7289,7 @@
           "up": "<num>+{percent, number}%</num> vs {span}",
           "down": "<num>−{percent, number}%</num> vs {span}",
           "same": "No change vs {span}",
-          "from_zero": "{span}: 0",
+          "previous_count": "{span}: {count, number}",
           "span_last_7d": "the previous 7 days",
           "span_last_30d": "the previous 30 days"
         }
