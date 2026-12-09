@@ -139,7 +139,7 @@ export default async function JoinPage({ params }) {
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
   const tFullFaq = await getTranslations({ locale, namespace: "about_business.faq" });
   const tWhatsThis = await getTranslations({ locale, namespace: "whats_this" });
-  const tArticle = await getTranslations({ locale, namespace: "guides.article" });
+  const tA11y = await getTranslations({ locale, namespace: "a11y" });
   const faqQ = (key) => (SHARED_FAQ.has(key) ? tFullFaq(`${key}.q`) : t(`faq.q_${key}`));
   const pricingValues = pricingCopyValues();
   const sample = t("features.sample_label");
@@ -287,7 +287,7 @@ export default async function JoinPage({ params }) {
                       t.rich("faq.a_google", {
                         tip: () => (
                           <FeatureTip label={tWhatsThis("trigger")} text={tFullFaq("google_how")}
-                            source={{ href: GOOGLE_TIMING_SOURCE, label: tFullFaq("google_how_source"), newWindow: tArticle("new_window") }}
+                            source={{ href: GOOGLE_TIMING_SOURCE, label: tFullFaq("google_how_source"), newWindow: tA11y("new_window") }}
                           />
                         ),
                       })

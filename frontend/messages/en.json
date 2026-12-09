@@ -1,7 +1,8 @@
 {
   "a11y": {
     "loading": "Loading…",
-    "back_to_top": "Back to top"
+    "back_to_top": "Back to top",
+    "new_window": "opens in a new window"
   },
   "nav": {
     "discover": "Discover",
@@ -5716,7 +5717,6 @@
       "dashboard_link": "Open in your dashboard: {place}",
       "related_heading": "More guides",
       "help_text": "Stuck, or have a question about this guide?",
-      "new_window": "opens in a new window",
       "help_link": "Write to us on WhatsApp, and we'll help."
     },
     "business_story": {

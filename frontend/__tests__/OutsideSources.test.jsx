@@ -32,6 +32,6 @@ describe("outside-fact source links (MEH-4459)", () => {
     const a = screen.getByTestId("order-sheet-seller-law-source");
     expect(a.getAttribute("href")).toBe(SRC.REMOTE_SALE_LAW_URL);
     expect(a.getAttribute("target")).toBe("_blank");
-    expect(a.textContent).toBe(`${he.producer.detail.order_sheet.seller_law_source} (${he.guides.article.new_window})`);
+    expect(a.textContent).toBe(`${he.producer.detail.order_sheet.seller_law_source} (${he.a11y.new_window})`);
   });
 });
