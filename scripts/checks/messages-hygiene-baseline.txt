@@ -169,6 +169,7 @@ duplicate	2	יציאה מרשימת ההמתנה
 duplicate	2	יש להזין מספר שלם
 duplicate	2	יש למלא הערה
 duplicate	2	כדי לשמור עסקים אוהבים — היכנסו
+duplicate	2	ככה גוגל מסביר את זה
 duplicate	2	כל הכלים לבתי עסק
 duplicate	2	כשרות
 duplicate	2	כתובת

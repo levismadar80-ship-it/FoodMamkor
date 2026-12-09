@@ -10,6 +10,8 @@ import { useNow } from "@/lib/use-israel-today";
 import { useBadgeCopy, hasKey } from "@/lib/use-badge-copy";
 import { CODE_TO_KEY } from "@/components/KashrutBadgeStrip";
 import Popover from "@/components/ui/Popover";
+import SourceLink from "@/components/ui/SourceLink";
+import { KASHRUT_BUSINESS_PORTAL_URL } from "@/lib/outside-sources";
 import { badgeIcon } from "@/lib/chip-icons";
 
 /**
@@ -375,6 +377,7 @@ function VerifiedTierBadge({ producer, surface, t, avoidRef = null }) {
 }
 
 function Badge({ badge, surface = "hero", avoidRef = null }) {
+  const tBadges = useTranslations("badges");
   const colorClass = COLOR_CLASSES[badge.color] || COLOR_CLASSES.muted;
   // MEH-2584: the card pill is tighter (12px glyph, 2px gap, px-2) so
   // "חדש" + an iconed badge + the +N still fit one line in a 166px mobile card
@@ -394,7 +397,7 @@ function Badge({ badge, surface = "hero", avoidRef = null }) {
   // the short tooltip always leads to the full explanation of who stands behind
   // the claim. An explicit aboutHref (recommended) still wins.
   const linkOut = surface === "hero";
-  const popoverBody = linkOut ? (
+  const explainer = linkOut ? (
     <LocaleLink
       href={badge.aboutHref ?? badgeExplainerHref(badge)}
       className="inline-flex items-start gap-1 font-medium text-primary hover:text-primary-dark"
@@ -406,6 +409,19 @@ function Badge({ badge, surface = "hero", avoidRef = null }) {
   ) : (
     badge.tooltip
   );
+  // MEH-4459: on the business page the kosher popover also links to the
+  // Rabbinate's portal, where anyone can check a certificate themselves.
+  const popoverBody =
+    linkOut && badge.key === "kosher" ? (
+      <span className="flex flex-col gap-1.5">
+        {explainer}
+        <SourceLink href={KASHRUT_BUSINESS_PORTAL_URL} testId="badge-kosher-portal-link">
+          {tBadges("kosher.portal_link")}
+        </SourceLink>
+      </span>
+    ) : (
+      explainer
+    );
 
   // MEH-800: click-popover routed through ui/Popover — the primitive owns
   // the toggle, Esc/outside-click dismissal, and the ProducerCard-Link tap

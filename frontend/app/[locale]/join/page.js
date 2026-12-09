@@ -5,11 +5,13 @@ import { ArrowLeft, CaretDown, ListChecks, PencilSimple } from "@phosphor-icons/
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
-import JoinBenefits from "@/components/join/JoinBenefits";
+import FeatureTip from "@/components/join/FeatureTip";
+import { guidePath } from "@/lib/owner-guides";
+import { GOOGLE_TIMING_SOURCE, splitAfter } from "@/lib/answer-tip";
+import JoinBenefits, { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
 import JoinViewBeacon from "@/components/join/JoinViewBeacon";
 import SectionHeading from "@/components/ui/SectionHeading";
-import UiLink from "@/components/ui/Link";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
 
@@ -115,13 +117,20 @@ const SHARED_FAQ = new Set(["new_site"]);
 // (/about/for-businesses/page.js:183) — with EVERY question closed on load.
 // That page used to open its cost question; since MEH-3003 both are all-closed.
 const FAQ_OPEN = new Set();
-// MEH-4459 (Sapir 08/12): an answer that says Google or ChatGPT can find the
-// page carries the source that explains how, so an owner can check the claim.
-// ChatGPT: OpenAI's crawler page (prod robots.txt allows OAI-SearchBot).
-const FAQ_SOURCES = {
-  google: { href: "https://developers.google.com/search/docs/fundamentals/how-search-works?hl=he", key: "faq.source_google" },
-  new_site: { href: "https://developers.openai.com/api/docs/bots", key: "faq.source_chatgpt" },
-};
+// MEH-4459 (Sapir 08/12): answers that end with the link to the full tool list.
+const FAQ_TOOLS_LINK = new Set(["google", "new_site"]);
+function withTip(text, anchor, tip) {
+  const split = splitAfter(text, anchor);
+  return split ? (
+    <>
+      {split[0]}
+      {tip}
+      {split[1]}
+    </>
+  ) : (
+    text
+  );
+}
 
 export default async function JoinPage({ params }) {
   const { locale } = await params;
@@ -129,6 +138,8 @@ export default async function JoinPage({ params }) {
   const t = await getTranslations({ locale, namespace: "join" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
   const tFullFaq = await getTranslations({ locale, namespace: "about_business.faq" });
+  const tWhatsThis = await getTranslations({ locale, namespace: "whats_this" });
+  const tA11y = await getTranslations({ locale, namespace: "a11y" });
   const faqQ = (key) => (SHARED_FAQ.has(key) ? tFullFaq(`${key}.q`) : t(`faq.q_${key}`));
   const pricingValues = pricingCopyValues();
   const sample = t("features.sample_label");
@@ -270,8 +281,34 @@ export default async function JoinPage({ params }) {
                 </summary>
                 {/* MEH-3166: the cost answer takes its numbers from lib/pricing.js
                     and is the one place on /join that links to the price list. */}
-                <p className="px-5 pb-5 pt-0 leading-relaxed text-text/85 whitespace-pre-line">
-                  {SHARED_FAQ.has(key) ? tFullFaq(`${key}.a`) : t(`faq.a_${key}`, pricingValues)}
+                <p className="relative px-5 pb-5 pt-0 leading-relaxed text-text/85 whitespace-pre-line">
+                  {key === "google"
+                    ? // MEH-4459: the «?» sits right after the sentence it explains.
+                      t.rich("faq.a_google", {
+                        tip: () => (
+                          <FeatureTip label={tWhatsThis("trigger")} text={tFullFaq("google_how")}
+                            source={{ href: GOOGLE_TIMING_SOURCE, label: tFullFaq("google_how_source"), newWindow: tA11y("new_window") }}
+                          />
+                        ),
+                      })
+                    : key === "new_site"
+                      ? // MEH-4459: the «?» on «ChatGPT» says what we do so it can find the page.
+                        withTip(
+                          tFullFaq("new_site.a"),
+                          tFullFaq("chatgpt_tip_after"),
+                          <FeatureTip label={tWhatsThis("trigger")} text={tFullFaq("chatgpt_how")} source={{ href: `${guidePath("self-check")}#what-we-do`, label: tFullFaq("chatgpt_how_link") }} />,
+                        )
+                      : SHARED_FAQ.has(key)
+                        ? tFullFaq(`${key}.a`)
+                        : t(`faq.a_${key}`, pricingValues)}
+                  {FAQ_TOOLS_LINK.has(key) && (
+                    <>
+                      {" "}
+                      <Link href={JOIN_TOOLS_PATH} className={LINK_CLASS} data-testid={`join-faq-tools-${key}`}>
+                        {tPricing("page.tools_link")}
+                      </Link>
+                    </>
+                  )}
                   {key === "cost" && (
                     <>
                       {" "}
@@ -281,20 +318,6 @@ export default async function JoinPage({ params }) {
                     </>
                   )}
                 </p>
-                {FAQ_SOURCES[key] && (
-                  // Its own line, so the answer paragraph keeps exactly the approved text.
-                  <p className="-mt-2 px-5 pb-5">
-                    <UiLink
-                      href={FAQ_SOURCES[key].href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={LINK_CLASS}
-                      data-testid={`join-faq-source-${key}`}
-                    >
-                      {t(FAQ_SOURCES[key].key)}
-                    </UiLink>
-                  </p>
-                )}
               </details>
             ))}
           </div>

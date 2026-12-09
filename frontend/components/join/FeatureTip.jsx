@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import Link from "@/components/ui/Link";
 
 /**
  * Module:   FeatureTip
@@ -15,14 +16,18 @@ import { useEffect, useId, useRef, useState } from "react";
  *           components/ui/InfoTooltip.jsx (the hover tooltip — a different
  *           pattern: a toggletip is a button that shows content on activation,
  *           which works on touch, where hover does not exist).
- * History:  MEH-2799 (creation).
+ * History:  MEH-2799 (creation). MEH-4459: optional `source` link under the
+ *           text, for a claim about how someone else (Google) works.
  *
  * a11y: the button keeps its name («מה זה?») and reports state through
  * aria-expanded; the bubble is a live region so the text is announced when it
  * appears (Heydon Pickering's toggletip pattern). No animation at all, so
  * there is nothing for prefers-reduced-motion to switch off.
  */
-export default function FeatureTip({ label, text, describedBy }) {
+/**
+ * @param {{ label: string, text: string, describedBy?: string, source?: { href: string, label: string, newWindow?: string } }} props
+ */
+export default function FeatureTip({ label, text, describedBy, source }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const tipId = useId();
@@ -73,6 +78,18 @@ export default function FeatureTip({ label, text, describedBy }) {
           className="absolute inset-x-0 top-full z-10 mt-1.5 rounded-md border border-border bg-surface-card px-3 py-2 text-sm leading-relaxed text-text"
         >
           {open ? text : null}
+          {open && source ? (
+            <Link
+              href={source.href}
+              // An outside page opens in a new tab; our own guide opens here.
+              {...(source.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              data-testid="join-feature-tip-source"
+              className="mt-1 block font-semibold"
+            >
+              {source.label}
+              {source.href.startsWith("http") && source.newWindow ? <span className="sr-only"> ({source.newWindow})</span> : null}
+            </Link>
+          ) : null}
         </span>
       </span>
     </span>

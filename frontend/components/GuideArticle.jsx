@@ -229,7 +229,7 @@ export default async function GuideArticle({
   const shown = withDashboardLinks(blocks, slug).map((b) =>
     "place" in b
       ? { ...b, label: t("dashboard_link", { place: tAll(DASHBOARD_PLACES[b.place].labelKey) }) }
-      : { ...b, newWindow: t("new_window"), whatsThis: tAll("whats_this.trigger") },
+      : { ...b, newWindow: tAll("a11y.new_window"), whatsThis: tAll("whats_this.trigger") },
   );
   const related = (RELATED_GUIDES[slug] ?? [])
     .map((s) => BUSINESS_GUIDES.find((g) => g.slug === s))
@@ -284,7 +284,7 @@ export default async function GuideArticle({
             </p>
           </div>
           {/* MEH-4405: a way to ask the team for help, under every guide. */}
-          <GuideHelpLine text={t("help_text")} linkText={t("help_link")} newWindow={t("new_window")} />
+          <GuideHelpLine text={t("help_text")} linkText={t("help_link")} newWindow={tAll("a11y.new_window")} />
           {/* MEH-3060: BackLink — the old rtl:rotate-180 arrow pointed FORWARD in Hebrew. */}
           <BackLink href={backHref} label={t("back")} />
         </footer>

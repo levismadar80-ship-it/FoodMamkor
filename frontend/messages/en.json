@@ -2,7 +2,8 @@
   "a11y": {
     "loading": "Loading…",
     "back_to_top": "Back to top",
-    "button_loading": "Loading…"
+    "button_loading": "Loading…",
+    "new_window": "opens in a new window"
   },
   "nav": {
     "discover": "Discover",
@@ -1217,9 +1218,9 @@
         "when": "When?",
         "slot": "{day}, {from}–{until}",
         "slot_time": "{from}–{until}",
-        "no_slots": "No times are open right now. You can ask the business on WhatsApp.",
+        "no_slots": "No times are open right now. You can contact the business and ask.",
         "city_first": "Write your city to see when there is delivery to it.",
-        "no_city_slots": "There is no delivery to this city in the coming days. You can ask the business on WhatsApp.",
+        "no_city_slots": "There is no delivery to this city in the coming days. You can contact the business and ask.",
         "city": "City",
         "address": "Delivery address",
         "name": "Full name",
@@ -1274,7 +1275,8 @@
         "manual_send": "Add the order",
         "manual_send_total": "Add the order · ₪{total}",
         "manual_send_total_estimate": "Add the order · up to ₪{total}",
-        "manual_after_send": "The order goes on your list as confirmed. The site sends no messages about it."
+        "manual_after_send": "The order goes on your list as confirmed. The site sends no messages about it.",
+        "seller_law_source": "What the law asks of a business selling online (Kol Zchut, Hebrew)"
       }
     },
     "card": {
@@ -5124,7 +5126,7 @@
       "heading": "What businesses ask",
       "q_google": "How is this different from Google and Instagram?",
       "q_updates": "Is this one more place I need to keep updated?",
-      "a_google": "It is in addition to Google and Instagram, not instead of them. On Google, small businesses get buried under the big ones. Here people search by area and by type of food, and every page is built so Google can find it. You can put the link to your page in your Instagram bio.",
+      "a_google": "It is in addition to Google and Instagram, not instead of them. On Google, small businesses get buried under the big ones. Here people search by area and by type of food, and every business also appears on the page for its town and the page for its type of food<tip></tip>. You can put the link to your page in your Instagram bio.",
       "a_updates": "Hardly. You only update when something permanent changes, like a new product or a price. When a product runs out you mark it «Sold out for now» in one tap, and anyone who wants can get a message when it's back.",
       "q_integrations": "I already have a website or a product list. Do I have to type everything again?",
       "a_integrations": "No. Bring your products in from Google Sheets, an Excel file or a photo of your menu, and if you have a shop on your website, we'll help move them over. A price that changes in the sheet updates on your page by itself.",
@@ -5135,9 +5137,7 @@
       "q_home": "Working from home. Will my address show on the site?",
       "a_home": "Only if you choose to. Your page shows only the town, and on the map you can choose an approximate location. A full address appears only if you set a pickup point with an exact location.",
       "q_branches": "We have several branches. Do we need a page for each?",
-      "a_branches": "No. One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard.",
-      "source_google": "How Google explains finding pages",
-      "source_chatgpt": "How OpenAI explains ChatGPT finding sites"
+      "a_branches": "No. One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard."
     },
     "draft": {
       "title": "No time for forms? We'll prepare a draft for you",
@@ -5217,7 +5217,7 @@
       },
       "analytics": {
         "q": "How will I know if this is even working for me?",
-        "a": "You get your own dashboard: how many viewed your page this week, how many tapped WhatsApp, which cities the signed-in visitors came from, and how many saved you to their favourites. No need to guess, you can see it."
+        "a": "You get your own dashboard: how many viewed your page this week, how many tapped the contact button, which cities the signed-in visitors came from, and how many saved you to their favourites. No need to guess, you can see it."
       },
       "repeat_customers": {
         "q": "What makes customers come back to me?",
@@ -5225,19 +5225,15 @@
       },
       "visibility": {
         "q": "How do I avoid disappearing among all the businesses on the site? Is there paid promotion?",
-        "a": "There is no paid promotion — no business buys a place above you. What sets you apart on Mehamakor is your story, and we help you write it: guides, examples and personal support during your first month. And your page also shows up in Google search — an online presence even if you don't have a site of your own."
+        "a": "There is no paid promotion — no business buys a place above you. What sets you apart on Mehamakor is your story, and there are guides, examples and a tool that helps you write it. Your page is open to Google search, so you have an online presence even without a site of your own."
       },
       "new_site": {
         "q": "The site is still new. Will it really bring me customers?",
-        "a": "Your page works for you from day one, before the site is big. It holds your story, photos, products with prices and delivery areas, with a button that opens a WhatsApp chat. An AI assistant answers customers' questions from what your page says, and every customer can check on their own whether you deliver to their town. Instead of answering the same questions again and again, you send one link.\n\nThere are also tools that bring sales: group buys, events and workshops, and offers. Customers who save your business get an update when something new goes up, and there is a printable QR code and ready-made cards to share on social media.\n\nAnd while you sell, we work to bring you traffic. We build the page with you, we share every new business on our social channels, and your page is open to Google search and to chat assistants like ChatGPT. Businesses that join now are among the first in their field. Your dashboard shows how many people visited your page and how many contacted you, so you don't have to take our word for it: you can see it."
+        "a": "Your page works for you from day one, before the site is big. It holds your story, photos, products with prices and delivery areas, with a button that opens a conversation with you, on WhatsApp, by phone or on the channel you chose. An AI assistant answers customers' questions from what your page says, and every customer can check on their own whether you deliver to their town. Instead of answering the same questions again and again, you send one link.\n\nThere are also tools that bring sales: group buys, events and workshops, and offers. Customers who save your business get an update when something new goes up, and there is a printable QR code and ready-made cards to share on social media.\n\nAnd while you sell, we work to bring you traffic. We build the page with you, we share every new business on our social channels, and your page is open to Google search and to chat assistants like ChatGPT. And if you take orders through the site, customers can also order from you inside ChatGPT, Claude and Gemini. Businesses that join now are among the first in their field. Your dashboard shows how many people visited your page and how many contacted you, so you don't have to take our word for it: you can see it."
       },
       "reviews": {
         "q": "What happens if someone writes a hurtful review about me anonymously?",
         "a": "Not anonymously: writing a review requires a signed-in account, and only people who contacted the business through Mehamakor, or got a review link from it, can write one. You can reply to any review, and if something isn't right, write to us and we'll look into it."
-      },
-      "license": {
-        "q": "Why do you require a licence — and what if I'm still in the process?",
-        "a": "The licence is what protects customers' trust in every business on the site — including yours. If your licence is still in progress, you can join right now. The business appears without the \"verified\" badge, and when the licence arrives we'll check it and add the badge. And later you can strengthen that trust further: a \"verified\" badge after we have checked the licence or exemption ourselves, and a kashrut badge if you have a certificate."
       },
       "time": {
         "q": "How much time and effort does this take from me?",
@@ -5250,7 +5246,12 @@
       "organizers": {
         "q": "Organizing a market, an event or a group buy?",
         "a": "Market and event organizers have their own sign-up. On the site only businesses open group buys, and you can join a business's group from its page."
-      }
+      },
+      "chatgpt_how": "We give the search tools of ChatGPT, Claude and Perplexity permission to read every business page on the site. Gemini finds pages through Google, and Google reads them all too. That is how your page can show up in their answers. An order placed from the chat goes through a direct connection to the site (MCP), so the customer sees your current products and prices.",
+      "chatgpt_how_link": "Everything we do so you get found",
+      "chatgpt_tip_after": "chat assistants like ChatGPT",
+      "google_how": "Every page is linked from its town page and its food-type page. It is also sent to Google in the list of all the site's pages, and that list is updated with every change. Google takes time to find a new page, from a few days to a few weeks. A link to the page from your Instagram bio or your own site helps it find the page sooner.",
+      "google_how_source": "How Google explains it"
     },
     "showcase": {
       "label": "Example",
@@ -5701,7 +5702,8 @@
         "licensed": "VAT-registered ({rate}% VAT)",
         "exempt_short": "exempt",
         "licensed_short": "incl. VAT",
-        "helper": "A VAT-registered business adds {rate}% VAT to the customer's price and passes it to the Tax Authority. A VAT-exempt business charges no VAT (up to 122,833₪ turnover a year, 2026)."
+        "helper": "A VAT-registered business adds {rate}% VAT to the customer's price and passes it to the Tax Authority. A VAT-exempt business charges no VAT (up to 122,833₪ turnover a year, 2026).",
+        "source": "What an exempt dealer is and this year's ceiling (Kol Zchut, Hebrew)"
       },
       "result_label": "Suggested price per unit",
       "total_label": "Total for {qty, plural, one {one unit} other {# units}}",
@@ -5770,7 +5772,6 @@
       "dashboard_link": "Open in your dashboard: {place}",
       "related_heading": "More guides",
       "help_text": "Stuck, or have a question about this guide?",
-      "new_window": "opens in a new window",
       "help_link": "Write to us on WhatsApp, and we'll help."
     },
     "business_story": {
@@ -5878,7 +5879,8 @@
         "s1": "A sample message",
         "s2": "Hi [name], thanks for ordering from me! If you have a minute, I'd love a few words about how it was. It really helps a small business like mine: [link]",
         "s3": "Why your first reviews matter most",
-        "s4": "According to Northwestern University research, a product with five reviews is 3.7 times as likely to be bought as one with none. The link is valid for 30 days and works for past customers too, so you can send it to them today."
+        "s4": "According to Northwestern University research, a product with five reviews is 3.7 times as likely to be bought as one with none. The link is valid for 30 days and works for past customers too, so you can send it to them today.",
+        "b1_source": "The full study"
       }
     },
     "product_pricing": {
@@ -6786,7 +6788,8 @@
         "saved": "Saved ✓",
         "save_success": "License number saved",
         "save_error": "Save failed. Please try again.",
-        "summary_present": "License ✓"
+        "summary_present": "License ✓",
+        "how_to_get": "How to get a production license (Ministry of Health, Hebrew)"
       },
       "pricing": {
         "heading": "Starting price",
@@ -6956,7 +6959,7 @@
       },
       "payment_info": {
         "heading": "How do customers pay you?",
-        "where": "Shown on your business page, in the FAQs next to the WhatsApp button",
+        "where": "Shown on your business page, in the FAQs next to the contact button",
         "select_all": "Select all",
         "methods": {
           "bit": "Bit",
@@ -9221,7 +9224,8 @@
       "short_label": "Cert. kosher",
       "tooltip": "The products are under kosher supervision.",
       "tooltip_dated": "The products are under kosher supervision. The Mehamakor team checked the certificate on {date}.",
-      "date_locale": "en"
+      "date_locale": "en",
+      "portal_link": "Check a kosher certificate on the Rabbinate's portal (Hebrew)"
     },
     "delivery": {
       "label": "Delivery",
