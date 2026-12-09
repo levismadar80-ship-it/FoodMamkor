@@ -5,6 +5,7 @@ import Dialog from "@/components/ui/Dialog";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { useUserApi } from "@/lib/use-api";
 import { showToast } from "@/lib/toast";
 // MEH-1176 F4: this was the last audited admin page NOT riding the MEH-228
 // double-submit hook — create/update/delete/page-save all lacked an
@@ -328,23 +329,40 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
   );
 }
 
+// MEH-4467: the page is one cached read; the form below is keyed by the slug
+// and by whether the read has answered, so it starts from the loaded text
+// (an edit typed before the answer is replaced by it, as before) and a new
+// slug starts clean, with no effect copying the answer into state. Save
+// waits for the answer, so a save never remounts the form under its own
+// «saved» line. A read still in flight when the save lands is discarded by
+// SWR (a mutation wins over a request that started before it).
 function PageEditor({ slug }) {
+  const read = useUserApi(`/admin/pages/${slug}`, { dedupingInterval: 0 });
+  const answered = read.data !== undefined || Boolean(read.error);
+  return (
+    <PageEditorForm
+      key={`${slug}:${answered ? "answered" : "waiting"}`}
+      slug={slug}
+      initial={read.data}
+      ready={answered}
+      onSaved={(next) => read.mutate(next, { revalidate: false })}
+    />
+  );
+}
+
+function PageEditorForm({ slug, initial, ready, onSaved }) {
   const t = useTranslations("admin");
   const { run, isBusy } = useAdminAction();
-  const [page, setPage] = useState({ title: "", body: "" });
+  const [page, setPage] = useState({ title: initial?.title ?? "", body: initial?.body ?? "" });
   const [saved, setSaved] = useState(false);
   // MEH-1176 F4: hook-keyed busy state — the old try/finally had no catch,
   // so a failed save was silent; run() now surfaces the central error toast.
   const saving = isBusy(`page-save-${slug}`);
 
-  useEffect(() => {
-    setSaved(false);
-    api.get(`/admin/pages/${slug}`).then((r) => setPage(r.data));
-  }, [slug]);
-
   const save = () =>
     run(`page-save-${slug}`, async () => {
       await api.put(`/admin/pages/${slug}`, { title: page.title, body: page.body });
+      onSaved({ ...initial, title: page.title, body: page.body });
       setSaved(true);
     });
 
@@ -364,7 +382,7 @@ function PageEditor({ slug }) {
         className="w-full border border-border rounded-sm px-3 py-2 font-mono text-sm focus-ring"
       />
       <div className="flex items-center gap-3">
-        <Button onClick={save} disabled={saving} variant="primary" size="sm">
+        <Button onClick={save} disabled={saving || !ready} variant="primary" size="sm">
           {saving ? t("content.page_editor.saving") : t("content.page_editor.save")}
         </Button>
         {saved && <span className="text-sm text-primary">{t("content.page_editor.saved")}</span>}

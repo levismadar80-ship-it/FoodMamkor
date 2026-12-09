@@ -13,7 +13,7 @@
 
 **קבצים מרכזיים**
 * `backend/app/routers/admin.py`
-* `frontend/lib/use-admin-list.js` — הקריאה המשותפת של רשימות הניהול (מתכונים, חוויות, דיווחים, כשרות, משתמשים, פנייה יזומה): שורת טעינה רק לפני התשובה הראשונה, שגיאה בנפרד מרשימה ריקה, ואחרי כל פעולה הרשימה נקראת שוב ונשארת על המסך בינתיים. בנוי על `frontend/lib/use-api.js` (MEH-4467).
+* `frontend/lib/use-admin-list.js` — הקריאה המשותפת של רשימות הניהול (מתכונים, חוויות, דיווחים, כשרות, משתמשים, פנייה יזומה, בתי עסק): שורת טעינה רק לפני התשובה הראשונה, שגיאה בנפרד מרשימה ריקה, ואחרי כל פעולה הרשימה נקראת שוב ונשארת על המסך בינתיים. בנוי על `frontend/lib/use-api.js` (MEH-4467). רשימת הבדיקה של בית עסק ועורך דפי «אודות» ו«תקנון» קוראים גם הם דרך `useUserApi`.
 * `backend/app/services/admin_producer_reads.py` — מה שמסכי בתי העסק של האדמין קוראים: הרשימה וסדר התור, בית עסק בודד, רשימת הרישיונות שפגים בקרוב ומוני `/admin/stats`. ה-routes נשארים ב-`backend/app/routers/admin.py` (MEH-3562).
 * `backend/app/services/admin_producer_writes.py` — יצירה ועריכה של בית עסק באדמין (`POST /admin/producers`, ‏`PUT /admin/producers/{id}`): slug, קטגוריות, אזורי משלוח, המלצת העורכת, בדיקות ההשהיה והניקוי אחרי השמירה. ה-routes נשארים ב-`backend/app/routers/admin.py` (MEH-3843).
 * `backend/app/services/admin_user_writes.py` — שינוי הרשאה, חסימה ובדיקת ההשפעה של חסימה (`PUT /admin/users/{user_id}/role`, ‏`POST /admin/users/{user_id}/block`, ‏`GET /admin/users/{user_id}/block-impact`). ה-routes נשארים ב-`backend/app/routers/admin_extra.py` (MEH-3537).

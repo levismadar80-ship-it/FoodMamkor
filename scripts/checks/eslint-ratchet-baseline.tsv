@@ -27,7 +27,6 @@ frontend/app/[locale]/admin/content/page.js	design-system/no-html-textarea	1
 frontend/app/[locale]/admin/content/page.js	design-system/no-placeholder-as-label	3
 frontend/app/[locale]/admin/content/page.js	design-system/no-readonly-or-disabled-inputs	1
 frontend/app/[locale]/admin/content/page.js	react-hooks/immutability	1
-frontend/app/[locale]/admin/content/page.js	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/admin/copy/CopyScreenClient.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/admin/experiences/page.js	design-system/no-html-button	5
 frontend/app/[locale]/admin/experiences/page.js	design-system/no-html-heading	1
@@ -83,8 +82,6 @@ frontend/app/[locale]/admin/producers/[id]/edit/page.js	design-system/no-html-he
 frontend/app/[locale]/admin/producers/new/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/admin/producers/page.js	design-system/no-html-button	1
 frontend/app/[locale]/admin/producers/page.js	design-system/no-html-heading	1
-frontend/app/[locale]/admin/producers/use-admin-producers.js	react-hooks/set-state-in-effect	1
-frontend/app/[locale]/admin/producers/use-review-checklist.js	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/admin/recipes/page.js	design-system/no-html-button	5
 frontend/app/[locale]/admin/recipes/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/admin/recipes/page.js	no-restricted-syntax	1
