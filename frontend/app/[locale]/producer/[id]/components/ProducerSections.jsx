@@ -387,8 +387,6 @@ export default function ProducerSections({
           its own section here, in the same place. Self-gates: null only when
           there is no contact_name, owner_bio or owner_photo_url (MEH-2471). */}
       {!producer.description && <OwnerCard producer={producer} />}
-      {/* MEH-4271: approved praise screenshots, right under «עליי» either way. */}
-      <TestimonialShots images={producer.testimonial_images} />
 
       {/* Products (premium only) + the signature product at the top.
           MEH-1146 chunk B: the section also renders when only the signature
@@ -702,6 +700,11 @@ export default function ProducerSections({
       {!(producer.products?.length > 0 || hasSignature) && (
         <CustomRequestRow producer={producer} menu={orderCart?.menu ?? null} hidden={isOwner} />
       )}
+
+      {/* MEH-4271: approved praise screenshots, right after «מוצרים» (Sapir
+          09/12): next to the choice to order, and away from «ביקורות» so
+          they are not read as reviews. */}
+      <TestimonialShots images={producer.testimonial_images} />
 
       {/* MEH-3489: the way into the site chat, scoped to this business — a
           block in the page, not a floating button (MEH-1168). Sapir 20/11:

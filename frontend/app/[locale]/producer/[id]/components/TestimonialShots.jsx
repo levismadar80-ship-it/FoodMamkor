@@ -3,7 +3,7 @@
 
 /**
  * Module:   TestimonialShots
- * Purpose:  «מה לקוחות כתבו לנו» on the business page, under «עליי»: the
+ * Purpose:  «מה לקוחות כתבו לנו» on the business page, right after «מוצרים»: the
  *           customer-praise screenshots the admin approved (MEH-4271), as a
  *           side-scrolling row of tall cards; a tap opens them full size.
  * Does NOT: count as reviews. It never touches the rating, the review count
