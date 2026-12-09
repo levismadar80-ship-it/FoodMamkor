@@ -87,8 +87,7 @@ of project memory (03/12/2026) and read by any session on any account.
   More (09/12): a light model (Haiku) reads CI logs and collects files, and
   hands back the conclusion. A repeated edit is a codemod, not file-by-file
   hand edits. Only the tests the change touches, then one full run before the
-  PR. The fresh reviewer runs on Sonnet; Fable only for a RED-tier PR. One CI
-  check at the time the run should end, not every few minutes.
+  PR. One CI check at the time the run should end, not every few minutes.
 - **Merge queue (08/12, MEH-4440):** a PR that is done (gates green,
   reviewer run, evidence lines in the body) gets the label `merge-queue`, set
   with the others before it is marked ready. Mergify (`.mergify.yml`) merges
