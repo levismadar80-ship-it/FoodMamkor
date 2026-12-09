@@ -1,6 +1,4 @@
 // @ts-check
-import { MARKET } from "./site-region.js"; // MEH-4443
-
 // Cloudinary URL helper — injects f_auto,q_auto so images ship as WebP/AVIF
 // with automatic quality. Safe for non-Cloudinary URLs (returned unchanged).
 //
@@ -32,6 +30,8 @@ import { MARKET } from "./site-region.js"; // MEH-4443
 // c_limit, never c_fill/c_fit: no crop, and never an upscale of a smaller
 // original. No dpr_auto — it would multiply bandwidth on retina, which is
 // the opposite of the point.
+import { MARKET } from "./site-region.js"; // MEH-4443
+
 export const DEFAULT_MAX_WIDTH = 1200;
 
 // Pure: the caller's width when it is usable, else null. Extracted rather
