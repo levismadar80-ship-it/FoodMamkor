@@ -336,6 +336,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/mcp_orders.py` | The two read-only order tools of the public MCP server: a business's order menu (what can be ordered, sizes, prices, the free pickup and delivery slots, the … |
 | `services/mcp_output_docs.py` | One sentence for every field an MCP tool returns, sent to the AI app as the tool's 'outputSchema' (MCP 2025-06-18). … |
 | `services/mcp_owner_orders.py` | The order tools of the owner MCP server: an AI app the business owner connected can list her orders, read one, and confirm, decline or propose a change to one … |
+| `services/mcp_owner_page.py` | The page tools of the owner MCP server (/api/mcp/owner): what an AI app the owner connected may read about HER page and products. … |
+| `services/mcp_owner_page_writes.py` | The page write tools of the owner MCP server: order hours, special dates, payment and delivery costs; a pause or vacation; … |
 | `services/mcp_owner_tools.py` | The tools of the owner MCP server (/api/mcp/owner): what an AI app the business owner connected may read or do on HER page. … |
 | `services/mcp_paging.py` | One way for every MCP list tool to page: an 'offset' argument and a 'next_offset' answer, so an agent can see every row a visitor sees. |
 | `services/mcp_protocol.py` | What our MCP servers have in common: the public directory tools and their schemas, McpServer (a server's tools, handlers, instructions), and call_tool, which … |
@@ -371,6 +373,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/owner_attention.py` | The «מה ממתין לטיפול» card on the business dashboard home (MEH-3108): what is waiting for the owner right now — reviews with no reply, new sign-ups to her … |
 | `services/owner_detach.py` | The one mail of the admin «ניתוק בעלים» action: tells the former owner that her account is no longer linked to the business and that the account itself stays. |
 | `services/owner_invite_google.py` | Let a FRESH Google sign-in stand in for the email code when a signed-in account accepts an owner invite (MEH-3675, Sapir's choice 22/11: «כן, רק בכניסה טרייה»). |
+| `services/owner_page_writes.py` | The owner's product create/update and availability (pause, vacation) saves, as functions both the dashboard routes and the owner MCP tools call, so an AI app … |
 | `services/owner_products.py` | The owner's own product rows: the lookup that keeps a draft (the admin import's until approved) and another business's product out, and the rules a product … |
 | `services/packaging_stamp.py` | The review status of a product's package stamp (MEH-4254): any owner change to the body name or the stamp photo sends it back to 'pending', so nothing an … |
 | `services/page_filler.py` | Read what an owner wrote about her business and return a DRAFT of the page fields (MEH-3483). Nothing is saved here. |
@@ -464,6 +467,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/sanitization.py` | HTML sanitization helper — defense-in-depth per ASVS V13 (MEH-329). |
 | `services/search_service.py` | The one entry point for finding businesses: text + filters + sort in, (rows, total) out. … |
 | `services/semantic_search.py` | Meaning-based fallback for a text search that matched nothing (MEH-4369). Every business gets one embedding of its search document (name, tagline, … |
+| `services/send_stamp.py` | MEH-4455: the values of a bookkeeping stamp on a business row. |
 | `services/share_links.py` | Mint and resolve the short code behind a draft's preview link (/v/<code>) and claim link (/c/<code>) — MEH-3896. … |
 | `services/signup_fill_digest.py` | Once a week (Sunday, Israel clock) check what share of the businesses that signed up in the last 7 days have a referral source («מאיפה שמעתם») and a location, … |
 | `services/signup_race.py` | Commit a brand-new account (email signup or first Google / Apple login) and, when a parallel request with the same email committed first, answer from the … |
@@ -474,6 +478,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/store_condition.py` | The SQL test for "a walk-in store": a physical place with opening hours stated, and the same test scoped to a list of cities — the store arm of the «איסוף … |
 | `services/submission_confirmation.py` | Confirm in writing, to the business owner, that a profile reached the review queue — fixing the submission timestamp and the "עד 3 ימי עסקים" promise the SLA … |
 | `services/submission_gate.py` | The single answer to "may this business be sent to the admin review queue, and if not, what is it missing?". … |
+| `services/top_categories.py` | MEH-4459: the categories with the most live businesses, by name. |
 | `services/trust_tier.py` | MEH-51: real-time trust tier computation — never stored, always computed. |
 | `services/user_deletion.py` | Hard-delete a user and everything that belongs to her. |
 | `services/user_phone_verify.py` | the send / confirm logic behind POST /users/me/verify-phone and /verify-phone/confirm, plus the two state changes the decision names: a phone change clears … |
@@ -529,6 +534,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `card-image-priority.js` | How a grid card's photo loads, by its position in the grid. One owner, so /producers and the category/region landing grids agree. |
 | `catalog-chip-gate.js` | The count-gated chips' counts for one GET /producers response, taken over the rows the browser keeps, so the chips the server draws are the chips the … |
 | `catalog-complete.js` | The one answer to "is this GET /producers response the whole catalog?", for the server's chip gate and the browser's snapshot. |
+| `catalog-for-cache.js` | The whole catalog for a "use cache" function, with the cache life set by the answer: an hour when the backend answered, a minute when it did not, so one blip … |
 | `category-label.js` | The one place a category's shown name is chosen: the locale's 'category_names.<slug>' message when the category has a known slug, else the DB name. … |
 | `category-registry.js` | Single source of truth for every category's presentation data — the map-PIN style (colour + pin glyph + the /map legend rows) AND the line-art glyph used on … |
 | `category-taxonomy.js` | The ONE list of product categories the frontend knows: each category's stable slug, its Hebrew DB name and its department group (the 6 groups of the /map and … |
@@ -777,6 +783,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `time-range.js` | One owner for how an event's time reads: «09:30», or «09:30–15:00» when it has an end time (MEH-2469). |
 | `toast.js` | Minimal toast store — module-level pub/sub, no context provider needed. |
 | `tool-guides.js` | The addresses of the «how it works» pages for surprise bags and group buys (MEH-4316), so each page and its entry points (the /join tool list, the dashboard … |
+| `top-categories.js` | The category names with the most businesses right now, for meta descriptions that name what the site carries (MEH-4459). … |
 | `upload-limits.js` | MEH-3399: upload size cap, in its own module so tests that mock "@/lib/api" (default export only) still get the real number. … |
 | `use-account-prefill.js` | Fill a public form's empty contact fields from the signed-in visitor's own account (MEH-3112, Sapir 14/11 option א: prefilled, still editable — the Luma / … |
 | `use-active-holiday.js` | Which holiday the home page is in, for the client sections that follow it (the holiday shelf, the story card): the admin override from /holiday-mode when it … |

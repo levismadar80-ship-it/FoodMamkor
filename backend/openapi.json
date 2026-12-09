@@ -19524,6 +19524,18 @@
             "title": "Trust Tier",
             "type": "integer"
           },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
           "vacation_until": {
             "anyOf": [
               {
