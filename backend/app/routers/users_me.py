@@ -426,6 +426,6 @@ def get_email_status(
     time, so it clears on the next delivered email."""
     return EmailStatusOut(
         undeliverable=email_undeliverable(db, user.id),  # type: ignore[arg-type]
-        email=user.email,  # type: ignore[arg-type]
+        email=user.email,
         can_change=not (user.google_id or user.apple_id or is_super_admin(user)),
     )
