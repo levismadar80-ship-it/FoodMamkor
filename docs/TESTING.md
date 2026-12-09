@@ -574,7 +574,7 @@ npx @lhci/cli@0.15.1 assert  --config=scripts/checks/lighthouserc.cjs
 |---|---|---|
 | טסט vitest בלי `expect` נכשל | `frontend/vitest.config.js` (`expect.requireAssertions`) | כל ריצה |
 | טסט pytest חדש בלי בדיקה, skip/xfail בלי כרטיס, xfail לא strict, `.only` | `scripts/checks/test-honesty-guard.sh` | Repo guards, חוסם |
-| בדיקת מוטציות על קבצי הכסף וההרשאות | `bash scripts/mutation/run.sh` · `[tool.mutmut]` ב-`backend/pyproject.toml` · הסברים ב-`backend/mutation-survivors.txt` | PR שנוגע בקבצים (`mutation-guard.sh` מזהיר) + הסריקה השבועית (חמישי) |
+| בדיקת מוטציות על קבצי הכסף וההרשאות | `bash scripts/mutation/run.sh` · `[tool.mutmut]` ב-`backend/pyproject.toml` · הסברים ב-`backend/mutation-survivors.txt` | PR שנוגע בקבצים (`mutation-guard.sh` חוסם, ודורש את טבלת הדוח, MEH-4448) + הסריקה השבועית (חמישי) |
 | טסטים מבוססי-תכונות (Hypothesis) לעמלות ולימי עסקים | `tests/test_meh3295_properties.py` | כל ריצה |
 
 תוצאות הריצה הראשונה: [docs/research/mutation-testing.md](./research/mutation-testing.md).

@@ -1486,7 +1486,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -10361,7 +10367,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -10501,7 +10513,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -10723,7 +10741,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -11771,7 +11795,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -19452,6 +19482,18 @@
             "title": "Trust Tier",
             "type": "integer"
           },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
           "vacation_until": {
             "anyOf": [
               {
@@ -23733,7 +23775,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -24320,7 +24368,13 @@
                   "100g",
                   "bottle",
                   "box",
-                  "pack"
+                  "pack",
+                  "jar",
+                  "liter",
+                  "tray",
+                  "pan",
+                  "loaf",
+                  "person"
                 ],
                 "type": "string"
               },
@@ -24402,7 +24456,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -25006,7 +25066,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"

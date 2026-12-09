@@ -347,7 +347,21 @@ function DeepAnalyticsSection({ analytics, profile }) {
           <ViewsLineChart data={views_by_day} />
         </div>
         <div className="bg-surface border border-border rounded-lg p-5">
-          <h2 className="font-headline-md text-lg font-bold mb-3">{t("top_cities_title")}</h2>
+          <h2 className="font-headline-md text-lg font-bold mb-3">
+            {t("top_cities_title")}
+            {/* MEH-4459 (Sapir 08/12): the city is the signed-in viewer's
+                account city (producer_me_analytics.py top_cities), so the
+                numbers are lower than the views; say so where it is read. */}
+            <InfoTooltip
+              label={t("top_cities_tooltip_title")}
+              content={
+                <>
+                  <span className="block font-bold">{t("top_cities_tooltip_title")}</span>
+                  <span className="block">{t("top_cities_tooltip")}</span>
+                </>
+              }
+            />
+          </h2>
           <TopCitiesBarChart data={top_cities} />
         </div>
       </div>
