@@ -64,6 +64,18 @@ def idb(udid, *args):
     return sh(["idb", *args, "--udid", udid], timeout=60)
 
 
+def open_url(udid, url):
+    """09/12 run 48364307624: the first openurl after boot timed out (exit 60)
+    with Safari never launched. Launch it first and retry, as back_check.py's
+    open_session does for its session."""
+    for attempt in range(3):
+        sh(["xcrun", "simctl", "launch", udid, "com.apple.mobilesafari"], check=False)
+        time.sleep(5 + 10 * attempt)
+        if sh(["xcrun", "simctl", "openurl", udid, url], check=False, timeout=120).returncode == 0:
+            return
+    raise RuntimeError(f"simctl openurl failed 3 times: {url}")
+
+
 def split_base(base):
     """A base may carry a query (a Vercel share link, ?_vercel_share=…): open
     it once so the cookie is set, then build paths on the origin."""
@@ -109,7 +121,7 @@ def run(udid, base, out):
     w, h = screen_points(udid)
     video = os.path.join(out, "swipe.mp4")
     if share:
-        sh(["xcrun", "simctl", "openurl", udid, share])
+        open_url(udid, share)
         time.sleep(8)
     log = open(os.path.join(out, "swipe-simctl.log"), "w")
     proc = subprocess.Popen(["xcrun", "simctl", "io", udid, "recordVideo", "--codec=h264", "--force", video],
@@ -119,7 +131,7 @@ def run(udid, base, out):
     t0 = time.monotonic()
     try:
         for i in range(ROUNDS):
-            sh(["xcrun", "simctl", "openurl", udid, origin + "/producers"])
+            open_url(udid, origin + "/producers")
             time.sleep(7)
             # a card in the first row, in the second column on the left
             x = int(w * (0.28 if i % 2 else 0.72))
