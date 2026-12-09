@@ -8,7 +8,7 @@
 // Args: <list url> <rounds> [<css selector of what to tap>]. Every gap between the snapshot and the live page
 // shows the window behind the web view, painted magenta, so one blank frame
 // is a flat frame in the screen recording. A control at the start hides the
-// web view for exactly one display frame: if the recording misses it, the run
+// web view for three display frames: if the recording misses it, the run
 // proves nothing.
 import UIKit
 import WebKit
@@ -69,7 +69,7 @@ final class Host: UIResponder, UIApplicationDelegate {
         return true
     }
 
-    // One display frame with the web view hidden: the instrument's known positive.
+    // Three display frames with the web view hidden: the instrument's known positive.
     func control() {
         hiddenTicks = 0
         link = CADisplayLink(target: self, selector: #selector(tick))
@@ -79,7 +79,7 @@ final class Host: UIResponder, UIApplicationDelegate {
     @objc func tick() {
         hiddenTicks += 1
         if hiddenTicks == 1 { web.isHidden = true; log("CONTROL hide") }
-        else if hiddenTicks == 2 {
+        else if hiddenTicks == 4 {
             web.isHidden = false
             link?.invalidate()
             log("CONTROL show")
@@ -110,13 +110,42 @@ final class Host: UIResponder, UIApplicationDelegate {
 
     func swipe(_ i: Int) {
         log("ROUND \(i) canGoBack \(web.canGoBack)")
+        js(Host.arm, "ROUND \(i) arm") { self.begin(i) }
+    }
+
+    // What the page does between popstate and its first frame: when JS
+    // yields (timeout0), the first animation frame, the longest frame gap,
+    // DOM mutations, and resources fetched again after the Back.
+    static let arm = """
+    (() => { const L = window.__sw = {t0: 0, raf: [], marks: [], mut: 0, lastMut: 0};
+      addEventListener('popstate', () => { L.t0 = performance.now();
+        setTimeout(() => L.marks.push('timeout0 ' + Math.round(performance.now() - L.t0)), 0);
+        requestAnimationFrame(() => L.marks.push('raf1 ' + Math.round(performance.now() - L.t0)));
+        new MutationObserver((m) => { L.mut += m.length; L.lastMut = Math.round(performance.now() - L.t0); })
+          .observe(document.documentElement, {subtree: true, childList: true, attributes: true});
+      }, {capture: true, once: true});
+      const loop = (t) => { if (L.raf.length < 600) { L.raf.push(t); requestAnimationFrame(loop); } };
+      requestAnimationFrame(loop); return 'armed'; })()
+    """
+    static let report = """
+    (() => { const L = window.__sw; if (!L || !L.t0) return 'no popstate';
+      const f = L.raf.filter((t) => t >= L.t0); let gap = 0, at = 0;
+      for (let i = 1; i < f.length; i++) if (f[i] - f[i-1] > gap) { gap = f[i] - f[i-1]; at = f[i-1] - L.t0; }
+      const res = performance.getEntriesByType('resource').filter((e) => e.startTime >= L.t0);
+      const slow = res.sort((a, b) => b.duration - a.duration).slice(0, 4)
+        .map((e) => e.initiatorType + ' ' + Math.round(e.duration) + 'ms ' + e.name.slice(-60));
+      return [L.marks.join(' '), 'firstFrame ' + Math.round((f[0] || 0) - L.t0), 'maxGap ' + Math.round(gap) + ' at ' + Math.round(at),
+        'mutations ' + L.mut + ' last ' + L.lastMut, 'refetched ' + res.length, slow.join(' | ')].join(' ; '); })()
+    """
+
+    func begin(_ i: Int) {
         call("_beginBackSwipeForTesting")
         after(0.3) {
             self.call("_completeBackSwipeForTesting")
             self.log("ROUND \(i) SWIPE_END")
             self.after(6) {
                 self.js("location.pathname + ' scrollY ' + Math.round(scrollY)", "ROUND \(i) back") {
-                    self.next()
+                    self.js(Host.report, "ROUND \(i) timing") { self.next() }
                 }
             }
         }

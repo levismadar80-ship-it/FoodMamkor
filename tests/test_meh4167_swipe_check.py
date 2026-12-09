@@ -98,3 +98,25 @@ def test_host_without_the_control_frame_reports_no_placement():
     lines = ["SWIPEHOST 100.000 CONTROL hide", "SWIPEHOST 105.000 ROUND 0 SWIPE_END"]
     rep = host.analyse("site", lines, _timeline(set()))
     assert rep["control"] is None and rep["after_swipe"] == []
+
+
+# WebKit's own log of one swipe Back on example.com, run 48396704200 (09/12,
+# iOS 18.5 simulator): the snapshot goes 23 ms before the page's commit.
+WK_BASELINE = """2026-12-09 20:46:48.563 Df SwipeHost[7557:6aed] [com.apple.WebKit:ViewGestures] Swipe Snapshot Removal (0.00 ms) - start
+2026-12-09 20:46:48.643 Df SwipeHost[7557:6aed] [com.apple.WebKit:RemoteLayerTree] RemoteLayerTreeDrawingAreaProxy(20)::hideContentUntilPendingUpdate
+2026-12-09 20:46:48.703 Df SwipeHost[7557:6aed] [com.apple.WebKit:ViewGestures] Swipe Snapshot Removal (140.62 ms) - outstanding event occurred: ScrollPositionRestoration
+2026-12-09 20:46:48.703 Df SwipeHost[7557:6aed] [com.apple.WebKit:ViewGestures] Swipe Snapshot Removal (140.64 ms) - removing snapshot
+2026-12-09 20:46:48.726 Df SwipeHost[7557:6aed] [com.apple.WebKit:RemoteLayerTree] RemoteLayerTreeDrawingAreaProxy(20)::hideContentUntilPendingUpdate completed""".splitlines()
+
+
+def test_webkit_log_gap_when_the_snapshot_goes_before_the_commit():
+    host = _load_host()
+    [sw] = host.wk_swipes(WK_BASELINE)
+    assert sw["gap_ms"] == 23 and sw["commit_ms"] == 83 and sw["last_event"] == "ScrollPositionRestoration"
+
+
+def test_webkit_log_no_gap_when_the_commit_comes_first():
+    host = _load_host()
+    order = [WK_BASELINE[0], WK_BASELINE[1], WK_BASELINE[4].replace("48.726", "48.700"), WK_BASELINE[2], WK_BASELINE[3]]
+    [sw] = host.wk_swipes(order)
+    assert sw["gap_ms"] == 0

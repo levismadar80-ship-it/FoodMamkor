@@ -64,7 +64,7 @@ def build(out):
     return app
 
 
-def session(udid, out, name, url, rounds, selector):
+def session(udid, out, name, url, rounds, selector, env=None):
     """One launch: record, stream WebKit's swipe log, return (app log, frames)."""
     video = os.path.join(out, f"host-{name}.mp4")
     wk_path = os.path.join(out, f"host-{name}-webkit.log")
@@ -73,16 +73,16 @@ def session(udid, out, name, url, rounds, selector):
             ' OR eventMessage CONTAINS "SnapshotRemoval" OR eventMessage CONTAINS "ViewGestureController"'
             ' OR eventMessage CONTAINS "SWIPEHOST"')
     wk = subprocess.Popen(["xcrun", "simctl", "spawn", udid, "log", "stream", "--level", "debug",
-                           "--style", "compact", "--predicate", pred], stdout=wk_log, stderr=subprocess.STDOUT)
+                           "--style", "compact", "--predicate", pred], stdout=wk_log, stderr=subprocess.STDOUT, env=env)
     rec_log = open(os.path.join(out, f"host-{name}-rec.log"), "w")
     rec = subprocess.Popen(["xcrun", "simctl", "io", udid, "recordVideo", "--codec=h264", "--force", video],
-                           stdout=rec_log, stderr=subprocess.STDOUT)
+                           stdout=rec_log, stderr=subprocess.STDOUT, env=env)
     time.sleep(3)
     t_rec = time.monotonic()
     try:
         res = subprocess.run(["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process",
                               udid, BUNDLE, url, str(rounds), selector],
-                             capture_output=True, text=True, timeout=60 + rounds * 30)
+                             capture_output=True, text=True, timeout=60 + rounds * 30, env=env)
         app_log = res.stdout + res.stderr
     except subprocess.TimeoutExpired as exc:
         app_log = (exc.stdout or b"").decode(errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
@@ -105,7 +105,56 @@ def session(udid, out, name, url, rounds, selector):
     for ln in wk_lines[-60:]:
         print("  wk " + ln[-260:])
     a = flash_detect.frames(video, swipe_check.FPS)
-    return lines, a
+    return lines, a, wk_lines
+
+
+def wk_swipes(wk_lines):
+    """Per swipe, from WebKit's own log: when the page was hidden until its
+    next commit, when that commit came, and when the snapshot went. A snapshot
+    removed before the commit leaves the gap Sapir's phone shows."""
+    out, cur = [], None
+    for ln in wk_lines:
+        m = re.search(r"\d{4}-\d\d-\d\d (\d\d):(\d\d):(\d\d\.\d+)", ln)
+        if not m:
+            continue
+        t = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+        if "Swipe Snapshot Removal" in ln and ln.rstrip().endswith("- start"):
+            cur = {"start": t}
+            out.append(cur)
+        elif cur is None:
+            continue
+        elif "hideContentUntilPendingUpdate completed" in ln:
+            cur.setdefault("shown", t)
+        elif "hideContentUntilPendingUpdate" in ln:
+            cur.setdefault("hidden", t)
+        elif "removing snapshot" in ln:
+            cur.setdefault("removed", t)
+            last = re.findall(r"outstanding event occurred: (\w+)", " ".join(out_lines(wk_lines, cur, t)))
+            cur["last_event"] = last[-1] if last else None
+        elif "watchdog timer fired" in ln:
+            cur["watchdog"] = True
+    res = []
+    for c in out:
+        if not {"hidden", "shown", "removed"} <= c.keys():
+            res.append({"incomplete": sorted(c)})
+            continue
+        res.append({"commit_ms": round((c["shown"] - c["hidden"]) * 1000),
+                    "gap_ms": round(max(0.0, c["shown"] - c["removed"]) * 1000),
+                    "snapshot_ms": round((c["removed"] - c["start"]) * 1000),
+                    "last_event": c.get("last_event"), "watchdog": c.get("watchdog", False)})
+    return res
+
+
+def out_lines(wk_lines, cur, until):
+    """The log lines of one swipe, up to its removal."""
+    sel = []
+    for ln in wk_lines:
+        m = re.search(r"\d{4}-\d\d-\d\d (\d\d):(\d\d):(\d\d\.\d+)", ln)
+        if m:
+            t = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+            if cur["start"] <= t <= until:
+                sel.append(ln)
+    return sel
 
 
 def analyse(name, lines, a):
@@ -140,31 +189,86 @@ def analyse(name, lines, a):
     return report
 
 
-def run(udid, base, out):
-    origin, share = swipe_check.split_base(base)
-    swipe_check.sh(["xcrun", "simctl", "ui", udid, "appearance", "dark"], check=False)
-    try:
-        app = build(out)
-        swipe_check.sh(["xcrun", "simctl", "install", udid, app])
-    except Exception as exc:  # noqa: BLE001 — the rest of the check still runs
-        print(f"swipe_host: build/install failed — {exc}", file=sys.stderr)
-        return 2
+def ios26(out):
+    """An iOS 26 iPhone (Sapir's phone runs 26) under the newest Xcode 26 on
+    the runner, or None. The workflow boots the default Xcode's newest
+    runtime, which on macos-15 is iOS 18."""
+    devs = sorted(glob.glob("/Applications/Xcode_26*.app/Contents/Developer"))
+    if not devs:
+        return None
+    env = {**os.environ, "DEVELOPER_DIR": devs[-1]}
+    import json
+    rts = json.loads(subprocess.run(["xcrun", "simctl", "list", "runtimes", "-j"], env=env,
+                                    capture_output=True, text=True).stdout or "{}").get("runtimes", [])
+    rts = [r for r in rts if r.get("platform") == "iOS" and r.get("isAvailable") and r["version"].startswith("26")]
+    if not rts:
+        print("swipe_host: no iOS 26 runtime on this runner", file=sys.stderr)
+        return None
+    rt = rts[-1]
+    phones = [d for d in rt.get("supportedDeviceTypes", []) if d["name"].startswith("iPhone")
+              and "Pro" not in d["name"] and "Plus" not in d["name"] and "Air" not in d["name"]]
+    if not phones:
+        return None
+    udid = subprocess.run(["xcrun", "simctl", "create", "swipe-ios26", phones[-1]["identifier"], rt["identifier"]],
+                          env=env, capture_output=True, text=True).stdout.strip()
+    if not udid:
+        return None
+    subprocess.run(["xcrun", "simctl", "boot", udid], env=env)
+    subprocess.run(["xcrun", "simctl", "bootstatus", udid, "-b"], env=env, timeout=600, capture_output=True)
+    print(f"swipe_host: iOS {rt['version']} {phones[-1]['name']} {udid}")
+    return udid, env
+
+
+def one_device(label, udid, env, app, origin, share, out):
+    subprocess.run(["xcrun", "simctl", "ui", udid, "appearance", "dark"], env=env)
+    subprocess.run(["xcrun", "simctl", "install", udid, app], env=env, check=True)
     reports = []
     for name, url, rounds, sel in (
         ("baseline", BASELINE[0], 2, BASELINE[1]),
         ("site", (share or origin + "/producers"), ROUNDS, '[data-testid="producer-card"]'),
     ):
-        lines, a = session(udid, out, name, url, rounds, sel)
-        reports.append(analyse(name, lines, a))
+        lines, a, wk_lines = session(udid, out, f"{label}-{name}", url, rounds, sel, env)
+        rep = analyse(f"{label}-{name}", lines, a)
+        rep["webkit"] = wk_swipes(wk_lines)
+        for k, sw in enumerate(rep["webkit"]):
+            print(f"swipe_host [{label}-{name}] swipe {k}: {sw}")
+        reports.append(rep)
+    return reports
+
+
+def run(udid, base, out):
+    origin, share = swipe_check.split_base(base)
+    try:
+        app = build(out)
+    except Exception as exc:  # noqa: BLE001 — the rest of the check still runs
+        print(f"swipe_host: build failed — {exc}", file=sys.stderr)
+        return 2
+    devices = [("default", udid, None)]
+    try:
+        extra = ios26(out)
+        if extra:
+            devices.append(("ios26", *extra))
+    except Exception as exc:  # noqa: BLE001 — iOS 26 is extra evidence
+        print(f"swipe_host: iOS 26 device failed — {exc}", file=sys.stderr)
+    reports = []
+    for label, dev, env in devices:
+        try:
+            reports += one_device(label, dev, env, app, origin, share, out)
+        except Exception as exc:  # noqa: BLE001 — logged; the other device runs
+            print(f"swipe_host [{label}]: stopped — {type(exc).__name__}: {exc}", file=sys.stderr)
     import json
     with open(os.path.join(out, "swipe-host.json"), "w") as fh:
         json.dump(reports, fh, indent=1)
-    if any(r["missing"] for r in reports) or any(r["control"] is None for r in reports):
-        print("swipe_host: the control frame was not seen or a testing selector is missing — this run proves nothing",
+    # WebKit's log is the instrument (the screen recorder misses short gaps:
+    # 09/12 it never showed the control). A swipe the log does not cover
+    # proves nothing.
+    sites = [r for r in reports if r["name"].endswith("-site")]
+    timed = [sw for r in sites for sw in r["webkit"] if "gap_ms" in sw]
+    if not timed or any(r["missing"] for r in reports) or any("gap_ms" not in sw for r in sites for sw in r["webkit"]):
+        print("swipe_host: a testing selector is missing or a swipe has no WebKit timing — this run proves nothing",
               file=sys.stderr)
         return 2
-    site = reports[-1]
-    return 1 if site["after_swipe"] else 0
+    return 1 if any(r["after_swipe"] for r in sites) or any(sw["gap_ms"] > 0 for sw in timed) else 0
 
 
 if __name__ == "__main__":
