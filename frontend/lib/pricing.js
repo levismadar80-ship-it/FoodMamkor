@@ -36,6 +36,7 @@
 
 import SHARED from "@/lib/server-constants.json";
 import { agorotToShekels as shekels } from "@/lib/money";
+import { MARKET } from "@/lib/site-region";  // MEH-4444
 
 // The numbers are the server's (backend/app/pricing.py PRICE_LISTS, what the
 // ledger computes with), read in agorot from the generated
@@ -45,7 +46,7 @@ function fromServer(pl) {
   return Object.freeze({
     version: pl.version,
     effectiveFrom: pl.effective_from,
-    currency: "ILS",
+    currency: MARKET.currency,  // MEH-4444
     // "launch" = everything is free for every business and nothing is billed
     // (pricing.py BILLING_PHASE).
     phase: SHARED.billing_phase,

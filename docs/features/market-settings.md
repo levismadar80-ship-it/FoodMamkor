@@ -1,0 +1,21 @@
+# הגדרות שוק (מדינה)
+
+**מה הוא עושה.** כל ערך שתלוי במדינה של האתר (אזור זמן, מטבע, סימן המטבע, קידומת טלפון, המדינה שחיפוש כתובות מוגבל אליה, locale) נקרא מטבלת «שוק» אחת, בשרת ובפרונט (MEH-4444, חלק A של MEH-4443). אתר במדינה אחרת הוא פריסה נפרדת על אותו קוד, עם שורה אחרת בטבלה. כך עובדים Shopify Markets ו-Airbnb (הגדרות לכל שוק). וולט שומרים אזור זמן לכל עיר ומטבע לכל עסק; הטבלה כאן היא ברירת המחדל שאליה עמודה כזאת תתווסף אם יהיה צורך.
+
+**Routes.** אין route משלו.
+
+**קבצים מרכזיים**
+* `backend/app/market.py` — `MARKETS`, ‏`MARKET_CODE`, ‏`MARKET`. ‏`backend/app/config.py` (`BUSINESS_HOURS_TIMEZONE`), ‏`backend/app/utils/clock.py` (`ISRAEL_TZ`), קבועי הקרון ב-`backend/app/services/job_heartbeat.py` והמטבע ב-`backend/app/services/mcp_directory.py` / `backend/app/services/mcp_activities.py` קוראים ממנו.
+* `frontend/lib/site-region.js` — `REGIONS`, ‏`SITE_REGION`, ‏`MARKET`, ‏`MARKET_TIME_ZONE`. אותם ערכים כמו בשרת.
+* `scripts/checks/market-hardcode-guard.sh` + `scripts/checks/market-hardcode-baseline.txt` — ratchet: מספר הערכים הקשיחים (`Asia/Jerusalem`, ‏`"ILS"`, ‏₪, ‏`countrycodes=` / `regionCode`) בכל קובץ רק יורד.
+
+**איך מוסיפים מדינה**
+1. שורה ב-`MARKETS` (שרת) ושורה זהה ב-`REGIONS` (פרונט). הטסט משווה ביניהן.
+2. חבילת חגים: `docs/features/holiday-regions.md`.
+3. מה שעדיין לא עבר לטבלה: מספרי טלפון ותצוגת מחירים (חלק B), עמודות זמן בלי אזור זמן (חלק C), ערים ואזורים, כשרות, טקסטים משפטיים ותבניות וואטסאפ (נכתבים לכל מדינה).
+
+**Flags.** אין. קבוע בקוד, לא משתנה סביבה (משתנה סביבה חדש מחכה לאישור).
+
+**טסטים**
+* `tests/test_meh4444_market.py` — כל קבוע שעון של הקרונים הוא אזור הזמן של השוק; מטבע במחבר ה-AI הולך אחרי השוק; הטבלה בפרונט זהה לשרת.
+* `frontend/__tests__/MarketSettings.test.js` — `MARKET` הוא השורה של `SITE_REGION`; חיפוש כתובות מוגבל למדינת השוק.

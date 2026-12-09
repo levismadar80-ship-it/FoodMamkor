@@ -23,16 +23,46 @@
  */
 
 /**
+ * @typedef {object} Region
+ * @property {string} timeZone IANA zone
+ * @property {string} currency ISO 4217; money is stored in its minor unit
+ * @property {string} currencySymbol
+ * @property {string} phoneCountryCode E.164 calling code, digits only
+ * @property {string} geocodeCountry ISO 3166-1 alpha-2, lower case (Nominatim countrycodes)
+ * @property {string} locale BCP 47, for number and date formatting
+ */
+
+/**
  * ISO 3166-1 alpha-2 code → the region's settings.
- * @type {Record<string, { timeZone: string }>}
+ * MEH-4444: the same values as backend/app/market.py (MARKETS); held equal by
+ * backend tests/test_meh4444_market.py.
+ * @type {Record<string, Region>}
  */
 export const REGIONS = {
-  // guard-ok: a zone name in the region table, not a formatter; the date is calendarDayIn (lib/israel-date.js).
-  IL: { timeZone: "Asia/Jerusalem" },
+  IL: {
+    // guard-ok: a zone name in the region table, not a formatter; the date is calendarDayIn (lib/israel-date.js).
+    timeZone: "Asia/Jerusalem",
+    currency: "ILS",
+    currencySymbol: "₪",
+    phoneCountryCode: "972",
+    geocodeCountry: "il",
+    locale: "he-IL",
+  },
 };
 
 /** The market this site serves. */
 export const SITE_REGION = "IL";
+
+/**
+ * MEH-4444: the settings of the market this site serves. Read a market value
+ * from here; a literal (a zone, a currency, a calling code) anywhere else is
+ * counted by scripts/checks/market-hardcode-guard.sh.
+ * @type {Region}
+ */
+export const MARKET = REGIONS[SITE_REGION];
+
+/** The market's IANA time zone, for `Intl.DateTimeFormat({ timeZone })`. */
+export const MARKET_TIME_ZONE = MARKET.timeZone;
 
 /**
  * The IANA time zone of a region, or null for an unknown code.

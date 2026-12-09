@@ -18,6 +18,7 @@ from typing import Any, cast
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.market import MARKET  # MEH-4444
 from app.models import (
     Category,
     Event,
@@ -449,7 +450,7 @@ def build_dashboard(db: Session) -> dict[str, Any]:
         .replace(tzinfo=None)
     )
     israel_day = func.date(
-        func.timezone("Asia/Jerusalem", func.timezone("UTC", User.last_active_at))
+        func.timezone(MARKET.time_zone, func.timezone("UTC", User.last_active_at))
     )
     dau_rows = (
         db.query(

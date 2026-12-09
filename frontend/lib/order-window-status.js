@@ -30,6 +30,7 @@
  */
 
 import { israelToday } from "@/lib/israel-date";
+import { MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 
 // Index-aligned with lib/hours.js DAY_KEYS (sun…sat) and with the backend's
 // _ORDER_WINDOW_DAYS, so index 0 means Sunday on every axis.
@@ -65,7 +66,7 @@ export function toMinutes(hhmm) {
  */
 export function israelNowParts(now = new Date()) {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Jerusalem",
+    timeZone: MARKET_TIME_ZONE,
     weekday: "short",
     hour: "2-digit",
     minute: "2-digit",

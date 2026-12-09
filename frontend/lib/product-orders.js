@@ -29,7 +29,9 @@ import {
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
 import { loadOwedOrders, withOwed } from "@/lib/order-paid";  // MEH-3962
 
-const TZ = "Asia/Jerusalem";
+import { MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
+
+const TZ = MARKET_TIME_ZONE;
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
 // answers 422 and the whole tab fails to load.
 export const PAGE_LIMIT = 50;

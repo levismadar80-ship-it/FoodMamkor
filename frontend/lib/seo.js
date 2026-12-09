@@ -42,6 +42,7 @@ import { siteOgImageUrl } from "@/lib/og-site-image";
 import { toE164Phone } from "./utils";
 import { variantsOf } from "@/lib/product-variants";  // MEH-3617
 import { agorotToShekels } from "./money";
+import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 export { SITE_URL };
 
 // HOT-006 (MEH-778): JSON-LD must declare the page's actual locale instead of
@@ -382,7 +383,7 @@ function variantOffer(p, v) {
   const offer = productOffer({ ...p, name: `${p.name.trim()} · ${v.name}` });
   if (typeof v.price_agorot === "number") {
     const price = String(agorotToShekels(v.price_agorot));
-    offer.priceSpecification = { "@type": "PriceSpecification", minPrice: price, maxPrice: price, priceCurrency: "ILS" };
+    offer.priceSpecification = { "@type": "PriceSpecification", minPrice: price, maxPrice: price, priceCurrency: MARKET.currency };
   }
   if (v.in_stock === false) offer.availability = "https://schema.org/OutOfStock";
   return offer;
@@ -407,7 +408,7 @@ function productOffer(p) {
       "@type": "PriceSpecification",
       minPrice,
       maxPrice: toPrice(p.price_max) ?? minPrice,
-      priceCurrency: "ILS",
+      priceCurrency: MARKET.currency,
     };
   }
   return offer;
@@ -865,7 +866,7 @@ export function israelOffset(date, time = "12:00") {
   const read = (d) => {
     const name = new Intl.DateTimeFormat("en-US", {
       // guard-ok: reads the UTC offset of a given event date, not today or the time now.
-      timeZone: "Asia/Jerusalem",
+      timeZone: MARKET_TIME_ZONE,
       timeZoneName: "longOffset",
     })
       .formatToParts(d)
@@ -960,7 +961,7 @@ export function buildEventJsonLd(event, locale = "he") {
     ev.offers = {
       "@type": "Offer",
       price: String(event.price),
-      priceCurrency: "ILS",
+      priceCurrency: MARKET.currency,
       url: event.registration_url || eventUrl,
     };
   }
@@ -1084,7 +1085,7 @@ export function buildExperienceJsonLd(experience, locale = "he") {
     : {
         "@type": "Offer",
         price: toPrice(experience.price_per_person) ?? "0",
-        priceCurrency: "ILS",
+        priceCurrency: MARKET.currency,
         url: experience.registration_url || url,
       };
   applyEventCapacity(ev, experience);
@@ -1172,7 +1173,7 @@ export function buildGroupBuyJsonLd(groupBuy, locale = "he", now = new Date()) {
   const offer = {
     "@type": "Offer",
     price,
-    priceCurrency: "ILS",
+    priceCurrency: MARKET.currency,
     availability: !isGroupBuyLive(groupBuy, now)
       ? "https://schema.org/OutOfStock"
       : isGroupBuyFull(groupBuy)
