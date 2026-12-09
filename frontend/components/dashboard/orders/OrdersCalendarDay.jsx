@@ -45,7 +45,7 @@ function PaidLine({ order }) {
 }
 
 /** @param {{ order: any, open: boolean, onToggle: () => void }} props */
-function Row({ order, open, onToggle }) {
+function CalendarOrderRow({ order, open, onToggle }) {
   const t = useTranslations("dashboard.producer.orders");
   return (
     // eslint-disable-next-line design-system/no-html-button -- a whole order row that opens its card (disclosure); ui/Button is a pill
@@ -99,7 +99,7 @@ export default function OrdersCalendarDay({ group, today, onChanged, payLink = n
           // OrderCard is an <li> of its own: the open card is the next item of the list.
           <Fragment key={order.id}>
             <li>
-              <Row order={order} open={openId === order.id} onToggle={() => setOpenId(openId === order.id ? null : order.id)} />
+              <CalendarOrderRow order={order} open={openId === order.id} onToggle={() => setOpenId(openId === order.id ? null : order.id)} />
             </li>
             {openId === order.id && <OrderCard order={order} onChanged={onChanged} payLink={payLink} />}
           </Fragment>
