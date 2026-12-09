@@ -80,7 +80,12 @@ function DestinationRow({ dest, started, onStarted, onChanged }) {
           </Button>
         )}
         {status === "live" && (
-          <Button variant="outlined" size="sm" disabled={busy} aria-label={t("sample_aria", { who })} onClick={() => run(() => sendSampleOrder(dest.id).then((sent) => { setSample(sent ? "sent" : "failed"); if (!sent) onChanged(); }))} data-testid="destinations-sample">
+          <Button variant="outlined" size="sm" disabled={busy} aria-label={t("sample_aria", { who })} onClick={() => run(() => sendSampleOrder(dest.id).then(
+            (sent) => { setSample(sent ? "sent" : "failed"); if (!sent) onChanged(); },
+            // One sample per address per 10 minutes: a 429 here is «in a few
+            // minutes», not the daily «tomorrow» line run() would show.
+            (err) => { if (err?.response?.status === 429) setSample("failed"); else throw err; },
+          ))} data-testid="destinations-sample">
             {t("sample")}
           </Button>
         )}
