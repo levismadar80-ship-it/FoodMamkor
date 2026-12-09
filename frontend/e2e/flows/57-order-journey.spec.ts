@@ -113,6 +113,10 @@ test.describe("order journey (MEH-4084)", () => {
   test("on a phone turned sideways the send row does not cover the form", async ({ page }) => {
     // 844 × 390: an iPhone 13 held sideways (Sapir's second screenshot, 09/12).
     await page.setViewportSize({ width: 844, height: 390 });
+    // A first visit's cookie bar sits on the order bar at this width (md:
+    // bottom-0) and takes the click. Answered, as in the signed-in tests'
+    // storageState, so the test measures the sheet and not the consent bar.
+    await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
     await page.goto(`/${SLUG}`);
     await page.getByTestId("order-add").first().click();
     await page.getByTestId("order-bar-open").click();
