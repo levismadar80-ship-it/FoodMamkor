@@ -669,6 +669,8 @@ export const adminListGroupBuysAdminGroupBuysGetResponseUserWaitlistedDefault = 
 
 export const AdminListGroupBuysAdminGroupBuysGetResponseItem = /*#__PURE__*/ zod.object({
   "allergens": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.null()])),
+  "bulk_min_units": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "bulk_price_per_unit": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "commits_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), adminListGroupBuysAdminGroupBuysGetResponseCommitsCountDefault),
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
@@ -6436,6 +6438,8 @@ export const listGroupBuysGroupBuysGetResponsePaymentOpenDefault = false;
 
 export const ListGroupBuysGroupBuysGetResponseItem = /*#__PURE__*/ zod.object({
   "allergens": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.null()])),
+  "bulk_min_units": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "bulk_price_per_unit": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "commits_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), listGroupBuysGroupBuysGetResponseCommitsCountDefault),
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
@@ -6514,6 +6518,8 @@ export const getGroupBuyGroupBuysGroupBuyIdGetResponseUserWaitlistedDefault = fa
 
 export const GetGroupBuyGroupBuysGroupBuyIdGetResponse = /*#__PURE__*/ zod.object({
   "allergens": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.null()])),
+  "bulk_min_units": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "bulk_price_per_unit": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "commits_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), getGroupBuyGroupBuysGroupBuyIdGetResponseCommitsCountDefault),
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
@@ -6598,7 +6604,8 @@ export const MarkGroupBuyHandedGroupBuysGroupBuyIdCommitsCommitIdHandedPostRespo
   "id": /*#__PURE__*/ zod.uuid(),
   "no_show_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "pickup_code": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
-  "quantity": /*#__PURE__*/ zod.int()
+  "quantity": /*#__PURE__*/ zod.int(),
+  "unit_price": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
 
 
@@ -6611,7 +6618,8 @@ export const MarkGroupBuyNoShowGroupBuysGroupBuyIdCommitsCommitIdNoShowPostRespo
   "id": /*#__PURE__*/ zod.uuid(),
   "no_show_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "pickup_code": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
-  "quantity": /*#__PURE__*/ zod.int()
+  "quantity": /*#__PURE__*/ zod.int(),
+  "unit_price": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 })
 
 
@@ -6897,6 +6905,26 @@ export const AuthorizeCheckOauthAuthorizeCheckPostResponse = /*#__PURE__*/ zod.o
 export const AuthorizeDenyOauthAuthorizeDenyPostResponse = /*#__PURE__*/ zod.object({
   "redirect_to": /*#__PURE__*/ zod.string()
 })
+
+
+/**
+ * @summary List Connections
+ */
+export const ListConnectionsOauthConnectionsGetResponseItem = /*#__PURE__*/ zod.object({
+  "app_name": /*#__PURE__*/ zod.string(),
+  "audience": /*#__PURE__*/ zod.string(),
+  "business_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "last_used_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()]))
+}).check(/*#__PURE__*/ zod.describe('MEH-2109 (08/12): one AI app connected to her account, as her\nsettings page lists it. No token, hash, client id or redirect.'))
+export const ListConnectionsOauthConnectionsGetResponse = /*#__PURE__*/ zod.array(ListConnectionsOauthConnectionsGetResponseItem)
+
+
+/**
+ * @summary Disconnect
+ */
+export const DisconnectOauthConnectionsGrantIdDeleteResponse = /*#__PURE__*/ zod.void()
 
 
 /**
@@ -8862,6 +8890,8 @@ export const listMyGroupBuysProducersMeGroupBuysGetResponsePaymentOpenDefault = 
 
 export const ListMyGroupBuysProducersMeGroupBuysGetResponseItem = /*#__PURE__*/ zod.object({
   "allergens": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.null()])),
+  "bulk_min_units": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "bulk_price_per_unit": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "city": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "commits_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), listMyGroupBuysProducersMeGroupBuysGetResponseCommitsCountDefault),
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
@@ -8924,7 +8954,8 @@ export const ListPickupsProducersMeGroupBuysGroupBuyIdPickupsGetResponse = /*#__
   "id": /*#__PURE__*/ zod.uuid(),
   "no_show_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "pickup_code": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
-  "quantity": /*#__PURE__*/ zod.int()
+  "quantity": /*#__PURE__*/ zod.int(),
+  "unit_price": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 }))
 })
 
@@ -12395,6 +12426,19 @@ export const PutProductVariantsProductsProductIdVariantsPutResponse = /*#__PURE_
  * @summary Get Vapid Public Key
  */
 export const GetVapidPublicKeyPushVapidKeyGetResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
+ * @summary List In Season Recipes
+ */
+export const ListInSeasonRecipesRecipesInSeasonGetResponseItem = /*#__PURE__*/ zod.object({
+  "id": /*#__PURE__*/ zod.uuid(),
+  "image_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "producer_name": /*#__PURE__*/ zod.string(),
+  "producer_slug": /*#__PURE__*/ zod.string(),
+  "title": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('MEH-4447 — one card of the home page «מתכונים מהעונה» block: a published,\napproved recipe of a live business whose season mark has not expired.'))
+export const ListInSeasonRecipesRecipesInSeasonGetResponse = /*#__PURE__*/ zod.array(ListInSeasonRecipesRecipesInSeasonGetResponseItem)
 
 
 /**
