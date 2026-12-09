@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Module:   linear-close-line-guard.sh
-# Purpose:  WARN until 2026-12-16, then BLOCKING (BLOCK_FROM). A pull-request
+# Purpose:  BLOCKING from 2026-12-09 (BLOCK_FROM). A pull-request
 #           body that names a card only with `Refs MEH-N` (no `Closes`) must
 #           also carry a `Remaining:` line saying what is still open on that
 #           card — workflow rule 36 (Sapir 09/12: «למה linear לא מעודכן עם
@@ -40,7 +40,7 @@ print(pr.get("body") or "")
 ' "$ev" 2>/dev/null
 }
 
-BLOCK_FROM="2026-12-16"
+BLOCK_FROM="2026-12-09"
 blocking_now() {
   local today="${GUARD_TODAY:-$(TZ=Asia/Jerusalem date +%F)}"
   [[ ! "$today" < "$BLOCK_FROM" ]]
