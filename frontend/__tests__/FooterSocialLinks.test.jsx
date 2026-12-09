@@ -1,6 +1,7 @@
 /**
- * MEH-2311 — the footer links all four Mehamakor profiles, and they are the
- * same four the Organization JSON-LD declares in `sameAs`.
+ * MEH-2311 — the footer links all four Mehamakor profiles (BRAND_SAME_AS).
+ * The Organization JSON-LD `sameAs` declares these four plus the identity
+ * profiles of ORG_IDENTITY_SAME_AS, which the footer does not show (MEH-2109).
  *
  * Renders the real Footer under the real he/en messages, so the accessible
  * names asserted are the strings a screen reader announces. The expected
