@@ -23,6 +23,11 @@ describe("ui/ExternalLink", () => {
     expect(a).toHaveAttribute("target", "_blank");
     expect(a.getAttribute("rel").split(" ").sort()).toEqual(["nofollow", "noopener", "noreferrer"]);
   });
+
+  it("newTab wins over a stray target passed through the rest props", () => {
+    render(<ExternalLink href="https://y.example" newTab {...{ target: "_self" }}>y</ExternalLink>);
+    expect(screen.getByRole("link", { name: "y" })).toHaveAttribute("target", "_blank");
+  });
 });
 
 const SRC = `import React from "react";

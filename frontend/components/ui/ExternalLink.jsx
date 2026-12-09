@@ -41,7 +41,8 @@ export default function ExternalLink({ href, newTab = false, rel = undefined, ch
     tokens.add("noreferrer");
   }
   return (
-    <a href={href} target={newTab ? "_blank" : undefined} rel={tokens.size ? [...tokens].join(" ") : undefined} {...rest}>
+    // rest first: newTab and rel always win over a stray prop of the same name.
+    <a {...rest} href={href} target={newTab ? "_blank" : rest.target} rel={tokens.size ? [...tokens].join(" ") : undefined}>
       {children}
     </a>
   );
