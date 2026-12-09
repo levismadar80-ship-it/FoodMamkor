@@ -54,7 +54,11 @@ from app.services.product_order_customers import list_customers
 from app.services.product_order_history import order_history
 from app.services.product_order_paid import only_unpaid, set_order_paid  # MEH-3962
 from app.services.product_order_repeat import stop_repeat  # MEH-3933
-from app.services.product_order_search import SEARCH_MAX, SEARCH_MIN, matching_orders  # MEH-4518
+from app.services.product_order_search import (
+    SEARCH_MAX,
+    SEARCH_MIN,
+    matching_orders,
+)  # MEH-4518
 from app.services.product_order_state import Actor
 from app.services.order_access import OrderAccess, require_order_access, visible_orders
 from app.services.product_order_views import business_view
@@ -126,14 +130,17 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
         query = only_unpaid(query)
     total = query.count()
     newest_first = q is not None
-    slot = ProductOrder.slot_start.desc() if newest_first else ProductOrder.slot_start.asc()
-    made = ProductOrder.created_at.desc() if newest_first else ProductOrder.created_at.asc()
-    orders = (
-        query.order_by(slot, made)
-        .offset(offset)
-        .limit(limit)
-        .all()
+    slot = (
+        ProductOrder.slot_start.desc()
+        if newest_first
+        else ProductOrder.slot_start.asc()
     )
+    made = (
+        ProductOrder.created_at.desc()
+        if newest_first
+        else ProductOrder.created_at.asc()
+    )
+    orders = query.order_by(slot, made).offset(offset).limit(limit).all()
     response.headers["Cache-Control"] = "no-store"
     # MEH-4205: each business's single places, read once, not once per order.
     only: dict[Any, dict[str, str]] = {}
