@@ -38,6 +38,41 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.38 (09/12): group-buy price tiers form and public block (MEH-4430),
+  // six more price units and «מחיר בפנייה» on workshops and events (MEH-4423),
+  // custom requests reach the business on WhatsApp, the Sentry bundle diet,
+  // and more. Lines reviewed by Fable with hebrew-content-writer + clarify and
+  // an owner cold read, under Sapir's night rule 09/12 00:39.
+  { version: "1.5.38", key: "v1_5_38", date: "2026-12-09", items: 2 },
+  // 1.5.37 (07/12): merge train 9: custom order requests (MEH-4389/4390, one
+  // line, approved by Sapir word for word 07/12 21:28 UTC), «סגנון מטבח»
+  // (MEH-4368), home category tiles and sticky bar (MEH-3080), agent discovery
+  // files and MCP Apps cards (MEH-2109), the monthly email comparison
+  // (MEH-4404), and more. Line i1 (night train 8/12): group-buy joins in
+  // «תובנות» (MEH-4413), written under Sapir's night rule 8/12 00:45.
+  { version: "1.5.37", key: "v1_5_37", date: "2026-12-08", items: 2 },
+  // 1.5.36 (06/12): merge train 7 (#5944): the owner orders page in four tabs
+  // (MEH-4375), the «התאמה אישית» quiz and allergen-free filter (MEH-4360),
+  // the appearance picker (MEH-4358), a misspelt search word corrected
+  // (MEH-1665), kashrut level and dairy filters on the API (MEH-4372), emails
+  // without emoji or «!» (MEH-4359), plus the header that stays still on
+  // scroll (#5952), and merge train 8: meaning-based search fallback
+  // (MEH-4369), the /v/ link that also claims a draft (MEH-4370), English
+  // logo and site name on /en (MEH-4380), the kashrut filter UI (MEH-4379),
+  // pricing calculator v2 and its AI helper (MEH-4124), and more. Each PR
+  // declared «Whats-new: none» or tier ג׳ and the pending list is empty, so
+  // items: 0.
+  { version: "1.5.36", key: "v1_5_36", date: "2026-12-06", items: 0 },
+  // 1.5.35 (06/12): the owner and customer MCP servers on the official SDK,
+  // the customer one behind MCP_CUSTOMER_ENABLED (off) (MEH-2109), the light
+  // admin sidebar, /join explainer pages for surprise bags and group buys
+  // (MEH-4316), the business name on the bag counter card (MEH-4314) and the
+  // logo beside a bag's photo (MEH-4340), the footer language switch, page
+  // load jumps fixed (home shelf, business hero, hub top), «עדיין נכון» on
+  // vacation_mode (#5808) and a staff member leaving a team (#5807). Each PR
+  // declared «Whats-new: none» (no tool went live) and the pending list is
+  // empty, so items: 0.
+  { version: "1.5.35", key: "v1_5_35", date: "2026-12-06", items: 0 },
   // 1.5.34 (04/12): «מתוצרת» links a shop's product to the business that makes
   // it (#5751) and «אולי מבית:» suggests it before the page goes live (#5756,
   // nightly scan in the admin digest #5759), the five ?from= tags kept

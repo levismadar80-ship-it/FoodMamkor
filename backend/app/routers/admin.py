@@ -32,7 +32,6 @@ from app.database import get_db
 from app.rate_limit import limiter
 from app.models import (
     Producer,
-    Product,
     User,
 )
 from app.schemas.schemas import (
@@ -287,28 +286,9 @@ def admin_delete_producer(
         raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
     refuse_delete_with_open_orders(db, producer.id)  # MEH-3262
 
-    # MEH-375 + MEH-510: capture every Cloudinary URL owned by this
-    # producer BEFORE db.delete — the cascade detaches the relationship
-    # and producer.images / Product.image_url / story_card_url become
-    # unreachable after commit. Destroy runs AFTER commit so a
-    # constraint / deadlock failure doesn't leave Cloudinary and DB
-    # out of sync.
-    #
-    # MEH-510: story_card_url IS captured here. The reserved namespace
-    # (mehamakor/producers/*) is protected by destroy_image's reject
-    # list to keep the cleanup script from sweeping live story-cards,
-    # but the producer-delete path is the one legitimate caller that
-    # should free the slot — pass `bypass_reserved=True` to opt out.
-    old_image_urls = list(producer.images or [])
-    products = db.query(Product).filter(Product.producer_id == producer.id).all()
-    old_product_urls = [p.image_url for p in products if p.image_url]
-    old_story_card_url = producer.story_card_url
-    # MEH-1335: owner photo lives at mehamakor/owner/owner_{producer_id} —
-    # NOT in RESERVED_PUBLIC_ID_PREFIXES (only mehamakor/producers/ is), so
-    # its destroy below needs no bypass. Same orphan class as story_card:
-    # overwrite=True on upload prevents duplicates, not delete-orphans.
+    # MEH-1335: the owner photo is read before the delete and destroyed after
+    # the commit (personal data). Every other image stays — MEH-4224 below.
     old_owner_photo_url = producer.owner_photo_url
-    old_logo_url = producer.logo_url  # MEH-3611
     # MEH-2852: the page goes with the row — its URL is read before the delete.
     removed_urls = (
         indexnow.producer_urls(producer) if indexnow.is_public_owner(producer) else []
@@ -356,30 +336,17 @@ def admin_delete_producer(
     recompute_after_owner_unlinked(db, owner_reviewed)  # MEH-3258
     indexnow.schedule(background_tasks, removed_urls)  # MEH-2852
 
-    # Post-commit orphan cleanup, fail-open per destroy_image contract.
+    # MEH-4224: the business's own images (gallery, products, story card,
+    # logo) are KEPT in Cloudinary. The rows come back from the daily R2
+    # backup; the images have no backup, so destroying them made a mistaken
+    # delete unrecoverable. The cost is a few orphans per (rare) delete.
+    # The owner photo is personal data, not business content, and still goes.
     from app.cloudinary_utils import destroy_image
 
-    for url in old_image_urls:
-        destroy_image(url, context="admin.admin_delete_producer images", db=db)
-    for url in old_product_urls:
-        destroy_image(url, context="admin.admin_delete_producer product_image", db=db)  # type: ignore[arg-type]
-    # MEH-510: bypass_reserved=True — the producer is gone, the slot is now an orphan.
-    destroy_image(
-        old_story_card_url,  # type: ignore[arg-type]
-        bypass_reserved=True,
-        context="admin.admin_delete_producer story_card",
-        db=db,  # MEH-3247
-    )
-    # MEH-1335: owner photo — non-reserved namespace, default reject list OK.
     destroy_image(
         old_owner_photo_url,  # type: ignore[arg-type]
         context="admin.admin_delete_producer owner_photo",
         db=db,  # MEH-3247
-    )
-    destroy_image(
-        old_logo_url,  # type: ignore[arg-type]
-        context="admin.admin_delete_producer logo",
-        db=db,  # MEH-3611
     )
 
     return {"detail": "Producer deleted"}

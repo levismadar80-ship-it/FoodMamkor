@@ -64,13 +64,13 @@ def test_the_buyer_email_carries_the_link_when_paying_ahead():
 def test_a_deposit_asks_for_a_deposit_and_the_rest_at_the_counter():
     _s, body, html = render_reservation_email(_card(prepay_from_info(DEPOSIT)))
     assert "הסל עולה 30 ₪. בית העסק מבקש מקדמה. לתשלום: " in body
-    assert "בקופה אומרים את הקוד ומשלמים את היתרה." in body
+    assert "באיסוף אומרים את הקוד ומשלמים את היתרה." in body
     assert "משלמים את היתרה" in html
 
 
 def test_paying_at_the_counter_is_unchanged():
     _s, body, html = render_reservation_email(_card(None))
-    assert "הקוד שלכם: 4821. אומרים אותו בקופה ומשלמים 30 ₪." in body
+    assert "הקוד שלכם: 4821. אומרים אותו באיסוף ומשלמים 30 ₪." in body
     assert "לתשלום" not in body and "לתשלום" not in html
     assert prepay_from_info({**ADVANCE, "timing": "on_pickup"}) is None
 
@@ -448,7 +448,7 @@ def test_a_reminder_for_a_reservation_marked_paid_stops_asking(
     _s, body, html = render_reservation_email(
         _reminder_card(order, utc_now()), subject="תזכורת"
     )
-    assert "בית העסק אישר שהתשלום התקבל, ובקופה רק אומרים את הקוד." in body
+    assert "בית העסק אישר שהתשלום התקבל, ובאיסוף רק אומרים את הקוד." in body
     assert "לתשלום" not in body and "לתשלום" not in html
     assert "ומשלמים" not in body
 

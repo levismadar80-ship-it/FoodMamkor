@@ -26,6 +26,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import BackLink from "@/components/ui/BackLink";
 import GuideCard from "@/components/GuideCard";
 import GuideDashboardLink from "@/components/GuideDashboardLink";
+import GuideHelpLine, { GuideExternalLink } from "@/components/GuideHelpLine";
 import { BUSINESS_GUIDES } from "@/lib/owner-guides";
 import { DASHBOARD_PLACES, RELATED_GUIDES, withDashboardLinks } from "@/lib/guide-dashboard-links";
 
@@ -147,6 +148,8 @@ function renderBlock(block, i) {
           <InlineBold text={block.text} idBase={key} />
         </p>
       );
+    case "link":
+      return <GuideExternalLink key={key} href={block.href} text={block.text} newWindow={block.newWindow} />;
     case "node":
       // MEH-4124: an interactive piece inside a guide (the pricing
       // calculator), placed by the page's block outline like any other block.
@@ -181,13 +184,13 @@ export default async function GuideArticle({
   const shown = withDashboardLinks(blocks, slug).map((b) =>
     "place" in b
       ? { ...b, label: t("dashboard_link", { place: tAll(DASHBOARD_PLACES[b.place].labelKey) }) }
-      : b,
+      : { ...b, newWindow: t("new_window") },
   );
   const related = (RELATED_GUIDES[slug] ?? [])
     .map((s) => BUSINESS_GUIDES.find((g) => g.slug === s))
     .filter(Boolean);
   return (
-    <section className="min-h-screen bg-background text-text">
+    <section className="min-h-svh bg-background text-text">
       <article className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <header className="mb-8 sm:mb-10">
           <p className="text-xs sm:text-sm mb-3 text-accent">
@@ -235,6 +238,8 @@ export default async function GuideArticle({
               {t("team_name", { brand: BRAND_NAME })}
             </p>
           </div>
+          {/* MEH-4405: a way to ask the team for help, under every guide. */}
+          <GuideHelpLine text={t("help_text")} linkText={t("help_link")} newWindow={t("new_window")} />
           {/* MEH-3060: BackLink — the old rtl:rotate-180 arrow pointed FORWARD in Hebrew. */}
           <BackLink href={backHref} label={t("back")} />
         </footer>

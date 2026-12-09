@@ -30,12 +30,21 @@ from app.models.models import (
     RESCUE_MAX_QTY_PER_OFFER,
     RESCUE_MAX_QTY_PER_ORDER,
 )
+from app.schemas.rescue_schedule import MAX_AGOROT
+from app.schemas.schemas import (
+    _image_url_validator,
+    _min_letters_validator,
+    reject_emoji,
+)
+from app.services.sanitization import sanitize_text
 
 # The wire-level status vocabularies. Spelled as Literals rather than built
 # from the model tuples because Pydantic needs them at class-definition time,
 # and tests/test_rescue_migration.py asserts the two spellings stay equal — so
 # there is one authority (the model tuples) and a guard, not two copies drifting.
 RescueOfferStatus = Literal["active", "cancelled"]
+# MEH-4421: mirrors RESCUE_REASONS (pinned by tests/test_meh4421_rescue_single_item.py).
+RescueReason = Literal["cancelled_order", "leftover", "made_extra"]
 
 
 # MEH-2679: the rescue tables use naive `DateTime` columns holding UTC (the
@@ -76,12 +85,35 @@ class RescueOfferCreate(BaseModel):
     producer_location_id: UUID
     date: date_type
     qty_total: int = Field(ge=1, le=RESCUE_MAX_QTY_PER_OFFER)
-    price_agorot: int = Field(ge=0)
-    value_min_agorot: int | None = Field(default=None, ge=0)
-    value_max_agorot: int | None = Field(default=None, ge=0)
+    price_agorot: int = Field(ge=0, le=MAX_AGOROT)
+    value_min_agorot: int | None = Field(default=None, ge=0, le=MAX_AGOROT)
+    value_max_agorot: int | None = Field(default=None, ge=0, le=MAX_AGOROT)
     pickup_start: UtcDatetimeIn
     pickup_end: UtcDatetimeIn
     cancel_until: UtcDatetimeIn
+    # MEH-4421: a single item instead of a bag. `product_id` picks one of the
+    # business's own products (its regular price becomes the struck price,
+    # server-side); `item_name` alone is a free-typed item (no struck price).
+    product_id: UUID | None = None
+    item_name: str | None = Field(default=None, max_length=120)
+    item_description: str | None = Field(default=None, max_length=200)
+    item_image_url: str | None = Field(default=None, max_length=500)
+    reason: RescueReason | None = None
+
+    @field_validator("item_name", "item_description", mode="before")
+    @classmethod
+    def _clean_item_text(cls, v: object) -> object:
+        # MEH-555: free text a buyer reads gets bleach, strip and ≥3 letters.
+        if v is None or (isinstance(v, str) and not v.strip()):
+            return None
+        if not isinstance(v, str):
+            return v
+        return reject_emoji(_min_letters_validator(sanitize_text(v, max_length=200)))
+
+    @field_validator("item_image_url")
+    @classmethod
+    def _check_item_image(cls, v: str | None) -> str | None:
+        return _image_url_validator(v)
 
     @model_validator(mode="after")
     def _window_order(self) -> "RescueOfferCreate":
@@ -97,6 +129,10 @@ class RescueOfferCreate(BaseModel):
             and self.value_min_agorot > self.value_max_agorot
         ):
             raise ValueError("הערך המינימלי גדול מהערך המקסימלי")
+        if (self.item_description or self.item_image_url) and not (
+            self.item_name or self.product_id
+        ):
+            raise ValueError("תיאור ותמונה שייכים לפריט, לא לסל")
         return self
 
 
@@ -120,6 +156,12 @@ class RescueOfferOut(BaseModel):
     cancel_until: UtcDatetimeOut
     status: RescueOfferStatus
     created_at: UtcDatetimeOut
+    # MEH-4421: set only for a single item; all None for a bag.
+    product_id: UUID | None = None
+    item_name: str | None = None
+    item_description: str | None = None
+    item_image_url: str | None = None
+    reason: RescueReason | None = None
 
     model_config = {"from_attributes": True}
 
@@ -270,6 +312,8 @@ class RescueTodayOut(BaseModel):
     pickup_start: UtcDatetimeOut
     pickup_end: UtcDatetimeOut
     qty_left: int
+    # MEH-4421: the item's name when the next offer is a single item.
+    item_name: str | None = None
 
 
 class RescueOfferPublicOut(BaseModel):
@@ -297,6 +341,11 @@ class RescueOfferPublicOut(BaseModel):
     # "declared none" — the second is a food-safety claim and nobody made it.
     allergens: list[str] | None = None
     distance_km: float | None = None
+    # MEH-4421: set only for a single item; all None for a bag.
+    item_name: str | None = None
+    item_description: str | None = None
+    item_image_url: str | None = None
+    reason: RescueReason | None = None
 
 
 class RescueProducerDetail(RescueProducerSummary):
@@ -449,6 +498,9 @@ class RescueOwnerOfferOut(BaseModel):
     """
 
     id: UUID
+    # Which pickup point the bag is at, so a business with several branches
+    # can tell two bags of the same day apart on its dashboard.
+    producer_location_id: UUID | None = None
     date: date_type  # MEH-3702
     qty_total: int
     qty_left: int
@@ -457,6 +509,9 @@ class RescueOwnerOfferOut(BaseModel):
     pickup_end: UtcDatetimeOut
     leftover: int
     qty_donated: int
+    # MEH-4421: so the dashboard can tell the bag from today's items.
+    item_name: str | None = None
+    reason: RescueReason | None = None
 
 
 class RescueDonatedIn(BaseModel):

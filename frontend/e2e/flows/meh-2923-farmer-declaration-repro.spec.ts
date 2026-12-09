@@ -21,8 +21,11 @@ const REGISTER_POST = "**/auth/register/producer";
 // tests on the other worker ran in ~3 s each, and the first attempt took 11 s
 // to reach the click (the retry: 1.3 s for the whole test). That reads as a
 // stalled page, not a lost click; it did not reproduce locally in 450 runs.
-// The trace is `on-first-retry` suite-wide, so a first-attempt failure has
-// none — keep it here, so a recurrence comes with the evidence.
+// The trace was `on-first-retry` suite-wide, so a first-attempt failure had
+// none — kept here, so a recurrence comes with the evidence. Since MEH-4450
+// the config keeps the first failed attempt too; this line adds the retry's.
+// Same signature seen again on this page: register-producer.spec.ts:142
+// (PR #6070, MEH-4450).
 test.use({ trace: "retain-on-failure" });
 
 async function reachStory(page) {

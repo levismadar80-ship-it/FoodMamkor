@@ -17,7 +17,8 @@ Related:  backend/app/services/weekly_owner_summary.py (the claim / unclaim /
 History:  Page freshness (creation, 18/11/2026); MEH-3194 (24/11: the one
           monthly owner email — every live business from the 1st, never on
           Friday/Saturday, led by last month's numbers); MEH-3840 (never
-          within 7 days of the day-30 onboarding email).
+          within 7 days of the day-30 onboarding email); MEH-4404 (the month
+          before, for comparison).
 """
 
 from __future__ import annotations
@@ -38,6 +39,7 @@ from sqlalchemy.orm import Session
 from app.auth import _jwt_key
 from app.config import settings
 from app.models import Producer, User
+from app.services.send_stamp import send_stamp
 from app.services.email import send_email
 from app.services import freshness_month_numbers as monthly
 from app.utils.clock import ISRAEL_TZ
@@ -87,7 +89,7 @@ SUBJECT = "העמוד של {name} במהמקור: הכול עדיין נכון?"
 BODY = """\
 היי {name},
 
-{numbers}פעם בחודש אנחנו מוודאים שעמוד העסק מעודכן, כדי שלקוחות יקבלו מידע נכון. השעות, המשלוחים, המחירים ודרכי הקשר עדיין נכונים?
+{numbers}פעם בחודש אנחנו מוודאים שעמוד העסק מעודכן, כדי שלקוחות יקבלו מידע נכון. השעות, האיסוף או המשלוח, המחירים ודרכי הקשר עדיין נכונים?
 
 כן, הכול נכון:
 {confirm_url}
@@ -233,9 +235,29 @@ def _lead(db: Session, producer_id: Any, name: str, now: datetime) -> MonthLead:
             "[PAGE-FRESHNESS] producer_id=%s numbers failed", producer_id, exc_info=True
         )
         return MonthLead()
+    # A thin month shows no block, so it needs no month before (MEH-4404).
+    before = None if monthly.thin(n) else _month_before(db, producer_id, month)
     return MonthLead(
-        subject=monthly.subject(name, month, n), block=monthly.block(name, month, n)
+        subject=monthly.subject(name, month, n),
+        block=monthly.block(name, month, n, before),
     )
+
+
+def _month_before(db: Session, producer_id: Any, month: Any) -> Any:
+    """MEH-4404: the month before `month`, for the comparison only. A failure
+    costs the comparison, never the block. Its views and clicks are read from
+    the raw tables, kept RAW_RETENTION_DAYS (90): on send days 1-7 that month
+    started at most 69 days back."""
+    try:
+        return monthly.month_numbers(db, producer_id, month.previous())
+    except Exception:  # noqa: BLE001 — the comparison is optional
+        db.rollback()
+        logger.warning(
+            "[PAGE-FRESHNESS] producer_id=%s month-before failed",
+            producer_id,
+            exc_info=True,
+        )
+        return None
 
 
 def stale_clause(now: datetime | None = None) -> Any:
@@ -291,7 +313,7 @@ def _claim(db: Session, producer_id: Any, now: datetime) -> bool:
     stmt = (
         update(Producer)
         .where(Producer.id == producer_id, _due(now))
-        .values(freshness_email_sent_at=now)
+        .values(**send_stamp(freshness_email_sent_at=now))  # MEH-4455: holds updated_at
         .returning(Producer.id)
         .execution_options(synchronize_session=False)
     )
@@ -304,7 +326,8 @@ def _unclaim(db: Session, producer_id: Any, now: datetime, previous: Any) -> Non
     db.execute(
         update(Producer)
         .where(Producer.id == producer_id, Producer.freshness_email_sent_at == now)
-        .values(freshness_email_sent_at=previous)
+        # MEH-4455: send_stamp holds updated_at.
+        .values(**send_stamp(freshness_email_sent_at=previous))
         .execution_options(synchronize_session=False)
     )
     db.commit()

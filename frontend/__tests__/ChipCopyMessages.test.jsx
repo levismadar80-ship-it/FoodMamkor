@@ -3,7 +3,7 @@ import { renderHook } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
-import { FILTER_AXES, chipsForKeys } from "@/lib/filter-taxonomy";
+import { FILTER_AXES, chipsForKeys, CUISINE_STYLE_CODES, cuisineAxisKey } from "@/lib/filter-taxonomy";
 import { CATEGORY_CHIPS, TOGGLE_CHIPS } from "@/lib/map-chips";
 import { resolveChipCopy } from "@/lib/chip-copy";
 import { useChipCopy } from "@/lib/use-chip-copy";
@@ -50,7 +50,14 @@ describe("MEH-2748 — chip registries carry no words", () => {
     ["he", he],
     ["en", en],
   ])("%s.json: every labelKey axis reads a real string and has no filter_axes copy", (_, msgs) => {
-    expect(LABEL_KEY_AXES.sort()).toEqual(["event", "experience", "group_buy", "rescue_today"]);
+    // MEH-4379: the three kitchen axes read kashrut.kitchen.*, the words the
+    // business page shows beside the kashrut badge.
+    // MEH-4368: the eight style axes read cuisine.styles.*, the words the
+    // dashboard picker shows.
+    expect(LABEL_KEY_AXES.sort()).toEqual([
+      ...CUISINE_STYLE_CODES.map(cuisineAxisKey).sort(),
+      "event", "experience", "group_buy", "kashrut_dairy", "kashrut_meat", "kashrut_parve", "rescue_today",
+    ]);
     for (const key of LABEL_KEY_AXES) {
       expect(typeof at(msgs, FILTER_AXES[key].labelKey), key).toBe("string");
       expect(msgs.filter_axes[key], key).toBeUndefined();

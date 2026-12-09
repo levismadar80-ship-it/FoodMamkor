@@ -4,7 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi==0.165.0",
-    "uvicorn[standard]==0.54.0",
+    "uvicorn[standard]==0.55.0",
     # Held at 2.0: SQLAlchemy 2.1 resolves postgresql:// to psycopg v3, and this
     # backend ships psycopg2 only (Dependabot #3956 broke conftest import).
     "sqlalchemy==2.0.58",
@@ -27,7 +27,7 @@ dependencies = [
     "resend==2.56.2",
     "structlog==26.1.0",
     "asgi-correlation-id==5.0.1",
-    "sentry-sdk[fastapi]==2.76.0",
+    "sentry-sdk[fastapi]==2.77.0",
     "apscheduler~=3.11",
     "webauthn==3.0.1",
     "pillow==13.0.0",
@@ -35,7 +35,7 @@ dependencies = [
     # MEH-2109: MCP tool arguments are checked against each inputSchema
     # (services/mcp_protocol.py). MIT, Rust core, already in the lock via
     # schemathesis.
-    "jsonschema-rs==0.61.2",
+    "jsonschema-rs==0.63.2",
     # MEH-2109 (04/12/2026): the official MCP SDK, MIT. Speaks the protocol
     # for our three MCP servers; only services/mcp_sdk.py imports it.
     # Dependabot proposes each release (docs/MCP.md «How it stays current»).
@@ -44,10 +44,10 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "mutmut>=3.8.1",
+    "mutmut>=3.9.0",
     "mypy==2.4.1",
     "pip-audit>=2.10.1",
-    "hypothesis>=6.170.17",
+    "hypothesis>=6.170.24",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-rerunfailures>=16.7",
@@ -102,31 +102,37 @@ only_mutate = [
     "app/services/capabilities.py",
     "app/services/billing_summary.py",
     "app/services/billing_ledger.py",
+    "app/services/group_buy_pricing.py",
+    "app/services/prepay_refunds.py",
 ]
 # Test files appended to pytest's command line. mutmut runs from
-# `backend/mutants/`, so the repo-root tests/ is two levels up. mutmut 3 maps
+# `backend/mutants/`; run.sh links mutants/tests -> ../../tests so the ids keep
+# their file part (MEH-4448: ../../tests gave "::test_x", all suspicious). mutmut 3 maps
 # each function to the tests that execute it and runs only those per mutant.
 pytest_add_cli_args_test_selection = [
-    "../../tests/test_auth.py",
-    "../../tests/test_password_policy.py",
-    "../../tests/test_forgot_password.py",
-    "../../tests/test_verify_email.py",
-    "../../tests/test_oauth_unconfigured.py",
-    "../../tests/test_auth_email_notify.py",
-    "../../tests/test_verified_email_enforcement.py",
-    "../../tests/test_expansion_auth_jwt.py",
-    "../../tests/test_expansion_admin_authz.py",
-    "../../tests/test_admin_role_orphan_source.py",
-    "../../tests/test_meh2900_admin_role_endpoint.py",
-    "../../tests/test_optional_auth_contract.py",
-    "../../tests/test_meh3022_resource_caps.py",
-    "../../tests/test_meh3179_billing_ledger.py",
-    "../../tests/test_meh3179_pricing_mirror.py",
-    "../../tests/test_meh3180_billing_state.py",
-    "../../tests/test_meh3181_billing_summary.py",
-    "../../tests/test_meh3208_ledger_outlives_business.py",
-    "../../tests/test_meh3295_properties.py",
-    "../../tests/test_meh3295_auth_tokens.py",
+    "tests/test_auth.py",
+    "tests/test_password_policy.py",
+    "tests/test_forgot_password.py",
+    "tests/test_verify_email.py",
+    "tests/test_oauth_unconfigured.py",
+    "tests/test_auth_email_notify.py",
+    "tests/test_verified_email_enforcement.py",
+    "tests/test_expansion_auth_jwt.py",
+    "tests/test_expansion_admin_authz.py",
+    "tests/test_admin_role_orphan_source.py",
+    "tests/test_meh2900_admin_role_endpoint.py",
+    "tests/test_optional_auth_contract.py",
+    "tests/test_meh3022_resource_caps.py",
+    "tests/test_meh3179_billing_ledger.py",
+    "tests/test_group_buy_pricing.py",
+    "tests/test_meh3897_prepay_emails.py",
+    "tests/test_meh3179_pricing_mirror.py",
+    "tests/test_meh3180_billing_state.py",
+    "tests/test_meh3181_billing_summary.py",
+    "tests/test_meh3208_ledger_outlives_business.py",
+    "tests/test_meh4320_product_order_ledger.py",
+    "tests/test_meh3295_properties.py",
+    "tests/test_meh3295_auth_tokens.py",
 ]
 # Mutmut v3 mutates operators/conditionals/numbers/strings by default.
 
@@ -177,6 +183,8 @@ plugins = ["pydantic.mypy"]
 # STOP-condition (a) triggered: auth.py + schemas/ = 57 errors > 50 threshold.
 # Scoped to auth.py only per MEH-562 spec §STOP-a. schemas/ deferred to follow-up ticket.
 files = [
+    "app/services/group_buy_pricing.py",  # MEH-4416
+    "app/services/claim_phone_code.py",  # MEH-4370
     "app/routers/leads_sync.py",  # MEH-4310
     "app/services/leads_sync.py",  # MEH-4310
     "app/schemas/leads_sync.py",  # MEH-4310
@@ -187,19 +195,31 @@ files = [
     "app/schemas/producer_video.py",  # MEH-339
     "app/services/producer_video.py",  # MEH-339
     "app/routers/mcp.py",  # MEH-2109
+    "app/routers/public_openapi.py",  # MEH-2109 (ora phase 1)
     "app/services/mcp_directory.py",  # MEH-2109
     "app/services/mcp_protocol.py",  # MEH-2109
     "app/services/mcp_transport.py",  # MEH-2109
     "app/services/mcp_sdk.py",  # MEH-2109 official SDK adapter
+    "app/services/mcp_apps.py",  # MEH-2109 MCP Apps view
     "app/content_checks.py",  # MEH-4242
     "app/models/oauth.py",  # MEH-2109 owner MCP
     "app/schemas/oauth.py",  # MEH-2109 owner MCP
     "app/services/oauth_clients.py",  # MEH-2109 owner MCP
     "app/services/oauth_server.py",  # MEH-2109 owner MCP
     "app/services/mcp_owner_tools.py",  # MEH-2109 owner MCP
+    "app/services/mcp_owner_orders.py",  # MEH-2109 owner MCP order tools
+    "app/services/mcp_owner_page.py",  # MEH-2109 owner MCP page reads
+    "app/services/mcp_owner_page_writes.py",  # MEH-2109 owner MCP page writes
+    "app/services/owner_page_writes.py",  # MEH-2109 dashboard product/availability saves
     "app/routers/oauth.py",  # MEH-2109 owner MCP
     "app/routers/mcp_owner.py",  # MEH-2109 owner MCP
     "app/services/mcp_customer_tools.py",  # MEH-2109 customer MCP
+    "app/services/mcp_customer_orders.py",  # MEH-2109 customer order tools
+    "app/services/mcp_confirm_token.py",
+    "app/services/mcp_output_docs.py",  # MEH-2109 every MCP output field described
+    "app/services/mcp_paging.py",  # MEH-2109 one paging for every MCP list tool
+    "app/services/mcp_search_args.py",  # MEH-2109 the search page filters, for agents
+    "app/services/mcp_business_out.py",  # MEH-2109 the business page fields, for agents
     "app/routers/mcp_customer.py",  # MEH-2109 customer MCP
     "app/services/mcp_activities.py",  # MEH-2109
     "app/services/mcp_orders.py",  # MEH-2109
@@ -209,6 +229,12 @@ files = [
     "app/services/credential_probes.py",  # MEH-4132
     "app/services/product_order_buyer_scope.py",  # MEH-4070
     "app/services/natural_search.py",  # MEH-4095
+    "app/services/search_service.py",  # MEH-4366
+    "app/services/spelling.py",  # MEH-1665
+    "app/services/kashrut_filters.py",  # MEH-4372
+    "app/cuisine_styles.py",  # MEH-4368
+    "app/services/cuisine_filter.py",  # MEH-4368
+    "app/services/listing_extra_filters.py",  # train 8
     "app/services/next_handover.py",  # MEH-4166
     "app/data/regions.py",  # MEH-4095
     "app/models/product_restock.py",  # MEH-4000 follow-up
@@ -383,8 +409,10 @@ files = [
     "app/services/producer_catalog.py",  # MEH-3559
     "app/services/producer_detail.py",  # MEH-3559
     "app/services/rescue_writes.py",  # MEH-3554
+    "app/services/rescue_items.py",  # MEH-4421
     "app/services/own_business.py",  # MEH-3691
     "app/services/admin_dashboard.py",  # MEH-3538
+    "app/services/agent_usage.py",  # MEH-2109 agent usage counts
     "app/services/admin_settings.py",  # MEH-3538
     "app/services/admin_producer_reads.py",  # MEH-3562
     "app/services/billing_start_signal.py",
@@ -419,7 +447,6 @@ files = [
     "app/services/experience_interest.py",  # MEH-4019
     "app/services/experience_notifications.py",
     "app/services/farmer_declaration.py",
-    "app/services/gallery_cap.py",
     "app/services/group_buy_capacity.py",
     "app/services/group_buy_pickup_text.py",
     "app/routers/group_buy_mine.py",
@@ -489,6 +516,8 @@ files = [
     "app/services/product_order_actions.py",
     "app/services/product_order_clock.py",
     "app/services/product_order_create.py",
+    "app/services/product_order_custom.py",  # MEH-4390
+    "app/schemas/product_order_custom.py",  # MEH-4390
     "app/services/product_order_delivery.py",
     "app/services/product_order_guards.py",
     "app/services/product_order_menu.py",
@@ -552,9 +581,11 @@ files = [
     "app/services/retired_slugs.py",
     "app/services/sanitization.py",
     "app/services/staging_reset_job.py",
+    "app/services/send_stamp.py",
     "app/services/submission_confirmation.py",
     "app/services/submission_gate.py",
     "app/services/trust_tier.py",
+    "app/services/top_categories.py",
     "app/services/user_deletion.py",
     "app/services/user_phone_verify.py",
     "app/services/vacation_state.py",
@@ -592,6 +623,7 @@ files = [
     "app/services/rescue_routine_writes.py",  # MEH-3537
     "app/services/delivery_waitlist_requests.py",  # MEH-3537
     "app/services/content_publish.py",  # MEH-4150
+    "app/services/price_on_request.py",  # MEH-4423
     "app/routers/admin_order_on_behalf.py",  # MEH-4022
     "app/schemas/admin_on_behalf.py",  # MEH-4022
 ]

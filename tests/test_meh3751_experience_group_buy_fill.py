@@ -106,6 +106,8 @@ def test_both_are_maps_on_the_same_route():
         # a post's photo to its text, for any form (04/12)
         "/producers/me/ai-fill-image",
         "/admin/producers/{producer_id}/ai-fill-image",
+        "/pricing/ai-fill",  # MEH-4124: the public pricing calculator
+        "/pricing/ai-fill-image",
     }
     for form in ("experience", "group_buy"):
         fmap = form_filler.load_map(form)

@@ -139,8 +139,7 @@ def copy_owned_fields(
     if pickup and not _switched_on(keep, _PICKUP_SWITCHES):
         for name in base.PICKUP_COLUMNS:
             setattr(keep, name, getattr(other, name))
-    if not keep.partner_stores and other.partner_stores:
-        keep.partner_stores = other.partner_stores
+    _fill_lists(keep, other)
     # CHECK producer_location_mode: never leave the row with no way to buy
     # (draft_merge_policy._copy_partner_stores, MEH-3977).
     if not (keep.has_physical_location or keep.offers_delivery or keep.partner_stores):
@@ -153,6 +152,14 @@ def copy_owned_fields(
     keep.categories = list(
         {c.id: c for c in [*keep.categories, *other.categories]}.values()
     )
+
+
+def _fill_lists(keep: Producer, other: Producer) -> None:
+    """The other page's partner stores and (MEH-4368) cuisine styles fill an
+    empty list on the kept page, never the reverse."""
+    for name in ("partner_stores", "cuisine_styles"):
+        if not getattr(keep, name) and getattr(other, name):
+            setattr(keep, name, getattr(other, name))
 
 
 # MEH-3885 (Fable review, two rounds): rows and settings are decided apart.

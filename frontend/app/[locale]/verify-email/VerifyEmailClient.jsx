@@ -183,7 +183,7 @@ export default function VerifyEmailClient() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[calc(100vh-200px)] flex items-center justify-center">
+        <div className="min-h-[calc(100svh-200px)] flex items-center justify-center">
           <p className="text-fg-muted">{t("auth.verifyEmail.fallback_loading")}</p>
         </div>
       }

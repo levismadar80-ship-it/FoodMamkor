@@ -15,7 +15,7 @@ import { showToast } from "@/lib/toast";
 import { buildChipParams, CHIPS_CONFIG, CHIPS_DEFAULT } from "@/lib/producer-filters";
 // MEH-2130: home's URL param name per axis comes from the taxonomy — the one
 // place `has_delivery ⇄ ?delivery=1` is declared.
-import { homeParamFor } from "@/lib/filter-taxonomy";
+import { applyAxisToggle, homeParamFor, normalizeAxisState } from "@/lib/filter-taxonomy";
 
 // Server render has no layout effects (MEH-3860 Friday mode, below).
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -103,10 +103,23 @@ function normalizeDays(values) {
  * filtered load.
  * @param {string} search window.location.search
  */
+/**
+ * MEH-3080: the feed params for the selected categories — repeated bare
+ * `category` keys (api.js paramsSerializer), the shape /producers sends;
+ * nothing at all when none is selected.
+ * @param {{ category: string[] }} f
+ */
+function categoryParams(f) {
+  return f.category.length ? { category: f.category } : {};
+}
+
 function readHomeUrl(search) {
   const p = new URLSearchParams(search);
   const initFilters = {
-    category: p.get("category") || "",
+    // MEH-3080: a LIST of category ids — a chip of the sticky category row
+    // is a group of several (lib/use-category-chips.js). An old single
+    // ?category=<id> link reads as a list of one.
+    category: p.getAll("category").filter(Boolean),
     delivery_city: p.get("city") || "",
     has_delivery: p.get("delivery") === "1",
     // MEH-1645 (MEH-1083 pattern): ?day= survives refresh/share — but only
@@ -127,11 +140,11 @@ function readHomeUrl(search) {
   // hand-written version had fallen one key behind the row (no_added_sugar),
   // and would have fallen a second behind the moment pickup_points joined.
   // MEH-1259: organic no longer hydrated — chip + filter removed.
-  const initChips = Object.fromEntries(
-    HOME_CHIP_KEYS.map((key) => [key, p.get(homeParamFor(key)) === "1"]),
+  const initChips = normalizeAxisState( // MEH-4379
+    Object.fromEntries(HOME_CHIP_KEYS.map((key) => [key, p.get(homeParamFor(key)) === "1"])),
   );
   const initParams = {};
-  if (initFilters.category) initParams.category = initFilters.category;
+  Object.assign(initParams, categoryParams(initFilters));
   if (initFilters.delivery_city) initParams.delivery_city = initFilters.delivery_city;
   // MEH-2036: repeated bare keys via api.js's paramsSerializer.
   if (initFilters.delivery_days.length) initParams.delivery_days = initFilters.delivery_days;
@@ -208,7 +221,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   // MEH-2036: now `delivery_days`, an ARRAY (multi-select OR). Every invariant
   // above is unchanged — the set still cannot exist without a city and still
   // falls with it; only its cardinality widened.
-  const [filters, setFilters] = useState({ category: "", delivery_city: "", has_delivery: false, delivery_days: [] });
+  const [filters, setFilters] = useState({ category: [], delivery_city: "", has_delivery: false, delivery_days: [] });
   // MEH-23 — persist visibleCount + scrollY across navigations so the
   // "Load more" expansion isn't lost when a user opens a producer and
   // returns via the back button. Read on mount only; subsequent changes
@@ -469,7 +482,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     const f = newFilters ?? filters;
     const c = nextChips ?? chips;
     const p = new URLSearchParams();
-    if (f.category) p.set("category", f.category);
+    f.category.forEach((id) => p.append("category", id)); // MEH-3080: repeated keys
     if (f.delivery_city) p.set("city", f.delivery_city);
     // MEH-1645: day serialized only beside its city (never a day-only URL).
     // MEH-2036: append (not set) so the set round-trips as repeated ?day= keys
@@ -669,11 +682,13 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   //     radius or dropping the location would answer a question she did not
   //     ask, while the chip still claims she is filtering by location.
   //     Sapir's decision, 26/08.
-  const loadProducersGeo = (lat, lng, chipsState = chips, { allowExpansion = true } = {}) => {
+  // MEH-3080: `filtersState` is an option for the same stale-closure reason as
+  // `chipsState`: a category tap calls this before setFilters has landed.
+  const loadProducersGeo = (lat, lng, chipsState = chips, { allowExpansion = true, filtersState = filters } = {}) => {
     setGeoLoading(true);
     setProducersLoading(true);
     const chipParams = buildChipParams(chipsState);
-    const catParam = filters.category ? { category: filters.category } : {};
+    const catParam = categoryParams(filtersState);
     const fetchAtRadius = (radius) =>
       api
         .get("/producers", {
@@ -790,6 +805,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     // MEH-1645: an active day refinement survives a city switch — it is an
     // explicit choice, visible in the chip, and re-applies to the new city.
     loadProducers({
+      ...categoryParams(newFilters), // MEH-3080: a city keeps the category
       delivery_city: city,
       // MEH-2036: axios serializes an array as repeated bare keys
       // (api.js:11 paramsSerializer indexes:null) — the shape FastAPI's list
@@ -829,6 +845,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     updateURL(newFilters);
     trackEvent("delivery_days_filter", { count: next.length });
     loadProducers({
+      ...categoryParams(newFilters), // MEH-3080
       delivery_city: newFilters.delivery_city,
       ...(next.length ? { delivery_days: next } : {}),
       ...buildChipParams(chips),
@@ -853,6 +870,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     // could never fire differently. One form, so a reader is not left
     // wondering which sibling is right.
     loadProducers({
+      ...categoryParams(newFilters), // MEH-3080
       delivery_city: newFilters.delivery_city,
       ...buildChipParams(chips),
     });
@@ -885,7 +903,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     setFilters(newFilters);
     updateURL(newFilters);
     const params = buildChipParams(chips);
-    if (newFilters.category) params.category = newFilters.category;
+    Object.assign(params, categoryParams(newFilters));
     loadProducers(params);
   };
 
@@ -951,7 +969,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     // context survives changing an attribute (MEH-1470's lesson on /producers:
     // touching one axis must not silently drop the others).
     const params = buildChipParams(next);
-    if (filters.category) params.category = filters.category;
+    Object.assign(params, categoryParams(filters));
     if (filters.delivery_city) {
       params.delivery_city = filters.delivery_city;
       // MEH-2036: repeated bare keys via api.js's paramsSerializer; omitted
@@ -970,7 +988,9 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     loadProducers(params);
   };
 
-  const handleRemoveChip = (key) => applyChips({ ...chips, [key]: false });
+  // MEH-4379: through applyAxisToggle, so × on «כשרות מאומתת» also clears
+  // its refinements (as /producers and /map already do through their toggle).
+  const handleRemoveChip = (key) => applyChips(chips[key] ? applyAxisToggle(chips, key) : chips);
 
   // MEH-2173: the promoted chips on the surface and the switches inside the
   // sheet are the SAME control over the same state — one toggle handler, so
@@ -982,7 +1002,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   // this with the key alone), so the two are not counted as one surface.
   const handleToggleChip = (key, source = "sheet") => {
     trackEvent("home_chip_toggle", { chip: key, active: !chips[key], source });
-    applyChips({ ...chips, [key]: !chips[key] });
+    applyChips(applyAxisToggle(chips, key)); // MEH-4379
   };
 
   // MEH-2173: "ניקוי הכל" inside the sheet clears the ATTRIBUTE axes only —
@@ -1002,14 +1022,35 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
 
   // Adapters for the producers-grid component (avoids passing the full
   // setFilters/updateURL/loadProducers/buildChipParams quartet).
-  const handleClearCategory = () => {
-    // MEH-1282: clearing the category is a filter action — clear the geo-empty notice.
+  // MEH-3080 (Sapir 07/12, «כמו בדף כל בתי העסק»): the sticky category row
+  // filters this grid in place, as on /producers. Every other axis (chips,
+  // city, day, near-me) is carried, the applyChips discipline. The clear used
+  // to reload with the chips alone, dropping an active city or near-me filter
+  // while its chip still showed it.
+  const applyCategory = (ids) => {
+    // MEH-1282: a category change is a filter action — clear the geo-empty notice.
     setGeoEmptyNotice(false);
-    const newFilters = { ...filters, category: "" };
+    const newFilters = { ...filters, category: ids };
     setFilters(newFilters);
     updateURL(newFilters);
-    loadProducers(buildChipParams(chips));
+    if (geoFilter) {
+      loadProducersGeo(geoFilter.lat, geoFilter.lng, chips, { allowExpansion: false, filtersState: newFilters });
+      return;
+    }
+    /** @type {Record<string, any>} */
+    const params = { ...buildChipParams(chips), ...categoryParams(newFilters) };
+    if (newFilters.delivery_city) {
+      params.delivery_city = newFilters.delivery_city;
+      if (newFilters.delivery_days?.length) params.delivery_days = newFilters.delivery_days;
+    }
+    loadProducers(params);
   };
+  /** @param {string[]} ids the selection after the tap (lib/use-category-chips.js nextSelection) */
+  const handleCategorySelect = (ids) => {
+    trackEvent("home_category_filter", { category: ids });
+    applyCategory(ids);
+  };
+  const handleClearCategory = () => applyCategory([]);
 
   // MEH-1387: never grow past the cap — one expansion, then the grid shows
   // the /producers link instead of the button.
@@ -1135,6 +1176,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     closeFilterSheet,
     toggleFilterSheet,
     handleClearCategory,
+    handleCategorySelect, // MEH-3080
     handleLoadMore,
   };
 }

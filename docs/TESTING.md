@@ -48,6 +48,8 @@ No extra secrets needed — only the auto-provided `GITHUB_TOKEN`.
 
 **One E2E run at a time (MEH-2398).** The steps above are older than MEH-1044: the job now builds the frontend on `localhost`, but every run still calls the **one** staging backend (`NEXT_PUBLIC_API_URL` in `e2e.yml`). Parallel runs from several PRs filled its connection pool and ended with 0 tests executed ("ZERO COVERAGE"). The Chromium job and the WebKit shadow job each sit in a job-level concurrency group (`e2e-staging-backend`, `e2e-staging-backend-webkit`, `cancel-in-progress: false`), so runs queue instead of overlapping. The blocking WebKit core job (MEH-3153) joins `e2e-staging-backend-webkit` on a push or manual run; on a PR it gets its own group, like the Chromium shards on a PR.
 
+**Burn-in of changed specs (MEH-4371).** On a PR in public CI mode, the `e2e-burn-in` job runs the specs the PR adds or changes (at most 3, most changed lines first) ten times on desktop and mobile with retries 0, fewer times when they hold many tests (cap ~800 executions). It has its own group per run and is not in `E2E gate`: a red burn-in shows on the PR without blocking it, and is fixed under the flaky rule (MEH-4365). Its report is the `e2e-burn-in-report` artifact.
+
 GitHub keeps only **one pending** job per group. With 3+ PRs waiting, an older pending E2E job is cancelled by a newer one. A `cancelled` E2E on a PR therefore means "superseded in the queue", not a pass and not a failure (workflow rule 21): re-run it when the queue clears. E2E carries no merge vote, so this never blocks a merge.
 
 **On a PR, E2E runs when the diff touches the frontend or backend paths, or with the `run-e2e` label (MEH-2956; label-only from MEH-2779 until then).** `E2E gate` then requires `success` from a suite the paths said should run: `skipped` or `cancelled` no longer pass. The history of the label-only period follows. Running it on every push of every PR, behind that one-at-a-time queue, made jobs wait up to 14 hours (measured 4–6/11/2026), and most were cancelled before anyone read them. Now a PR gets the suite when someone adds the `run-e2e` label (and on every later push while the label stays). Adding any other label does not start it. A push to `staging` still runs it; a burst of merges collapses to one running and one pending run (workflow-level group `e2e-staging-push`). A UI PR that needs the VRT verdict (workflow rule 23) adds the label once its code is ready.
@@ -572,7 +574,7 @@ npx @lhci/cli@0.15.1 assert  --config=scripts/checks/lighthouserc.cjs
 |---|---|---|
 | טסט vitest בלי `expect` נכשל | `frontend/vitest.config.js` (`expect.requireAssertions`) | כל ריצה |
 | טסט pytest חדש בלי בדיקה, skip/xfail בלי כרטיס, xfail לא strict, `.only` | `scripts/checks/test-honesty-guard.sh` | Repo guards, חוסם |
-| בדיקת מוטציות על קבצי הכסף וההרשאות | `bash scripts/mutation/run.sh` · `[tool.mutmut]` ב-`backend/pyproject.toml` · הסברים ב-`backend/mutation-survivors.txt` | PR שנוגע בקבצים (`mutation-guard.sh` מזהיר) + הסריקה השבועית (חמישי) |
+| בדיקת מוטציות על קבצי הכסף וההרשאות | `bash scripts/mutation/run.sh` · `[tool.mutmut]` ב-`backend/pyproject.toml` · הסברים ב-`backend/mutation-survivors.txt` | PR שנוגע בקבצים (`mutation-guard.sh` חוסם, ודורש את טבלת הדוח, MEH-4448) + הסריקה השבועית (חמישי) |
 | טסטים מבוססי-תכונות (Hypothesis) לעמלות ולימי עסקים | `tests/test_meh3295_properties.py` | כל ריצה |
 
 תוצאות הריצה הראשונה: [docs/research/mutation-testing.md](./research/mutation-testing.md).

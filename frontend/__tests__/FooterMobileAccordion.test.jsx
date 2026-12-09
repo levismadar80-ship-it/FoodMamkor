@@ -10,7 +10,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 vi.mock("@/components/LanguageToggle", () => ({
   default: ({ variant }) => <button type="button" data-testid="language-toggle" data-variant={variant} />,
 }));
-vi.mock("next-intl", () => ({ useTranslations: () => (key) => key }));
+vi.mock("next-intl", () => ({ useTranslations: () => (key) => key, useLocale: () => "he" }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }) => <a href={href} {...rest}>{children}</a>,
 }));
@@ -119,7 +119,7 @@ describe("Footer link groups collapse on mobile (MEH-2397)", () => {
     expect(navLinks.sort()).toEqual(
       // MEH-2858: «גלו עסקים» → / left the footer (the logo links home).
       // /recommend: a nav link, in «עלינו» (Sapir 13/11).
-      ["/about", "/about/badges", "/about/for-businesses", "/about/for-businesses/guides", "/about/why-local", "/about/process", "/join", "/join/orders", "/join/pricing", "/map", "/producers", "/recommend", "/recommend#share"].sort(),
+      ["/about", "/about/badges", "/about/for-businesses", "/about/for-businesses/guides", "/about/why-local", "/about/process", "/join", "/join/orders", "/join/pricing", "/map", "/mcp#business", "/producers", "/recommend", "/recommend#share"].sort(),
     );
   });
 });

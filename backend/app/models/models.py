@@ -23,6 +23,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    JSON,
     SmallInteger,
     String,
     Text,
@@ -31,7 +32,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
-from sqlalchemy.orm import relationship, validates
+from sqlalchemy.orm import deferred, relationship, validates
 
 # MEH-2139: imported under its own name so the column definition below reads as
 # a declaration rather than a call into a service.
@@ -615,12 +616,34 @@ class Producer(Base):
     # a3f1c9d2e4b7. Exposed public read-only via ProducerDetailOut (MEH-1291
     # Chunk B).
     updated_at = Column(DateTime(timezone=True), nullable=True, onupdate=func.now())
+    # MEH-4369: meaning-based search fallback (services/semantic_search.py).
+    # 256 normalised floats from gemini-embedding-001, and the hash of the
+    # text + model they were made from. Deferred: the listing query never
+    # loads ~5 KB per row it does not use. Written only by
+    # refresh_embeddings with updated_at held, so an embedding is never read
+    # as a business edit.
+    # DO NOT write these through the ORM session — onupdate bumps updated_at.
+    search_embedding = deferred(Column(JSON, nullable=True))
+    search_embedding_hash = deferred(Column(String(64), nullable=True))
     # MEH-51: trust ladder + kashrut badges
     phone_verified = Column(Boolean, default=False)
     ambassador = Column(Boolean, default=False)
     kashrut_badges: Column[list[str]] = Column(ARRAY(Text), default=[])
     kashrut_verified_at = Column(DateTime, nullable=True)
     kashrut_expires_at = Column(DateTime, nullable=True)
+    # MEH-4367: «חלבי · בשרי · פרווה» — the business's own declaration, shown
+    # and filtered only next to verified kashrut. NULL = not said. Values:
+    # dairy | meat | parve; CHECK below + revision c4e8a2f6b1d9.
+    kashrut_dairy = Column(String(5), nullable=True)
+    # MEH-4368: «סגנון מטבח» — up to MAX_CUISINE_STYLES codes from the closed
+    # list in app/cuisine_styles.py (no CHECK on values; cap CHECK below +
+    # revision d5b9e3f7a2c4). Empty = not said. Filtered by ?cuisine=.
+    cuisine_styles: Column[list[str]] = Column(
+        ARRAY(Text),
+        nullable=False,
+        default=[],
+        server_default=text("'{}'::text[]"),
+    )
     # MEH-210 Phase 2 — producer-defined WhatsApp question chips (overrides category defaults).
     custom_questions: Column[list[str]] = Column(ARRAY(Text), nullable=True)
     # MEH-283 — admin reject reason surfaced on /auth/me as producer_rejection_reason.
@@ -917,6 +940,14 @@ class Producer(Base):
 
     # Full-text search on producer name (Hebrew-friendly via 'simple' config).
     __table_args__ = (
+        # MEH-1665: trigram index for spelling correction (services/spelling.py,
+        # `<%` word_similarity). Revision 20261206_1400_b7d3e9a1c5f2.
+        Index(
+            "ix_producers_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
+        ),
         Index(
             "idx_producers_name",
             text("to_tsvector('simple', name)"),
@@ -957,6 +988,14 @@ class Producer(Base):
         CheckConstraint(
             "cardinality(partner_stores) <= 10",
             name="producer_partner_stores_cap",
+        ),
+        CheckConstraint(
+            "kashrut_dairy IN ('dairy', 'meat', 'parve')",
+            name="producers_kashrut_dairy_check",
+        ),
+        CheckConstraint(
+            "cardinality(cuisine_styles) <= 3",
+            name="producer_cuisine_styles_cap",
         ),
         # MEH-2459: the only two kinds. Mirrors migration f1a2b3c4d5e6 so a
         # bootstrapped DB (`create_all`, CI) carries the same guard as staging.
@@ -1238,7 +1277,17 @@ class Category(Base):
     # `alembic check` compares like with like (same reason as the MEH-2137 FK).
     # DO NOT re-derive the slug from the name on rename: surviving a rename is
     # the entire point.
-    __table_args__ = (UniqueConstraint("slug", name="uq_categories_slug"),)
+    __table_args__ = (
+        UniqueConstraint("slug", name="uq_categories_slug"),
+        # MEH-1665: trigram index for spelling correction (services/spelling.py,
+        # `<%` word_similarity). Revision 20261206_1400_b7d3e9a1c5f2.
+        Index(
+            "ix_categories_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
+        ),
+    )
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String(100), nullable=False, unique=True)
@@ -1318,6 +1367,7 @@ from app.models.admin_ops import (  # noqa: E402
     ProducerReviewCheck as ProducerReviewCheck,
 )
 from app.models.analytics import (  # noqa: E402
+    AgentUsageDaily as AgentUsageDaily,
     ContactClick as ContactClick,
     ProducerAnalyticsDaily as ProducerAnalyticsDaily,
     ProducerPageView as ProducerPageView,
@@ -1367,6 +1417,8 @@ from app.models.rescue import (  # noqa: E402
     RESCUE_MAX_QTY_PER_ORDER as RESCUE_MAX_QTY_PER_ORDER,
     RESCUE_OFFER_STATUSES as RESCUE_OFFER_STATUSES,
     RESCUE_ORDER_STATUSES as RESCUE_ORDER_STATUSES,
+    RESCUE_REASONS as RESCUE_REASONS,
+    RESCUE_MAX_ITEMS_PER_POINT_DAY as RESCUE_MAX_ITEMS_PER_POINT_DAY,
     RescueNoShowTombstone as RescueNoShowTombstone,
     RescueOffer as RescueOffer,
     RescueOrder as RescueOrder,
@@ -1398,6 +1450,9 @@ import app.models.email_events  # noqa: E402,F401
 
 # MEH-3896: short preview / claim links (own module, same reason).
 import app.models.share_links  # noqa: E402,F401
+
+# MEH-4422: catalog-sync connections and runs (own module, same reason).
+import app.models.catalog_sync  # noqa: E402,F401
 
 # MEH-3933: a buyer's weekly repeat of an order (own module, same reason).
 import app.models.product_order_repeats  # noqa: E402,F401

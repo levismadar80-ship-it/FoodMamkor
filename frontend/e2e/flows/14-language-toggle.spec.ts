@@ -46,11 +46,16 @@ async function waitForToggleHydrated(page: Page): Promise<void> {
  *    `npx playwright test` with no --project filter, so both execute on every
  *    PR. There was never anything to skip around.
  *
- * The post-MEH-1698 invariant these tests lock:
- *   desktop (>=768px) → the toggle IS in the header pill
- *                       (Header.jsx:400-402, `hidden md:inline-flex`)
- *   mobile  (<768px)  → it is NOT in the pill; the mobile surface is the
+ * The invariant these tests lock (MEH-4315, Sapir 04/12 — the switch left
+ * the desktop pill):
+ *   desktop (>=768px) → NOT in the header pill. A signed-in reader has it as a
+ *                       row of the avatar menu (vitest: NavRegistryParity,
+ *                       AccountMenuIcons); a signed-out visitor — this spec's
+ *                       browser — has the footer link (FooterLoginLink.test).
+ *   mobile  (<768px)  → not in the pill either; the mobile surface is the
  *                       AccountSheet row reached from BottomNav.
+ * MEH-1698 still holds: desktop is never without a switch. The first test
+ * fails if the footer link is gone too.
  *
  * WHY THERE IS NO `count()===0` SKIP ANY MORE — the load-bearing part.
  * The previous version opened with `if ((await toggle.count()) === 0)
@@ -66,19 +71,20 @@ async function waitForToggleHydrated(page: Page): Promise<void> {
  * the whole lesson: never gate a guard on its own subject.
  */
 test.describe("Language toggle", () => {
-  test("desktop header mounts the toggle", async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "desktop", "asserts the >=768px pill");
+  test("desktop: the switch is in the footer for a signed-out visitor, not the pill", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "asserts the >=768px layout");
 
     await page.goto("/");
     await page.waitForLoadState("domcontentloaded");
 
-    // Hard assertion, no escape hatch: exactly one VISIBLE toggle, and it is
-    // inside the sticky <header> (Header.jsx:230) rather than anywhere else on
-    // the page. `toHaveCount` retries, so this needs no bespoke waiting.
-    const inHeader = page.locator("header").locator(`${TOGGLE}:visible`);
-    await expect(inHeader).toHaveCount(1);
-    await expect(inHeader.first()).toHaveAttribute("data-current-locale", "he");
-    await expect(inHeader.first()).toBeEnabled();
+    // MEH-4315: the pill no longer carries it…
+    await expect(page.locator("header").locator(`${TOGGLE}:visible`)).toHaveCount(0);
+    // …and a signed-out desktop visitor still has exactly one switch, in the
+    // footer (MEH-1698: never a desktop with no switch).
+    const inFooter = page.locator("footer").locator(`${TOGGLE}:visible`);
+    await expect(inFooter).toHaveCount(1);
+    await expect(inFooter.first()).toHaveAttribute("data-current-locale", "he");
+    await expect(inFooter.first()).toBeEnabled();
   });
 
   test("mobile pill does not mount the toggle", async ({ page }, testInfo) => {
@@ -117,11 +123,10 @@ test.describe("Language toggle", () => {
   // different, deterministic defect (63 importers on 04/09) and is not what
   // this test covers.
   test("flips he → en and back, preserving the path", async ({ page }, testInfo) => {
-    // Static project-identity gate (the sanctioned form — testing.md): the header
-    // toggle is `hidden md:inline-flex`, so below 768px `:visible` resolves to 0
-    // elements and this round trip has nothing to click. The mobile pill test
-    // above owns that viewport; this one asserts the ≥768px header toggle.
-    test.skip(testInfo.project.name !== "desktop", "header toggle is hidden below md; the mobile pill test covers <768px");
+    // Static project-identity gate (the sanctioned form — testing.md). On
+    // desktop a signed-out visitor's switch is the footer link (MEH-4315);
+    // the mobile pill test above owns <768px.
+    test.skip(testInfo.project.name !== "desktop", "the desktop footer switch; the mobile pill test covers <768px");
 
     await page.goto("/");
     await page.waitForLoadState("domcontentloaded");

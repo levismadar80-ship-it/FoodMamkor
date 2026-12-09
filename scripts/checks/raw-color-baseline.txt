@@ -150,7 +150,6 @@ frontend/components/ReviewCardCanvas.jsx:hex:#1f4a3a
 frontend/components/ReviewCardCanvas.jsx:hex:#e0b266
 frontend/components/ReviewCardCanvas.jsx:hex:#ffffff
 frontend/components/StoryCardCanvas.jsx:arb:#1f4a3a
-frontend/components/StoryCardCanvas.jsx:bg-gray-100
 frontend/components/StoryCardCanvas.jsx:hex:#1f4a3a
 frontend/components/StoryCardCanvas.jsx:hex:#1f4a3a
 frontend/components/StoryCardCanvas.jsx:hex:#1f4a3a
@@ -161,7 +160,6 @@ frontend/components/StoryCardCanvas.jsx:hex:#e8823a
 frontend/components/StoryCardCanvas.jsx:hex:#ffffff
 frontend/components/SupportContactSheet.jsx:arb:#25d366
 frontend/components/VideoChip.jsx:bg-black
-frontend/components/admin/AdminRowMenu.jsx:bg-gray-100
 frontend/components/ui/GoogleButton.jsx:hex:#34a853
 frontend/components/ui/GoogleButton.jsx:hex:#4285f4
 frontend/components/ui/GoogleButton.jsx:hex:#ea4335

@@ -76,6 +76,30 @@ class TestTodaysOffers:
         ).json()
         assert rows[0]["leftover"] == 0
 
+    def test_each_row_names_its_pickup_point(self, client, db, shop, rescue_on):
+        # Several branches (04/12): two bags the same day are told apart by
+        # their point on the dashboard.
+        second = ProducerLocation(
+            producer_id=shop["producer"].id,
+            kind="branch",
+            is_primary=False,
+            city="חיפה",
+            address="השוק 3",
+            lat=32.81,
+            lng=34.99,
+            location_precision="exact",
+        )
+        db.add(second)
+        db.commit()
+        _seed_offer(db, shop["location"])
+        _seed_offer(db, second)
+        rows = client.get(
+            "/producers/me/rescue/offers", headers=auth_header(shop["owner"])
+        ).json()
+        assert sorted(r["producer_location_id"] for r in rows) == sorted(
+            [str(shop["location"].id), str(second.id)]
+        )
+
 
 class TestReportDonated:
     def _put(self, client, user, offer, qty):

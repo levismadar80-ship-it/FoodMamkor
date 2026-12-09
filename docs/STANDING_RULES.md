@@ -22,6 +22,12 @@ of project memory (03/12/2026) and read by any session on any account.
 - **Research before proposing (02/12).** Before any fix, plan or list of
   risks: web-search how others solved it, and say what was found with sources
   in the first reply. Don't wait to be asked.
+- **Check what Israel calls it before naming it (08/12).** Before a Hebrew
+  term or feature name reaches Sapir or the site, search what Israeli sites
+  and shops actually call it (e.g. the Hebrew Shopify app store, the big food
+  sites, the leading Israeli shops in that field). Never coin a term. With
+  each term, say where it was found. Precedent: «קונה גדול», a coined term,
+  was offered for a quantity discount; the accepted term is «הנחת כמות».
 - **Don't ask what you can find (02/12).** E.g. a business's Instagram handle:
   look it up. Ask only what truly needs her.
 - **Map the whole class before a fix (02/12).** For any safety, moderation or
@@ -29,8 +35,30 @@ of project memory (03/12/2026) and read by any session on any account.
   products, reviews and replies, recipes, experiences, events, group buys,
   rescue items, every photo upload, profile photos) with covered / not
   covered, before the plan.
+- **Check every feature against every kind of business (08/12).** Before
+  code and in review, walk the feature through the ten types in
+  `docs/business-types.md` with their real values (a tray of eggs, a cake
+  «from 250 ₪», a Friday pickup from home, a workshop per participant, a
+  market stand). Skill `business-type-check`; the PR carries a
+  `Business types:` line (`business-types-guard.sh`). First run over the
+  existing features: `docs/audits/2026-12-business-types-features.md`.
+- **The privacy page follows the code (08/12).** A new column, a new outside
+  service (env var, SDK) or a new use of personal data updates /privacy in the
+  same PR. Held by `tests/test_privacy_column_ledger.py`,
+  `tests/test_privacy_recipients.py` and the PR's `Privacy:` line; a quarterly
+  comparison with Wolt, Etsy and Airbnb catches clauses nobody wrote. How:
+  `docs/privacy/README.md`. The same holds for every text that describes how
+  the site works (terms, cookies, owner guides, the outreach facts sheet): one
+  map, `docs/text-map.tsv`, and one PR line per text (`text-map-guard.sh`).
 - **Fix at the root (25/11).** Check whether the same problem appears in more
   than one place; prefer one shared fix plus a guard test.
+- **Flaky tests are fixed at once, unasked (06/12).** Any session that sees a
+  test pass only on retry (a PR run, staging, the nightly, the merge train)
+  fixes it at the root the same day, in its own PR: find the cause, never add
+  retries or longer timeouts. If it cannot, it opens the card (test, line, run
+  link, error) and asks for a fix thread that day. She does not see flakes
+  happen, so she will never be the one to ask. Rule: testing.md «A flaky
+  warning on staging gets a Linear card the same day».
 - **Build the efficient way (25/11).** When recurring work could be done more
   efficiently, build it instead of suggesting it. Reversible work goes ahead;
   irreversible steps still need her yes.
@@ -51,6 +79,12 @@ of project memory (03/12/2026) and read by any session on any account.
   back. Green PRs go into a merge train / release train run by one thread,
   not merged one by one (no GitHub merge queue on her plan). Open PRs as
   drafts with the full body and labels, mark ready once (workflow rule 46).
+- **Merge queue (08/12, MEH-4440):** a PR that is done (gates green,
+  reviewer run, evidence lines in the body) gets the label `merge-queue`, set
+  with the others before it is marked ready. Mergify (`.mergify.yml`) merges
+  it into staging when its required checks are green, one PR at a time. It
+  does not fix conflicts: a PR that conflicts leaves the queue, and its own
+  thread merges staging in and pushes once. Releases to main stay manual.
 
 ## Messages to businesses
 

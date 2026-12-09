@@ -46,6 +46,11 @@
       "sourceType": "github",
       "computedHash": "ba9804e22f6e983717166cd19b1aaf6fe6a0e3894184de9d146848b21d7842ff"
     },
+    "business-type-check": {
+      "source": "local",
+      "sourceType": "local",
+      "computedHash": "17539a955370a43c691075af5133b0400f51df74e0e5a36dac0f2b15e4536f8b"
+    },
     "clarify": {
       "source": "pbakaus/impeccable",
       "sourceType": "github",
@@ -404,7 +409,7 @@
     "mehamakor-daily-outreach": {
       "source": "local",
       "sourceType": "local",
-      "computedHash": "497ad794b478ff35507d7b05d16454021d807c0b5855dee2d1c4ec6b8fe16fb0"
+      "computedHash": "a332f7b48b1011326dcf312581d3ee9d637638e88eb190a98877d0426ca8f2fe"
     },
     "mehamakor-instagram-posts": {
       "source": "local",

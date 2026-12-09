@@ -35,7 +35,7 @@ def send_reset_email(
         f"לאיפוס הסיסמה יש ללחוץ על הקישור הבא (תוקף: שעה אחת):\n"
         f"{reset_link}\n\n"
         f"אם הבקשה לא הגיעה מכם, אפשר להתעלם ממייל זה — החשבון בטוח.\n\n"
-        f"בברכה,\nצוות מהמקור 🌱"
+        f"בברכה,\nצוות מהמקור"
     )
     html_body = frame(
         f"שלום {name_html},",
@@ -91,7 +91,7 @@ def send_verify_email(
         f"{verify_url}\n\n"
         f"הקישור תקף ל-24 שעות.\n\n"
         f"אם לא נרשמתם למהמקור, אפשר להתעלם מהמייל הזה.\n\n"
-        f"בברכה,\nצוות מהמקור 🌱"
+        f"בברכה,\nצוות מהמקור"
     )
     html_body = frame(
         f"שלום {name_html},",
@@ -138,24 +138,24 @@ def send_welcome_email(
     # MEH-1401 locked this copy; Sapir re-approved it in neutral form 04/11/2026.
     consumer_body = (
         f"שלום {first_name},\n\n"
-        f"ברוכים הבאים למהמקור! 🌿\n\n"
+        f"ברוכים הבאים למהמקור\n\n"
         f"מהמקור מרכז בתי עסק מקומיים לאוכל אמיתי — כל אחד נבחר ואושר אישית.\n\n"
         f"מה עכשיו?\n"
         f"• לגלות בתי עסק לפי עיר או קטגוריה\n"
         f"• לפתוח את המפה ולראות מה יש בסביבה: {settings.frontend_url}/map\n"
         f"• לשמור מועדפים כדי לא לאבד אותם\n\n"
         f"יש שאלה? אפשר פשוט להשיב למייל הזה.\n\n"
-        f"בברכה,\nצוות מהמקור 🌱"
+        f"בברכה,\nצוות מהמקור"
     )
     producer_body = (
         f"שלום {first_name},\n\n"
-        f"ברוכים הבאים למהמקור! 🌿\n\n"
+        f"ברוכים הבאים למהמקור\n\n"
         f"העסק ממתין כרגע לאישור הצוות — אנחנו בודקים כל עסק חדש כדי לוודא\n"
         f"שהוא מתאים לקריטריונים שלנו (ייצור מקומי, חומרי גלם ידועים, בלי מזון מעובד).\n\n"
         f"אחרי האישור יגיע מייל עם הקישור לעמוד העסק,\n"
         f"ואפשר יהיה לפרסם אירועים, לעדכן מוצרים ולעקוב אחרי מועדפים.\n\n"
         f"ללוח הבקרה: {settings.frontend_url}/producer/dashboard\n\n"
-        f"בברכה,\nצוות מהמקור 🌱"
+        f"בברכה,\nצוות מהמקור"
     )
 
     # MEH-1401: HTML bodies mirror the reset-password RTL template (:41-73)
@@ -164,7 +164,7 @@ def send_welcome_email(
     consumer_html = frame(
         f"שלום {first_name_html},",
         f"""\
-            <p style="color:#1C1A17;font-size:16px;font-weight:bold;line-height:1.7;margin:0 0 16px;">ברוכים הבאים למהמקור! 🌿</p>
+            <p style="color:#1C1A17;font-size:16px;font-weight:bold;line-height:1.7;margin:0 0 16px;">ברוכים הבאים למהמקור</p>
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 20px;">מהמקור מרכז בתי עסק מקומיים לאוכל אמיתי — כל אחד נבחר ואושר אישית.</p>
             <p style="color:#1C1A17;font-size:15px;font-weight:bold;margin:0 0 8px;">מה עכשיו?</p>
             <p style="color:#1C1A17;font-size:15px;line-height:1.9;margin:0 0 24px;">
@@ -184,7 +184,7 @@ def send_welcome_email(
     producer_html = frame(
         f"שלום {first_name_html},",
         f"""\
-            <p style="color:#1C1A17;font-size:16px;font-weight:bold;line-height:1.7;margin:0 0 16px;">ברוכים הבאים למהמקור! 🌿</p>
+            <p style="color:#1C1A17;font-size:16px;font-weight:bold;line-height:1.7;margin:0 0 16px;">ברוכים הבאים למהמקור</p>
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 16px;">העסק ממתין כרגע לאישור הצוות — אנחנו בודקים כל עסק חדש כדי לוודא שהוא מתאים לקריטריונים שלנו (ייצור מקומי, חומרי גלם ידועים, בלי מזון מעובד).</p>
             <p style="color:#1C1A17;font-size:15px;line-height:1.7;margin:0 0 24px;">אחרי האישור יגיע מייל עם הקישור לעמוד העסק, ואפשר יהיה לפרסם אירועים, לעדכן מוצרים ולעקוב אחרי מועדפים.</p>
             <div style="text-align:center;margin:0 0 28px;">
@@ -203,7 +203,7 @@ def send_welcome_email(
         body, html_body = consumer_body, consumer_html
     send_email(
         email,
-        "ברוכים הבאים למהמקור 🌿",
+        "ברוכים הבאים למהמקור",
         body,
         html=html_body,
         test_cause=test_cause,

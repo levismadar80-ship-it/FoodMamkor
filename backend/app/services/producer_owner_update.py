@@ -28,6 +28,7 @@ from app.schemas import delivery_time  # MEH-3511
 from app.schemas.schemas import ProducerUpdate
 from app.services import approved_edit_moderation as approved_edit  # MEH-3261
 from app.services import indexnow  # MEH-2852
+from app.services.cuisine_filter import clear_styles_without_prepared  # MEH-4368
 from app.services.business_identity import (  # MEH-4077
     CONTACT_FIELDS,
     alert_after_edit,
@@ -427,6 +428,13 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         # MEH-3977: «נמכר דרך חנויות אחרות» — names normalised in
         # schemas/partner_stores.py, effective state in ensure_location_mode.
         "partner_stores",
+        # MEH-4379: «המטבח שלכם». The owner's own declaration; public outputs
+        # show it only beside admin-verified kashrut, so no re-review.
+        "kashrut_dairy",
+        # MEH-4368: «סגנון מטבח» (CategoriesCard, prepared-food businesses).
+        # Closed list + max 3 in ProducerUpdate; the owner's own declaration,
+        # so no re-review.
+        "cuisine_styles",
         # MEH-2142 (MEH-1938 batch B3): `opening_hours` was REMOVED from this
         # set. Same disposition and the same standing rule as the two blocks
         # below — the column stays, `admin.py` / `producer_import.py` / the
@@ -634,6 +642,8 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
             db.add(
                 ProducerCategory(producer_id=producer.id, category_id=cid, position=pos)
             )
+        # MEH-4368: the styles describe «מוצרים מוכנים»; they go with it.
+        clear_styles_without_prepared(db, producer, category_ids)
 
     db.commit()
     db.refresh(producer)

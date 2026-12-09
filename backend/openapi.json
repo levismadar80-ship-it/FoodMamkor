@@ -317,6 +317,11 @@
             "title": "Price",
             "type": "integer"
           },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
+          },
           "registration_method": {
             "default": "site_form",
             "enum": [
@@ -528,6 +533,17 @@
             ],
             "title": "Price"
           },
+          "price_on_request": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price On Request"
+          },
           "registration_method": {
             "anyOf": [
               {
@@ -736,6 +752,11 @@
           "owner_consent": {
             "const": true,
             "title": "Owner Consent",
+            "type": "boolean"
+          },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
             "type": "boolean"
           },
           "price_per_person": {
@@ -1049,6 +1070,17 @@
               }
             ],
             "title": "Participants Count"
+          },
+          "price_on_request": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price On Request"
           },
           "price_per_person": {
             "anyOf": [
@@ -1454,7 +1486,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -2600,6 +2638,20 @@
         "title": "Body_read_my_post_image_producers_me_ai_fill_image_post",
         "type": "object"
       },
+      "Body_read_pricing_photo_pricing_ai_fill_image_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_read_pricing_photo_pricing_ai_fill_image_post",
+        "type": "object"
+      },
       "Body_upload_avatar_upload_avatar_post": {
         "properties": {
           "file": {
@@ -2789,6 +2841,17 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "guests": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guests"
+          },
           "handover_end": {
             "anyOf": [
               {
@@ -2821,6 +2884,22 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "inspiration_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspiration Image Url"
+          },
+          "is_custom": {
+            "default": false,
+            "title": "Is Custom",
+            "type": "boolean"
           },
           "items": {
             "items": {
@@ -3016,6 +3095,42 @@
             ],
             "title": "Company"
           },
+          "contact_email": {
+            "anyOf": [
+              {
+                "format": "email",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email"
+          },
+          "extra_links": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Links"
+          },
+          "facebook": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facebook"
+          },
           "instagram": {
             "anyOf": [
               {
@@ -3033,6 +3148,11 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "own_business": {
+            "default": false,
+            "title": "Own Business",
+            "type": "boolean"
           },
           "phone": {
             "anyOf": [
@@ -3179,6 +3299,17 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "guests": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guests"
+          },
           "handover_end": {
             "anyOf": [
               {
@@ -3207,6 +3338,22 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "inspiration_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspiration Image Url"
+          },
+          "is_custom": {
+            "default": false,
+            "title": "Is Custom",
+            "type": "boolean"
           },
           "items": {
             "items": {
@@ -3444,6 +3591,47 @@
           }
         },
         "title": "BuyerRefIn",
+        "type": "object"
+      },
+      "CatalogPlatformOut": {
+        "description": "MEH-4415: which platform a business's catalog lives on (admin only).\n\nRead from its website link alone (services/catalog_platform.py).",
+        "properties": {
+          "import_path": {
+            "title": "Import Path",
+            "type": "string"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "source_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Key"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          }
+        },
+        "required": [
+          "platform",
+          "import_path"
+        ],
+        "title": "CatalogPlatformOut",
         "type": "object"
       },
       "CategoryCreate": {
@@ -4037,6 +4225,114 @@
           "time"
         ],
         "title": "CourseMeetingOut",
+        "type": "object"
+      },
+      "CustomRequestIn": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "customer_name": {
+            "maxLength": 120,
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "delivery_address": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Address"
+          },
+          "delivery_city": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery City"
+          },
+          "fulfilment": {
+            "enum": [
+              "pickup",
+              "delivery"
+            ],
+            "title": "Fulfilment",
+            "type": "string"
+          },
+          "guests": {
+            "title": "Guests",
+            "type": "integer"
+          },
+          "idempotency_key": {
+            "format": "uuid",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "phone": {
+            "maxLength": 20,
+            "minLength": 9,
+            "title": "Phone",
+            "type": "string"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 500,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "producer_id",
+          "day",
+          "guests",
+          "text",
+          "fulfilment",
+          "customer_name",
+          "phone",
+          "idempotency_key"
+        ],
+        "title": "CustomRequestIn",
         "type": "object"
       },
       "CustomerMessageOut": {
@@ -4963,6 +5259,11 @@
             "title": "Price",
             "type": "integer"
           },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
+          },
           "registration_method": {
             "default": "site_form",
             "enum": [
@@ -5171,6 +5472,11 @@
           "price": {
             "title": "Price",
             "type": "integer"
+          },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
           },
           "producer_id": {
             "format": "uuid",
@@ -5411,6 +5717,11 @@
             "title": "Price",
             "type": "integer"
           },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
+          },
           "producer_id": {
             "format": "uuid",
             "title": "Producer Id",
@@ -5636,6 +5947,17 @@
             ],
             "title": "Price"
           },
+          "price_on_request": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price On Request"
+          },
           "registration_method": {
             "anyOf": [
               {
@@ -5854,6 +6176,11 @@
               }
             ],
             "title": "Min Participants"
+          },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
           },
           "price_per_person": {
             "anyOf": [
@@ -6175,6 +6502,11 @@
             "title": "Participants Count",
             "type": "integer"
           },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
+          },
           "price_per_person": {
             "anyOf": [
               {
@@ -6491,6 +6823,11 @@
             "default": 0,
             "title": "Participants Count",
             "type": "integer"
+          },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
           },
           "price_per_person": {
             "anyOf": [
@@ -6887,6 +7224,17 @@
             ],
             "title": "Participants Count"
           },
+          "price_on_request": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price On Request"
+          },
           "price_per_person": {
             "anyOf": [
               {
@@ -7045,6 +7393,11 @@
               }
             ],
             "title": "Max Participants"
+          },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
           },
           "price_per_person": {
             "anyOf": [
@@ -7781,6 +8134,21 @@
             ],
             "title": "Price Per Unit Regular"
           },
+          "price_tiers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PriceTierIn"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Tiers"
+          },
           "product_name": {
             "maxLength": 200,
             "minLength": 1,
@@ -7855,6 +8223,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "current_unit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Unit Price"
+          },
           "deadline": {
             "format": "date-time",
             "title": "Deadline",
@@ -7881,6 +8260,17 @@
               }
             ],
             "title": "Description"
+          },
+          "final_price_per_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Price Per Unit"
           },
           "fulfillment_note": {
             "anyOf": [
@@ -7928,6 +8318,21 @@
           "min_participants": {
             "title": "Min Participants",
             "type": "integer"
+          },
+          "next_tier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextTierOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payment_open": {
+            "default": false,
+            "title": "Payment Open",
+            "type": "boolean"
           },
           "pickup_ends_at": {
             "anyOf": [
@@ -7981,6 +8386,20 @@
           "price_per_unit_regular": {
             "title": "Price Per Unit Regular",
             "type": "string"
+          },
+          "price_tiers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PriceTierOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Tiers"
           },
           "producer_id": {
             "format": "uuid",
@@ -8127,6 +8546,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "current_unit_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Unit Price"
+          },
           "deadline": {
             "format": "date-time",
             "title": "Deadline",
@@ -8153,6 +8583,17 @@
               }
             ],
             "title": "Description"
+          },
+          "final_price_per_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Price Per Unit"
           },
           "fulfillment_note": {
             "anyOf": [
@@ -8200,6 +8641,21 @@
           "min_participants": {
             "title": "Min Participants",
             "type": "integer"
+          },
+          "next_tier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextTierOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payment_open": {
+            "default": false,
+            "title": "Payment Open",
+            "type": "boolean"
           },
           "pickup_ends_at": {
             "anyOf": [
@@ -8253,6 +8709,20 @@
           "price_per_unit_regular": {
             "title": "Price Per Unit Regular",
             "type": "string"
+          },
+          "price_tiers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PriceTierOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Tiers"
           },
           "producer_id": {
             "format": "uuid",
@@ -9897,7 +10367,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -10037,7 +10513,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -10259,7 +10741,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -10425,6 +10913,24 @@
           "token"
         ],
         "title": "NewsletterUnsubscribeIn",
+        "type": "object"
+      },
+      "NextTierOut": {
+        "properties": {
+          "price": {
+            "title": "Price",
+            "type": "string"
+          },
+          "units_needed": {
+            "title": "Units Needed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "units_needed",
+          "price"
+        ],
+        "title": "NextTierOut",
         "type": "object"
       },
       "NoteIn": {
@@ -10659,6 +11165,17 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "guests": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guests"
+          },
           "handover_end": {
             "anyOf": [
               {
@@ -10687,6 +11204,22 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "inspiration_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspiration Image Url"
+          },
+          "is_custom": {
+            "default": false,
+            "title": "Is Custom",
+            "type": "boolean"
           },
           "items": {
             "items": {
@@ -11262,7 +11795,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -12135,6 +12674,16 @@
             ],
             "title": "Instagram"
           },
+          "matching_draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutreachMatchingPage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -12365,6 +12914,42 @@
           }
         },
         "title": "OutreachLeadUpdate",
+        "type": "object"
+      },
+      "OutreachMatchingPage": {
+        "description": "The business page (usually a draft) that looks like this lead, found by\nphone, Instagram or website (services/business_identity.py). Computed at\nread time; never stored.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sendable": {
+            "title": "Sendable",
+            "type": "boolean"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sendable"
+        ],
+        "title": "OutreachMatchingPage",
         "type": "object"
       },
       "OutreachPrefillResponse": {
@@ -12980,6 +13565,17 @@
             "title": "Fulfilment",
             "type": "string"
           },
+          "guests": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guests"
+          },
           "handover_end": {
             "anyOf": [
               {
@@ -13012,6 +13608,22 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "inspiration_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inspiration Image Url"
+          },
+          "is_custom": {
+            "default": false,
+            "title": "Is Custom",
+            "type": "boolean"
           },
           "items": {
             "items": {
@@ -14048,6 +14660,394 @@
         "title": "PrepListOut",
         "type": "object"
       },
+      "PriceTierIn": {
+        "properties": {
+          "min_units": {
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Min Units",
+            "type": "integer"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Price"
+          }
+        },
+        "required": [
+          "min_units",
+          "price"
+        ],
+        "title": "PriceTierIn",
+        "type": "object"
+      },
+      "PriceTierOut": {
+        "properties": {
+          "min_units": {
+            "title": "Min Units",
+            "type": "integer"
+          },
+          "price": {
+            "title": "Price",
+            "type": "string"
+          }
+        },
+        "required": [
+          "min_units",
+          "price"
+        ],
+        "title": "PriceTierOut",
+        "type": "object"
+      },
+      "PricingDraft": {
+        "description": "MEH-4124 «ספרו במילים»: the pricing calculator's numbers from the\nowner's text. A number the text does not write is None (the screen asks\nfor it); see services/pricing_reader.py.",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "delivery": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery"
+          },
+          "fee_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Pct"
+          },
+          "hourly_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Rate"
+          },
+          "ingredients": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredients"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "overhead_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overhead Pct"
+          },
+          "packaging": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging"
+          },
+          "profit_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Pct"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "vat": {
+            "anyOf": [
+              {
+                "enum": [
+                  "exempt",
+                  "licensed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat"
+          },
+          "waste_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waste Pct"
+          }
+        },
+        "title": "PricingDraft",
+        "type": "object"
+      },
+      "PricingFillIn": {
+        "description": "A description, a pasted message, a fix («המשלוח בעצם 100») or a\nquestion («כמה רווח מקובל?»): so 3 characters, not the page fill's 20.",
+        "properties": {
+          "now": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PricingNow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "maxLength": 6000,
+            "minLength": 3,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "PricingFillIn",
+        "type": "object"
+      },
+      "PricingFillOut": {
+        "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/PricingDraft"
+          }
+        },
+        "required": [
+          "draft"
+        ],
+        "title": "PricingFillOut",
+        "type": "object"
+      },
+      "PricingNow": {
+        "description": "MEH-4124: the calculator's numbers as they are, sent with a question so\nthe answer can use them. Context for the model only; nothing is stored.",
+        "properties": {
+          "delivery": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery"
+          },
+          "fee_pct": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Pct"
+          },
+          "hourly_rate": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Rate"
+          },
+          "ingredients": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredients"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "overhead_pct": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overhead Pct"
+          },
+          "packaging": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packaging"
+          },
+          "profit_pct": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit Pct"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Units"
+          },
+          "waste_pct": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waste Pct"
+          }
+        },
+        "title": "PricingNow",
+        "type": "object"
+      },
       "ProducerAdminCreate": {
         "description": "Used by admin form — pre-approved, supports all extended fields.",
         "properties": {
@@ -14601,6 +15601,14 @@
             ],
             "title": "Created At"
           },
+          "cuisine_styles": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cuisine Styles",
+            "type": "array"
+          },
           "custom_questions": {
             "anyOf": [
               {
@@ -14614,6 +15622,17 @@
               }
             ],
             "title": "Custom Questions"
+          },
+          "custom_request_lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Request Lead Days"
           },
           "days_since_created": {
             "anyOf": [
@@ -15004,6 +16023,17 @@
             },
             "title": "Kashrut Certs",
             "type": "array"
+          },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
           },
           "kashrut_expires_at": {
             "anyOf": [
@@ -15857,6 +16887,31 @@
             ],
             "title": "Coverage Cta Enabled"
           },
+          "cuisine_styles": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "mizrahi",
+                    "mediterranean",
+                    "israeli_modern",
+                    "yemenite",
+                    "ashkenazi",
+                    "asian",
+                    "italian",
+                    "world"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cuisine Styles"
+          },
           "custom_questions": {
             "anyOf": [
               {
@@ -16165,6 +17220,22 @@
               }
             ],
             "title": "Is Recommended"
+          },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dairy",
+                  "meat",
+                  "parve"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
           },
           "kosher": {
             "anyOf": [
@@ -16662,6 +17733,22 @@
             "title": "Name",
             "type": "string"
           },
+          "phone_code_required": {
+            "default": false,
+            "title": "Phone Code Required",
+            "type": "boolean"
+          },
+          "phone_hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Hint"
+          },
           "short_description": {
             "anyOf": [
               {
@@ -16706,6 +17793,18 @@
             "default": false,
             "title": "Farmer Declaration Accepted",
             "type": "boolean"
+          },
+          "phone_code": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Code"
           },
           "terms_accepted": {
             "default": false,
@@ -16835,6 +17934,14 @@
             ],
             "title": "Created At"
           },
+          "cuisine_styles": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cuisine Styles",
+            "type": "array"
+          },
           "custom_questions": {
             "anyOf": [
               {
@@ -16848,6 +17955,17 @@
               }
             ],
             "title": "Custom Questions"
+          },
+          "custom_request_lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Request Lead Days"
           },
           "days_since_created": {
             "anyOf": [
@@ -17150,6 +18268,17 @@
             },
             "title": "Kashrut Certs",
             "type": "array"
+          },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
           },
           "kashrut_expires_at": {
             "anyOf": [
@@ -17813,6 +18942,14 @@
             ],
             "title": "Contact Email"
           },
+          "cuisine_styles": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cuisine Styles",
+            "type": "array"
+          },
           "days_since_created": {
             "anyOf": [
               {
@@ -18059,6 +19196,17 @@
             },
             "title": "Kashrut Certs",
             "type": "array"
+          },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
           },
           "kashrut_expires_at": {
             "anyOf": [
@@ -18333,6 +19481,18 @@
             "default": 1,
             "title": "Trust Tier",
             "type": "integer"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
           },
           "vacation_until": {
             "anyOf": [
@@ -19454,6 +20614,18 @@
             "title": "Cancel Cutoff Hours",
             "type": "integer"
           },
+          "custom_lead_days": {
+            "default": 3,
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Custom Lead Days",
+            "type": "integer"
+          },
+          "custom_requests": {
+            "default": false,
+            "title": "Custom Requests",
+            "type": "boolean"
+          },
           "enabled": {
             "title": "Enabled",
             "type": "boolean"
@@ -19551,6 +20723,16 @@
           "cancel_cutoff_hours": {
             "title": "Cancel Cutoff Hours",
             "type": "integer"
+          },
+          "custom_lead_days": {
+            "default": 3,
+            "title": "Custom Lead Days",
+            "type": "integer"
+          },
+          "custom_requests": {
+            "default": false,
+            "title": "Custom Requests",
+            "type": "boolean"
           },
           "enabled": {
             "title": "Enabled",
@@ -19744,6 +20926,14 @@
             ],
             "title": "Created At"
           },
+          "cuisine_styles": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Cuisine Styles",
+            "type": "array"
+          },
           "custom_questions": {
             "anyOf": [
               {
@@ -19757,6 +20947,17 @@
               }
             ],
             "title": "Custom Questions"
+          },
+          "custom_request_lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Request Lead Days"
           },
           "days_since_created": {
             "anyOf": [
@@ -20080,6 +21281,17 @@
             "title": "Kashrut Certs",
             "type": "array"
           },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
+          },
           "kashrut_expires_at": {
             "anyOf": [
               {
@@ -20228,6 +21440,11 @@
             "default": false,
             "title": "Owner Email Verified",
             "type": "boolean"
+          },
+          "owner_experiences_count": {
+            "default": 0,
+            "title": "Owner Experiences Count",
+            "type": "integer"
           },
           "owner_photo_url": {
             "anyOf": [
@@ -21583,6 +22800,31 @@
             ],
             "title": "Coverage Cta Enabled"
           },
+          "cuisine_styles": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "mizrahi",
+                    "mediterranean",
+                    "israeli_modern",
+                    "yemenite",
+                    "ashkenazi",
+                    "asian",
+                    "italian",
+                    "world"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cuisine Styles"
+          },
           "custom_questions": {
             "anyOf": [
               {
@@ -21879,6 +23121,22 @@
               }
             ],
             "title": "Is Recommended"
+          },
+          "kashrut_dairy": {
+            "anyOf": [
+              {
+                "enum": [
+                  "dairy",
+                  "meat",
+                  "parve"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kashrut Dairy"
           },
           "kosher": {
             "anyOf": [
@@ -22517,7 +23775,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -23104,7 +24368,13 @@
                   "100g",
                   "bottle",
                   "box",
-                  "pack"
+                  "pack",
+                  "jar",
+                  "liter",
+                  "tray",
+                  "pan",
+                  "loaf",
+                  "person"
                 ],
                 "type": "string"
               },
@@ -23186,7 +24456,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -23790,7 +25066,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -23921,6 +25203,88 @@
           "variants"
         ],
         "title": "ProductVariantsOut",
+        "type": "object"
+      },
+      "ProductsOrderingBulkIn": {
+        "additionalProperties": false,
+        "description": "MEH-4344: one change to many of the owner's products at once\n(«בחירת כמה»). Each field omitted = keep; lead_days null = none. At least\none field is set.",
+        "properties": {
+          "in_stock": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Stock"
+          },
+          "is_orderable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Orderable"
+          },
+          "lead_days": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Days"
+          },
+          "product_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Product Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "product_ids"
+        ],
+        "title": "ProductsOrderingBulkIn",
+        "type": "object"
+      },
+      "ProductsOrderingBulkOut": {
+        "description": "The whole list after the change, and the products that were not opened\nbecause they have no price yet (MEH-4344).",
+        "properties": {
+          "needs_price": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Needs Price",
+            "type": "array"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/MyProductOrderingOut"
+            },
+            "title": "Products",
+            "type": "array"
+          }
+        },
+        "required": [
+          "products"
+        ],
+        "title": "ProductsOrderingBulkOut",
         "type": "object"
       },
       "ProfileUpdate": {
@@ -24910,6 +26274,42 @@
             "title": "Date",
             "type": "string"
           },
+          "item_description": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Description"
+          },
+          "item_image_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Image Url"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
           "pickup_end": {
             "format": "date-time",
             "title": "Pickup End",
@@ -24921,6 +26321,7 @@
             "type": "string"
           },
           "price_agorot": {
+            "maximum": 1000000.0,
             "minimum": 0.0,
             "title": "Price Agorot",
             "type": "integer"
@@ -24930,15 +26331,44 @@
             "title": "Producer Location Id",
             "type": "string"
           },
+          "product_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
           "qty_total": {
             "maximum": 20.0,
             "minimum": 1.0,
             "title": "Qty Total",
             "type": "integer"
           },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cancelled_order",
+                  "leftover",
+                  "made_extra"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
           "value_max_agorot": {
             "anyOf": [
               {
+                "maximum": 1000000.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -24951,6 +26381,7 @@
           "value_min_agorot": {
             "anyOf": [
               {
+                "maximum": 1000000.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -25016,6 +26447,39 @@
             "title": "Id",
             "type": "string"
           },
+          "item_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Description"
+          },
+          "item_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Image Url"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
           "lat": {
             "anyOf": [
               {
@@ -25073,6 +26537,22 @@
           "qty_total": {
             "title": "Qty Total",
             "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cancelled_order",
+                  "leftover",
+                  "made_extra"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           },
           "state": {
             "enum": [
@@ -25152,6 +26632,39 @@
             "title": "Id",
             "type": "string"
           },
+          "item_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Description"
+          },
+          "item_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Image Url"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
           "pickup_end": {
             "format": "date-time",
             "title": "Pickup End",
@@ -25171,6 +26684,18 @@
             "title": "Producer Location Id",
             "type": "string"
           },
+          "product_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
           "qty_left": {
             "title": "Qty Left",
             "type": "integer"
@@ -25178,6 +26703,22 @@
           "qty_total": {
             "title": "Qty Total",
             "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cancelled_order",
+                  "leftover",
+                  "made_extra"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           },
           "status": {
             "enum": [
@@ -25269,6 +26810,39 @@
             "title": "Id",
             "type": "string"
           },
+          "item_description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Description"
+          },
+          "item_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Image Url"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
           "pickup_end": {
             "format": "date-time",
             "title": "Pickup End",
@@ -25293,6 +26867,22 @@
           "qty_total": {
             "title": "Qty Total",
             "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cancelled_order",
+                  "leftover",
+                  "made_extra"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           },
           "typical_items": {
             "items": {
@@ -25588,6 +27178,17 @@
             "title": "Id",
             "type": "string"
           },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
           "leftover": {
             "title": "Leftover",
             "type": "integer"
@@ -25602,6 +27203,18 @@
             "title": "Pickup Start",
             "type": "string"
           },
+          "producer_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Location Id"
+          },
           "qty_donated": {
             "title": "Qty Donated",
             "type": "integer"
@@ -25613,6 +27226,22 @@
           "qty_total": {
             "title": "Qty Total",
             "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cancelled_order",
+                  "leftover",
+                  "made_extra"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           },
           "status": {
             "title": "Status",
@@ -26407,6 +28036,17 @@
       "RescueTodayOut": {
         "description": "The business's next bag today, in its card on the map (MEH-3824).\n\nCarried on `ProducerListOut.rescue_today` so the map needs no second\nrequest. Only today's bags, only ones the list would also show (stock,\nwindow still open for reserving, pilot town); the earliest pickup wins.",
         "properties": {
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
           "location_id": {
             "format": "uuid",
             "title": "Location Id",
@@ -26965,6 +28605,11 @@
             "title": "Price",
             "type": "integer"
           },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
+          },
           "producer_id": {
             "format": "uuid",
             "title": "Producer Id",
@@ -27199,6 +28844,11 @@
             "default": 0,
             "title": "Participants Count",
             "type": "integer"
+          },
+          "price_on_request": {
+            "default": false,
+            "title": "Price On Request",
+            "type": "boolean"
           },
           "price_per_person": {
             "anyOf": [
@@ -30532,7 +32182,7 @@
     },
     "/admin/outreach/metrics/summary": {
       "get": {
-        "description": "Counters for the admin outreach page header.\n\nNaming maps to the spec wording:\n  total      = all leads\n  contacted  = פניתי\n  replied    = ענו\n  registered = נרשמו\n  community  = המלצות קהילה (source, not status — MEH-2633)",
+        "description": "Counters for the admin outreach page header.\n\nNaming maps to the spec wording:\n  total      = all leads\n  contacted  = פניתי\n  replied    = ענו\n  registered = נרשמו\n  community  = המלצות קהילה (source, not status — MEH-2633)\n  self_request = ביקשו עמוד (source: the business asked for a sample page)",
         "operationId": "metrics_summary_admin_outreach_metrics_summary_get",
         "responses": {
           "200": {
@@ -31518,6 +33168,54 @@
         "summary": "Approve Producer",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/catalog-platform": {
+      "get": {
+        "operationId": "admin_catalog_platform_admin_producers__producer_id__catalog_platform_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogPlatformOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Catalog Platform",
+        "tags": [
+          "admin-product-import"
         ]
       }
     },
@@ -40316,6 +42014,88 @@
         ]
       }
     },
+    "/pricing/ai-fill": {
+      "post": {
+        "operationId": "fill_pricing_calculator_pricing_ai_fill_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PricingFillIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PricingFillOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fill Pricing Calculator",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/pricing/ai-fill-image": {
+      "post": {
+        "operationId": "read_pricing_photo_pricing_ai_fill_image_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_read_pricing_photo_pricing_ai_fill_image_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormFillImageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Pricing Photo",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
     "/producer-access-request": {
       "post": {
         "operationId": "producer_access_request_producer_access_request_post",
@@ -40445,6 +42225,51 @@
           }
         },
         "summary": "Request New Claim Link",
+        "tags": [
+          "producer-claim"
+        ]
+      }
+    },
+    "/producer-claim/phone-code": {
+      "post": {
+        "description": "MEH-4370: send the WhatsApp code that a /v/ preview code needs before\nit claims (Sapir 06/12/2026). Only for a preview code on an ownerless\ndraft; a /c/ link claims as before and gets 409 here.",
+        "operationId": "send_claim_phone_code_producer_claim_phone_code_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProducerClaimPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Send Claim Phone Code",
         "tags": [
           "producer-claim"
         ]
@@ -40968,6 +42793,74 @@
           },
           {
             "in": "query",
+            "name": "kosher_level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "mehadrin",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kosher Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kashrut_dairy",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "dairy",
+                    "meat",
+                    "parve"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kashrut Dairy"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cuisine",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "mizrahi",
+                      "mediterranean",
+                      "israeli_modern",
+                      "yemenite",
+                      "ashkenazi",
+                      "asian",
+                      "italian",
+                      "world"
+                    ],
+                    "type": "string"
+                  },
+                  "maxItems": 8,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cuisine"
+            }
+          },
+          {
+            "in": "query",
             "name": "open_for_orders_now",
             "required": false,
             "schema": {
@@ -40996,6 +42889,25 @@
                 }
               ],
               "title": "Site Orders"
+            }
+          },
+          {
+            "in": "query",
+            "name": "allergen_free",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Allergen Free"
             }
           },
           {
@@ -41612,7 +43524,7 @@
     },
     "/producers/me/analytics": {
       "get": {
-        "description": "Rich analytics for the producer dashboard.\n\nReturns:\n  - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}\n  - share_visits (MEH-3331): visits through a link the owner shared, same shape\n  - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four\n    headline metrics — the same length immediately before each window\n  - follower_count + new_followers_this_week\n  - average_rating + total_reviews (from the producers.avg_rating aggregate)\n  - views_by_day: 30-entry zero-filled daily series for the line chart\n  - top_cities: top 5 cities the views come from (NULL excluded)\n  - pickup_hosts: [{email, city}] waitlist visitors who offered to host a\n    pickup point for THIS business (MEH-2673), newest first, max 50",
+        "description": "Rich analytics for the producer dashboard.\n\nReturns:\n  - profile_views / search_appearances / whatsapp_clicks as {last_7d, last_30d, total}\n  - share_visits (MEH-3331): visits through a link the owner shared, same shape\n  - group_buy_joins_30d: {people, units} joined to this business's group buys, 30 days\n  - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four\n    headline metrics — the same length immediately before each window\n  - follower_count + new_followers_this_week\n  - average_rating + total_reviews (from the producers.avg_rating aggregate)\n  - views_by_day: 30-entry zero-filled daily series for the line chart\n  - top_cities: top 5 cities the views come from (NULL excluded)\n  - pickup_hosts: [{email, city}] waitlist visitors who offered to host a\n    pickup point for THIS business (MEH-2673), newest first, max 50",
         "operationId": "producer_analytics_producers_me_analytics_get",
         "responses": {
           "200": {
@@ -41764,7 +43676,7 @@
     },
     "/producers/me/bio/generate": {
       "post": {
-        "description": "Generate a Hebrew ≤150-char business description via Claude Haiku.\n\nMEH-1173: accepts structured input (sells + optional area/special/\ninstagram) — the Instagram scrape is gone. Fail-open: returns\n{\"bio\": \"\"} when AI is unavailable.",
+        "description": "Generate a Hebrew business description (≤400 chars, MEH-4229) via Claude Haiku.\n\nMEH-1173: accepts structured input (sells + optional area/special/\ninstagram) — the Instagram scrape is gone. MEH-4235: adds what the site\nalready knows about the business; `instagram` is accepted and not sent\nto the model. Fail-open: returns {\"bio\": \"\"} when AI is unavailable.",
         "operationId": "generate_bio_endpoint_producers_me_bio_generate_post",
         "requestBody": {
           "content": {
@@ -43989,6 +45901,51 @@
         "tags": [
           "product-orders"
         ]
+      },
+      "patch": {
+        "description": "MEH-4344: one change to many of the caller's own products («בחירת\nכמה»), in one call instead of one PUT each. Every id must be one of her\nown non-draft products, or nothing is written (404). A product with no\nprice is not opened for ordering; it is listed in `needs_price`.",
+        "operationId": "patch_products_ordering_producers_me_products_ordering_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductsOrderingBulkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductsOrderingBulkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Patch Products Ordering",
+        "tags": [
+          "product-orders"
+        ]
       }
     },
     "/producers/me/products/{product_id}": {
@@ -46139,6 +48096,53 @@
         ]
       }
     },
+    "/product-orders/custom": {
+      "post": {
+        "description": "MEH-4390: a custom request («בקשה להזמנה אישית»). The same phone proof,\ncaps and status token as an order; the business answers with a price.",
+        "operationId": "send_custom_request_product_orders_custom_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomRequestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderCreatedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Send Custom Request",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/product-orders/phone-code": {
       "post": {
         "description": "Send a six-digit code to the phone a buyer wants to order with.\n\nOnly for a business that takes orders now, so the route cannot be used to\nmessage phones at will. Fails closed: with WhatsApp not configured there\nis no way to prove a phone, so there is no order.",
@@ -47935,7 +49939,7 @@
     },
     "/upload/image": {
       "post": {
-        "description": "Upload image to Cloudinary. Validates size and real content type.\nThe free-plan gallery cap is NOT here (MEH-3220, services/gallery_cap.py).",
+        "description": "Upload image to Cloudinary. Validates size and real content type.\nThe gallery cap is NOT here: it is MAX_GALLERY_IMAGES on PUT /producers/me.",
         "operationId": "upload_image_upload_image_post",
         "requestBody": {
           "content": {

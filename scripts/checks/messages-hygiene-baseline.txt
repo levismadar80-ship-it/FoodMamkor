@@ -25,8 +25,10 @@ duplicate	2	Claude עבר על התוכן אוטומטית. 'דורש תיקון
 duplicate	2	{commits} הצטרפו
 duplicate	2	{commits} מתוך {min} הצטרפו
 duplicate	2	{count, plural, =0 {אין בתי עסק מקומיים באזור} one {בית עסק מקומי אחד באזור} two {שני בתי עסק מקומיים באזור} other {# בתי עסק מקומיים באזור}}
+duplicate	2	אגוזים
+duplicate	2	אוטומטי
 duplicate	2	אוכל טוב — לא שומרים לעצמנו
-duplicate	2	אומרים את הקוד בקופה
+duplicate	2	אומרים את הקוד באיסוף
 duplicate	2	אופציונלי — ערים שלא משלחים אליהן
 duplicate	2	אושרה
 duplicate	2	אזל כרגע
@@ -37,7 +39,6 @@ duplicate	2	איך נוכל לעזור?
 duplicate	2	אין במוצר אלרגנים מהרשימה
 duplicate	2	אין בקשות ממתינות
 duplicate	2	אין תוצאות עבור
-duplicate	2	אינסטגרם (שם משתמש)
 duplicate	2	איסוף
 duplicate	2	איסוף ומשלוח
 duplicate	2	איפוס סיסמה
@@ -54,14 +55,13 @@ duplicate	2	בבדיקה…
 duplicate	2	בדוק
 duplicate	2	בדף עכשיו
 duplicate	2	בדקו את תיבת המייל שלכם
+duplicate	2	בוטנים
 duplicate	2	בחיפוש…
 duplicate	2	בחירת מוצר
 duplicate	2	ביטול שינויים
-duplicate	2	ביצים
 duplicate	2	בישול ואפייה
 duplicate	2	בית עסק לא נמצא
 duplicate	2	בית עסק מאומת
-duplicate	2	במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.
 duplicate	2	במחיקה…
 duplicate	2	בעונה
 duplicate	2	בקשות קטגוריה
@@ -188,7 +188,6 @@ duplicate	2	לבטל את ההזמנה
 duplicate	2	לבתי העסק
 duplicate	2	לבתי עסק
 duplicate	2	לדוגמה: תוכן לא רלוונטי לפלטפורמה
-duplicate	2	להזמנה באתר של העסק
 duplicate	2	להרשמה ←
 duplicate	2	לוח שנה
 duplicate	2	לחם מחמצת
@@ -197,6 +196,7 @@ duplicate	2	לכל בתי העסק ←
 duplicate	2	ללוח הבקרה
 duplicate	2	למדיניות הפרטיות
 duplicate	2	למה המספר הזה? (למשל: להזמנות)
+duplicate	2	למה לבחור אוכל מקומי?
 duplicate	2	למה מהמקור
 duplicate	2	לקראת {holiday}
 duplicate	2	לתנאי השימוש
@@ -208,6 +208,7 @@ duplicate	2	מאת {name}
 duplicate	2	מדיניות הפרטיות
 duplicate	2	מדיניות פרטיות
 duplicate	2	מדריכים לבתי עסק
+duplicate	2	מה אומרים התגים
 duplicate	2	מה זה מהמקור?
 duplicate	2	מה חדש במהמקור
 duplicate	2	מה כדאי להכין
@@ -230,6 +231,7 @@ duplicate	2	מוצר ראשון בקטלוג
 duplicate	2	מוצרים מוכנים
 duplicate	2	מותססים וכבושים
 duplicate	2	מזומן
+duplicate	2	מחיר ליחידה
 duplicate	2	מחפשת…
 duplicate	2	מחקו
 duplicate	2	מחקי
@@ -248,6 +250,7 @@ duplicate	2	מעלים…
 duplicate	2	מפעילת האתר:
 duplicate	2	מפת בתי עסק מקומיים
 duplicate	2	מפתח גישה
+duplicate	2	מקום איסוף
 duplicate	2	מקסימום משתתפים
 duplicate	2	מרחק
 duplicate	2	משלוח חינם מעל (₪)
@@ -268,6 +271,7 @@ duplicate	2	נשלחה בקשה לשינויים
 duplicate	2	נשמר למועדפים
 duplicate	2	סבונים טבעיים
 duplicate	2	סה״כ
+duplicate	2	סויה
 duplicate	2	סוכות
 duplicate	2	סיבה אחרת
 duplicate	2	סיבת הדחייה
@@ -307,6 +311,7 @@ duplicate	2	קבוצת הרכישה בוטלה
 duplicate	2	קבוצת וואטסאפ
 duplicate	2	קבוצת רכישה
 duplicate	2	קבלת עדכונים
+duplicate	2	קוד שגוי או שפג תוקפו. נסו שוב.
 duplicate	2	קליקים על טלפון, אתר ועוד
 duplicate	2	קנייה או איסוף אצלכם
 duplicate	2	ראש השנה
@@ -318,6 +323,7 @@ duplicate	2	שבועות
 duplicate	2	שגיאה באישור
 duplicate	2	שגיאה בהעלאת תמונה
 duplicate	2	שולח…
+duplicate	2	שומשום
 duplicate	2	שיחזרו לקנות
 duplicate	2	שימצאו אתכם
 duplicate	2	שינוי סיסמה
@@ -339,6 +345,8 @@ duplicate	2	שעות פעילות
 duplicate	2	תבלינים וצמחי תיבול
 duplicate	2	תגובת בית העסק
 duplicate	2	תדעו מה עובד
+duplicate	2	תהליך הקבלה
+duplicate	2	תהליך הקבלה של בתי עסק
 duplicate	2	תיאור
 duplicate	2	תיאור העסק
 duplicate	2	תיאור מלא
@@ -353,15 +361,14 @@ duplicate	2	✓ נשמר
 duplicate	2	✓ תקין
 duplicate	22	בשמירה…
 duplicate	25	ביטול
-duplicate	3	FAQ לבתי עסק
 duplicate	3	{count} ביקורות
 duplicate	3	אדמין
 duplicate	3	אוכל מבתי עסק מקומיים שבחרנו אישית — קרוב לבית, בלי לחפש שעות.
 duplicate	3	אזורי משלוח
 duplicate	3	אירוע חדש
 duplicate	3	בטלו
+duplicate	3	ביצים
 duplicate	3	גלו בתי עסק במפה
-duplicate	3	דגים
 duplicate	3	דירוג
 duplicate	3	הגדרות
 duplicate	3	הגיעה ליעד
@@ -402,11 +409,11 @@ duplicate	3	להשלמת העמוד
 duplicate	3	לחמים ואפייה
 duplicate	3	לכל בתי העסק
 duplicate	3	לכל הנתונים
+duplicate	3	למה מקומי?
 duplicate	3	לנסות שוב
 duplicate	3	מאושר
 duplicate	3	מאושרות
 duplicate	3	מאחורי העסק
-duplicate	3	מה אומרים התגים
 duplicate	3	מהמקור — בתי עסק מקומיים בתחום המזון, כולם במקום אחד
 duplicate	3	מועדפים
 duplicate	3	מופיע בעמוד העסק
@@ -436,8 +443,9 @@ duplicate	3	קליקים בוואטסאפ
 duplicate	3	קרוב אליי
 duplicate	3	קרוב לבית
 duplicate	3	שאלו אותנו
+duplicate	3	שאלות נפוצות לבתי עסק
 duplicate	3	שגיאה בשליחה
-duplicate	3	שמרו במועדפים
+duplicate	3	שמרו אתכם במועדפים
 duplicate	3	שעות פתיחה
 duplicate	3	שתפו בוואטסאפ
 duplicate	3	תג מאומת
@@ -453,6 +461,7 @@ duplicate	4	ביקורות
 duplicate	4	בית עסק
 duplicate	4	בשעות קבועות
 duplicate	4	בתוקף עד {date}
+duplicate	4	דגים
 duplicate	4	דחייה
 duplicate	4	המועדפים שלי
 duplicate	4	הסרת תמונה
@@ -482,7 +491,6 @@ duplicate	4	צמחוני
 duplicate	4	רכיבים
 duplicate	4	שאלות נפוצות
 duplicate	4	שומרת…
-duplicate	4	תהליך הקבלה
 duplicate	4	תנאי שימוש
 duplicate	5	אודות
 duplicate	5	גראס פד
@@ -490,7 +498,6 @@ duplicate	5	חזרה לדף הבית
 duplicate	5	חזרה לכלים
 duplicate	5	חינם
 duplicate	5	כותרת
-duplicate	5	למה מקומי?
 duplicate	5	נדחה
 duplicate	5	נסו שוב
 duplicate	5	סטטוס
@@ -532,7 +539,6 @@ duplicate	9	סגור
 duplicate	9	קבוצות רכישה
 duplicate	9	שמרו
 unused	about.consumer.contact.email_direct
-unused	about.consumer.story.caption1
 unused	admin.common.no_data
 unused	admin.reports.flagged.default_reason
 unused	admin.reports.flagged.removing

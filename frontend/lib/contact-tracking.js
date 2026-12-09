@@ -258,7 +258,7 @@ export function trackProducerView(producerId, referrer) {
 // similar, nearby…). Anyone can hand-craft the link, so anything else is
 // "other": no free text reaches PostHog (MEH-4094 review).
 const FROM_TAG = /^[a-z][a-z0-9-]{0,31}$/;
-function fromTag(referrer) {
+export function fromTag(referrer) {
   if (!referrer) return "none";
   return FROM_TAG.test(referrer) ? referrer : "other";
 }
@@ -269,7 +269,7 @@ function fromTag(referrer) {
  * leaves document.referrer at the tab's first load, so when this URL is not
  * the one the tab loaded, the visitor got here inside the site.
  */
-function entrySource() {
+export function entrySource() {
   try {
     const [nav] = globalThis.performance?.getEntriesByType?.("navigation") ?? [];
     if (nav?.name && new URL(nav.name).pathname !== globalThis.location.pathname) return "internal";

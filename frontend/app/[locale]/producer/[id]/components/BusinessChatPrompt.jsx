@@ -16,8 +16,8 @@ const CHAT_MAX_CHARS = 500;
 /**
  * BusinessChatPrompt — the business page's way into the site chat (MEH-3489).
  *
- * Placement: right after «מוצרים» (Sapir 20/11; was under «שאלות נפוצות»,
- * near the page end). Amazon Rufus
+ * Placement: right after «מוצרים» (Sapir 20/11), under «שאלות נפוצות» since
+ * 07/12 (MEH-4410, BusinessQuestions). Amazon Rufus
  * (product page), Yelp Assistant (business page) and Google Maps «Ask about
  * this place» put the entry INSIDE the page, never as a second floating
  * button. The floating chat button stays off this page (MEH-1168: it covered
@@ -34,9 +34,11 @@ const CHAT_MAX_CHARS = 500;
  * MEH-3505: the panel's suggested questions come from this page's data
  * (lib/business-chat-prompts.js), so they differ per business.
  *
- * @param {{ producer: any, signatureProduct?: any }} props
+ * Rendered by BusinessQuestions, right under «שאלות נפוצות» (MEH-4410).
+ *
+ * @param {{ producer: any, signatureProduct?: any, className?: string }} props
  */
-export default function BusinessChatPrompt({ producer, signatureProduct = null }) {
+export default function BusinessChatPrompt({ producer, signatureProduct = null, className = "mt-8" }) {
   const t = useTranslations("chat.business");
   const tWa = useTranslations("whatsapp.question_chips");
   const preview = usePreviewMode();
@@ -56,7 +58,7 @@ export default function BusinessChatPrompt({ producer, signatureProduct = null }
     <section
       data-testid="business-chat-prompt"
       aria-labelledby="business-chat-title"
-      className="mt-8 rounded-lg border border-border bg-surface p-4 print:hidden"
+      className={`${className} rounded-lg border border-border bg-surface p-4 print:hidden`}
     >
       {/* Sapir 20/11 «האם יבינו שזה עוזרת»: the sparkle is the AI mark people
           learned from Google (Gemini), Amazon (Rufus) and most design systems,

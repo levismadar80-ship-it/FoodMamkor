@@ -23,7 +23,7 @@ vi.mock("@phosphor-icons/react", () => {
   const Stub = () => null;
   return Object.fromEntries(
     [
-      "Path", "PaperPlaneTilt", "ChatsCircle", "MapPin", "Storefront",
+      "Path", "PaperPlaneTilt", "ChatsCircle", "Storefront",
       "SealCheck", "User", "BookOpen", "ChatCircleText", "Certificate",
       "Leaf", "Note", "HandHeart", "Cursor", "ArrowLeft",
     ].map((name) => [name, Stub]),
@@ -46,11 +46,11 @@ const lum = (h) => { const [r, g, b] = hex(h).map((c) => (c <= 0.03928 ? c / 12.
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
 describe("/about/process steps on seeds (MEH-2833)", () => {
-  it("four seeds in logo order without sand, numbers 1–4 as real text", () => {
+  it("three seeds in logo order without sand, numbers 1–3 as real text (MEH-4321 dropped the visit step)", () => {
     const { container } = render(<AboutProcessClient />);
     const marks = [...container.querySelectorAll('[data-testid="process-step-seed"]')];
-    expect(marks.map((m) => m.getAttribute("data-seed"))).toEqual(["green", "terracotta", "gold", "sage"]);
-    expect(marks.map((m) => m.textContent.trim())).toEqual(["1", "2", "3", "4"]);
+    expect(marks.map((m) => m.getAttribute("data-seed"))).toEqual(["green", "terracotta", "gold"]);
+    expect(marks.map((m) => m.textContent.trim())).toEqual(["1", "2", "3"]);
     for (const m of marks) {
       expect(m.getAttribute("aria-hidden")).toBeNull();
       const svg = m.querySelector("svg");
@@ -72,7 +72,7 @@ describe("/about/process steps on seeds (MEH-2833)", () => {
     const { container } = render(<AboutProcessClient />);
     const INK = { "text-background": "#F5F0E8", "text-text": "#1C1A17" };
     const marks = container.querySelectorAll('[data-testid="process-step-seed"]');
-    expect(marks).toHaveLength(4); // a loop over none would pass vacuously
+    expect(marks).toHaveLength(3); // a loop over none would pass vacuously
     for (const m of marks) {
       const name = m.getAttribute("data-seed");
       const num = m.querySelector("span");

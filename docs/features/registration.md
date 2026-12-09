@@ -7,9 +7,11 @@
 **Routes**
 * `frontend/app/[locale]/register/` · `frontend/app/[locale]/register/producer/` · `frontend/app/[locale]/register/organizer/`
 * `frontend/app/[locale]/join/` · `frontend/app/[locale]/join/pricing/` · `frontend/app/[locale]/join/tools/`
+* MEH-4459: בשאלות הנפוצות ב-`/join`, תשובה שאומרת שגוגל או ChatGPT מוצאים את העמוד מקבלת שורת מקור (`FAQ_SOURCES` ב-`frontend/app/[locale]/join/page.js`): ההסבר של גוגל, ודף הסורקים של OpenAI. הטסט: `frontend/__tests__/JoinFaqSources.test.jsx`.
 * `frontend/app/[locale]/claim/` · `frontend/app/[locale]/claim/[token]/`
 * `frontend/app/[locale]/owner-invite/` · `frontend/app/[locale]/owner-invite/[token]/`
-* `frontend/app/[locale]/draft-preview/[token]/` — הטיוטה כמו שתיראה באתר, לקריאה בלבד. מתחת לפס התצוגה המקדימה יש תיבה «מה זה מהמקור?» (02/12): מה האתר, שהעמוד נבנה ממה שבית העסק פרסם ואפשר לתקן או למחוק אותו, לענות «מאשרים», וקישורים ל-/about ול-/join.
+* `frontend/app/[locale]/draft-preview/[token]/` — הטיוטה כמו שתיראה באתר, לקריאה בלבד. מתחת לפס התצוגה המקדימה יש תיבה «מה זה מהמקור?» (02/12): מה האתר, שהעמוד נבנה ממה שבית העסק פרסם ואפשר לתקן או למחוק אותו, לענות «מאשרים», וקישורים ל-/about ול-/join. ‏MEH-4370 (06/12): בקישור קצר (/v/) יש בתיבה גם כפתור «חיבור העמוד לחשבון» ל-/c/ עם אותו קוד, כי קוד התצוגה מקבל עכשיו גם בעלות על טיוטה בלי בעלים (`tests/test_meh4370_preview_code_claims.py`).
+* `frontend/app/[locale]/recommend/OwnBusinessRequestClient.jsx` · `backend/app/routers/business_suggestions.py` · `frontend/components/admin/OutreachDemoRequest.jsx` — «נכין לכם עמוד לדוגמה» (07/12/2026): הכפתור בכרטיס הטיוטה ב-`/join` פותח את `/recommend?mine=1`. בית העסק שולח שם, עיר, דרכי קשר (אותם שדות כמו «ערוצי קשר» בלוח הבקרה, `frontend/components/ContactChannelFields.jsx`, אף אחד לא חובה), עוד קישורים ומספר וואטסאפ (חובה), והבקשה נכנסת לרשימת הפניות באדמין כ«ביקשו עמוד» (`source=self_request`), עם הטיוטה שמתאימה לה לפי טלפון, אינסטגרם או אתר (`identity_matches_many` ב-`backend/app/services/business_identity.py`). הכפתור «שליחת העמוד בוואטסאפ» יוצר קישור /v/ ופותח וואטסאפ עם ההודעה; את השליחה עצמה האדמין לוחצת. השומרים: `tests/test_self_request_demo.py` · `frontend/__tests__/OutreachDemoRequest.test.jsx` · `frontend/__tests__/OwnBusinessRequest.test.jsx`.
 * `frontend/app/[locale]/v/[token]/` · `frontend/app/[locale]/c/[token]/` — הקישורים הקצרים לתצוגה ולבעלות (MEH-3896), `mehamakor.co.il/v/<12 תווים>` ו-`/c/<12 תווים>`. הקישורים הארוכים הישנים ממשיכים לעבוד עד שפג תוקפם.
 * `frontend/app/[locale]/recommend/` — המלצה על בית עסק מצד הקהל.
 
@@ -19,9 +21,11 @@
 * `backend/app/routers/auth_register_producer.py` — הרשמה עצמית של בית עסק, בסיסמה וב-Google/Apple (MEH-3293).
 * `backend/app/services/business_identity.py` · `backend/app/routers/producer_identity_check.py` · `frontend/components/RegisterIdentityCheck.jsx` — «נראה שכבר יש עמוד לעסק הזה» (MEH-3884): בדיקה אחת לפי טלפון, מייל, אינסטגרם, אתר ופייסבוק מול כל העסקים, בכל סטטוס, עם בעלים ובלי. בטופס ההרשמה מתחת לכפתור «הבא» (MEH-3918: לא מתחת לשדה הטלפון, כי התשובה מגיעה באיחור ודחפה את השדות שמתחת): אזהרה עם המייל של החשבון, מוסתר בחלקו; אפשר להמשיך (ספיר 26/11). בהרשמה, בשליחה לבדיקה, ביצירת טיוטה ובשינוי פרטי קשר בלוח הבקרה (MEH-4077) האדמין מקבלת מייל על כל זוג חשוד. הבדיקה בטופס לא קוראת מייל מהבקשה (MEH-328), רק את החשבון של מי שמחוברת.
 * `backend/app/routers/producer_access_request.py` · `backend/app/services/access_request.py` — «בקשת גישה» באותה אזהרה (MEH-4096): כשלעמוד יש חשבון, כפתור ששולח לבעלים מייל עם השם והמייל של מי שביקשה וקישור להוספה לצוות בעמוד «כלים». הבקשה לא נותנת גישה. העמוד נמצא שוב בשרת לפי הטלפון, בלי מזהה עסק מהדפדפן. עד 3 בקשות ביום לעסק, ואותה כתובת פעם בשבוע.
+* `backend/app/services/claim_phone_code.py` · `frontend/app/[locale]/claim/ClaimPhoneCode.jsx` — MEH-4370: קוד בוואטסאפ למספר שבטיוטה לפני חיבור מקישור תצוגה מקדימה (‎/v/).
 * `backend/app/routers/producer_claim.py` · `frontend/components/admin/ClaimLinkPanel.jsx` (renders `frontend/components/admin/AdminLinkPanel.jsx`, shared with the preview-link panel, MEH-3464)
 * `frontend/components/admin/AccountLinkPanel.jsx` — הפאנל האחד «הקישור לשיוך החשבון» בעמוד העריכה באדמין: בוחר בין קישור ה-claim (טיוטה בלי בעלים) להזמנת בעלים (עמוד מאושר או מוסתר), ומציג «יש בעלים» כשיש (MEH-4273). השומר: `frontend/__tests__/AccountLinkPanel.test.jsx`.
 * `frontend/app/[locale]/claim/claim-metadata.js` — התצוגה המקדימה של קישור ה-claim בוואטסאפ: עם טוקן תקף היא מציגה את שם העסק ואת התמונה הראשית; טוקן שפג או בוטל, או תקלה בשרת, משאירים את הכרטיס הכללי. הטוקן לא נכתב לאף תגית (MEH-3403).
+* `frontend/app/[locale]/draft-preview/[token]/draft-preview-metadata.js` — אותו דבר לקישור התצוגה (/v/ ו-/draft-preview/): עם קישור תקף התצוגה בוואטסאפ ובמסנג'ר מציגה את הכותרת של קישור ה-claim («העמוד של {שם} במהמקור») ואת התמונה הראשית, במקום כרטיס הלוגו; העמוד נשאר noindex והקוד לא נכתב לאף תגית (MEH-4376).
 * `backend/app/services/auth_notifications.py` — `notify_admin_draft_claimed`: מייל לאדמין כשבעלת עסק קולטת טיוטה (MEH-3410; בלי וואטסאפ מאז MEH-3589).
 * `backend/app/services/admin_draft_missing.py` · `frontend/app/[locale]/admin/producers/AdminDraftMissing.jsx` — מה חסר בטיוטה שנקלטה, ברשימת האדמין (MEH-3409).
 * `backend/app/services/share_links.py` · `backend/app/models/share_links.py` — הקוד הקצר: נוצר באקראי, נשמר רק כ-hash, ונבדק מול הסוג (תצוגה או בעלות) ומול התוקף (MEH-3896).
@@ -35,8 +39,8 @@
 **טסטים**
 * `frontend/e2e/flows/18-producer-register-wizard.spec.ts` · `frontend/e2e/flows/29-register-journey-a.spec.ts` · `frontend/e2e/flows/32-register-journey-b-oauth.spec.ts`
 * `frontend/e2e/flows/manual/register-producer.spec.ts` · `frontend/e2e/flows/manual/join.spec.ts` · `frontend/__tests__/JoinTools.test.jsx`
-* `frontend/e2e/flows/46-owner-invite.spec.ts` · `tests/test_producer_owner_invite.py` · `tests/test_producer_claim.py` · `tests/test_meh3246_invite_gates.py` · `tests/test_meh3268_accept_keeps_incomplete_page_hidden.py` · `tests/test_meh3675_owner_invite_google_fresh.py` · `frontend/__tests__/OwnerInviteExistingGoogle.test.jsx`
-* `tests/test_producer_draft_preview.py` · `frontend/__tests__/DraftPreviewConsentPublish.test.jsx`
+* `frontend/e2e/flows/46-owner-invite.spec.ts` · `tests/test_producer_owner_invite.py` · `tests/test_producer_claim.py` · `frontend/__tests__/ClaimPhoneCode.test.jsx` · `tests/test_meh3246_invite_gates.py` · `tests/test_meh3268_accept_keeps_incomplete_page_hidden.py` · `tests/test_meh3675_owner_invite_google_fresh.py` · `frontend/__tests__/OwnerInviteExistingGoogle.test.jsx`
+* `tests/test_producer_draft_preview.py` · `frontend/__tests__/DraftPreviewConsentPublish.test.jsx` · `frontend/__tests__/DraftPreviewLinkMetadata.test.js`
 * קישור התצוגה המקדימה (`frontend/app/[locale]/v/[token]/`) וקישור הבעלות (`frontend/app/[locale]/c/[token]/`) מקצה לקצה מול השרת האמיתי: קישור תקף, קוד שלא קיים, וקישור של טיוטה שנמחקה (MEH-4130): `frontend/e2e/flows/61-outreach-links.spec.ts`
 * קישור claim שנשלח לטיוטה ממשיך לעבוד אחרי «פרסום בהסכמה», והעמוד עובר לבעלת העסק בלי לרדת מהאתר (MEH-3945): `tests/test_meh3945_claim_after_consent_publish.py`
 * claim רק עם מייל מאומת, וקישור claim חדש או ניתוק בעלים מבטלים את הקישורים הקודמים של הטיוטה (MEH-4106): `tests/test_meh4106_claim_verified_and_revoked.py`
@@ -47,5 +51,20 @@
 * `tests/test_meh3884_business_identity.py` · `tests/test_meh4096_request_access.py` · `frontend/__tests__/RegisterIdentityCheck.test.jsx`
 * «בתיאום מראש» כתשובה של בית העסק (MEH-2447, השדה `by_arrangement`): `tests/test_meh2447_by_arrangement.py` · `frontend/__tests__/Meh2447ByArrangement.test.jsx`
 * פיילוט MEH-2913 (קטגוריות 5, רישיון לפי קטגוריה, «איך קונים» בשתי תיבות, קישור לחנות): `frontend/e2e/flows/38-register-delivery-axis.spec.ts` · `frontend/__tests__/RegisterDeliveryAxis.test.jsx` · `frontend/__tests__/StoreLinkForPayload.test.js` · `tests/test_meh2938_register_store_link.py` · `tests/test_producer_categories.py`
+
+* משפך ההצטרפות ב-PostHog (MEH-4406, פריט 4): `frontend/__tests__/JoinFunnelEvents.test.jsx` · `frontend/__tests__/OwnBusinessRequest.test.jsx`
+
+## משפך ההצטרפות (PostHog)
+
+הגדרה שנקבעה בלי ספיר ב-08/12 (לפי המקובל בתעשייה), ומחכה לתיקון שלה מול ההגדרה בחשבון השני:
+
+1. `join_viewed` — כל טעינה של הרכיב ב-/join (גם חזרה בתוך האתר נספרת שוב) (`frontend/components/join/JoinViewBeacon.jsx`; ‏`from` = תג ‎`?from=`‎ של האתר או `other`/`none`, ‏`entry` = internal/external/none).
+2. `join_cta_clicked` — לחיצה על «מצטרפים» (`frontend/components/BusinessCtaLink.jsx`, ‏`placement`: ‏join-hero · join-sticky · join-closing · join-tools · join-pricing · join-pricing-closing). נשלח רק לאורחת: בעלת עסק מחוברת ומנהלת רואות כפתור אחר. כפתורים אחרים לאשף (‏/join/orders, מדריכי הכלים, תוצאת בדיקת הנוכחות, ‏/about/for-businesses) לא מסומנים; כל כניסה לאשף נספרת בכל זאת בשלב 3.
+3. `producer_register_step_viewed` — כל שלב באשף (`step`), כבר קיים מאז MEH-435.
+4. `producer_register_submitted` / `producer_register_error` — שליחה.
+5. יציאה שנייה: `own_page_requested` — בקשת עמוד לדוגמה (`/recommend?mine=1`, ‏MEH-4399).
+6. אישור ופרסום — לא ב-PostHog (קורה בשרת, אחרי שהדפדפן נסגר): סופרים מהניהול, לפי סטטוס העסק.
+
+הנשירה בכל שלב נקראת ב-PostHog כ-Funnel על האירועים 1→2→3→4. אין כאן משתני סביבה חדשים ואין שינוי בבסיס הנתונים; האירועים נשלחים רק בהסכמה לעוגיות ורק כשמפתח PostHog מוגדר (`frontend/lib/analytics.js`).
 
 **מזהי רישום שזה מכסה.** `draft_claim`, `social_signup`, `onboarding_emails`, `wa_approval`, `guides`.

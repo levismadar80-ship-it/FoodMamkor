@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from datetime import date
@@ -53,10 +53,14 @@ from app.services.analytics import (
     is_internal_viewer,
     record_analytics_event,
 )
+from app.cuisine_styles import CUISINE_STYLES, CuisineStyle  # MEH-4368
 from app.services.order_date_filter import validate_order_date  # MEH-4074
 from app.services.producer_listing import (
-    build_producers_query,
     is_business_row,
+)
+from app.services.search_service import (  # MEH-4366
+    SearchFilters,
+    search as search_businesses,
 )
 from app.services.producer_queries import (
     get_producer_or_404,
@@ -172,6 +176,12 @@ def list_producers(
     # MEH-1259: the public ?organic query param is removed — self-declared
     # organic is no longer a filter (חוק תוצרת אורגנית 2005). See producer_listing.py.
     kosher: bool | None = None,
+    # MEH-4367: «מהדרין ומעלה» / «חלבי · בשרי · פרווה» — verified kashrut only.
+    kosher_level: Literal["mehadrin"] | None = None,
+    kashrut_dairy: Literal["dairy", "meat", "parve"] | None = None,
+    # MEH-4368: «סגנון מטבח» — repeatable ?cuisine=mizrahi&cuisine=asian, OR
+    # within the axis; an unknown code is a 422 (app/cuisine_styles.py).
+    cuisine: list[CuisineStyle] | None = Query(None, max_length=len(CUISINE_STYLES)),
     # MEH-1881: opt-in "accepting orders right NOW" filter, evaluated against the
     # declared `order_window` in Asia/Jerusalem. Deliberately NOT `opening_hours`
     # — that is when the shop is staffed; this is when the owner said she takes
@@ -182,6 +192,9 @@ def list_producers(
     # MEH-4000: «הזמנה במהמקור» — the business takes orders on the site (the
     # business page's «הוספה»). Not the WhatsApp order window above.
     site_orders: bool | None = None,
+    # MEH-4360: «התאמה אישית» — repeatable ?allergen_free=peanuts&allergen_free=sesame.
+    # At least one product declared free of ALL of them (allergens.py codes).
+    allergen_free: list[str] | None = Query(None),
     # MEH-4074: «למתי?» — only businesses with an open order slot that Israel
     # date (services/order_date_filter.py). Today to 60 days ahead, else 422.
     order_date: date | None = None,
@@ -213,7 +226,8 @@ def list_producers(
     # "at least one matching product OR the declaration" (chunk 3א): these two
     # are the DECLARATION ALONE, so «100% טבעוני» can be filtered on separately
     # from «מתאים לטבעונים». A business with one vegan cookie satisfies `vegan`
-    # and must not satisfy `vegan_all`.
+    # and must not satisfy `vegan_all`. A «הכל טבעוני» declaration also
+    # satisfies `vegetarian` and `vegetarian_all` (MEH-4459).
     vegan_all: bool | None = None,
     vegetarian_all: bool | None = None,
     lactose_free: bool | None = None,
@@ -256,54 +270,64 @@ def list_producers(
     # cap, the day whitelist) live in services/producer_catalog.py.
     validate_listing_sort(sort=sort, lat=lat, lng=lng)
     validate_listing_filters(
-        cities=cities, delivery_day=delivery_day, delivery_days=delivery_days
+        cities=cities,
+        delivery_day=delivery_day,
+        delivery_days=delivery_days,
+        allergen_free=allergen_free,
     )
     validate_order_date(order_date)  # MEH-4074
-    results, total_count = build_producers_query(
+    # MEH-4366: every business search goes through search_service.
+    results, total_count = search_businesses(
         db,
-        lat=lat,
-        lng=lng,
-        radius_km=radius_km,
-        require_physical=require_physical,
-        category=category,
-        delivery_city=delivery_city,
-        delivery_cities=delivery_cities,
-        delivery_day=delivery_day,
-        delivery_days=delivery_days,  # MEH-2036
-        has_delivery=has_delivery,
-        pickup_points=pickup_points,  # MEH-2046
-        on_site=on_site,  # MEH-2598
-        rescue_today=rescue_today,  # MEH-3824
-        group_buy=group_buy,
-        event=event,
-        experience=experience,
-        verified=verified,
-        kosher=kosher,
-        open_for_orders_now=open_for_orders_now,  # MEH-1881
-        site_orders=site_orders,  # MEH-4000
-        order_date=order_date,  # MEH-4074
-        city=city,
-        cities=cities,  # MEH-2790
-        near_city=near_city,  # MEH-2602
-        # MEH-291 — opt-in 4-value enum filter; default listing behavior
-        # unchanged in Phase 2 (Q4b — default-hide-on_vacation ships in
-        # Phase 3 alongside frontend).
-        availability_state=availability_state,
-        grass_fed=grass_fed,
-        gluten_free=gluten_free,
-        vegan=vegan,
-        vegetarian=vegetarian,  # MEH-1438
-        vegan_all=vegan_all,  # MEH-1508 chunk 3ב
-        vegetarian_all=vegetarian_all,
-        lactose_free=lactose_free,
-        no_added_sugar=no_added_sugar,  # MEH-1934
-        low_carb=low_carb,  # MEH-1934
-        in_season=in_season,  # MEH-1287 chunk B
-        sort=sort,
-        search_q=search_q,
-        limit=limit,
-        offset=offset,
-        exclude=exclude,
+        SearchFilters(
+            lat=lat,
+            lng=lng,
+            radius_km=radius_km,
+            require_physical=require_physical,
+            category=category,
+            delivery_city=delivery_city,
+            delivery_cities=delivery_cities,
+            delivery_day=delivery_day,
+            delivery_days=delivery_days,  # MEH-2036
+            has_delivery=has_delivery,
+            pickup_points=pickup_points,  # MEH-2046
+            on_site=on_site,  # MEH-2598
+            rescue_today=rescue_today,  # MEH-3824
+            group_buy=group_buy,
+            event=event,
+            experience=experience,
+            verified=verified,
+            kosher=kosher,
+            kosher_level=kosher_level,
+            kashrut_dairy=kashrut_dairy,
+            cuisine=cuisine,  # MEH-4368
+            open_for_orders_now=open_for_orders_now,  # MEH-1881
+            site_orders=site_orders,  # MEH-4000
+            allergen_free=allergen_free,  # MEH-4360
+            order_date=order_date,  # MEH-4074
+            city=city,
+            cities=cities,  # MEH-2790
+            near_city=near_city,  # MEH-2602
+            # MEH-291 — opt-in 4-value enum filter; default listing behavior
+            # unchanged in Phase 2 (Q4b — default-hide-on_vacation ships in
+            # Phase 3 alongside frontend).
+            availability_state=availability_state,
+            grass_fed=grass_fed,
+            gluten_free=gluten_free,
+            vegan=vegan,
+            vegetarian=vegetarian,  # MEH-1438
+            vegan_all=vegan_all,  # MEH-1508 chunk 3ב
+            vegetarian_all=vegetarian_all,
+            lactose_free=lactose_free,
+            no_added_sugar=no_added_sugar,  # MEH-1934
+            low_carb=low_carb,  # MEH-1934
+            in_season=in_season,  # MEH-1287 chunk B
+            sort=sort,
+            search_q=search_q,
+            limit=limit,
+            offset=offset,
+            exclude=exclude,
+        ),
     )
     if response is not None:
         response.headers["X-Total-Count"] = str(total_count)

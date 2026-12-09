@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import ProducersClient from "@/components/ProducersClient";
 
 // MEH-1825: the delivery-day axis on /producers — the surface MEH-1774 declared
@@ -104,7 +104,8 @@ vi.mock("@/components/ProducerCard", () => ({ default: () => <div data-testid="c
 vi.mock("@/components/ChipScrollRow", () => ({
   default: ({ chips = [], onChipClick }) => (
     <div data-testid="chip-row">
-      <button data-testid="chip-city" onClick={() => onChipClick("city")}>city</button>
+      {/* MEH-4360: only in the row that holds the city chip, not the quiz chip's row. */}
+      {chips.some((c) => c.key === "city") && <button data-testid="chip-city" onClick={() => onChipClick("city")}>city</button>}
       {chips.map((c) => (
         <button key={c.key} onClick={() => onChipClick(c.key)}>{c.label}</button>
       ))}
@@ -380,5 +381,36 @@ describe("ProducersClient delivery-day axis (MEH-1825)", () => {
     expect(screen.getByTestId("delivery-day-chip")).toHaveTextContent(
       "producers.day_chip_idle",
     );
+  });
+});
+
+// MEH-4360 (Sapir 7/12): the «התאמה אישית» chip shows only from 100 published
+// businesses; the count is the server's initialTotal, so it is in the first frame.
+describe("ProducersClient personal-match chip gate", () => {
+  it.each([
+    [0, false],
+    [29, false],
+    [99, false],
+    [100, true],
+  ])("initialTotal %i -> chip shown: %s", (total, shown) => {
+    render(<ProducersClient {...PROPS} initialTotal={total} />);
+    expect(screen.queryByTestId("personal-match-chip") !== null).toBe(shown);
+  });
+
+  // Saved answers from an earlier visit: below the gate they never reach the
+  // listing (no match read, so no re-order and no label); at the gate they do.
+  it.each([
+    [99, false],
+    [100, true],
+  ])("saved answers, initialTotal %i -> match read: %s", async (total, read) => {
+    localStorage.setItem("personal_match_v1", JSON.stringify({ diet: "vegan", allergens: [], city: "", receive: "both" }));
+    render(<ProducersClient {...PROPS} initialTotal={total} />);
+    const matchRead = () => listingCalls().some((p) => p.vegan === true && p.limit === 100);
+    if (read) await waitFor(() => expect(matchRead()).toBe(true));
+    else {
+      await new Promise((r) => setTimeout(r, 50));
+      expect(matchRead()).toBe(false);
+    }
+    localStorage.clear();
   });
 });

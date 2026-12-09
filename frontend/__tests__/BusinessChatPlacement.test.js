@@ -7,7 +7,11 @@ import { join } from "node:path";
  * לשים את העוזרת כאן או במיקום אחר»). Decided: right after «מוצרים», before
  * recipes, activities, reviews and the delivery block — where most questions
  * come up, and where big sites put their «ask» entry (high, near the core
- * facts), not at the bottom under the delivery FAQ.
+ * facts), not at the bottom under the delivery FAQ. MEH-4410 (Sapir 07/12):
+ * «שאלות נפוצות» joined it — BusinessQuestions renders both, and the FAQ is
+ * no longer rendered on its own lower down. Reads source text: rendering
+ * ProducerSections whole needs its every data hook mocked; the block's own
+ * behaviour is in BusinessQuestions.test.jsx.
  */
 const src = readFileSync(
   join(__dirname, "../app/[locale]/producer/[id]/components/ProducerSections.jsx"),
@@ -20,16 +24,20 @@ const at = (needle) => {
 };
 
 describe("business chat card placement", () => {
-  it("renders once", () => {
-    expect(src.match(/<BusinessChatPrompt\b/g)).toHaveLength(1);
+  it("renders once, through the one question block", () => {
+    expect(src.match(/<BusinessQuestions\b/g)).toHaveLength(1);
+    expect(src.match(/<BusinessChatPrompt\b/g)).toBeNull();
+  });
+  it("«שאלות נפוצות» is not rendered apart from the block", () => {
+    expect(src.match(/<WhatsAppQuestionChips\b/g)).toBeNull();
   });
   it("comes after the products section and before recipes", () => {
-    const chat = at("<BusinessChatPrompt");
+    const chat = at("<BusinessQuestions");
     expect(chat).toBeGreaterThan(at('id="section-products"'));
     expect(chat).toBeLessThan(at('id="recipes"'));
   });
   it("comes before reviews and the delivery block", () => {
-    const chat = at("<BusinessChatPrompt");
+    const chat = at("<BusinessQuestions");
     expect(chat).toBeLessThan(at('id="reviews"'));
     expect(chat).toBeLessThan(at('id="section-delivery"'));
   });

@@ -154,8 +154,16 @@ def merge_draft_into_owner(  # noqa: PLR0913 — request + path + body + three F
     owner = db.query(User).filter(User.producer_id == draft.id).one()
     owner_id, owner_email, owner_name = owner.id, owner.email, owner.name
     p_test = bool(draft.is_test or target.is_test or owner.is_test)
+    # MEH-4224 made the delete keep a business's images; the ones that lost
+    # the merge (parked on her row by policy) are copies the page no longer
+    # shows, so the merge frees them itself, after the commit.
+    losing_images = [target.logo_url, *(target.images or [])]
     # Commits the merge together with the delete (one transaction).
     admin_delete_producer(body.target_producer_id, background_tasks, user, db)
+    from app.cloudinary_utils import destroy_image
+
+    for url in losing_images:
+        destroy_image(url, context="admin_draft_merge.losing_image", db=db)
     # After the delete, which notes its own before/after on the same request.
     # Ids are not kept by the audit log (admin_audit._reduced); the path
     # carries the draft's, structlog below carries hers.
