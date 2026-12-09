@@ -121,8 +121,8 @@ export const ROUTE_NAMESPACES = {
   "about/for-businesses/guides/seasonal-calendar": ["google_profile", "settings"],
   "about/for-businesses/guides/whatsapp-replies": ["google_profile", "settings"],
   "account-deleted": ["account_deleted"],
-  "c/[token]": ["claim", "phone_verify"], // MEH-4370: the WhatsApp-code step
-  "claim": ["claim", "phone_verify"], // MEH-4370: the WhatsApp-code step
+  "c/[token]": ["claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
+  "claim": ["claim", "phone_verify", "social_consent"], // MEH-4370: the WhatsApp-code step
   // Owner MCP: the consent page for connecting Claude / ChatGPT.
   "oauth": ["oauth_authorize"],
   "contact": ["contact", "forms", "registration"],
@@ -229,8 +229,8 @@ export const ROUTE_NAMESPACES = {
   "producers/holiday": ["holidays"],
   "recommend": ["contact", "contact_fields", "home", "recommend", "search", "whats_this"],
   "register": ["forms"],
-  "register/organizer": ["badges", "category_names", "map", "map_category_chips", "search"],
-  "register/producer": ["badges", "category_names", "map", "map_category_chips", "search"],
+  "register/organizer": ["badges", "category_names", "map", "map_category_chips", "search", "social_consent"],
+  "register/producer": ["badges", "category_names", "map", "map_category_chips", "search", "social_consent"],
   "registration/[token]": ["common", "experiences", "registration"],
   "rescue": ["common", "events", "group_buys", "home", "hub_alert_hint", "hub_faq", "process", "rescue", "search"],
   "rescue/[offerId]": ["badges", "category_names", "directory", "map", "map_category_chips", "prepay", "settings"],

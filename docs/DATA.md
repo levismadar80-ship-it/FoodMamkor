@@ -1021,7 +1021,7 @@ social_posts           (id uuid PK, producer_id uuid FK→producers SET NULL nul
                         published_via varchar(20) CHECK metricool|meta nullable, external_post_id, post_url, published_at, error nullable,
                         created_at, updated_at; published ⇔ published_at set ⇔ published_via set; failed ⇒ error;
                         UNIQUE (producer_id) WHERE queued, UNIQUE (Israel date of scheduled_for) WHERE queued|published)  -- MEH-3325, no writer yet
-                        producers gains social_consent_at timestamptz + social_consent_source varchar(20)
+                        producers gains social_consent_at timestamptz + social_consent_source varchar(20) (MEH-3326: written at register and claim when `social_consent` is true in the body, and by the two routes above; ProducerAdminOut carries both)
                         CHECK register|claim|dashboard|whatsapp_admin, set and cleared together (MEH-3325)
 product_tags           (id uuid PK, product_id uuid FK→products CASCADE,
                         code text (app/diet_tags.py DIET_TAGS; no CHECK — a new tag is code, not a migration),
@@ -2040,6 +2040,9 @@ POST   /producers/me/name-change-requests        producer  — MEH-1872 file a b
                                                which change was wanted). `name` remains ABSENT from producer_me's
                                                _PRODUCER_WRITABLE_FIELDS — MEH-1851 removed it and this does not re-open it.
 GET    /producers/me/name-change-requests        producer  — own request history, newest first (60/min)
+GET    /producers/me/social-consent              producer  — MEH-3326: the owner's brand-post consent {on, source, at, queued_post} (60/min)
+PUT    /producers/me/social-consent              producer  — MEH-3326: {on}. On stamps social_consent_at + source «dashboard» (an existing consent keeps its first date and source); off clears both and cancels this business's queued social_posts row (10/min)
+PUT    /admin/producers/{producer_id}/social-consent admin — MEH-3326: {on}, a yes given on WhatsApp → source «whatsapp_admin»; same off rule; unknown business → 404 video_business_not_found (the shared «בית עסק לא נמצא» code) (60/min)
 GET    /producers/me/video                       producer  — MEH-339: the owner's video card {live, pending, pending_at, rejection_reason, status} (60/min)
 PUT    /producers/me/video                       producer  — MEH-339: {url} a YouTube / Instagram / Facebook link to ONE video (services/producer_video.py, closed host list) → waits as video_pending_*; the approved video stays public until the admin approves the new one. Unsupported link → 422 code video_link_unsupported. The live link again → clears pending (10/min)
 DELETE /producers/me/video                       producer  — MEH-339: removes the live and the pending video at once, no review (10/min)

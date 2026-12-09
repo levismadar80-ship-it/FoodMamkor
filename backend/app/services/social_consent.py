@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3326 PR). mypy run clean on it by hand.
 """
 Module:   social_consent
 Purpose:  Turn a business's consent to a post on Mehamakor's own Instagram
@@ -30,8 +31,8 @@ def set_consent(db: Session, producer: Producer, *, on: bool, source: str) -> No
         raise ValueError(f"unknown consent source {source!r}")
     if on:
         if producer.social_consent_at is None:
-            producer.social_consent_at = utc_now()  # type: ignore[assignment]
-            producer.social_consent_source = source  # type: ignore[assignment]
+            producer.social_consent_at = utc_now()
+            producer.social_consent_source = source
         return
     producer.social_consent_at = None  # type: ignore[assignment]
     producer.social_consent_source = None  # type: ignore[assignment]

@@ -137,6 +137,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/producer_owner_invite.py` | Owner invite — an admin builds a business's page end to end, after written consent from its owner, then hands it over: a one-time link on which the owner sets … |
 | `routers/producer_owner_invite_existing.py` | Accept an owner invite on an account that ALREADY EXISTS (MEH-3256, grill retro D8). … |
 | `routers/producer_recipes.py` | Producer-self CRUD + public read for producer-owned recipes (MEH-589 chunk 2/4 of the producer-recipes epic). |
+| `routers/producer_social.py` | The owner's toggle «פרסום באינסטגרם של מהמקור» and the admin's record of a «כן» given over WhatsApp (MEH-3326). |
 | `routers/producer_staff.py` | A business invites up to 5 people by email to handle its orders; the invited person signs in with their own account and accepts; … |
 | `routers/producer_video.py` | The business video (MEH-339): the owner sets or removes one link, the admin approves, rejects, or sets it directly. |
 | `routers/producers.py` | — אין כותרת — |
@@ -219,6 +220,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `schemas/reviews.py` | Reviews, review invites, owner replies and listing removal. |
 | `schemas/schemas.py` | — אין כותרת — |
 | `schemas/site.py` | Everything else the site sends or receives: users admin, static pages, profile, search, alerts, chat, stats, newsletter, contact, click tracking, delivery … |
+| `schemas/social_consent.py` | Request and response shapes for a business's consent to a post on Mehamakor's Instagram and Facebook (MEH-3326). |
 | `sentry.py` | MEH-500: backend Sentry SDK init. |
 | `services/access_request.py` | «בקשת גישה» on the sign-up warning: email the owner of the page the warning named, with the requester's name and address and where to add her to the team … |
 | `services/account_guards.py` | MEH-3248 — who may be deleted, and through which door. |
@@ -473,6 +475,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/share_links.py` | Mint and resolve the short code behind a draft's preview link (/v/<code>) and claim link (/c/<code>) — MEH-3896. … |
 | `services/signup_fill_digest.py` | Once a week (Sunday, Israel clock) check what share of the businesses that signed up in the last 7 days have a referral source («מאיפה שמעתם») and a location, … |
 | `services/signup_race.py` | Commit a brand-new account (email signup or first Google / Apple login) and, when a parallel request with the same email committed first, answer from the … |
+| `services/social_consent.py` | Turn a business's consent to a post on Mehamakor's own Instagram and Facebook on or off (MEH-3326), from the four places that can: registration, the claim … |
 | `services/spelling.py` | Correct a misspelt search word to a word that is in the catalog («גבינע» → «גבינה», «עזים» → «עיזים», «שוקולט» → «שוקולד»), for a search that found nothing. … |
 | `services/staff_emails.py` | The email a business sends to invite someone to handle its orders. |
 | `services/staff_membership.py` | When an account becomes a business owner, end its active order-staff membership and the pending staff invites sent to its address, so no team list or 5-seat … |
@@ -1031,6 +1034,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `ShareSiteActions.jsx` | — אין כותרת — |
 | `Skeleton.jsx` | — אין כותרת — |
 | `SmoothScrollProvider.jsx` | — אין כותרת — |
+| `SocialConsentCheckbox.jsx` | SocialConsentCheckbox — the optional opt-in to a post about the business on Mehamakor's own Instagram and Facebook (MEH-3326, parent MEH-3324). |
+| `SocialConsentToggle.jsx` | SocialConsentToggle — the owner's on/off for a post about her business on Mehamakor's Instagram and Facebook (MEH-3326, parent MEH-3324). |
 | `SpeedInsightsRedacted.jsx` | — אין כותרת — |
 | `StatusPage.jsx` | — אין כותרת — |
 | `StoryCardCanvas.jsx` | <reference path="../types/browser-globals.d.ts" /> |
@@ -1078,6 +1083,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/AdminReviewReply.jsx` | On /admin/reviews, show the business owner's reply under a review, its AI flag, and a «הסירי תגובה» action with a confirm. |
 | `admin/AdminRowMenu.jsx` | — אין כותרת — |
 | `admin/AdminSearchMisses.jsx` | The admin analytics card «חיפושים שלא מצאו כלום»: what people searched on the results page and got zero businesses for, last 30 days, most frequent first. … |
+| `admin/AdminSocialConsentToggle.jsx` | Record a business's «כן» on WhatsApp to a post about it on Mehamakor's Instagram and Facebook (MEH-3326, parent MEH-3324). … |
 | `admin/AdminVerifiedPanel.jsx` | — אין כותרת — |
 | `admin/BillingCsvButton.jsx` | — אין כותרת — |
 | `admin/BillingYearCard.jsx` | — אין כותרת — |

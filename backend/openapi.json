@@ -16578,6 +16578,29 @@
             ],
             "title": "Slug"
           },
+          "social_consent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Social Consent At"
+          },
+          "social_consent_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Social Consent Source"
+          },
           "special_hours": {
             "anyOf": [
               {
@@ -17805,6 +17828,11 @@
               }
             ],
             "title": "Phone Code"
+          },
+          "social_consent": {
+            "default": false,
+            "title": "Social Consent",
+            "type": "boolean"
           },
           "terms_accepted": {
             "default": false,
@@ -22552,6 +22580,11 @@
               }
             ],
             "title": "Short Description"
+          },
+          "social_consent": {
+            "default": false,
+            "title": "Social Consent",
+            "type": "boolean"
           },
           "terms_accepted": {
             "title": "Terms Accepted",
@@ -29130,6 +29163,60 @@
           }
         },
         "title": "SearchOut",
+        "type": "object"
+      },
+      "SocialConsentIn": {
+        "properties": {
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "title": "SocialConsentIn",
+        "type": "object"
+      },
+      "SocialConsentOut": {
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          },
+          "queued_post": {
+            "default": false,
+            "title": "Queued Post",
+            "type": "boolean"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "title": "SocialConsentOut",
         "type": "object"
       },
       "StaffAcceptIn": {
@@ -35908,6 +35995,65 @@
         "summary": "Revoke Verified",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/social-consent": {
+      "put": {
+        "description": "The admin records the owner's «כן» (or «לא») from WhatsApp.",
+        "operationId": "admin_set_social_consent_admin_producers__producer_id__social_consent_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SocialConsentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialConsentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Set Social Consent",
+        "tags": [
+          "producer-social"
         ]
       }
     },
@@ -46917,6 +47063,76 @@
         "summary": "Get Review Invite Link",
         "tags": [
           "producer-management"
+        ]
+      }
+    },
+    "/producers/me/social-consent": {
+      "get": {
+        "operationId": "get_my_social_consent_producers_me_social_consent_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialConsentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get My Social Consent",
+        "tags": [
+          "producer-social"
+        ]
+      },
+      "put": {
+        "operationId": "set_my_social_consent_producers_me_social_consent_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SocialConsentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialConsentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Set My Social Consent",
+        "tags": [
+          "producer-social"
         ]
       }
     },

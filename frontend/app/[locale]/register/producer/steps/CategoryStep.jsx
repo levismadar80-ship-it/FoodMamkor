@@ -13,7 +13,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { CROSS_STEP_REQUIRED, STEP } from "../registerProducerShared";
 
 /** @param {Record<string, any>} props */
-export default function CategoryStep({ agreedToTerms, declarationConfirmed, error, farmerConfirmed, farmerDeclarationRequired, handleSubmit, loading, setAgreedToTerms, setDeclarationConfirmed, setFarmerConfirmed, categories, categoriesFailed, fieldErrors, form, loadCategories, numberedTitle, runRequiredGate, set, setAndSave, setError, setShowCategoryModal, setStep, setStepError, t, toggleCategory }) {
+export default function CategoryStep({ agreedToTerms, declarationConfirmed, error, farmerConfirmed, farmerDeclarationRequired, handleSubmit, loading, setAgreedToTerms, setDeclarationConfirmed, setFarmerConfirmed, socialConsentBox, categories, categoriesFailed, fieldErrors, form, loadCategories, numberedTitle, runRequiredGate, set, setAndSave, setError, setShowCategoryModal, setStep, setStepError, t, toggleCategory }) {
   return (
     <div className="space-y-4" data-testid="register-frame-category">
       <h2 id="register-category-heading" className="font-headline-md text-lg font-black">{numberedTitle(t("auth.register.producer.steps.category.title"), STEP.CATEGORY)}</h2>
@@ -89,6 +89,7 @@ export default function CategoryStep({ agreedToTerms, declarationConfirmed, erro
         setDeclarationConfirmed={setDeclarationConfirmed}
         setError={setError}
         setFarmerConfirmed={setFarmerConfirmed}
+        socialConsentBox={socialConsentBox}
         setStep={setStep}
         submitTestId="register-category-submit"
         t={t}

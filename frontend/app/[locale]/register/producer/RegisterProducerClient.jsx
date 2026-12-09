@@ -167,6 +167,10 @@ function RegisterProducerPageBody({ routeKind }) {
   // field. A distinct affirmative act = stronger evidentiary value (Brief Q1.4).
   const [declarationConfirmed, setDeclarationConfirmed] = useState(false);
   const [farmerConfirmed, setFarmerConfirmed] = useState(false);
+  // MEH-3326: opt-in to a post on Mehamakor's Instagram and Facebook.
+  // Optional and unticked by default; never gates the submit.
+  const [socialConsent, setSocialConsent] = useState(false);
+  const socialConsentBox = { checked: socialConsent, onChange: setSocialConsent };
   // MEH-328 Chunks C+D: emailExistsWarning (onBlur) + emailExistsSubmitError
   // (409 on submit) state both removed. Backend's non-upgrade path no longer
   // returns 409 (collisions return identical 200 ack); the duplicate-attempt
@@ -724,6 +728,8 @@ function RegisterProducerPageBody({ routeKind }) {
         // stamped. Distinct from declaration_accepted directly above: that is
         // the LICENSING declaration, recorded on the producer row.
         terms_accepted: agreedToTerms,
+        // MEH-3326: the optional brand-post consent (social_posts).
+        social_consent: socialConsent,
         // MEH-1838 chunk B: the delivery axis finally reaches the endpoint.
         // Chunk A (#2959) added all four to ProducerRegister (schemas.py:701-704);
         // until this line they were never sent — and Pydantic drops unknown
@@ -1080,6 +1086,7 @@ function RegisterProducerPageBody({ routeKind }) {
             setAgreedToTerms={setAgreedToTerms}
             setDeclarationConfirmed={setDeclarationConfirmed}
             setFarmerConfirmed={setFarmerConfirmed}
+            socialConsentBox={socialConsentBox}
           />
         )}
 
@@ -1106,6 +1113,7 @@ function RegisterProducerPageBody({ routeKind }) {
             setDescriptionDisabled={setDescriptionDisabled}
             setError={setError}
             setFarmerConfirmed={setFarmerConfirmed}
+            socialConsentBox={socialConsentBox}
             setStep={setStep}
             setStepError={setStepError}
             t={t}

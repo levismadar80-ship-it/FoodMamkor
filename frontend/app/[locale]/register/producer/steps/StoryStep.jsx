@@ -12,7 +12,7 @@ import { DESCRIPTION_PENDING_KEY, STEP } from "../registerProducerShared";
 import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
 
 /** @param {Record<string, any>} props */
-export default function StoryStep({ agreedToTerms, declarationConfirmed, descriptionBeforeDisableRef, descriptionDisabled, descriptionPlaceholder, error, farmerConfirmed, farmerDeclarationRequired, form, handleSubmit, isOrganizer, loading, numberedTitle, runRequiredGate, set, setAgreedToTerms, setAndSave, setDeclarationConfirmed, setDescriptionDisabled, setError, setFarmerConfirmed, setStep, setStepError, t }) {
+export default function StoryStep({ agreedToTerms, declarationConfirmed, descriptionBeforeDisableRef, descriptionDisabled, descriptionPlaceholder, error, farmerConfirmed, farmerDeclarationRequired, form, handleSubmit, isOrganizer, loading, numberedTitle, runRequiredGate, set, setAgreedToTerms, setAndSave, setDeclarationConfirmed, setDescriptionDisabled, setError, setFarmerConfirmed, socialConsentBox, setStep, setStepError, t }) {
   return (
     <div className="space-y-4" data-testid="register-frame-story">
       <h2 className="font-headline-md text-lg font-black">{numberedTitle(t("auth.register.producer.steps.story.title"), STEP.STORY)}</h2>
@@ -142,6 +142,7 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
         setDeclarationConfirmed={setDeclarationConfirmed}
         setError={setError}
         setFarmerConfirmed={setFarmerConfirmed}
+        socialConsentBox={socialConsentBox}
         setStep={setStep}
         submitTestId="register-story-submit"
         t={t}

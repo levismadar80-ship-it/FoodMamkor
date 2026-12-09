@@ -1,3 +1,4 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3326 PR). mypy run clean on it by hand.
 """
 Module:   schemas/social_consent
 Purpose:  Request and response shapes for a business's consent to a post on

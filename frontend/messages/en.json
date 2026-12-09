@@ -2070,6 +2070,17 @@
       }
     },
     "producers": {
+      "social_consent": {
+        "label": "Consent to a post on Mehamakor's Instagram and Facebook",
+        "hint": "Tick only after the business wrote that it agrees.",
+        "given": "Consent from {date}, {source}",
+        "source": {
+          "register": "at registration",
+          "claim": "when claiming the page",
+          "dashboard": "in page settings",
+          "whatsapp_admin": "on WhatsApp"
+        }
+      },
       "list": {
         "title": "Businesses",
         "records_count": "{count} records"
@@ -10664,5 +10675,10 @@
       "share_text": "My score in Mehamakor's presence check: {score} out of 100. The check:",
       "note": "The score comes only from your answers. We did not look your business up online and did not save your answers."
     }
+  },
+  "social_consent": {
+    "checkbox": "Mehamakor may post about my business on its Instagram and Facebook, tagging me",
+    "helper": "We use photos from your page only to promote your business. By ticking you confirm the photos are yours or that you may publish them. You can cancel any time in your page settings.",
+    "toggle": "Post on Mehamakor's Instagram"
   }
 }
