@@ -60,7 +60,7 @@ const TOOL_NAMES = [
   "quote_order",
 ];
 
-const CLIENT_KEYS = ["claude", "chatgpt", "other"];
+const CLIENT_KEYS = ["claude", "chatgpt", "perplexity_gemini", "other"];
 
 // What a business can ask its connected assistant (services/mcp_owner_tools.py).
 const BUSINESS_ITEMS = ["orders", "products", "new_product", "order_times", "payment", "vacation"];

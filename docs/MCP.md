@@ -298,7 +298,7 @@ asks. The public server above is untouched and stays anonymous.
 | Auth | OAuth 2.1 bearer token; no token → `401` with `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/api/mcp/owner", scope="business:read business:write"` |
 | Discovery | `/.well-known/oauth-protected-resource[/api/mcp/owner]` (RFC 9728) · `/.well-known/oauth-authorization-server` (RFC 8414) |
 | Clients | CIMD (`client_id` = an https URL on claude.ai, claude.com, chatgpt.com, openai.com) or dynamic registration (`POST /api/oauth/register`, RFC 7591). Public clients only, PKCE S256 only |
-| Redirect URIs | https on `claude.ai`, `claude.com`, `chatgpt.com` only; compared exactly |
+| Redirect URIs | the published callbacks of Claude (`claude.ai`, `claude.com`), ChatGPT (`chatgpt.com`), Perplexity (`www.perplexity.ai`, `enterprise.perplexity.ai`) and Gemini (Google's relay `oauth-redirect{,-sandbox,-test}.googleusercontent.com/{r,a}/…`, six in one registration); compared exactly. One client = one app |
 | Consent | `https://mehamakor.co.il/oauth/authorize` — the owner signs in with her usual account and approves |
 | Tokens | access 1 h, refresh 30 days, rotated on every refresh; SHA-256 only in `oauth_grants` |
 | Audience | every grant is `owner` or `customer`; this server reads only `owner` grants, and a CHECK ties an owner grant to a business (`oauth_grants_audience_producer_check`) |
@@ -463,7 +463,16 @@ connection's account; no tool takes a user, a name or a phone.
   app is one line in `REDIRECT_URIS` / `CIMD_HOSTS`
   (`backend/app/services/oauth_clients.py`). The allowlist is by exact
   callback URI, not by origin: an open redirect anywhere else on claude.ai or
-  chatgpt.com must not be able to receive a code.
+  chatgpt.com must not be able to receive a code. Sapir 08/12/2026: «רק את
+  הגדולים» — Claude, ChatGPT, Perplexity, Gemini; not Le Chat, and the
+  consumer Copilot cannot add a server.
+- **The name she sees comes from the callback**, never from the client's own
+  `client_name` (`app_name_for`): a client cannot call itself «מהמקור» while
+  its codes go elsewhere. The consent screen's «תחזרו אל» names
+  gemini.google.com for Gemini, not Google's relay host (`return_host`).
+- **A refused app is not lost.** A registration refused for its redirect URIs
+  is logged and put in the 08:00 admin digest, one line per app and host, at
+  most 5 at a time (`backend/app/services/oauth_refusals.py`).
 - **Rate limit per connection.** `POST /mcp/owner` is 120/min keyed on the
   token's hash: every owner's calls arrive from the same few egress IPs of
   Claude or ChatGPT, so a per-IP limit would be one limit shared by all.

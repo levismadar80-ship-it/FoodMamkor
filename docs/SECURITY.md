@@ -586,9 +586,17 @@ to a browser cookie (8b) that a server-side app does not have. The app gets its
 own opaque token instead (`backend/app/services/oauth_server.py`):
 
 - PKCE S256 only, public clients only; a redirect URI must be one of the
-  callbacks Claude and ChatGPT publish (`REDIRECT_URIS`, plus ChatGPT's
-  `/connector/oauth/<id>` shape), not any path on their origins, so an open
-  redirect elsewhere on those sites cannot receive a code; control characters
+  callbacks Claude, ChatGPT and Perplexity publish (`REDIRECT_URIS`, plus
+  ChatGPT's `/connector/oauth/<id>` shape and Gemini's Google relay,
+  `/r/user_bound_custom-mcp-<id>` and `/a/<id>` on the three
+  `oauth-redirect*.googleusercontent.com` hosts; Sapir 08/12/2026: only the
+  big assistants), not any path on their origins, so an open
+  redirect elsewhere on those sites cannot receive a code. The name she sees
+  comes from the callback, never from the client's own `client_name`, and one
+  client belongs to one app. A refused registration is logged and adds one
+  line (name and hosts reduced to letters and plain DNS, so no link reaches
+  the email; at most 5 pending) to the 08:00 admin digest
+  (`services/oauth_refusals.py`). Control characters
   are refused before parsing; a CIMD document is fetched only from those
   hosts (and openai.com), with no redirects, a 5 s timeout and a 16 KB cap (SSRF).
 - Both MCP routes refuse a present Origin that is not ours with 403 before the
