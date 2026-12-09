@@ -20,7 +20,6 @@ from pydantic import (
     model_validator,
 )
 from app.services.open_saturday import opens_on_saturday
-from app.utils.clock import israel_today, utc_now
 from app.utils.clock import israel_today
 from app.services.kashrut_status import kashrut_current, kashrut_status  # MEH-4476
 from app.schemas.catalog import (

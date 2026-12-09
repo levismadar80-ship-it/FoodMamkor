@@ -163,6 +163,14 @@ def _reject_unknown(arguments: dict[str, Any], allowed: frozenset[str]) -> None:
         )
 
 
+def _flag_arg(arguments: dict[str, Any], name: str) -> bool:
+    """A yes/no argument: absent = False; anything but a boolean is refused."""
+    value = arguments.get(name)
+    if value is not None and not isinstance(value, bool):
+        raise ToolInputError(f"{name} must be true or false.")
+    return bool(value)
+
+
 def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     _reject_unknown(arguments, SEARCH_ARGS)
     filters: dict[str, Any] = {
@@ -178,23 +186,17 @@ def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     category = _optional_text(arguments, "category")
     if category:
         filters["category"] = _category_ids(db, category)
-    kosher = arguments.get("kosher")
-    if kosher is not None and not isinstance(kosher, bool):
-        raise ToolInputError("kosher must be true or false.")
-    if kosher:
-        filters["kosher"] = True
-    open_saturday = arguments.get("open_saturday")
-    if open_saturday is not None and not isinstance(open_saturday, bool):
-        raise ToolInputError("open_saturday must be true or false.")
-    if open_saturday:
-        filters["open_saturday"] = True
-    none_said = arguments.get("no_kashrut_certificate")
-    if none_said is not None and not isinstance(none_said, bool):
-        raise ToolInputError("no_kashrut_certificate must be true or false.")
+    kosher = _flag_arg(arguments, "kosher")
+    none_said = _flag_arg(arguments, "no_kashrut_certificate")  # MEH-4476
     if none_said and kosher:
         raise ToolInputError("kosher and no_kashrut_certificate cannot both be true.")
-    if none_said:
-        filters["no_kashrut_certificate"] = True
+    for name, on in (
+        ("kosher", kosher),
+        ("open_saturday", _flag_arg(arguments, "open_saturday")),  # MEH-4475
+        ("no_kashrut_certificate", none_said),
+    ):
+        if on:
+            filters[name] = True
     day = _optional_text(arguments, "delivery_day")
     if day:
         if day not in DELIVERY_DAYS:
