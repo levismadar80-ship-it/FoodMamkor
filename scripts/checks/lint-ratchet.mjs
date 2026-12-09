@@ -37,6 +37,9 @@
  *   node scripts/checks/lint-ratchet.mjs --update-baseline --allow-increase
  *   node scripts/checks/lint-ratchet.mjs --self-test       # prove the comparator discriminates
  *   node scripts/checks/lint-ratchet.mjs --knip-json <path> # compare against a captured run
+ *
+ * ZERO (MEH-4489, 09/12/2026): the baseline is 0. A live run that finds nothing
+ * passes only after its control (runKnipControl) proves Knip really scanned.
  */
 
 import { execFileSync } from "node:child_process";
@@ -253,15 +256,22 @@ function runKnip(extraArgs = []) {
  * the same knip.json with its ignoreIssues removed: the generated API client
  * alone has hundreds of unused exports by design, so a run that really scanned
  * the project reports them. Zero there means the scan is broken, and the gate
- * fails. Returns the control's finding count.
+ * fails. Returns the control's finding count, which must be over
+ * CONTROL_MIN: the generated client alone has ~1,900, so a scan that missed it
+ * cannot pass on the two small ignores.
  */
+const CONTROL_MIN = 1000;
+
 function runKnipControl() {
   const cfg = JSON.parse(readFileSync(join(FRONTEND_DIR, "knip.json"), "utf8"));
   delete cfg.ignoreIssues;
-  const ctrlPath = join(FRONTEND_DIR, ".knip-control.json");
+  // A per-run name, so two runs on one checkout never share it; the pattern is
+  // gitignored in case a killed run leaves one behind.
+  const name = `.knip-control-${process.pid}-${Date.now()}.json`;
+  const ctrlPath = join(FRONTEND_DIR, name);
   writeFileSync(ctrlPath, JSON.stringify(cfg));
   try {
-    return runKnip(["--config", ".knip-control.json"]).issues.length;
+    return total(aggregate(runKnip(["--config", name])));
   } finally {
     rmSync(ctrlPath, { force: true });
   }
@@ -598,8 +608,8 @@ function main(argv) {
   let controlPassed = false;
   if (payload.issues.length === 0 && jsonFlagIdx === -1 && !args.has("--allow-empty")) {
     const n = runKnipControl();
-    console.log(`Knip control (knip.json without ignoreIssues): ${n} finding(s).`);
-    controlPassed = n > 0;
+    console.log(`Knip control (knip.json without ignoreIssues): ${n} finding(s), needs > ${CONTROL_MIN}.`);
+    controlPassed = n > CONTROL_MIN;
   }
   if (payload.issues.length === 0 && !args.has("--allow-empty") && !controlPassed) {
     console.error(
@@ -608,7 +618,9 @@ function main(argv) {
         `second is far more likely: a broken knip.json, an entry glob matching no files, or\n` +
         `an incomplete npm ci. Against the current baseline (${total(parseBaselineIfPresent())} finding(s)) this would\n` +
         `otherwise report a clean sweep of improvements and pass.\n\n` +
-        `If the codebase genuinely has zero Knip findings, rerun with --allow-empty.`,
+        `A live run checks a zero with a control (knip.json without ignoreIssues) and\n` +
+        `accepts it only when the control reports more than ${CONTROL_MIN} findings; it did not.\n` +
+        `--allow-empty skips the control (only for --knip-json payloads and the self-test).`,
     );
     return 2;
   }

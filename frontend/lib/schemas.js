@@ -26,9 +26,8 @@ import { z } from "zod";
 // whose Pydantic class declares it. Zod keys declared by NEITHER class: none
 // (checked 03/08/2026 — the absence is the finding).
 //
-// This split is structural only. `ProducerDetailSchema` remains exported as an alias
-// of the detail schema below, so no call site changes shape in this PR;
-// migrating the six parse sites is a separate ticket.
+// The old name `ProducerSchema` was an alias of the detail schema until
+// MEH-4489 moved every importer to `ProducerDetailSchema`.
 // MEH-1880: one day's order-acceptance range. Both `open` and `close` are
 // nullable/optional on purpose — see the `order_window` declaration below for
 // why permissiveness here is load-bearing rather than lazy.
@@ -550,7 +549,6 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
     .nullable()
     .optional(),
 });
-
 
 // MEH-779: response shape of GET /producers — an array of producers.
 // Rule-19 belt-and-braces on the *response* side (the request side is
