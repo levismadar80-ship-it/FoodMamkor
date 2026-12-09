@@ -105,7 +105,7 @@ describe("ProducerSections order (MEH-1146 chunk B, MEH-2592)", () => {
         }}
         events={[]}
         similarProducers={[]}
-        sectionRefs={{ current: {} }}
+       
         reviewsContainerRef={{ current: null }}
         reviewsVisible={true}
       />,
@@ -152,7 +152,7 @@ describe("ProducerSections order (MEH-1146 chunk B, MEH-2592)", () => {
         }}
         events={[]}
         similarProducers={[]}
-        sectionRefs={{ current: {} }}
+       
         reviewsContainerRef={{ current: null }}
         reviewsVisible={true}
       />,
@@ -168,7 +168,6 @@ describe("ProducerSections order (MEH-1146 chunk B, MEH-2592)", () => {
     producer: { id: 5, name: "חוות", products: [], ...overrides },
     events: [],
     similarProducers: [],
-    sectionRefs: { current: {} },
     reviewsContainerRef: { current: null },
     reviewsVisible: false,
   });
@@ -200,7 +199,7 @@ describe("ProducerSections order (MEH-1146 chunk B, MEH-2592)", () => {
         events={[]}
         similarProducers={Array.from({ length: 5 }, (_, i) => ({ id: `s${i}` }))}
         nearbyProducers={Array.from({ length: 6 }, (_, i) => ({ id: `n${i}` }))}
-        sectionRefs={{ current: {} }}
+       
         reviewsContainerRef={{ current: null }}
         reviewsVisible={false}
       />,
@@ -221,7 +220,7 @@ describe("ProducerSections order (MEH-1146 chunk B, MEH-2592)", () => {
         }}
         events={[]}
         similarProducers={[]}
-        sectionRefs={{ current: {} }}
+       
         reviewsContainerRef={{ current: null }}
         reviewsVisible={false}
       />,
@@ -240,7 +239,6 @@ describe("ProducerSections — owner card placement (MEH-2592)", () => {
   const props = (producer) => ({
     producer: { id: 7, name: "חוות", products: [], contact_name: "יעל", ...producer },
     events: [],
-    sectionRefs: { current: {} },
     reviewsContainerRef: { current: null },
     reviewsVisible: false,
   });
@@ -283,7 +281,6 @@ describe("ProducerSections last-updated line (MEH-1291)", () => {
     producer: { id: 7, name: "חוות", products: [], ...overrides },
     events: [],
     similarProducers: [],
-    sectionRefs: { current: {} },
     reviewsContainerRef: { current: null },
     reviewsVisible: false,
   });
@@ -331,7 +328,7 @@ describe("ProducerSections → OrderWindowScheduleBlock special_hours pass-throu
           }}
           events={[]}
           similarProducers={[]}
-          sectionRefs={{ current: {} }}
+         
           reviewsContainerRef={{ current: null }}
           reviewsVisible={true}
         />,
@@ -367,7 +364,7 @@ describe("ProducerSections — no-hours line in the location section", () => {
         }}
         events={[]}
         similarProducers={[]}
-        sectionRefs={{ current: {} }}
+       
         reviewsContainerRef={{ current: null }}
         reviewsVisible={true}
       />,

@@ -117,7 +117,6 @@ import { seedColorFor } from "@/lib/brand-seeds";
 const baseProps = {
   events: [],
   similarProducers: [],
-  sectionRefs: { current: {} },
   reviewsContainerRef: { current: null },
   reviewsVisible: false,
 };
