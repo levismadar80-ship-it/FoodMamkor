@@ -7,13 +7,16 @@ leaves less than the price clears it.
 """
 
 from datetime import timedelta
+from typing import get_args
 
 from app.models.product_order_payments import (
     MAX_PAYMENTS_PER_ORDER,
     PAYMENT_METHODS,
     ProductOrderPayment,
 )
+from app.schemas.product_order_payments import PaymentMethod
 from app.schemas.schemas import PAYMENT_METHODS as PAGE_METHODS
+from app.services.product_order_views import buyer_view
 from app.utils.clock import israel_today
 from tests import test_meh3263_order_route as route
 from tests import test_producer_staff as staff
@@ -36,6 +39,36 @@ def _pay(client, shop, order, amount, headers=None, **more):
 
 def test_the_methods_are_the_pages_methods():
     assert PAYMENT_METHODS == PAGE_METHODS
+    assert get_args(PaymentMethod) == PAYMENT_METHODS
+
+
+def test_today_and_an_earlier_day_are_taken(client, db, flag_on):
+    shop = Shop(db)
+    order = stored_order(db, shop, "confirmed", estimated_total_agorot=90000)
+    today = israel_today()
+    for day in (today, today - timedelta(days=3)):
+        res = _pay(client, shop, order, 1000, paid_on=day.isoformat())
+        assert res.status_code == 200, res.text
+    days = [p["paid_on"] for p in res.json()["payments"]]
+    assert days == [(today - timedelta(days=3)).isoformat(), today.isoformat()]
+
+
+def test_the_buyer_never_sees_the_log(client, db, flag_on):
+    shop = Shop(db)
+    order = stored_order(db, shop, "confirmed")
+    _pay(client, shop, order, 1000)
+    db.refresh(order)
+    view = buyer_view(db, order)
+    assert "payments" not in view and "paid_agorot" not in view
+
+
+def test_a_hand_mark_keeps_its_time(client, db, flag_on):
+    shop = Shop(db)
+    order = stored_order(db, shop, "confirmed", estimated_total_agorot=5000)
+    marked = client.post(
+        f"{ORDERS}/{order.id}/paid", json={"paid": True}, headers=shop.headers
+    ).json()["paid_at"]
+    assert _pay(client, shop, order, 5000).json()["paid_at"] == marked
 
 
 def test_a_deposit_then_the_balance_marks_it_paid(client, db, flag_on):
@@ -109,7 +142,7 @@ def test_a_bad_amount_or_method_is_refused(client, db, flag_on):
 def test_an_order_holds_at_most_the_cap(client, db, flag_on):
     shop = Shop(db)
     order = stored_order(db, shop, "confirmed", estimated_total_agorot=10_000_000)
-    for _ in range(MAX_PAYMENTS_PER_ORDER):
+    for _ in range(MAX_PAYMENTS_PER_ORDER - 2):
         db.add(
             ProductOrderPayment(
                 order_id=order.id,
@@ -119,6 +152,8 @@ def test_an_order_holds_at_most_the_cap(client, db, flag_on):
             )
         )
     db.commit()
+    assert _pay(client, shop, order, 100).status_code == 200  # the 19th
+    assert _pay(client, shop, order, 100).status_code == 200  # the 20th
     res = _pay(client, shop, order, 100)
     assert res.status_code == 409
     assert res.json()["detail"]["code"] == "order_payments_too_many"

@@ -66,7 +66,8 @@ export default function OrderPaidControl({ order, onChanged, payLink = null }) {
   const tRescue = useTranslations("rescue.dashboard");  // «ביטול הסימון», one key (MEH-3897)
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  if (!order.paid_at && !canMarkPaid(order)) return null;
+  const logged = (order.payments ?? []).length > 0;
+  if (!order.paid_at && !canMarkPaid(order) && !logged) return null;
 
   const press = async (/** @type {boolean} */ paid) => {
     setBusy(true);
@@ -91,15 +92,19 @@ export default function OrderPaidControl({ order, onChanged, payLink = null }) {
             </Button>
           </>
         ) : (
-          <Button variant="outlined" size="sm" loading={busy} onClick={() => press(true)} data-testid="order-paid-mark">
-            {t("mark")}
-          </Button>
+          // A cancelled order with a logged deposit shows only its log.
+          canMarkPaid(order) && (
+            <Button variant="outlined" size="sm" loading={busy} onClick={() => press(true)} data-testid="order-paid-mark">
+              {t("mark")}
+            </Button>
+          )
         )}
         {/* An erased buyer (deleted account) has no phone to remind. */}
         {isOwed(order) && order.customer_phone && <ReminderButton order={order} payLink={payLink} />}
       </div>
       {error && <InlineMessage tone="error">{error}</InlineMessage>}
-      {canMarkPaid(order) && <OrderPayments order={order} onChanged={onChanged} />}
+      {/* A cancelled order keeps its log: the deposit may be owed back. */}
+      {(canMarkPaid(order) || logged) && <OrderPayments order={order} onChanged={onChanged} />}
     </div>
   );
 }

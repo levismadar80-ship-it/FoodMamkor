@@ -27,7 +27,7 @@ import useIsraelToday from "@/lib/use-israel-today";
  *   orderId: string,
  *   left: number,
  *   busy: boolean,
- *   onSave: (payment: { amount_agorot: number, method: string, paid_on: string }) => void,
+ *   onSave: (payment: { amount_agorot: number, method: string, paid_on?: string }) => void,
  *   onCancel: () => void,
  * }} props
  */
@@ -42,13 +42,12 @@ export default function OrderPaymentForm({ orderId, left, busy, onSave, onCancel
   const [invalid, setInvalid] = useState(false);
 
   const save = () => {
-    const agorot = agorotFromInput(amount);
-    if (agorot === null || Number.isNaN(agorot) || agorot <= 0) {
-      setInvalid(true);
-      return;
-    }
-    setInvalid(false);
-    onSave({ amount_agorot: agorot, method, paid_on: day || today });
+    const agorot = agorotFromInput(amount.replace(",", "."));
+    const valid = agorot !== null && !Number.isNaN(agorot) && agorot > 0;
+    setInvalid(!valid);
+    // An untouched day is left to the server (Israel today), so a device
+    // clock a little ahead at midnight cannot make the save fail.
+    if (valid) onSave({ amount_agorot: agorot, method, ...(day && day !== today ? { paid_on: day } : {}) });
   };
 
   const options = PAYMENT_METHODS.map((value) => ({ value, label: tMethods(value) }));

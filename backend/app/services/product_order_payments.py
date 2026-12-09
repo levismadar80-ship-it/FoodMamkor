@@ -62,7 +62,7 @@ def _paid_sum(db: Session, order_id: Any) -> int:
     return int(total or 0)
 
 
-def _locked(db: Session, order_id: Any) -> ProductOrder:
+def _locked_order(db: Session, order_id: Any) -> ProductOrder:
     # The order row is the lock: two payments at once are counted one after
     # the other, so the cap and the paid mark see each other.
     return (
@@ -82,13 +82,14 @@ def add_payment(  # noqa: PLR0913 — one payment's fields
     user_id: Any,
 ) -> ProductOrder:
     """Log one payment. Paid in full (or more) marks the order paid."""
-    order = _locked(db, order_id)
+    order = _locked_order(db, order_id)
     if order.status not in PAYABLE_STATUSES:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=NOT_PAYABLE_DETAIL
         )
-    day = paid_on or israel_today()
-    if day > israel_today():
+    today = israel_today()
+    day = paid_on or today
+    if day > today:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=FUTURE_DAY_DETAIL
         )
@@ -119,7 +120,7 @@ def add_payment(  # noqa: PLR0913 — one payment's fields
 def delete_payment(db: Session, order_id: Any, payment_id: Any) -> ProductOrder:
     """Delete a mis-typed payment. If what is left no longer covers the price,
     the «שולם» mark goes too; the business can mark it again by hand."""
-    order = _locked(db, order_id)
+    order = _locked_order(db, order_id)
     row = (
         db.query(ProductOrderPayment)
         .filter(

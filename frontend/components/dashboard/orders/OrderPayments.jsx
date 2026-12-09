@@ -22,6 +22,7 @@ import Button from "@/components/ui/Button";
 import IconButton from "@/components/ui/IconButton";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { detailToMessage } from "@/lib/errors";
+import { canMarkPaid } from "@/lib/order-paid";
 import { addOrderPayment, deleteOrderPayment, leftAgorot, paidAgorot } from "@/lib/order-payments";
 import { dayLabel, israelDay, shekelsText, toPayAgorot } from "@/lib/product-orders";
 import useIsraelToday from "@/lib/use-israel-today";
@@ -42,7 +43,7 @@ function Progress({ order, today }) {
   return (
     <p className="text-sm" data-testid="order-payments-progress">
       {t("progress", { paid: shekelsText(paidAgorot(order)), total: shekelsText(toPayAgorot(order)) })}
-      {left > 0 && (
+      {left > 0 && !order.paid_at && (
         <span className="block text-fg-muted" data-testid="order-payments-left">
           {pickup && pickup >= today
             ? t("left_until", { left: shekelsText(left), day: dayLabel(order.slot_start) })
@@ -69,7 +70,7 @@ function PaymentRow({ payment, busy, onDelete }) {
         label={t("delete")}
         disabled={busy}
         onClick={onDelete}
-        className="w-9 h-9 rounded-full text-fg-muted"
+        className="w-11 h-11 rounded-full text-fg-muted"
         data-testid="order-payment-delete"
       >
         <Trash size={16} aria-hidden="true" />
@@ -78,16 +79,12 @@ function PaymentRow({ payment, busy, onDelete }) {
   );
 }
 
-/** @param {{ order: any, onChanged: (order: any) => void }} props */
-export default function OrderPayments({ order, onChanged }) {
-  const t = useTranslations("dashboard.producer.orders.payments");
+/** Runs one save or delete: busy while it runs, the server's error after.
+ * @param {(order: any) => void} onChanged */
+function usePaymentCall(onChanged) {
   const tActions = useTranslations("dashboard.producer.orders.actions");
-  const today = useIsraelToday();
-  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const logged = order.payments ?? [];
-
   /** @param {() => Promise<any>} call */
   const run = async (call) => {
     setBusy(true);
@@ -102,16 +99,30 @@ export default function OrderPayments({ order, onChanged }) {
       setBusy(false);
     }
   };
+  return { busy, error, run };
+}
+
+/** @param {{ order: any, onChanged: (order: any) => void }} props */
+export default function OrderPayments({ order, onChanged }) {
+  const t = useTranslations("dashboard.producer.orders.payments");
+  const today = useIsraelToday();
+  const [open, setOpen] = useState(false);
+  const { busy, error, run } = usePaymentCall(onChanged);
+  const logged = order.payments ?? [];
 
   return (
     <div className="space-y-2" data-testid="order-payments">
-      {logged.length > 0 && <Progress order={order} today={today} />}
       {/* Marked paid: no «הוספת תשלום»; a payment can still be deleted. */}
-      <ul className="space-y-1">
-          {logged.map((/** @type {any} */ payment) => (
-            <PaymentRow key={payment.id} payment={payment} busy={busy} onDelete={() => run(() => deleteOrderPayment(order.id, payment.id))} />
-          ))}
-      </ul>
+      {logged.length > 0 && (
+        <>
+          <Progress order={order} today={today} />
+          <ul className="space-y-1">
+            {logged.map((/** @type {any} */ payment) => (
+              <PaymentRow key={payment.id} payment={payment} busy={busy} onDelete={() => run(() => deleteOrderPayment(order.id, payment.id))} />
+            ))}
+          </ul>
+        </>
+      )}
       {open && (
         <OrderPaymentForm
           orderId={order.id}
@@ -123,7 +134,7 @@ export default function OrderPayments({ order, onChanged }) {
           }}
         />
       )}
-      {!open && !order.paid_at && (
+      {!open && !order.paid_at && canMarkPaid(order) && (
         <Button variant="text" size="sm" onClick={() => setOpen(true)} data-testid="order-payment-add">
           {t("add")}
         </Button>
