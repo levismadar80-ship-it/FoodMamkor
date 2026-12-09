@@ -22,7 +22,7 @@ META_BODIES: dict[str, str] = {
     # Resend stops sending to the address. Copy pending Sapir's word-for-word OK.
     "owner_email_failing_v1": (
         "שלום, מיילים שמהמקור שולח לבית העסק {{1}} חוזרים אלינו, ולכן ייתכן "
-        "שתפספסו עדכונים על הזמנות. אפשר לעדכן כתובת מייל בלוח הבקרה באתר: "
+        "שתפספסו עדכונים על הזמנות. מה עושים? הכול מוסבר בלוח הבקרה באתר: "
         "https://mehamakor.co.il/producer/dashboard\n" + SIGNATURE
     ),
     "product_order_new_v1": (

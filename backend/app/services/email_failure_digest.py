@@ -100,7 +100,7 @@ def note_failure(
     # The name was typed by the owner: flattened so it cannot add a line.
     safe = _sanitize_wa_param(name or "") or "בית עסק ללא שם"
     admin_digest.defer_in(
-        db, admin_digest.CHECK, f"מיילים לא מגיעים ל{safe}, כדאי לבדוק את כתובת המייל"
+        db, admin_digest.CHECK, f"מיילים לא מגיעים ל{safe}. אפשר לבקש מהם כתובת מייל אחרת"
     )
     return OwnerToTell(producer_name=name or "", phone=business.phone)
 
