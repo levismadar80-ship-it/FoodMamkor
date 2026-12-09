@@ -20,6 +20,10 @@
  * namespace is added by the route that reads it (ROUTE_NAMESPACES). A new
  * read on a page fails __tests__/RouteMessagesScope.test.jsx, which names
  * the route folder and the namespace to add.
+ *
+ * MEH-4519: four core namespaces (auth, join, privacy, terms) reach the root
+ * only in part, the keys listed in CORE_SUBTREES; a route that reads more of
+ * one lists the whole namespace in ROUTE_NAMESPACES.
  */
 export const ROUTE_SCOPED_NAMESPACES = ["admin", "dashboard"];
 export const SERVER_ONLY_NAMESPACES = [

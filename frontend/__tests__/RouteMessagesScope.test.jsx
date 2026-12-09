@@ -16,6 +16,9 @@
  * nothing at runtime lists it. A read is a literal "<ns>." anywhere in a file
  * (a key, or a key prefix in a registry), or useTranslations("<ns>").
  * ClientMessagesScope.test.jsx fails on a non-literal useTranslations(...).
+ * MEH-4519: for a namespace in CORE_SUBTREES (shipped by the root only in
+ * part) a read counts only when it reaches outside those subtrees
+ * (readsBeyondSubtrees); a read inside them is served by the root.
  * /admin and /producer/dashboard get the whole client catalog
  * (routeScopedMessages) and are not walked here.
  * DISCRIMINATION: drop "gallery" from ROUTE_NAMESPACES["producer/[id]"], or
