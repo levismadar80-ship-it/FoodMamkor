@@ -29,7 +29,7 @@ import {
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
 import { loadOwedOrders, withOwed } from "@/lib/order-paid";  // MEH-3962
 
-import { MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
+import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 
 const TZ = MARKET_TIME_ZONE;
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
@@ -124,7 +124,7 @@ export function toPayAgorot(order) {
 export function hhmm(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat("he-IL", {
+  return new Intl.DateTimeFormat(MARKET.locale, {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -167,7 +167,7 @@ export function handoverOf(order) {
 export function dayLabel(iso, locale = "he") {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  const weekday = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "he-IL", {
+  const weekday = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : MARKET.locale, {
     weekday: "long",
     timeZone: TZ,
   }).format(d);

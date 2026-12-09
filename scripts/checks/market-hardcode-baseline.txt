@@ -89,6 +89,7 @@
 1	site-domain	frontend/app/[locale]/producer/dashboard/page.js
 1	site-domain	frontend/app/[locale]/producer/dashboard/rescue/counter-card/page.js
 1	site-domain	frontend/app/[locale]/v/[token]/page.js
+1	locale-tag	frontend/components/CalendarView.jsx
 13	currency-sign	frontend/components/DeliveryBlock.jsx
 2	currency-sign	frontend/components/DeliveryChecker.jsx
 2	currency-sign	frontend/components/DeliveryTerms.jsx
@@ -121,7 +122,9 @@
 2	site-domain	frontend/lib/event-ics.js
 1	tz	frontend/lib/event-ics.js
 1	tz	frontend/lib/filter-taxonomy.js
+2	locale-tag	frontend/lib/format-date.js
 1	tz	frontend/lib/hours.js
+3	locale-tag	frontend/lib/i18n-seo.js
 4	tz	frontend/lib/israel-date.js
 1	currency-sign	frontend/lib/money.js
 1	currency-sign	frontend/lib/order-cart.js
@@ -139,4 +142,5 @@
 1	currency-sign	frontend/lib/seo.js
 1	currency-sign	frontend/lib/share-post.js
 13	currency-sign	frontend/lib/utils.js
+1	locale-tag	frontend/lib/utils.js
 1	currency-sign	frontend/lib/weekly-menu-share.js

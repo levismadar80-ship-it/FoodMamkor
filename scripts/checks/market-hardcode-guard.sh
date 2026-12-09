@@ -54,6 +54,9 @@ PATTERNS = {
     # MEH-4443: the production host is MARKET.siteDomain; links, emails and
     # SEO should build it from there (or SITE_URL / settings.frontend_url).
     "site-domain": re.compile(r"mehamakor\.co\.il"),
+    # MEH-4443: the market's date/number locale is MARKET.locale
+    # (site-region.js) / MARKET.locale (market.py), not a literal tag.
+    "locale-tag": re.compile(r"""["']he-IL["']"""),
 }
 ROOTS = [
     "backend/app",

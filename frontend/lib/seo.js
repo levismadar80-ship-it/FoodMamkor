@@ -52,7 +52,7 @@ export { SITE_URL };
 // seo.producer.country (MEH-2774). Producer name/description and DB category
 // names are user content with no message-key translation, so they stay as-is
 // (locale-invariant), per the issue's "name/address unchanged" rule.
-const IN_LANGUAGE = { he: "he-IL", en: "en-US" };
+const IN_LANGUAGE = { he: MARKET.locale, en: "en-US" };
 // MEH-2774: the producer title/description templates and the country crumb
 // live in messages/{he,en}.json under seo.producer. An unknown locale reads
 // Hebrew (the default locale), never a raw key.
@@ -669,7 +669,7 @@ export function buildJsonLd(producer, locale = "he", activities = null) {
     "@id": `${pageUrl}#webpage`,
     url: pageUrl,
     name: title,
-    inLanguage: IN_LANGUAGE[locale] ?? "he-IL",
+    inLanguage: IN_LANGUAGE[locale] ?? MARKET.locale,
     isPartOf: { "@id": `${SITE_URL}#website` },
     primaryImageOfPage: producer.images?.[0] || undefined,
     breadcrumb: { "@id": `${pageUrl}#breadcrumb` },
@@ -762,7 +762,7 @@ function buildWebSiteNode(locale = "he") {
     url: SITE_URL,
     name: BRAND_NAME,
     alternateName: BRAND_NAME_LATIN,
-    inLanguage: IN_LANGUAGE[locale] ?? "he-IL",
+    inLanguage: IN_LANGUAGE[locale] ?? MARKET.locale,
     publisher: { "@id": `${SITE_URL}#organization` },
   };
 }
