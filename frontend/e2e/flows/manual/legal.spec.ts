@@ -1,7 +1,6 @@
 import type { Locator } from "@playwright/test";
 import { test, expect, type Page } from "../_cloudinary-stub";
 import he from "../../../messages/he.json";
-import { pageUpdated } from "../../../lib/page-dates";
 
 /**
  * Spec:     manual/legal
@@ -212,7 +211,7 @@ test.describe("manual › /privacy (LEGAL)", () => {
     await expect(page).toHaveTitle(`${PRIVACY_HE.meta_title} | מהמקור`);
     await expect(root.getByRole("heading", { level: 1 })).toHaveText(PRIVACY_HE.heading);
     // The date line is the paragraph directly under the h1.
-    await expect(root.locator("h1 + p")).toHaveText(PRIVACY_HE.date_label.replace("{date}", pageUpdated("privacy", "he")));
+    await expect(root.locator("h1 + p")).toHaveText(PRIVACY_HE.date_label);
 
     await assertSections(root, PRIVACY_SECTIONS, PRIVACY_HE.sections);
 
@@ -250,7 +249,7 @@ test.describe("manual › /terms (LEGAL)", () => {
     await expect(page).toHaveURL(/\/terms(?:[/?#]|$)/);
     await expect(page).toHaveTitle(`${TERMS_HE.meta_title} | מהמקור`);
     await expect(root.getByRole("heading", { level: 1 })).toHaveText(TERMS_HE.heading);
-    await expect(root.locator("h1 + p")).toHaveText(TERMS_HE.date_label.replace("{date}", pageUpdated("terms", "he")));
+    await expect(root.locator("h1 + p")).toHaveText(TERMS_HE.date_label);
 
     await assertSections(root, TERMS_SECTIONS, TERMS_HE.sections);
 
@@ -288,7 +287,7 @@ test.describe("manual › /accessibility (LEGAL)", () => {
     await expect(page).toHaveTitle(`${A11Y_HE.meta_title} | מהמקור`);
     await expect(root.getByRole("heading", { level: 1 })).toHaveText(A11Y_HE.heading);
     // Two lines under the h1: the statement date, then the last-check line.
-    await expect(root.locator("h1 + p")).toHaveText(A11Y_HE.statement_date.replace("{date}", pageUpdated("accessibility", "he")));
+    await expect(root.locator("h1 + p")).toHaveText(A11Y_HE.statement_date);
     await expect(root.locator("h1 + p + p")).toHaveText(A11Y_HE.date_label);
 
     await assertSections(root, A11Y_SECTIONS, A11Y_HE.sections);

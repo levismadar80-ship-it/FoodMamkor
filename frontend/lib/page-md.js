@@ -14,7 +14,6 @@
  * History:  MEH-2109 (creation).
  */
 import { SITE_URL } from "@/lib/env";
-import { pageUpdated } from "./page-dates";
 
 /** @typedef {(key: string, values?: Record<string, string>) => string} T */
 
@@ -94,7 +93,7 @@ export function buildAboutMd(t, tAbout, locale) {
     "",
     `${t("contact.subtitle")} ${pageUrl(locale, "contact")}`,
     "",
-    tAbout("updated_at", { date: pageUpdated("about", locale) }),
+    tAbout("updated_at"),
   ]);
 }
 

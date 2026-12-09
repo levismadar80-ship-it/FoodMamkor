@@ -5,7 +5,6 @@ import { CONTACT_EMAIL } from "@/lib/env.client";
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import CookieSettingsButton from "@/components/CookieSettingsButton";
-import { pageUpdated } from "@/lib/page-dates";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -209,7 +208,7 @@ export default async function PrivacyPage({ params }) {
     <LegalPage
       testId="privacy-page"
       heading={t("heading")}
-      dateLines={[t("date_label", { date: pageUpdated("privacy", locale) })]}
+      dateLines={[t("date_label")]}
       sections={SECTION_IDS.map((x) => ({
         id: x,
         title: t(`sections.${x === "third-parties" ? "third_parties" : x}.title`),

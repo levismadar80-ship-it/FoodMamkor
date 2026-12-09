@@ -4,7 +4,6 @@ import { Envelope, Phone } from "@phosphor-icons/react/ssr";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
-import { pageUpdated } from "@/lib/page-dates";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -137,7 +136,7 @@ export default async function AccessibilityPage({ params }) {
       testId="accessibility-page"
       heading={t("heading")}
       // MEH-1059 (תקנה 35): statement update date + last-check date.
-      dateLines={[t("statement_date", { date: pageUpdated("accessibility", locale) }), t("date_label")]}
+      dateLines={[t("statement_date"), t("date_label")]}
       sections={SECTIONS.map((x) => ({
         id: x.id,
         title: t(`sections.${x.id}.title`),

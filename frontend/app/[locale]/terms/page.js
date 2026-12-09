@@ -6,7 +6,6 @@ import { CONTACT_EMAIL } from "@/lib/env.client";
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
-import { pageUpdated } from "@/lib/page-dates";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -223,7 +222,7 @@ export default async function TermsPage({ params }) {
     <LegalPage
       testId="terms-page"
       heading={t("heading")}
-      dateLines={[t("date_label", { date: pageUpdated("terms", locale) })]}
+      dateLines={[t("date_label")]}
       sections={SECTION_IDS.map((x) => ({
         id: x,
         title: t(`sections.${x}.title`),
