@@ -6,11 +6,9 @@
   "components/EventEntryRow.jsx": 9,
   "components/LanguageToggle.jsx": 1,
   "components/LocationModal.jsx": 4,
-  "components/ui/Button.jsx": 1,
   "lib/admin-producers-export.js": 16,
   "lib/category-taxonomy.js": 21,
   "lib/constants.js": 5,
-  "lib/distance.js": 2,
   "lib/errors.js": 1,
   "lib/holiday-shelf-rows.js": 10,
   "lib/holidays.js": 7,
@@ -20,4 +18,5 @@
   "lib/rescue.js": 1,
   "lib/resolved-questions.js": 2,
   "lib/utils.js": 1
+  "lib/schemas.js": 7
 }

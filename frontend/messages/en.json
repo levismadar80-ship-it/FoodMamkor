@@ -1,7 +1,8 @@
 {
   "a11y": {
     "loading": "Loading…",
-    "back_to_top": "Back to top"
+    "back_to_top": "Back to top",
+    "button_loading": "Loading…"
   },
   "nav": {
     "discover": "Discover",
@@ -4460,6 +4461,7 @@
     }
   },
   "producers": {
+    "distance_approx": "⁦about {n} km⁩",
     "breadcrumb": {
       "home": "Home",
       "all": "All businesses",

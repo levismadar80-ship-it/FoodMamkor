@@ -1,7 +1,8 @@
 {
   "a11y": {
     "loading": "טוען…",
-    "back_to_top": "חזרה לראש העמוד"
+    "back_to_top": "חזרה לראש העמוד",
+    "button_loading": "בטעינה…"
   },
   "nav": {
     "discover": "גלו",
@@ -4457,6 +4458,7 @@
     }
   },
   "producers": {
+    "distance_approx": "כ-{n} ק״מ",
     "breadcrumb": {
       "home": "בית",
       "all": "כל בתי העסק",
