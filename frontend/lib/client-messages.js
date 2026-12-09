@@ -67,7 +67,7 @@ export const CORE_NAMESPACES = ["a11y", "account", "appearance", "auth", "chat",
  */
 export const ROUTE_NAMESPACES = {
   "(whats-on)": ["category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "kashrut", "map", "map_category_chips", "product_price", "search"],
-  "/": ["badges", "category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "process", "product_price", "recommend", "rescue", "reviews", "search", "stories", "trust"],
+  "/": ["badges", "category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "opening_hours", "process", "product_price", "recommend", "rescue", "reviews", "search", "stories", "trust"],
   "[slug]": [
     "badges",
     "category_names",
@@ -130,7 +130,7 @@ export const ROUTE_NAMESPACES = {
   "delivery-waitlist/unsubscribe": ["delivery_waitlist_unsubscribe"],
   "dev/components": ["common", "group_buys", "process", "reviews", "time_of_day"],
   // MEH-4347: the home page with the iPhone viewport readout over it.
-  "dev/viewport-home": ["badges", "category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "process", "product_price", "recommend", "rescue", "reviews", "search", "stories", "trust"],
+  "dev/viewport-home": ["badges", "category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "filters", "group_buys", "holidays", "home", "kashrut", "map", "map_category_chips", "opening_hours", "process", "product_price", "recommend", "rescue", "reviews", "search", "stories", "trust"],
   "draft-preview/[token]": [
     "badges",
     "category_names",
@@ -171,7 +171,7 @@ export const ROUTE_NAMESPACES = {
   ],
   "events/[id]": ["badges", "category_names", "common", "directory", "events", "experiences", "favorites", "forms", "map", "map_category_chips", "product_price", "registration", "report"],
   "experiences/[id]": ["badges", "category_names", "common", "directory", "events", "experiences", "favorites", "forms", "map", "map_category_chips", "product_price", "registration", "report"],
-  "favorites": ["badges", "category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "group_buys", "kashrut", "map", "map_category_chips", "phone_verify", "process", "product_price", "recipes", "rescue", "trust"],
+  "favorites": ["badges", "category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "group_buys", "kashrut", "map", "map_category_chips", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust"],
   "freshness/confirm": ["page_freshness"],
   "group-buys": ["category_names", "common", "cuisine", "events", "filter_axes", "group_buys", "home", "hub_alert_hint", "hub_faq", "kashrut", "map", "map_category_chips", "process", "rescue", "search"],
   "group-buys/[id]": ["badges", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "product_price", "report", "settings", "whatsapp"],
@@ -237,7 +237,7 @@ export const ROUTE_NAMESPACES = {
   "reset-password": ["forms"],
   "settings": ["common", "forms", "search", "settings"],
   "staff-invite": ["staff_invite"],
-  "stories/[slug]": ["badges", "category_names", "common", "cuisine", "filter_axes", "google_profile", "group_buys", "kashrut", "map", "rescue", "settings", "stories", "trust"],
+  "stories/[slug]": ["badges", "category_names", "common", "cuisine", "filter_axes", "google_profile", "group_buys", "kashrut", "map", "opening_hours", "rescue", "settings", "stories", "trust"],
   "unsubscribe/weekly": ["weekly_summary_unsubscribe"],
   "v/[token]": [
     "badges",
