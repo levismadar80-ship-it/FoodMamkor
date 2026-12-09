@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-79 tables, 1005 columns.
+79 tables, 1008 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -73,7 +73,7 @@
 | `producer_reviews` | 13 | producers, users |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 138 | products, users |
+| `producers` | 141 | products, users |
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 12 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
@@ -1385,6 +1385,7 @@
 | `delivery_cities` | `TEXT[]` | NOT NULL | app: `[]` |  | business |
 | `delivery_excluded_cities` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
 | `partner_stores` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
+| `sells_at_markets` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `delivery_fee` | `INTEGER` | yes |  |  | business |
 | `free_delivery_above` | `INTEGER` | yes |  |  | business |
 | `avg_rating` | `FLOAT` | yes | app: `0` |  | business |
@@ -1400,7 +1401,9 @@
 | `kashrut_verified_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `kashrut_expires_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `kashrut_dairy` | `VARCHAR(5)` | yes |  |  | business |
+| `kashrut_none_declared_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `cuisine_styles` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
+| `dismissed_hints` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `[]` |  | business |
 | `custom_questions` | `TEXT[]` | yes |  |  | business |
 | `rejection_reason` | `TEXT` | yes |  |  | business |
 | `rejection_reason_code` | `VARCHAR(40)` | yes |  |  | business |
@@ -1437,9 +1440,10 @@
 - `delivery_nationwide_xor_cities`: `NOT (delivery_nationwide AND array_length(delivery_cities, 1) > 0)`
 - `producer_cuisine_styles_cap`: `cardinality(cuisine_styles) <= 3`
 - `producer_kind_values`: `kind IN ('producer', 'organizer')`
-- `producer_location_mode`: `has_physical_location OR offers_delivery OR cardinality(partner_stores) > 0`
+- `producer_location_mode`: `has_physical_location OR offers_delivery OR cardinality(partner_stores) > 0 OR sells_at_markets`
 - `producer_nationwide_requires_delivery`: `NOT (delivery_nationwide AND NOT offers_delivery)`
 - `producer_partner_stores_cap`: `cardinality(partner_stores) <= 10`
+- `producers_dismissed_hints_cap`: `cardinality(dismissed_hints) <= 40`
 - `producers_kashrut_dairy_check`: `kashrut_dairy IN ('dairy', 'meat', 'parve')`
 
 **UNIQUE**

@@ -1336,9 +1336,11 @@ export const listProducersAdminProducersGetResponseLicensePendingDefault = false
 export const listProducersAdminProducersGetResponseLocationsItemIsPrimaryDefault = false;
 export const listProducersAdminProducersGetResponseLocationsItemPrecisionDefault = `exact`;
 export const listProducersAdminProducersGetResponseLocationsDefault = [];
+export const listProducersAdminProducersGetResponseNoKashrutCertificateDefault = false;
 export const listProducersAdminProducersGetResponseNoindexDefault = false;
 export const listProducersAdminProducersGetResponseOffersDeliveryDefault = false;
 export const listProducersAdminProducersGetResponseOffersPickupDefault = false;
+export const listProducersAdminProducersGetResponseOpenSaturdayDefault = false;
 export const listProducersAdminProducersGetResponseOrganicCertifiedDefault = false;
 export const listProducersAdminProducersGetResponsePartnerStoresDefault = [];
 export const listProducersAdminProducersGetResponsePhoneVerifiedDefault = false;
@@ -1362,6 +1364,7 @@ export const listProducersAdminProducersGetResponseRescuedRecentlyDefault = fals
 export const listProducersAdminProducersGetResponseReservistOwnedDefault = false;
 export const listProducersAdminProducersGetResponseResubmissionCountDefault = 0;
 export const listProducersAdminProducersGetResponseReviewsCountDefault = 0;
+export const listProducersAdminProducersGetResponseSellsAtMarketsDefault = false;
 export const listProducersAdminProducersGetResponseSellsOnSiteDefault = false;
 export const listProducersAdminProducersGetResponseStatusDefault = `pending`;
 export const listProducersAdminProducersGetResponseTakesSiteOrdersDefault = false;
@@ -1526,9 +1529,11 @@ export const ListProducersAdminProducersGetResponseItem = /*#__PURE__*/ zod.obje
 }).check(/*#__PURE__*/ zod.describe('MEH-1402 (MEH-1388 chunk 2): one physical presence point (branch /\npickup / market_stand) serialized on `ProducerListOut.locations[]`. Read\nstraight off the `ProducerLocation` ORM rows (selectinload\'d in\nproducer_listing.py — no N+1). Since MEH-1938 chunk 5a these rows are the\nONLY source of a business\'s position: `ProducerListOut.lat/lng` are\nderived from the `is_primary` row here, and the `Producer.lat/lng`\ncolumns are a legacy mirror ahead of the chunk-5b drop (the map UI\nconsumes this array). `precision` is emitted from the ORM\'s `location_precision`\ncolumn (serialization_alias) to match the epic\'s map contract shape.\nStreet `address` is intentionally NOT exposed here — MEH-829 keeps the\nexact address admin/owner-only; the map pins on lat/lng + city and\nnavigation is built from lat/lng.\n\nField set: kind, label, city, lat, lng, is_primary, precision (the epic\'s\nlocked map contract) plus `opening_hours` + `phone`. MEH-1509 (chunk-1\nbackend) added the latter two so the public business page can render real\npickup / market_stand rows — "where and when" (opening_hours) and\nclick-to-call (phone) — instead of a single generic boolean line. The\ncolumns already existed on the ORM `ProducerLocation` (models.py; revision\na9f4c2e7b1d3); this is serialization only, no migration. (Chunk 2 renders\nthem in DeliveryBlock.) Street `address` stays OFF this public shape.'))), listProducersAdminProducersGetResponseLocationsDefault),
   "logo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
+  "no_kashrut_certificate": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersAdminProducersGetResponseNoKashrutCertificateDefault),
   "noindex": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersAdminProducersGetResponseNoindexDefault),
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersAdminProducersGetResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersAdminProducersGetResponseOffersPickupDefault),
+  "open_saturday": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersAdminProducersGetResponseOpenSaturdayDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersAdminProducersGetResponseOrganicCertifiedDefault),
@@ -1626,6 +1631,7 @@ export const ListProducersAdminProducersGetResponseItem = /*#__PURE__*/ zod.obje
   "risk_score": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "secondary_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "secondary_phone_label": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "sells_at_markets": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersAdminProducersGetResponseSellsAtMarketsDefault),
   "sells_on_site": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersAdminProducersGetResponseSellsOnSiteDefault),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -1708,9 +1714,11 @@ export const adminCreateProducerAdminProducersPostResponseLicensePendingDefault 
 export const adminCreateProducerAdminProducersPostResponseLocationsItemIsPrimaryDefault = false;
 export const adminCreateProducerAdminProducersPostResponseLocationsItemPrecisionDefault = `exact`;
 export const adminCreateProducerAdminProducersPostResponseLocationsDefault = [];
+export const adminCreateProducerAdminProducersPostResponseNoKashrutCertificateDefault = false;
 export const adminCreateProducerAdminProducersPostResponseNoindexDefault = false;
 export const adminCreateProducerAdminProducersPostResponseOffersDeliveryDefault = false;
 export const adminCreateProducerAdminProducersPostResponseOffersPickupDefault = false;
+export const adminCreateProducerAdminProducersPostResponseOpenSaturdayDefault = false;
 export const adminCreateProducerAdminProducersPostResponseOrganicCertifiedDefault = false;
 export const adminCreateProducerAdminProducersPostResponsePartnerStoresDefault = [];
 export const adminCreateProducerAdminProducersPostResponsePhoneVerifiedDefault = false;
@@ -1734,6 +1742,7 @@ export const adminCreateProducerAdminProducersPostResponseRescuedRecentlyDefault
 export const adminCreateProducerAdminProducersPostResponseReservistOwnedDefault = false;
 export const adminCreateProducerAdminProducersPostResponseResubmissionCountDefault = 0;
 export const adminCreateProducerAdminProducersPostResponseReviewsCountDefault = 0;
+export const adminCreateProducerAdminProducersPostResponseSellsAtMarketsDefault = false;
 export const adminCreateProducerAdminProducersPostResponseSellsOnSiteDefault = false;
 export const adminCreateProducerAdminProducersPostResponseStatusDefault = `pending`;
 export const adminCreateProducerAdminProducersPostResponseTakesSiteOrdersDefault = false;
@@ -1898,9 +1907,11 @@ export const AdminCreateProducerAdminProducersPostResponse = /*#__PURE__*/ zod.o
 }).check(/*#__PURE__*/ zod.describe('MEH-1402 (MEH-1388 chunk 2): one physical presence point (branch /\npickup / market_stand) serialized on `ProducerListOut.locations[]`. Read\nstraight off the `ProducerLocation` ORM rows (selectinload\'d in\nproducer_listing.py — no N+1). Since MEH-1938 chunk 5a these rows are the\nONLY source of a business\'s position: `ProducerListOut.lat/lng` are\nderived from the `is_primary` row here, and the `Producer.lat/lng`\ncolumns are a legacy mirror ahead of the chunk-5b drop (the map UI\nconsumes this array). `precision` is emitted from the ORM\'s `location_precision`\ncolumn (serialization_alias) to match the epic\'s map contract shape.\nStreet `address` is intentionally NOT exposed here — MEH-829 keeps the\nexact address admin/owner-only; the map pins on lat/lng + city and\nnavigation is built from lat/lng.\n\nField set: kind, label, city, lat, lng, is_primary, precision (the epic\'s\nlocked map contract) plus `opening_hours` + `phone`. MEH-1509 (chunk-1\nbackend) added the latter two so the public business page can render real\npickup / market_stand rows — "where and when" (opening_hours) and\nclick-to-call (phone) — instead of a single generic boolean line. The\ncolumns already existed on the ORM `ProducerLocation` (models.py; revision\na9f4c2e7b1d3); this is serialization only, no migration. (Chunk 2 renders\nthem in DeliveryBlock.) Street `address` stays OFF this public shape.'))), adminCreateProducerAdminProducersPostResponseLocationsDefault),
   "logo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
+  "no_kashrut_certificate": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminCreateProducerAdminProducersPostResponseNoKashrutCertificateDefault),
   "noindex": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminCreateProducerAdminProducersPostResponseNoindexDefault),
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminCreateProducerAdminProducersPostResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminCreateProducerAdminProducersPostResponseOffersPickupDefault),
+  "open_saturday": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminCreateProducerAdminProducersPostResponseOpenSaturdayDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminCreateProducerAdminProducersPostResponseOrganicCertifiedDefault),
@@ -1998,6 +2009,7 @@ export const AdminCreateProducerAdminProducersPostResponse = /*#__PURE__*/ zod.o
   "risk_score": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "secondary_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "secondary_phone_label": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "sells_at_markets": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminCreateProducerAdminProducersPostResponseSellsAtMarketsDefault),
   "sells_on_site": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminCreateProducerAdminProducersPostResponseSellsOnSiteDefault),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -2077,9 +2089,11 @@ export const pendingProducersAdminProducersPendingGetResponseLicensePendingDefau
 export const pendingProducersAdminProducersPendingGetResponseLocationsItemIsPrimaryDefault = false;
 export const pendingProducersAdminProducersPendingGetResponseLocationsItemPrecisionDefault = `exact`;
 export const pendingProducersAdminProducersPendingGetResponseLocationsDefault = [];
+export const pendingProducersAdminProducersPendingGetResponseNoKashrutCertificateDefault = false;
 export const pendingProducersAdminProducersPendingGetResponseNoindexDefault = false;
 export const pendingProducersAdminProducersPendingGetResponseOffersDeliveryDefault = false;
 export const pendingProducersAdminProducersPendingGetResponseOffersPickupDefault = false;
+export const pendingProducersAdminProducersPendingGetResponseOpenSaturdayDefault = false;
 export const pendingProducersAdminProducersPendingGetResponseOrganicCertifiedDefault = false;
 export const pendingProducersAdminProducersPendingGetResponsePartnerStoresDefault = [];
 export const pendingProducersAdminProducersPendingGetResponsePhoneVerifiedDefault = false;
@@ -2103,6 +2117,7 @@ export const pendingProducersAdminProducersPendingGetResponseRescuedRecentlyDefa
 export const pendingProducersAdminProducersPendingGetResponseReservistOwnedDefault = false;
 export const pendingProducersAdminProducersPendingGetResponseResubmissionCountDefault = 0;
 export const pendingProducersAdminProducersPendingGetResponseReviewsCountDefault = 0;
+export const pendingProducersAdminProducersPendingGetResponseSellsAtMarketsDefault = false;
 export const pendingProducersAdminProducersPendingGetResponseSellsOnSiteDefault = false;
 export const pendingProducersAdminProducersPendingGetResponseStatusDefault = `pending`;
 export const pendingProducersAdminProducersPendingGetResponseTakesSiteOrdersDefault = false;
@@ -2267,9 +2282,11 @@ export const PendingProducersAdminProducersPendingGetResponseItem = /*#__PURE__*
 }).check(/*#__PURE__*/ zod.describe('MEH-1402 (MEH-1388 chunk 2): one physical presence point (branch /\npickup / market_stand) serialized on `ProducerListOut.locations[]`. Read\nstraight off the `ProducerLocation` ORM rows (selectinload\'d in\nproducer_listing.py — no N+1). Since MEH-1938 chunk 5a these rows are the\nONLY source of a business\'s position: `ProducerListOut.lat/lng` are\nderived from the `is_primary` row here, and the `Producer.lat/lng`\ncolumns are a legacy mirror ahead of the chunk-5b drop (the map UI\nconsumes this array). `precision` is emitted from the ORM\'s `location_precision`\ncolumn (serialization_alias) to match the epic\'s map contract shape.\nStreet `address` is intentionally NOT exposed here — MEH-829 keeps the\nexact address admin/owner-only; the map pins on lat/lng + city and\nnavigation is built from lat/lng.\n\nField set: kind, label, city, lat, lng, is_primary, precision (the epic\'s\nlocked map contract) plus `opening_hours` + `phone`. MEH-1509 (chunk-1\nbackend) added the latter two so the public business page can render real\npickup / market_stand rows — "where and when" (opening_hours) and\nclick-to-call (phone) — instead of a single generic boolean line. The\ncolumns already existed on the ORM `ProducerLocation` (models.py; revision\na9f4c2e7b1d3); this is serialization only, no migration. (Chunk 2 renders\nthem in DeliveryBlock.) Street `address` stays OFF this public shape.'))), pendingProducersAdminProducersPendingGetResponseLocationsDefault),
   "logo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
+  "no_kashrut_certificate": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), pendingProducersAdminProducersPendingGetResponseNoKashrutCertificateDefault),
   "noindex": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), pendingProducersAdminProducersPendingGetResponseNoindexDefault),
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), pendingProducersAdminProducersPendingGetResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), pendingProducersAdminProducersPendingGetResponseOffersPickupDefault),
+  "open_saturday": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), pendingProducersAdminProducersPendingGetResponseOpenSaturdayDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), pendingProducersAdminProducersPendingGetResponseOrganicCertifiedDefault),
@@ -2367,6 +2384,7 @@ export const PendingProducersAdminProducersPendingGetResponseItem = /*#__PURE__*
   "risk_score": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "secondary_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "secondary_phone_label": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "sells_at_markets": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), pendingProducersAdminProducersPendingGetResponseSellsAtMarketsDefault),
   "sells_on_site": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), pendingProducersAdminProducersPendingGetResponseSellsOnSiteDefault),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -2531,9 +2549,11 @@ export const adminGetProducerAdminProducersProducerIdGetResponseLicensePendingDe
 export const adminGetProducerAdminProducersProducerIdGetResponseLocationsItemIsPrimaryDefault = false;
 export const adminGetProducerAdminProducersProducerIdGetResponseLocationsItemPrecisionDefault = `exact`;
 export const adminGetProducerAdminProducersProducerIdGetResponseLocationsDefault = [];
+export const adminGetProducerAdminProducersProducerIdGetResponseNoKashrutCertificateDefault = false;
 export const adminGetProducerAdminProducersProducerIdGetResponseNoindexDefault = false;
 export const adminGetProducerAdminProducersProducerIdGetResponseOffersDeliveryDefault = false;
 export const adminGetProducerAdminProducersProducerIdGetResponseOffersPickupDefault = false;
+export const adminGetProducerAdminProducersProducerIdGetResponseOpenSaturdayDefault = false;
 export const adminGetProducerAdminProducersProducerIdGetResponseOrganicCertifiedDefault = false;
 export const adminGetProducerAdminProducersProducerIdGetResponsePartnerStoresDefault = [];
 export const adminGetProducerAdminProducersProducerIdGetResponsePhoneVerifiedDefault = false;
@@ -2557,6 +2577,7 @@ export const adminGetProducerAdminProducersProducerIdGetResponseRescuedRecentlyD
 export const adminGetProducerAdminProducersProducerIdGetResponseReservistOwnedDefault = false;
 export const adminGetProducerAdminProducersProducerIdGetResponseResubmissionCountDefault = 0;
 export const adminGetProducerAdminProducersProducerIdGetResponseReviewsCountDefault = 0;
+export const adminGetProducerAdminProducersProducerIdGetResponseSellsAtMarketsDefault = false;
 export const adminGetProducerAdminProducersProducerIdGetResponseSellsOnSiteDefault = false;
 export const adminGetProducerAdminProducersProducerIdGetResponseStatusDefault = `pending`;
 export const adminGetProducerAdminProducersProducerIdGetResponseTakesSiteOrdersDefault = false;
@@ -2721,9 +2742,11 @@ export const AdminGetProducerAdminProducersProducerIdGetResponse = /*#__PURE__*/
 }).check(/*#__PURE__*/ zod.describe('MEH-1402 (MEH-1388 chunk 2): one physical presence point (branch /\npickup / market_stand) serialized on `ProducerListOut.locations[]`. Read\nstraight off the `ProducerLocation` ORM rows (selectinload\'d in\nproducer_listing.py — no N+1). Since MEH-1938 chunk 5a these rows are the\nONLY source of a business\'s position: `ProducerListOut.lat/lng` are\nderived from the `is_primary` row here, and the `Producer.lat/lng`\ncolumns are a legacy mirror ahead of the chunk-5b drop (the map UI\nconsumes this array). `precision` is emitted from the ORM\'s `location_precision`\ncolumn (serialization_alias) to match the epic\'s map contract shape.\nStreet `address` is intentionally NOT exposed here — MEH-829 keeps the\nexact address admin/owner-only; the map pins on lat/lng + city and\nnavigation is built from lat/lng.\n\nField set: kind, label, city, lat, lng, is_primary, precision (the epic\'s\nlocked map contract) plus `opening_hours` + `phone`. MEH-1509 (chunk-1\nbackend) added the latter two so the public business page can render real\npickup / market_stand rows — "where and when" (opening_hours) and\nclick-to-call (phone) — instead of a single generic boolean line. The\ncolumns already existed on the ORM `ProducerLocation` (models.py; revision\na9f4c2e7b1d3); this is serialization only, no migration. (Chunk 2 renders\nthem in DeliveryBlock.) Street `address` stays OFF this public shape.'))), adminGetProducerAdminProducersProducerIdGetResponseLocationsDefault),
   "logo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
+  "no_kashrut_certificate": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminGetProducerAdminProducersProducerIdGetResponseNoKashrutCertificateDefault),
   "noindex": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminGetProducerAdminProducersProducerIdGetResponseNoindexDefault),
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminGetProducerAdminProducersProducerIdGetResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminGetProducerAdminProducersProducerIdGetResponseOffersPickupDefault),
+  "open_saturday": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminGetProducerAdminProducersProducerIdGetResponseOpenSaturdayDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminGetProducerAdminProducersProducerIdGetResponseOrganicCertifiedDefault),
@@ -2821,6 +2844,7 @@ export const AdminGetProducerAdminProducersProducerIdGetResponse = /*#__PURE__*/
   "risk_score": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "secondary_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "secondary_phone_label": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "sells_at_markets": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminGetProducerAdminProducersProducerIdGetResponseSellsAtMarketsDefault),
   "sells_on_site": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminGetProducerAdminProducersProducerIdGetResponseSellsOnSiteDefault),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -2900,9 +2924,11 @@ export const adminUpdateProducerAdminProducersProducerIdPutResponseLicensePendin
 export const adminUpdateProducerAdminProducersProducerIdPutResponseLocationsItemIsPrimaryDefault = false;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseLocationsItemPrecisionDefault = `exact`;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseLocationsDefault = [];
+export const adminUpdateProducerAdminProducersProducerIdPutResponseNoKashrutCertificateDefault = false;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseNoindexDefault = false;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseOffersDeliveryDefault = false;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseOffersPickupDefault = false;
+export const adminUpdateProducerAdminProducersProducerIdPutResponseOpenSaturdayDefault = false;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseOrganicCertifiedDefault = false;
 export const adminUpdateProducerAdminProducersProducerIdPutResponsePartnerStoresDefault = [];
 export const adminUpdateProducerAdminProducersProducerIdPutResponsePhoneVerifiedDefault = false;
@@ -2926,6 +2952,7 @@ export const adminUpdateProducerAdminProducersProducerIdPutResponseRescuedRecent
 export const adminUpdateProducerAdminProducersProducerIdPutResponseReservistOwnedDefault = false;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseResubmissionCountDefault = 0;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseReviewsCountDefault = 0;
+export const adminUpdateProducerAdminProducersProducerIdPutResponseSellsAtMarketsDefault = false;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseSellsOnSiteDefault = false;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseStatusDefault = `pending`;
 export const adminUpdateProducerAdminProducersProducerIdPutResponseTakesSiteOrdersDefault = false;
@@ -3090,9 +3117,11 @@ export const AdminUpdateProducerAdminProducersProducerIdPutResponse = /*#__PURE_
 }).check(/*#__PURE__*/ zod.describe('MEH-1402 (MEH-1388 chunk 2): one physical presence point (branch /\npickup / market_stand) serialized on `ProducerListOut.locations[]`. Read\nstraight off the `ProducerLocation` ORM rows (selectinload\'d in\nproducer_listing.py — no N+1). Since MEH-1938 chunk 5a these rows are the\nONLY source of a business\'s position: `ProducerListOut.lat/lng` are\nderived from the `is_primary` row here, and the `Producer.lat/lng`\ncolumns are a legacy mirror ahead of the chunk-5b drop (the map UI\nconsumes this array). `precision` is emitted from the ORM\'s `location_precision`\ncolumn (serialization_alias) to match the epic\'s map contract shape.\nStreet `address` is intentionally NOT exposed here — MEH-829 keeps the\nexact address admin/owner-only; the map pins on lat/lng + city and\nnavigation is built from lat/lng.\n\nField set: kind, label, city, lat, lng, is_primary, precision (the epic\'s\nlocked map contract) plus `opening_hours` + `phone`. MEH-1509 (chunk-1\nbackend) added the latter two so the public business page can render real\npickup / market_stand rows — "where and when" (opening_hours) and\nclick-to-call (phone) — instead of a single generic boolean line. The\ncolumns already existed on the ORM `ProducerLocation` (models.py; revision\na9f4c2e7b1d3); this is serialization only, no migration. (Chunk 2 renders\nthem in DeliveryBlock.) Street `address` stays OFF this public shape.'))), adminUpdateProducerAdminProducersProducerIdPutResponseLocationsDefault),
   "logo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
+  "no_kashrut_certificate": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminUpdateProducerAdminProducersProducerIdPutResponseNoKashrutCertificateDefault),
   "noindex": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminUpdateProducerAdminProducersProducerIdPutResponseNoindexDefault),
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminUpdateProducerAdminProducersProducerIdPutResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminUpdateProducerAdminProducersProducerIdPutResponseOffersPickupDefault),
+  "open_saturday": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminUpdateProducerAdminProducersProducerIdPutResponseOpenSaturdayDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminUpdateProducerAdminProducersProducerIdPutResponseOrganicCertifiedDefault),
@@ -3190,6 +3219,7 @@ export const AdminUpdateProducerAdminProducersProducerIdPutResponse = /*#__PURE_
   "risk_score": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "secondary_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "secondary_phone_label": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "sells_at_markets": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminUpdateProducerAdminProducersProducerIdPutResponseSellsAtMarketsDefault),
   "sells_on_site": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), adminUpdateProducerAdminProducersProducerIdPutResponseSellsOnSiteDefault),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -7211,9 +7241,11 @@ export const readDraftPreviewProducerPreviewTokenGetResponseLactoseFreeFacilityD
 export const readDraftPreviewProducerPreviewTokenGetResponseLocationsItemIsPrimaryDefault = false;
 export const readDraftPreviewProducerPreviewTokenGetResponseLocationsItemPrecisionDefault = `exact`;
 export const readDraftPreviewProducerPreviewTokenGetResponseLocationsDefault = [];
+export const readDraftPreviewProducerPreviewTokenGetResponseNoKashrutCertificateDefault = false;
 export const readDraftPreviewProducerPreviewTokenGetResponseNoindexDefault = false;
 export const readDraftPreviewProducerPreviewTokenGetResponseOffersDeliveryDefault = false;
 export const readDraftPreviewProducerPreviewTokenGetResponseOffersPickupDefault = false;
+export const readDraftPreviewProducerPreviewTokenGetResponseOpenSaturdayDefault = false;
 export const readDraftPreviewProducerPreviewTokenGetResponseOrganicCertifiedDefault = false;
 export const readDraftPreviewProducerPreviewTokenGetResponsePartnerStoresDefault = [];
 export const readDraftPreviewProducerPreviewTokenGetResponsePhoneVerifiedDefault = false;
@@ -7236,6 +7268,7 @@ export const readDraftPreviewProducerPreviewTokenGetResponseReportCountDefault =
 export const readDraftPreviewProducerPreviewTokenGetResponseRescuedRecentlyDefault = false;
 export const readDraftPreviewProducerPreviewTokenGetResponseReservistOwnedDefault = false;
 export const readDraftPreviewProducerPreviewTokenGetResponseReviewsCountDefault = 0;
+export const readDraftPreviewProducerPreviewTokenGetResponseSellsAtMarketsDefault = false;
 export const readDraftPreviewProducerPreviewTokenGetResponseSellsOnSiteDefault = false;
 export const readDraftPreviewProducerPreviewTokenGetResponseStatusDefault = `pending`;
 export const readDraftPreviewProducerPreviewTokenGetResponseTakesSiteOrdersDefault = false;
@@ -7364,9 +7397,11 @@ export const ReadDraftPreviewProducerPreviewTokenGetResponse = /*#__PURE__*/ zod
 }).check(/*#__PURE__*/ zod.describe('MEH-1402 (MEH-1388 chunk 2): one physical presence point (branch /\npickup / market_stand) serialized on `ProducerListOut.locations[]`. Read\nstraight off the `ProducerLocation` ORM rows (selectinload\'d in\nproducer_listing.py — no N+1). Since MEH-1938 chunk 5a these rows are the\nONLY source of a business\'s position: `ProducerListOut.lat/lng` are\nderived from the `is_primary` row here, and the `Producer.lat/lng`\ncolumns are a legacy mirror ahead of the chunk-5b drop (the map UI\nconsumes this array). `precision` is emitted from the ORM\'s `location_precision`\ncolumn (serialization_alias) to match the epic\'s map contract shape.\nStreet `address` is intentionally NOT exposed here — MEH-829 keeps the\nexact address admin/owner-only; the map pins on lat/lng + city and\nnavigation is built from lat/lng.\n\nField set: kind, label, city, lat, lng, is_primary, precision (the epic\'s\nlocked map contract) plus `opening_hours` + `phone`. MEH-1509 (chunk-1\nbackend) added the latter two so the public business page can render real\npickup / market_stand rows — "where and when" (opening_hours) and\nclick-to-call (phone) — instead of a single generic boolean line. The\ncolumns already existed on the ORM `ProducerLocation` (models.py; revision\na9f4c2e7b1d3); this is serialization only, no migration. (Chunk 2 renders\nthem in DeliveryBlock.) Street `address` stays OFF this public shape.'))), readDraftPreviewProducerPreviewTokenGetResponseLocationsDefault),
   "logo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
+  "no_kashrut_certificate": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readDraftPreviewProducerPreviewTokenGetResponseNoKashrutCertificateDefault),
   "noindex": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readDraftPreviewProducerPreviewTokenGetResponseNoindexDefault),
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readDraftPreviewProducerPreviewTokenGetResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readDraftPreviewProducerPreviewTokenGetResponseOffersPickupDefault),
+  "open_saturday": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readDraftPreviewProducerPreviewTokenGetResponseOpenSaturdayDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readDraftPreviewProducerPreviewTokenGetResponseOrganicCertifiedDefault),
@@ -7442,6 +7477,7 @@ export const ReadDraftPreviewProducerPreviewTokenGetResponse = /*#__PURE__*/ zod
   "reviews_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), readDraftPreviewProducerPreviewTokenGetResponseReviewsCountDefault),
   "secondary_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "secondary_phone_label": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "sells_at_markets": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readDraftPreviewProducerPreviewTokenGetResponseSellsAtMarketsDefault),
   "sells_on_site": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), readDraftPreviewProducerPreviewTokenGetResponseSellsOnSiteDefault),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -7556,8 +7592,10 @@ export const listProducersProducersGetResponseLactoseFreeFacilityDefault = `unkn
 export const listProducersProducersGetResponseLocationsItemIsPrimaryDefault = false;
 export const listProducersProducersGetResponseLocationsItemPrecisionDefault = `exact`;
 export const listProducersProducersGetResponseLocationsDefault = [];
+export const listProducersProducersGetResponseNoKashrutCertificateDefault = false;
 export const listProducersProducersGetResponseOffersDeliveryDefault = false;
 export const listProducersProducersGetResponseOffersPickupDefault = false;
+export const listProducersProducersGetResponseOpenSaturdayDefault = false;
 export const listProducersProducersGetResponseOrganicCertifiedDefault = false;
 export const listProducersProducersGetResponsePartnerStoresDefault = [];
 export const listProducersProducersGetResponsePhoneVerifiedDefault = false;
@@ -7568,6 +7606,7 @@ export const listProducersProducersGetResponseProductsCountDefault = 0;
 export const listProducersProducersGetResponseRescuedRecentlyDefault = false;
 export const listProducersProducersGetResponseReservistOwnedDefault = false;
 export const listProducersProducersGetResponseReviewsCountDefault = 0;
+export const listProducersProducersGetResponseSellsAtMarketsDefault = false;
 export const listProducersProducersGetResponseSellsOnSiteDefault = false;
 export const listProducersProducersGetResponseStatusDefault = `pending`;
 export const listProducersProducersGetResponseTakesSiteOrdersDefault = false;
@@ -7686,8 +7725,10 @@ export const ListProducersProducersGetResponseItem = /*#__PURE__*/ zod.object({
 }).check(/*#__PURE__*/ zod.describe('MEH-1402 (MEH-1388 chunk 2): one physical presence point (branch /\npickup / market_stand) serialized on `ProducerListOut.locations[]`. Read\nstraight off the `ProducerLocation` ORM rows (selectinload\'d in\nproducer_listing.py — no N+1). Since MEH-1938 chunk 5a these rows are the\nONLY source of a business\'s position: `ProducerListOut.lat/lng` are\nderived from the `is_primary` row here, and the `Producer.lat/lng`\ncolumns are a legacy mirror ahead of the chunk-5b drop (the map UI\nconsumes this array). `precision` is emitted from the ORM\'s `location_precision`\ncolumn (serialization_alias) to match the epic\'s map contract shape.\nStreet `address` is intentionally NOT exposed here — MEH-829 keeps the\nexact address admin/owner-only; the map pins on lat/lng + city and\nnavigation is built from lat/lng.\n\nField set: kind, label, city, lat, lng, is_primary, precision (the epic\'s\nlocked map contract) plus `opening_hours` + `phone`. MEH-1509 (chunk-1\nbackend) added the latter two so the public business page can render real\npickup / market_stand rows — "where and when" (opening_hours) and\nclick-to-call (phone) — instead of a single generic boolean line. The\ncolumns already existed on the ORM `ProducerLocation` (models.py; revision\na9f4c2e7b1d3); this is serialization only, no migration. (Chunk 2 renders\nthem in DeliveryBlock.) Street `address` stays OFF this public shape.'))), listProducersProducersGetResponseLocationsDefault),
   "logo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
+  "no_kashrut_certificate": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersProducersGetResponseNoKashrutCertificateDefault),
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersProducersGetResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersProducersGetResponseOffersPickupDefault),
+  "open_saturday": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersProducersGetResponseOpenSaturdayDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersProducersGetResponseOrganicCertifiedDefault),
@@ -7712,6 +7753,7 @@ export const ListProducersProducersGetResponseItem = /*#__PURE__*/ zod.object({
   "rescued_recently": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersProducersGetResponseRescuedRecentlyDefault),
   "reservist_owned": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersProducersGetResponseReservistOwnedDefault),
   "reviews_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), listProducersProducersGetResponseReviewsCountDefault),
+  "sells_at_markets": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersProducersGetResponseSellsAtMarketsDefault),
   "sells_on_site": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listProducersProducersGetResponseSellsOnSiteDefault),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -7775,9 +7817,11 @@ export const getProducerBySlugProducersBySlugSlugGetResponseLactoseFreeFacilityD
 export const getProducerBySlugProducersBySlugSlugGetResponseLocationsItemIsPrimaryDefault = false;
 export const getProducerBySlugProducersBySlugSlugGetResponseLocationsItemPrecisionDefault = `exact`;
 export const getProducerBySlugProducersBySlugSlugGetResponseLocationsDefault = [];
+export const getProducerBySlugProducersBySlugSlugGetResponseNoKashrutCertificateDefault = false;
 export const getProducerBySlugProducersBySlugSlugGetResponseNoindexDefault = false;
 export const getProducerBySlugProducersBySlugSlugGetResponseOffersDeliveryDefault = false;
 export const getProducerBySlugProducersBySlugSlugGetResponseOffersPickupDefault = false;
+export const getProducerBySlugProducersBySlugSlugGetResponseOpenSaturdayDefault = false;
 export const getProducerBySlugProducersBySlugSlugGetResponseOrganicCertifiedDefault = false;
 export const getProducerBySlugProducersBySlugSlugGetResponsePartnerStoresDefault = [];
 export const getProducerBySlugProducersBySlugSlugGetResponsePhoneVerifiedDefault = false;
@@ -7800,6 +7844,7 @@ export const getProducerBySlugProducersBySlugSlugGetResponseReportCountDefault =
 export const getProducerBySlugProducersBySlugSlugGetResponseRescuedRecentlyDefault = false;
 export const getProducerBySlugProducersBySlugSlugGetResponseReservistOwnedDefault = false;
 export const getProducerBySlugProducersBySlugSlugGetResponseReviewsCountDefault = 0;
+export const getProducerBySlugProducersBySlugSlugGetResponseSellsAtMarketsDefault = false;
 export const getProducerBySlugProducersBySlugSlugGetResponseSellsOnSiteDefault = false;
 export const getProducerBySlugProducersBySlugSlugGetResponseStatusDefault = `pending`;
 export const getProducerBySlugProducersBySlugSlugGetResponseTakesSiteOrdersDefault = false;
@@ -7928,9 +7973,11 @@ export const GetProducerBySlugProducersBySlugSlugGetResponse = /*#__PURE__*/ zod
 }).check(/*#__PURE__*/ zod.describe('MEH-1402 (MEH-1388 chunk 2): one physical presence point (branch /\npickup / market_stand) serialized on `ProducerListOut.locations[]`. Read\nstraight off the `ProducerLocation` ORM rows (selectinload\'d in\nproducer_listing.py — no N+1). Since MEH-1938 chunk 5a these rows are the\nONLY source of a business\'s position: `ProducerListOut.lat/lng` are\nderived from the `is_primary` row here, and the `Producer.lat/lng`\ncolumns are a legacy mirror ahead of the chunk-5b drop (the map UI\nconsumes this array). `precision` is emitted from the ORM\'s `location_precision`\ncolumn (serialization_alias) to match the epic\'s map contract shape.\nStreet `address` is intentionally NOT exposed here — MEH-829 keeps the\nexact address admin/owner-only; the map pins on lat/lng + city and\nnavigation is built from lat/lng.\n\nField set: kind, label, city, lat, lng, is_primary, precision (the epic\'s\nlocked map contract) plus `opening_hours` + `phone`. MEH-1509 (chunk-1\nbackend) added the latter two so the public business page can render real\npickup / market_stand rows — "where and when" (opening_hours) and\nclick-to-call (phone) — instead of a single generic boolean line. The\ncolumns already existed on the ORM `ProducerLocation` (models.py; revision\na9f4c2e7b1d3); this is serialization only, no migration. (Chunk 2 renders\nthem in DeliveryBlock.) Street `address` stays OFF this public shape.'))), getProducerBySlugProducersBySlugSlugGetResponseLocationsDefault),
   "logo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
+  "no_kashrut_certificate": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerBySlugProducersBySlugSlugGetResponseNoKashrutCertificateDefault),
   "noindex": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerBySlugProducersBySlugSlugGetResponseNoindexDefault),
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerBySlugProducersBySlugSlugGetResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerBySlugProducersBySlugSlugGetResponseOffersPickupDefault),
+  "open_saturday": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerBySlugProducersBySlugSlugGetResponseOpenSaturdayDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerBySlugProducersBySlugSlugGetResponseOrganicCertifiedDefault),
@@ -8006,6 +8053,7 @@ export const GetProducerBySlugProducersBySlugSlugGetResponse = /*#__PURE__*/ zod
   "reviews_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), getProducerBySlugProducersBySlugSlugGetResponseReviewsCountDefault),
   "secondary_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "secondary_phone_label": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "sells_at_markets": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerBySlugProducersBySlugSlugGetResponseSellsAtMarketsDefault),
   "sells_on_site": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerBySlugProducersBySlugSlugGetResponseSellsOnSiteDefault),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -8058,6 +8106,7 @@ export const getMyProducerProducersMeGetResponseCategoriesDefault = [];
 export const getMyProducerProducersMeGetResponseCertBadgesDefault = [];
 export const getMyProducerProducersMeGetResponseCoverageCtaEnabledDefault = true;
 export const getMyProducerProducersMeGetResponseCuisineStylesDefault = [];
+export const getMyProducerProducersMeGetResponseCustomerQuestionsMissingDefault = [];
 export const getMyProducerProducersMeGetResponseDeliversDefault = false;
 export const getMyProducerProducersMeGetResponseDeliveryAreasItemDeliveryDaysDefault = [];
 export const getMyProducerProducersMeGetResponseDeliveryAreasDefault = [];
@@ -8068,6 +8117,7 @@ export const getMyProducerProducersMeGetResponseDeliveryNationwideDefault = fals
 export const getMyProducerProducersMeGetResponseDeliveryZonesItemCitiesDefault = [];
 export const getMyProducerProducersMeGetResponseDeliveryZonesItemDeliveryDaysDefault = [];
 export const getMyProducerProducersMeGetResponseDeliveryZonesDefault = [];
+export const getMyProducerProducersMeGetResponseDismissedHintsDefault = [];
 export const getMyProducerProducersMeGetResponseFavoritesCountDefault = 0;
 export const getMyProducerProducersMeGetResponseGlutenFreeFacilityDefault = `unknown`;
 export const getMyProducerProducersMeGetResponseGrassFedDefault = false;
@@ -8092,9 +8142,11 @@ export const getMyProducerProducersMeGetResponseLactoseFreeFacilityDefault = `un
 export const getMyProducerProducersMeGetResponseLocationsItemIsPrimaryDefault = false;
 export const getMyProducerProducersMeGetResponseLocationsItemPrecisionDefault = `exact`;
 export const getMyProducerProducersMeGetResponseLocationsDefault = [];
+export const getMyProducerProducersMeGetResponseNoKashrutCertificateDefault = false;
 export const getMyProducerProducersMeGetResponseNoindexDefault = false;
 export const getMyProducerProducersMeGetResponseOffersDeliveryDefault = false;
 export const getMyProducerProducersMeGetResponseOffersPickupDefault = false;
+export const getMyProducerProducersMeGetResponseOpenSaturdayDefault = false;
 export const getMyProducerProducersMeGetResponseOrganicCertifiedDefault = false;
 export const getMyProducerProducersMeGetResponseOwnerEmailVerifiedDefault = false;
 export const getMyProducerProducersMeGetResponseOwnerExperiencesCountDefault = 0;
@@ -8120,6 +8172,7 @@ export const getMyProducerProducersMeGetResponseRescuedRecentlyDefault = false;
 export const getMyProducerProducersMeGetResponseReservistOwnedDefault = false;
 export const getMyProducerProducersMeGetResponseResubmissionCountDefault = 0;
 export const getMyProducerProducersMeGetResponseReviewsCountDefault = 0;
+export const getMyProducerProducersMeGetResponseSellsAtMarketsDefault = false;
 export const getMyProducerProducersMeGetResponseSellsOnSiteDefault = false;
 export const getMyProducerProducersMeGetResponseStatusDefault = `pending`;
 export const getMyProducerProducersMeGetResponseTakesSiteOrdersDefault = false;
@@ -8163,6 +8216,7 @@ export const GetMyProducerProducersMeGetResponse = /*#__PURE__*/ zod.object({
   "cuisine_styles": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), getMyProducerProducersMeGetResponseCuisineStylesDefault),
   "custom_questions": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.null()])),
   "custom_request_lead_days": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "customer_questions_missing": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), getMyProducerProducersMeGetResponseCustomerQuestionsMissingDefault),
   "days_since_created": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "delivers": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyProducerProducersMeGetResponseDeliversDefault),
   "delivery_areas": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -8204,6 +8258,7 @@ export const GetMyProducerProducersMeGetResponse = /*#__PURE__*/ zod.object({
   "order_cutoff_time": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 }).check(/*#__PURE__*/ zod.describe('MEH-3484: a zone as the owner\'s editor reads it back. `cities` is\nfilled from delivery_areas.zone_name (ProducerOwnerOut).'))), getMyProducerProducersMeGetResponseDeliveryZonesDefault),
   "description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "dismissed_hints": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), getMyProducerProducersMeGetResponseDismissedHintsDefault),
   "distance_km": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.number(),/*#__PURE__*/ zod.null()])),
   "established_year": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "external_order_form": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -8265,9 +8320,11 @@ export const GetMyProducerProducersMeGetResponse = /*#__PURE__*/ zod.object({
 }).check(/*#__PURE__*/ zod.describe('MEH-1402 (MEH-1388 chunk 2): one physical presence point (branch /\npickup / market_stand) serialized on `ProducerListOut.locations[]`. Read\nstraight off the `ProducerLocation` ORM rows (selectinload\'d in\nproducer_listing.py — no N+1). Since MEH-1938 chunk 5a these rows are the\nONLY source of a business\'s position: `ProducerListOut.lat/lng` are\nderived from the `is_primary` row here, and the `Producer.lat/lng`\ncolumns are a legacy mirror ahead of the chunk-5b drop (the map UI\nconsumes this array). `precision` is emitted from the ORM\'s `location_precision`\ncolumn (serialization_alias) to match the epic\'s map contract shape.\nStreet `address` is intentionally NOT exposed here — MEH-829 keeps the\nexact address admin/owner-only; the map pins on lat/lng + city and\nnavigation is built from lat/lng.\n\nField set: kind, label, city, lat, lng, is_primary, precision (the epic\'s\nlocked map contract) plus `opening_hours` + `phone`. MEH-1509 (chunk-1\nbackend) added the latter two so the public business page can render real\npickup / market_stand rows — "where and when" (opening_hours) and\nclick-to-call (phone) — instead of a single generic boolean line. The\ncolumns already existed on the ORM `ProducerLocation` (models.py; revision\na9f4c2e7b1d3); this is serialization only, no migration. (Chunk 2 renders\nthem in DeliveryBlock.) Street `address` stays OFF this public shape.'))), getMyProducerProducersMeGetResponseLocationsDefault),
   "logo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
+  "no_kashrut_certificate": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyProducerProducersMeGetResponseNoKashrutCertificateDefault),
   "noindex": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyProducerProducersMeGetResponseNoindexDefault),
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyProducerProducersMeGetResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyProducerProducersMeGetResponseOffersPickupDefault),
+  "open_saturday": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyProducerProducersMeGetResponseOpenSaturdayDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyProducerProducersMeGetResponseOrganicCertifiedDefault),
@@ -8350,6 +8407,7 @@ export const GetMyProducerProducersMeGetResponse = /*#__PURE__*/ zod.object({
   "reviews_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), getMyProducerProducersMeGetResponseReviewsCountDefault),
   "secondary_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "secondary_phone_label": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "sells_at_markets": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyProducerProducersMeGetResponseSellsAtMarketsDefault),
   "sells_on_site": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getMyProducerProducersMeGetResponseSellsOnSiteDefault),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -8391,6 +8449,7 @@ export const updateMyProducerProducersMePutResponseCategoriesDefault = [];
 export const updateMyProducerProducersMePutResponseCertBadgesDefault = [];
 export const updateMyProducerProducersMePutResponseCoverageCtaEnabledDefault = true;
 export const updateMyProducerProducersMePutResponseCuisineStylesDefault = [];
+export const updateMyProducerProducersMePutResponseCustomerQuestionsMissingDefault = [];
 export const updateMyProducerProducersMePutResponseDeliversDefault = false;
 export const updateMyProducerProducersMePutResponseDeliveryAreasItemDeliveryDaysDefault = [];
 export const updateMyProducerProducersMePutResponseDeliveryAreasDefault = [];
@@ -8401,6 +8460,7 @@ export const updateMyProducerProducersMePutResponseDeliveryNationwideDefault = f
 export const updateMyProducerProducersMePutResponseDeliveryZonesItemCitiesDefault = [];
 export const updateMyProducerProducersMePutResponseDeliveryZonesItemDeliveryDaysDefault = [];
 export const updateMyProducerProducersMePutResponseDeliveryZonesDefault = [];
+export const updateMyProducerProducersMePutResponseDismissedHintsDefault = [];
 export const updateMyProducerProducersMePutResponseFavoritesCountDefault = 0;
 export const updateMyProducerProducersMePutResponseGlutenFreeFacilityDefault = `unknown`;
 export const updateMyProducerProducersMePutResponseGrassFedDefault = false;
@@ -8425,9 +8485,11 @@ export const updateMyProducerProducersMePutResponseLactoseFreeFacilityDefault = 
 export const updateMyProducerProducersMePutResponseLocationsItemIsPrimaryDefault = false;
 export const updateMyProducerProducersMePutResponseLocationsItemPrecisionDefault = `exact`;
 export const updateMyProducerProducersMePutResponseLocationsDefault = [];
+export const updateMyProducerProducersMePutResponseNoKashrutCertificateDefault = false;
 export const updateMyProducerProducersMePutResponseNoindexDefault = false;
 export const updateMyProducerProducersMePutResponseOffersDeliveryDefault = false;
 export const updateMyProducerProducersMePutResponseOffersPickupDefault = false;
+export const updateMyProducerProducersMePutResponseOpenSaturdayDefault = false;
 export const updateMyProducerProducersMePutResponseOrganicCertifiedDefault = false;
 export const updateMyProducerProducersMePutResponseOwnerEmailVerifiedDefault = false;
 export const updateMyProducerProducersMePutResponseOwnerExperiencesCountDefault = 0;
@@ -8453,6 +8515,7 @@ export const updateMyProducerProducersMePutResponseRescuedRecentlyDefault = fals
 export const updateMyProducerProducersMePutResponseReservistOwnedDefault = false;
 export const updateMyProducerProducersMePutResponseResubmissionCountDefault = 0;
 export const updateMyProducerProducersMePutResponseReviewsCountDefault = 0;
+export const updateMyProducerProducersMePutResponseSellsAtMarketsDefault = false;
 export const updateMyProducerProducersMePutResponseSellsOnSiteDefault = false;
 export const updateMyProducerProducersMePutResponseStatusDefault = `pending`;
 export const updateMyProducerProducersMePutResponseTakesSiteOrdersDefault = false;
@@ -8496,6 +8559,7 @@ export const UpdateMyProducerProducersMePutResponse = /*#__PURE__*/ zod.object({
   "cuisine_styles": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), updateMyProducerProducersMePutResponseCuisineStylesDefault),
   "custom_questions": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),/*#__PURE__*/ zod.null()])),
   "custom_request_lead_days": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
+  "customer_questions_missing": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), updateMyProducerProducersMePutResponseCustomerQuestionsMissingDefault),
   "days_since_created": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "delivers": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateMyProducerProducersMePutResponseDeliversDefault),
   "delivery_areas": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
@@ -8537,6 +8601,7 @@ export const UpdateMyProducerProducersMePutResponse = /*#__PURE__*/ zod.object({
   "order_cutoff_time": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 }).check(/*#__PURE__*/ zod.describe('MEH-3484: a zone as the owner\'s editor reads it back. `cities` is\nfilled from delivery_areas.zone_name (ProducerOwnerOut).'))), updateMyProducerProducersMePutResponseDeliveryZonesDefault),
   "description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "dismissed_hints": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()), updateMyProducerProducersMePutResponseDismissedHintsDefault),
   "distance_km": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.number(),/*#__PURE__*/ zod.null()])),
   "established_year": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "external_order_form": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -8598,9 +8663,11 @@ export const UpdateMyProducerProducersMePutResponse = /*#__PURE__*/ zod.object({
 }).check(/*#__PURE__*/ zod.describe('MEH-1402 (MEH-1388 chunk 2): one physical presence point (branch /\npickup / market_stand) serialized on `ProducerListOut.locations[]`. Read\nstraight off the `ProducerLocation` ORM rows (selectinload\'d in\nproducer_listing.py — no N+1). Since MEH-1938 chunk 5a these rows are the\nONLY source of a business\'s position: `ProducerListOut.lat/lng` are\nderived from the `is_primary` row here, and the `Producer.lat/lng`\ncolumns are a legacy mirror ahead of the chunk-5b drop (the map UI\nconsumes this array). `precision` is emitted from the ORM\'s `location_precision`\ncolumn (serialization_alias) to match the epic\'s map contract shape.\nStreet `address` is intentionally NOT exposed here — MEH-829 keeps the\nexact address admin/owner-only; the map pins on lat/lng + city and\nnavigation is built from lat/lng.\n\nField set: kind, label, city, lat, lng, is_primary, precision (the epic\'s\nlocked map contract) plus `opening_hours` + `phone`. MEH-1509 (chunk-1\nbackend) added the latter two so the public business page can render real\npickup / market_stand rows — "where and when" (opening_hours) and\nclick-to-call (phone) — instead of a single generic boolean line. The\ncolumns already existed on the ORM `ProducerLocation` (models.py; revision\na9f4c2e7b1d3); this is serialization only, no migration. (Chunk 2 renders\nthem in DeliveryBlock.) Street `address` stays OFF this public shape.'))), updateMyProducerProducersMePutResponseLocationsDefault),
   "logo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
+  "no_kashrut_certificate": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateMyProducerProducersMePutResponseNoKashrutCertificateDefault),
   "noindex": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateMyProducerProducersMePutResponseNoindexDefault),
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateMyProducerProducersMePutResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateMyProducerProducersMePutResponseOffersPickupDefault),
+  "open_saturday": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateMyProducerProducersMePutResponseOpenSaturdayDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateMyProducerProducersMePutResponseOrganicCertifiedDefault),
@@ -8683,6 +8750,7 @@ export const UpdateMyProducerProducersMePutResponse = /*#__PURE__*/ zod.object({
   "reviews_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), updateMyProducerProducersMePutResponseReviewsCountDefault),
   "secondary_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "secondary_phone_label": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "sells_at_markets": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateMyProducerProducersMePutResponseSellsAtMarketsDefault),
   "sells_on_site": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), updateMyProducerProducersMePutResponseSellsOnSiteDefault),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -8819,12 +8887,145 @@ export const GenerateBioEndpointProducersMeBioGeneratePostResponse = /*#__PURE__
 
 
 /**
+ * @summary List Catalog Connections
+ */
+export const listCatalogConnectionsProducersMeCatalogConnectionsGetResponseFailureCountDefault = 0;
+
+export const ListCatalogConnectionsProducersMeCatalogConnectionsGetResponseItem = /*#__PURE__*/ zod.object({
+  "failure_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), listCatalogConnectionsProducersMeCatalogConnectionsGetResponseFailureCountDefault),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "is_primary": /*#__PURE__*/ zod.boolean(),
+  "kind": /*#__PURE__*/ zod.enum(['sheet', 'csv', 'mypips', 'shopify', 'woocommerce']),
+  "last_ok_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "last_run_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "source_url": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.enum(['active', 'paused', 'error', 'revoked'])
+})
+export const ListCatalogConnectionsProducersMeCatalogConnectionsGetResponse = /*#__PURE__*/ zod.array(ListCatalogConnectionsProducersMeCatalogConnectionsGetResponseItem)
+
+
+/**
+ * One CSV connection per business: each upload is its next snapshot.
+ * `confirm_shrink`: the owner confirmed the list really got shorter.
+ * @summary Upload Catalog Csv
+ */
+export const uploadCatalogCsvProducersMeCatalogConnectionsCsvPostResponseConnectionFailureCountDefault = 0;
+export const uploadCatalogCsvProducersMeCatalogConnectionsCsvPostResponseRowErrorsTruncatedDefault = false;
+
+export const UploadCatalogCsvProducersMeCatalogConnectionsCsvPostResponse = /*#__PURE__*/ zod.object({
+  "connection": /*#__PURE__*/ zod.object({
+  "failure_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), uploadCatalogCsvProducersMeCatalogConnectionsCsvPostResponseConnectionFailureCountDefault),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "is_primary": /*#__PURE__*/ zod.boolean(),
+  "kind": /*#__PURE__*/ zod.enum(['sheet', 'csv', 'mypips', 'shopify', 'woocommerce']),
+  "last_ok_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "last_run_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "source_url": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.enum(['active', 'paused', 'error', 'revoked'])
+}),
+  "items_created": /*#__PURE__*/ zod.int(),
+  "items_seen": /*#__PURE__*/ zod.int(),
+  "items_skipped": /*#__PURE__*/ zod.int(),
+  "items_updated": /*#__PURE__*/ zod.int(),
+  "outcome": /*#__PURE__*/ zod.string(),
+  "row_errors": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "reason": /*#__PURE__*/ zod.string(),
+  "row": /*#__PURE__*/ zod.int()
+}))),
+  "row_errors_truncated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), uploadCatalogCsvProducersMeCatalogConnectionsCsvPostResponseRowErrorsTruncatedDefault)
+})
+
+
+/**
+ * Connect a sheet and read it once. Nothing is saved when the first
+ * read fails, so a wrong link leaves no connection behind.
+ * @summary Connect Sheet
+ */
+export const connectSheetProducersMeCatalogConnectionsSheetPostResponseConnectionFailureCountDefault = 0;
+export const connectSheetProducersMeCatalogConnectionsSheetPostResponseRowErrorsTruncatedDefault = false;
+
+export const ConnectSheetProducersMeCatalogConnectionsSheetPostResponse = /*#__PURE__*/ zod.object({
+  "connection": /*#__PURE__*/ zod.object({
+  "failure_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), connectSheetProducersMeCatalogConnectionsSheetPostResponseConnectionFailureCountDefault),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "is_primary": /*#__PURE__*/ zod.boolean(),
+  "kind": /*#__PURE__*/ zod.enum(['sheet', 'csv', 'mypips', 'shopify', 'woocommerce']),
+  "last_ok_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "last_run_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "source_url": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.enum(['active', 'paused', 'error', 'revoked'])
+}),
+  "items_created": /*#__PURE__*/ zod.int(),
+  "items_seen": /*#__PURE__*/ zod.int(),
+  "items_skipped": /*#__PURE__*/ zod.int(),
+  "items_updated": /*#__PURE__*/ zod.int(),
+  "outcome": /*#__PURE__*/ zod.string(),
+  "row_errors": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "reason": /*#__PURE__*/ zod.string(),
+  "row": /*#__PURE__*/ zod.int()
+}))),
+  "row_errors_truncated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), connectSheetProducersMeCatalogConnectionsSheetPostResponseRowErrorsTruncatedDefault)
+})
+
+
+/**
+ * Disconnect. The row stays as history; its products keep their values
+ * and stop syncing (ADR-044 §7).
+ * @summary Revoke Catalog Connection
+ */
+export const RevokeCatalogConnectionProducersMeCatalogConnectionsConnectionIdDeleteResponse = /*#__PURE__*/ zod.void()
+
+
+/**
+ * Read a connected sheet again now. A paused connection (the shrink
+ * guard) or a broken one is the owner's to retry: it goes back to active,
+ * and the guard checks this snapshot again unless the owner confirmed the
+ * list really got shorter (`?confirm_shrink=true`).
+ * @summary Run Catalog Connection
+ */
+export const runCatalogConnectionProducersMeCatalogConnectionsConnectionIdRunPostResponseConnectionFailureCountDefault = 0;
+export const runCatalogConnectionProducersMeCatalogConnectionsConnectionIdRunPostResponseRowErrorsTruncatedDefault = false;
+
+export const RunCatalogConnectionProducersMeCatalogConnectionsConnectionIdRunPostResponse = /*#__PURE__*/ zod.object({
+  "connection": /*#__PURE__*/ zod.object({
+  "failure_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), runCatalogConnectionProducersMeCatalogConnectionsConnectionIdRunPostResponseConnectionFailureCountDefault),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "is_primary": /*#__PURE__*/ zod.boolean(),
+  "kind": /*#__PURE__*/ zod.enum(['sheet', 'csv', 'mypips', 'shopify', 'woocommerce']),
+  "last_ok_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "last_run_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
+  "source_url": /*#__PURE__*/ zod.string(),
+  "status": /*#__PURE__*/ zod.enum(['active', 'paused', 'error', 'revoked'])
+}),
+  "items_created": /*#__PURE__*/ zod.int(),
+  "items_seen": /*#__PURE__*/ zod.int(),
+  "items_skipped": /*#__PURE__*/ zod.int(),
+  "items_updated": /*#__PURE__*/ zod.int(),
+  "outcome": /*#__PURE__*/ zod.string(),
+  "row_errors": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "reason": /*#__PURE__*/ zod.string(),
+  "row": /*#__PURE__*/ zod.int()
+}))),
+  "row_errors_truncated": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), runCatalogConnectionProducersMeCatalogConnectionsConnectionIdRunPostResponseRowErrorsTruncatedDefault)
+})
+
+
+/**
  * Minimal producer dashboard summary — kept stable for backward compat
  * with the existing `/producer/dashboard` UI that already fetches this
  * route. The richer analytics live at /producers/me/analytics.
  * @summary Dashboard
  */
 export const DashboardProducersMeDashboardGetResponse = /*#__PURE__*/ zod.unknown()
+
+
+/**
+ * @summary Set Dismissed Hint
+ */
+export const SetDismissedHintProducersMeDismissedHintsPutResponse = /*#__PURE__*/ zod.object({
+  "customer_questions_missing": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string()),
+  "dismissed_hints": /*#__PURE__*/ zod.array(/*#__PURE__*/ zod.string())
+})
 
 
 /**
@@ -8881,7 +9082,9 @@ export const CheckGoogleProfileProducersMeGoogleProfileCheckGetResponse = /*#__P
  * MEH-2437: the business's own group buys, every status, newest first.
  *
  * Replaces the dashboard's four site-wide GET /group-buys calls that were
- * filtered by producer_id in the browser.
+ * filtered by producer_id in the browser. Order staff (MEH-3526) read it
+ * too, to find today's pickup and hand codes over (MEH-4461); every field
+ * here is public or a sum, never a buyer.
  * @summary List My Group Buys
  */
 export const listMyGroupBuysProducersMeGroupBuysGetResponseCommitsCountDefault = 0;
@@ -8957,6 +9160,17 @@ export const ListPickupsProducersMeGroupBuysGroupBuyIdPickupsGetResponse = /*#__
   "quantity": /*#__PURE__*/ zod.int(),
   "unit_price": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]))
 }))
+})
+
+
+/**
+ * MEH-4476: «בלי תעודת כשרות». Only the owner says it (require_producer,
+ * her own business); it is never a tag on the page. A verified certificate
+ * wins over it, so the answer is the derived yes/no, not the switch.
+ * @summary Set Kashrut None
+ */
+export const SetKashrutNoneProducersMeKashrutNonePutResponse = /*#__PURE__*/ zod.object({
+  "no_kashrut_certificate": /*#__PURE__*/ zod.boolean()
 })
 
 
@@ -9538,7 +9752,9 @@ export const SetMyProductOrderProducersMeProductOrderPutResponse = /*#__PURE__*/
 
 
 /**
- * The business's orders, the soonest slot first.
+ * The business's orders, the soonest slot first. `from` / `to` (Israel
+ * dates, both ends included) keep the orders whose slot starts on those days:
+ * the day / week / month view of the board.
  * @summary List Business Orders
  */
 export const listBusinessOrdersProducersMeProductOrdersGetResponseOrdersItemIsCustomDefault = false;
@@ -9551,6 +9767,7 @@ export const ListBusinessOrdersProducersMeProductOrdersGetResponse = /*#__PURE__
   "age_declared": /*#__PURE__*/ zod.boolean(),
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "customer_name": /*#__PURE__*/ zod.string(),
+  "customer_orders": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "customer_phone": /*#__PURE__*/ zod.string(),
   "delivery_address": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
   "delivery_city": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
@@ -9625,7 +9842,8 @@ export const ListBusinessCustomersProducersMeProductOrdersCustomersGetResponse =
   "name": /*#__PURE__*/ zod.string(),
   "note": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "order_count": /*#__PURE__*/ zod.int(),
-  "phone": /*#__PURE__*/ zod.string()
+  "phone": /*#__PURE__*/ zod.string(),
+  "total_agorot": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()]))
 }).check(/*#__PURE__*/ zod.describe('MEH-3561: one customer of the business, grouped by phone.')))
 })
 
@@ -9654,6 +9872,7 @@ export const AddOwnerOrderProducersMeProductOrdersManualPostResponse = /*#__PURE
   "age_declared": /*#__PURE__*/ zod.boolean(),
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "customer_name": /*#__PURE__*/ zod.string(),
+  "customer_orders": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "customer_phone": /*#__PURE__*/ zod.string(),
   "delivery_address": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
   "delivery_city": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
@@ -9727,6 +9946,7 @@ export const CancelOrderProducersMeProductOrdersOrderIdCancelPostResponse = /*#_
   "age_declared": /*#__PURE__*/ zod.boolean(),
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "customer_name": /*#__PURE__*/ zod.string(),
+  "customer_orders": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "customer_phone": /*#__PURE__*/ zod.string(),
   "delivery_address": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
   "delivery_city": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
@@ -9787,6 +10007,7 @@ export const ConfirmOrderProducersMeProductOrdersOrderIdConfirmPostResponse = /*
   "age_declared": /*#__PURE__*/ zod.boolean(),
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "customer_name": /*#__PURE__*/ zod.string(),
+  "customer_orders": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "customer_phone": /*#__PURE__*/ zod.string(),
   "delivery_address": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
   "delivery_city": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
@@ -9847,6 +10068,7 @@ export const DeclineOrderProducersMeProductOrdersOrderIdDeclinePostResponse = /*
   "age_declared": /*#__PURE__*/ zod.boolean(),
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "customer_name": /*#__PURE__*/ zod.string(),
+  "customer_orders": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "customer_phone": /*#__PURE__*/ zod.string(),
   "delivery_address": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
   "delivery_city": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
@@ -9907,6 +10129,7 @@ export const HandOrderOverProducersMeProductOrdersOrderIdHandedPostResponse = /*
   "age_declared": /*#__PURE__*/ zod.boolean(),
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "customer_name": /*#__PURE__*/ zod.string(),
+  "customer_orders": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "customer_phone": /*#__PURE__*/ zod.string(),
   "delivery_address": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
   "delivery_city": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
@@ -9981,6 +10204,7 @@ export const ReportNoShowProducersMeProductOrdersOrderIdNoShowPostResponse = /*#
   "age_declared": /*#__PURE__*/ zod.boolean(),
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "customer_name": /*#__PURE__*/ zod.string(),
+  "customer_orders": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "customer_phone": /*#__PURE__*/ zod.string(),
   "delivery_address": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
   "delivery_city": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
@@ -10043,6 +10267,7 @@ export const PutOrderOwnerNoteProducersMeProductOrdersOrderIdOwnerNotePutRespons
   "age_declared": /*#__PURE__*/ zod.boolean(),
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "customer_name": /*#__PURE__*/ zod.string(),
+  "customer_orders": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "customer_phone": /*#__PURE__*/ zod.string(),
   "delivery_address": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
   "delivery_city": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
@@ -10105,6 +10330,7 @@ export const MarkOrderPaidProducersMeProductOrdersOrderIdPaidPostResponse = /*#_
   "age_declared": /*#__PURE__*/ zod.boolean(),
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "customer_name": /*#__PURE__*/ zod.string(),
+  "customer_orders": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "customer_phone": /*#__PURE__*/ zod.string(),
   "delivery_address": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
   "delivery_city": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
@@ -10165,6 +10391,7 @@ export const ProposeOrderChangeProducersMeProductOrdersOrderIdProposeChangePostR
   "age_declared": /*#__PURE__*/ zod.boolean(),
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "customer_name": /*#__PURE__*/ zod.string(),
+  "customer_orders": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "customer_phone": /*#__PURE__*/ zod.string(),
   "delivery_address": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
   "delivery_city": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
@@ -10225,6 +10452,7 @@ export const ReadyOrderProducersMeProductOrdersOrderIdReadyPostResponse = /*#__P
   "age_declared": /*#__PURE__*/ zod.boolean(),
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "customer_name": /*#__PURE__*/ zod.string(),
+  "customer_orders": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "customer_phone": /*#__PURE__*/ zod.string(),
   "delivery_address": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
   "delivery_city": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
@@ -10287,6 +10515,7 @@ export const StopOrderRepeatProducersMeProductOrdersOrderIdRepeatStopPostRespons
   "age_declared": /*#__PURE__*/ zod.boolean(),
   "created_at": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
   "customer_name": /*#__PURE__*/ zod.string(),
+  "customer_orders": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.int(),/*#__PURE__*/ zod.null()])),
   "customer_phone": /*#__PURE__*/ zod.string(),
   "delivery_address": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
   "delivery_city": /*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()]),
@@ -10803,6 +11032,28 @@ export const RequestProducerReviewProducersMeRequestReviewPostResponse = /*#__PU
 
 
 /**
+ * MEH-4461: «סלים קודמים» — this business's bags of the last 30 days,
+ * yesterday first. Read only; no buyer identity.
+ * @summary List My Offer History
+ */
+export const ListMyOfferHistoryProducersMeRescueHistoryGetResponseItem = /*#__PURE__*/ zod.object({
+  "date": /*#__PURE__*/ zod.iso.date(),
+  "donated": /*#__PURE__*/ zod.int(),
+  "handed": /*#__PURE__*/ zod.int(),
+  "id": /*#__PURE__*/ zod.uuid(),
+  "item_name": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "no_show": /*#__PURE__*/ zod.int(),
+  "pickup_end": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "pickup_start": /*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),
+  "producer_location_id": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.uuid(),/*#__PURE__*/ zod.null()])),
+  "qty_total": /*#__PURE__*/ zod.int(),
+  "reserved": /*#__PURE__*/ zod.int(),
+  "status": /*#__PURE__*/ zod.string()
+}).check(/*#__PURE__*/ zod.describe('One past bag on the business\'s «סלים קודמים» list (MEH-4461).\n\n`reserved` counts reservations that were not cancelled; `handed` and\n`no_show` are the ones the business marked. No buyer identity.'))
+export const ListMyOfferHistoryProducersMeRescueHistoryGetResponse = /*#__PURE__*/ zod.array(ListMyOfferHistoryProducersMeRescueHistoryGetResponseItem)
+
+
+/**
  * Stop the routine. Bags already published stay, as a pause leaves them.
  * @summary Delete My Schedule
  */
@@ -11083,7 +11334,9 @@ export const SetDonatedProducersMeRescueOffersOfferIdDonatedPutResponse = /*#__P
  * included — a business that sees four codes and three people should be able
  * to tell which one cancelled rather than wonder.
  *
- * No buyer identity is returned; see RescueOwnerOrderOut for why.
+ * No buyer identity is returned; see RescueOwnerOrderOut for why. Order staff
+ * (MEH-3526) read it too, so they can hand a bag over at the counter
+ * (MEH-4461); the owner-only actions check the owner themselves.
  * @summary List My Orders
  */
 export const listMyOrdersProducersMeRescueOrdersGetResponsePrepayDefault = false;
@@ -11459,9 +11712,11 @@ export const getProducerProducersProducerIdGetResponseLactoseFreeFacilityDefault
 export const getProducerProducersProducerIdGetResponseLocationsItemIsPrimaryDefault = false;
 export const getProducerProducersProducerIdGetResponseLocationsItemPrecisionDefault = `exact`;
 export const getProducerProducersProducerIdGetResponseLocationsDefault = [];
+export const getProducerProducersProducerIdGetResponseNoKashrutCertificateDefault = false;
 export const getProducerProducersProducerIdGetResponseNoindexDefault = false;
 export const getProducerProducersProducerIdGetResponseOffersDeliveryDefault = false;
 export const getProducerProducersProducerIdGetResponseOffersPickupDefault = false;
+export const getProducerProducersProducerIdGetResponseOpenSaturdayDefault = false;
 export const getProducerProducersProducerIdGetResponseOrganicCertifiedDefault = false;
 export const getProducerProducersProducerIdGetResponsePartnerStoresDefault = [];
 export const getProducerProducersProducerIdGetResponsePhoneVerifiedDefault = false;
@@ -11484,6 +11739,7 @@ export const getProducerProducersProducerIdGetResponseReportCountDefault = 0;
 export const getProducerProducersProducerIdGetResponseRescuedRecentlyDefault = false;
 export const getProducerProducersProducerIdGetResponseReservistOwnedDefault = false;
 export const getProducerProducersProducerIdGetResponseReviewsCountDefault = 0;
+export const getProducerProducersProducerIdGetResponseSellsAtMarketsDefault = false;
 export const getProducerProducersProducerIdGetResponseSellsOnSiteDefault = false;
 export const getProducerProducersProducerIdGetResponseStatusDefault = `pending`;
 export const getProducerProducersProducerIdGetResponseTakesSiteOrdersDefault = false;
@@ -11612,9 +11868,11 @@ export const GetProducerProducersProducerIdGetResponse = /*#__PURE__*/ zod.objec
 }).check(/*#__PURE__*/ zod.describe('MEH-1402 (MEH-1388 chunk 2): one physical presence point (branch /\npickup / market_stand) serialized on `ProducerListOut.locations[]`. Read\nstraight off the `ProducerLocation` ORM rows (selectinload\'d in\nproducer_listing.py — no N+1). Since MEH-1938 chunk 5a these rows are the\nONLY source of a business\'s position: `ProducerListOut.lat/lng` are\nderived from the `is_primary` row here, and the `Producer.lat/lng`\ncolumns are a legacy mirror ahead of the chunk-5b drop (the map UI\nconsumes this array). `precision` is emitted from the ORM\'s `location_precision`\ncolumn (serialization_alias) to match the epic\'s map contract shape.\nStreet `address` is intentionally NOT exposed here — MEH-829 keeps the\nexact address admin/owner-only; the map pins on lat/lng + city and\nnavigation is built from lat/lng.\n\nField set: kind, label, city, lat, lng, is_primary, precision (the epic\'s\nlocked map contract) plus `opening_hours` + `phone`. MEH-1509 (chunk-1\nbackend) added the latter two so the public business page can render real\npickup / market_stand rows — "where and when" (opening_hours) and\nclick-to-call (phone) — instead of a single generic boolean line. The\ncolumns already existed on the ORM `ProducerLocation` (models.py; revision\na9f4c2e7b1d3); this is serialization only, no migration. (Chunk 2 renders\nthem in DeliveryBlock.) Street `address` stays OFF this public shape.'))), getProducerProducersProducerIdGetResponseLocationsDefault),
   "logo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
+  "no_kashrut_certificate": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerProducersProducerIdGetResponseNoKashrutCertificateDefault),
   "noindex": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerProducersProducerIdGetResponseNoindexDefault),
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerProducersProducerIdGetResponseOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerProducersProducerIdGetResponseOffersPickupDefault),
+  "open_saturday": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerProducersProducerIdGetResponseOpenSaturdayDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerProducersProducerIdGetResponseOrganicCertifiedDefault),
@@ -11690,6 +11948,7 @@ export const GetProducerProducersProducerIdGetResponse = /*#__PURE__*/ zod.objec
   "reviews_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), getProducerProducersProducerIdGetResponseReviewsCountDefault),
   "secondary_phone": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "secondary_phone_label": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
+  "sells_at_markets": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerProducersProducerIdGetResponseSellsAtMarketsDefault),
   "sells_on_site": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getProducerProducersProducerIdGetResponseSellsOnSiteDefault),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
@@ -12861,9 +13120,8 @@ export const MarkHandedRescueOrdersOrderIdHandedPostResponse = /*#__PURE__*/ zod
   "paid_at": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.iso.datetime({"offset":true,"local":true}),/*#__PURE__*/ zod.null()])),
   "pickup_code": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.minLength(markHandedRescueOrdersOrderIdHandedPostResponsePickupCodeMin)).check(/*#__PURE__*/ zod.maxLength(markHandedRescueOrdersOrderIdHandedPostResponsePickupCodeMax)).check(/*#__PURE__*/ zod.regex(markHandedRescueOrdersOrderIdHandedPostResponsePickupCodeRegExp)),
   "qty": /*#__PURE__*/ zod.int(),
-  "status": /*#__PURE__*/ zod.enum(['reserved', 'handed', 'no_show', 'cancelled']),
-  "user_id": /*#__PURE__*/ zod.uuid()
-}).check(/*#__PURE__*/ zod.describe('One reservation, as returned to its own buyer.\n\n`pickup_code` IS included: the buyer has to read it aloud at the counter,\nand chunk 4 renders it at 56px. The business sees the same field for its\nown offers\' orders; nobody else can reach either route (chunk 2).'))
+  "status": /*#__PURE__*/ zod.enum(['reserved', 'handed', 'no_show', 'cancelled'])
+}).check(/*#__PURE__*/ zod.describe('MEH-4461: one reservation, as the counter gets it back after «נמסר».\n\nThe same fields as `RescueOrderOut` minus `user_id`: order staff mark bags\nhanded too, and the business sees codes, never who (MEH-1651).'))
 
 
 /**
@@ -13211,6 +13469,19 @@ export const UpdateProfileUsersMePatchResponse = /*#__PURE__*/ zod.object({
 
 
 /**
+ * The owner dashboard's «our emails bounce» banner reads this (Refs
+ * MEH-4259, Sapir's choice 09/12/2026). Derived from email_events each
+ * time, so it clears on the next delivered email.
+ * @summary Get Email Status
+ */
+export const GetEmailStatusUsersMeEmailStatusGetResponse = /*#__PURE__*/ zod.object({
+  "can_change": /*#__PURE__*/ zod.boolean(),
+  "email": /*#__PURE__*/ zod.string(),
+  "undeliverable": /*#__PURE__*/ zod.boolean()
+}).check(/*#__PURE__*/ zod.describe('Refs MEH-4259: is our mail reaching this account\'s address?\nGET /users/me/email-status; the owner dashboard banner reads it.'))
+
+
+/**
  * @summary Get Favorites
  */
 export const getFavoritesUsersMeFavoritesGetResponseProducerAmbassadorDefault = false;
@@ -13252,8 +13523,10 @@ export const getFavoritesUsersMeFavoritesGetResponseProducerLactoseFreeFacilityD
 export const getFavoritesUsersMeFavoritesGetResponseProducerLocationsItemIsPrimaryDefault = false;
 export const getFavoritesUsersMeFavoritesGetResponseProducerLocationsItemPrecisionDefault = `exact`;
 export const getFavoritesUsersMeFavoritesGetResponseProducerLocationsDefault = [];
+export const getFavoritesUsersMeFavoritesGetResponseProducerNoKashrutCertificateDefault = false;
 export const getFavoritesUsersMeFavoritesGetResponseProducerOffersDeliveryDefault = false;
 export const getFavoritesUsersMeFavoritesGetResponseProducerOffersPickupDefault = false;
+export const getFavoritesUsersMeFavoritesGetResponseProducerOpenSaturdayDefault = false;
 export const getFavoritesUsersMeFavoritesGetResponseProducerOrganicCertifiedDefault = false;
 export const getFavoritesUsersMeFavoritesGetResponseProducerPartnerStoresDefault = [];
 export const getFavoritesUsersMeFavoritesGetResponseProducerPhoneVerifiedDefault = false;
@@ -13264,6 +13537,7 @@ export const getFavoritesUsersMeFavoritesGetResponseProducerProductsCountDefault
 export const getFavoritesUsersMeFavoritesGetResponseProducerRescuedRecentlyDefault = false;
 export const getFavoritesUsersMeFavoritesGetResponseProducerReservistOwnedDefault = false;
 export const getFavoritesUsersMeFavoritesGetResponseProducerReviewsCountDefault = 0;
+export const getFavoritesUsersMeFavoritesGetResponseProducerSellsAtMarketsDefault = false;
 export const getFavoritesUsersMeFavoritesGetResponseProducerSellsOnSiteDefault = false;
 export const getFavoritesUsersMeFavoritesGetResponseProducerStatusDefault = `pending`;
 export const getFavoritesUsersMeFavoritesGetResponseProducerTakesSiteOrdersDefault = false;
@@ -13384,8 +13658,10 @@ export const GetFavoritesUsersMeFavoritesGetResponseItem = /*#__PURE__*/ zod.obj
 }).check(/*#__PURE__*/ zod.describe('MEH-1402 (MEH-1388 chunk 2): one physical presence point (branch /\npickup / market_stand) serialized on `ProducerListOut.locations[]`. Read\nstraight off the `ProducerLocation` ORM rows (selectinload\'d in\nproducer_listing.py — no N+1). Since MEH-1938 chunk 5a these rows are the\nONLY source of a business\'s position: `ProducerListOut.lat/lng` are\nderived from the `is_primary` row here, and the `Producer.lat/lng`\ncolumns are a legacy mirror ahead of the chunk-5b drop (the map UI\nconsumes this array). `precision` is emitted from the ORM\'s `location_precision`\ncolumn (serialization_alias) to match the epic\'s map contract shape.\nStreet `address` is intentionally NOT exposed here — MEH-829 keeps the\nexact address admin/owner-only; the map pins on lat/lng + city and\nnavigation is built from lat/lng.\n\nField set: kind, label, city, lat, lng, is_primary, precision (the epic\'s\nlocked map contract) plus `opening_hours` + `phone`. MEH-1509 (chunk-1\nbackend) added the latter two so the public business page can render real\npickup / market_stand rows — "where and when" (opening_hours) and\nclick-to-call (phone) — instead of a single generic boolean line. The\ncolumns already existed on the ORM `ProducerLocation` (models.py; revision\na9f4c2e7b1d3); this is serialization only, no migration. (Chunk 2 renders\nthem in DeliveryBlock.) Street `address` stays OFF this public shape.'))), getFavoritesUsersMeFavoritesGetResponseProducerLocationsDefault),
   "logo_url": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "name": /*#__PURE__*/ zod.string(),
+  "no_kashrut_certificate": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getFavoritesUsersMeFavoritesGetResponseProducerNoKashrutCertificateDefault),
   "offers_delivery": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getFavoritesUsersMeFavoritesGetResponseProducerOffersDeliveryDefault),
   "offers_pickup": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getFavoritesUsersMeFavoritesGetResponseProducerOffersPickupDefault),
+  "open_saturday": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getFavoritesUsersMeFavoritesGetResponseProducerOpenSaturdayDefault),
   "opening_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "order_window": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.record(/*#__PURE__*/ zod.string(), /*#__PURE__*/ zod.unknown()),/*#__PURE__*/ zod.null()])),
   "organic_certified": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getFavoritesUsersMeFavoritesGetResponseProducerOrganicCertifiedDefault),
@@ -13410,6 +13686,7 @@ export const GetFavoritesUsersMeFavoritesGetResponseItem = /*#__PURE__*/ zod.obj
   "rescued_recently": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getFavoritesUsersMeFavoritesGetResponseProducerRescuedRecentlyDefault),
   "reservist_owned": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getFavoritesUsersMeFavoritesGetResponseProducerReservistOwnedDefault),
   "reviews_count": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int(), getFavoritesUsersMeFavoritesGetResponseProducerReviewsCountDefault),
+  "sells_at_markets": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getFavoritesUsersMeFavoritesGetResponseProducerSellsAtMarketsDefault),
   "sells_on_site": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), getFavoritesUsersMeFavoritesGetResponseProducerSellsOnSiteDefault),
   "short_description": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),
   "slug": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.string(),/*#__PURE__*/ zod.null()])),

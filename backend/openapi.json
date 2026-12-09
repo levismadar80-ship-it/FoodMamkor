@@ -2666,6 +2666,30 @@
         "title": "Body_upload_avatar_upload_avatar_post",
         "type": "object"
       },
+      "Body_upload_catalog_csv_producers_me_catalog_connections_csv_post": {
+        "properties": {
+          "confirm_shrink": {
+            "default": false,
+            "title": "Confirm Shrink",
+            "type": "boolean"
+          },
+          "consent": {
+            "title": "Consent",
+            "type": "boolean"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "consent"
+        ],
+        "title": "Body_upload_catalog_csv_producers_me_catalog_connections_csv_post",
+        "type": "object"
+      },
       "Body_upload_image_upload_image_post": {
         "properties": {
           "file": {
@@ -2738,6 +2762,17 @@
           "phone": {
             "title": "Phone",
             "type": "string"
+          },
+          "total_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Agorot"
           }
         },
         "required": [
@@ -2779,6 +2814,17 @@
           "customer_name": {
             "title": "Customer Name",
             "type": "string"
+          },
+          "customer_orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Orders"
           },
           "customer_phone": {
             "title": "Customer Phone",
@@ -3593,6 +3639,82 @@
         "title": "BuyerRefIn",
         "type": "object"
       },
+      "CatalogConnectionOut": {
+        "properties": {
+          "failure_count": {
+            "default": 0,
+            "title": "Failure Count",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_primary": {
+            "title": "Is Primary",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "sheet",
+              "csv",
+              "mypips",
+              "shopify",
+              "woocommerce"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_ok_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Ok At"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "paused",
+              "error",
+              "revoked"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "source_url",
+          "status",
+          "is_primary"
+        ],
+        "title": "CatalogConnectionOut",
+        "type": "object"
+      },
       "CatalogPlatformOut": {
         "description": "MEH-4415: which platform a business's catalog lives on (admin only).\n\nRead from its website link alone (services/catalog_platform.py).",
         "properties": {
@@ -3632,6 +3754,73 @@
           "import_path"
         ],
         "title": "CatalogPlatformOut",
+        "type": "object"
+      },
+      "CatalogRowError": {
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row",
+          "reason"
+        ],
+        "title": "CatalogRowError",
+        "type": "object"
+      },
+      "CatalogRunOut": {
+        "properties": {
+          "connection": {
+            "$ref": "#/components/schemas/CatalogConnectionOut"
+          },
+          "items_created": {
+            "title": "Items Created",
+            "type": "integer"
+          },
+          "items_seen": {
+            "title": "Items Seen",
+            "type": "integer"
+          },
+          "items_skipped": {
+            "title": "Items Skipped",
+            "type": "integer"
+          },
+          "items_updated": {
+            "title": "Items Updated",
+            "type": "integer"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "row_errors": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogRowError"
+            },
+            "title": "Row Errors",
+            "type": "array"
+          },
+          "row_errors_truncated": {
+            "default": false,
+            "title": "Row Errors Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "connection",
+          "outcome",
+          "items_seen",
+          "items_created",
+          "items_updated",
+          "items_skipped"
+        ],
+        "title": "CatalogRunOut",
         "type": "object"
       },
       "CategoryCreate": {
@@ -5039,6 +5228,50 @@
         "title": "DeliveryZoneOut",
         "type": "object"
       },
+      "DismissHintIn": {
+        "description": "MEH-4463: one tip, marked «לא רלוונטי לעסק שלנו» or brought back.",
+        "properties": {
+          "dismissed": {
+            "title": "Dismissed",
+            "type": "boolean"
+          },
+          "key": {
+            "maxLength": 40,
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "dismissed"
+        ],
+        "title": "DismissHintIn",
+        "type": "object"
+      },
+      "DismissHintOut": {
+        "properties": {
+          "customer_questions_missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Customer Questions Missing",
+            "type": "array"
+          },
+          "dismissed_hints": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dismissed Hints",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dismissed_hints",
+          "customer_questions_missing"
+        ],
+        "title": "DismissHintOut",
+        "type": "object"
+      },
       "DraftConsentPublishIn": {
         "properties": {
           "consent_confirmed": {
@@ -5197,6 +5430,30 @@
           "reasons"
         ],
         "title": "DraftTwinOut",
+        "type": "object"
+      },
+      "EmailStatusOut": {
+        "description": "Refs MEH-4259: is our mail reaching this account's address?\nGET /users/me/email-status; the owner dashboard banner reads it.",
+        "properties": {
+          "can_change": {
+            "title": "Can Change",
+            "type": "boolean"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "undeliverable": {
+            "title": "Undeliverable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "undeliverable",
+          "email",
+          "can_change"
+        ],
+        "title": "EmailStatusOut",
         "type": "object"
       },
       "EventCreate": {
@@ -9892,6 +10149,33 @@
         "title": "KashrutExpiryReminderRow",
         "type": "object"
       },
+      "KashrutNoneIn": {
+        "description": "Strict: \"yes\" or 1 is a 422, not a statement.",
+        "properties": {
+          "declared": {
+            "title": "Declared",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "declared"
+        ],
+        "title": "KashrutNoneIn",
+        "type": "object"
+      },
+      "KashrutNoneOut": {
+        "properties": {
+          "no_kashrut_certificate": {
+            "title": "No Kashrut Certificate",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "no_kashrut_certificate"
+        ],
+        "title": "KashrutNoneOut",
+        "type": "object"
+      },
       "KashrutRejectIn": {
         "properties": {
           "notes": {
@@ -10288,6 +10572,39 @@
           "credential"
         ],
         "title": "LoginVerify",
+        "type": "object"
+      },
+      "MarketStandIn": {
+        "properties": {
+          "city": {
+            "maxLength": 100,
+            "title": "City",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Label",
+            "type": "string"
+          },
+          "opening_hours": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Hours"
+          }
+        },
+        "required": [
+          "label",
+          "city"
+        ],
+        "title": "MarketStandIn",
         "type": "object"
       },
       "MenuProductIn": {
@@ -13639,6 +13956,17 @@
             "title": "Customer Name",
             "type": "string"
           },
+          "customer_orders": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Orders"
+          },
           "customer_phone": {
             "title": "Customer Phone",
             "type": "string"
@@ -15612,6 +15940,11 @@
             ],
             "title": "Secondary Phone Label"
           },
+          "sells_at_markets": {
+            "default": false,
+            "title": "Sells At Markets",
+            "type": "boolean"
+          },
           "short_description": {
             "anyOf": [
               {
@@ -16399,6 +16732,11 @@
             "title": "Name",
             "type": "string"
           },
+          "no_kashrut_certificate": {
+            "default": false,
+            "title": "No Kashrut Certificate",
+            "type": "boolean"
+          },
           "noindex": {
             "default": false,
             "title": "Noindex",
@@ -16412,6 +16750,11 @@
           "offers_pickup": {
             "default": false,
             "title": "Offers Pickup",
+            "type": "boolean"
+          },
+          "open_saturday": {
+            "default": false,
+            "title": "Open Saturday",
             "type": "boolean"
           },
           "opening_hours": {
@@ -16795,6 +17138,11 @@
               }
             ],
             "title": "Secondary Phone Label"
+          },
+          "sells_at_markets": {
+            "default": false,
+            "title": "Sells At Markets",
+            "type": "boolean"
           },
           "sells_on_site": {
             "default": false,
@@ -17758,6 +18106,17 @@
             ],
             "title": "Secondary Phone Label"
           },
+          "sells_at_markets": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sells At Markets"
+          },
           "short_description": {
             "anyOf": [
               {
@@ -18604,6 +18963,11 @@
             "title": "Name",
             "type": "string"
           },
+          "no_kashrut_certificate": {
+            "default": false,
+            "title": "No Kashrut Certificate",
+            "type": "boolean"
+          },
           "noindex": {
             "default": false,
             "title": "Noindex",
@@ -18617,6 +18981,11 @@
           "offers_pickup": {
             "default": false,
             "title": "Offers Pickup",
+            "type": "boolean"
+          },
+          "open_saturday": {
+            "default": false,
+            "title": "Open Saturday",
             "type": "boolean"
           },
           "opening_hours": {
@@ -18803,6 +19172,11 @@
               }
             ],
             "title": "Secondary Phone Label"
+          },
+          "sells_at_markets": {
+            "default": false,
+            "title": "Sells At Markets",
+            "type": "boolean"
           },
           "sells_on_site": {
             "default": false,
@@ -19532,6 +19906,11 @@
             "title": "Name",
             "type": "string"
           },
+          "no_kashrut_certificate": {
+            "default": false,
+            "title": "No Kashrut Certificate",
+            "type": "boolean"
+          },
           "offers_delivery": {
             "default": false,
             "title": "Offers Delivery",
@@ -19540,6 +19919,11 @@
           "offers_pickup": {
             "default": false,
             "title": "Offers Pickup",
+            "type": "boolean"
+          },
+          "open_saturday": {
+            "default": false,
+            "title": "Open Saturday",
             "type": "boolean"
           },
           "opening_hours": {
@@ -19649,6 +20033,11 @@
             "default": 0,
             "title": "Reviews Count",
             "type": "integer"
+          },
+          "sells_at_markets": {
+            "default": false,
+            "title": "Sells At Markets",
+            "type": "boolean"
           },
           "sells_on_site": {
             "default": false,
@@ -21204,6 +21593,14 @@
             ],
             "title": "Custom Request Lead Days"
           },
+          "customer_questions_missing": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Customer Questions Missing",
+            "type": "array"
+          },
           "days_since_created": {
             "anyOf": [
               {
@@ -21316,6 +21713,14 @@
               }
             ],
             "title": "Description"
+          },
+          "dismissed_hints": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Dismissed Hints",
+            "type": "array"
           },
           "distance_km": {
             "anyOf": [
@@ -21627,6 +22032,11 @@
             "title": "Name",
             "type": "string"
           },
+          "no_kashrut_certificate": {
+            "default": false,
+            "title": "No Kashrut Certificate",
+            "type": "boolean"
+          },
           "noindex": {
             "default": false,
             "title": "Noindex",
@@ -21640,6 +22050,11 @@
           "offers_pickup": {
             "default": false,
             "title": "Offers Pickup",
+            "type": "boolean"
+          },
+          "open_saturday": {
+            "default": false,
+            "title": "Open Saturday",
             "type": "boolean"
           },
           "opening_hours": {
@@ -21886,6 +22301,11 @@
               }
             ],
             "title": "Secondary Phone Label"
+          },
+          "sells_at_markets": {
+            "default": false,
+            "title": "Sells At Markets",
+            "type": "boolean"
           },
           "sells_on_site": {
             "default": false,
@@ -22688,6 +23108,14 @@
             ],
             "title": "Lng"
           },
+          "market_stands": {
+            "items": {
+              "$ref": "#/components/schemas/MarketStandIn"
+            },
+            "maxItems": 5,
+            "title": "Market Stands",
+            "type": "array"
+          },
           "name": {
             "anyOf": [
               {
@@ -22785,6 +23213,11 @@
               }
             ],
             "title": "Referral Source Other"
+          },
+          "sells_at_markets": {
+            "default": false,
+            "title": "Sells At Markets",
+            "type": "boolean"
           },
           "short_description": {
             "anyOf": [
@@ -23658,6 +24091,17 @@
               }
             ],
             "title": "Secondary Phone Label"
+          },
+          "sells_at_markets": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sells At Markets"
           },
           "short_description": {
             "anyOf": [
@@ -26147,6 +26591,93 @@
         "title": "RescueDonatedIn",
         "type": "object"
       },
+      "RescueHandedOut": {
+        "description": "MEH-4461: one reservation, as the counter gets it back after «נמסר».\n\nThe same fields as `RescueOrderOut` minus `user_id`: order staff mark bags\nhanded too, and the business sees codes, never who (MEH-1651).",
+        "properties": {
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "handed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handed At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "offer_id": {
+            "format": "uuid",
+            "title": "Offer Id",
+            "type": "string"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "pickup_code": {
+            "maxLength": 4,
+            "minLength": 4,
+            "pattern": "^[0-9]{4}$",
+            "title": "Pickup Code",
+            "type": "string"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "reserved",
+              "handed",
+              "no_show",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "offer_id",
+          "qty",
+          "pickup_code",
+          "status",
+          "created_at"
+        ],
+        "title": "RescueHandedOut",
+        "type": "object"
+      },
       "RescueHistoryOut": {
         "description": "One of the caller's reservations, any day, for «ההזמנות שלי» (MEH-3698).\n\nNo `pickup_code`: the list row links to the bag's page, which shows the\ncode on the day. `producer_name` is what the row prints.",
         "properties": {
@@ -27408,6 +27939,92 @@
           "created_at"
         ],
         "title": "RescueOrderOut",
+        "type": "object"
+      },
+      "RescueOwnerHistoryOut": {
+        "description": "One past bag on the business's «סלים קודמים» list (MEH-4461).\n\n`reserved` counts reservations that were not cancelled; `handed` and\n`no_show` are the ones the business marked. No buyer identity.",
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "donated": {
+            "title": "Donated",
+            "type": "integer"
+          },
+          "handed": {
+            "title": "Handed",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Name"
+          },
+          "no_show": {
+            "title": "No Show",
+            "type": "integer"
+          },
+          "pickup_end": {
+            "format": "date-time",
+            "title": "Pickup End",
+            "type": "string"
+          },
+          "pickup_start": {
+            "format": "date-time",
+            "title": "Pickup Start",
+            "type": "string"
+          },
+          "producer_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Location Id"
+          },
+          "qty_total": {
+            "title": "Qty Total",
+            "type": "integer"
+          },
+          "reserved": {
+            "title": "Reserved",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "status",
+          "pickup_start",
+          "pickup_end",
+          "qty_total",
+          "reserved",
+          "handed",
+          "no_show",
+          "donated"
+        ],
+        "title": "RescueOwnerHistoryOut",
         "type": "object"
       },
       "RescueOwnerOfferOut": {
@@ -29416,6 +30033,26 @@
           "producer_name"
         ],
         "title": "SeasonalRecipeOut",
+        "type": "object"
+      },
+      "SheetConnectionCreate": {
+        "properties": {
+          "consent": {
+            "title": "Consent",
+            "type": "boolean"
+          },
+          "url": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "consent"
+        ],
+        "title": "SheetConnectionCreate",
         "type": "object"
       },
       "StaffAcceptIn": {
@@ -43218,6 +43855,38 @@
           },
           {
             "in": "query",
+            "name": "open_saturday",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Open Saturday"
+            }
+          },
+          {
+            "in": "query",
+            "name": "no_kashrut_certificate",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "No Kashrut Certificate"
+            }
+          },
+          {
+            "in": "query",
             "name": "open_for_orders_now",
             "required": false,
             "schema": {
@@ -44076,6 +44745,231 @@
         ]
       }
     },
+    "/producers/me/catalog-connections": {
+      "get": {
+        "operationId": "list_catalog_connections_producers_me_catalog_connections_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogConnectionOut"
+                  },
+                  "title": "Response List Catalog Connections Producers Me Catalog Connections Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Catalog Connections",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/catalog-connections/csv": {
+      "post": {
+        "description": "One CSV connection per business: each upload is its next snapshot.\n`confirm_shrink`: the owner confirmed the list really got shorter.",
+        "operationId": "upload_catalog_csv_producers_me_catalog_connections_csv_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_catalog_csv_producers_me_catalog_connections_csv_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Upload Catalog Csv",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/catalog-connections/sheet": {
+      "post": {
+        "description": "Connect a sheet and read it once. Nothing is saved when the first\nread fails, so a wrong link leaves no connection behind.",
+        "operationId": "connect_sheet_producers_me_catalog_connections_sheet_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SheetConnectionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Connect Sheet",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/catalog-connections/{connection_id}": {
+      "delete": {
+        "description": "Disconnect. The row stays as history; its products keep their values\nand stop syncing (ADR-044 §7).",
+        "operationId": "revoke_catalog_connection_producers_me_catalog_connections__connection_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Connection Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Revoke Catalog Connection",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/catalog-connections/{connection_id}/run": {
+      "post": {
+        "description": "Read a connected sheet again now. A paused connection (the shrink\nguard) or a broken one is the owner's to retry: it goes back to active,\nand the guard checks this snapshot again unless the owner confirmed the\nlist really got shorter (`?confirm_shrink=true`).",
+        "operationId": "run_catalog_connection_producers_me_catalog_connections__connection_id__run_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Connection Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "confirm_shrink",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Confirm Shrink",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogRunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Run Catalog Connection",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
     "/producers/me/dashboard": {
       "get": {
         "description": "Minimal producer dashboard summary — kept stable for backward compat\nwith the existing `/producer/dashboard` UI that already fetches this\nroute. The richer analytics live at /producers/me/analytics.",
@@ -44096,6 +44990,52 @@
           }
         ],
         "summary": "Dashboard",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/dismissed-hints": {
+      "put": {
+        "operationId": "set_dismissed_hint_producers_me_dismissed_hints_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DismissHintIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DismissHintOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Set Dismissed Hint",
         "tags": [
           "producer-management"
         ]
@@ -44256,7 +45196,7 @@
     },
     "/producers/me/group-buys": {
       "get": {
-        "description": "MEH-2437: the business's own group buys, every status, newest first.\n\nReplaces the dashboard's four site-wide GET /group-buys calls that were\nfiltered by producer_id in the browser.",
+        "description": "MEH-2437: the business's own group buys, every status, newest first.\n\nReplaces the dashboard's four site-wide GET /group-buys calls that were\nfiltered by producer_id in the browser. Order staff (MEH-3526) read it\ntoo, to find today's pickup and hand codes over (MEH-4461); every field\nhere is public or a sum, never a buyer.",
         "operationId": "list_my_group_buys_producers_me_group_buys_get",
         "responses": {
           "200": {
@@ -44331,6 +45271,53 @@
         "summary": "List Pickups",
         "tags": [
           "group-buys"
+        ]
+      }
+    },
+    "/producers/me/kashrut-none": {
+      "put": {
+        "description": "MEH-4476: «בלי תעודת כשרות». Only the owner says it (require_producer,\nher own business); it is never a tag on the page. A verified certificate\nwins over it, so the answer is the derived yes/no, not the switch.",
+        "operationId": "set_kashrut_none_producers_me_kashrut_none_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KashrutNoneIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KashrutNoneOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Set Kashrut None",
+        "tags": [
+          "producer-management"
         ]
       }
     },
@@ -45247,7 +46234,7 @@
     },
     "/producers/me/product-orders": {
       "get": {
-        "description": "The business's orders, the soonest slot first.",
+        "description": "The business's orders, the soonest slot first. `from` / `to` (Israel\ndates, both ends included) keep the orders whose slot starts on those days:\nthe day / week / month view of the board.",
         "operationId": "list_business_orders_producers_me_product_orders_get",
         "parameters": [
           {
@@ -45316,6 +46303,40 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
             }
           }
         ],
@@ -46767,6 +47788,37 @@
         ]
       }
     },
+    "/producers/me/rescue/history": {
+      "get": {
+        "description": "MEH-4461: «סלים קודמים» — this business's bags of the last 30 days,\nyesterday first. Read only; no buyer identity.",
+        "operationId": "list_my_offer_history_producers_me_rescue_history_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RescueOwnerHistoryOut"
+                  },
+                  "title": "Response List My Offer History Producers Me Rescue History Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List My Offer History",
+        "tags": [
+          "rescue"
+        ]
+      }
+    },
     "/producers/me/rescue/locations/{location_id}/schedule": {
       "delete": {
         "description": "Stop the routine. Bags already published stay, as a pause leaves them.",
@@ -47091,7 +48143,7 @@
     },
     "/producers/me/rescue/orders": {
       "get": {
-        "description": "Today's and tomorrow's reservations across this business's pickup\npoints, today's first (MEH-3702).\n\nToday and tomorrow, by the Israel clock: the dashboard is a counter tool, and a\nbag from last week is not something anyone hands over. Cancelled rows are\nincluded — a business that sees four codes and three people should be able\nto tell which one cancelled rather than wonder.\n\nNo buyer identity is returned; see RescueOwnerOrderOut for why.",
+        "description": "Today's and tomorrow's reservations across this business's pickup\npoints, today's first (MEH-3702).\n\nToday and tomorrow, by the Israel clock: the dashboard is a counter tool, and a\nbag from last week is not something anyone hands over. Cancelled rows are\nincluded — a business that sees four codes and three people should be able\nto tell which one cancelled rather than wonder.\n\nNo buyer identity is returned; see RescueOwnerOrderOut for why. Order staff\n(MEH-3526) read it too, so they can hand a bag over at the counter\n(MEH-4461); the owner-only actions check the owner themselves.",
         "operationId": "list_my_orders_producers_me_rescue_orders_get",
         "responses": {
           "200": {
@@ -49697,7 +50749,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RescueOrderOut"
+                  "$ref": "#/components/schemas/RescueHandedOut"
                 }
               }
             },
@@ -50610,6 +51662,33 @@
           }
         ],
         "summary": "Update Profile",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/users/me/email-status": {
+      "get": {
+        "description": "The owner dashboard's «our emails bounce» banner reads this (Refs\nMEH-4259, Sapir's choice 09/12/2026). Derived from email_events each\ntime, so it clears on the next delivered email.",
+        "operationId": "get_email_status_users_me_email_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Email Status",
         "tags": [
           "users"
         ]
