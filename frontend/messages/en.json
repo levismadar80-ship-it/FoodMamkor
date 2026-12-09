@@ -5354,7 +5354,7 @@
           },
           "ai_connect": {
             "label": "Connecting an AI assistant:",
-            "value": "If you connected Claude or ChatGPT to your account, the assistant sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and products. What the assistant sees is kept by the company that runs it (Anthropic or OpenAI), under its own privacy policy. The connection ends when you change your password or sign out of all devices."
+            "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and products. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
           },
           "payments": {
             "label": "Payments:",
@@ -10465,6 +10465,7 @@
         "title": "How to connect",
         "item_claude": "Claude: in Settings open Connectors, choose Add custom connector and paste the URL.",
         "item_chatgpt": "ChatGPT: in Settings open Apps & Connectors in Developer mode, create a connector and paste the URL.",
+        "item_perplexity_gemini": "Perplexity and Gemini: in Settings add a custom connector and paste the URL.",
         "item_other": "Any other MCP client: add a <code>streamable-http</code> server with the URL above."
       },
       "tools": {
@@ -10514,7 +10515,7 @@
   "oauth_authorize": {
     "loading": "Checking the request…",
     "invalid_title": "This connection link is not valid",
-    "invalid_body": "Start the connection again from Claude or ChatGPT.",
+    "invalid_body": "Start the connection again from your AI assistant.",
     "title": "{app} wants to connect to your business page",
     "login_body": "To approve, sign in to your business account on Mehamakor.",
     "login_cta": "Sign in to the business",

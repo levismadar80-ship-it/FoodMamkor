@@ -29,7 +29,8 @@
 * `backend/app/services/mcp_orders.py` — שני כלי ההזמנה (תפריט והצעת מחיר), מעל `backend/app/services/product_order_menu_view.py` (התפריט שגיליון ההזמנה בדף העסק קורא) ו-`backend/app/services/product_order_quote.py`.
 * `backend/app/services/mcp_activities.py` — חמשת כלי הפעילות (אירועים, חוויות, רכישות קבוצתיות, שקיות הצלה, מתכונים), כל אחד מעל השאילתה של הרשימה הציבורית שלו באתר.
 * `backend/app/services/oauth_server.py` — שרת ההרשאות: קוד, PKCE, טוקנים, ובדיקת הבעלים בכל קריאה.
-* `backend/app/services/oauth_clients.py` — מי רשאית לבקש חיבור (CIMD, רישום דינמי, רשימת כתובות חזרה).
+* `backend/app/services/oauth_clients.py` — מי רשאית לבקש חיבור (CIMD, רישום דינמי, רשימת כתובות חזרה: Claude, ‏ChatGPT, ‏Perplexity, ‏Gemini).
+* `backend/app/services/oauth_refusals.py` — עוזר שלא ברשימה ניסה להתחבר: שורה בלוג ובסיכום של 08:00.
 * `backend/app/services/mcp_owner_tools.py` — הכלים של בעלת העסק.
 * `backend/app/routers/mcp_customer.py` · `backend/app/services/mcp_customer_tools.py` — השרת של הלקוחה (`/api/mcp/customer`, MEH-2109): הזמנה מתוך הצ'אט, כבוי עד `MCP_CUSTOMER_ENABLED`. השומר: `tests/test_meh2109_customer_server.py`.
 * `backend/app/services/mcp_customer_orders.py` — כלי ההזמנות של הלקוחה (MEH-2109 שלב 3): ההזמנות שלה, שליחת הזמנה, ביטול ואישור שינוי. כל פעולה היא תצוגה ואז אישור עם טוקן. השומר: `tests/test_meh2109_customer_order_tools.py`.
@@ -56,6 +57,7 @@
 * `tests/test_bulkhead_mcp_cap.py` — קריאות MCP תקועות לא חוסמות את שאר האתר: עד 3 בבת אחת, ניתוק אחרי 20 שניות.
 * `tests/test_meh2109_mcp_core.py` — מה ששני השרתים עושים אותו דבר: ‏Origin, גרסה, בדיקת קלט, קריסה, שורת לוג.
 * `tests/test_owner_mcp_oauth.py` — כל החיבור מקצה לקצה: רישום, הסכמה, PKCE, רענון, ניתוק, ומה שמסיים חיבור.
+* `tests/test_meh2109_more_assistants.py` — ‏Perplexity ו-Gemini מתחברים, השם בא מכתובת החזרה, ועוזר שלא ברשימה מגיע לסיכום היומי.
 * `tests/test_owner_mcp_orders.py` — כלי ההזמנות: רק הזמנות של העסק, אסימון האישור, בלי טלפון וכתובת.
 * `tests/test_owner_mcp_page.py` · `tests/test_owner_mcp_page_writes.py` — כלי העמוד: רק העמוד והמוצרים שלה, תצוגה ואז אישור, אסימון שמת כשהערך השתנה, בלי שדה מחוץ לרשימה.
 * `frontend/__tests__/OAuthAuthorizePage.test.jsx` — מסך ההסכמה.

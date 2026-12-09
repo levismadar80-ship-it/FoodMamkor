@@ -3021,8 +3021,11 @@ GET  /.well-known/oauth-protected-resource/api/mcp/owner
 GET  /.well-known/oauth-authorization-server RFC 8414 metadata (S256 only, CIMD + DCR, public clients)
 POST /oauth/register                         RFC 7591 dynamic registration; stateless signed
                                              client_id; redirect URIs only the published
-                                             callbacks of claude.ai, claude.com,
-                                             chatgpt.com. 300/hour per IP
+                                             callbacks of Claude, ChatGPT, Perplexity
+                                             and Gemini (Google's relay, 6 at once);
+                                             the shown name comes from the callback.
+                                             A refused app → one line in the 08:00
+                                             admin digest (oauth_refusals). 300/hour per IP
 POST /oauth/authorize/check                  public — the consent page's check: {ok, client_name,
                                              client_host, scopes, redirect_to?}. 60/minute
 POST /oauth/authorize/approve                require_producer — creates the grant, returns
@@ -3092,8 +3095,11 @@ GET  /.well-known/oauth-protected-resource/api/mcp/owner
 GET  /.well-known/oauth-authorization-server RFC 8414 metadata (S256 only, CIMD + DCR, public clients)
 POST /oauth/register                         RFC 7591 dynamic registration; stateless signed
                                              client_id; redirect URIs only the published
-                                             callbacks of claude.ai, claude.com,
-                                             chatgpt.com. 300/hour per IP
+                                             callbacks of Claude, ChatGPT, Perplexity
+                                             and Gemini (Google's relay, 6 at once);
+                                             the shown name comes from the callback.
+                                             A refused app → one line in the 08:00
+                                             admin digest (oauth_refusals). 300/hour per IP
 POST /oauth/authorize/check                  public — the consent page's check: {ok, client_name,
                                              client_host, scopes, redirect_to?}. 60/minute
 POST /oauth/authorize/approve                require_producer — creates the grant, returns

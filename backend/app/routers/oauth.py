@@ -22,10 +22,11 @@ History:  owner MCP chunk A (03/12/2026, refs MEH-2109).
 import json
 import uuid
 from typing import Any
-from urllib.parse import parse_qsl, urlsplit
+from urllib.parse import parse_qsl
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
@@ -39,8 +40,8 @@ from app.schemas.oauth import (
     AuthorizeParams,
     ConnectionOut,
 )
-from app.services import oauth_connections, oauth_server
-from app.services.oauth_clients import ClientError, register_client
+from app.services import oauth_connections, oauth_refusals, oauth_server
+from app.services.oauth_clients import ClientError, register_client, return_host
 from app.services.oauth_server import OAuthError, RedirectableError
 
 router = APIRouter(tags=["oauth"])
@@ -112,7 +113,9 @@ def authorization_server(request: Request) -> JSONResponse:
 # Stateless (nothing is stored), so the limit guards CPU only. Generous:
 # every owner's app registers from the same few vendor IPs.
 @limiter.limit("300/hour")
-async def oauth_register(request: Request) -> JSONResponse:
+async def oauth_register(
+    request: Request, db: Session = Depends(get_db)
+) -> JSONResponse:
     raw = await request.body()
     try:
         if len(raw) > MAX_FORM_BYTES:
@@ -125,6 +128,10 @@ async def oauth_register(request: Request) -> JSONResponse:
             400,
         )
     except ClientError as exc:
+        if exc.error == "invalid_redirect_uri":
+            # MEH-2109: an assistant we have not allowed yet — tell Sapir.
+            # Sync DB work off the event loop (public route, rule-5a review).
+            await run_in_threadpool(oauth_refusals.note_refused, db, body)
         return _oauth_json(
             {"error": exc.error, "error_description": exc.description}, 400
         )
@@ -150,7 +157,7 @@ def authorize_check(request: Request, body: AuthorizeParams) -> AuthorizeCheckOu
     return AuthorizeCheckOut(
         ok=True,
         client_name=req.client.name,
-        client_host=urlsplit(req.redirect_uri).hostname,
+        client_host=return_host(req.redirect_uri),
         scopes=req.scope.split(),
         audience=req.audience,
     )
