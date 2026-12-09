@@ -29,6 +29,7 @@ import PublishWithConsentPanel from "@/components/admin/PublishWithConsentPanel"
 
 import { SkeletonForm } from "@/components/Skeleton";
 import BackLink from "@/components/ui/BackLink";
+import ExternalLink from "@/components/ui/ExternalLink";
 import AdminVerifiedPanel from "@/components/admin/AdminVerifiedPanel"; // MEH-3524
 import AdminAlcoholPanel from "@/components/admin/AdminAlcoholPanel"; // MEH-3524
 import AdminOrdersOnBehalfPanel from "@/components/admin/AdminOrdersOnBehalfPanel"; // MEH-4022
@@ -266,15 +267,14 @@ export default function EditProducerPage() {
           person's chat) — the public and owner shapes do not carry it. */}
       {producer.consent_screenshot_url && (
         <p className="text-sm mb-6">
-          <a
+          <ExternalLink
             data-testid="consent-screenshot-link"
             href={producer.consent_screenshot_url}
-            target="_blank"
-            rel="noopener noreferrer"
+            newTab
             className="underline text-primary"
           >
             {t("producers.consent_publish.screenshot_view")}
-          </a>
+          </ExternalLink>
         </p>
       )}
       {/* MEH-3524: the only way to give or remove «מאומת» (grant-verified /

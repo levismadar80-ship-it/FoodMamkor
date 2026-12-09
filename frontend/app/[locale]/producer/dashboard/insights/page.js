@@ -42,6 +42,7 @@ import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
 import PageHeader from "@/components/ui/PageHeader";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -403,13 +404,13 @@ function PickupHostsCard({ data }) {
             className="text-sm text-text flex flex-wrap items-baseline gap-x-2"
             data-testid="pickup-host-row"
           >
-            <a
+            <ExternalLink
               href={`mailto:${row.email}`}
               dir="ltr"
               className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current break-all"
             >
               {row.email}
-            </a>
+            </ExternalLink>
             <span className="text-fg-muted">·</span>
             <span>{row.city}</span>
           </li>

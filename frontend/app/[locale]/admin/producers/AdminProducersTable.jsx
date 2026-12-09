@@ -22,6 +22,7 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import { BADGE_CONFIG, isKashrutCurrent } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { formatDate } from "@/lib/format-date";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 // Phosphor icon size used in trait tags + the action row.
 const ICON_SIZE_SM = 16;
@@ -452,10 +453,9 @@ function PendingPhotoThumb({ url, index, producerName, t }) {
   const [broken, setBroken] = React.useState(false);
   const alt = t("producers.table.photo_preview.thumb_alt", { index: index + 1, name: producerName });
   return (
-    <a
+    <ExternalLink
       href={url}
-      target="_blank"
-      rel="noopener noreferrer"
+      newTab
       title={alt}
       className="relative block shrink-0 rounded-sm overflow-hidden border border-border bg-background focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       style={{ width: PENDING_THUMB_PX, height: PENDING_THUMB_PX }}
@@ -482,7 +482,7 @@ function PendingPhotoThumb({ url, index, producerName, t }) {
           className="h-full w-full object-cover"
         />
       )}
-    </a>
+    </ExternalLink>
   );
 }
 

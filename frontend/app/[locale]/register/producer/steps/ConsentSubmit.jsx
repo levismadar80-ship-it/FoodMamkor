@@ -14,6 +14,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { CROSS_STEP_REQUIRED } from "../registerProducerShared";
 import Checkbox from "@/components/ui/Checkbox";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 /**
  * @param {Record<string, any>} props
@@ -146,7 +147,7 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
           // mailboxes. Named `_chunks` rather than omitted so a
           // translator editing that placeholder can see it is inert.
           email: (_chunks) => (
-            <a
+            <ExternalLink
               href={`mailto:${CONTACT_EMAIL}`}
               // whitespace-nowrap, not break-all: break-all split the address after its
               // first letter at 390 (Sapir 22/11). It fits one line on a phone.
@@ -154,7 +155,7 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
               dir="ltr"
             >
               {CONTACT_EMAIL}
-            </a>
+            </ExternalLink>
           ),
         })}
       </p>

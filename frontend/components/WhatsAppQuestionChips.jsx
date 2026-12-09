@@ -12,6 +12,7 @@ import { markWhatsAppClickedLocal, pingWhatsAppBeacon } from "@/lib/contact-trac
 import { useUserCity } from "@/lib/use-user-city";
 import { paymentAnswer } from "@/lib/payment-info";
 import SectionHeading from "@/components/ui/SectionHeading";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 /**
  * «שאלות נפוצות» — the business page's FAQ section. Since 07/12 (MEH-4410)
@@ -189,10 +190,9 @@ function WaItem({ href, question, onTrack }) {
   const t = useTranslations("whatsapp.question_chips");
   return (
     <li>
-      <a
+      <ExternalLink
         href={href}
-        target="_blank"
-        rel="noopener noreferrer"
+        newTab
         onClick={onTrack}
         data-testid="question-link"
         className={`${QUESTION_PILL} border-primary/15 bg-green-50 text-primary-dark hover:bg-primary/10`}
@@ -200,7 +200,7 @@ function WaItem({ href, question, onTrack }) {
         <ChatCircle size={16} weight="regular" className="flex-shrink-0" aria-hidden="true" />
         {question}
         {t("wa_suffix")}
-      </a>
+      </ExternalLink>
     </li>
   );
 }

@@ -7,6 +7,7 @@ import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
 import { pageUpdated } from "@/lib/page-dates";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -54,13 +55,13 @@ const PARAGRAPHS = {
 
 function MailLink({ email }) {
   return (
-    <a
+    <ExternalLink
       href={`mailto:${email}`}
       className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current break-all"
       dir="ltr"
     >
       {email}
-    </a>
+    </ExternalLink>
   );
 }
 

@@ -8,6 +8,7 @@ import { SITE_URL } from "@/lib/env";
 import { BRAND_NAME } from "@/lib/constants";
 import { tryNativeShare } from "@/lib/share-link";
 import { copyText } from "@/lib/clipboard";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 /**
  * Module:   ShareSiteActions
@@ -138,10 +139,10 @@ export default function ShareSiteActions({
           <LinkSimple size={18} aria-hidden="true" />
           {t("copy")}
         </button>
-        <a href={mailHref} onClick={handleEmailClick} className={CARD_CLASSES} data-testid="share-email">
+        <ExternalLink href={mailHref} onClick={handleEmailClick} className={CARD_CLASSES} data-testid="share-email">
           <EnvelopeSimple size={18} aria-hidden="true" />
           {t("email")}
-        </a>
+        </ExternalLink>
       </div>
     </div>
   );
