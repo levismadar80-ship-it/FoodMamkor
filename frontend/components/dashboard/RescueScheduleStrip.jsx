@@ -16,6 +16,7 @@
  *           publish tomorrow; a point with reservations still asks on its row.
  */
 
+import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -150,7 +151,7 @@ export default function RescueScheduleStrip({ today, onChanged }) {
         // The window is isolated left-to-right (LRI before {from}, PDI after
         // {to}, the dash between them inside), or the Hebrew line shows it
         // backwards, «20:00–18:00».
-        const values = { place, qty: s.qty, price: `${shekels(s.price_agorot)} ₪`, from: `\u2066${s.pickup_start}`, to: `${s.pickup_end}\u2069` };
+        const values = { place, qty: s.qty, price: `${shekels(s.price_agorot)} ${MARKET.currencySymbol}`, from: `\u2066${s.pickup_start}`, to: `${s.pickup_end}\u2069` };
         // Whole keys, never built from parts, so the unused-key scan can read them.
         const key = row.skipped
           ? many && place ? "strip_skipped_at" : "strip_skipped"

@@ -15,7 +15,8 @@
 1. שורה ב-`MARKETS` (שרת) ושורה זהה ב-`REGIONS` (פרונט). הטסט משווה ביניהן.
 2. חבילת חגים: `docs/features/holiday-regions.md`.
 3. שורת `phone` ב-`REGIONS`: קידומת מקומית, ארבעת הכללים וחלוקת הספרות לתצוגה, ושורות למדינה ב-`tests/fixtures/phone-notations.json`.
-4. מה שעדיין לא עבר לטבלה: תצוגת מחירים בפרונט (חלק B2b), עמודות זמן בלי אזור זמן (חלק C), ערים ואזורים, כשרות, טקסטים משפטיים ותבניות וואטסאפ (נכתבים לכל מדינה).
+4. מחירים: `formatPrice` (`frontend/lib/utils.js`) ושדות המחיר קוראים את `currencySymbol` ו-`locale` מהשורה (MEH-4468). הקופי ב-`frontend/messages/*.json` נכתב לכל שפה.
+5. מה שעדיין לא עבר לטבלה: עמודות זמן בלי אזור זמן (חלק C), ערים ואזורים, כשרות, טקסטים משפטיים ותבניות וואטסאפ (נכתבים לכל מדינה).
 
 **Flags.** אין. קבוע בקוד, לא משתנה סביבה (משתנה סביבה חדש מחכה לאישור).
 
@@ -23,4 +24,5 @@
 * `tests/test_meh4444_market.py` — כל קבוע שעון של הקרונים הוא אזור הזמן של השוק; מטבע במחבר ה-AI הולך אחרי השוק; הטבלה בפרונט זהה לשרת.
 * `tests/test_meh4449_phone_parse.py` — טבלת golden: כל עזר טלפון על כל כתיב, מה השתנה ולמה.
 * `tests/fixtures/phone-notations.json` — טבלת כתיבים אחת ששני הצדדים קוראים: `tests/test_meh4465_phone_parity.py` (השרת) ו-`frontend/__tests__/phone-market.test.js` (האתר) מחזיקים אותה תשובה לכל כתיב.
+* `frontend/__tests__/MarketCurrency.test.js` — `formatPrice` בשוק אחר (€, de-DE) מחזיר את הסימן והחלוקה של אותו שוק.
 * `frontend/__tests__/MarketSettings.test.js` — `MARKET` הוא השורה של `SITE_REGION`; חיפוש כתובות מוגבל למדינת השוק.
