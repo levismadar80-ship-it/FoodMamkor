@@ -112,12 +112,13 @@ describe("wired through the repo's eslint.config.mjs", () => {
     expect(await rulesIn(file)).not.toContain(ruleId);
   });
 
-  // admin/recipes/page.js is the real-file anchor: it holds raw pill buttons
-  // and headings on 09/12 (Footer.jsx was, until the MEH-4467 button codemod
+  // admin/settings/ChecklistSettings.jsx is the real-file anchor: it holds
+  // MEH-4472's two raw 44px arrow buttons and raw headings (admin/recipes was,
+  // until its title moved to ui/PageTitle; Footer.jsx was, until the MEH-4467 button codemod
   // moved its buttons to ui/Pressable). When they move, point this case at
   // another file that still has both (the ratchet baseline lists them).
-  it("a page component with raw buttons and headings is counted (admin/recipes)", async () => {
-    const found = await rulesIn("app/[locale]/admin/recipes/page.js");
+  it("a page component with raw buttons and headings is counted (admin/ChecklistSettings)", async () => {
+    const found = await rulesIn("app/[locale]/admin/settings/ChecklistSettings.jsx");
     expect(found).toContain("design-system/no-html-button");
     expect(found).toContain("design-system/no-html-heading");
   });

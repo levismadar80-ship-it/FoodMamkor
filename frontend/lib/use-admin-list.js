@@ -30,7 +30,7 @@ import { useAuth } from "@/lib/auth-context";
 
 /**
  * @param {string | null} path  null = no request yet
- * @param {{ params?: Record<string, unknown> } & import("swr").SWRConfiguration} [options]
+ * @param {{ params?: Record<string, unknown>, view?: string } & import("swr").SWRConfiguration} [options]
  *   `params` for the query string; the rest goes to SWR (e.g. `onError` for
  *   a screen that toasts a failed read)
  */

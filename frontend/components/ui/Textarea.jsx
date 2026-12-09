@@ -23,7 +23,7 @@ import { fieldClasses, FieldShell } from "./field";
  * `inline` renders the bare <textarea> with no wrapper and no `w-full`, for a
  * control inside a row (the caller sets the width in `className`).
  *
- * @param {{
+ * @type {import("react").ForwardRefExoticComponent<{
  *   label?: import("react").ReactNode,
  *   helperText?: import("react").ReactNode,
  *   error?: import("react").ReactNode,
@@ -34,7 +34,7 @@ import { fieldClasses, FieldShell } from "./field";
  *   className?: string,
  *   required?: boolean,
  *   [key: string]: any,
- * }} props
+ * } & import("react").RefAttributes<HTMLTextAreaElement>>}
  */
 const Textarea = forwardRef(function Textarea({
   label,

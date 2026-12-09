@@ -23,8 +23,8 @@ describe("formatPrice follows the market", () => {
     // de-DE groups with «.» and marks decimals with «,»; he-IL would give «1,234.5».
     expect(formatPrice(1234.5)).toBe("1.234,5€");
   });
-  it("keeps the canon's from and unit forms", () => {
-    expect(formatPrice(35, { from: true })).toBe("מ-35€");
+  // The «from» form left formatPrice in MEH-3158 (no caller; it is copy).
+  it("keeps the canon's unit form", () => {
     expect(formatPrice(35, { unit: "יחידה" })).toBe("35€ / יחידה");
   });
 });

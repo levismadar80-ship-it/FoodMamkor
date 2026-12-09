@@ -30,6 +30,15 @@
 
 import { forwardRef } from "react";
 import { CaretDown } from "@phosphor-icons/react";
+/**
+ * @type {import("react").ForwardRefExoticComponent<{
+ *   label: import("react").ReactNode,
+ *   className?: string,
+ *   textClassName?: string,
+ *   children: import("react").ReactNode,
+ *   [key: string]: any,
+ * } & import("react").RefAttributes<HTMLSelectElement>>}
+ */
 const SortSelect = forwardRef(function SortSelect(
   { label, className = "", textClassName = "", children, ...rest },
   ref,

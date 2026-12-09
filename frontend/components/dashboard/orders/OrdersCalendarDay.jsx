@@ -53,7 +53,7 @@ function CalendarOrderRow({ order, open, onToggle }) {
       type="button"
       onClick={onToggle}
       aria-expanded={open}
-      className="w-full text-start flex items-start gap-3 rounded-xl border border-border bg-surface-card p-3 min-h-touch hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-primary"
+      className="w-full text-start flex items-start gap-3 rounded-lg border border-border bg-surface-card p-3 min-h-touch hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-primary"
       data-testid="calendar-order-row"
     >
       <span className="font-semibold tabular-nums text-text shrink-0">{order.time_coordinated && !order.handover_start ? "—" : hhmm(order.handover_start ?? order.slot_start)}</span>
