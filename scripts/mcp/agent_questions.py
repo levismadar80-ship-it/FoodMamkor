@@ -92,6 +92,8 @@ class Question(NamedTuple):
     text: str
     tool: str  # get_business or get_order_menu: where the truth is read
     field: str  # dotted path in that tool's result; truthy = the answer
+    # 08/12: for a list field (diet, offers): the answer is "this code is in it".
+    contains: str | None = None
 
 
 # One question per yes/no fact a customer can ask about. A new yes/no field in
@@ -138,6 +140,46 @@ QUESTIONS: list[Question] = [
         "get_business",
         "delivery.nationwide",
     ),
+    Question(
+        "vegan",
+        "Which Mehamakor businesses have vegan products?",
+        "get_business",
+        "diet",
+        "vegan",
+    ),
+    Question(
+        "gluten_free",
+        "Which Mehamakor businesses sell products marked gluten free?",
+        "get_business",
+        "diet",
+        "gluten_free",
+    ),
+    Question(
+        "group_buy",
+        "Which Mehamakor businesses have a group buy open now?",
+        "get_business",
+        "offers",
+        "group_buy",
+    ),
+    Question(
+        "organic",
+        "Which Mehamakor businesses have an organic certificate?",
+        "get_business",
+        "certificates",
+        "organic-certified",
+    ),
+    Question(
+        "grass_fed",
+        "Which Mehamakor businesses say their animals are grass fed?",
+        "get_business",
+        "grass_fed",
+    ),
+    Question(
+        "reservist",
+        "Which Mehamakor businesses are owned by a reservist?",
+        "get_business",
+        "reservist_owned",
+    ),
 ]
 
 # Yes/no fields with no question of their own, and why.
@@ -162,6 +204,14 @@ def _at(result: dict[str, Any], path: str) -> Any:
     return value
 
 
+def _truth(value: Any, contains: str | None) -> bool | None:
+    if value is _MISSING:
+        return None
+    if contains is not None:
+        return isinstance(value, list) and contains in value
+    return bool(value)
+
+
 def truth_table(base: str) -> dict[str, dict[str, Any]]:
     """slug -> {question key: True/False, or None when the server does not
     return that field yet}, read from the tools themselves."""
@@ -178,7 +228,7 @@ def truth_table(base: str) -> dict[str, dict[str, Any]]:
             if value is _MISSING and q.tool == "get_order_menu" and not takes:
                 facts[q.key] = False  # nothing else is shown for such a business
             else:
-                facts[q.key] = None if value is _MISSING else bool(value)
+                facts[q.key] = _truth(value, q.contains)
         table[slug] = facts
     return table
 
