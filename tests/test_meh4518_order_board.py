@@ -73,3 +73,42 @@ def test_another_business_orders_never_come(client, db, flag_on):
     mine, theirs = Shop(db), Shop(db)
     stored_order(db, theirs, "pending")
     assert _ids(client.get(BOARD, headers=mine.headers)) == []
+
+
+def test_an_owed_handed_order_older_than_the_page_still_comes(client, db, flag_on):
+    shop = Shop(db)
+    now = utc_now()
+    # Handed and unpaid after the mark existed, but older than 50 newer paid ones.
+    owed = stored_order(
+        db, shop, "handed",
+        slot_start=now - timedelta(days=90), slot_end=now - timedelta(days=90, hours=-1),
+        handed_at=now - timedelta(days=1),
+    )
+    for i in range(50):
+        stored_order(
+            db, shop, "handed",
+            slot_start=now - timedelta(days=60 - i), slot_end=now - timedelta(days=60 - i, hours=-1),
+            paid_at=now,
+        )
+    ids = _ids(client.get(BOARD, headers=shop.headers))
+    assert ids.count(str(owed.id)) == 1
+    assert ids[-1] == str(owed.id), "the owed orders come after the lists"
+
+
+def test_the_order_is_open_soonest_first_then_each_closed_page_ascending(client, db, flag_on):
+    shop = Shop(db)
+    now = utc_now()
+
+    def at(status, days, **over):
+        start = now + timedelta(days=days)
+        return str(stored_order(db, shop, status, slot_start=start, slot_end=start + timedelta(hours=1), **over).id)
+
+    later_pending = at("pending", 3)
+    sooner_pending = at("pending", 1)
+    confirmed = at("confirmed", 2, paid_at=now)
+    old_handed = at("handed", -5, paid_at=now)
+    new_handed = at("handed", -2, paid_at=now)
+    cancelled = at("cancelled", -1)
+    assert _ids(client.get(BOARD, headers=shop.headers)) == [
+        sooner_pending, later_pending, confirmed, old_handed, new_handed, cancelled,
+    ]

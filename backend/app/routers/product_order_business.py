@@ -149,8 +149,8 @@ def _views(db: Session, orders: list[ProductOrder]) -> list[dict[str, Any]]:
 
 
 def _with_lines(query: Any) -> Any:
-    # The lines in one read for the page, not one per order.
-    return query.options(selectinload(ProductOrder.items))
+    # The lines and the weekly repeat in one read each, not one per order.
+    return query.options(selectinload(ProductOrder.items), selectinload(ProductOrder.repeat))
 
 
 @router.get("/board", response_model=BusinessOrdersOut)
