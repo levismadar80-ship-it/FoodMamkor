@@ -34,6 +34,27 @@ import {
 import SectionHeading from "@/components/ui/SectionHeading";
 import BackLink from "@/components/ui/BackLink";
 import { producerPath } from "@/lib/producer-path";
+import { topCategoryList } from "@/lib/top-categories"; // MEH-4459
+
+/**
+ * MEH-4459: the page's text names the categories most common among the
+ * businesses it lists (the same rows the grid shows), not a hand-written
+ * example list that drifts from the catalog. `_types` falls back to the plain
+ * key when no listed business has a named category.
+ * @param {((key: string, values?: Record<string, string>) => string) & { has?: (key: string) => boolean }} t
+ * @param {{ attribute: string }} entry
+ * @param {"meta_description" | "intro"} field
+ * @param {Array<{categories?: Array<{slug?: string}>}>} items
+ * @param {string} locale
+ */
+function dietText(t, entry, field, items, locale) {
+  const key = `pages.${entry.attribute}.${field}`;
+  // A page whose copy has no `_types` variant (no-added-sugar keeps its
+  // approved editorial intro, MEH-2527) reads the plain key.
+  const hasTypes = typeof t.has === "function" && t.has(`${key}_types`);
+  const types = hasTypes ? topCategoryList(items, locale) : "";
+  return types ? t(`${key}_types`, { types }) : t(key);
+}
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -170,7 +191,7 @@ export async function generateMetadata({ params }) {
   const label = dietPageLabel(entry, tRoot);
   const path = dietPagePath(entry.slug);
   const title = t("meta_title", { label });
-  const description = t(`pages.${entry.attribute}.meta_description`);
+  const description = dietText(t, entry, "meta_description", resolved.items, locale);
   // MEH-4406: the metadata shape is shared with the category and region pages.
   return landingMetadata({ title, description, path, locale });
 }
@@ -198,7 +219,7 @@ export default async function DietLandingPage({ params }) {
   ]);
   const label = dietPageLabel(entry, tRoot);
   const path = dietPagePath(entry.slug);
-  const intro = t(`pages.${entry.attribute}.intro`);
+  const intro = dietText(t, entry, "intro", items, locale);
   // t.raw: the FAQ is an ARRAY of {question, answer} in messages/*.json.
   // MEH-1935: coerce non-arrays, matching the hardening in lib/seo.js. `??` is
   // NOT enough — next-intl returns the KEY PATH (a string) for a missing
