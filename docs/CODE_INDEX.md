@@ -1142,6 +1142,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `dashboard/orders/OrderDaySheet.jsx` | One order day on one page, to pack from and to drive with: what to pack (the day's confirmed counts), the pickups by place, and the deliveries in driving … |
 | `dashboard/orders/OrderDialogs.jsx` | The four forms an order action may need: a final price after weighing, a decline reason, a proposed change, a hand-over code, and a cancel note. … |
 | `dashboard/orders/OrderHistory.jsx` | «היסטוריית ההזמנה» — a closed disclosure at the foot of the order card; opening it reads who moved the order and when. |
+| `dashboard/orders/OrderMarginLine.jsx` | On the owner's order card, what is left from the order after the cost she entered for its products (materials and her own work). |
 | `dashboard/orders/OrderPaidControl.jsx` | On the business's order card (MEH-3962): «סמנו כשולם», or, once marked, «✓ שולם» with an undo; … |
 | `dashboard/orders/OrderPaymentForm.jsx` | MEH-3962 — the small form under «הוספת תשלום» on an order card: amount (the balance by default), how it was paid, and the day. |
 | `dashboard/orders/OrderPayments.jsx` | MEH-3962 — on the business's order card, the payment log after |
