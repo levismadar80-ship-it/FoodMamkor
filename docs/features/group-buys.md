@@ -52,6 +52,7 @@
 * `frontend/__tests__/GroupBuyCommitSummary.test.jsx` — אחרי הצטרפות: שורת «מה הלאה» (פתוחה / הגיעה ליעד עם מועד איסוף / בלי), שורת התשלום, ביטול ככפתור וקישור ל«הקבוצות שלי» (`frontend/components/group-buy/GroupBuyMemberPanel.jsx`, MEH-3734).
 * `frontend/__tests__/GroupBuyNotAParty.test.jsx` — כרטיס ההצטרפות נושא את ההבהרה «לא צד לעסקה» (`frontend/components/DirectoryDisclaimer.jsx`), כי שם מתחייבים להזמנה.
 * `tests/test_meh3735_group_buy_no_show.py` — קוד האיסוף, רשימת הקודים בלי שמות, IDOR, סימון רק אחרי האיסוף ופעם אחת, מיילים, חסימה אחרי שתיים, שחרור באדמין (MEH-3735).
+* `tests/test_meh4461_staff_hand_over.py` — צוות ההזמנות (MEH-3526) מוסר גם קודים של קבוצות רכישה («נמסר») וקורא את הקודים של היום, בלי פרטי הקונה; «לא הגיע», תשלום וביטול נשארים של הבעלים (MEH-4461).
 * `frontend/__tests__/HubFaq.test.jsx` — «שאלות נפוצות» בתחתית הרשימה (`frontend/components/HubFaq.jsx`): שורה סגורה לכל שאלה, ואותן שאלות ב-JSON-LD של FAQPage (MEH-3737).
 * `frontend/__tests__/HubFaqLink.test.jsx` — קישור ל«שאלות נפוצות» מעל הרשימה ובדף הקבוצה (`frontend/components/HubFaqLink.jsx`), כי הרשימה בלי עמודים ומי שלא גוללת עד הסוף לא מגיעה לשאלות (MEH-3949).
 
