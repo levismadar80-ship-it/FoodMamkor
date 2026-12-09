@@ -191,7 +191,7 @@ export default function AdminUsersPage() {
       <div className="bg-surface border border-border rounded-md overflow-hidden">
         <div className="overflow-x-auto">
           {/* MEH-2426: one card per row below md (globals.css .table-stack). */}
-          <table className="table-stack w-full text-sm">
+          <table className="table-stack table-stack--compact w-full text-sm">
             <thead className="bg-background">
               <tr>
                 <th className="text-start px-4 py-3 font-medium text-muted">{t("users.columns.name")}</th>
@@ -228,9 +228,9 @@ export default function AdminUsersPage() {
               {!firstLoad && pagedUsers.map((u) => (
                 <>
                   <tr key={u.id} className={`border-t ${u.is_blocked ? "bg-danger-50" : ""}`}>
-                    <td className="px-4 py-3 font-medium">{u.name}</td>
+                    <td className="px-4 py-3 font-medium" data-cell="primary">{u.name}</td>
                     <td className="px-4 py-3 text-muted text-xs break-all" data-label={t("users.columns.email")}>{u.email}</td>
-                    <td className="px-4 py-3 text-muted" data-label={t("users.columns.city")}>{u.city || "—"}</td>
+                    <td className="px-4 py-3 text-muted" data-label={t("users.columns.city")} data-empty={u.city ? undefined : ""}>{u.city || "—"}</td>
                     <td className="px-4 py-3" data-label={t("users.columns.role")}>
                       <div className="flex items-center gap-2 flex-wrap">
                         {/* Role badge */}
@@ -283,7 +283,7 @@ export default function AdminUsersPage() {
                         )}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-muted text-xs" data-label={t("users.columns.favorites")}>
+                    <td className="px-4 py-3 text-muted text-xs" data-label={t("users.columns.favorites")} data-empty={u.favorites_count ? undefined : ""}>
                       <button onClick={() => toggleExpand(u)} className="inline-flex items-center gap-1 hover:text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-muted/35 hover:decoration-current">
                         {u.favorites_count}
                         <Heart size={14} weight="fill" className="text-danger-500" aria-hidden="true" />

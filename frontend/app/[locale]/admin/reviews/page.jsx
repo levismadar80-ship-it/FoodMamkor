@@ -291,7 +291,7 @@ export default function AdminReviewsPage() {
       <div className="bg-surface border border-border rounded-md overflow-hidden">
         <div className="overflow-x-auto">
           {/* MEH-2426: one card per row below md (globals.css .table-stack). */}
-          <table className="table-stack w-full text-sm">
+          <table className="table-stack table-stack--compact w-full text-sm">
             <thead className="bg-background">
               <tr>
                 <th className="text-start px-4 py-3 font-medium text-muted">{t("reviews.columns.producer")}</th>
@@ -327,7 +327,7 @@ export default function AdminReviewsPage() {
               {!loading &&
                 filtered.map((r) => (
                   <tr key={r.id} className="border-t align-top">
-                    <td className="px-4 py-3 font-medium">{r.producer_name || "—"}</td>
+                    <td className="px-4 py-3 font-medium" data-cell="primary">{r.producer_name || "—"}</td>
                     <td className="px-4 py-3 text-muted" data-label={t("reviews.columns.user")}>
                       <div>{r.user_name || "—"}</div>
                       {r.user_email && (
@@ -343,7 +343,7 @@ export default function AdminReviewsPage() {
                         {r.stars}
                       </span>
                     </td>
-                    <td className="px-4 py-3 md:max-w-md" data-label={t("reviews.columns.content")}>
+                    <td className="px-4 py-3 md:max-w-md" data-label={t("reviews.columns.content")} data-line="full">
                       {r.is_hidden && (
                         <span
                           data-testid="review-hidden-tag"
@@ -403,7 +403,7 @@ export default function AdminReviewsPage() {
                         ? formatEventDate(r.created_at, locale, { day: "numeric", month: "numeric", year: "numeric" })
                         : "—"}
                     </td>
-                    <td className="px-4 py-3" data-cell="actions">
+                    <td className="px-4 py-3" data-cell="actions" data-line="full">
                       <div className="flex flex-wrap md:flex-col items-start gap-2">
                         <button
                           type="button"
