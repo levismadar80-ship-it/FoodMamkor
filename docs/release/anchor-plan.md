@@ -11,12 +11,12 @@
 > | A.4 · drill, data restore | done, weekly | `backup-restore-verify.yml` job `staging-drill` restores the real staging dump into a scratch database; every row count matches (run 47747711357, 07/12) |
 > | A.4 · manual §2b/§2c, schema downgrade on real rows | not drilled | stays a plan; `alembic downgrade` is denied to CC, and since v1.5.1 rollback mode (§2d) covers expand-only releases |
 > | B · action map + guard | done | `action-map.md`, `scripts/release/action_map.py`, `tests/test_action_map_complete.py` (MEH-2894); top gaps tested (MEH-2899); round-3 leftovers in MEH-2898 |
-> | C · golden path, checklist, `is_test` | built; **no recorded green run yet** | `frontend/e2e/golden/` (MEH-2897), `manual-checklist.md` (MEH-2896), `is_test` (MEH-2952). Personas are seeded on staging (`/api/producers/by-slug/golden-products` → 200, 09/12). Nothing ran the suite: `docs/ci/golden-path.patch.md` adds the workflow (weekly + by hand) |
+> | C · golden path, checklist, `is_test` | built; **has never run on staging** | `frontend/e2e/golden/` (MEH-2897), `manual-checklist.md` (MEH-2896), `is_test` (MEH-2952). Personas are seeded on staging (`/api/producers/by-slug/golden-products` → 200, 09/12). Two blockers, both fixed by PRs of 09/12: the suite refused `staging.mehamakor.co.il` as «production» (its host check predates staging's move to that domain on 20/11; fix: branch `feature/meh-2892-golden-staging-host`), and no workflow ran it (`docs/ci/golden-path.patch.md`, weekly + by hand) |
 > | D · break → Linear | done, 09/12 | see §D «Record» |
 > | E · rules | superseded | E1 was replaced by later rulings (full E2E on every PR that touches `frontend/` or `backend/app`, rule 40; full run per release, MEH-1932; burn-in, MEH-4371). E2 lives in `docs/TESTING.md` «Golden path». Two shards + 429-safe login: MEH-2895 |
 >
-> Left after this PR: paste `golden-path.yml` (Chrome keeper), run it once and
-> record the run in the next release's anchor file.
+> Left after this PR: merge the host-check fix, then paste `golden-path.yml`
+> (Chrome keeper), run it once and record the run in the next release's anchor file.
 
 > **Status: GO from Sapir, 10/11 evening, with three changes (MEH-2892).** They are
 > folded in below:
@@ -228,7 +228,7 @@ They are seeded by extending `backend/scripts/seed_demo_business.py`, with the s
 
 ### C.2 · Where it runs
 
-- **Staging, before every release:** a new Playwright project `golden`, run by `workflow_dispatch` and by the release PR (patch under `docs/ci/`; Sapir pastes). It walks every action of the B map for its personas, in order. A failure blocks the release checklist (section א).
+- **Staging, before every release:** a new Playwright project `golden`, run by `workflow_dispatch` and by the release PR (patch under `docs/ci/`; Sapir pastes). *(As built, 09/12: `docs/ci/golden-path.yml` runs it weekly on a schedule and by `workflow_dispatch`, not on the release PR; the release checklist dispatches it.)* It walks every action of the B map for its personas, in order. A failure blocks the release checklist (section א).
 - **Production smoke after a release — proposal.** Only read-only and self-cleaning steps:
   - public pages, search, map, a business page, a WhatsApp link's `href`;
   - **one** throwaway registration that is deleted at the end;

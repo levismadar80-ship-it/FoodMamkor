@@ -15,8 +15,13 @@
 >          - "Golden path"
 >    ```
 >
+> **Paste only after** the host-check fix (branch `feature/meh-2892-golden-staging-host`)
+> is on staging: before it, the suite refuses `staging.mehamakor.co.il` and every
+> run would be red.
+>
 > The register row moves to `applied` in the PR that carries both, together with a
-> `docs/ci/catalog.tsv` row for the new file.
+> `docs/ci/catalog.tsv` row for the new file and «Golden path» added to the
+> «Watched» list of `docs/MONITORING.md` §7.
 
 ## 1 · Why
 
