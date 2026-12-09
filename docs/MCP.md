@@ -26,11 +26,11 @@ business page already shows. Card: MEH-2109.
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `delivery_day` (Hebrew weekday), `limit` (≤ 20) — all optional | `total`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates, delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), rating, verification) |
-| `get_business` | `slug` | the same summary plus opening hours, delivery areas, contact links (phone, website, Instagram — what the page shows), up to 30 products with price and allergens |
+| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset`, and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates, delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), rating, verification) |
+| `get_business` | `slug` | the same summary plus opening hours, delivery areas, contact links (phone, website, Instagram — what the page shows), delivery fees and per-town details, order hours, payment, places, up to 30 products with price, diet marks, allergens (null = not declared, [] = none), ingredients, days and sizes (`backend/app/services/mcp_business_out.py`) |
 | `list_categories` | — | every category's name and slug |
-| `search_events` | `query`, `city`, `category` (שוק / קטיף / טעימות / אחר), `from_date`, `to_date` (`YYYY-MM-DD`), `limit` | upcoming public events, soonest first: title, **url**, date, times, city, place, price, places left, the business and its page |
-| `search_experiences` | `query`, `city`, `category` (the experience categories), `limit` | approved upcoming or recurring experiences of a live business: title, **url**, date (none when «בתיאום מראש»), time, duration, recurring schedule, upcoming dates, price per person, places left, the business |
+| `search_events` | `query`, `city`, `category` (שוק / קטיף / טעימות / אחר), `from_date`, `to_date` (`YYYY-MM-DD`), `limit` | upcoming public events, soonest first: title, **url**, date, times, city, place, price (null with `price_on_request` true when the business gives it only on request), places left, the business and its page |
+| `search_experiences` | `query`, `city`, `category` (the experience categories), `limit` | approved upcoming or recurring experiences of a live business: title, **url**, date (none when «בתיאום מראש»), time, duration, recurring schedule, upcoming dates, price per person, `price_on_request`, places left, the business |
 | `search_group_buys` | `query`, `city`, `limit` | open group buys before their deadline: title, **url**, product, unit, regular and group price, joined / needed, units left, deadline (Israel time), the business |
 | `search_rescue_bags` | `city` (the pickup town), `limit` | today's and tomorrow's bags with stock in the pilot towns: **url**, price, worth, bags left, pickup window (Israel time) and place, typical items, allergens (`null` = not declared), the business. `available: false` while the feature is off |
 | `search_recipes` | `query` (title, description, ingredients), `business` (a slug), `limit` | published, approved recipes of a live business: title, **url**, description, ingredients, times, servings, the business |
@@ -150,6 +150,16 @@ takes `offset` and answers `next_offset` (null on the last page). Added 08/12:
 search returned 20 of 29 businesses with no next page, so an agent never saw
 nine a visitor sees. A tool with a `limit` and no `offset` fails
 `tests/test_meh2109_mcp_output_docs.py`.
+
+**The agent sees what the site shows.** Every axis of the public business list
+(`SearchFilters`, `backend/app/services/search_service.py`) is either a
+`search_businesses` argument or in `NOT_EXPOSED` with a reason
+(`backend/app/services/mcp_search_args.py`), and every field of the business
+page payload (`ProducerDetailOut`, `ProductOut`) is either shown or in a
+`*_NOT_SHOWN` table with a reason (`backend/app/services/mcp_business_out.py`).
+`tests/test_meh2109_mcp_parity.py` fails on a new filter or field until one
+of the two is chosen. Added 08/12: the agent had 6 of the page's ~30 filters
+and 4 of 28 product fields, and could not tell a vegan product from text.
 
 **Agent questions** (`scripts/mcp/agent_questions.py`, run by hand; it spends
 Claude API tokens): asks Claude a customer's yes/no questions through the
@@ -303,11 +313,31 @@ asks. The public server above is untouched and stays anonymous.
 | Tool | Scope | What it does |
 |---|---|---|
 | `get_my_business` | `business:read` | name, page URL, live or not, dashboard link |
+| `get_my_page` | `business:read` | what the page tools can change: order hours per weekday, special dates, payment, delivery fee / free-delivery threshold / minimum order, pause or vacation |
+| `list_my_products` | `business:read` | her non-draft products (`limit` ≤ 50, `offset`): price, unit, stock, ingredients, allergens, storage |
+| `update_page_details` | `business:write` | order hours, special dates, payment, delivery costs; `clear` removes a value |
+| `set_availability` | `business:write` | a break with a return date (`on_vacation`), or taking orders again |
+| `update_product` | `business:write` | one product's name, description, price, unit, ingredients, allergens, storage; `in_stock` only while ordering is open |
+| `create_product` | `business:write` | a new product, without a photo (added in the dashboard) |
 | `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |
 | `get_order` | `business:read` | one order: items, totals, slot, notes, proposal |
 | `confirm_order` | `business:write` | confirm, optionally with a final total |
 | `decline_order` | `business:write` | decline, with an optional note to the customer |
 | `propose_order_change` | `business:write` | propose a new slot and/or total, with a note |
+
+The page tools (`services/mcp_owner_page.py`, `services/mcp_owner_page_writes.py`,
+08/12/2026) run the dashboard's own saves: `update_owner_producer` (the same
+as `PUT /producers/me`, which the dashboard assistant's drafts also save
+through) and `services/owner_page_writes.py` (product create/update, the
+availability switch), so the same validation, AI review of changed text,
+admin pings and alerts apply. They are preview then confirm, as below; the
+token binds the tool, the exact arguments and the values they replace as they
+stood at the preview, checked under the save's own lock (a new product binds
+the product count). A token is spent when its save succeeds, so it cannot be
+replayed even after the values it bound come back. They cannot reach the
+name, phone, address, photos or categories, delete anything, or touch a
+draft product or another business's. Applied writes share one budget per
+business, 60 an hour across all of its apps.
 
 The order tools answer only when ordering is switched on
 (`product_orders_enabled()`), and run the same moves as the dashboard

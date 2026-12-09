@@ -226,7 +226,8 @@ def list_producers(
     # "at least one matching product OR the declaration" (chunk 3א): these two
     # are the DECLARATION ALONE, so «100% טבעוני» can be filtered on separately
     # from «מתאים לטבעונים». A business with one vegan cookie satisfies `vegan`
-    # and must not satisfy `vegan_all`.
+    # and must not satisfy `vegan_all`. A «הכל טבעוני» declaration also
+    # satisfies `vegetarian` and `vegetarian_all` (MEH-4459).
     vegan_all: bool | None = None,
     vegetarian_all: bool | None = None,
     lactose_free: bool | None = None,

@@ -29,6 +29,19 @@ describe("buildLlmsTxt (MEH-3953)", () => {
     expect(buildLlmsTxt(null)).toBe(txt);
   });
 
+  // MEH-4459: the food types follow the catalog, in both languages; with no
+  // catalog the old hand list stands in.
+  it("names the live top categories, not a fixed list", () => {
+    const honey = { id: "1", slug: "h", name: "דבש א", categories: [{ slug: "honey" }] };
+    const txt = buildLlmsTxt([honey]);
+    expect(txt).toContain("בישראל: דבש ועוד.");
+    expect(txt).toMatch(/a local business: honey and more,/);
+    expect(txt).not.toContain("{types}");
+    const offline = buildLlmsTxt(null);
+    expect(offline).toContain("בישראל: מאפייה, מחלבה");
+    expect(offline).not.toContain("{types}");
+  });
+
   it("says when to use the site, after the pages and before the businesses (MEH-2109)", () => {
     const txt = buildLlmsTxt([tasty]);
     const at = (s) => txt.indexOf(s);
