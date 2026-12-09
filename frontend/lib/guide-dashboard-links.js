@@ -65,6 +65,12 @@ export const GUIDE_DASHBOARD_LINKS = Object.freeze({
     { after: "b5", place: "qr_card" },
     { after: "b7", place: "insights" },
   ],
+  // 8/12: the Google tool compares the details; reviews; the share link.
+  "self-check": [
+    { after: "b3", place: "google_profile" },
+    { after: "b7", place: "request_review" },
+    { after: "b11", place: "my_link" },
+  ],
   "seasonal-calendar": [
     { after: "b5", place: "products" },
     { after: "b5", place: "qr_card" },
@@ -99,12 +105,14 @@ export const RELATED_GUIDES = Object.freeze({
   "customer-messages": ["whatsapp-replies", "asking-for-reviews", "getting-found"],
   "asking-for-reviews": ["customer-messages", "getting-found", "business-story"],
   "product-pricing": ["product-photography", "seasonal-calendar", "getting-found"],
-  "getting-found": ["asking-for-reviews", "business-story", "seasonal-calendar"],
+  // 8/12: the self-check is the hands-on follow-up of «איך לקוחות מוצאים אתכם».
+  "getting-found": ["self-check", "asking-for-reviews", "business-story"],
   "seasonal-calendar": ["product-pricing", "getting-found", "product-photography"],
   "delivery-days": ["customer-messages", "product-pricing", "getting-found"],
   "whatsapp-replies": ["customer-messages", "getting-found", "asking-for-reviews"],
   "events-workshops": ["seasonal-calendar", "getting-paid", "getting-found"],
   "getting-paid": ["product-pricing", "whatsapp-replies", "customer-messages"],
+  "self-check": ["getting-found", "asking-for-reviews", "business-story"],
 });
 
 /**

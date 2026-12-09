@@ -39,6 +39,8 @@ const BLOCKS_STRUCTURE = [
   { type: "ul", key: "b7", count: 3 },
   { type: "h3", key: "b8" },
   { type: "p", key: "b9" },
+  // 8/12/2026: points to the self-check guide (also its first related card).
+  { type: "p", key: "b10" },
 ];
 
 const READ_MINUTES = BUSINESS_GUIDES.find((g) => g.slug === "getting-found")?.readMinutes;

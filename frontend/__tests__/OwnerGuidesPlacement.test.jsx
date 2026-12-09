@@ -16,14 +16,14 @@
  * RequestReviewCard.test.jsx.
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import fs from "node:fs";
 import path from "node:path";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 import OwnerGuidesCard from "@/components/producer/OwnerGuidesCard";
-import { BUSINESS_GUIDES, dashboardGuideRows, guidePath, PHOTO_GUIDE_PATH, REVIEWS_GUIDE_PATH } from "@/lib/owner-guides";
+import { BUSINESS_GUIDES, GUIDE_GROUPS, indexGuideGroups, dashboardGuideRows, guidePath, PHOTO_GUIDE_PATH, REVIEWS_GUIDE_PATH } from "@/lib/owner-guides";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { GROUP_BUYS_GUIDE_PATH, RESCUE_GUIDE_PATH } from "@/lib/tool-guides";
 import { rootClientMessages, routeScopedMessages } from "@/lib/client-messages";
@@ -38,43 +38,49 @@ const wrap = (node) => render(<NextIntlClientProvider locale="he" messages={he} 
 afterEach(() => vi.unstubAllEnvs());
 
 describe("OwnerGuidesCard", () => {
-  it("a business sees fourteen guides, each linking to its page, in task order", () => {
+  it("a business sees fifteen guides in four groups, each linking to its page", () => {
     vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "true");
     wrap(<OwnerGuidesCard />);
     const links = screen.getAllByRole("link");
     expect(links.map((a) => a.getAttribute("href"))).toEqual([
-      PHOTO_GUIDE_PATH,
+      // «העמוד שלכם»
       guidePath("business-story"),
+      PHOTO_GUIDE_PATH,
+      guidePath("product-pricing"),
+      // «לקוחות חדשים»
+      guidePath("getting-found"),
+      guidePath("self-check"),
+      REVIEWS_GUIDE_PATH,
+      guidePath("seasonal-calendar"),
+      // «הזמנות ותשלום»
       ORDERS_GUIDE_PATH,
-      guidePath("delivery-days"),
-      RESCUE_GUIDE_PATH,
-      GROUP_BUYS_GUIDE_PATH,
-      guidePath("getting-paid"),
-      guidePath("events-workshops"),
       guidePath("customer-messages"),
       guidePath("whatsapp-replies"),
-      REVIEWS_GUIDE_PATH,
-      guidePath("product-pricing"),
-      guidePath("getting-found"),
-      guidePath("seasonal-calendar"),
+      guidePath("delivery-days"),
+      guidePath("getting-paid"),
+      // «עוד דרכים למכור»
+      guidePath("events-workshops"),
+      GROUP_BUYS_GUIDE_PATH,
+      RESCUE_GUIDE_PATH,
     ]);
-    expect(links[0].textContent).toContain(he.dashboard.producer.guides.rows.product_photography);
-    expect(links[3].textContent).toContain(he.dashboard.producer.guides.rows.delivery_days);
-    expect(links[4].textContent).toContain(he.dashboard.producer.guides.rows.rescue);
-    expect(links[5].textContent).toContain(he.dashboard.producer.guides.rows.group_buys);
-    // MEH-4423: getting paid after the tools that take money, then workshops and events.
-    expect(links[6].textContent).toContain(he.dashboard.producer.guides.rows.getting_paid);
-    expect(links[7].textContent).toContain(he.dashboard.producer.guides.rows.events_workshops);
-    expect(links[9].textContent).toContain(he.dashboard.producer.guides.rows.whatsapp_replies);
-    expect(links[10].textContent).toContain(he.dashboard.producer.guides.rows.asking_for_reviews);
-    expect(links[13].textContent).toContain(he.dashboard.producer.guides.rows.seasonal_calendar);
+    // Each group carries its approved heading, in order, with its own rows.
+    const G = he.dashboard.producer.guides.groups;
+    const order = ["your_page", "new_customers", "orders_payment", "more_ways"];
+    expect(order.map((k) => G[k])).toEqual(["העמוד שלכם", "לקוחות חדשים", "הזמנות ותשלום", "עוד דרכים למכור"]);
+    const sizes = [3, 4, 5, 3];
+    order.forEach((k, i) => {
+      const group = screen.getByTestId(`owner-guides-group-${k}`);
+      expect(group.textContent).toContain(G[k]);
+      expect(within(group).getAllByRole("link")).toHaveLength(sizes[i]);
+    });
+    expect(screen.getByTestId("owner-guide-self_check").textContent).toContain("איפה אתם מופיעים");
   });
 
   it("bags flag off: no surprise-bags guide, the group-buys guide stays", () => {
     vi.stubEnv("NEXT_PUBLIC_RESCUE_BAGS_ENABLED", "false");
     wrap(<OwnerGuidesCard />);
     const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
-    expect(hrefs).toHaveLength(13);
+    expect(hrefs).toHaveLength(14);
     expect(hrefs).not.toContain(RESCUE_GUIDE_PATH);
     expect(hrefs).toContain(GROUP_BUYS_GUIDE_PATH);
   });
@@ -89,6 +95,7 @@ describe("OwnerGuidesCard", () => {
     expect(hrefs).toContain(guidePath("events-workshops"));
     expect(hrefs).not.toContain(guidePath("getting-paid"));
     expect(hrefs).not.toContain(guidePath("getting-found"));
+    expect(hrefs).not.toContain(guidePath("self-check"));
     expect(hrefs).not.toContain(guidePath("seasonal-calendar"));
     expect(hrefs).not.toContain(guidePath("product-pricing"));
     expect(hrefs).not.toContain(ORDERS_GUIDE_PATH);
@@ -130,6 +137,28 @@ describe("every guide the dashboard links is a real page with copy in both langu
     for (const row of dashboardGuideRows()) {
       expect(he.dashboard.producer.guides.rows[row.key]).toBeTruthy();
       expect(en.dashboard.producer.guides.rows[row.key]).toBeTruthy();
+    }
+  });
+});
+
+// 8/12/2026: the guides index and the dashboard card share four groups. A new
+// guide that no group lists would vanish from both pages; one listed twice
+// would show twice.
+describe("guide groups", () => {
+  it("every article is in exactly one index group, and every group key is a real guide", () => {
+    const listed = indexGuideGroups().flatMap((g) => g.guides.map((x) => x.slug));
+    expect([...listed].sort()).toEqual(BUSINESS_GUIDES.map((g) => g.slug).sort());
+    expect(new Set(listed).size).toBe(listed.length);
+    const known = new Set([...BUSINESS_GUIDES.map((g) => g.nsKey), "orders", "rescue", "group_buys"]);
+    const keys = GUIDE_GROUPS.flatMap((g) => g.items);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const k of keys) expect(known.has(k), k).toBe(true);
+  });
+
+  it("each group has its heading in both languages", () => {
+    for (const group of GUIDE_GROUPS) {
+      expect(he.dashboard.producer.guides.groups[group.key], group.key).toBeTruthy();
+      expect(en.dashboard.producer.guides.groups[group.key], group.key).toBeTruthy();
     }
   });
 });
