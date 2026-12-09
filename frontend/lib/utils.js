@@ -4,6 +4,7 @@
  * More specialized utilities live in their own files (see `validators.js`
  * for form validators, `cloudinary.js` for image URL builders, etc).
  */
+import { internationalDigits } from "@/lib/phone";  // MEH-4465
 
 /**
  * Build a WhatsApp direct-message URL for a normalised phone number.
@@ -99,16 +100,12 @@ export function withReferralParams(rawUrl) {
  * regex doesn't match when position 0 is a space. Extracting and
  * hardening the logic eliminates that whole class of bug.
  *
- * Rules:
- *   1. Strip every non-digit character. Spaces, dashes, parens, dots,
- *      letters, stray `+` signs — all gone. This is deliberately more
- *      aggressive than the task file's "spaces, dashes, parentheses"
- *      wording, because real user input includes all of those.
- *   2. If the resulting digits start with `0` (Israeli local format),
- *      replace that leading `0` with `972` (Israel's country code).
- *   3. Otherwise return the digits as-is. This handles input that
- *      already started with `+972...` (where step 1 dropped the `+`
- *      and left `972...`) and the already-normalized case.
+ * Rules (MEH-4465: lib/phone.js `marketNational`, the server's split_number):
+ *   1. Drop everything but digits (and the direction marks of a pasted number).
+ *   2. Read «00972…», «972…» (with or without «+»), «0…» and bare digits as a
+ *      number of the market; a «+» with another calling code is foreign → "".
+ *   3. Keep it only when the national number meets the market's «whatsapp»
+ *      rule (MARKET.phone.whatsapp; Israel: 9 digits from 5 to 9).
  *
  * Output examples:
  *   normalizePhone("052-123-4567")     → "972521234567"
@@ -118,6 +115,8 @@ export function withReferralParams(rawUrl) {
  *   normalizePhone("972501234567")     → "972501234567"
  *   normalizePhone(" 0501234567 ")     → "972501234567"   (no order bug)
  *   normalizePhone("050.123.4567")     → "972501234567"
+ *   normalizePhone("00972501234567")   → "972501234567"   (MEH-4465; was "")
+ *   normalizePhone("501234567")        → "972501234567"   (MEH-4465; was "")
  *   normalizePhone("")                 → ""
  *   normalizePhone(null)               → ""
  *
@@ -132,15 +131,8 @@ export function withReferralParams(rawUrl) {
  * @returns {string} digits-only string ready for `wa.me`, or "" if input was empty
  */
 export function normalizePhone(phone) {
-  if (!phone) return "";
-  // Step 1: strip all non-digit characters in one pass.
-  const digits = String(phone).replace(/\D/g, "");
-  // Step 2: Israeli local format (leading 0) → international.
-  const normalized = digits.startsWith("0") ? "972" + digits.slice(1) : digits;
-  // Step 3: validate Israeli mobile — must be 972 + prefix [5-9] + 8 digits.
-  // Rejects truncated/extra digits (e.g. "9725012345678" has 13 digits → invalid).
-  if (!/^972[5-9]\d{8}$/.test(normalized)) return "";
-  return normalized;
+  // MEH-4465: read by lib/phone.js against the market's «whatsapp» rule.
+  return internationalDigits(phone, "whatsapp");
 }
 
 /**
@@ -152,10 +144,9 @@ export function normalizePhone(phone) {
  */
 export function toE164Phone(phone) {
   if (!phone) return "";
-  const digits = String(phone).replace(/\D/g, "");
-  const local = digits.startsWith("972") ? digits.slice(3) : digits.replace(/^0/, "");
-  if (!/^[2-9]\d{7,8}$/.test(local)) return String(phone).trim();
-  return `+972${local}`;
+  // MEH-4465: read by lib/phone.js against the market's «any» rule.
+  const digits = internationalDigits(phone, "any");
+  return digits ? `+${digits}` : String(phone).trim();
 }
 
 /**
