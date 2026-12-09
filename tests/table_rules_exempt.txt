@@ -27,6 +27,7 @@ bool_null	users.email_verified
 bool_null	users.is_blocked
 bool_null	users.is_producer
 fk_index	alert_log.producer_id
+fk_index	catalog_connections.consented_by
 fk_index	delivery_areas.producer_id
 fk_index	delivery_waitlist.user_id
 fk_index	events.producer_id
@@ -50,6 +51,7 @@ fk_index	producers.top_product_id
 fk_index	product_order_events.actor_user_id
 fk_index	product_order_repeats.pickup_location_id
 fk_index	product_order_repeats.user_id
+fk_index	products.connection_id
 fk_index	products.producer_id
 fk_index	reports.producer_id
 fk_index	reports.reporter_id
@@ -66,6 +68,8 @@ retention	agent_usage_daily
 retention	alembic_lineage
 retention	billable_events
 retention	business_billing
+retention	catalog_connections
+retention	catalog_sync_runs
 retention	categories
 retention	category_requests
 retention	cities
@@ -131,6 +135,7 @@ timestamps	agent_usage_daily
 timestamps	alembic_lineage
 timestamps	alert_log
 timestamps	billable_events
+timestamps	catalog_sync_runs
 timestamps	categories
 timestamps	category_requests
 timestamps	cities
