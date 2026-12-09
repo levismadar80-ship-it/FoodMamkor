@@ -51,7 +51,7 @@ export function useAdminAction() {
       inFlight.current.delete(key);
       setBusyKeys(new Set(inFlight.current));
     }
-  }, []);
+  }, [tError]);
 
   const isBusy = useCallback((key) => busyKeys.has(key), [busyKeys]);
 
