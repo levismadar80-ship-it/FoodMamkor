@@ -1015,6 +1015,14 @@ catalog_sync_runs      (id uuid PK, connection_id uuid FK→catalog_connections 
                         products gains connection_id FK SET NULL, external_id varchar(200), source_hash varchar(64),
                         owner_edited_fields text[], source_seen_at; UNIQUE (connection_id, external_id) WHERE both set.
                         product_variants gains external_id varchar(200); UNIQUE (product_id, external_id) WHERE set.
+social_posts           (id uuid PK, producer_id uuid FK→producers CASCADE,
+                        status varchar(20) CHECK queued|published|cancelled|failed|skipped default 'queued',
+                        scheduled_for timestamptz, image_url varchar(500), caption text, collaborator varchar(100) nullable,
+                        published_via varchar(20) CHECK metricool|meta nullable, external_post_id, post_url, published_at, error nullable,
+                        created_at, updated_at; published ⇔ published_at and published_via set;
+                        UNIQUE (producer_id) WHERE queued, UNIQUE (scheduled_for) WHERE queued|published)  -- MEH-3325, no writer yet
+                        producers gains social_consent_at timestamptz + social_consent_source varchar(20)
+                        CHECK register|claim|dashboard|whatsapp_admin, set and cleared together (MEH-3325)
 product_tags           (id uuid PK, product_id uuid FK→products CASCADE,
                         code text (app/diet_tags.py DIET_TAGS; no CHECK — a new tag is code, not a migration),
                         source text CHECK owner|team|suggested|unknown,

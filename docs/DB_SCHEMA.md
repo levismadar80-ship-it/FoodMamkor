@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-79 tables, 1003 columns.
+80 tables, 1019 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -73,7 +73,7 @@
 | `producer_reviews` | 13 | producers, users |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 138 | products, users |
+| `producers` | 140 | products, users |
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 12 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
@@ -95,6 +95,7 @@
 | `saved_items` | 5 | users |
 | `search_queries` | 4 | — |
 | `share_links` | 7 | producers, users |
+| `social_posts` | 14 | producers |
 | `static_pages` | 4 | — |
 | `user_phone_otp_tokens` | 9 | users |
 | `users` | 30 | producers |
@@ -1302,6 +1303,8 @@
 | `secondary_phone` | `VARCHAR(20)` | yes |  |  | business |
 | `secondary_phone_label` | `VARCHAR(30)` | yes |  |  | business |
 | `instagram` | `VARCHAR(100)` | yes |  |  | business |
+| `social_consent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `social_consent_source` | `VARCHAR(20)` | yes |  |  | business |
 | `website` | `VARCHAR(200)` | yes |  |  | business |
 | `whatsapp_group` | `VARCHAR(300)` | yes |  |  | business |
 | `primary_contact_method` | `VARCHAR(20)` | yes | app: `'whatsapp'` |  | business |
@@ -1438,6 +1441,7 @@
 - `producer_nationwide_requires_delivery`: `NOT (delivery_nationwide AND NOT offers_delivery)`
 - `producer_partner_stores_cap`: `cardinality(partner_stores) <= 10`
 - `producers_kashrut_dairy_check`: `kashrut_dairy IN ('dairy', 'meat', 'parve')`
+- `producers_social_consent_check`: `(social_consent_at IS NULL) = (social_consent_source IS NULL) AND (social_consent_source IS NULL OR social_consent_source IN ('register', 'claim', 'dashboard', 'whatsapp_admin'))`
 
 **UNIQUE**
 
@@ -2042,6 +2046,37 @@
 
 - `ix_share_links_expires_at` (expires_at)
 - `ix_share_links_producer_id` (producer_id)
+
+### `social_posts`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | business |
+| `status` | `VARCHAR(20)` | NOT NULL | server: `'queued'` |  | business |
+| `scheduled_for` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
+| `image_url` | `VARCHAR(500)` | NOT NULL |  |  | business |
+| `caption` | `TEXT` | NOT NULL |  |  | business |
+| `collaborator` | `VARCHAR(100)` | yes |  |  | business |
+| `published_via` | `VARCHAR(20)` | yes |  |  | business |
+| `external_post_id` | `VARCHAR(200)` | yes |  |  | business |
+| `post_url` | `VARCHAR(500)` | yes |  |  | business |
+| `published_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `error` | `TEXT` | yes |  |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>on update: `now()` |  | business |
+
+**CHECK**
+
+- `ck_social_posts_channel`: `published_via IS NULL OR published_via IN ('metricool', 'meta')`
+- `ck_social_posts_published`: `(status = 'published') = (published_at IS NOT NULL AND published_via IS NOT NULL)`
+- `ck_social_posts_status`: `status IN ('queued', 'published', 'cancelled', 'failed', 'skipped')`
+
+**Indexes**
+
+- `ix_social_posts_producer_id` (producer_id)
+- `uq_social_posts_one_per_slot` UNIQUE (scheduled_for) WHERE `status IN ('queued', 'published')`
+- `uq_social_posts_one_queued` UNIQUE (producer_id) WHERE `status = 'queued'`
 
 ### `static_pages`
 

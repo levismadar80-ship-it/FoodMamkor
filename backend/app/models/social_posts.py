@@ -1,0 +1,104 @@
+# guard-ok: backend/pyproject.toml is edit-denied for CC; Sapir adds this file to [tool.mypy].files (MEH-3325 PR)
+"""
+Module:    models/social_posts
+Purpose:   The queue of «בית עסק חדש במהמקור» posts on Mehamakor's own
+           Instagram and Facebook: one row per business that consented, made
+           when the business is approved, for 12:00 Israel on the first free
+           day from the next day on (MEH-3324, Sapir 09/12: «שהעסק יעלה יום אחרי»).
+Touches:   social_posts.
+Does NOT:  Publish anything. The post goes out through Metricool, or through
+           Meta when Metricool's monthly quota is spent, only after Sapir's
+           «כן» (docs/STANDING_RULES.md «Social and brand»); the code that
+           fills and drains this queue is the next chunk (MEH-3327).
+           The consent itself lives on producers (social_consent_at/_source).
+Related:   alembic/versions/*_meh3325_social_posts.py (the schema) ·
+           docs/STATE_MACHINES.md §6 «Social post» · app/limits.py
+           OWNED_TABLE_EXEMPT.
+History:   MEH-3325 (creation, 09/12/2026; Sapir «מאשרת»).
+"""
+
+import uuid
+
+from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKey, Index
+from sqlalchemy import String, Text, func, text
+from sqlalchemy.dialects.postgresql import UUID
+
+from app.database import Base
+
+SOCIAL_POST_STATUSES = ("queued", "published", "cancelled", "failed", "skipped")
+SOCIAL_POST_CHANNELS = ("metricool", "meta")
+SOCIAL_CONSENT_SOURCES = ("register", "claim", "dashboard", "whatsapp_admin")
+
+
+class SocialPost(Base):
+    """One brand post about one business.
+
+    queued → published (posted after Sapir's «כן»; `published_via` says
+    whether Metricool or Meta carried it) · queued → cancelled (the owner
+    turned consent off, or the business left «approved», before it went out)
+    · queued → failed (the channel refused it; `error`) · queued → skipped
+    (on the day the page was not live or had no image any more). A row
+    leaves «queued» once and never comes back; a new post is a new row.
+    At most one queued row per business, and at most one queued or
+    published post per scheduled time (one a day, at 12:00).
+    """
+
+    __tablename__ = "social_posts"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('queued', 'published', 'cancelled', 'failed', 'skipped')",
+            name="ck_social_posts_status",
+        ),
+        CheckConstraint(
+            "published_via IS NULL OR published_via IN ('metricool', 'meta')",
+            name="ck_social_posts_channel",
+        ),
+        # A published row says when and through what; nothing else claims it.
+        CheckConstraint(
+            "(status = 'published') = (published_at IS NOT NULL AND published_via IS NOT NULL)",
+            name="ck_social_posts_published",
+        ),
+        Index(
+            "uq_social_posts_one_queued",
+            "producer_id",
+            unique=True,
+            postgresql_where=text("status = 'queued'"),
+        ),
+        Index(
+            "uq_social_posts_one_per_slot",
+            "scheduled_for",
+            unique=True,
+            postgresql_where=text("status IN ('queued', 'published')"),
+        ),
+        Index("ix_social_posts_producer_id", "producer_id"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    producer_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producers.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    status = Column(String(20), nullable=False, server_default=text("'queued'"))
+    scheduled_for = Column(DateTime(timezone=True), nullable=False)
+    # A Cloudinary URL of the first page image, cropped 4:5; no row is made
+    # for a business with no image.
+    image_url = Column(String(500), nullable=False)
+    caption = Column(Text, nullable=False)
+    # The business's Instagram handle when the row was made, for the Collab
+    # invite. NULL = post without a Collab.
+    collaborator = Column(String(100), nullable=True)
+    published_via = Column(String(20), nullable=True)
+    external_post_id = Column(String(200), nullable=True)
+    post_url = Column(String(500), nullable=True)
+    published_at = Column(DateTime(timezone=True), nullable=True)
+    error = Column(Text, nullable=True)
+    created_at = Column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )

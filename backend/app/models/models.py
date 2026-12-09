@@ -101,6 +101,11 @@ class Producer(Base):
     secondary_phone = Column(String(20), nullable=True)
     secondary_phone_label = Column(String(30), nullable=True)
     instagram = Column(String(100))
+    # MEH-3325: the owner's opt-in to a post on Mehamakor's own Instagram and
+    # Facebook (models/social_posts.py). NULL = no consent; source is one of
+    # SOCIAL_CONSENT_SOURCES, and the two are set and cleared together.
+    social_consent_at = Column(DateTime(timezone=True), nullable=True)
+    social_consent_source = Column(String(20), nullable=True)
     website = Column(String(200))
     whatsapp_group = Column(String(300), nullable=True)  # invite link
     # MEH-17: flexible contact methods. `primary_contact_method` decides
@@ -1028,6 +1033,13 @@ class Producer(Base):
             "delivery_nationwide OR delivery_excluded_cities = '{}'::text[]",
             name="delivery_excluded_requires_nationwide",
         ),
+        # MEH-3325: consent time and source are set and cleared together.
+        CheckConstraint(
+            "(social_consent_at IS NULL) = (social_consent_source IS NULL)"
+            " AND (social_consent_source IS NULL OR social_consent_source IN"
+            " ('register', 'claim', 'dashboard', 'whatsapp_admin'))",
+            name="producers_social_consent_check",
+        ),
     )
 
 
@@ -1464,3 +1476,6 @@ import app.models.product_restock  # noqa: E402,F401
 import app.models.product_order_notes  # noqa: E402,F401
 import app.models.oauth  # noqa: E402,F401  owner MCP (oauth_grants)
 import app.models.holiday_campaigns  # noqa: E402,F401
+
+# MEH-3325: the queue of brand posts about new businesses (own module, same reason).
+import app.models.social_posts  # noqa: E402,F401
