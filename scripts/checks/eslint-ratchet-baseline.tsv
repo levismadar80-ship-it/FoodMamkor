@@ -313,7 +313,6 @@ frontend/app/[locale]/register/RegisterClient.jsx	design-system/no-html-button	1
 frontend/app/[locale]/register/RegisterClient.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/register/producer/RegisterProducerClient.jsx	design-system/no-html-button	3
 frontend/app/[locale]/register/producer/RegisterProducerClient.jsx	design-system/no-html-heading	3
-frontend/app/[locale]/register/producer/RegisterProducerClient.jsx	react-hooks/set-state-in-effect	2
 frontend/app/[locale]/register/producer/steps/AccountStep.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/register/producer/steps/CategoryStep.jsx	design-system/no-html-heading	1
 frontend/app/[locale]/register/producer/steps/ConfirmInboxStep.jsx	design-system/no-html-button	1
@@ -612,7 +611,6 @@ frontend/components/admin/ProducerForm.jsx	design-system/no-html-heading	1
 frontend/components/admin/ProducerForm.jsx	design-system/no-html-select	4
 frontend/components/admin/ProducerForm.jsx	design-system/no-html-textarea	3
 frontend/components/admin/ProducerForm.jsx	design-system/no-placeholder-as-label	1
-frontend/components/admin/ProducerForm.jsx	react-hooks/set-state-in-effect	1
 frontend/components/admin/PublishWithConsentPanel.jsx	design-system/no-html-anchor	1
 frontend/components/admin/PublishWithConsentPanel.jsx	design-system/no-html-heading	1
 frontend/components/admin/WhatsappBlockedSection.jsx	design-system/no-html-heading	1

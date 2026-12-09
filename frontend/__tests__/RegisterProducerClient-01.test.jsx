@@ -5,6 +5,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
+import { FreshSwr } from "./helpers/fresh-swr";
 import api from "@/lib/api";
 import homes from "@/lib/signup-field-homes.json";
 import { ANCHOR_TO_KEY } from "@/lib/dashboard-edit-anchors";
@@ -256,7 +257,7 @@ beforeEach(() => {
 // of "מתחילים" (not an auto-skip-under-test flag) so every walk exercises the
 // production entry path before reaching frame 01.
 async function renderWizard() {
-  render(<RegisterProducerClient />);
+  render(<RegisterProducerClient />, { wrapper: FreshSwr });
   await screen.findByTestId("register-hero-heading"); // MEH-3656: no pre-flight screen any more
 }
 
@@ -406,7 +407,7 @@ describe("RegisterProducerClient — error-state a11y (MEH-883/886)", () => {
 // Its organizer door (MEH-2917) moved onto the account frame.
 describe("RegisterProducerClient — no pre-flight screen (MEH-3656)", () => {
   it("opens straight on the account frame, with no pre-flight screen", async () => {
-    render(<RegisterProducerClient />);
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
     expect(await screen.findByText(`${K}.steps.account.title`)).toBeInTheDocument();
     expect(screen.queryByTestId("register-preflight")).not.toBeInTheDocument();
     expect(screen.queryByTestId("register-preflight-start")).not.toBeInTheDocument();
@@ -415,7 +416,7 @@ describe("RegisterProducerClient — no pre-flight screen (MEH-3656)", () => {
   });
 
   it("keeps the organizer door on the account frame, as a link to the organizer route", async () => {
-    render(<RegisterProducerClient />);
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
     await screen.findByText(`${K}.steps.account.title`);
     const link = screen.getByTestId("register-preflight-organizer-link");
     expect(link.getAttribute("href")).toBe("/register/organizer");
@@ -514,7 +515,7 @@ describe("RegisterProducerClient — didUpgrade CONFIRM split (MEH-328 chunk D)"
     authState.user = { email: "p@example.com", role: "producer" };
     // NOT renderWizard() — that helper clicks the pre-flight CTA, and the whole
     // point is that the gate short-circuits before any pre-flight renders.
-    render(<RegisterProducerClient />);
+    render(<RegisterProducerClient />, { wrapper: FreshSwr });
 
     expect(await screen.findByTestId("register-producer-gate")).toBeInTheDocument();
     expect(screen.getByText(`${K}.gate.producer_heading`)).toBeInTheDocument();
