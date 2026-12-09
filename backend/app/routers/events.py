@@ -120,7 +120,11 @@ def _serialize(event: Event, registered: int | None = None) -> EventOut:
         # the business-page row, the lists and the event page show the same
         # photo. Read-only, no schema change.
         owner_image_url=(
-            event_fallback_image(event.producer.images, event.event_date) if event.producer else None
+            event_fallback_image(
+                event.producer.images, cast("date | None", event.event_date)
+            )
+            if event.producer
+            else None
         ),
         title=event.title,
         description=event.description,
