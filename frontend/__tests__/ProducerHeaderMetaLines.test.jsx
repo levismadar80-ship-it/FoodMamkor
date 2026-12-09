@@ -419,14 +419,13 @@ describe("ProducerHeader distance fact (MEH-3033)", () => {
 // MEH-4052 (Sapir 30/11): the always-open default «מקבל הזמנות» is gone — the
 // line renders only for vacation, closed, or open-until-a-time. Cells:
 // (no window, no vacation) · (no window, vacation) · (window, after mount) ·
-// (window, server render: height reserved, no text) · (no window, server render).
+// (window, server render: the line is in the HTML) · (no window, server render).
 describe("ProducerHeader status line only when meaningful (MEH-4052)", () => {
   freezeInsideWindow();
 
   it("no order window, not on vacation: no status line at all", () => {
     const { container } = render(<ProducerHeader producer={baseProducer} primaryCategory={category} hasImages />);
     expect(screen.queryByTestId("producer-header-status-line")).toBeNull();
-    expect(screen.queryByTestId("producer-header-status-reserve")).toBeNull();
     expect(container.textContent).not.toContain("producer.detail.header.status.");
   });
 
@@ -436,22 +435,23 @@ describe("ProducerHeader status line only when meaningful (MEH-4052)", () => {
     expect(within(line).getByTestId("status-vacation")).toBeInTheDocument();
   });
 
-  it("order window: after mount the line renders and nothing is reserved", () => {
+  it("order window: after mount the line renders", () => {
     render(<ProducerHeader producer={windowed} primaryCategory={category} hasImages />);
     expect(screen.getByTestId("producer-header-status-line")).toBeInTheDocument();
-    expect(screen.queryByTestId("producer-header-status-reserve")).toBeNull();
   });
 
-  it("order window, server render: the line's height is reserved, with no status text", () => {
+  // MEH-4452 follow-up: the status is decided from the render moment
+  // (useNow), so the server HTML already carries the line — nothing arrives
+  // after the paint, and no reserved slot is needed.
+  it("order window, server render: the status line is already in the HTML", () => {
     const html = renderToString(<ProducerHeader producer={windowed} primaryCategory={category} hasImages />);
-    expect(html).toContain('data-testid="producer-header-status-reserve"');
-    expect(html).not.toContain('data-testid="producer-header-status-line"');
-    expect(html).not.toContain("producer.detail.header.status.");
+    expect(html).toContain('data-testid="producer-header-status-line"');
+    expect(html).toContain("producer.detail.header.status.");
+    expect(html).not.toContain("producer-header-status-reserve");
   });
 
   it("no order window, server render: nothing reserved", () => {
     const html = renderToString(<ProducerHeader producer={baseProducer} primaryCategory={category} hasImages />);
-    expect(html).not.toContain("producer-header-status-reserve");
     expect(html).not.toContain("producer-header-status-line");
   });
 });

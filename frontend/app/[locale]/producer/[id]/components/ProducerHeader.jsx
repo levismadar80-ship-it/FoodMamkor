@@ -16,7 +16,7 @@ import { usePreviewMode } from "@/lib/preview-mode"; // MEH-2916
 import { useAuth } from "@/lib/auth-context";
 import { watchFavorited } from "@/lib/watch-favorited";
 import { allBadges, isKashrutCurrent } from "@/lib/badges";
-import { getOrderWindowStatus, hasOrderWindow } from "@/lib/order-window-status";
+import { getOrderWindowStatus } from "@/lib/order-window-status";
 import { useUserLocation } from "@/lib/user-location";
 import { approxKm, haversineKm } from "@/lib/distance";
 import { primaryPoint, producerPoints } from "@/lib/producer-points";
@@ -31,13 +31,11 @@ import { categoryLabel } from "@/lib/category-label";
 // lib/order-status.js for the precedence and the contradiction it avoids.
 // (Copy itself lives in messages/{he,en}.json; comments stay English per
 // docs/CLAUDE-REVIEW.md rule 5.)
-import { israelDayKey, israelTime, resolveHeaderStatus, statusTagTone } from "../lib/order-status";
+import { orderStatusLabel, resolveHeaderStatus, statusTagTone } from "../lib/order-status";
 import { publicConfirmedDays } from "@/lib/availability-confirmed";
-import { humanTime } from "@/lib/time-format";
 import { takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-3961
 import { useNow } from "@/lib/use-israel-today";
 import SERVER from "@/lib/server-constants.json";
-import { useHydrated } from "@/lib/use-client-store";
 
 // Google answers with a rating only from this many reviews (backend
 // google_rating.MIN_REVIEWS, read — never copied). Load jumps 04/12.
@@ -188,19 +186,12 @@ export default function ProducerHeader({
   // choice is pause-only, so the status is vacation or the order window.
   const vacationDate = getVacationReturnDate(producer, locale);
 
-  // MEH-1546: order_window status is time-derived, so it must not run during
-  // SSR — the server and the client would disagree and React would flag a
-  // hydration mismatch (MEH-1531). Until mounted, orderStatus stays null and
-  // resolveHeaderStatus falls through to branch 5 (null since MEH-4052: no
-  // line; a business with a window gets the reserved placeholder below).
-  // `mounted` also re-runs nothing on a timer: the status refreshes on the
-  // next navigation/render, which is honest enough for a weekly window.
-  // MEH-4467: a store read (false on the server and while hydrating).
-  const mounted = useHydrated();
+  // MEH-1546: order_window status is time-derived. It reads `now` from
+  // useNow (above), so the server render and the hydration agree (the page's
+  // render moment), and the visitor's clock takes over right after. Until the
+  // MEH-4452 follow-up it waited for mount and drew the line after the paint.
   // MEH-2264: today's special_hours override (if any) wins over the weekly day.
-  const orderStatus = mounted
-    ? getOrderWindowStatus(producer.order_window, new Date(), producer.special_hours)
-    : null;
+  const orderStatus = getOrderWindowStatus(producer.order_window, now, producer.special_hours);
   // MEH-4052: null = the always-open default, which renders no line at all.
   // MEH-3961: the same test that puts «להזמנה» at the top of the page.
   const status = resolveHeaderStatus({
@@ -209,44 +200,12 @@ export default function ProducerHeader({
     takesSiteOrders: takesSiteOrdersFirst(producer),
   });
   const confirmedDays = publicConfirmedDays(producer.availability_confirmed_at, now); // MEH-2697
-  // Before mount a business WITH a window has no status yet, but will have one
-  // a frame later (getOrderWindowStatus is non-null exactly when hasOrderWindow
-  // is true). Reserve the line's height so it does not push the page down.
-  const reserveStatusLine =
-    !status && !mounted && hasOrderWindow(producer.order_window, producer.special_hours);
-  const statusLabel = status && {
-    vacation: () =>
-      vacationDate
+  const statusLabel =
+    status?.branch === "vacation"
+      ? vacationDate
         ? t("producer.detail.header.status.vacation", { date: vacationDate })
-        : t("producer.detail.header.status.vacation_no_date"),
-    closed: () => t("producer.detail.header.status.closed"),
-    // The mapper guarantees nextChange is a Date on this branch. The dayKey
-    // fallback covers the residual case where ICU returns an abbreviation we
-    // don't recognise — better the plain closed copy than `weekdays.undefined`.
-    orders_closed: () => {
-      const dayKey = israelDayKey(status.nextChange);
-      return dayKey
-        ? t("producer.detail.header.status.orders_closed", {
-            day: t(`opening_hours.weekdays.${dayKey}`),
-            time: humanTime(israelTime(status.nextChange)),
-          })
-        : t("producer.detail.header.status.closed");
-    },
-    preorder: () => {
-      const dayKey = israelDayKey(status.nextChange);
-      return dayKey
-        ? t("producer.detail.header.status.preorder", {
-            day: t(`opening_hours.weekdays.${dayKey}`),
-            time: humanTime(israelTime(status.nextChange)),
-          })
-        : t("producer.detail.header.status.preorder_no_time");
-    },
-    preorder_no_time: () => t("producer.detail.header.status.preorder_no_time"),
-    orders_open: () =>
-      t("producer.detail.header.status.orders_open", {
-        time: humanTime(israelTime(status.nextChange)),
-      }),
-  }[status.branch]();
+        : t("producer.detail.header.status.vacation_no_date")
+      : orderStatusLabel(status, t);
 
   // Single verified seal next to the name — every other earned badge left the
   // header (MEH-1334 decision 4). hideKeys derives from the live badge set so
@@ -490,13 +449,8 @@ export default function ProducerHeader({
           </span>
         </p>
       )}
-      {reserveStatusLine && (
-        <p className="mt-2.5 text-sm" aria-hidden="true" data-testid="producer-header-status-reserve">
-          <span className="invisible inline-flex rounded-xl px-2.5 py-0.5 font-semibold">{"\u00a0"}</span>
-        </p>
-      )}
-      {/* MEH-2697: «אושר ע״י בית העסק · לפני N ימים» under the status (after its reserved slot, so a
-          status that arrives a frame later never moves it) — the
+      {/* MEH-2697: «אושר ע״י בית העסק · לפני N ימים» under the status (the status is decided from the
+          render moment, so it never arrives a frame later) — the
           Google Business Profile «updated by the business» line. Shown for
           30 days after the owner's «עדיין נכון»; the server already dropped
           a stamp that a self-ended vacation outdated. Server data + useNow,
