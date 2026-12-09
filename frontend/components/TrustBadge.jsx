@@ -57,6 +57,7 @@ export default function TrustBadge({ tier, compact = false, avoidRef = null }) {
           compact ? "text-2xs px-1.5 py-0.5" : "text-xs px-2 py-0.5",
           TIER_CLASSNAME[tierKey],
         ].join(" ")}
+        data-testid="trust-badge"
       >
         {t(`tier_${tierKey}.label`)}
       </span>
