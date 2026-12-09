@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import he from "../messages/he.json";
 
@@ -43,6 +43,19 @@ describe("/join FAQ answers explain, they do not cite (MEH-4459)", () => {
     render(await JoinPage(params));
     const outside = [...document.querySelectorAll("details a[href^='http']")].map((a) => a.getAttribute("href"));
     expect(outside).toEqual([]);
+  });
+
+  it("the ChatGPT «?» in the new-site answer opens our guide's «what we do» list, same tab", async () => {
+    render(await JoinPage(params));
+    const answer = [...document.querySelectorAll("details")].find((d) =>
+      d.textContent.includes(he.about_business.faq.chatgpt_tip_after),
+    );
+    expect(answer).toBeTruthy();
+    fireEvent.click(within(answer).getByTestId("join-feature-tip-button"));
+    const a = within(answer).getByTestId("join-feature-tip-source");
+    expect(a.getAttribute("href")).toBe("/about/for-businesses/guides/self-check#what-we-do");
+    expect(a.getAttribute("target")).toBeNull();
+    expect(a.textContent).toBe(he.about_business.faq.chatgpt_how_link);
   });
 
 });

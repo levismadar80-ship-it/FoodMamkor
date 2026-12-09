@@ -44,7 +44,7 @@ describe("Google «?» names the timing and links Google's page (MEH-4459)", () 
 
   it("the source link shows only when the tip is open, in a new tab", () => {
     render(
-      <FeatureTip label="מה זה?" text="טקסט" source={{ href: GOOGLE_TIMING_SOURCE, label: "מקור" }} />,
+      <FeatureTip label="מה זה?" text="טקסט" source={{ href: GOOGLE_TIMING_SOURCE, label: "מקור", newWindow: "נפתח בחלון חדש" }} />,
     );
     expect(screen.queryByTestId("join-feature-tip-source")).toBeNull();
     fireEvent.click(screen.getByTestId("join-feature-tip-button"));
@@ -52,6 +52,8 @@ describe("Google «?» names the timing and links Google's page (MEH-4459)", () 
     expect(a.getAttribute("href")).toBe(GOOGLE_TIMING_SOURCE);
     expect(a.getAttribute("target")).toBe("_blank");
     expect(a.getAttribute("rel")).toBe("noopener noreferrer");
+    // A screen reader hears that it opens a new window.
+    expect(a.textContent).toBe("מקור (נפתח בחלון חדש)");
   });
 
   it("our own guide opens in the same tab (MEH-4459, Sapir 9/12)", () => {

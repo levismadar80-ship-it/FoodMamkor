@@ -173,6 +173,7 @@ export default async function FaqForBusinessesPage({ params }) {
   const tJoin = await getTranslations({ locale, namespace: "join" });
   const tPricing = await getTranslations({ locale, namespace: "pricing" });
   const tWhatsThis = await getTranslations({ locale, namespace: "whats_this" });
+  const tArticle = await getTranslations({ locale, namespace: "guides.article" });
   const pricingValues = pricingCopyValues();
   const jsonLd = buildFaqJsonLd(t);
   return (
@@ -241,7 +242,7 @@ export default async function FaqForBusinessesPage({ params }) {
                           t(`faq.${item.key}.a`, pricingValues),
                           item.key === "visibility" ? (
                             <FeatureTip label={tWhatsThis("trigger")} text={t("faq.google_how")}
-                            source={{ href: GOOGLE_TIMING_SOURCE, label: t("faq.google_how_source") }}
+                            source={{ href: GOOGLE_TIMING_SOURCE, label: t("faq.google_how_source"), newWindow: tArticle("new_window") }}
                           />
                           ) : item.key === "new_site" ? (
                             <FeatureTip label={tWhatsThis("trigger")} text={t("faq.chatgpt_how")} source={{ href: `${guidePath("self-check")}#what-we-do`, label: t("faq.chatgpt_how_link") }} />

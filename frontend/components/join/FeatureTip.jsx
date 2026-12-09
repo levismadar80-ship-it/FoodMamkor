@@ -25,7 +25,7 @@ import Link from "@/components/ui/Link";
  * there is nothing for prefers-reduced-motion to switch off.
  */
 /**
- * @param {{ label: string, text: string, describedBy?: string, source?: { href: string, label: string } }} props
+ * @param {{ label: string, text: string, describedBy?: string, source?: { href: string, label: string, newWindow?: string } }} props
  */
 export default function FeatureTip({ label, text, describedBy, source }) {
   const [open, setOpen] = useState(false);
@@ -87,6 +87,7 @@ export default function FeatureTip({ label, text, describedBy, source }) {
               className="mt-1 block font-semibold"
             >
               {source.label}
+              {source.href.startsWith("http") && source.newWindow ? <span className="sr-only"> ({source.newWindow})</span> : null}
             </Link>
           ) : null}
         </span>
