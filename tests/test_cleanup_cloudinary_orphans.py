@@ -923,10 +923,26 @@ class TestPrintDryRunSummary:
 # ---------- I.5: --apply flow (DESTRUCTIVE PATH) ----------
 
 
+def _assert_confirms(answer, capsys):
+    """The prompt was really asked once, nothing was printed, and it returned.
+
+    A bare call would also pass for a _confirm_or_abort that never reads the
+    answer at all — the one bug that turns --apply into a silent delete."""
+    asked: list[str] = []
+
+    def reader(prompt):
+        asked.append(prompt)
+        return answer
+
+    assert _confirm_or_abort(3, 1024, _input=reader) is None
+    assert len(asked) == 1
+    assert "Aborted." not in capsys.readouterr().out
+
+
 class TestConfirmOrAbort:
-    def test_lowercase_yes_returns(self):
+    def test_lowercase_yes_returns(self, capsys):
         # Real prompt; verify return path. No SystemExit.
-        _confirm_or_abort(3, 1024, _input=lambda prompt: "yes")
+        _assert_confirms("yes", capsys)
 
     def test_no_aborts(self, capsys):
         with pytest.raises(SystemExit) as exc:
@@ -959,12 +975,12 @@ class TestConfirmOrAbort:
         assert exc.value.code == 0
         assert "Aborted." in capsys.readouterr().out
 
-    def test_whitespace_padded_yes_returns(self):
+    def test_whitespace_padded_yes_returns(self, capsys):
         # `.strip()` applied before equality — newline / spaces don't break it.
-        _confirm_or_abort(3, 1024, _input=lambda prompt: "  yes  ")
+        _assert_confirms("  yes  ", capsys)
 
-    def test_trailing_newline_yes_returns(self):
-        _confirm_or_abort(3, 1024, _input=lambda prompt: "yes\n")
+    def test_trailing_newline_yes_returns(self, capsys):
+        _assert_confirms("yes\n", capsys)
 
     def test_prompt_contains_count_and_human_readable_bytes(self):
         captured: list[str] = []
