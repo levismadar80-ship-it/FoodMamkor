@@ -7,7 +7,9 @@ import { createPortal } from "react-dom";
 /**
  * Module:   Tooltip
  * Purpose:  Hover/focus/tap explainer bubble — the string-content sibling of
- *           ui/Popover (which owns rich click-opened content).
+ *           ui/Popover (which owns rich click-opened content). The wrapper is
+ *           the keyboard stop (role=button, Enter/Space): pass a NON-focusable
+ *           child, such as a pill.
  * Does NOT: portal or float BY DEFAULT — without `overlay` it positions
  *           absolutely inside its own wrapper. Consumers that don't pass
  *           `overlay` are byte-identical to pre-MEH-1593.
@@ -177,13 +179,15 @@ export default function Tooltip({ content, children, position = "top", overlay =
           without it the bubble opened on hover and tap only. Focus shows the
           bubble and links it as the trigger's description; Enter/Space toggle
           it like the tap does; Escape (above) closes it. A consumer that passes
-          its own focusable child would get two tab stops: none does today. */}
+          its own focusable child would get two tab stops: none does today.
+          The pill names the button by its visible text; keep the explanation
+          out of the child's aria-label (it is the description). */}
       <span
         ref={triggerRef}
         role="button"
         tabIndex={0}
         aria-describedby={visible ? bubbleId : undefined}
-        className="rounded-sm focus-ring"
+        className="inline-flex rounded-full focus-ring"
         onMouseEnter={() => setVisible(true)}
         onMouseLeave={() => setVisible(false)}
         onFocus={() => setVisible(true)}
