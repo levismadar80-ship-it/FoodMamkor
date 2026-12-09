@@ -1,9 +1,6 @@
 // @ts-check
 "use client";
 
-import dynamic from "next/dynamic";
-// MEH-3946: an add-on whose chunk fails to load renders nothing, not the error page.
-import { optionalChunk } from "@/lib/optional-chunk";
 import { useTranslations } from "next-intl";
 import { Bread, Info, MapPin } from "@phosphor-icons/react";
 
@@ -18,7 +15,9 @@ import { useNow } from "@/lib/use-israel-today";
 
 // REUSES: app/[locale]/events/[id]/EventDetailClient.jsx:45 — ssr:false,
 // leaflet touches window at module eval.
-const MiniMap = dynamic(optionalChunk(() => import("@/components/MiniMap"), "MiniMap"), { ssr: false });
+// MEH-4452: MiniMapLazy reserves the map's box in the server HTML, so the
+// map's late arrival moves nothing below it.
+import MiniMap from "@/components/MiniMapLazy";
 
 const HOW_STEPS = ["how_1", "how_2", "how_3"];
 // MEH-4320: a business that takes payment ahead (or a deposit) through its own
