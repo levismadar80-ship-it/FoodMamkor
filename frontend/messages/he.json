@@ -9055,7 +9055,12 @@
       "holiday_save": "לדלג על הימים האלה",
       "holiday_saved": "נשמר. בימים האלה לא יעלו סלים.",
       "holiday_list": "ימים שמדלגים עליהם",
-      "holiday_bring_back": "להחזיר"
+      "holiday_bring_back": "להחזיר",
+      "day_hours_title": "יום עם שעות או כמות אחרות",
+      "day_hours_help": "למשל, ביום שישי סוגרים מוקדם. ביום הזה הסלים יעלו בשעות ובכמות שכתובות כאן.",
+      "day_hours_add": "להוסיף יום",
+      "day_hours_pick": "בוחרים יום",
+      "day_hours_remove": "להסיר"
     },
     "share": {
       "button": "לשלוח לחבר שיאסוף",

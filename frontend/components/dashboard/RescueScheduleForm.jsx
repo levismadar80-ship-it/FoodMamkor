@@ -46,10 +46,19 @@ const FIRST_LISTED = 2;
 /**
  * The form's state. Quantity and price hold the input's text while it is
  * being typed (it may be empty); the save turns them into numbers.
- * @typedef {{ weekdays: number, pickup_start: string, pickup_end: string, cancel_minutes: number, qty: number | string, price: number | string, worth: number | string, paused: boolean }} Draft
+ * @typedef {{ weekday: number, pickup_start: string, pickup_end: string, qty: number | string }} DayHours
+ * @typedef {{ weekdays: number, pickup_start: string, pickup_end: string, cancel_minutes: number, qty: number | string, price: number | string, worth: number | string, paused: boolean, day_hours: DayHours[] }} Draft
  */
 /** @type {Draft} */
-const DEFAULTS = { weekdays: 0, pickup_start: "18:00", pickup_end: "20:00", cancel_minutes: 30, qty: 4, price: 15, worth: "", paused: false };
+const DEFAULTS = { weekdays: 0, pickup_start: "18:00", pickup_end: "20:00", cancel_minutes: 30, qty: 4, price: 15, worth: "", paused: false, day_hours: [] };
+
+/** The day rows the save sends: only days still on the routine, numbers as numbers.
+ * @param {DayHours[]} rows @param {number} mask */
+export function dayHoursBody(rows, mask) {
+  return rows
+    .filter((d) => (mask & d.weekday) !== 0)
+    .map((d) => ({ weekday: d.weekday, pickup_start: d.pickup_start, pickup_end: d.pickup_end, qty: Number(d.qty) }));
+}
 
 /**
  * The routine days from the day after tomorrow up to two weeks ahead.
@@ -83,6 +92,7 @@ export function routineBody(schedule) {
     value_min_agorot: schedule.value_min_agorot ?? null,
     value_max_agorot: schedule.value_max_agorot ?? null,
     paused: Boolean(schedule.paused),
+    day_hours: dayHoursBody(schedule.day_hours || [], schedule.weekdays),
   };
 }
 
@@ -213,7 +223,80 @@ function draftOf(schedule) {
     price: agorotToShekels(schedule.price_agorot),
     worth: typeof schedule.value_min_agorot === "number" ? agorotToShekels(schedule.value_min_agorot) : "",
     paused: Boolean(schedule.paused),
+    day_hours: (schedule.day_hours || []).map((/** @type {DayHours} */ d) => ({ ...d })),
   };
+}
+
+/**
+ * Weekdays whose pickup window or number of bags differs from the routine's
+ * line (TGTG's Schedule tab sets them per weekday). Only days ticked above
+ * can be added; a day unticked drops its row on save.
+ * @param {{ draft: Draft, set: (patch: Partial<Draft>) => void, pointId: string }} props
+ */
+function DayHoursRows({ draft, set, pointId }) {
+  const t = useTranslations("rescue.schedule");
+  const tf = useTranslations("rescue.dashboard.field");
+  const tw = useTranslations("product_weekdays");
+  const longDays = tw("days_long").split(",");
+  const titleId = `rescue-day-hours-title-${pointId}`;
+  const shown = draft.day_hours.filter((d) => (draft.weekdays & d.weekday) !== 0);
+  const free = longDays.map((_, i) => 1 << i).filter((bit) => (draft.weekdays & bit) !== 0 && !shown.some((d) => d.weekday === bit));
+  const patchRow = (/** @type {number} */ bit, /** @type {Partial<DayHours>} */ patch) =>
+    set({ day_hours: draft.day_hours.map((d) => (d.weekday === bit ? { ...d, ...patch } : d)) });
+  const add = (/** @type {number} */ bit) =>
+    set({
+      day_hours: [...draft.day_hours.filter((d) => d.weekday !== bit), { weekday: bit, pickup_start: draft.pickup_start, pickup_end: draft.pickup_end, qty: draft.qty }].sort(
+        (a, b) => a.weekday - b.weekday,
+      ),
+    });
+  if (draft.weekdays === 0) return null;
+
+  return (
+    <div className="space-y-3 border-t border-border pt-3" role="group" aria-labelledby={titleId} data-testid="rescue-day-hours">
+      <p id={titleId} className="font-body-sm text-sm text-text font-medium">{t("day_hours_title")}</p>
+      <p className="font-body-sm text-sm text-fg-muted">{t("day_hours_help")}</p>
+      {shown.map((d) => {
+        const name = longDays[Math.log2(d.weekday)];
+        return (
+          <div key={d.weekday} className="space-y-2 rounded-md bg-surface-card px-3 py-3" data-testid="rescue-day-hours-row">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-body-sm text-sm text-text font-medium">{name}</p>
+              <Button type="button" variant="text" size="sm" onClick={() => set({ day_hours: draft.day_hours.filter((x) => x.weekday !== d.weekday) })} data-testid="rescue-day-hours-remove" className="underline">
+                {t("day_hours_remove")}
+              </Button>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="font-body-sm text-sm min-w-0" role="group" aria-label={`${name} ${tf("from")}`}>
+                <span>{tf("from")}</span>
+                <TimeOfDaySelect value={d.pickup_start} onChange={(v) => patchRow(d.weekday, { pickup_start: v })} hourLabel={tf("from_hour")} minuteLabel={tf("from_minute")} testId="rescue-day-hours-from" className="mt-1" />
+              </div>
+              <div className="font-body-sm text-sm min-w-0" role="group" aria-label={`${name} ${tf("to")}`}>
+                <span>{tf("to")}</span>
+                <TimeOfDaySelect value={d.pickup_end} onChange={(v) => patchRow(d.weekday, { pickup_end: v })} hourLabel={tf("to_hour")} minuteLabel={tf("to_minute")} testId="rescue-day-hours-to" className="mt-1" />
+              </div>
+              <label className="font-body-sm text-sm col-span-2">
+                {tf("qty")}
+                <Input inline size="xs" type="number" min={1} max={RESCUE_MAX_QTY} value={d.qty} onChange={(e) => patchRow(d.weekday, { qty: e.target.value })} data-testid="rescue-day-hours-qty" className="w-full mt-1" />
+              </label>
+            </div>
+          </div>
+        );
+      })}
+      {free.length > 0 && (
+        <label className="font-body-sm text-sm block">
+          {t("day_hours_add")}
+          <Select inline size="xs" value="" onChange={(e) => e.target.value && add(Number(e.target.value))} data-testid="rescue-day-hours-add" className="w-full mt-1">
+            <option value="">{t("day_hours_pick")}</option>
+            {free.map((bit) => (
+              <option key={bit} value={bit}>
+                {longDays[Math.log2(bit)]}
+              </option>
+            ))}
+          </Select>
+        </label>
+      )}
+    </div>
+  );
 }
 
 /** @param {{ row: any, today: string, onSaved: (row: any) => void, others?: any[], onCopied?: (ids: string[]) => void }} props */
@@ -256,6 +339,7 @@ function PointRoutine({ row, today, onSaved, others = [], onCopied = () => {} })
           // or below it is cleared rather than stored (as on the publish form).
           value_min_agorot: Number(draft.worth) > Number(draft.price) ? shekelsToAgorot(Number(draft.worth)) : null,
           paused: draft.paused,
+          day_hours: dayHoursBody(draft.day_hours, draft.weekdays),
         }),
       "saved",
     );
@@ -328,7 +412,7 @@ function PointRoutine({ row, today, onSaved, others = [], onCopied = () => {} })
       {place && <Heading level={2}>{place}</Heading>}
       <div className="space-y-2">
         <p id={daysId} className="font-body-sm text-sm text-text font-medium">{t("days_label")}</p>
-        <WeekdayChips labelledBy={daysId} value={draft.weekdays} onChange={(mask) => set({ weekdays: mask ?? 0 })} testIdPrefix="rescue-schedule-day" />
+        <WeekdayChips labelledBy={daysId} value={draft.weekdays} onChange={(mask) => set({ weekdays: mask ?? 0, day_hours: draft.day_hours.filter((d) => ((mask ?? 0) & d.weekday) !== 0) })} testIdPrefix="rescue-schedule-day" />
         {draft.weekdays === 0 && <p className="font-body-sm text-sm text-fg-muted" data-testid="rescue-schedule-none-picked">{t("none_picked")}</p>}
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -375,6 +459,7 @@ function PointRoutine({ row, today, onSaved, others = [], onCopied = () => {} })
           </Select>
         </label>
       </div>
+      <DayHoursRows draft={draft} set={set} pointId={id} />
       {row.schedule && (
         <Checkbox
           className="flex items-start gap-2 font-body-sm text-sm text-text"

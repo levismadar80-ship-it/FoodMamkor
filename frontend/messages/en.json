@@ -9062,7 +9062,12 @@
       "holiday_save": "Skip these days",
       "holiday_saved": "Saved. No bags go up on those days.",
       "holiday_list": "Days you skip",
-      "holiday_bring_back": "Bring back"
+      "holiday_bring_back": "Bring back",
+      "day_hours_title": "A day with other hours or bags",
+      "day_hours_help": "For example, you close early on Friday. On that day the bags go up with the hours and number set here.",
+      "day_hours_add": "Add a day",
+      "day_hours_pick": "Pick a day",
+      "day_hours_remove": "Remove"
     },
     "share": {
       "button": "Send to a friend",

@@ -25886,6 +25886,41 @@
         "title": "RequestChangesIn",
         "type": "object"
       },
+      "RescueDayHours": {
+        "description": "One weekday whose pickup window or number of bags differs from the\nroutine's (TGTG's Schedule tab sets them per weekday). `weekday` is that\nday's mask bit (Sunday 1 … Saturday 64).",
+        "properties": {
+          "pickup_end": {
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Pickup End",
+            "type": "string"
+          },
+          "pickup_start": {
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Pickup Start",
+            "type": "string"
+          },
+          "qty": {
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Qty",
+            "type": "integer"
+          },
+          "weekday": {
+            "maximum": 64.0,
+            "minimum": 1.0,
+            "title": "Weekday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "weekday",
+          "pickup_start",
+          "pickup_end",
+          "qty"
+        ],
+        "title": "RescueDayHours",
+        "type": "object"
+      },
       "RescueDonatedIn": {
         "description": "How many uncollected bags were given away free. A set, not an\nincrement: a second tap with the same number is a no-op, and a mistake is\ncorrected by sending the right number.",
         "properties": {
@@ -27798,6 +27833,14 @@
             "title": "Cancel Minutes",
             "type": "integer"
           },
+          "day_hours": {
+            "items": {
+              "$ref": "#/components/schemas/RescueDayHours"
+            },
+            "maxItems": 7,
+            "title": "Day Hours",
+            "type": "array"
+          },
           "paused": {
             "default": false,
             "title": "Paused",
@@ -27953,6 +27996,14 @@
             "minimum": 0.0,
             "title": "Cancel Minutes",
             "type": "integer"
+          },
+          "day_hours": {
+            "items": {
+              "$ref": "#/components/schemas/RescueDayHours"
+            },
+            "maxItems": 7,
+            "title": "Day Hours",
+            "type": "array"
           },
           "paused": {
             "default": false,

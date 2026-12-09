@@ -116,6 +116,19 @@ export function bagDay(date, today = israelToday()) {
   return eventWhen(date, today) === "tomorrow" ? "tomorrow" : "today";
 }
 
+/**
+ * The window and bags a routine puts up on a weekday: that weekday's own
+ * `day_hours` row, or the routine's line (mirrors `plan_for` in
+ * backend/app/schemas/rescue_schedule.py).
+ * @param {{ pickup_start: string, pickup_end: string, qty: number, day_hours?: { weekday: number, pickup_start: string, pickup_end: string, qty: number }[] }} schedule
+ * @param {number} bit the weekday's mask bit (Sunday 1 … Saturday 64)
+ */
+export function routinePlan(schedule, bit) {
+  const own = (schedule.day_hours || []).find((d) => d.weekday === bit);
+  const src = own || schedule;
+  return { pickup_start: src.pickup_start, pickup_end: src.pickup_end, qty: src.qty };
+}
+
 /** Walking minutes, the way the spec defines them: haversine × 1.3 at 5 km/h. */
 export function walkingMinutes(distanceKm) {
   if (typeof distanceKm !== "number" || !Number.isFinite(distanceKm)) return null;

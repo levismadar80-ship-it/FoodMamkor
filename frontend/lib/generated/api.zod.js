@@ -10760,6 +10760,16 @@ export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteR
 export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneCancelMinutesMin = 0;
 export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneCancelMinutesMax = 720;
 
+export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneDayHoursItemPickupEndRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneDayHoursItemPickupStartRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneDayHoursItemQtyMin = 1;
+export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneDayHoursItemQtyMax = 20;
+
+export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneDayHoursItemWeekdayMin = 1;
+export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneDayHoursItemWeekdayMax = 64;
+
+export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneDayHoursMax = 7;
+
 export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOnePausedDefault = false;
 export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOnePickupEndRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOnePickupStartRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
@@ -10792,6 +10802,12 @@ export const DeleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteR
   "publishing": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponsePublishingDefault),
   "schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
   "cancel_minutes": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneCancelMinutesMin)).check(/*#__PURE__*/ zod.lte(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneCancelMinutesMax)), deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneCancelMinutesDefault),
+  "day_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "pickup_end": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneDayHoursItemPickupEndRegExp)),
+  "pickup_start": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneDayHoursItemPickupStartRegExp)),
+  "qty": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneDayHoursItemQtyMin)).check(/*#__PURE__*/ zod.lte(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneDayHoursItemQtyMax)),
+  "weekday": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneDayHoursItemWeekdayMin)).check(/*#__PURE__*/ zod.lte(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneDayHoursItemWeekdayMax))
+}).check(/*#__PURE__*/ zod.describe('One weekday whose pickup window or number of bags differs from the\nroutine\'s (TGTG\'s Schedule tab sets them per weekday). `weekday` is that\nday\'s mask bit (Sunday 1 … Saturday 64).'))).check(/*#__PURE__*/ zod.maxLength(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOneDayHoursMax))),
   "paused": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOnePausedDefault),
   "pickup_end": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOnePickupEndRegExp)),
   "pickup_start": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(deleteMyScheduleProducersMeRescueLocationsLocationIdScheduleDeleteResponseScheduleOnePickupStartRegExp)),
@@ -10813,6 +10829,16 @@ export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutRespon
 export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneCancelMinutesDefault = 60;
 export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneCancelMinutesMin = 0;
 export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneCancelMinutesMax = 720;
+
+export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneDayHoursItemPickupEndRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneDayHoursItemPickupStartRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneDayHoursItemQtyMin = 1;
+export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneDayHoursItemQtyMax = 20;
+
+export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneDayHoursItemWeekdayMin = 1;
+export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneDayHoursItemWeekdayMax = 64;
+
+export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneDayHoursMax = 7;
 
 export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOnePausedDefault = false;
 export const saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOnePickupEndRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
@@ -10846,6 +10872,12 @@ export const SaveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutRespon
   "publishing": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponsePublishingDefault),
   "schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
   "cancel_minutes": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneCancelMinutesMin)).check(/*#__PURE__*/ zod.lte(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneCancelMinutesMax)), saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneCancelMinutesDefault),
+  "day_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "pickup_end": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneDayHoursItemPickupEndRegExp)),
+  "pickup_start": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneDayHoursItemPickupStartRegExp)),
+  "qty": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneDayHoursItemQtyMin)).check(/*#__PURE__*/ zod.lte(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneDayHoursItemQtyMax)),
+  "weekday": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneDayHoursItemWeekdayMin)).check(/*#__PURE__*/ zod.lte(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneDayHoursItemWeekdayMax))
+}).check(/*#__PURE__*/ zod.describe('One weekday whose pickup window or number of bags differs from the\nroutine\'s (TGTG\'s Schedule tab sets them per weekday). `weekday` is that\nday\'s mask bit (Sunday 1 … Saturday 64).'))).check(/*#__PURE__*/ zod.maxLength(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOneDayHoursMax))),
   "paused": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOnePausedDefault),
   "pickup_end": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOnePickupEndRegExp)),
   "pickup_start": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(saveMyScheduleProducersMeRescueLocationsLocationIdSchedulePutResponseScheduleOnePickupStartRegExp)),
@@ -10868,6 +10900,16 @@ export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDele
 export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneCancelMinutesDefault = 60;
 export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneCancelMinutesMin = 0;
 export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneCancelMinutesMax = 720;
+
+export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneDayHoursItemPickupEndRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneDayHoursItemPickupStartRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneDayHoursItemQtyMin = 1;
+export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneDayHoursItemQtyMax = 20;
+
+export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneDayHoursItemWeekdayMin = 1;
+export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneDayHoursItemWeekdayMax = 64;
+
+export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneDayHoursMax = 7;
 
 export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOnePausedDefault = false;
 export const unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOnePickupEndRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
@@ -10901,6 +10943,12 @@ export const UnskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDele
   "publishing": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponsePublishingDefault),
   "schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
   "cancel_minutes": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneCancelMinutesMin)).check(/*#__PURE__*/ zod.lte(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneCancelMinutesMax)), unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneCancelMinutesDefault),
+  "day_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "pickup_end": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneDayHoursItemPickupEndRegExp)),
+  "pickup_start": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneDayHoursItemPickupStartRegExp)),
+  "qty": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneDayHoursItemQtyMin)).check(/*#__PURE__*/ zod.lte(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneDayHoursItemQtyMax)),
+  "weekday": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneDayHoursItemWeekdayMin)).check(/*#__PURE__*/ zod.lte(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneDayHoursItemWeekdayMax))
+}).check(/*#__PURE__*/ zod.describe('One weekday whose pickup window or number of bags differs from the\nroutine\'s (TGTG\'s Schedule tab sets them per weekday). `weekday` is that\nday\'s mask bit (Sunday 1 … Saturday 64).'))).check(/*#__PURE__*/ zod.maxLength(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOneDayHoursMax))),
   "paused": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOnePausedDefault),
   "pickup_end": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOnePickupEndRegExp)),
   "pickup_start": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(unskipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayDeleteResponseScheduleOnePickupStartRegExp)),
@@ -10929,6 +10977,16 @@ export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutRes
 export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneCancelMinutesDefault = 60;
 export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneCancelMinutesMin = 0;
 export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneCancelMinutesMax = 720;
+
+export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneDayHoursItemPickupEndRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneDayHoursItemPickupStartRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneDayHoursItemQtyMin = 1;
+export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneDayHoursItemQtyMax = 20;
+
+export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneDayHoursItemWeekdayMin = 1;
+export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneDayHoursItemWeekdayMax = 64;
+
+export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneDayHoursMax = 7;
 
 export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOnePausedDefault = false;
 export const skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOnePickupEndRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
@@ -10962,6 +11020,12 @@ export const SkipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutRes
   "publishing": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponsePublishingDefault),
   "schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
   "cancel_minutes": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneCancelMinutesMin)).check(/*#__PURE__*/ zod.lte(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneCancelMinutesMax)), skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneCancelMinutesDefault),
+  "day_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "pickup_end": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneDayHoursItemPickupEndRegExp)),
+  "pickup_start": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneDayHoursItemPickupStartRegExp)),
+  "qty": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneDayHoursItemQtyMin)).check(/*#__PURE__*/ zod.lte(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneDayHoursItemQtyMax)),
+  "weekday": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneDayHoursItemWeekdayMin)).check(/*#__PURE__*/ zod.lte(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneDayHoursItemWeekdayMax))
+}).check(/*#__PURE__*/ zod.describe('One weekday whose pickup window or number of bags differs from the\nroutine\'s (TGTG\'s Schedule tab sets them per weekday). `weekday` is that\nday\'s mask bit (Sunday 1 … Saturday 64).'))).check(/*#__PURE__*/ zod.maxLength(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOneDayHoursMax))),
   "paused": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOnePausedDefault),
   "pickup_end": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOnePickupEndRegExp)),
   "pickup_start": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(skipMyDayProducersMeRescueLocationsLocationIdScheduleSkipsDayPutResponseScheduleOnePickupStartRegExp)),
@@ -11073,6 +11137,16 @@ export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneCanc
 export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneCancelMinutesMin = 0;
 export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneCancelMinutesMax = 720;
 
+export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneDayHoursItemPickupEndRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneDayHoursItemPickupStartRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneDayHoursItemQtyMin = 1;
+export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneDayHoursItemQtyMax = 20;
+
+export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneDayHoursItemWeekdayMin = 1;
+export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneDayHoursItemWeekdayMax = 64;
+
+export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneDayHoursMax = 7;
+
 export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOnePausedDefault = false;
 export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOnePickupEndRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOnePickupStartRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
@@ -11105,6 +11179,12 @@ export const ListMySchedulesProducersMeRescueSchedulesGetResponseItem = /*#__PUR
   "publishing": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listMySchedulesProducersMeRescueSchedulesGetResponsePublishingDefault),
   "schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
   "cancel_minutes": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneCancelMinutesMin)).check(/*#__PURE__*/ zod.lte(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneCancelMinutesMax)), listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneCancelMinutesDefault),
+  "day_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "pickup_end": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneDayHoursItemPickupEndRegExp)),
+  "pickup_start": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneDayHoursItemPickupStartRegExp)),
+  "qty": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneDayHoursItemQtyMin)).check(/*#__PURE__*/ zod.lte(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneDayHoursItemQtyMax)),
+  "weekday": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneDayHoursItemWeekdayMin)).check(/*#__PURE__*/ zod.lte(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneDayHoursItemWeekdayMax))
+}).check(/*#__PURE__*/ zod.describe('One weekday whose pickup window or number of bags differs from the\nroutine\'s (TGTG\'s Schedule tab sets them per weekday). `weekday` is that\nday\'s mask bit (Sunday 1 … Saturday 64).'))).check(/*#__PURE__*/ zod.maxLength(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOneDayHoursMax))),
   "paused": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOnePausedDefault),
   "pickup_end": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOnePickupEndRegExp)),
   "pickup_start": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(listMySchedulesProducersMeRescueSchedulesGetResponseScheduleOnePickupStartRegExp)),
@@ -11131,6 +11211,16 @@ export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponsePublishing
 export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneCancelMinutesDefault = 60;
 export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneCancelMinutesMin = 0;
 export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneCancelMinutesMax = 720;
+
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneDayHoursItemPickupEndRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneDayHoursItemPickupStartRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneDayHoursItemQtyMin = 1;
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneDayHoursItemQtyMax = 20;
+
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneDayHoursItemWeekdayMin = 1;
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneDayHoursItemWeekdayMax = 64;
+
+export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneDayHoursMax = 7;
 
 export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOnePausedDefault = false;
 export const skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOnePickupEndRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
@@ -11164,6 +11254,12 @@ export const SkipMyRangeProducersMeRescueSchedulesSkipRangePutResponseItem = /*#
   "publishing": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), skipMyRangeProducersMeRescueSchedulesSkipRangePutResponsePublishingDefault),
   "schedule": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.union([/*#__PURE__*/ zod.object({
   "cancel_minutes": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneCancelMinutesMin)).check(/*#__PURE__*/ zod.lte(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneCancelMinutesMax)), skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneCancelMinutesDefault),
+  "day_hours": /*#__PURE__*/ zod.optional(/*#__PURE__*/ zod.array(/*#__PURE__*/ zod.object({
+  "pickup_end": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneDayHoursItemPickupEndRegExp)),
+  "pickup_start": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneDayHoursItemPickupStartRegExp)),
+  "qty": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneDayHoursItemQtyMin)).check(/*#__PURE__*/ zod.lte(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneDayHoursItemQtyMax)),
+  "weekday": /*#__PURE__*/ zod.int().check(/*#__PURE__*/ zod.gte(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneDayHoursItemWeekdayMin)).check(/*#__PURE__*/ zod.lte(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneDayHoursItemWeekdayMax))
+}).check(/*#__PURE__*/ zod.describe('One weekday whose pickup window or number of bags differs from the\nroutine\'s (TGTG\'s Schedule tab sets them per weekday). `weekday` is that\nday\'s mask bit (Sunday 1 … Saturday 64).'))).check(/*#__PURE__*/ zod.maxLength(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOneDayHoursMax))),
   "paused": /*#__PURE__*/ zod._default(/*#__PURE__*/ zod.boolean(), skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOnePausedDefault),
   "pickup_end": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOnePickupEndRegExp)),
   "pickup_start": /*#__PURE__*/ zod.string().check(/*#__PURE__*/ zod.regex(skipMyRangeProducersMeRescueSchedulesSkipRangePutResponseScheduleOnePickupStartRegExp)),
