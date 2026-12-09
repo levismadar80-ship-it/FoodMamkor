@@ -117,6 +117,7 @@ export default function FridayDeliveryStrip({ city, onVisibilityChange, initialP
   // local scrollRef was attached but never read — the hook's ref
   // replaces it (same element, now actually consumed).
   const affordance = useScrollAffordance();
+  const { scrollRef } = affordance;
 
   useEffect(() => {
     // MEH-2759: businesses that DELIVER ON FRIDAY (an explicit שישי row in
@@ -184,7 +185,7 @@ export default function FridayDeliveryStrip({ city, onVisibilityChange, initialP
         <div className="relative">
           <ScrollArrows affordance={affordance} />
           <div
-            ref={affordance.scrollRef}
+            ref={scrollRef}
             className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide"
             style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
           >

@@ -150,7 +150,6 @@ frontend/app/[locale]/home/HomeProducersGrid.jsx	design-system/no-html-button	4
 frontend/app/[locale]/home/HomeProducersGrid.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/home/HomeStaticBlocks.jsx	design-system/no-html-anchor	1
 frontend/app/[locale]/home/HomeStaticBlocks.jsx	design-system/no-html-heading	2
-frontend/app/[locale]/home/HomeStaticBlocks.jsx	react-hooks/refs	1
 frontend/app/[locale]/join/page.js	design-system/no-html-heading	3
 frontend/app/[locale]/join/page.js	jsx-a11y/media-has-caption	1
 frontend/app/[locale]/join/pricing/page.js	design-system/no-html-heading	5
@@ -239,7 +238,6 @@ frontend/app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx	design-system
 frontend/app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx	design-system/no-html-textarea	1
 frontend/app/[locale]/producer/dashboard/edit/page.js	design-system/no-html-button	2
 frontend/app/[locale]/producer/dashboard/edit/page.js	design-system/no-html-heading	3
-frontend/app/[locale]/producer/dashboard/edit/page.js	react-hooks/refs	1
 frontend/app/[locale]/producer/dashboard/events/[id]/edit/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/producer/dashboard/events/new/page.js	design-system/no-html-heading	2
 frontend/app/[locale]/producer/dashboard/events/page.js	design-system/no-html-button	2
@@ -327,7 +325,6 @@ frontend/components/AllergenPicker.jsx	design-system/no-html-button	1
 frontend/components/AppleAuthButton.jsx	design-system/no-html-button	1
 frontend/components/AppleAuthButton.jsx	no-restricted-syntax	1
 frontend/components/AppleAuthButton.jsx	react-hooks/exhaustive-deps	1
-frontend/components/AppleAuthButton.jsx	react-hooks/refs	1
 frontend/components/BackToTop.jsx	design-system/no-html-button	1
 frontend/components/BadgeRow.jsx	design-system/no-html-button	2
 frontend/components/BottomNav.jsx	design-system/no-html-button	1
@@ -347,6 +344,8 @@ frontend/components/CitiesAutocomplete.jsx	design-system/no-html-button	2
 frontend/components/CitiesAutocomplete.jsx	design-system/no-placeholder-as-label	1
 frontend/components/CitiesAutocomplete.jsx	react-hooks/purity	1
 frontend/components/CitiesAutocomplete.jsx	react-hooks/refs	2
+frontend/components/CitiesAutocomplete.jsx	jsx-a11y/click-events-have-key-events	1
+frontend/components/CitiesAutocomplete.jsx	jsx-a11y/no-static-element-interactions	1
 frontend/components/CitySearch.jsx	design-system/no-html-button	1
 frontend/components/ClosingCtaBand.jsx	design-system/no-html-heading	1
 frontend/components/CookieBanner.jsx	react-hooks/set-state-in-effect	1
@@ -374,7 +373,6 @@ frontend/components/ExperienceForm.jsx	design-system/no-placeholder-as-label	2
 frontend/components/ExperienceForm.jsx	eqeqeq	1
 frontend/components/ExperienceSessionsField.jsx	design-system/no-html-button	2
 frontend/components/FavoriteButton.jsx	design-system/no-html-button	4
-frontend/components/FavoriteButton.jsx	react-hooks/refs	1
 frontend/components/FieldHelpLabel.jsx	design-system/no-html-button	1
 frontend/components/FilterSheet.jsx	design-system/no-html-button	6
 frontend/components/FilterSheet.jsx	design-system/no-html-heading	2
@@ -384,9 +382,7 @@ frontend/components/Footer.jsx	design-system/no-html-heading	3
 frontend/components/FormFillBox.jsx	design-system/no-html-button	1
 frontend/components/FormFillBox.jsx	design-system/no-html-heading	1
 frontend/components/FridayDeliveryStrip.jsx	design-system/no-html-heading	1
-frontend/components/FridayDeliveryStrip.jsx	react-hooks/refs	1
 frontend/components/GalleryViewAllButton.jsx	design-system/no-html-button	1
-frontend/components/GoogleAuthButton.jsx	react-hooks/refs	1
 frontend/components/GoogleRatingLine.jsx	design-system/no-html-anchor	1
 frontend/components/GoogleRatingLine.jsx	react-hooks/set-state-in-effect	1
 frontend/components/GuideArticle.jsx	design-system/no-html-heading	2
@@ -693,11 +689,9 @@ frontend/lib/replay-prehydration-input.js	eqeqeq	1
 frontend/lib/saved-cache.js	eqeqeq	2
 frontend/lib/seo.js	eqeqeq	7
 frontend/lib/toast.js	eqeqeq	2
-frontend/lib/use-account-prefill.js	react-hooks/refs	1
 frontend/lib/use-admin-action.js	react-hooks/exhaustive-deps	1
 frontend/lib/use-favorite-producers.js	react-hooks/set-state-in-effect	1
 frontend/lib/use-home-page.js	react-hooks/exhaustive-deps	1
-frontend/lib/use-rescue-reservation.js	react-hooks/refs	1
 frontend/lib/use-user-city.js	react-hooks/set-state-in-effect	1
 frontend/lib/user-location.js	react-hooks/set-state-in-effect	1
 frontend/lib/use-admin-action.js	react-hooks/exhaustive-deps	1

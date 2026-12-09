@@ -2,11 +2,12 @@
 /// <reference path="../types/browser-globals.d.ts" />
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { PasskeyStepRequired, useAuth } from "@/lib/auth-context";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { env } from "@/lib/env";
+import { useLatestRef } from "@/lib/use-latest-ref";
 import { detailToMessage } from "@/lib/errors";
 
 export default function AppleAuthButton({ onSuccess, onError, termsAccepted = false }) {
@@ -18,8 +19,7 @@ export default function AppleAuthButton({ onSuccess, onError, termsAccepted = fa
   const redirectUri = env.NEXT_PUBLIC_APPLE_REDIRECT_URI;
   // MEH-2080: the listener below is bound once per clientId, so it reads the
   // checkbox through a ref — a box ticked after mount still counts.
-  const termsRef = useRef(termsAccepted);
-  termsRef.current = termsAccepted;
+  const termsRef = useLatestRef(termsAccepted);
 
   useEffect(() => {
     if (!clientId || typeof window === "undefined") return;
@@ -68,7 +68,7 @@ export default function AppleAuthButton({ onSuccess, onError, termsAccepted = fa
       document.removeEventListener("AppleIDSignInOnSuccess", handleAppleAuth);
       document.removeEventListener("AppleIDSignInOnFailure", handleAppleError);
     };
-  }, [clientId]);
+  }, [clientId, termsRef]);
 
   if (!clientId) return null;
 
