@@ -50,6 +50,19 @@ def test_summer_day_starts_at_21_utc(client, db, flag_on):
     assert str(outside.id) not in got
 
 
+def test_a_range_across_the_october_clock_change(client, db, flag_on):
+    shop = Shop(db)
+    # Israel leaves summer time on 25/10/2026, a 25-hour day: 24/10 starts at
+    # 21:00 UTC (UTC+3) and 26/10 at 22:00 UTC (UTC+2). A fixed offset loses
+    # the last hour of 25/10.
+    first = _at(db, shop, datetime(2026, 10, 23, 21, 0))  # 24/10 00:00 IL
+    last_hour = _at(db, shop, datetime(2026, 10, 25, 21, 30))  # 25/10 23:30 IL
+    after = _at(db, shop, datetime(2026, 10, 25, 22, 0))  # 26/10 00:00 IL
+    got = _ids(client.get(f"{URL}?from=2026-10-24&to=2026-10-25", headers=shop.headers))
+    assert got == {str(first.id), str(last_hour.id)}
+    assert str(after.id) not in got
+
+
 def test_no_range_lists_everything_as_before(client, db, flag_on):
     shop = Shop(db)
     a = _at(db, shop, datetime(2026, 12, 1, 10, 0))

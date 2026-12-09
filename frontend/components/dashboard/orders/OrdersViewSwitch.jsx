@@ -30,7 +30,7 @@ export default function OrdersViewSwitch({ orders, onChanged, payLink = null }) 
   return (
     <div className="space-y-3">
       <PillChoice label={t("mode_label")} hideLabel value={mode} options={options} onChange={setMode} testId="orders-mode" />
-      {mode === "date" ? <OrdersCalendar payLink={payLink} /> : <OrdersBoard orders={orders} onChanged={onChanged} payLink={payLink} />}
+      {mode === "date" ? <OrdersCalendar payLink={payLink} onChanged={onChanged} /> : <OrdersBoard orders={orders} onChanged={onChanged} payLink={payLink} />}
     </div>
   );
 }

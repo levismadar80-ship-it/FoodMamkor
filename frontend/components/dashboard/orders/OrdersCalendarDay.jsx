@@ -22,9 +22,11 @@ import Heading from "@/components/ui/Heading";
 import { isolate } from "@/lib/bidi";
 import { orderLineName } from "@/lib/product-variants";
 import { dayLabel, hhmm, shekelsText, toPayAgorot } from "@/lib/product-orders";
+import { isOwed } from "@/lib/order-paid";
+import { prepDayName } from "@/lib/daily-stock-owner";
+import { Link } from "@/i18n/navigation";
 import OrderCard from "./OrderCard";
 
-const PAID_STATES = new Set(["confirmed", "ready", "handed"]);
 const SHOWN_LINES = 2;
 
 /** «עוגת שוקולד ×1 · קאפקייק ×24», the first two lines. @param {{ items?: any[] }} order */
@@ -37,12 +39,9 @@ function linesText(order) {
 /** @param {{ order: any }} props */
 function PaidLine({ order }) {
   const tPaid = useTranslations("dashboard.producer.orders.paid");
-  if (!PAID_STATES.has(order.status)) return null;
-  return order.paid_at ? (
-    <span className="text-xs text-primary">{tPaid("paid")}</span>
-  ) : (
-    <span className="text-xs text-fg-muted">{tPaid("unpaid")}</span>
-  );
+  // The server decides what is still owed (product_order_paid.is_owed).
+  if (order.paid_at) return <span className="text-xs text-primary">{tPaid("paid")}</span>;
+  return isOwed(order) ? <span className="text-xs text-fg-muted">{tPaid("unpaid")}</span> : null;
 }
 
 /** @param {{ order: any, open: boolean, onToggle: () => void }} props */
@@ -82,6 +81,7 @@ export default function OrdersCalendarDay({ group, today, onChanged, payLink = n
   const tOrders = useTranslations("dashboard.producer.orders");
   const locale = useLocale();
   const [openId, setOpenId] = useState(/** @type {string | null} */ (null));
+  const tPrep = useTranslations("dashboard.producer.orders.prep");
   const isToday = group.day === today;
   return (
     <section className="space-y-2" data-testid="calendar-day" data-day={group.day}>
@@ -105,6 +105,16 @@ export default function OrdersCalendarDay({ group, today, onChanged, payLink = n
           </Fragment>
         ))}
       </ul>
+      {/* The day sheet (MEH-4201) already packs, routes and prints one day from today on. */}
+      {group.day >= today && (
+        <Link
+          href={`/producer/dashboard/orders/day?d=${group.day}`}
+          className="inline-flex items-center min-h-touch text-sm font-semibold text-primary underline-offset-2 hover:underline focus-ring rounded-sm"
+          data-testid="calendar-day-sheet-link"
+        >
+          {tPrep("day_link", { day: prepDayName(group.day, locale, tOrders) })}
+        </Link>
+      )}
     </section>
   );
 }

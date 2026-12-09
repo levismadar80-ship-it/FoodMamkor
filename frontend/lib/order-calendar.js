@@ -18,6 +18,7 @@
 
 import { addDays } from "@/lib/order-date";
 import { israelDay, toPayAgorot } from "@/lib/product-orders";
+import { isOwed } from "@/lib/order-paid";
 
 export const VIEWS = /** @type {const} */ (["day", "week", "month"]);
 const WEEK_DAYS = 7;
@@ -28,7 +29,6 @@ const ON_CALENDAR = new Set(["pending", "change_proposed", "confirmed", "ready",
 /** What counts in the sums: an order the business took and did not lose. */
 const COUNTED = new Set(["pending", "change_proposed", "confirmed", "ready", "handed"]);
 /** Still to collect: an accepted order not marked paid. */
-const COLLECTABLE = new Set(["confirmed", "ready", "handed"]);
 
 /** 0 = Sunday, the first day of the Israeli week. @param {string} day */
 const weekday = (day) => {
@@ -105,7 +105,8 @@ export function dayGroups(orders) {
  */
 export function summary(orders) {
   const list = (orders ?? []).filter((o) => COUNTED.has(o.status));
-  const toCollect = list.filter((o) => COLLECTABLE.has(o.status) && !o.paid_at);
+  // The server decides what is still owed (product_order_paid.is_owed).
+  const toCollect = list.filter(isOwed);
   return {
     count: list.length,
     totalAgorot: sumOf(list),

@@ -121,13 +121,21 @@ function useRangeOrders(view, anchor) {
   };
 }
 
-/** @param {{ payLink?: string | null }} props */
-export default function OrdersCalendar({ payLink = null }) {
+/**
+ * `onChanged` is the page's own update, so the status board, the prep list
+ * and the tab counts see an order changed here too.
+ * @param {{ payLink?: string | null, onChanged?: (order: any) => void }} props
+ */
+export default function OrdersCalendar({ payLink = null, onChanged }) {
   const t = useTranslations("dashboard.producer.orders");
   const today = useIsraelToday();
   const [view, setView] = useState(/** @type {"day"|"week"|"month"} */ ("week"));
   const [anchor, setAnchor] = useState(today);
   const { orders, failed, replace, retry } = useRangeOrders(view, anchor);
+  const changed = (/** @type {any} */ order) => {
+    replace(order);
+    onChanged?.(order);
+  };
   const groups = dayGroups(orders ?? []);
   const tProducer = useTranslations("dashboard.producer");
   // «חודש» and «תקופה» already exist as words; one key each (messages hygiene).
@@ -150,7 +158,7 @@ export default function OrdersCalendar({ payLink = null }) {
           {groups.length === 0 ? (
             <p className="text-sm text-fg-muted" data-testid="calendar-empty">{t(`calendar.empty_${view}`)}</p>
           ) : (
-            groups.map((group) => <OrdersCalendarDay key={group.day} group={group} today={today} onChanged={replace} payLink={payLink} />)
+            groups.map((group) => <OrdersCalendarDay key={group.day} group={group} today={today} onChanged={changed} payLink={payLink} />)
           )}
         </>
       )}

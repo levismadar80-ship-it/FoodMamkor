@@ -37,6 +37,8 @@ export const PAGE_LIMIT = 50;
 export const ORDERS_CHANGED_EVENT = "product-orders-changed";
 // Open orders are read in full, page by page, up to this many pages each.
 const MAX_OPEN_PAGES = 10;
+/** A day / week / month view pages further than an open status: 5,000 orders (MEH-3962). */
+const RANGE_PAGES = 100;
 const DONE_STATUSES = ["handed", "declined", "cancelled", "expired", "no_show"];
 const NOT_FOUND = 404;
 
@@ -252,10 +254,13 @@ async function allOf(/** @type {string} */ status) {
   return allPages({ status });
 }
 
-/** Every page of one query, under the cap. @param {Record<string, string>} query */
-async function allPages(query) {
+/**
+ * Every page of one query, under the cap.
+ * @param {Record<string, string>} query @param {number} [maxPages]
+ */
+async function allPages(query, maxPages = MAX_OPEN_PAGES) {
   const orders = [];
-  for (let page = 0; page < MAX_OPEN_PAGES; page += 1) {
+  for (let page = 0; page < maxPages; page += 1) {
     const got = await ordersPage({ ...query, limit: PAGE_LIMIT, offset: page * PAGE_LIMIT });
     orders.push(...got.orders);
     if (orders.length >= got.total || got.orders.length === 0) break;
@@ -296,7 +301,9 @@ export async function loadOrders() {
  * @param {string} from "YYYY-MM-DD" @param {string} to "YYYY-MM-DD"
  */
 export async function loadOrdersBetween(from, to) {
-  return allPages({ from, to });
+  // The server allows 42 days at most, so a month's orders are bounded by
+  // what the business takes; the open board's 500 cap would cut them short.
+  return allPages({ from, to }, RANGE_PAGES);
 }
 
 /** MEH-3770: every order the business already accepted (confirmed, ready). */

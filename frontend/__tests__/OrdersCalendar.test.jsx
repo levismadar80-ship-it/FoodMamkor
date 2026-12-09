@@ -50,6 +50,7 @@ function order(over = {}) {
     has_estimate: false,
     repeat: null,
     paid_at: null,
+    owed: true,
     ...over,
   };
 }
@@ -105,7 +106,7 @@ describe("orders by date", () => {
   it("many days: in date order, today marked, a paid order not counted to collect", async () => {
     answer([
       order({ slot_start: "2026-12-11T09:00:00Z", estimated_total_agorot: 60000 }),
-      order({ slot_start: "2026-12-09T15:00:00Z", status: "ready", paid_at: "2026-12-08T10:00:00Z" }),
+      order({ slot_start: "2026-12-09T15:00:00Z", status: "ready", paid_at: "2026-12-08T10:00:00Z", owed: false }),
       order({ slot_start: "2026-12-11T07:00:00Z" }),
     ]);
     await openCalendar();
@@ -115,6 +116,14 @@ describe("orders by date", () => {
     expect(within(days[1]).getByTestId("calendar-day-total")).toHaveTextContent("שתי הזמנות · 820 ₪");
     expect(screen.getByTestId("calendar-stat-count")).toHaveTextContent("3");
     expect(screen.getByTestId("calendar-stat-to-collect")).toHaveTextContent("820");
+  });
+
+  it("a day from today on links to its day sheet; a past day does not", async () => {
+    answer([order({ slot_start: "2026-12-07T08:00:00Z" }), order({ slot_start: "2026-12-10T08:00:00Z" })]);
+    await openCalendar();
+    const [past, coming] = await screen.findAllByTestId("calendar-day");
+    expect(within(past).queryByTestId("calendar-day-sheet-link")).toBeNull();
+    expect(within(coming).getByTestId("calendar-day-sheet-link").getAttribute("href")).toContain("/producer/dashboard/orders/day?d=2026-12-10");
   });
 
   it("a row opens its full card and closes again", async () => {
@@ -137,6 +146,43 @@ describe("orders by date", () => {
     await waitFor(() => expect(api.get.mock.calls.at(-1)[1].params.from).toBe("2026-12-13"));
     fireEvent.click(screen.getByRole("button", { name: he.dashboard.producer.orders.tabs.today }));
     await waitFor(() => expect(api.get.mock.calls.at(-1)[1].params.from).toBe("2026-12-06"));
+  });
+
+  it("an order changed in the calendar is handed to the page, so the status lists see it", async () => {
+    const mine = order();
+    answer([mine]);
+    api.post.mockResolvedValue({ data: { ...mine, paid_at: "2026-12-09T10:00:00Z", owed: false } });
+    const onChanged = vi.fn();
+    wrap(<OrdersViewSwitch orders={[mine]} onChanged={onChanged} />);
+    fireEvent.click(screen.getByRole("radio", { name: T.mode_date }));
+    fireEvent.click(await screen.findByTestId("calendar-order-row"));
+    fireEvent.click(screen.getByTestId("order-paid-mark"));
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith(expect.objectContaining({ id: mine.id, owed: false })));
+    expect(await screen.findByTestId("calendar-stat-to-collect")).toHaveTextContent("0");
+  });
+
+  it("past the open board's 500 cap: every page is read, and the totals count them all", async () => {
+    const many = Array.from({ length: 600 }, () => order());
+    api.get.mockImplementation((_url, { params }) =>
+      Promise.resolve({ data: { orders: many.slice(params.offset, params.offset + params.limit), total: many.length } }),
+    );
+    await openCalendar();
+    await waitFor(() => expect(screen.getByTestId("calendar-stat-count")).toHaveTextContent("600"));
+    expect(api.get).toHaveBeenCalledTimes(12);
+  });
+
+  it("an older range that answers late does not replace the newer one", async () => {
+    let late;
+    api.get
+      .mockReturnValueOnce(new Promise((resolve) => (late = resolve)))
+      .mockResolvedValue({ data: { orders: [], total: 0 } });
+    await openCalendar();
+    fireEvent.click(screen.getByRole("button", { name: T.next }));
+    await screen.findByTestId("calendar-empty");
+    late({ data: { orders: [order()], total: 1 } });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByTestId("calendar-day")).toBeNull();
+    expect(screen.getByTestId("calendar-empty")).toBeInTheDocument();
   });
 
   it("a failed load says so and tries again", async () => {

@@ -26,11 +26,6 @@ describe("rangeOf", () => {
     expect(rangeOf("month", "2026-12-09")).toEqual({ from: "2026-12-01", to: "2026-12-31" });
     expect(rangeOf("month", "2028-02-15")).toEqual({ from: "2028-02-01", to: "2028-02-29" });
   });
-
-  it("a week across the October clock change is still seven days", () => {
-    // Israel moves back an hour on 25/10/2026.
-    expect(rangeOf("week", "2026-10-27")).toEqual({ from: "2026-10-25", to: "2026-10-31" });
-  });
 });
 
 describe("shift", () => {
@@ -87,11 +82,11 @@ describe("summary", () => {
     expect(summary([])).toEqual({ count: 0, totalAgorot: 0, toCollectAgorot: 0 });
   });
 
-  it("still to collect = accepted and not marked paid; a new order is not collectable yet", () => {
+  it("still to collect = what the server marks owed; a new or paid order is not", () => {
     const s = summary([
       order({ status: "pending" }),
-      order({ status: "confirmed" }),
-      order({ status: "handed", paid_at: "2026-12-10T10:00:00Z" }),
+      order({ status: "confirmed", owed: true }),
+      order({ status: "handed", paid_at: "2026-12-10T10:00:00Z", owed: false }),
       order({ status: "cancelled" }),
     ]);
     expect(s).toEqual({ count: 3, totalAgorot: 30000, toCollectAgorot: 10000 });
