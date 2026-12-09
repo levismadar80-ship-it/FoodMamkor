@@ -505,6 +505,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     Slug = sub-issue id; body ends `Closes MEH-<sub>` on its own
     line. Auto-close-parent is ON — so a parent that must stay open (e.g. a
     drain control card) never gets its docs sub-issue as a child.
+    **The PR that finishes a card says `Closes`; a PR that leaves work on the
+    card says `Refs` and adds `Remaining: <what is still open>`** (Sapir
+    09/12: 27 of 38 merged PRs said `Refs`, and their cards stayed open after
+    the last one). `linear-close-line-guard.sh` holds the line.
 37. **Placement research before code for every new UI feature (MEH-2725).**
     A new block, row, button or banner gets a short placement study before the
     first edit: (1) who sees it and what she came to do at that moment; (2) a
