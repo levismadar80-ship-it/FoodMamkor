@@ -92,7 +92,7 @@ function FreeLineForm({ onDone }) {
       </div>
       <div className="flex gap-3">
         <Button type="button" size="sm" onClick={add} data-testid="free-line-add">{t("add")}</Button>
-        <Button type="button" size="sm" variant="outlined" onClick={onDone}>{tOrders("staff_leave_cancel")}</Button>
+        <Button type="button" size="sm" variant="outlined" onClick={onDone} data-testid="free-line-cancel">{tOrders("staff_leave_cancel")}</Button>
       </div>
     </div>
   );
