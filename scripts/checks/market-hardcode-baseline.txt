@@ -1,7 +1,7 @@
 # market-hardcode-guard.sh ceilings (MEH-4444): count, pattern, file (tab-separated).
 # Only ever lowered — by --write-baseline, which refuses to raise one.
 1	site-domain	backend/app/cloudinary_utils.py
-7	site-domain	backend/app/config.py
+5	site-domain	backend/app/config.py
 1	tz	backend/app/config.py
 1	site-domain	backend/app/data/cities.py
 3	currency-sign	backend/app/models/catalog.py
@@ -17,9 +17,8 @@
 1	site-domain	backend/app/routers/mcp.py
 1	site-domain	backend/app/routers/mcp_customer.py
 1	site-domain	backend/app/routers/mcp_owner.py
-1	site-domain	backend/app/routers/producer_google_profile.py
 1	tz	backend/app/routers/producers.py
-5	site-domain	backend/app/routers/public_openapi.py
+1	site-domain	backend/app/routers/public_openapi.py
 4	currency-sign	backend/app/schemas/catalog.py
 2	currency-sign	backend/app/schemas/producer.py
 1	currency-sign	backend/app/schemas/product_orders.py
@@ -33,7 +32,7 @@
 1	currency-sign	backend/app/services/chat_business_extras.py
 1	site-domain	backend/app/services/chat_intent_router.py
 1	currency-sign	backend/app/services/description_writer.py
-2	site-domain	backend/app/services/email_branding.py
+1	site-domain	backend/app/services/email_branding.py
 2	currency-sign	backend/app/services/experience_moderation.py
 1	currency-sign	backend/app/services/form_filler.py
 2	currency-sign	backend/app/services/freshness_month_numbers.py
@@ -44,9 +43,7 @@
 2	currency-sign	backend/app/services/mcp_owner_orders.py
 1	site-domain	backend/app/services/mcp_owner_tools.py
 1	site-domain	backend/app/services/mcp_protocol.py
-3	site-domain	backend/app/services/mcp_transport.py
-2	site-domain	backend/app/services/onboarding_followup.py
-1	site-domain	backend/app/services/own_page_link.py
+1	site-domain	backend/app/services/onboarding_followup.py
 6	currency-sign	backend/app/services/prepay_copy.py
 1	currency-sign	backend/app/services/prepay_refunds.py
 2	phone-code	backend/app/services/producer_duplicates.py
@@ -65,11 +62,12 @@
 1	phone-code	backend/app/services/user_deletion.py
 1	phone-code	backend/app/services/whatsapp.py
 3	site-domain	backend/app/services/submission_confirmation.py
+2	site-domain	backend/app/services/submission_confirmation.py
 1	site-domain	backend/app/services/whatsapp.py
 2	currency-sign	backend/app/services/whatsapp_template_bodies.py
 1	currency-sign	backend/app/services/whatsapp_template_lint.py
 3	site-domain	backend/app/services/whatsapp_templates.py
-2	site-domain	backend/app/startup.py
+1	site-domain	backend/app/startup.py
 2	tz	backend/app/startup.py
 4	tz	backend/app/utils/clock.py
 4	phone-code	backend/app/utils/phone.py
@@ -85,8 +83,6 @@
 2	currency-sign	frontend/app/[locale]/group-buys/GroupBuysClient.jsx
 1	currency-sign	frontend/app/[locale]/group-buys/[id]/GroupBuyDetailClient.jsx
 1	currency-sign	frontend/app/[locale]/home/HomeClient.jsx
-1	site-domain	frontend/app/[locale]/layout.js
-1	site-domain	frontend/app/[locale]/mcp/page.js
 1	tz	frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx
 6	currency-sign	frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx
 1	tz	frontend/app/[locale]/producer/[id]/lib/order-status.js
@@ -95,9 +91,7 @@
 2	currency-sign	frontend/app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx
 3	currency-sign	frontend/app/[locale]/producer/dashboard/group-buys/page.js
 5	currency-sign	frontend/app/[locale]/producer/dashboard/group-buys/page.js
-1	site-domain	frontend/app/[locale]/producer/dashboard/orders/day/DaySheetClient.jsx
 1	site-domain	frontend/app/[locale]/producer/dashboard/page.js
-1	site-domain	frontend/app/[locale]/producer/dashboard/rescue/counter-card/page.js
 1	site-domain	frontend/app/[locale]/v/[token]/page.js
 1	locale-tag	frontend/components/CalendarView.jsx
 13	currency-sign	frontend/components/DeliveryBlock.jsx
@@ -120,7 +114,6 @@
 1	currency-sign	frontend/components/group-buy/GroupBuyLineTotal.jsx
 1	currency-sign	frontend/components/group-buy/GroupBuyPriceTiersFields.jsx
 2	currency-sign	frontend/components/group-buy/GroupBuyPriceTiersFields.jsx
-1	site-domain	frontend/components/producer/print-kit/PrintKitLayouts.jsx
 1	currency-sign	frontend/components/public/OrderBar.jsx
 2	currency-sign	frontend/components/public/OrderSheet.jsx
 2	currency-sign	frontend/components/public/ProductSheet.jsx
@@ -128,11 +121,10 @@
 2	currency-sign	frontend/components/ui/Input.jsx
 1	currency-sign	frontend/components/ui/StruckPrice.jsx
 1	currency-sign	frontend/lib/about-field-hints.js
-2	site-domain	frontend/lib/cloudinary.js
+1	site-domain	frontend/lib/cloudinary.js
 2	currency-sign	frontend/lib/delivery-fee.js
-3	site-domain	frontend/lib/env.client.js
+2	site-domain	frontend/lib/env.client.js
 2	tz	frontend/lib/established-year.js
-2	site-domain	frontend/lib/event-ics.js
 1	tz	frontend/lib/event-ics.js
 1	tz	frontend/lib/filter-taxonomy.js
 2	locale-tag	frontend/lib/format-date.js
@@ -142,7 +134,6 @@
 1	currency-sign	frontend/lib/money.js
 1	currency-sign	frontend/lib/order-cart.js
 3	tz	frontend/lib/order-window-status.js
-1	site-domain	frontend/lib/own-page-link.js
 2	currency-sign	frontend/lib/pricing-calculator.js
 5	currency-sign	frontend/lib/pricing.js
 2	tz	frontend/lib/producer-filters.js
@@ -151,8 +142,8 @@
 2	currency-sign	frontend/lib/product-variants.js
 1	tz	frontend/lib/rescue.js
 1	site-domain	frontend/lib/sentry-browser.js
-3	site-domain	frontend/lib/sentry-environment.js
-2	site-domain	frontend/lib/sentry-sampling.js
+1	site-domain	frontend/lib/sentry-environment.js
+1	site-domain	frontend/lib/sentry-sampling.js
 1	currency-sign	frontend/lib/seo.js
 1	currency-sign	frontend/lib/share-post.js
 13	currency-sign	frontend/lib/utils.js

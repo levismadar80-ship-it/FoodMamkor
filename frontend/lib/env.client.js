@@ -98,4 +98,4 @@ export const API_URL = env.NEXT_PUBLIC_API_URL;
 // when the Vercel env var is unset so the public legal disclosure never
 // rotates to a blank string mid-deploy.
 export const CONTACT_EMAIL =
-  env.NEXT_PUBLIC_CONTACT_EMAIL || "contact@mehamakor.co.il";
+  env.NEXT_PUBLIC_CONTACT_EMAIL || `contact@${MARKET.siteDomain}`;
