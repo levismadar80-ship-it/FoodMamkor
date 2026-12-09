@@ -42,6 +42,7 @@ from app.services.rescue_schedule import (  # MEH-3703
     publish_due,
     save_routine,
     set_skip,
+    check_skip_range,
     set_skip_range,
 )
 from app.services.rescue_schedule import stored as stored_routine
@@ -213,6 +214,12 @@ def skip_range_everywhere(
     it and nothing is cancelled. Bringing days back (`skip=False`) publishes
     nothing now for the same reason; the hourly job does when they come in
     reach."""
+    try:
+        check_skip_range(body.start, body.end, call.today)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
     points = (
         db.query(ProducerLocation)
         .filter(ProducerLocation.producer_id == producer_id)

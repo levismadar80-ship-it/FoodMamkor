@@ -94,17 +94,24 @@ const dayPlus = (today, n) => israelToday(new Date(Date.parse(`${today}T12:00:00
 
 /**
  * The skipped days of every point, from the first a holiday may touch,
- * joined into runs of consecutive dates (one run = one «להחזיר»).
+ * joined into runs (one run = one «להחזיר»). Only routine weekdays are
+ * stored, so a day no point works on does not break a run: a two-week
+ * holiday of a Sunday-and-Wednesday routine is one run, not four.
  * @param {any[]} rows @param {string} today
  * @returns {{ start: string, end: string }[]}
  */
 export function skippedRuns(rows, today) {
   const first = dayPlus(today, HOLIDAY_FIRST_DAY);
   const days = [...new Set(rows.flatMap((r) => r.schedule?.skip_dates || []))].filter((d) => d >= first).sort();
+  const worked = rows.reduce((mask, r) => mask | (r.schedule?.weekdays || 0), 0);
+  /** @param {string} d */
+  const isWorked = (d) => (worked & (1 << new Date(`${d}T12:00:00Z`).getUTCDay())) !== 0;
   const runs = [];
   for (const d of days) {
     const last = runs[runs.length - 1];
-    if (last && dayPlus(last.end, 1) === d) last.end = d;
+    let next = last ? dayPlus(last.end, 1) : null;
+    while (next && next < d && !isWorked(next)) next = dayPlus(next, 1);
+    if (last && next === d) last.end = d;
     else runs.push({ start: d, end: d });
   }
   return runs;
@@ -156,7 +163,7 @@ function HolidayRange({ rows, today, onRows }) {
           <Input inline size="xs" type="date" min={start || min} max={max} value={end} onChange={(e) => setEnd(e.target.value)} data-testid="rescue-holiday-to" className="w-full mt-1" />
         </label>
       </div>
-      <Button type="button" variant="outlined" disabled={busy || !start || !end || end < start} onClick={() => send(start, end, true)} data-testid="rescue-holiday-save">
+      <Button type="button" variant="outlined" disabled={busy || !start || !end || end < start || start < min || end > max} onClick={() => send(start, end, true)} data-testid="rescue-holiday-save">
         {t("holiday_save")}
       </Button>
       {note && (

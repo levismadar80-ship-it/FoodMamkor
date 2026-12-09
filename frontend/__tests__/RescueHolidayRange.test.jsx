@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { skippedRuns } from "@/components/dashboard/RescueScheduleForm";
 
-const row = (skip_dates) => ({ producer_location_id: "p", schedule: { skip_dates } });
+const row = (skip_dates, weekdays = 127) => ({ producer_location_id: "p", schedule: { skip_dates, weekdays } });
 
 describe("skippedRuns", () => {
   it("joins consecutive days of every point into one run, and keeps a gap apart", () => {
@@ -25,5 +25,20 @@ describe("skippedRuns", () => {
 
   it("crosses a month end", () => {
     expect(skippedRuns([row(["2026-12-31", "2027-01-01"])], "2026-12-07")).toEqual([{ start: "2026-12-31", end: "2027-01-01" }]);
+  });
+
+  it("keeps one run across days no point works on (Sunday + Wednesday routine)", () => {
+    // 2026-12-13 Sun, 16 Wed, 20 Sun, 23 Wed: weekday bits Sunday 1 + Wednesday 8.
+    const rows = [row(["2026-12-13", "2026-12-16", "2026-12-20", "2026-12-23"], 1 | 8)];
+    expect(skippedRuns(rows, "2026-12-07")).toEqual([{ start: "2026-12-13", end: "2026-12-23" }]);
+  });
+
+  it("splits when a worked day in between is not skipped", () => {
+    // 2026-12-20 Sun is worked and not skipped.
+    const rows = [row(["2026-12-13", "2026-12-16", "2026-12-23"], 1 | 8)];
+    expect(skippedRuns(rows, "2026-12-07")).toEqual([
+      { start: "2026-12-13", end: "2026-12-16" },
+      { start: "2026-12-23", end: "2026-12-23" },
+    ]);
   });
 });

@@ -294,6 +294,16 @@ def set_skip(
     return routine
 
 
+def check_skip_range(start: date, end: date, today: date) -> None:
+    """ValueError for a holiday range that starts before the day after
+    tomorrow or ends past HOLIDAY_DAYS_AHEAD (checked once per request, so a
+    business with no point gets the same answer)."""
+    if start < today + timedelta(days=HOLIDAY_FIRST_DAY):
+        raise ValueError("מחר והיום מדלגים מלשונית הסלים. טווח מתחיל ממחרתיים")
+    if end > today + timedelta(days=HOLIDAY_DAYS_AHEAD):
+        raise ValueError("אפשר לקבוע חג או חופשה עד ארבעה חודשים קדימה")
+
+
 def set_skip_range(
     location: ProducerLocation,
     start: date,
@@ -308,10 +318,7 @@ def set_skip_range(
     ValueError for a range that starts before the day after tomorrow or ends
     past HOLIDAY_DAYS_AHEAD: no bag in it can be up yet, so nothing is
     cancelled and no reservation is touched."""
-    if start < today + timedelta(days=HOLIDAY_FIRST_DAY):
-        raise ValueError("מחר והיום מדלגים מלשונית הסלים. טווח מתחיל ממחרתיים")
-    if end > today + timedelta(days=HOLIDAY_DAYS_AHEAD):
-        raise ValueError("אפשר לקבוע חג או חופשה עד ארבעה חודשים קדימה")
+    check_skip_range(start, end, today)
     routine = stored(location)
     if routine is None:
         return None
