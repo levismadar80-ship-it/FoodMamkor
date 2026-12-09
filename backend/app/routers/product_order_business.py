@@ -151,7 +151,13 @@ def _in_days(query: Any, slot_from: date | None, slot_to: date | None) -> Any:
     """Orders whose slot starts between two Israel days, both included."""
     if slot_from is None and slot_to is None:
         return query
-    if slot_from is None or slot_to is None or slot_to < slot_from:
+    # date.max has no next day; nobody books an order in year 9999.
+    if (
+        slot_from is None
+        or slot_to is None
+        or slot_to < slot_from
+        or slot_to >= date.max
+    ):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=api_error_detail(

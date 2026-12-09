@@ -75,7 +75,12 @@ def test_no_range_lists_everything_as_before(client, db, flag_on):
 
 def test_one_end_only_or_reversed_is_refused(client, db, flag_on):
     shop = Shop(db)
-    for query in ("from=2026-12-10", "to=2026-12-10", "from=2026-12-11&to=2026-12-10"):
+    for query in (
+        "from=2026-12-10",
+        "to=2026-12-10",
+        "from=2026-12-11&to=2026-12-10",
+        "from=9999-12-31&to=9999-12-31",  # no next day: 422, not a 500
+    ):
         res = client.get(f"{URL}?{query}", headers=shop.headers)
         assert res.status_code == 422, query
         assert res.json()["detail"]["code"] == "orders_range_invalid"
