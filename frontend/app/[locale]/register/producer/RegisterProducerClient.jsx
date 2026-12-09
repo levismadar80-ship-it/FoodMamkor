@@ -38,9 +38,12 @@ import { licenseRequiringCategoryNames } from "@/lib/license-required-categories
 // wizard. What is NOT there: which step a restored draft may land on — that
 // depends on auth state, which only this component knows.
 import {
+  CONTACT_SESSION_KEY,
   DRAFT_KEY,
   hasDraftContent,
+  packContact,
   packDraft,
+  parseContact,
   parseDraft,
 } from "@/lib/register-draft";
 import { FARMER_DECLARATION_CATEGORIES } from "@/lib/farmer-declaration";
@@ -402,8 +405,38 @@ function RegisterProducerPageBody({ routeKind }) {
           if (hasDraftContent(draft.form)) setShowDraftBanner(true);
         }
       }
+      // MEH-2915 follow-up: a fill that so far holds only her phone (or
+      // name / email) lives in the tab session alone, and is offered back too.
+      // eslint-disable-next-line no-restricted-syntax -- restores contact details the visitor typed in this tab; the fields it fills are already on screen
+      if (Object.keys(parseContact(sessionStorage.getItem(CONTACT_SESSION_KEY))).length > 0) {
+        setShowDraftBanner(true);
+      }
     } catch {}
   }, []);
+
+  // MEH-2915 follow-up (Sapir 09/12): a signed-in owner whose account already
+  // has a phone gets it in the WhatsApp field, still editable, never over what
+  // she typed (MEH-3112's rule). Read from `useAuth` like the rest of this
+  // wizard; the account phone is never written to any storage from here.
+  const accountPhone = typeof user?.phone === "string" ? user.phone.trim() : "";
+  // Adjusted during render, not in an effect (react.dev «You Might Not Need an
+  // Effect» → adjusting state when a prop changes): once per account phone.
+  // Review (rule 5a): the field follows the ACCOUNT, not the first value — a
+  // phone that is still exactly the previous account's prefill is replaced
+  // (or emptied on sign-out), so one person's number never stays for the next.
+  // What she typed is never touched. This is useAccountPrefill's rule
+  // (MEH-3112); the hook itself is not used because it reads
+  // useOptionalAuth, which this wizard's tests and gate do not provide.
+  const [prefilledPhone, setPrefilledPhone] = useState("");
+  if (accountPhone !== prefilledPhone) {
+    const previous = prefilledPhone;
+    setPrefilledPhone(accountPhone);
+    setForm((prev) => {
+      const typed = String(prev.phone || "").trim();
+      if (typed && typed !== previous) return prev;
+      return typed === accountPhone ? prev : { ...prev, phone: accountPhone };
+    });
+  }
 
   // MEH-22: admin-minted prefill token
   useEffect(() => {
@@ -430,9 +463,30 @@ function RegisterProducerPageBody({ routeKind }) {
     try {
       localStorage.setItem(DRAFT_KEY, packDraft(updated, atStep, Date.now()));
     } catch {}
+    // MEH-2915 follow-up: name / email / phone never enter the 7-day draft
+    // above; they live in this tab only, so a reload no longer empties them.
+    try {
+      // Signed in, the wizard never shows the account frame: only the phone
+      // is hers to type here, so only the phone is kept (review, rule 5a).
+      const packed = packContact(user ? { phone: updated.phone } : updated);
+      if (packed === "{}") sessionStorage.removeItem(CONTACT_SESSION_KEY);
+      else sessionStorage.setItem(CONTACT_SESSION_KEY, packed);
+    } catch {}
+  };
+
+  const clearContact = () => {
+    try { sessionStorage.removeItem(CONTACT_SESSION_KEY); } catch {}
   };
 
   const restoreDraft = () => {
+    // MEH-2915 follow-up: the tab-session contact fields come back with the
+    // draft (and on their own when nothing else was typed yet).
+    let contact = {};
+    try {
+      // eslint-disable-next-line no-restricted-syntax -- restores contact details the visitor typed in this tab; the fields it fills are already on screen
+      contact = parseContact(sessionStorage.getItem(CONTACT_SESSION_KEY));
+    } catch {}
+    if (Object.keys(contact).length > 0) setForm((prev) => ({ ...prev, ...contact }));
     try {
       // eslint-disable-next-line no-restricted-syntax -- restores a draft the visitor typed on this page earlier; the field it fills is already on screen
       const saved = localStorage.getItem(DRAFT_KEY);
@@ -442,7 +496,7 @@ function RegisterProducerPageBody({ routeKind }) {
           // MEH-2773: the route decides the kind, never the stored draft —
           // both routes share DRAFT_KEY, so a business draft restored on the
           // organizer link (or the reverse) must not switch the flow.
-          setForm((prev) => ({ ...prev, ...draft.form, kind: routeKind }));
+          setForm((prev) => ({ ...prev, ...draft.form, ...contact, kind: routeKind }));
           // MEH-1977: only ever forward, and only where the seller can
           // actually finish from — see safeResumeStep for why a signed-out
           // resume must still cross the account frame.
@@ -457,7 +511,7 @@ function RegisterProducerPageBody({ routeKind }) {
           // (CROSS_STEP_REQUIRED, the gate at the «הצטרפו» handler). Landing
           // on the frame that owns the missing field is the honest stop.
           const cappedResume =
-            resumeAt && !validateIsraeliPhone(form.phone) ? STEP.DETAILS : resumeAt;
+            resumeAt && !validateIsraeliPhone(contact.phone ?? form.phone) ? STEP.DETAILS : resumeAt;
           // MEH-2460 (review #3711): an organizer never stands on CATEGORY —
           // neither as a resume target nor as the frame she was on when she
           // pressed «continue».
@@ -488,6 +542,7 @@ function RegisterProducerPageBody({ routeKind }) {
   // key that the next keystroke would immediately contradict.
   const dismissDraft = () => {
     try { localStorage.removeItem(DRAFT_KEY); } catch {}
+    clearContact();
     setShowDraftBanner(false);
   };
 
@@ -720,6 +775,7 @@ function RegisterProducerPageBody({ routeKind }) {
         // a full wizard fill. The draft now waits in localStorage and the
         // existing banner offers it back; "לא" still drops it (dismissDraft).
         localStorage.removeItem(DRAFT_KEY);
+        clearContact();
         // UPGRADE PATH (UNCHANGED post-MEH-328): store token, refresh
         // auth context, surface whatsapp_sent on step 3.
         localStorage.setItem("token", res.data.access_token);

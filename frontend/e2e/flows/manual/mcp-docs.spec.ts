@@ -34,3 +34,20 @@ for (const [locale, copy] of [["he", he.mcp_docs], ["en", en.mcp_docs]] as const
     expect(shown.sort()).toEqual(documented.map((k) => k.slice("item_".length)).sort());
   });
 }
+
+// MEH-2109: the signed-in servers. Each section shows its own address, and the
+// business list renders every item the copy has (a dropped key goes red).
+for (const [locale, copy] of [["he", he.mcp_docs], ["en", en.mcp_docs]] as const) {
+  test(`/${locale}/mcp shows the customer and business sections`, async ({ page }) => {
+    await page.goto(`/${locale}/mcp`);
+    const main = scope(page);
+    await expect(main.getByTestId("mcp-docs-page")).toBeVisible({ timeout: 15_000 });
+    await expect(main.getByTestId("mcp-customers")).toContainText(copy.sections.customers.body);
+    await expect(main.getByTestId("mcp-customer-url")).toHaveText(`${MCP_URL}/customer`);
+    await expect(main.getByTestId("mcp-owner-url")).toHaveText(`${MCP_URL}/owner`);
+    const items = Object.keys(copy.sections.business).filter((k) => k.startsWith("item_"));
+    await expect(main.getByTestId("mcp-business").locator("li")).toHaveCount(items.length);
+    await expect(main.locator("#customers")).toBeAttached();
+    await expect(main.locator("#business")).toBeAttached();
+  });
+}

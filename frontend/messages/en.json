@@ -38,6 +38,7 @@
       "process": "Our process",
       "faq_businesses": "FAQ for Businesses",
       "guides": "Guides for businesses",
+      "ai_manage_page": "Manage your page from Claude or ChatGPT",
       "add_business": "Add Your Business",
       "login": "Sign In",
       "terms": "Terms of Service",
@@ -10429,7 +10430,7 @@
   },
   "mcp_docs": {
     "meta_title": "Mehamakor for AI assistants (MCP)",
-    "meta_description": "How to connect Claude, ChatGPT or any MCP client to search Mehamakor's local food businesses. Read-only, no login.",
+    "meta_description": "How to connect Claude, ChatGPT or any MCP client to Mehamakor. Search local food businesses with no login, and order or manage a business page by signing in to your account.",
     "heading": "Mehamakor for AI assistants",
     "date_label": "Public MCP server, read-only",
     "sections": {
@@ -10449,7 +10450,7 @@
       },
       "tools": {
         "title": "What you can search",
-        "intro": "The server has ten tools, all read-only:",
+        "intro": "The public server has ten tools, all read-only:",
         "item_search_businesses": "search businesses by keyword, category, city, region, kashrut or delivery day",
         "item_get_business": "one business: hours, delivery areas, contact links and products",
         "item_list_categories": "every category on the site",
@@ -10463,11 +10464,27 @@
       },
       "data": {
         "title": "What it shows, and what it doesn't",
-        "body": "The server is read-only: nothing can be ordered, booked or changed through it. It shows only what the site's public pages already show: approved businesses and organizers and their activities. The assistant sends the server only the search terms it chooses, not the conversation, and the server asks for no personal details. Search terms are logged like searches on the site. See the <privacy>privacy policy</privacy>."
+        "body": "The public server is read-only: nothing can be ordered, booked or changed through it. To order or to manage a business page there is a separate connection, with sign-in to your account (see further down the page). It shows only what the site's public pages already show: approved businesses and organizers and their activities. The assistant sends the server only the search terms it chooses, not the conversation, and the server asks for no personal details. Search terms are logged like searches on the site. See the <privacy>privacy policy</privacy>."
       },
       "limits": {
         "title": "Limits",
         "body": "Up to 60 requests a minute per IP address, and up to 20 results per search. Content is in Hebrew."
+      },
+      "customers": {
+        "title": "For customers: order through your assistant",
+        "body": "You can also connect Claude or ChatGPT to your customer account and order through it from businesses that take orders on the site. The assistant shows the order and the price before sending, and sends only after you approve. You can also check the status of an order, cancel it, or accept a change the business proposed. To send an order you need a verified phone number on your account."
+      },
+      "business": {
+        "title": "For businesses: manage your page from Claude or ChatGPT",
+        "intro": "You can connect <ui>Claude</ui> or <ui>ChatGPT</ui> to your business account on Mehamakor and ask it, in plain conversation, to:",
+        "item_orders": "see new orders, and confirm or decline them",
+        "item_products": "update a product's price, description, ingredients, allergens or stock",
+        "item_new_product": "add a new product (you add its photo later in the dashboard)",
+        "item_order_times": "change your ordering times, and add a closed day or special holiday hours",
+        "item_payment": "update payment methods and delivery fees",
+        "item_vacation": "go on vacation and come back",
+        "safety": "Before every change the assistant shows what will change, and saves only after you approve. It cannot change your business name, phone, address or photos, and deletes nothing. You can disconnect it any time in your account settings.",
+        "connect": "How to connect: add this address as a <ui>custom connector</ui> and sign in with your business account."
       },
       "contact": {
         "title": "Questions and problems",
