@@ -66,6 +66,25 @@ def _audit(guard_dir: Path) -> list[dict]:
         ("sleep 1m 30s", "sleep 30s"),
         ("npm run build && sleep 600 && gh run list", "npm run build && gh run list"),
         ("gh run watch 123", "gh run view 123"),
+        ("sleep 55; sleep 55", "sleep 55"),
+        (
+            "S=600; sleep $S",
+            "for i in 1 2 3; do git push && break; sleep $((2 * i)); done",
+        ),
+        (
+            "for i in $(seq 20); do sleep 30; done",
+            "for f in *.png; do cwebp $f; sleep 1; done",
+        ),
+        ("sleep 300", 'git commit -m "fix: remove sleep 300 from the poller"'),
+        ("gh run watch 5", 'git commit -m "docs: never use gh run watch"'),
+        ("watch -n 5 ls", "echo watch this"),
+        ("sleep 300", 'git commit -m "stop; sleep 300 is gone"'),
+        ("watch -n 5 ls", "npx vitest watch foo"),
+        ("sleep 300", "cat > note.md <<'EOF'\nthen sleep 300 here\nEOF"),
+        (
+            "while true; do gh api repos/o/r/pulls/5 --jq .mergeable_state; sleep 10; done",
+            "gh api repos/o/r/pulls/5 --jq .mergeable_state",
+        ),
         ("gh pr checks 12 --watch", "gh pr checks 12"),
         ("watch -n 30 gh run list", "gh run list"),
         (
@@ -106,6 +125,32 @@ def test_fourth_ci_read_in_ten_minutes_is_blocked(tmp_path):
     )
     assert other.returncode == 0  # counted per session
     assert _bash(tmp_path, "git status").returncode == 0  # not a CI read
+
+
+@pytest.mark.parametrize(
+    "not_a_poll",
+    [
+        "gh pr view 12 --json body",
+        "gh run view 77 --log-failed",
+        "gh run view 77 --job 9 --log",
+        'git commit -m "gh pr checks 5"',
+    ],
+)
+def test_reads_that_are_not_status_polls_are_never_counted(tmp_path, not_a_poll):
+    assert [_bash(tmp_path, not_a_poll).returncode for _ in range(5)] == [0] * 5
+
+
+def test_refused_reads_do_not_extend_the_window(tmp_path):
+    for _ in range(6):
+        _bash(tmp_path, "gh pr checks 5")
+    stamps = (tmp_path / "sessions" / "s1.ci-reads").read_text().split()
+    assert len(stamps) == 3
+
+
+def test_blocked_command_is_redacted_in_the_log(tmp_path):
+    secret = "ghp_" + "a" * 36
+    _bash(tmp_path, f'curl -H "Authorization: token {secret}" x; sleep 300')
+    assert secret not in json.dumps(_audit(tmp_path))
 
 
 def test_block_is_written_to_the_audit_log(tmp_path):

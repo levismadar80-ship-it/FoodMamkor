@@ -169,7 +169,8 @@ above was inactive in threads until this section.
   `gh pr checks --watch`, `watch`, a loop that polls CI) and the 4th CI-status
   read by one session within 10 minutes; `# wait-ok: <reason>` lets one run
   and is logged. `agent` records each subagent's model. Both write to the
-  audit log below; fail-open.
+  audit log below; fail-open. It reads Bash only: a CI read through a GitHub
+  MCP tool, or a wait inside `python3 -c`, is not seen.
 - **Outbound gate** (`.claude/hooks/agent_guardrails.py gate`): an email, a
   social post, a chat message typed or pasted in Chrome, or a Cloudinary
   delete/move runs only when (1) no opted-out business is named

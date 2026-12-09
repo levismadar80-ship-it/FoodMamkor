@@ -4,8 +4,11 @@ Module:   thread_usage_report (MEH-4467, Sapir 09/12/2026 decision card Â«1+2+3Â
 Purpose:  A weekly per-thread usage report from the shared audit log: for each
           session, how many tool calls, how many Bash and subagent calls, on
           which models the subagents ran, how many waits token_guard blocked or
-          let through with `wait-ok`, and the time between its first and last
-          call. Sorted by tool calls, heaviest first, so the outliers are on top.
+          let through with `wait-ok`, and the hours between its first and last
+          call (a span, not time spent working). Sorted by tool calls,
+          heaviest first, so the outliers are on top. Rows are session ids
+          (the log has no thread titles); days are UTC; a tool call that
+          failed has no PostToolUse line and is not counted.
 Touches:  reads $AGENT_GUARD_DIR/audit/*.jsonl (default
           /mnt/project-files/agent-guardrails); writes nothing unless --out.
 Does NOT: count tokens. The audit log holds tool calls only; tool calls are the
@@ -47,7 +50,11 @@ def read_lines(audit: Path, since: dt.date, until: dt.date) -> list[dict]:
             continue
         if not since <= day <= until:
             continue
-        for raw in f.read_text(encoding="utf-8").splitlines():
+        try:
+            text = f.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        for raw in text.splitlines():
             try:
                 row = json.loads(raw)
             except ValueError:
@@ -121,13 +128,13 @@ def render(summary: list[dict], since: dt.date, until: dt.date) -> str:
         "Subagents by model: "
         + (", ".join(f"{m} {n}" for m, n in models.most_common()) or "none"),
         "",
-        "| Session | Tool calls | Bash | Subagents (model) | Waits blocked | wait-ok | Hours active |",
+        "| Session | Tool calls | Bash | Subagents (model) | Waits blocked | wait-ok | Span (h) |",
         "|---|---|---|---|---|---|---|",
     ]
     for s in summary:
         ag = ", ".join(f"{m} {n}" for m, n in s["agents"].most_common()) or "-"
         lines.append(
-            f"| {s['session'][:12]} | {s['calls']} | {s['bash']} | {ag} | "
+            f"| {s['session']} | {s['calls']} | {s['bash']} | {ag} | "
             f"{s['blocked']} | {s['wait_ok']} | {_hours(s['first'], s['last'])} |"
         )
     return "\n".join(lines) + "\n"

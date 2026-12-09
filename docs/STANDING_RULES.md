@@ -95,7 +95,8 @@ of project memory (03/12/2026) and read by any session on any account.
   (`CLAUDE_CODE_SUBAGENT_MODEL` in `.claude/settings.json`); a search or
   log-reading subagent still names `haiku`. **The rule-5a reviewer is not
   changed (Sapir 09/12, «אל תחליף עדיין»):** start it with an explicit
-  `model` (`opus`, or `fable` on RED), so the new default does not reach it.
+  `model`, the one it ran on before this default existed (`fable` on RED), so
+  the default never picks it. Moving it is her decision, not this rule's.
   `scripts/usage/thread_usage_report.py` prints the weekly per-thread report
   from the audit log. All of this runs only where the hooks load: in a cloud
   thread, the environment's setup script must install them
