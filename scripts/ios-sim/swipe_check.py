@@ -114,17 +114,29 @@ def start_appium(udid, out):
     return server, driver
 
 
-def appium_edge_swipe(driver, w, h):
-    """One finger from the left edge to 90% of the width over 300 ms."""
+def appium_edge_swipe(driver, w, h, variant):
+    """Variants, tried in order until one goes Back (09/12 Fable research:
+    WebKit's recogniser is the private _UIParallaxTransitionPanGestureRecognizer,
+    thresholds not public; Back is the RIGHT edge when the UI language is RTL):
+      0 XCTest press-then-drag with velocity from x=1 (Appium dragFromToWithVelocity)
+      1 W3C touch: down at x=1, 80 ms hold, the move in 8 steps
+      2 as 0 from the right edge (an RTL system language)"""
+    y = int(h * 0.5)
+    if variant in (0, 2):
+        fx, tx = (1, int(w * 0.8)) if variant == 0 else (w - 1, int(w * 0.2))
+        driver.execute_script("mobile: dragFromToWithVelocity", {
+            "pressDuration": 0.05, "holdDuration": 0.1, "velocity": 600,
+            "fromX": fx, "fromY": y, "toX": tx, "toY": y})
+        return
     from selenium.webdriver.common.actions import interaction
     from selenium.webdriver.common.actions.action_builder import ActionBuilder
     from selenium.webdriver.common.actions.pointer_input import PointerInput
 
-    y = int(h * 0.5)
     finger = PointerInput(interaction.POINTER_TOUCH, "finger")
-    ab = ActionBuilder(driver, mouse=finger, duration=300)
-    ab.pointer_action.move_to_location(0, y).pointer_down()
-    ab.pointer_action.move_to_location(int(w * 0.9), y)
+    ab = ActionBuilder(driver, mouse=finger, duration=40)
+    ab.pointer_action.move_to_location(1, y).pointer_down().pause(0.08)
+    for k in range(1, 9):
+        ab.pointer_action.move_to_location(int(w * 0.8 * k / 8), y)
     ab.pointer_action.release()
     ab.perform()
 
@@ -244,10 +256,20 @@ def run(udid, base, out):
             time.sleep(6)
             opened = shot(udid, os.path.join(out, f"r{i}-page.png"))
             t = time.monotonic() - t0
-            appium_edge_swipe(driver, w, h)
-            time.sleep(4)
-            back = shot(udid, os.path.join(out, f"r{i}-back.png"))
-            went, came = differs(listed, opened), differs(listed, back)
+            went = differs(listed, opened)
+            came, used = went, None
+            for variant in (0, 1, 2):
+                try:
+                    appium_edge_swipe(driver, w, h, variant)
+                except Exception as exc:  # noqa: BLE001 — logged; next variant
+                    print(f"swipe_check: variant {variant} failed — {exc}", file=sys.stderr)
+                time.sleep(4)
+                back = shot(udid, os.path.join(out, f"r{i}-back{variant}.png"))
+                came = differs(listed, back)
+                if came < went / 3:
+                    used = variant
+                    break
+            print(f"swipe_check: round {i}: Back by variant {used}", file=sys.stderr)
             print(f"swipe_check: round {i}: list→page diff {went:.1f}, list→after-swipe diff {came:.1f}", file=sys.stderr)
             swipes.append({"t": round(t, 2), "opened": went > 12, "back": came < went / 3})
     finally:
