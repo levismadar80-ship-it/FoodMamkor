@@ -6,9 +6,6 @@ import { Link as LocaleLink } from "@/i18n/navigation"; // MEH-3691
 import { CaretLeft, Clock, Info, MapPin } from "@phosphor-icons/react";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
-import dynamic from "next/dynamic";
-// MEH-3946: an add-on whose chunk fails to load renders nothing, not the error page.
-import { optionalChunk } from "@/lib/optional-chunk";
 import { useTranslations, useLocale } from "next-intl";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import ProductThumb from "@/components/ui/ProductThumb"; // MEH-4002
@@ -61,24 +58,14 @@ import ShowMore from "@/components/ui/ShowMore";
 import FactLine from "@/components/ui/FactLine";
 import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
 
-// MEH-1853: `loading:` placeholder REVERTED 06/08 — it measurably made CLS
-// WORSE, and the measurement is on the ticket. Reserving a 356px box that
-// matches the component to the pixel (proven: delta=0px at 390 and 1280)
-// did NOT remove the shift on the real page:
-//
-//     desktop-1440   0.8744  ->  1.0929   (+25%)
-//     mobile-375     1.3735  ->  1.3735   (unchanged)
-//
-// Both measured against staging with a verified-fresh deployment and an
-// observer-verified sampler (runs 31005749506 and 31105035597).
-//
-// DO NOT re-add a `loading:` here without re-measuring. The geometry argument
-// is not sufficient and has now been falsified once: `ssr: false` means the
-// placeholder is NOT in the server HTML and mounts at hydration, so it may add
-// a shift rather than replace one. That is a hypothesis, not a finding —
-// entries stayed at 4 on desktop before and after, which does not obviously
-// fit it. See MEH-1853.
-const MiniMap = dynamic(optionalChunk(() => import("@/components/MiniMap"), "MiniMap"), { ssr: false });
+// MEH-4452: MiniMapLazy reserves the map's box (frame + Waze/Google row) in
+// the server HTML. MEH-1853 had reverted a `loading:` box on 06/08 believing
+// an `ssr: false` placeholder is not in the server HTML; in Next 16 it is
+// (the Suspense fallback, next/dist/shared/lib/lazy-dynamic/loadable.js), and
+// re-measured 08/12 with the Leaflet chunk held 4 s: the fine print moved
+// 369 → 737px before (CLS 0.102, 3/3 runs) and 0px after (3/3). Spec
+// flows/68-minimap-reserves-its-box holds it.
+import MiniMap from "@/components/MiniMapLazy";
 
 // MEH-1334 chunk 3: single owner of "does this producer have a mappable
 // location" — gates both the merged location section and the MiniMap mount.
