@@ -7558,40 +7558,16 @@
           "title": "What customers receive",
           "intro": "At every step of an order we send the customer a message. You don't need to send anything yourself. Tap a step to see its message.",
           "steps": {
-            "received": {
-              "title": "The customer sends an order",
-              "when": "Sent automatically"
-            },
-            "confirmed": {
-              "title": "You confirm",
-              "when": "When you tap «Confirm»"
-            },
-            "day_before": {
-              "title": "The day before",
-              "when": "A reminder, sent automatically"
-            },
-            "ready": {
-              "title": "The order is ready",
-              "when": "When you tap «Ready for pickup»"
-            },
-            "review_request": {
-              "title": "The day after hand-over",
-              "when": "A request to write a review, sent automatically"
-            },
-            "change_proposed": {
-              "title": "You suggest a change",
-              "when": "Another time or price. The customer accepts or not"
-            },
-            "closed": {
-              "title": "The order doesn't go ahead",
-              "when": "When you decline, the customer cancels, or you didn't answer in time"
-            }
+            "received": { "title": "The customer sends an order", "when": "Sent automatically" },
+            "confirmed": { "title": "You confirm", "when": "When you tap «Confirm»" },
+            "day_before": { "title": "The day before", "when": "A reminder, sent automatically" },
+            "ready": { "title": "The order is ready", "when": "When you tap «Ready for pickup»" },
+            "review_request": { "title": "The day after hand-over", "when": "A request to write a review, sent automatically" },
+            "change_proposed": { "title": "You suggest a change", "when": "Another time or price. The customer accepts or not" },
+            "closed": { "title": "The order doesn't go ahead", "when": "When you decline, the customer cancels, or you didn't answer in time" }
           },
           "side_heading": "Only if it happens",
-          "channels": {
-            "whatsapp": "WhatsApp",
-            "email": "Email"
-          },
+          "channels": { "whatsapp": "WhatsApp", "email": "Email" },
           "footnote": "Email goes only to customers with an account on the site. WhatsApp goes to everyone.",
           "failed": "We couldn't load the messages. Please try again."
         },
@@ -10501,7 +10477,8 @@
     "customer_scope_read": "See your orders and their status",
     "customer_scope_write": "Prepare an order for you, cancel it, or answer a business about a change. Nothing is sent until you approve it in the chat.",
     "customer_business_note": "The order reaches the business like an order from the site, and the business approves it."
-  },
+  }
+,
   "appearance": {
     "label": "Appearance",
     "light": "Light",
