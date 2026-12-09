@@ -36,7 +36,7 @@ const MENU = {
   ],
   slots: [{ start: "2026-11-20T08:00:00Z", end: "2026-11-20T09:00:00Z", fulfilment: "pickup", alcohol_ok: true }],
 };
-const tf = he.dashboard.producer.orders.free_line;
+const tf = he.producer.detail.order_sheet.free_line;
 const CAKE = { name: "עוגת יום הולדת", qty: 1, priceAgorot: 25000 };
 
 function wrap(tree, manual = true) {

@@ -32,7 +32,7 @@ const BLANK = { name: "", qty: "1", price: "" };
 
 /** @param {{ line: FreeLine }} props */
 function FreeLineRow({ line }) {
-  const t = useTranslations("dashboard.producer.orders.free_line");
+  const t = useTranslations("producer.detail.order_sheet.free_line");
   return (
     <li className="flex items-center gap-3 py-2" data-testid="free-line">
       <span className="flex-1 min-w-0">
@@ -59,8 +59,7 @@ function FreeLineRow({ line }) {
  * @param {{ onDone: () => void }} props
  */
 function FreeLineForm({ onDone }) {
-  const t = useTranslations("dashboard.producer.orders.free_line");
-  const tOrders = useTranslations("dashboard.producer.orders");
+  const t = useTranslations("producer.detail.order_sheet.free_line");
   const tUnits = useTranslations("producer.offer.units");
   const [typed, setTyped] = useState(BLANK);
   const [error, setError] = useState(/** @type {"name" | "qty" | "price" | null} */ (null));
@@ -92,7 +91,7 @@ function FreeLineForm({ onDone }) {
       </div>
       <div className="flex gap-3">
         <Button type="button" size="sm" onClick={add} data-testid="free-line-add">{t("add")}</Button>
-        <Button type="button" size="sm" variant="outlined" onClick={onDone} data-testid="free-line-cancel">{tOrders("staff_leave_cancel")}</Button>
+        <Button type="button" size="sm" variant="outlined" onClick={onDone} data-testid="free-line-cancel">{t("cancel")}</Button>
       </div>
     </div>
   );
@@ -104,7 +103,7 @@ function FreeLineForm({ onDone }) {
  * @param {{ lines: FreeLine[], hint?: boolean }} props
  */
 export default function FreeLines({ lines, hint = false }) {
-  const t = useTranslations("dashboard.producer.orders.free_line");
+  const t = useTranslations("producer.detail.order_sheet.free_line");
   const [open, setOpen] = useState(false);
   return (
     <section className="space-y-2" data-testid="free-lines" data-count={lines.length}>

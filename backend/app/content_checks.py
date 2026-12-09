@@ -522,12 +522,12 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         d(
             "private",
             "customer_name delivery_address delivery_city delivery_zone_name "
-            "items.note note",
+            "free_items.name items.note note",
             ORDER_NOTE,
         ),
     ),
     "POST /producers/me/product-orders/manual/quote": (
-        d("private", "delivery_city items.note", ORDER_NOTE),
+        d("private", "delivery_city free_items.name items.note", ORDER_NOTE),
     ),
     "POST /producers/me/product-orders/{order_id}/cancel": (
         d("private", "note", ORDER_NOTE),
