@@ -64,6 +64,21 @@ export default function RescueFilterSheet({
   onChange,
 }) {
   const t = useTranslations("rescue.list.filters");
+  // Labels another screen already owns are read from there, not copied
+  // (messages-hygiene-guard): the shared filter sheet, the day chips of the
+  // events list, the vegan axis and the produce category chip.
+  const tSheet = useTranslations("filters.sheet");
+  const tDay = useTranslations("events.list");
+  const tAxes = useTranslations("filter_axes");
+  const tChips = useTranslations("map_category_chips");
+  /** @param {string} key */
+  const label = (key) => {
+    if (key === "today") return tDay("when_today");
+    if (key === "tomorrow") return tDay("when_tomorrow");
+    if (key === "vegan") return tAxes("vegan_all.label");
+    if (key === "produce") return tChips("produce");
+    return t(key);
+  };
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const dayKeys = shownKeys({ keys: DAY_KEYS, counts, active });
@@ -99,7 +114,7 @@ export default function RescueFilterSheet({
         data-testid="rescue-filters"
         aria-haspopup="dialog"
       >
-        {t("title")}
+        {tSheet("title")}
         {active.size > 0 && (
           <span
             className="ms-1 rounded-full bg-primary text-white text-xs font-bold min-w-5 h-5 px-1.5 inline-grid place-items-center"
@@ -119,10 +134,10 @@ export default function RescueFilterSheet({
       >
         <div className="flex items-center justify-between gap-3 pb-3 border-b border-border">
           <Heading level={2} id={titleId} className="text-xl">
-            {t("title")}
+            {tSheet("title")}
           </Heading>
           <IconButton
-            label={t("close_aria")}
+            label={tSheet("close_aria")}
             onClick={() => setOpen(false)}
             className="w-9 h-9 rounded-full grid place-items-center hover:bg-primary/5"
           >
@@ -137,7 +152,7 @@ export default function RescueFilterSheet({
               value={day}
               options={[
                 { value: "all", label: t("all") },
-                ...days.map((key) => ({ value: key, label: t(key) })),
+                ...days.map((key) => ({ value: key, label: label(key) })),
               ]}
               onChange={(v) =>
                 onChange(
@@ -163,11 +178,11 @@ export default function RescueFilterSheet({
                   key={key}
                   className="flex items-center justify-between gap-3 py-2 border-b border-border last:border-0"
                 >
-                  <span className="text-base text-text">{t(key)}</span>
+                  <span className="text-base text-text">{label(key)}</span>
                   <Switch
                     checked={active.has(key)}
                     onClick={() => toggle(key)}
-                    aria-label={t(key)}
+                    aria-label={label(key)}
                     data-testid={`rescue-filters-${key}`}
                   />
                 </div>
@@ -212,7 +227,7 @@ export default function RescueFilterSheet({
                       className={`justify-start border ${on ? "border-primary" : "border-border"}`}
                       data-testid={`rescue-filters-${key}`}
                     >
-                      {t(key)}
+                      {label(key)}
                     </Button>
                   );
                 })}
@@ -229,7 +244,7 @@ export default function RescueFilterSheet({
             disabled={!active.size}
             data-testid="rescue-filters-clear"
           >
-            {t("clear")}
+            {tSheet("clear")}
           </Button>
           <Button
             variant="primary"

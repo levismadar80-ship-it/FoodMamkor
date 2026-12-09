@@ -37,6 +37,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
   const t = useTranslations("rescue");
   // MEH-3013: the city field reads exactly as it does on the other hub tabs.
   const tHub = useTranslations("events.list");
+  const tSheet = useTranslations("filters.sheet");
   const [city, setCity] = useState(initialCity || "");
   const [offers, setOffers] = useState(null); // null = not loaded yet
   const [failed, setFailed] = useState(false);
@@ -217,7 +218,7 @@ export default function RescueList({ initialCity = "", limit = null, heading = n
         <div className="grid justify-items-start gap-2" data-testid="rescue-list-no-match">
           <p className="font-body-sm text-sm text-fg-muted">{t("list.filters.no_match")}</p>
           <Button variant="outlined" size="sm" onClick={() => setFilters(new Set())}>
-            {t("list.filters.clear")}
+            {tSheet("clear")}
           </Button>
         </div>
       )}

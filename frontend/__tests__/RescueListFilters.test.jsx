@@ -99,7 +99,7 @@ describe("RescueList filters", () => {
     expect(screen.queryByTestId("rescue-filters-sheet")).toBeNull();
     fireEvent.click(await screen.findByTestId("rescue-filters"));
     const panel = await screen.findByTestId("rescue-filters-sheet");
-    expect(within(panel).getByText(f.title)).toBeTruthy();
+    expect(within(panel).getByText(he.filters.sheet.title)).toBeTruthy();
     expect(within(panel).queryByTestId("rescue-filters-kosher")).not.toBeNull();
     expect(within(panel).queryByTestId("rescue-filters-bakery")).not.toBeNull();
     expect(within(panel).queryByTestId("rescue-filters-vegan")).toBeNull();
@@ -151,7 +151,7 @@ describe("RescueList filters", () => {
     fetchOffers.mockResolvedValue(rows);
     const view = render(<RescueList />);
     fireEvent.click(await screen.findByTestId("rescue-filters"));
-    fireEvent.click(within(screen.getByTestId("rescue-filters-day")).getByText(f.tomorrow));
+    fireEvent.click(within(screen.getByTestId("rescue-filters-day")).getByText(he.events.list.when_tomorrow));
     await waitFor(() => expect(screen.queryByText("עסק 1")).toBeNull());
     fireEvent.click(screen.getByTestId("rescue-filters-apply"));
     // Midnight: tomorrow's bag is today's now, so «מחר» matches nothing.
@@ -160,7 +160,7 @@ describe("RescueList filters", () => {
     const none = await screen.findByTestId("rescue-list-no-match");
     expect(none.textContent).toContain(f.no_match);
     expect(screen.getByTestId("rescue-filters")).toBeTruthy();
-    fireEvent.click(within(none).getByText(f.clear));
+    fireEvent.click(within(none).getByText(he.filters.sheet.clear));
     await screen.findByText("עסק 2");
   });
 });
