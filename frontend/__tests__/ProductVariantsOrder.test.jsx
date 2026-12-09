@@ -125,7 +125,7 @@ function Page({ page, menu }) {
       <ProducerSections
         producer={{ id: "7e57a6f0-0000-4000-8000-000000000007", name: "מאפייה", slug: "b", products: [page] }}
         events={[]}
-        sectionRefs={{ current: {} }}
+       
         reviewsContainerRef={{ current: null }}
         reviewsVisible={false}
         orderCart={orderCart}

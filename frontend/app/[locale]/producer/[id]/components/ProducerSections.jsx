@@ -1,6 +1,6 @@
 // @ts-check
 import RescueSection from "@/components/rescue/RescueSection";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Link as LocaleLink } from "@/i18n/navigation"; // MEH-3691
 import { CaretLeft, Clock, Info, MapPin } from "@phosphor-icons/react";
@@ -163,12 +163,15 @@ export default function ProducerSections({
   experiences,
   groupBuys,
   recipes = [],
-  sectionRefs,
   isOwner = false,
   onReviewsTotalChange,
   orderCart = null,
   ownerTakesOrders = false,
 }) {
+  // The products section, so «הצגת פחות» can scroll back to its top. The
+  // anchor-nav finds every section by id (MEH-1207), so no other section
+  // needs a ref.
+  const productsSectionRef = useRef(/** @type {HTMLElement | null} */ (null));
   const t = useTranslations();
   const locale = useLocale();
   // MEH-1938 chunk 5a: the one point that stands for "where the business is"
@@ -362,12 +365,11 @@ export default function ProducerSections({
 
   return (
     <>
-      {/* Description — MEH-788: scroll-reveal (motion.section keeps the
-          sectionRefs callback ref for the tab-scroll IO). */}
+      {/* Description — MEH-788: scroll-reveal. */}
       {producer.description && (
         // MEH-1306: stable id (deep-link target of the edit tab's view-link)
         // + scroll-mt clearing the sticky header/tab bar (the #reviews idiom).
-        <FadeInSection as="section" {...REVEAL_PRESET} id="section-bio" className="mt-8 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24" ref={(el) => { sectionRefs.current.about = el; }}>
+        <FadeInSection as="section" {...REVEAL_PRESET} id="section-bio" className="mt-8 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24">
           <div className="flex items-center gap-2 mb-3">
             <SectionHeading size="content">{t("producer.detail.sections.about")}</SectionHeading>
             <OwnerSectionEditLink producerId={producer.id} anchor="bio" sectionKey="bio" />
@@ -392,7 +394,7 @@ export default function ProducerSections({
           product exists (no product entries) so the moved-out header
           signature never vanishes. */}
       {(producer.products?.length > 0 || hasSignature) && (
-        <section id="section-products" className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24" ref={(el) => { sectionRefs.current.products = el; }}>
+        <section id="section-products" className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24" ref={productsSectionRef}>
           {/* MEH-1306: owner pencil beside the heading → #products card. */}
           <div className="flex items-center gap-2 mb-4">
             <SectionHeading size="content">{t("producer.detail.sections.products.heading")}</SectionHeading>
@@ -634,7 +636,7 @@ export default function ProducerSections({
                   setShowAllProducts(false);
                   // Back to the top of the section, or the reader is left
                   // deep below a list that just got shorter.
-                  sectionRefs.current.products?.scrollIntoView({ block: "start" });
+                  productsSectionRef.current?.scrollIntoView({ block: "start" });
                 } else {
                   setShowAllProducts(true);
                 }
@@ -740,7 +742,6 @@ export default function ProducerSections({
         events={events}
         experiences={experiences}
         groupBuys={groupBuys}
-        sectionRefs={sectionRefs}
       />
 
       {/* MEH-3585 (Sapir 21/11): the rescue bag moved here from above
@@ -769,9 +770,6 @@ export default function ProducerSections({
         // (`--section-nav-h`, published by SectionAnchorNav); 68px is only the
         // first-paint fallback.
         className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24"
-        ref={(el) => {
-          sectionRefs.current.reviews = el;
-        }}
       >
         {/* MEH-4050: the Google Maps rating card opens the reviews area,
             above our own block, in its own frame (was MEH-1490's muted
@@ -811,7 +809,6 @@ export default function ProducerSections({
         <div
           id="section-delivery"
           className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24"
-          ref={(el) => { sectionRefs.current.delivery = el; }}
         >
           {hasDeliverySection(producer) && (
             <DeliveryBlock

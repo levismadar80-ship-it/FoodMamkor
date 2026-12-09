@@ -115,7 +115,6 @@ import { seedColorFor } from "@/lib/brand-seeds";
 const baseProps = {
   events: [],
   similarProducers: [],
-  sectionRefs: { current: {} },
   reviewsContainerRef: { current: null },
   reviewsVisible: false,
 };
@@ -952,16 +951,16 @@ describe("MEH-3021 — long product lists collapse", () => {
 
   it("9+ open: every row, toggle becomes «show less», and closing scrolls to the section", () => {
     const products = make(12);
-    const section = { scrollIntoView: vi.fn() };
-    const refs = { current: {} };
-    render(<ProducerSections {...baseProps} sectionRefs={refs} producer={producerWith(products)} />);
+    render(<ProducerSections {...baseProps} producer={producerWith(products)} />);
     fireEvent.click(screen.getByTestId("products-toggle"));
     expect(rows()).toHaveLength(products.length);
     expect(desktopOnly()).toHaveLength(0);
     const toggle = screen.getByTestId("products-toggle");
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(toggle.textContent).toBe("producer.detail.sections.products.show_less");
-    refs.current.products.scrollIntoView = section.scrollIntoView;
+    // The products section itself scrolls back into view (its own ref).
+    const section = document.getElementById("section-products");
+    section.scrollIntoView = vi.fn();
     fireEvent.click(toggle);
     expect(rows()).toHaveLength(8);
     expect(section.scrollIntoView).toHaveBeenCalledTimes(1);

@@ -119,9 +119,9 @@ function GroupBuyRow({ gb }) {
 }
 
 /**
- * @param {{ producerId: string, events?: any[], experiences?: any[], groupBuys?: any[], sectionRefs?: any }} props
+ * @param {{ producerId: string, events?: any[], experiences?: any[], groupBuys?: any[] }} props
  */
-export default function ProducerActivities({ producerId, events = [], experiences: givenExperiences, groupBuys: givenGroupBuys, sectionRefs }) {
+export default function ProducerActivities({ producerId, events = [], experiences: givenExperiences, groupBuys: givenGroupBuys }) {
   const t = useTranslations("producer.detail.sections");
   // MEH-3819: the page reads the lists (useProducerActivities) so they paint
   // with it; this component reads them itself only when it is given none.
@@ -174,9 +174,6 @@ export default function ProducerActivities({ producerId, events = [], experience
         <section
           className="mt-12"
           data-testid="producer-events"
-          ref={(el) => {
-            if (sectionRefs) sectionRefs.current.events = el;
-          }}
         >
           <SectionHeading size="content" className="mb-4">{t("events.heading")}</SectionHeading>
           <div className="border-t border-border">
