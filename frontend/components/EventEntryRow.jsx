@@ -85,8 +85,9 @@ function ByArrangementRail({ className }) {
 }
 
 // The date-rail row — the page's signature gesture. Date leads (Frank
-// Ruhl day numeral on a colored tick down the start edge); Latin
-// numerals (time, price) are Cormorant italic, Hebrew stays upright.
+// Ruhl day numeral on a colored tick down the start edge); the time and
+// the price are upright Frank Ruhl too (MEH-4487, ADR-039): Cormorant's
+// thin italic old-style figures read as a rendering fault on a phone.
 export default function EventEntryRow({ entry, freeLabel, compact = false }) {
   const locale = useLocale();
   const isExp = entry.accent === "gold";
@@ -193,7 +194,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
           <span className="text-xs font-semibold text-fg-muted mt-1">{weekday}</span>
           <span className="text-2xs text-fg-muted">{month}</span>
           {time && (
-            <span dir="ltr" className={`font-english italic text-sm mt-1 numeric ${accentText}`}>
+            <span dir="ltr" data-testid="event-row-time" className={`font-headline-display font-semibold text-sm mt-1 numeric ${accentText}`}>
               {time}
             </span>
           )}
@@ -226,7 +227,7 @@ export default function EventEntryRow({ entry, freeLabel, compact = false }) {
             {/* MEH-2804 / ADR-039: ONE price token for free and paid — a
                 display numeral (Frank Ruhl bold, upright), so «כניסה חופשית»
                 reads as an offer and not as the weakest thing on the card.
-                The date-rail TIME above stays Cormorant italic (it is metadata). */}
+                The date-rail TIME above is upright Frank Ruhl too (MEH-4487). */}
             {entry.priceOnRequest ? (
               <span className={`${PRICE_TOKEN} ${accentText}`} data-testid="event-row-price">
                 <PriceOnRequestLabel />
