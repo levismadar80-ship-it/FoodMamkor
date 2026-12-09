@@ -436,8 +436,11 @@ export default function ProducerDashboardPage() {
   // setup checklist lives inside it — one card, not a welcome above a list.
   const welcomeShown = slotOpen && welcome.show;
   const welcomeHostsChecklist = welcomeShown && completenessFirst && Boolean(profile);
-  const welcomeStage =
-    { draft: "draft", pending: "pending", approved: "live" }[producer.status] ?? null;
+  // Changes requested: the changes banner speaks; the welcome claims no stage,
+  // so it never says «בבדיקה אצלנו» beside «צריך לתקן».
+  const welcomeStage = profile?.requested_changes
+    ? null
+    : ({ draft: "draft", pending: "pending", approved: "live" }[producer.status] ?? null);
   const slotMoment = (slotOpenedWithAnalytics ?? (slotOpen && Boolean(analytics))) ? firstMoment.moment : null;
 
   /** The setup checklist; `embedded` inside the welcome card (MEH-4467). */

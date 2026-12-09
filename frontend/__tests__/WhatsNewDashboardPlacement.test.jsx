@@ -65,6 +65,7 @@ vi.mock("@/components/ReviewCardCanvas", () => ({
   default: () => <div data-testid="review-card-canvas-stub" />,
 }));
 vi.mock("@phosphor-icons/react", () => ({
+  ClipboardText: (p) => <span {...p} />, // ChangesRequestedBanner
   ChatText: (p) => <span {...p} />,
   PencilSimple: (p) => <span {...p} />,
   Warning: (p) => <span {...p} />,
@@ -176,6 +177,16 @@ describe("dashboard home — «מה חדש» and welcome placement (MEH-3200)", 
     expect(card).toHaveAttribute("data-stage", status);
     expect(await within(card).findByTestId("profile-completeness-card")).toBeInTheDocument();
     expect(screen.getAllByTestId("profile-completeness-card")).toHaveLength(1);
+    expect(screen.queryByTestId("status-pending-banner")).toBeNull();
+  });
+
+  it("pending with changes requested: the welcome claims no stage", async () => {
+    profileState.status = "pending";
+    profileState.value = profile({ created_at: new Date().toISOString(), status: "pending", requested_changes: "תמונה ראשית" });
+    render(<ProducerDashboardPage />);
+    const card = await screen.findByTestId("owner-welcome");
+    await within(card).findByTestId("profile-completeness-card");
+    expect(card).not.toHaveAttribute("data-stage");
     expect(screen.queryByTestId("status-pending-banner")).toBeNull();
   });
 
