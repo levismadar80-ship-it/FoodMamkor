@@ -30,6 +30,7 @@ from sqlalchemy.orm import Session
 from app.models import Producer
 from app.models.models import Category
 from app.services.kashrut_filters import apply_kashrut_detail
+from app.services.open_saturday import apply_open_saturday
 
 
 def cuisine_condition(codes: Sequence[str] | None) -> ColumnElement[bool] | None:
@@ -44,9 +45,11 @@ def apply_declared_filters(
     q: Any, count_q: Any, filters: dict[str, Any]
 ) -> tuple[Any, Any]:
     """The filters on what a business declares about itself: kashrut detail
-    (?kosher_level, ?kashrut_dairy, verified kashrut only) and ?cuisine.
-    Both queries are unchanged when none is asked."""
+    (?kosher_level, ?kashrut_dairy, verified kashrut only), ?open_saturday
+    (its hours, MEH-4475) and ?cuisine. Both queries are unchanged when none
+    is asked."""
     q, count_q = apply_kashrut_detail(q, count_q, filters)
+    q, count_q = apply_open_saturday(q, count_q, filters)
     cond = cuisine_condition(filters.get("cuisine"))
     if cond is None:
         return q, count_q

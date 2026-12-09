@@ -61,6 +61,11 @@ _BUSINESS_CARD: Docs = {
         "The business has a place to collect from. Arranged with the "
         "business; not an order on Mehamakor (see takes_orders)."
     ),
+    "open_saturday": (
+        "True when its opening hours, a location's hours or its order hours "
+        "include Saturday. False also when it gave no hours: say 'not listed', "
+        "not 'closed on Saturday'."
+    ),
     "walk_in_store": (
         "A physical store with opening hours: you can walk in and buy. Says "
         "nothing about ordering on Mehamakor."

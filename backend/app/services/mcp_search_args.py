@@ -311,6 +311,7 @@ BASE_ARG_AXES: dict[str, frozenset[str]] = {
     "region": frozenset({"cities"}),
     "category": frozenset({"category"}),
     "kosher": frozenset({"kosher"}),
+    "open_saturday": frozenset({"open_saturday"}),  # MEH-4475
     "delivery_day": frozenset({"delivery_day"}),
     "limit": frozenset({"limit"}),
     "offset": frozenset({"offset"}),

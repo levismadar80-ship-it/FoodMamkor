@@ -18,6 +18,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from app.services.open_saturday import opens_on_saturday
 from app.utils.clock import israel_today, utc_now
 from app.schemas.catalog import (
     CategoryOut,
@@ -440,6 +441,15 @@ class ProducerListOut(BaseModel):
         else:
             model.verification_tier = None
         return model
+
+    # MEH-4475: «פתוח בשבת» — derived, never stored (services/open_saturday.py,
+    # the same three sources as ?open_saturday). The chip counts this flag.
+    open_saturday: bool = False
+
+    @model_validator(mode="after")
+    def _derive_open_saturday(self) -> Self:
+        self.open_saturday = opens_on_saturday(self)
+        return self
 
     @model_validator(mode="after")
     def _derive_lat_lng_from_primary_location(self) -> Self:
