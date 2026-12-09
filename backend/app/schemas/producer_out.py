@@ -20,6 +20,7 @@ from pydantic import (
 )
 from app.utils.clock import israel_today, utc_now
 from app.schemas.catalog import (
+    AdminProductOut,
     CategoryOut,
     DeliveryAreaOut,
     DeliveryZoneOut,
@@ -649,6 +650,10 @@ class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
     # CLOSED — the UI renders neither chip nor action for a non-boolean —
     # instead of reporting a claimed draft as ownerless.
     has_owner: bool | None = None
+    # MEH-3926: the products the admin hid from this page. `products` (the
+    # public catalogue) leaves them out; the edit page lists them here with
+    # «הצגה בעמוד». Hydrated by GET /admin/producers/{id} only.
+    hidden_products: list[AdminProductOut] = []
     # MEH-3409: for a draft its owner claimed, the submission requirement
     # codes still missing (submission_gate.py: image / product / category /
     # location / phone_verified, or the organizer set). [] = ready, waiting

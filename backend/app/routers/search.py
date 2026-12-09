@@ -202,6 +202,7 @@ def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
             .join(Producer, Producer.id == Product.producer_id)
             .filter(is_business())  # MEH-2459
             .filter(Product.is_draft.is_(False))  # MEH-2312: drafts are not public
+            .filter(Product.hidden_by_admin_at.is_(None))  # MEH-3926
             .filter(
                 *_token_conditions(text_tokens, [Product.name, Product.description])
             )

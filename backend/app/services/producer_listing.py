@@ -1220,6 +1220,7 @@ def _token_search_filter(db: Session, token: str) -> ColumnElement[bool]:
         .filter(
             Product.producer_id == Producer.id,
             Product.is_draft.is_(False),  # MEH-2312: drafts are not searchable
+            Product.hidden_by_admin_at.is_(None),  # MEH-3926
             _any(Product.name, Product.description),
         )
         .exists()

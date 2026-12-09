@@ -512,6 +512,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `address-line.js` | One printed «street, city» line on every screen: the city is added only when the street a business typed does not already end with it, so «הרצל 5, חיפה» never … |
 | `admin-billing-export.js` | MEH-3189 — the monthly billing CSV for the bookkeeper: one row per business with a counted booking in the month, built from the SAME answer the /admin/billing … |
 | `admin-producers-export.js` | CSV export for the admin producers table. |
+| `admin-product-price.js` | The price rule of the admin product forms: «מ-» optional, «עד» only with «מ-», 1–10,000, «עד» not below «מ-». … |
 | `admin-review-checklist.js` | The one copy helper of the pre-approval review checklist: which approve-confirm message to show (MEH-2175). |
 | `all-producers.js` | Every approved business, walked page by page over GET /producers. One owner for the walk that /sitemap.xml and /llms.txt both need. |
 | `allergens.js` | — אין כותרת — |
@@ -1068,9 +1069,11 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/AdminOwnerStoryFields.jsx` | The «מאחורי העסק» fields on the admin producer form — the owner's one-line bio and her photo — for a page an admin builds on the owner's behalf. |
 | `admin/AdminPackagingStamps.jsx` | «חותמות על אריזות מוצרים» on /admin/kashrut (MEH-4254): every product stamp waiting for review, with its photo, the body's name as the business typed it … |
 | `admin/AdminPhotoGrid.jsx` | The admin business form's photo grid. Marks the first photo as the main one (it is the card photo everywhere on the site) and lets the admin promote any other … |
+| `admin/AdminProductHideButton.jsx` | «הסתרה מהעמוד» / «החזרה לעמוד» on one product row of the admin edit page: the admin takes a wrong, duplicate or unfit product off a live page, a page with an … |
 | `admin/AdminProductImageButton.jsx` | Next to one product on the admin edit page: its current photo (if any) and «העלאת תמונה» / «החלפת תמונה». … |
 | `admin/AdminProductImagesPanel.jsx` | On the admin edit page of a page whose products the admin may not edit (a page with an owner, or a pending / rejected one), list its products with the photo … |
 | `admin/AdminProductImport.jsx` | The admin imports a business's catalog from its existing store as DRAFTS, reviews them, and approves (in the owner's place, Sapir 16.11) or deletes them. … |
+| `admin/AdminProductPriceButton.jsx` | «מחיר» on one product row of the admin edit page: opens «מ-» and «עד» for that product, with «שמירה» and «בלי מחיר», on any business, a page with an owner … |
 | `admin/AdminProductRenameButton.jsx` | «שינוי שם» on one product row of DraftProductsPanel: the admin renames a product on a page with no owner yet (draft or live) without deleting it, so its … |
 | `admin/AdminProductSourcePicker.jsx` | «מבית עסק אחר באתר» on one product row of the admin edit page: the admin picks the business on the site that makes the product (Pri Teva's eggs → Ilan … |
 | `admin/AdminRescueMetrics.jsx` | On /admin/analytics, the rescue-bag pilot's numbers for the last 30 days: bags offered and reserved, no-shows, repeat buyers. |

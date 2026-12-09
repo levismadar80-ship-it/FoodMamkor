@@ -145,6 +145,7 @@ def menu_product_clause(
         alcohol_ok = or_(alcohol_licensed, Product.contains_alcohol.is_(False))
     return and_(
         Product.is_draft.is_(False),
+        Product.hidden_by_admin_at.is_(None),  # MEH-3926
         Product.is_orderable.is_(True),
         Product.price_min.isnot(None),
         alcohol_ok,

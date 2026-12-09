@@ -10,6 +10,9 @@ import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import AdminProductImageButton from "@/components/admin/AdminProductImageButton";  // MEH-3456
 import AdminProductSourcePicker from "@/components/admin/AdminProductSourcePicker"; // MEH-3977
 import AdminProductRenameButton from "@/components/admin/AdminProductRenameButton"; // MEH-4286
+import AdminProductPriceButton from "@/components/admin/AdminProductPriceButton"; // MEH-3943
+import AdminProductHideButton from "@/components/admin/AdminProductHideButton"; // MEH-3926
+import { priceErrors, pricePayload } from "@/lib/admin-product-price"; // MEH-3943
 import Input from "@/components/ui/Input";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
 import Button from "@/components/ui/Button";
@@ -21,7 +24,8 @@ import InlineMessage from "@/components/ui/InlineMessage";
  *           catalogue the owner will receive with the claim link: list, add
  *           (name, description, price) and delete (MEH-2321 chunk D).
  *           MEH-4286: also on a LIVE page with no owner yet (`live`), and a
- *           rename per row (AdminProductRenameButton).
+ *           rename per row (AdminProductRenameButton). MEH-3943: a price
+ *           editor per row; MEH-3926: on a live page, hide / show per row.
  * Touches:  POST /admin/producers/{id}/products ·
  *           PATCH + DELETE /admin/producers/{id}/products/{product_id}
  *           (producer_claim.py). All answer 409 once the page is claimed;
@@ -41,23 +45,12 @@ import InlineMessage from "@/components/ui/InlineMessage";
 const EMPTY_FORM = { name: "", description: "", price_min: "", price_max: "" };
 
 function validate(f, tErr) {
-  /** @type {Record<string, string>} */
-  const errors = {};
-  if (!f.name.trim()) errors.name = tErr("name_required");
   // MEH-3973: the price may be left empty (a business that does not publish
-  // prices) — the page then says «מחיר בפנייה». Same rule as the owner's
-  // editor (ProductsSection validateProductForm): only «עד» without «מ-» is
-  // incomplete.
-  const min = Number(f.price_min);
-  if (f.price_min === "") {
-    if (f.price_max !== "") errors.price_min = tErr("price_required");
-  } else if (!(min >= 1)) errors.price_min = tErr("price_min_too_low");
-  else if (min > 10000) errors.price_min = tErr("price_too_high");
-  if (f.price_max !== "") {
-    const max = Number(f.price_max);
-    if (max > 10000) errors.price_max = tErr("price_too_high");
-    else if (!errors.price_min && f.price_min !== "" && !(max >= min)) errors.price_max = tErr("price_max_below_min");
-  }
+  // prices) — the page then says «מחיר בפנייה». The rule lives in
+  // lib/admin-product-price.js (MEH-3943), shared with the row price editor.
+  /** @type {Record<string, string>} */
+  const errors = { ...priceErrors(f, tErr) };
+  if (!f.name.trim()) errors.name = tErr("name_required");
   return errors;
 }
 
@@ -77,6 +70,8 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
   const [deletingId, setDeletingId] = useState(null);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  /** @param {string} id @param {object} patch */
+  const update = (id, patch) => setProducts((list) => list.map((x) => (x.id === id ? { ...x, ...patch } : x)));
 
   const add = async (e) => {
     e.preventDefault();
@@ -90,8 +85,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
       const r = await api.post(`/admin/producers/${producerId}/products`, {
         name: form.name.trim(),
         description: form.description.trim() || null,
-        price_min: form.price_min === "" ? null : Number(form.price_min),
-        price_max: form.price_max === "" ? null : Number(form.price_max),
+        ...pricePayload(form),
       });
       // Rule 19: a row without an id could never be deleted from here.
       const parsed = DraftProductSchema.safeParse(r.data);
@@ -151,6 +145,11 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                 <span className="text-sm text-muted">
                   <ProductPrice product={p} />
                 </span>
+                {p.hidden_by_admin_at && (
+                  <span className="text-xs font-medium text-error block" data-testid="admin-product-hidden-badge">
+                    {t("hidden_badge")}
+                  </span>
+                )}
               </span>
               <AdminProductImageButton
                 productId={p.id}
@@ -173,6 +172,17 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                 productId={p.id}
                 initialSource={p.source_producer ?? null}
               />
+              <AdminProductPriceButton producerId={producerId} product={p} onSaved={(patch) => update(p.id, patch)} />
+              {/* MEH-3926: a draft page is not public, so there is nothing to hide. */}
+              {live && (
+                <AdminProductHideButton
+                  producerId={producerId}
+                  productId={p.id}
+                  name={p.name}
+                  hiddenAt={p.hidden_by_admin_at ?? null}
+                  onChange={(at) => update(p.id, { hidden_by_admin_at: at })}
+                />
+              )}
               {confirmId === p.id ? (
                 <span className="flex items-center gap-2" data-testid="draft-product-confirm">
                   <span className="text-sm">{tConfirm("title", { name: p.name })}</span>

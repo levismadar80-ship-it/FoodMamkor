@@ -8,7 +8,7 @@ every name is still importable from app.schemas.schemas.
 """
 
 import re
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal, Self
 from uuid import UUID
@@ -1091,6 +1091,13 @@ class AdminProductPriceIn(BaseModel):
     price_unit: PriceUnit = "unit"
 
 
+class AdminProductHiddenIn(BaseModel):
+    """MEH-3926: the admin hides a product from a live page (true) or shows
+    it again (false), on any business, an owned one included."""
+
+    hidden: bool
+
+
 class AdminProductRenameIn(BaseModel):
     """MEH-4286: the admin renames a product on a page with no owner yet
     (draft or live). `name` is required; `description` omitted = unchanged,
@@ -1185,6 +1192,16 @@ class OwnerProductOut(ProductOut):
     packaging_supervisor: str | None = None
     packaging_stamp_url: str | None = None
     packaging_stamp_status: PackagingStampStatus | None = None
+    # MEH-3926: set when the admin hid the product from her page. The
+    # dashboard marks it; she cannot clear it (no owner write takes it).
+    hidden_by_admin_at: datetime | None = None
+
+
+class AdminProductOut(ProductOut):
+    """MEH-3926: a product as the admin edit page lists it, with whether the
+    admin hid it. Admin routes only."""
+
+    hidden_by_admin_at: datetime | None = None
 
 
 class ProductGroupOut(BaseModel):

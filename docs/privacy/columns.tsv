@@ -730,6 +730,7 @@ products.contains_alcohol	business	a product a business lists
 products.description	business	a product a business lists
 products.gluten_detail	business	a product a business lists
 products.group_id	business	a product a business lists
+products.hidden_by_admin_at	business	a product a business lists
 products.id	business	a product a business lists
 products.image_url	business	a product a business lists
 products.in_stock	business	a product a business lists

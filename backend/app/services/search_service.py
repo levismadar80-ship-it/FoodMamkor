@@ -212,6 +212,7 @@ def build_search_document(producer: Any) -> dict[str, Any]:
         p
         for p in (getattr(producer, "products", None) or [])
         if not getattr(p, "is_draft", False)
+        and getattr(p, "hidden_by_admin_at", None) is None  # MEH-3926
     ]
     diet = {
         tag: any(bool(getattr(p, column, False)) for p in products)

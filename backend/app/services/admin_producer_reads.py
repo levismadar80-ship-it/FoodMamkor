@@ -24,7 +24,7 @@ from fastapi import HTTPException
 from sqlalchemy import ColumnElement, func
 from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.models import Producer, User
+from app.models import Producer, Product, User
 from app.schemas.schemas import LicenseExpiryReminderOut, LicenseExpiryReminderRow
 from app.services.admin_draft_missing import attach_draft_missing  # MEH-3409
 from app.services.page_freshness import stale_clause
@@ -264,6 +264,18 @@ def admin_producer_or_404(db: Session, producer_id: UUID) -> Producer:
     attach_badge_fields(producer)
     attach_aging(producer)
     attach_has_owner(db, [producer])
+    # MEH-3926: the relationship leaves out what the admin hid; the edit page
+    # still lists those, to show them again. Drafts stay the import's.
+    producer.hidden_products = (  # type: ignore[attr-defined]
+        db.query(Product)
+        .filter(
+            Product.producer_id == producer.id,
+            Product.is_draft.is_(False),
+            Product.hidden_by_admin_at.isnot(None),
+        )
+        .order_by(Product.position.is_(None), Product.position, Product.name)
+        .all()
+    )
     return producer
 
 

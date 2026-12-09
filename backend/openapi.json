@@ -1443,6 +1443,291 @@
         "title": "AdminPackagingStampRow",
         "type": "object"
       },
+      "AdminProductHiddenIn": {
+        "description": "MEH-3926: the admin hides a product from a live page (true) or shows\nit again (false), on any business, an owned one included.",
+        "properties": {
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "hidden"
+        ],
+        "title": "AdminProductHiddenIn",
+        "type": "object"
+      },
+      "AdminProductOut": {
+        "description": "MEH-3926: a product as the admin edit page lists it, with whether the\nadmin hid it. Admin routes only.",
+        "properties": {
+          "allergens": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allergens"
+          },
+          "available_weekdays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Weekdays"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "gluten_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gluten Detail"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "hidden_by_admin_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidden By Admin At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "ingredients": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredients"
+          },
+          "is_gluten_free": {
+            "default": false,
+            "title": "Is Gluten Free",
+            "type": "boolean"
+          },
+          "is_lactose_free": {
+            "default": false,
+            "title": "Is Lactose Free",
+            "type": "boolean"
+          },
+          "is_low_carb": {
+            "default": false,
+            "title": "Is Low Carb",
+            "type": "boolean"
+          },
+          "is_no_added_sugar": {
+            "default": false,
+            "title": "Is No Added Sugar",
+            "type": "boolean"
+          },
+          "is_vegan": {
+            "default": false,
+            "title": "Is Vegan",
+            "type": "boolean"
+          },
+          "is_vegetarian": {
+            "default": false,
+            "title": "Is Vegetarian",
+            "type": "boolean"
+          },
+          "lead_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Days"
+          },
+          "may_contain": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "May Contain"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "no_allergens": {
+            "default": false,
+            "title": "No Allergens",
+            "type": "boolean"
+          },
+          "nuts_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nuts Detail"
+          },
+          "packaging_stamp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PackagingStampOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "price_max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Max"
+          },
+          "price_min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Min"
+          },
+          "price_range": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Range"
+          },
+          "price_unit": {
+            "title": "Price Unit",
+            "type": "string"
+          },
+          "source_producer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductSourceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "storage_info": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storage Info"
+          },
+          "variants": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProductVariantOut"
+            },
+            "title": "Variants",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "price_unit"
+        ],
+        "title": "AdminProductOut",
+        "type": "object"
+      },
       "AdminProductPriceIn": {
         "description": "MEH-3942: the admin sets or clears a product's price on any business.\nBoth bounds are required keys; null clears (the page then shows «מחיר\nמשתנה לפי עונה», MEH-2924).",
         "properties": {
@@ -13894,6 +14179,18 @@
             ],
             "title": "Group Id"
           },
+          "hidden_by_admin_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidden By Admin At"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -15955,6 +16252,14 @@
             "default": false,
             "title": "Has Vegetarian Products",
             "type": "boolean"
+          },
+          "hidden_products": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AdminProductOut"
+            },
+            "title": "Hidden Products",
+            "type": "array"
           },
           "id": {
             "format": "uuid",
@@ -35381,6 +35686,74 @@
           }
         ],
         "summary": "Admin Set Product Group",
+        "tags": [
+          "admin-product-organize"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/products/{product_id}/hidden": {
+      "put": {
+        "operationId": "admin_set_product_hidden_admin_producers__producer_id__products__product_id__hidden_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminProductHiddenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProductOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Set Product Hidden",
         "tags": [
           "admin-product-organize"
         ]

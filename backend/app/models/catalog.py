@@ -176,6 +176,13 @@ class Product(Base):
     is_draft = Column(
         Boolean, default=False, nullable=False, server_default=text("false")
     )
+    # MEH-3926: the admin hid this product from a live page (wrong, duplicate
+    # or not fit to show), also on a page with an owner. NULL = shown. A
+    # hidden product is out of every public read exactly like a draft
+    # (Producer.products, search, ordering); the owner still sees it in her
+    # dashboard, marked, and cannot show it again herself. Only
+    # PUT /admin/producers/{id}/products/{product_id}/hidden sets it.
+    hidden_by_admin_at = Column(DateTime(timezone=True), nullable=True)
     # MEH-2312: the source store's image URL, kept for a future image import
     # (pending MEH-1184, image licence). Never rendered, never uploaded.
     # DO NOT expose this in a public schema — it points at a third-party host.

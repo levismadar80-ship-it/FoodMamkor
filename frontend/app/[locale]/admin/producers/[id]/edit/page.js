@@ -156,6 +156,10 @@ export default function EditProducerPage() {
     producer.status === "draft" ||
     (["approved", "inactive"].includes(producer.status) && producer.has_owner === false);
 
+  // MEH-3926: the products the admin hid are not in `products` (the public
+  // catalogue); both panels list them too, marked, to show them again.
+  const adminProducts = [...(producer.products || []), ...(producer.hidden_products || [])];
+
   return (
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="mb-6">
@@ -181,9 +185,9 @@ export default function EditProducerPage() {
         <DraftProductsPanel
           // Same key as the read-only panel below: a new product list (after
           // approving imported products) remounts it, so it is never stale.
-          key={(producer.products || []).map((p) => p.id).join(",")}
+          key={adminProducts.map((p) => p.id).join(",")}
           producerId={String(id)}
-          initialProducts={producer.products || []}
+          initialProducts={adminProducts}
           // «on the site within minutes» is true of a live page only; a hidden
           // page reads the draft copy (until she gets the page).
           live={producer.status === "approved"}
@@ -195,9 +199,9 @@ export default function EditProducerPage() {
         <AdminProductImagesPanel
           // A new product list (after approving drafts) remounts it, so it
           // never shows a stale list.
-          key={(producer.products || []).map((p) => p.id).join(",")}
+          key={adminProducts.map((p) => p.id).join(",")}
           producerId={String(id)}
-          initialProducts={producer.products || []}
+          initialProducts={adminProducts}
         />
       )}
       {/* MEH-4273: ONE hand-over panel, «הקישור לשיוך החשבון». It picks the

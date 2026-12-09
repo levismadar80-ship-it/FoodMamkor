@@ -412,6 +412,7 @@ def _resolve_top_product(
             Product.id == new_id,
             Product.producer_id == producer.id,
             Product.is_draft.is_(False),  # MEH-2312: a draft is never featured
+            Product.hidden_by_admin_at.is_(None),  # MEH-3926
         )
         .first()
     )

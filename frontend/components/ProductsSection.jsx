@@ -806,6 +806,12 @@ export default function ProductsSection({
                 {isTopProduct(product) && (
                   <p className="text-2xs font-medium text-primary">{t("card.top_product_badge")}</p>
                 )}
+                {/* MEH-3926: the admin hid it; she sees why it is not on her page. */}
+                {product.hidden_by_admin_at && (
+                  <p className="text-2xs font-medium text-error" data-testid="product-hidden-by-admin">
+                    {t("card.hidden_by_admin")}
+                  </p>
+                )}
                 {(() => {
                   if (product.price_min != null)
                     return <p className="text-xs text-accent"><ProductPrice product={product} /></p>;

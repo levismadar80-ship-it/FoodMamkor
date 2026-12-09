@@ -2463,7 +2463,15 @@
         "live_intro": "This page has no owner yet, so you can add, rename and delete products here. Changes show on the live page within a few minutes. The owner sets the diet labels herself after the claim.",
         "live_empty": "No products on this page yet.",
         "rename": "Rename",
-        "rename_aria": "Rename {name}"
+        "rename_aria": "Rename {name}",
+        "hide": "Hide from page",
+        "show": "Show on page",
+        "hidden_badge": "Hidden from the page",
+        "hide_aria": "Hide {name} from the page",
+        "show_aria": "Show {name} on the page",
+        "price": "Price",
+        "price_aria": "Change the price of {name}",
+        "no_price": "No price"
       },
       "owner_invite": {
         "empty": "This business has no connected owner yet.",
@@ -8019,6 +8027,7 @@
         "edit_aria_template": "Edit {name}",
         "delete_aria_template": "Delete {name}",
         "top_product_badge": "Top product",
+        "hidden_by_admin": "The Mehamakor team hid this product. Customers do not see it.",
         "top_product_mark_aria_template": "Mark {name} as the top product",
         "top_product_unmark_aria_template": "Unmark {name} as the top product"
       },

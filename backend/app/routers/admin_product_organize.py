@@ -15,10 +15,14 @@ History:  MEH-3472 (creation). MEH-3942: the admin sets or clears a
           product's price on any business (an approved page with no owner
           account had no way to drop its prices). MEH-3977: «מבית», the
           business on the site a product comes from, and the suggestions
-          for it (services/product_source_match.py).
+          for it (services/product_source_match.py). MEH-3926: the admin
+          hides a product from a live page (an owned one too) or shows it
+          again (products.hidden_by_admin_at).
 """
 
 from uuid import UUID
+
+import structlog
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
@@ -34,12 +38,20 @@ from app.schemas.product_organize import (
     ProductGroupsIn,
     ProductOrderIn,
 )
-from app.schemas.catalog import AdminProductSourceIn, ProductSourceSuggestionOut
+from app.schemas.catalog import (
+    AdminProductHiddenIn,
+    AdminProductOut,
+    AdminProductSourceIn,
+    ProductSourceSuggestionOut,
+)
 from app.schemas.schemas import AdminProductPriceIn, ProductGroupOut, ProductOut
 from app.services.owner_products import apply_product_update
 from app.services import product_organize as svc
 from app.services.product_source import set_product_source
 from app.services.product_source_match import suggestions_for
+from app.utils.clock import utc_now
+
+logger = structlog.get_logger(__name__)
 
 router = APIRouter(prefix="/admin/producers", tags=["admin-product-organize"])
 
@@ -165,6 +177,41 @@ def admin_set_product_price(  # noqa: PLR0913 — FastAPI-injected parameters
     apply_product_update(product, payload)
     db.commit()
     db.refresh(product)
+    return product
+
+
+# MEH-3926: the admin hides a product from a live page, or shows it again,
+# on ANY business, a page with an owner included (Fischgrund 27/11: a wrong
+# product on a page that is hers, and no tool but asking her). Reversible on
+# purpose: deleting a live owned product from the admin stays impossible
+# (producer_claim._admin_products_editable). A draft has nothing to hide (it
+# is not public); the import router owns it, so it answers 404 here.
+@router.put("/{producer_id}/products/{product_id}/hidden", response_model=AdminProductOut)
+@limiter.limit("120/hour")  # MEH-3022
+def admin_set_product_hidden(  # noqa: PLR0913 — FastAPI-injected parameters
+    request: Request,  # required by slowapi
+    producer_id: UUID,
+    product_id: UUID,
+    body: AdminProductHiddenIn,
+    user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> Product:
+    product = _scoped_product(db, producer_id, product_id)
+    if product.is_draft:
+        raise HTTPException(status_code=404, detail="מוצר לא נמצא")
+    if body.hidden and product.hidden_by_admin_at is None:
+        product.hidden_by_admin_at = utc_now()  # type: ignore[assignment]
+    elif not body.hidden:
+        product.hidden_by_admin_at = None  # type: ignore[assignment]
+    db.commit()
+    db.refresh(product)
+    logger.info(
+        "admin_product_organize.product_hidden",
+        producer_id=str(producer_id),
+        product_id=str(product_id),
+        hidden=body.hidden,
+        admin_id=str(user.id),
+    )
     return product
 
 

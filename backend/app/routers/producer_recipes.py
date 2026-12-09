@@ -109,7 +109,11 @@ def _validate_product_ids(
     # MEH-2312: a recipe can only promote a published product.
     products = (
         db.query(Product)
-        .filter(Product.id.in_(unique_ids), Product.is_draft.is_(False))
+        .filter(
+            Product.id.in_(unique_ids),
+            Product.is_draft.is_(False),
+            Product.hidden_by_admin_at.is_(None),  # MEH-3926
+        )
         .all()
     )
     found_ids = {p.id for p in products}

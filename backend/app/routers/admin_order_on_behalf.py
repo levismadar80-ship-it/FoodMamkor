@@ -64,7 +64,11 @@ def _owned_products(db: Session, producer_id: UUID) -> list[Product]:
     # MEH-2312: a draft is not the business's product yet.
     return (
         db.query(Product)
-        .filter(Product.producer_id == producer_id, Product.is_draft.is_(False))
+        .filter(
+            Product.producer_id == producer_id,
+            Product.is_draft.is_(False),
+            Product.hidden_by_admin_at.is_(None),  # MEH-3926
+        )
         .all()
     )
 

@@ -826,12 +826,15 @@ class Producer(Base):
     # router. Deleting a business still removes its drafts: the FK is
     # ON DELETE CASCADE.
     # DO NOT drop the is_draft clause — it is the one gate in front of ~15 readers.
+    # MEH-3926: a product the admin hid (`hidden_by_admin_at`) is out the same
+    # way. The owner's own list and the admin edit page read it with explicit
+    # queries (producer_me.list_my_products, admin_producer_reads).
     products = relationship(
         "Product",
         back_populates="producer",
         cascade="all, delete-orphan",
         foreign_keys="Product.producer_id",
-        primaryjoin="and_(Producer.id == Product.producer_id, Product.is_draft.is_(False))",
+        primaryjoin="and_(Producer.id == Product.producer_id, Product.is_draft.is_(False), Product.hidden_by_admin_at.is_(None))",
         order_by="[Product.position.is_(None), Product.position]",
     )
     delivery_areas = relationship(

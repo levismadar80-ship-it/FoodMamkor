@@ -2463,7 +2463,15 @@
         "live_intro": "לעמוד הזה עוד אין בעלים, אז אפשר להוסיף כאן מוצרים, לשנות להם שם ולמחוק אותם. השינויים מופיעים בעמוד באתר תוך כמה דקות. את הסימונים התזונתיים בעלת העסק מסמנת בעצמה אחרי השיוך.",
         "live_empty": "עדיין אין מוצרים בעמוד.",
         "rename": "שינוי שם",
-        "rename_aria": "שינוי השם של {name}"
+        "rename_aria": "שינוי השם של {name}",
+        "hide": "הסתרה מהעמוד",
+        "show": "החזרה לעמוד",
+        "hidden_badge": "מוסתר מהעמוד",
+        "hide_aria": "הסתרה של {name} מהעמוד",
+        "show_aria": "החזרה של {name} לעמוד",
+        "price": "מחיר",
+        "price_aria": "שינוי המחיר של {name}",
+        "no_price": "בלי מחיר"
       },
       "owner_invite": {
         "empty": "לעסק הזה אין עדיין בעלים מחוברים.",
@@ -8012,6 +8020,7 @@
         "edit_aria_template": "ערכו {name}",
         "delete_aria_template": "מחקו {name}",
         "top_product_badge": "מוצר מוביל",
+        "hidden_by_admin": "צוות מהמקור הסתיר את המוצר. הוא לא מוצג ללקוחות.",
         "top_product_mark_aria_template": "סמנו את {name} כמוצר מוביל",
         "top_product_unmark_aria_template": "בטלו את הסימון של {name} כמוצר מוביל"
       },

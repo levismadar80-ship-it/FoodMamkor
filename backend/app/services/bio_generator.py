@@ -89,7 +89,11 @@ def bio_facts(db: Session, producer_id: object) -> BusinessFacts:
         return BusinessFacts()
     rows = (
         db.query(Product.name)
-        .filter(Product.producer_id == producer.id, Product.is_draft.is_(False))
+        .filter(
+            Product.producer_id == producer.id,
+            Product.is_draft.is_(False),
+            Product.hidden_by_admin_at.is_(None),  # MEH-3926
+        )
         .order_by(Product.position.asc().nulls_last(), Product.name.asc())
         .all()
     )
