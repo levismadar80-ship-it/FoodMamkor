@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-448 routes. admin: 155 · verified business owner: 7 · business owner: 77 · signed in: 85 · anyone (sign-in optional): 20 · anyone: 104
+464 routes. admin: 155 · verified business owner: 7 · business owner: 85 · signed in: 92 · anyone (sign-in optional): 20 · anyone: 105
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -276,6 +276,8 @@
 | POST | `/oauth/authorize/approve` | signed in | 20 per 1 hour |
 | POST | `/oauth/authorize/check` | anyone | 60 per 1 minute |
 | POST | `/oauth/authorize/deny` | anyone | 60 per 1 hour |
+| GET | `/oauth/connections` | signed in | 60 per 1 minute |
+| DELETE | `/oauth/connections/{grant_id}` | signed in | 30 per 1 minute |
 | POST | `/oauth/register` | anyone | 300 per 1 hour |
 | POST | `/oauth/revoke` | anyone | 30 per 1 minute |
 | POST | `/oauth/token` | anyone | 600 per 1 minute |
@@ -308,13 +310,20 @@
 | POST | `/producers/me/availability-state` | business owner | 20 per 1 hour |
 | GET | `/producers/me/billing/summary` | business owner | 60 per 1 minute |
 | POST | `/producers/me/bio/generate` | business owner | 20 per 1 day; 5 per 1 hour |
+| GET | `/producers/me/catalog-connections` | business owner | — |
+| POST | `/producers/me/catalog-connections/csv` | business owner | 20 per 1 hour |
+| POST | `/producers/me/catalog-connections/sheet` | business owner | 20 per 1 hour |
+| DELETE | `/producers/me/catalog-connections/{connection_id}` | business owner | 30 per 1 hour |
+| POST | `/producers/me/catalog-connections/{connection_id}/run` | business owner | 30 per 1 hour |
 | GET | `/producers/me/dashboard` | business owner | — |
+| PUT | `/producers/me/dismissed-hints` | business owner | 60 per 1 hour |
 | GET | `/producers/me/google-profile` | business owner | — |
 | PUT | `/producers/me/google-profile` | business owner | 10 per 1 hour |
 | GET | `/producers/me/google-profile/candidates` | business owner | 10 per 1 hour |
 | GET | `/producers/me/google-profile/check` | business owner | 10 per 1 hour |
-| GET | `/producers/me/group-buys` | business owner | 120 per 1 minute |
+| GET | `/producers/me/group-buys` | signed in | 120 per 1 minute |
 | GET | `/producers/me/group-buys/{group_buy_id}/pickups` | signed in | 60 per 1 minute |
+| PUT | `/producers/me/kashrut-none` | business owner | 30 per 1 hour |
 | POST | `/producers/me/kashrut-request` | business owner | 10 per 1 hour |
 | GET | `/producers/me/kashrut-requests` | business owner | 30 per 1 minute |
 | GET | `/producers/me/locations` | business owner | — |
@@ -344,6 +353,7 @@
 | PUT | `/producers/me/product-orders/customers/note` | business owner | 240 per 1 hour |
 | POST | `/producers/me/product-orders/manual` | signed in | 60 per 1 hour |
 | POST | `/producers/me/product-orders/manual/quote` | signed in | 120 per 1 minute |
+| GET | `/producers/me/product-orders/month` | business owner | 30 per 1 minute |
 | POST | `/producers/me/product-orders/{order_id}/cancel` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/confirm` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/decline` | signed in | 240 per 1 hour |
@@ -352,6 +362,8 @@
 | POST | `/producers/me/product-orders/{order_id}/no-show` | signed in | 240 per 1 hour |
 | PUT | `/producers/me/product-orders/{order_id}/owner-note` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/paid` | signed in | 240 per 1 hour |
+| POST | `/producers/me/product-orders/{order_id}/payments` | signed in | 240 per 1 hour |
+| DELETE | `/producers/me/product-orders/{order_id}/payments/{payment_id}` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/propose-change` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/ready` | signed in | 240 per 1 hour |
 | POST | `/producers/me/product-orders/{order_id}/repeat/stop` | signed in | 240 per 1 hour |
@@ -369,15 +381,17 @@
 | GET | `/producers/me/recipes/{recipe_id}` | business owner | — |
 | PATCH | `/producers/me/recipes/{recipe_id}` | business owner | 10 per 1 hour |
 | POST | `/producers/me/request-review` | business owner | 3 per 1 hour |
+| GET | `/producers/me/rescue/history` | business owner | 60 per 1 minute |
 | DELETE | `/producers/me/rescue/locations/{location_id}/schedule` | business owner | 30 per 1 minute |
 | PUT | `/producers/me/rescue/locations/{location_id}/schedule` | verified business owner | 30 per 1 minute |
 | DELETE | `/producers/me/rescue/locations/{location_id}/schedule/skips/{day}` | verified business owner | 30 per 1 minute |
 | PUT | `/producers/me/rescue/locations/{location_id}/schedule/skips/{day}` | business owner | 30 per 1 minute |
 | GET | `/producers/me/rescue/offers` | business owner | 120 per 1 minute |
 | PUT | `/producers/me/rescue/offers/{offer_id}/donated` | business owner | 60 per 1 minute |
-| GET | `/producers/me/rescue/orders` | business owner | 120 per 1 minute |
+| GET | `/producers/me/rescue/orders` | signed in | 120 per 1 minute |
 | GET | `/producers/me/rescue/pilot-locations` | business owner | 60 per 1 minute |
 | GET | `/producers/me/rescue/schedules` | business owner | 60 per 1 minute |
+| PUT | `/producers/me/rescue/schedules/skip-range` | business owner | 30 per 1 minute |
 | GET | `/producers/me/rescue/typical-items` | business owner | 60 per 1 minute |
 | PUT | `/producers/me/rescue/typical-items` | business owner | 30 per 1 minute |
 | GET | `/producers/me/review-link` | business owner | 30 per 1 minute |
@@ -419,6 +433,7 @@
 | PUT | `/products/{product_id}/restock-request` | signed in | 30 per 1 hour |
 | PUT | `/products/{product_id}/variants` | signed in | 60 per 1 hour |
 | GET | `/push-vapid-key` | anyone | — |
+| GET | `/recipes/in-season` | anyone | 120 per 1 minute |
 | GET | `/register/producer/prefill/{token}` | anyone | 30 per 1 hour |
 | PATCH | `/registrations/{registration_id}/attendance` | signed in | 60 per 1 minute |
 | GET | `/registrations/{token}` | anyone | 30 per 1 minute |
@@ -454,6 +469,7 @@
 | POST | `/upload/owner-photo/{producer_id}` | admin | 30 per 1 hour |
 | POST | `/upload/product-image/{product_id}` | admin | 60 per 1 hour |
 | PATCH | `/users/me` | signed in | 10 per 1 hour |
+| GET | `/users/me/email-status` | signed in | 60 per 1 minute |
 | GET | `/users/me/favorites` | signed in | — |
 | DELETE | `/users/me/favorites/{producer_id}` | signed in | 60 per 1 minute |
 | POST | `/users/me/favorites/{producer_id}` | signed in | 60 per 1 minute |

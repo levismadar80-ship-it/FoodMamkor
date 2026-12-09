@@ -44,6 +44,7 @@ def upgrade() -> None:
         sa.Column("method", sa.String(20), nullable=False),
         sa.Column("paid_on", sa.Date(), nullable=False),
         sa.Column("created_at", sa.DateTime(), nullable=False),
+        sa.Column("updated_at", sa.DateTime(), nullable=False),
         sa.Column(
             "created_by",
             postgresql.UUID(as_uuid=True),
@@ -64,9 +65,17 @@ def upgrade() -> None:
         "product_order_payments",
         ["order_id"],
     )
+    op.create_index(
+        "ix_product_order_payments_created_by",
+        "product_order_payments",
+        ["created_by"],
+    )
 
 
 def downgrade() -> None:
+    op.drop_index(
+        "ix_product_order_payments_created_by", table_name="product_order_payments"
+    )
     op.drop_index(
         "ix_product_order_payments_order_id", table_name="product_order_payments"
     )

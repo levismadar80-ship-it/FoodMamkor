@@ -564,6 +564,20 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
     ),
     # MEH-3589: no admin WhatsApp echo of her own decisions (email only).
     # --- other routers ---
+    # MEH-4259: the owner WhatsApp when her emails bounce. owner_to_tell
+    # returns None for a test business or a test owner, so tell_owner never
+    # runs for one.
+    ("services/email_failure_digest.py", "tell_owner", "send_template"): (
+        1,
+        OWN,
+        "OwnerToTell.is_test (owner_to_tell: business.is_test or owner.is_test)",
+    ),
+    # MEH-3962: the owner's «tomorrow's orders» email, queued per business.
+    ("services/owner_tomorrow_email.py", "send_tomorrow_emails", "enqueue_email"): (
+        1,
+        OWN,
+        "owner.is_test (test_cause)",
+    ),
     ("routers/admin_kashrut.py", "kashrut_expiry_reminders", "send_template"): (
         1,
         OWN,

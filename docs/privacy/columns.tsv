@@ -947,6 +947,7 @@ product_order_payments.amount_agorot	orders	how much the buyer paid the business
 product_order_payments.method	orders	how the buyer paid (bit, cash, …), as the business logged it
 product_order_payments.paid_on	orders	the day the business says it got the money
 product_order_payments.created_at	orders	when the business logged the payment
+product_order_payments.updated_at	orders	when the payment row last changed
 product_order_payments.created_by	orders	the owner or staff member who logged it
 product_orders.paid_at	orders	an order from a business
 product_orders.source	not-personal	who wrote the order, the buyer on the site or the business itself (MEH-4200); a fixed value, nothing about a person

@@ -150,6 +150,9 @@ MONITORED_SLUGS = frozenset({"auto-reply-watchdog"})
 UNMONITORED_SLUGS = frozenset(
     {
         "onboarding-followups-daily",
+        # MEH-3962: the owner's «tomorrow's orders» email. No Sentry monitor
+        # (plan limit, MEH-3332).
+        "owner-orders-tomorrow",
         "admin-pending-reminder-daily",
         "analytics-rollup-daily",
         "retention-purge-daily",

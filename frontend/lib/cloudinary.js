@@ -1,5 +1,4 @@
 // @ts-check
-import { MARKET } from "./site-region.js"; // MEH-4443
 
 // Cloudinary URL helper — injects f_auto,q_auto so images ship as WebP/AVIF
 // with automatic quality. Safe for non-Cloudinary URLs (returned unchanged).
@@ -22,7 +21,9 @@ import { MARKET } from "./site-region.js"; // MEH-4443
 // aspectRatio it pairs with c_limit (downscale only — never upscales a
 // smaller original); with aspectRatio the w_ rides the existing c_fill.
 // Used by HomeHero so the 4032px hero original ships at w_1920.
-//
+
+import { MARKET } from "./site-region.js"; // MEH-4443
+
 // MEH-2001: that width was OPT-IN, and almost nothing opted in — so every
 // other call site delivered the full original. Cloudinary support measured
 // a 5886px / 2.43MB WebP rendered into a 1437px box; unbounded delivery ran

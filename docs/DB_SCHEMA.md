@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-80 tables, 1018 columns.
+80 tables, 1019 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -77,7 +77,7 @@
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 14 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
-| `product_order_payments` | 7 | product_orders, users |
+| `product_order_payments` | 8 | product_orders, users |
 | `product_order_phone_codes` | 7 | — |
 | `product_order_repeats` | 18 | producer_locations, producers, users |
 | `product_orders` | 44 | producer_locations, producers, product_order_repeats, users |
@@ -1549,6 +1549,7 @@
 | `method` | `VARCHAR(20)` | NOT NULL |  |  | orders |
 | `paid_on` | `DATE` | NOT NULL |  |  | orders |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 | `created_by` | `UUID` | yes |  | FK → `users.id` ON DELETE SET NULL | orders |
 
 **CHECK**
@@ -1558,6 +1559,7 @@
 
 **Indexes**
 
+- `ix_product_order_payments_created_by` (created_by)
 - `ix_product_order_payments_order_id` (order_id)
 
 ### `product_order_phone_codes`

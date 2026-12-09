@@ -11,6 +11,7 @@ import uuid
 from datetime import timedelta
 
 import pytest
+from sqlalchemy import text
 
 import app.routers.resend_webhook as hook
 from app.models.email_events import EmailEvent
@@ -37,6 +38,15 @@ def _add(db, user, event_type, *, minutes_ago=0):
         )
     )
     db.commit()
+
+
+def _old_case(db, user, value):
+    """An old row, stored before new addresses were lowercased (letter-case PR):
+    make_user lowercases, so the mixed-case address is written directly."""
+    db.execute(text("UPDATE users SET email = :e WHERE id = :i"), {"e": value, "i": user.id})
+    db.commit()
+    db.refresh(user)
+    return user
 
 
 def _owner(db, email="owner@farm.example.co.il", phone="0501234567"):
@@ -87,7 +97,7 @@ def test_a_failure_older_than_the_30_day_window_is_ignored(db):
 
 def test_a_failure_filed_under_her_other_account_on_the_same_address_counts(db):
     owner = make_user(db, email="golan@example.com", role="producer")
-    other = make_user(db, email="Golan@example.com")
+    other = _old_case(db, make_user(db, email="golan-other@example.com"), "Golan@example.com")
     _add(db, other, "email.bounced")
     assert email_undeliverable(db, owner.id) is True
 
@@ -98,7 +108,9 @@ def test_a_failure_filed_under_her_other_account_on_the_same_address_counts(db):
 def test_a_bounce_to_a_shared_address_lands_on_the_business_account(
     client, db, secret, admin_email  # noqa: F811
 ):
-    customer = make_user(db, email="Owner@Farm.example.co.il")
+    customer = _old_case(
+        db, make_user(db, email="customer@farm.example.co.il"), "Owner@Farm.example.co.il"
+    )
     owner = _owner(db, email="owner@farm.example.co.il")
     assert customer.created_at <= owner.created_at  # the old pick could be her
     assert _post(client, _event("email.bounced")).status_code == 200

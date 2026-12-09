@@ -6,6 +6,7 @@
 business_page_viewed	a business page was opened, once per load (the ?from= tag and the entry source only, never the business)
 consumer_signup_submitted	a customer submitted the sign-up form
 contact_clicked	a visitor tapped a contact channel of a business (the channel only, never the business or the user)
+customer_question_not_relevant	an owner hid a customer question on the dashboard and picked why it does not fit (the question id and the reason only)
 delivery_days_filter	the delivery-days filter was used, on the home page or the business list
 home_category_filter	a category was picked on the home page
 home_chip_navigate	a home-page chip that leads to the business list was tapped

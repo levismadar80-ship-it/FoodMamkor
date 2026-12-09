@@ -71,10 +71,13 @@ class ProductOrderPayment(Base):
     # The Israel day the money came in, as the business tells it.
     paid_on = Column(Date, nullable=False)
     created_at = Column(DateTime, default=utc_now, nullable=False)
+    # MEH-4460 base rule; a payment row is not edited today (delete + add).
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)
     # Who wrote it: the owner or one of her order staff. SET NULL: deleting
     # that account keeps the business's record.
     created_by = Column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,  # MEH-4460: an account delete scans by it
     )
