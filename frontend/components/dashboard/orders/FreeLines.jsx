@@ -61,6 +61,7 @@ function FreeLineRow({ line }) {
 function FreeLineForm({ onDone }) {
   const t = useTranslations("producer.detail.order_sheet.free_line");
   const tUnits = useTranslations("producer.offer.units");
+  const tCommon = useTranslations("reviews"); // «ביטול», a public namespace (messages-hygiene: reuse, not a copy)
   const [typed, setTyped] = useState(BLANK);
   const [error, setError] = useState(/** @type {"name" | "qty" | "price" | null} */ (null));
   const add = () => {
@@ -91,7 +92,7 @@ function FreeLineForm({ onDone }) {
       </div>
       <div className="flex gap-3">
         <Button type="button" size="sm" onClick={add} data-testid="free-line-add">{t("add")}</Button>
-        <Button type="button" size="sm" variant="outlined" onClick={onDone} data-testid="free-line-cancel">{t("cancel")}</Button>
+        <Button type="button" size="sm" variant="outlined" onClick={onDone} data-testid="free-line-cancel">{tCommon("cancel")}</Button>
       </div>
     </div>
   );

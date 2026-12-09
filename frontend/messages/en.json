@@ -1204,7 +1204,6 @@
           "name_example": "e.g. birthday cake",
           "price": "Price per unit in shekels",
           "add": "Add to the order",
-          "cancel": "Cancel",
           "error_name": "Write a name of at least two letters",
           "error_qty": "A quantity from 1 to {max}",
           "error_price": "Write a price, 0 or more"
