@@ -187,6 +187,9 @@ export const PRICING_COPY_KEYS = Object.freeze([
   "terms.sections.pricing.vat",
   // MEH-3216: the order settings say a commission applies and send to the terms.
   "dashboard.producer.orders.settings.commission",
+  // MEH-4423: the getting-paid guide says a fee applies per the price list and sends to the terms.
+  "guides.getting_paid.body.b10",
+  "guides.getting_paid.body.b11",
 ]);
 
 /**

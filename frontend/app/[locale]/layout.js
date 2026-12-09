@@ -31,7 +31,7 @@ import SpeedInsightsRedacted from "@/components/SpeedInsightsRedacted";
 import { israelToday } from "@/lib/israel-date";
 import { env, SITE_URL } from "@/lib/env";
 import { rootClientMessages } from "@/lib/client-messages";
-import { BRAND_NAME, BRAND_NAME_LATIN, CANONICAL_SENTENCE, SITE_DESCRIPTION } from "@/lib/constants";
+import { BRAND_NAME, BRAND_NAME_LATIN, CANONICAL_SENTENCE, SITE_DESCRIPTION, brandNameFor } from "@/lib/constants";
 import { routing } from "@/i18n/routing";
 import {
   buildAlternates,
@@ -170,8 +170,8 @@ export async function generateMetadata({ params }) {
   // list along with the route.) SEO impact on those is minimal — most
   // are auth chrome, not SEO surfaces.
   //
-  // Q6 hybrid: openGraph.siteName + appleWebApp.title stay BRAND_NAME
-  // ("מהמקור") even on /en/* (UI metadata / platform chrome). Per-locale
+  // MEH-4380 (supersedes Q6): openGraph.siteName + appleWebApp.title follow
+  // the locale — «Mehamakor» on /en/*, «מהמקור» on /he (Sapir 06/12). Per-locale
   // title / description / og / twitter content comes from seo.site.* keys.
   return {
     ...BASE_METADATA,
@@ -190,6 +190,7 @@ export async function generateMetadata({ params }) {
       // This stays in sync with alternates.canonical below because both come
       // from urlForLocalePath.
       url: urlForLocalePath("/", locale),
+      siteName: brandNameFor(locale),
       // MEH-2853: no og title here either. A page that sets no openGraph of
       // its own inherits this object, and a title in it made the page's
       // og:title the home title. Without it Next fills og:title from the
@@ -221,6 +222,10 @@ export async function generateMetadata({ params }) {
       images: [ogImageUrl],
     },
     alternates: buildAlternates("/", locale),
+    // MEH-4380: the home-screen app name on /en is the Latin brand, and an
+    // /en install reads the English manifest.
+    appleWebApp: { ...BASE_METADATA.appleWebApp, title: brandNameFor(locale) },
+    ...(locale === "en" ? { manifest: "/manifest-en.json" } : {}),
   };
 }
 
@@ -313,7 +318,7 @@ export default async function LocaleLayout({ children, params }) {
           `--bottom-inset` (globals.css, under `html`) now owns that sum. It
           still evaluates to exactly 5rem when the banner is absent, which is
           what the old class said — so this is a superset, not a re-spacing. */}
-      <body className="font-body-md bg-background text-text min-h-screen flex flex-col pb-[var(--bottom-inset)]">
+      <body className="font-body-md bg-background text-text min-h-svh flex flex-col pb-[var(--bottom-inset)]">
         <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:start-2 focus:z-skip-link focus:bg-primary focus:text-white focus:px-4 focus:py-2 focus:rounded-lg">
           {tSweep("skip_to_main")}
         </a>
@@ -344,13 +349,13 @@ export default async function LocaleLayout({ children, params }) {
                 {/* MEH-735: tabIndex=-1 + focus:outline-none make <main> a
                     programmatic focus target for the skip-to-content link
                     (layout.js:199) without a full-width focus ring. */}
-                {/* MEH-3343: min-h-screen — the footer never starts inside the
+                {/* MEH-3343: min-h-svh — the footer never starts inside the
                     first screen. While a page streams or hydrates its main is
                     short, the footer sat in view, and when the content arrived
                     it jumped below the fold: 1.58 CLS on a business page
                     (phone), 0.53 on /login. MEH-2754 did the same for the
                     route loading boundary; this covers every other stage. */}
-                <main id="main-content" tabIndex={-1} className="flex-1 min-h-screen focus:outline-none"><VerifyBanner />{children}</main>
+                <main id="main-content" tabIndex={-1} className="flex-1 min-h-svh focus:outline-none"><VerifyBanner />{children}</main>
                 <FooterSlot year={israelYearOf(await renderTimeIso())} />
                 <BottomNav />
                 <Toaster />

@@ -209,3 +209,39 @@ def test_quote_refusal_from_the_schema_is_bare_hebrew(client, db, flag_on):
     assert result["isError"] is True
     reason = json.loads(result["content"][0]["text"])["error"]
     assert reason == "למשלוח צריך לבחור עיר", reason
+
+
+@pytest.fixture
+def site_orders_on(monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "product_orders_enabled", True, raising=False)
+
+
+def _found(client, producer):
+    results = _ok(client, "search_businesses", {"limit": 20})["results"]
+    return next(r for r in results if r["slug"] == producer.slug)
+
+
+def test_search_and_business_say_which_business_takes_orders(
+    client, db, site_orders_on
+):
+    """08/12: an assistant read sells_on_site (a walk-in store) as «takes
+    orders» and told the user no business takes orders. The search result and
+    the business card now carry the order sheet's own answer."""
+    taker, _ = _shop(db)
+    closed, _ = _shop(db, enabled=False)
+    assert _found(client, taker)["takes_orders"] is True
+    assert _found(client, closed)["takes_orders"] is False
+    one = _ok(client, "get_business", {"slug": taker.slug})
+    assert one["takes_orders"] is True
+    assert _ok(client, "get_business", {"slug": closed.slug})["takes_orders"] is False
+
+
+def test_takes_orders_is_false_while_the_site_flag_is_off(client, db, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "product_orders_enabled", False, raising=False)
+    taker, _ = _shop(db)
+    assert _found(client, taker)["takes_orders"] is False
+    assert _ok(client, "get_business", {"slug": taker.slug})["takes_orders"] is False

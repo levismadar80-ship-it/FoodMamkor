@@ -48,10 +48,19 @@ vi.mock("next/image", () => ({
 
 vi.mock("@phosphor-icons/react", () => ({
   MagnifyingGlass: (props) => <span data-testid="icon-search" {...props} />,
-  SealCheck: (props) => <span data-testid="icon-seal" {...props} />,
-  // Glyph of the restored desktop LanguageToggle (Header.jsx:400-402) — a
+  // Glyph of the LanguageToggle (a row of the desktop UserMenu since MEH-4315) — a
   // vi.mock() factory replaces the whole module, so an unlisted export throws.
   Globe: (props) => <span data-testid="icon-globe" {...props} />,
+  // MEH-4315: the account-menu icons (components/account-menu-icons.js), imported by Header now.
+  Basket: (props) => <span data-icon="Basket" {...props} />,
+  Gauge: (props) => <span data-icon="Gauge" {...props} />,
+  Gear: (props) => <span data-icon="Gear" {...props} />,
+  Heart: (props) => <span data-icon="Heart" {...props} />,
+  Lock: (props) => <span data-icon="Lock" {...props} />,
+  Receipt: (props) => <span data-icon="Receipt" {...props} />,
+  SignIn: (props) => <span data-icon="SignIn" {...props} />,
+  SignOut: (props) => <span data-icon="SignOut" {...props} />,
+  Storefront: (props) => <span data-icon="Storefront" {...props} />,
 }));
 
 vi.mock("@/i18n/navigation", () => ({
@@ -81,14 +90,18 @@ describe("Header pointer-events shield (MEH-1251 Chunk B)", () => {
     expect(header.className).toMatch(/(^|\s)z-header(\s|$)/);
   });
 
-  // MEH-4161: the header keeps its 3D-transform layer (the iPhone Back paint
-  // fix), and because a transformed element is the containing block of any
-  // `fixed` descendant, nothing inside the header may be `fixed`.
-  it("keeps transform-gpu on the header and no fixed element inside it", () => {
+  // MEH-4059 (06/12): no transform on the header. MEH-4161 added
+  // `transform-gpu` on a guess; in Sapir's 06/12 iPhone recording the whole
+  // header then went unpainted for ~9 frames at a route commit while the
+  // sticky chip row (no transform) and the fixed BottomNav stayed drawn.
+  // Nothing inside the header is `fixed` either: a sheet or menu that must
+  // cover the page is portalled out (the header is a stacking context).
+  it("has no transform class on the header and no fixed element inside it (MEH-4059)", () => {
     userRef.current = { id: "u1", name: "Dana", role: "consumer" };
     const { container } = render(<Header />);
     const header = container.querySelector("header");
-    expect(header.className).toMatch(/(^|\s)transform-gpu(\s|$)/);
+    expect(header.className).not.toMatch(/transform|translate|will-change|scale-|rotate-|perspective|filter|contain/);
+    expect(header.style.transform).toBe("");
     expect(header.querySelectorAll('[class~="fixed"]').length).toBe(0);
   });
 

@@ -340,6 +340,23 @@ async def validate_and_upload_image(file: UploadFile) -> str:
 (דפדפן שכבר הוריד אותה עדיין מחזיק אותה, בדיוק כמו ב-Cloudinary).
 תעודות כשרות לא מועתקות בכלל.
 
+### 6a. בדיקת תוכן לכל קלט — רישום ושומר (MEH-4242, 03/12/2026)
+
+כל נתיב לא-אדמיני שמקבל טקסט חופשי או קובץ רשום ב-`backend/app/content_checks.py`
+עם הבדיקה שרצה עליו: `ai_text` (בדיקת AI לפני שהטקסט ציבורי), `ai_read`,
+`admin_review`, `private`, `not_content`, או `gap` (פער ידוע עם כרטיס, והמספר
+`GAP_CEILING` רק יורד). `tests/test_meh4242_content_checks.py` עובר על כל
+האפליקציה ונכשל על נתיב חדש, או על שדה טקסט חדש בנתיב קיים, שאין להם הצהרה.
+השומר לא מוכיח שהבדיקה המוצהרת באמת רצה; את זה הסוקר (כלל 5a) קורא מול ה-diff.
+
+הסריקה הראשונה מצאה טקסט ציבורי של בית עסק מאושר בלי בדיקה: נקודות איסוף,
+וריאציות, קבוצות מוצרים (גם מכותרות של ייבוא תפריט), «בדרך כלל» של שקית הצלה,
+שמות אזורי משלוח, חנויות שמוכרות, שאלות בטופס ההזמנה, כותרת המבצע, הערות
+התשלום ושעות מיוחדות, ושלוש תוויות קצרות בדף. כולם עוברים היום את
+`services/approved_edit_moderation.py`, באותו חוזה: REJECTED → 422 לפני כתיבה,
+FLAGGED → שורה לאדמין, עסק ממתין מדולג. **תמונות: אין בדיקת AI** (פער ידוע,
+נדחה על ידי ספיר 03/12).
+
 ### 7. CORS — אל תאפשרי לכולם
 
 ```python
@@ -574,6 +591,17 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
   redirect elsewhere on those sites cannot receive a code; control characters
   are refused before parsing; a CIMD document is fetched only from those
   hosts (and openai.com), with no redirects, a 5 s timeout and a 16 KB cap (SSRF).
+- Both MCP routes refuse a present Origin that is not ours with 403 before the
+  token is read (transport spec, DNS rebinding), and check every tool's
+  arguments against its schema before the handler runs
+  (`backend/app/services/mcp_transport.py`, `mcp_protocol.py`, 04/12/2026).
+- The protocol itself is the official SDK (`mcp` 2.x, `mcp_sdk.py`). It sees
+  a request only after Origin, version, token and rate limit have passed. A
+  body over 64 KB is a 413 (streamed chunks count, so no Content-Length does
+  not get past it); its JSON parser refuses a body nested past its depth
+  (400). Any exception in a tool call answers a generic `-32603`, never its
+  text.
+  Dependabot proposes each SDK release, and the MCP tests run on it.
 - An error before the redirect URI is verified is shown on our page, never
   redirected (no open redirect).
 - Code, access and refresh tokens stored as SHA-256 only; a reused code or a
@@ -587,6 +615,38 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
 - Every call re-checks the owner: blocked, password changed, signed out
   everywhere, or no longer the owner → 401 and the row is deleted.
 - Tools take no business id; the business comes from the connection.
+- A grant carries an audience (`owner` | `customer`, MEH-2109 step 2a).
+  `/mcp/owner` reads only `audience='owner'`, and a CHECK ties an owner grant
+  to a business and a customer grant to none, so a customer's connection can
+  never open a business, even when she owns one.
+- The customer server (MEH-2109 step 2b): any signed-in account may approve
+  a customer `resource`; the owner and customer scopes are disjoint, and a
+  scope of the other audience is `invalid_scope`. It is off unless
+  `MCP_CUSTOMER_ENABLED`: while off a customer `resource` is `invalid_target`,
+  every customer token is refused, and a refresh or code exchange deletes the
+  connection. A blocked user, a password change or sign-out-everywhere end a
+  customer connection as they end an owner's. The consent page words a
+  customer request as her orders and does not ask for a business (step 4);
+  the server's approve re-checks the audience either way.
+- Her order tools (MEH-2109 step 3, `services/mcp_customer_orders.py`): the
+  customer is the connection's account, never an argument, and an order she
+  does not own answers as no order. Every write is preview-then-confirm with
+  an HMAC token of its own purpose prefix (`mcp-customer-confirm:`), bound to
+  the connection and the arguments (and the order's status and last update),
+  15 minutes; the idempotency key derives from it, so a retry sends nothing
+  twice. Only an account with a verified phone can send, since the chat cannot
+  prove a phone; the site's caps and checks all run (`create_order`).
+- The owner's page tools (`services/mcp_owner_page_writes.py`, 08/12/2026):
+  every write is preview-then-confirm with its own prefix
+  (`mcp-owner-page-confirm:`), bound to the connection, the tool, the exact
+  arguments and the values they replace, checked under the save's lock; page
+  details and the vacation switch also bind `producers.updated_at`, a product
+  edit binds the whole product row, a new product the product count; a token is spent only when its save succeeds, so it
+  cannot be replayed after the values come back. They save through the
+  dashboard's own functions (same validation, AI review of changed text,
+  caps), cannot reach name, phone, address, photos or categories, delete
+  nothing, and touch no draft or other business's product. Applied writes
+  share one budget per business across all its apps: 60 an hour.
 
 Details: [MCP.md «The owner server»](./MCP.md).
 
@@ -1040,12 +1100,32 @@ clicked) and writes `email_events`. The Svix signature is the gate.
   never logs the payload. Rows are deleted after 30 days and by
   `scripts/anonymize_restored_db.sql`.
 
+## 17b-sheet. Leads sheet sync — a shared secret, read only (MEH-4310)
+
+`GET /internal/leads-sync` (`backend/app/routers/leads_sync.py`) gives the
+leads Google Sheet's Apps Script every non-test business: status, phones,
+owner yes/no, claim-link state, live URL. It writes nothing.
+
+- **Why not the admin JWT:** an Apps Script cannot pass the fingerprint
+  binding `get_current_user` enforces, so the route has its own gate.
+- **Gate:** header `X-Leads-Sync-Token` against `LEADS_SYNC_TOKEN`,
+  `hmac.compare_digest` on bytes. The secret is stripped; under 32 characters
+  (or unset) the route answers 404 — off. Missing or wrong → 401. 10/minute per
+  client IP, counted before the check.
+- **No identity beyond the business:** no email, no owner name. The answer is a
+  Pydantic model with `extra="forbid"`, so a new field must be added on purpose.
+- **Not cached, not reported:** `Cache-Control: no-store` on 200 and 401;
+  `app/sentry.py` `SECRET_HEADERS` drops the header from any Sentry event (the
+  SDK's default scrubber does not know it by name; `X-Edge-Secret` too).
+- **Rotation:** docs/runbooks/security-incident.md. The value lives in Railway
+  and in the script's Script properties, nowhere else.
+
 ## 17b. Draft-preview link (MEH-3377)
 
 A third signed link next to the claim link and the owner invite, and the weakest of the three on purpose.
 
 - **Scope.** HS256 JWT `{producer_id, scope: "producer_draft_preview"}`, `exp` essential, 14 days (`backend/app/services/draft_preview.py`). The claim decoder refuses it and its decoder refuses a claim token; `get_current_user` refuses both.
-- **What it grants.** Reading one ownerless draft as `ProducerDetailOut`, the same shape the live page serves. It cannot claim, edit or publish.
+- **What it grants.** Reading one ownerless draft as `ProducerDetailOut`, the same shape the live page serves. It cannot edit or publish. **MEH-4370 (Sapir 06/12/2026): a short `/v/` code also claims an ownerless draft**, through the same `POST /producer-claim` checks as a `/c/` code (verified email, her own declaration and terms ticks, the producer lock and the re-read under it). It never reaches the consent-published exception of `_claim_link_usable`, which stays bound to the `/c/` link the admin sent. The reason: outreach already sent `/v/` and `/c/` in one message, so holding one meant holding both; the page now links to `/c/<its own code>` and no `/c/` is minted, so a `/c/` already sent stays valid. A detach expires the draft's preview codes with its claim codes. A legacy preview JWT does not claim. **Second ruling, same day («כמו גוגל ו-Yelp»): a `/v/` code claims only with a WhatsApp code** sent to the phone already on the draft (`POST /producer-claim/phone-code`, a verified account only, 3 per 10 minutes per IP and 5 per draft per 24 hours; `backend/app/services/claim_phone_code.py`, the same `phone_otp_tokens` rows, HMAC, 10-minute TTL and 5-attempt cap as the dashboard's phone check). The code is spent under the producer lock, before any write, and must match the draft's current phone, so a forwarded `/v/` link alone is not enough. The claim page shows only the last three digits. The claimer cannot change the number there (that would hand the code to whoever holds the link); a wrong number is fixed by the admin, or a `/c/` link is sent, which needs no code. Tests: `tests/test_meh4370_preview_code_claims.py`.
 - **Stateless.** No table and no revocation before `exp`. The row's state is the revocation: once the draft is published, claimed, rejected or deleted, every link to it answers the same 404 as a forged one.
 - **MEH-3896, the short link.** The admin now gets `/v/<code>` (preview) and `/c/<code>` (claim): 12 random base62 characters from `secrets.choice` (~71 bits, above OWASP's 64-bit floor for a value that is itself the credential), stored only as SHA-256 in `share_links`, with its own scope column, a 14-day `expires_at`, and the producer row's state as the revocation, exactly as for the JWT. MEH-4106: a `/c/` code can also be expired on its own — a new mint and an owner detach expire the draft's earlier claim codes (`revoke_share_codes`; the claim route re-reads the code under the producer lock, so a claim waiting on that lock cannot use a code that was just expired), and `POST /producer-claim` requires a verified email (`require_verified_email`, 403 `email_unverified`). A legacy `/claim/<JWT>` cannot be expired; it lives to its own `exp`, 14 days after the release that shipped MEH-3896. MEH-3945: a `/c/` link also survives publish-with-consent on an ownerless page (`_claim_link_usable`), and dies at the claim, at hide and at reject, which clear `producers.claim_link_sent_at`. Unknown, expired, wrong-scope and dead codes all get the same 404 as a forged JWT, and a code is shape-checked before any query. Guessing is bounded by the route's rate limit (60/min preview, 30/min claim preview) against a 62^12 space. The JWT decoders stay for the links already sent, until their `exp`. `lib/claim-token.js`, `ClarityScript.jsx` and `backend/app/utils/pii.py` redact `/v/<code>`, `/c/<code>` and `/producer-preview/<code>` like the JWT paths. Tests: `tests/test_meh3896_share_links.py`.
 - **MEH-4181, the draft's events.** `GET /producer-preview/{token}/events` is a second unauthenticated read behind the same link: it resolves the code through the same helper as the page read (`_draft_from_link`), so it has the same 404 for every dead link and the same 60/min limit, and it returns only what the live page will show once the business says yes (active events of that draft, today onward). The admin may save an event on an ownerless draft without `owner_consent`; the route re-reads the producers row FOR UPDATE before the save, so a claim or a publish cannot land between the check and the commit, and anywhere else the box is still required (422 `owner_consent_required`). Tests: `tests/test_meh4181_draft_events.py`.
@@ -1324,6 +1404,15 @@ persistence daemon (`gh-token-monitor.plist` / `.service`).
 
 **Baseline audit (MEH-572, 14 May 2026) — RESULT: CLEAN.**
 
+**Install scripts off in CI and on Vercel (MEH-4250, December 2026).** The
+attack ran as an npm `postinstall` loader. Every workflow `npm ci` and the
+Vercel `installCommand` (`frontend/vercel.json`) run
+`npm ci --ignore-scripts && npm run postinstall`: no dependency's lifecycle
+script runs, only the repo's own. The six packages that ship one (`esbuild`,
+`@swc/core`, `unrs-resolver`, `@parcel/watcher`, `core-js`, `fsevents`) work
+without it. Patch doc: `docs/ci/npm-ignore-scripts.patch.md`. A new `npm ci`
+in a workflow must carry the flag too.
+
 | Surface | Check | Result |
 |---|---|---|
 | `frontend/package-lock.json` | 11 compromised scopes + 13 unscoped names | 0 hits |
@@ -1576,3 +1665,17 @@ Stage 2b of on-site ordering adds the first routes where a **guest** writes data
 - **What it does not change:** admin and has-business refusals come first; a refused token spends none of the code's attempts and does not consume a live code; the lock order (producer, then user) and the `token_version` bump on accept are unchanged.
 - **Client side:** the credential lives only in page state, dropped on sign-out or an account change (`useFreshGoogleCredential.js`); never stored or logged.
 - Tests: `tests/test_meh3675_owner_invite_google_fresh.py`, `frontend/__tests__/OwnerInviteExistingGoogle.test.jsx`.
+
+## 22. Backend error reports carry no request bodies (07/12/2026)
+
+`init_sentry()` (`backend/app/sentry.py`) sets `max_request_body_size="never"`
+and `include_local_variables=False` (a stack frame's local variables hold the
+parsed body as well).
+Until then the FastAPI integration copied every JSON body up to 10 KB (search
+text, form fields, MCP tool arguments) into each error event sent to Sentry.
+Debugging needs the error, the route and the stack, not what the visitor typed,
+so the body stays out (data minimisation; Sapir 07/12: do what large companies
+do). Headers and URLs still go through the scrubbers above. Test:
+`tests/test_sentry_no_request_bodies.py` runs the real `init_sentry()`, raises
+in a route that got a JSON body, and reads the event: before the change it held
+the body, after it holds none.

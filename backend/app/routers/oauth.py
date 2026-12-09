@@ -28,7 +28,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
-from app.auth import require_producer
+from app.auth import get_current_user, require_producer
 from app.database import get_db
 from app.models import User
 from app.rate_limit import limiter
@@ -80,6 +80,17 @@ async def _read_form(request: Request) -> dict[str, str]:
 @limiter.limit("120/minute")
 def protected_resource(request: Request) -> JSONResponse:
     return JSONResponse(oauth_server.protected_resource_metadata())
+
+
+@router.get(
+    "/.well-known/oauth-protected-resource/api/mcp/customer", response_model=None
+)
+@limiter.limit("120/minute")
+def protected_resource_customer(request: Request) -> Response:
+    """MEH-2109 step 2b: the customer server's metadata; 404 while it is off."""
+    if not oauth_server.customer_enabled():
+        return Response(status_code=404)
+    return JSONResponse(oauth_server.protected_resource_metadata(oauth_server.CUSTOMER))
 
 
 @router.get("/.well-known/oauth-authorization-server", response_model=None)
@@ -135,6 +146,7 @@ def authorize_check(request: Request, body: AuthorizeParams) -> AuthorizeCheckOu
         client_name=req.client.name,
         client_host=urlsplit(req.redirect_uri).hostname,
         scopes=req.scope.split(),
+        audience=req.audience,
     )
 
 
@@ -153,7 +165,7 @@ def _bad_request() -> HTTPException:
 def authorize_approve(
     request: Request,
     body: AuthorizeParams,
-    user: User = Depends(require_producer),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> AuthorizeDecisionOut:
     # Re-validated here: the check answer is never trusted.
@@ -161,6 +173,12 @@ def authorize_approve(
         req = _checked(body)
     except (ClientError, RedirectableError):
         raise _bad_request()
+    if req.audience == oauth_server.CUSTOMER:
+        # MEH-2109: any signed-in account may connect an app to her own
+        # orders; what an order needs (a verified phone) is asked when one
+        # is sent, not here.
+        return AuthorizeDecisionOut(redirect_to=oauth_server.approve(db, user, req))
+    require_producer(user)
     if user.producer_id is None:
         raise HTTPException(
             status_code=403,

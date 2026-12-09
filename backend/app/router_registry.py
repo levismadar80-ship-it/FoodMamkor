@@ -46,6 +46,7 @@ from app.routers import (
     holiday_mode,
     marketing,
     mcp,
+    mcp_customer,
     mcp_owner,
     newsletter_one_click,
     oauth,
@@ -66,6 +67,7 @@ from app.routers import (
     producer_owner_invite_existing,
     producer_owner_detach,
     producer_recipes,
+    public_openapi,
     billing,
     product_organize,
     producer_google_profile,
@@ -98,6 +100,7 @@ from app.routers import (
     users_me,
     resend_webhook,
     whatsapp_webhook,
+    leads_sync,
 )
 
 
@@ -152,10 +155,13 @@ def _include_search(app: FastAPI) -> None:
     # MEH-2109: the public read-only MCP server for AI assistants. Here only
     # to keep register_routers under the statement limit.
     app.include_router(mcp.router)
+    # MEH-2109 (07/12): the public subset of the OpenAPI spec, /openapi.json.
+    app.include_router(public_openapi.router)
     # Owner MCP (03/12/2026, refs MEH-2109): the OAuth 2.1 server and the
     # token-protected MCP server a business owner connects to Claude/ChatGPT.
     app.include_router(oauth.router)
     app.include_router(mcp_owner.router)
+    app.include_router(mcp_customer.router)
 
 
 def _include_admin(app: FastAPI) -> None:
@@ -243,6 +249,8 @@ def _include_webhooks(app: FastAPI) -> None:
     app.include_router(whatsapp_webhook.router)
     # MEH-3839: Resend delivery events. /webhook/resend.
     app.include_router(resend_webhook.router)
+    # MEH-4310: the leads Google Sheet pulls this (shared secret). /internal/leads-sync.
+    app.include_router(leads_sync.router)
 
 
 def _register_admin_on_behalf(app: FastAPI) -> None:

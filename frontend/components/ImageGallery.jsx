@@ -17,6 +17,37 @@ import Popover from "./ui/Popover";
 // MEH-1843: one owner for the verified-popover body so the masthead seal and
 // BadgeRow's hero chip cannot drift apart on the same page.
 import { getVerifiedPopoverBody } from "./BadgeRow";
+import { optimizeCloudinary } from "@/lib/cloudinary";
+
+/**
+ * The phone carousel's mounted slides: the current one FIRST (so the first
+ * <img> in the carousel is always the visible, priority one — what a reader,
+ * a crawler or `locator("img").first()` takes as the hero), then its two
+ * neighbours (wrapping), deduplicated for 1–2 photos. Load jumps 04/12.
+ * @param {number} current @param {number} count @returns {number[]}
+ */
+export function carouselSlides(current, count) {
+  if (count <= 0) return [];
+  const next = (current + 1) % count;
+  const prev = (current - 1 + count) % count;
+  return [...new Set([current, next, prev])];
+}
+
+/**
+ * A small copy (320px, our R2 copy when one exists) painted behind the
+ * hero while the full photo loads, so the slot shows the photo softly at
+ * once instead of an empty sand box (LQIP — the placeholder pattern of
+ * next/image `placeholder="blur"` and Cloudinary's «image loading
+ * reloaded»). Load jumps 04/12.
+ * @param {string | undefined} src @returns {Record<string, string> | undefined}
+ */
+function previewBackground(src) {
+  const small = optimizeCloudinary(src, { width: 320 });
+  // Not one of our uploads (no smaller copy to ask for) → no preview: the
+  // original itself would be the "small" file.
+  if (!small || typeof small !== "string" || small === src) return undefined;
+  return { backgroundImage: `url("${small}")`, backgroundSize: "cover", backgroundPosition: "center" };
+}
 
 // The hero corner overlay is mobile-only; the desktop hero stays clean because
 // both controls live in the header's quiet-actions row there.
@@ -361,6 +392,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       // MEH-2593: ~4:3 on phones (was a 208px band), square corners at the
       // screen edge; a single image on md+ stands 380px instead of a strip.
       className={`relative h-[min(78vw,340px)] md:h-[380px] md:rounded-xl overflow-hidden bg-background-alt${single ? "" : " md:hidden"}`}
+      style={previewBackground(images[current])}
       data-testid="gallery-carousel"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
@@ -373,14 +405,29 @@ export default function ImageGallery({ images = [], producerId = null, producerN
         aria-label={t("open_aria", { current: current + 1 })}
         className="absolute inset-0 w-full h-full focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
       >
-        <ImageWithFallback
-          src={images[current]}
-          alt={imageAlt(current + 1)}
-          fill
-          priority={current === 0}
-          className="object-cover"
-          sizes="(max-width: 768px) 100vw, 60vw"
-        />
+        {/* Load jumps (04/12): one <Image> whose src changed on every swipe
+            showed the sand box for 1–2 s per photo on a phone. Now the current
+            slide AND its neighbours are mounted, each keyed by its index, so
+            the next photo is already fetched before the swipe and a photo
+            seen once never reloads — the carousel pattern of Swiper /
+            Fancybox «preload prev/next». The neighbours keep next/image's
+            native lazy loading on purpose: on a phone they sit in the
+            viewport (opacity-0), so the browser fetches them at once; on
+            desktop this carousel is display:none and a lazy image there is
+            never fetched — no wasted download next to the grid. Only the
+            current slide is visible; the rest are aria-hidden. */}
+        {carouselSlides(current, images.length).map((i) => (
+          <ImageWithFallback
+            key={i}
+            src={images[i]}
+            alt={imageAlt(i + 1)}
+            aria-hidden={i === current ? undefined : true}
+            fill
+            priority={i === 0}
+            className={`object-cover${i === current ? "" : " opacity-0"}`}
+            sizes="(max-width: 768px) 100vw, 60vw"
+          />
+        ))}
       </button>
       {images.length > 1 && (
         <>

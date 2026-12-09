@@ -3,7 +3,7 @@
 **מה הם עושים.** בית עסק מפרסם אירוע או סדנה עם תאריך, שעה ומקום; מבקרות נרשמות באתר, מקבלות אישור במייל וקישור ביטול, ובית העסק מקבל הודעה על כל הרשמה.
 
 **Routes**
-* `frontend/app/[locale]/(whats-on)/` — ‏`/events` ו-`/experiences` הם שני דפים של מסך אחד: ה-layout המשותף (`frontend/app/[locale]/(whats-on)/layout.js`) מציג את `EventsClient` פעם אחת, והלשונית נגזרת מהכתובת בלבד. מעבר לשונית הוא `router.push` אמיתי (MEH-3463). השומר: `frontend/__tests__/NoHandWrittenRouteChangeGuard.test.js`.
+* `frontend/app/[locale]/(whats-on)/` — ‏`/events` ו-`/experiences` הם שני דפים של מסך אחד: ה-layout המשותף (`frontend/app/[locale]/(whats-on)/layout.js`) מציג את `EventsClient` פעם אחת, והלשונית נגזרת מהכתובת בלבד. מעבר לשונית הוא `router.push` אמיתי (MEH-3463). השומר: `frontend/__tests__/NoHandWrittenRouteChangeGuard.test.js`. כל דף מציג רק סמן ראש (`frontend/app/[locale]/(whats-on)/HubTop.jsx`), שה-layout שם לפני ה-hub, כדי ש-Next יגלול ניווט פנימה לראש העמוד; בלי צומת משלו הדף נפתח בגובה של הדף הקודם, כלומר בפוטר (MEH-4338, השומר: `frontend/e2e/flows/66-hub-lands-at-top.spec.ts`).
 * הרשימה הראשונה נקראת בשרת (MEH-2233): ה-layout קורא את `/events` ואת `/experiences` בלי סינון (cache של 60 שניות) ומעביר אותן כ-`initialRows`. ‏`EventsClient` משתמש ברשימה של הלשונית שאליה הגיעו, פעם אחת, ורק כשבכתובת אין סינון. מעבר לשונית ו-Back בלי סינון מציגים מיד את הרשימה האחרונה הידועה של הלשונית (מהשרת או מטעינה קודמת), בלי שלד, ומרעננים אותה בשקט ברקע (MEH-3626). סינון שולח בקשה כמו קודם. בזמן טעינה אמיתית מוצגים רק «הכל», הצ'יפ שנבחר והצ'יפים שהיו גלויים בלשונית הזאת, כדי שצ'יפ לא יופיע ואז ייעלם. כשיש רשימה מהשרת, הקטגוריות שיש להן שורה ידועות כבר ברינדור הראשון, ולכן שורת הצ'יפים ב-HTML של השרת היא השורה שנשארת (MEH-4109). השומר: `frontend/__tests__/EventsServerFirstList.test.jsx`.
 * `frontend/app/[locale]/events/[id]/`
 * `frontend/app/[locale]/producer/dashboard/events/` ‏(+ `new`, `[id]/edit`)
@@ -27,10 +27,12 @@
 * `backend/app/routers/admin_business_content.py` · `frontend/components/admin/AdminBusinessEventsPanel.jsx` — האדמין מוסיפה ועורכת אירועים (וחוויות, דרך ה-API) בשם בית עסק, מתוך עמוד העריכה של העסק באדמין (MEH-3873). אותו `EventForm` (`adminProducerId`), עם תיבה חובה שבית העסק אישר בכתב; ההסכמה נרשמת ביומן פעולות האדמין. עובד גם לעסק שעוד אין לו חשבון בעלים; חוויה צריכה חשבון בעלים. הטסט `tests/test_meh3873_admin_business_content.py`.
 * `backend/app/routers/producer_draft_preview.py` · `frontend/app/[locale]/draft-preview/[token]/DraftPreviewClient.jsx` — אירועים בטיוטה (MEH-4181): בטיוטה בלי בעלים האדמין שומרת אירוע בלי התיבה, כי בית העסק מאשר את העמוד ואת האירוע יחד ב«פרסום העמוד». התצוגה המקדימה `/v/<code>` מציגה את האירועים מ-`GET /producer-preview/{token}/events` (שורה בלי קישור, כי לאירוע עוד אין עמוד ציבורי). עד הפרסום האירוע לא מופיע בשום מקום ציבורי. הטסט `tests/test_meh4181_draft_events.py`.
 * `frontend/components/ReportButton.jsx` · `backend/app/routers/reports.py` — «דיווח על האירוע» בסוף הדף, למחוברות בלבד (MEH-4182). הדיווח מגיע ל-`/admin/reports` תחת בית העסק, עם שם הפריט וקישור אליו.
+* `backend/app/services/price_on_request.py` — «מחיר בפנייה» (MEH-4423): תיבה ליד המחיר בטופס האירוע (`frontend/components/EventForm.jsx`). כשהיא מסומנת לא נשמר מחיר, והדף, השורה ברשימה, הכרטיס בעמוד הבית וה-JSON-LD אומרים «מחיר בפנייה» (הנוסח של המוצרים, `product_price.varies`) ולא «כניסה חופשית». ב-JSON-LD אין `price`. הרשמה לפריט כזה נספרת כמו הרשמה לפריט חינמי: שורה ביומן החיוב עם סכום 0 ועמלה 0.
 
 **Flags.** אין.
 
 **טסטים**
+* `tests/test_meh4423_price_on_request.py` — **השומר** של «מחיר בפנייה»: שמירה ועדכון, השדה בקריאה הציבורית, בעלים אחר לא יכול לשנות, שורה ביומן החיוב בסכום 0, מחיר שלילי מקבל 422, הבדיקה החיה של התוכן מקבלת את הדגל, וה-CHECK במסד. בצד הלקוח `frontend/__tests__/PriceOnRequestEventsExperiences.test.jsx`.
 * `tests/test_meh4184_event_groupbuy_moderation.py` — בדיקת ה-AI באירוע ובקבוצת רכישה.
 * `tests/test_events.py` · `tests/test_event_end_time.py` · `tests/test_events_cross_owner.py` · `tests/test_events_mine.py`
 * `tests/test_meh2763_registrations.py` · `tests/test_meh3373_registration_recipient_limit.py` · `tests/test_meh1161_event_producer_gate.py` · `tests/test_meh3314_registration_waitlist.py` · `tests/test_meh3315_party_size_attendance.py`

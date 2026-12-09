@@ -271,7 +271,12 @@ class TestClaimPreview:
             "category_names",
             # MEH-3947: whether the page is on the site, which anyone can see.
             "is_live",
+            # MEH-4370: whether a WhatsApp code is needed, and the last three
+            # digits of the draft's phone (never the number; None for /c/).
+            "phone_code_required",
+            "phone_hint",
         }
+        assert body["phone_hint"] is None
         assert body["is_live"] is False
         assert body["category_names"] == ["ירקות"]
         assert body["name"] == p.name

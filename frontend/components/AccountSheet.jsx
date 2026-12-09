@@ -5,10 +5,12 @@
 // localeDetection off an /en reader landed on the Hebrew page.
 import { Link } from "@/i18n/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Heart, Gear, Storefront, SignIn, SignOut, User, ArrowUpLeft, Gauge, Lock, X, Receipt, Basket } from "@phosphor-icons/react";
+import { User, ArrowUpLeft, X } from "@phosphor-icons/react";
+import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { useTranslations } from "next-intl";
-import LanguageToggle from "@/components/LanguageToggle";
+import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
+import ThemePicker, { ThemeIcon } from "@/components/ThemePicker";
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import { loginLinkBackHere } from "@/lib/safe-redirect";
 import Avatar from "@/components/ui/Avatar";
@@ -42,7 +44,15 @@ import Avatar from "@/components/ui/Avatar";
  *           green-900 one, the site's light chrome like the desktop UserMenu;
  *           z tokens raised above the phone chat launcher, which covered the
  *           last row).
+ *           MEH-4315 (row icons come from components/account-menu-icons.js,
+ *           shared with the desktop UserMenu).
  */
+/** MEH-4315: the row's icon from the one map the desktop menu reads too. */
+function Icon({ id, ...props }) {
+  const C = ACCOUNT_MENU_ICONS[id];
+  return <C weight="regular" {...props} />;
+}
+
 export default function AccountSheet({ open, onClose, user, logout }) {
   const t = useTranslations();
   const panelRef = useRef(null);
@@ -190,7 +200,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
           {row("login") && (
             <li className={liCls}>
               <Link href={loginHref} onClick={onClose} className={rowCls}>
-                <SignIn size={20} weight="regular" className={iconCls} aria-hidden="true" />
+                <Icon id="login" size={20} weight="regular" className={iconCls} aria-hidden="true" />
                 {t(row("login").surface.labelKey)}
               </Link>
             </li>
@@ -203,7 +213,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
           {row("admin") && (
             <li className={liCls}>
               <Link href={row("admin").item.href} onClick={onClose} className={rowCls}>
-                <Lock size={20} weight="regular" className={iconCls} aria-hidden="true" />
+                <Icon id="admin" size={20} weight="regular" className={iconCls} aria-hidden="true" />
                 {t(row("admin").surface.labelKey)}
               </Link>
             </li>
@@ -214,7 +224,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
           {row("producerDashboard") && (
             <li className={liCls}>
               <Link href={row("producerDashboard").item.href} onClick={onClose} className={rowCls}>
-                <Gauge size={20} weight="regular" className={iconCls} aria-hidden="true" />
+                <Icon id="producerDashboard" size={20} weight="regular" className={iconCls} aria-hidden="true" />
                 {t(row("producerDashboard").surface.labelKey)}
               </Link>
             </li>
@@ -222,7 +232,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
           {row("staffOrders") && (
             <li className={liCls}>
               <Link href={row("staffOrders").item.href} onClick={onClose} className={rowCls}>
-                <Basket size={20} weight="regular" className={iconCls} aria-hidden="true" />
+                <Icon id="staffOrders" size={20} weight="regular" className={iconCls} aria-hidden="true" />
                 {t(row("staffOrders").surface.labelKey)}
               </Link>
             </li>
@@ -233,7 +243,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
           {row("favorites") && (
             <li className={liCls}>
               <Link href={row("favorites").item.href} onClick={onClose} className={rowCls}>
-                <Heart size={20} weight="regular" className={iconCls} aria-hidden="true" />
+                <Icon id="favorites" size={20} weight="regular" className={iconCls} aria-hidden="true" />
                 {t(row("favorites").surface.labelKey)}
               </Link>
             </li>
@@ -241,7 +251,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
           {row("myOrders") && (
             <li className={liCls}>
               <Link href={row("myOrders").item.href} onClick={onClose} className={rowCls}>
-                <Receipt size={20} weight="regular" className={iconCls} aria-hidden="true" />
+                <Icon id="myOrders" size={20} weight="regular" className={iconCls} aria-hidden="true" />
                 {t(labelKeyFor(row("myOrders").surface, user))}
               </Link>
             </li>
@@ -249,7 +259,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
           {row("settings") && (
             <li className={liCls}>
               <Link href={row("settings").item.href} onClick={onClose} className={rowCls}>
-                <Gear size={20} weight="regular" className={iconCls} aria-hidden="true" />
+                <Icon id="settings" size={20} weight="regular" className={iconCls} aria-hidden="true" />
                 {t(row("settings").surface.labelKey)}
               </Link>
             </li>
@@ -259,7 +269,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
               {/* Quiet "for businesses" entry — gold icon + outbound arrow. MEH-669-gated. */}
               <Link href={row("registerProducer").item.href} onClick={onClose} className={rowCls}>
                 {/* MEH-4306: gold-deep on the light panel (gold-on-dark was for green-900). */}
-                <Storefront size={20} weight="regular" className="text-gold-deep" aria-hidden="true" />
+                <Icon id="registerProducer" size={20} weight="regular" className="text-gold-deep" aria-hidden="true" />
                 {t(row("registerProducer").surface.labelKey)}
                 {/* MEH-868: raw "↗" dingbat → Phosphor ArrowUpLeft (RTL-correct
                     onward diagonal; ms-auto pins it to the row end).
@@ -295,12 +305,18 @@ export default function AccountSheet({ open, onClose, user, logout }) {
                     abbreviation — W3C / NN/g best practice (language named in its
                     own script, no flags). Text-only change; dir="ltr" keeps the
                     Hebrew-then-English visual order and order logic is untouched. */}
-                <span className="font-english" dir="ltr" aria-hidden="true">
-                  עברית / English
-                </span>
+                <LanguageNames />
               </LanguageToggle>
             </li>
           )}
+          {/* MEH-4358: appearance, light / dark / automatic. */}
+          <li className={liCls}>
+            <ThemePicker
+              className="w-full"
+              toggleClassName={rowBase + " text-fg-muted [&>svg]:text-primary"}
+              icon={<ThemeIcon />}
+            />
+          </li>
           {row("logout") && (
             <li className={liCls}>
               <button
@@ -311,7 +327,7 @@ export default function AccountSheet({ open, onClose, user, logout }) {
                 }}
                 className={rowBase + " text-error"}
               >
-                <SignOut size={20} weight="regular" className="text-error" aria-hidden="true" />
+                <Icon id="logout" size={20} weight="regular" className="text-error" aria-hidden="true" />
                 {/* MEH-908: gerund "התנתקות" (ADR-014) via the shared
                     account.menu.logout key — neutral, aligns with the
                     noun-based sheet items, and fixes desktop UserMenu in one

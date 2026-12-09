@@ -11,7 +11,8 @@ Does NOT: commit, send anything, or ever fail the caller: a ledger error is
           Monthly totals and the threshold are MEH-3181, not here.
 Related:  app/models/billing.py · app/pricing.py ·
           routers/registrations.py (sign-up, cancel) ·
-          routers/group_buys.py (fulfilled) · routers/rescue.py (handed).
+          routers/group_buys.py (fulfilled) · routers/rescue.py (handed) ·
+          services/product_order_actions.py (product order handed, MEH-4320).
 History:  MEH-3179 (creation, 2026-11-14).
 """
 
@@ -34,6 +35,11 @@ from app.pricing import (
     rescue_bag_fee_agorot,
 )
 from app.sentry import capture_background_exception
+from app.services.group_buy_pricing import (
+    committed_units,
+    freeze_final_price,
+    group_buy_unit_price,
+)
 from app.models.models import Registration
 from app.utils.clock import israel_today
 
@@ -147,7 +153,14 @@ def record_experience_registration(
 
 def record_group_buy_fulfilled(db: Session, group_buy: Any, commits: Any) -> None:
     """One row per participant's order, when the business marks the group fulfilled."""
-    unit = shekels_to_agorot(group_buy.price_per_unit_group)
+    # slk item 2: the frozen price, else tiers; no tiers = price_per_unit_group.
+    units = committed_units(commits)
+    # MEH-4416 review: a business may mark a tiered group fulfilled before the
+    # daily job froze its price. Freeze it here, so the ledger, the refunds and
+    # the page all read the same price from now on (a no-op when frozen or
+    # without tiers).
+    freeze_final_price(group_buy, units)
+    unit = shekels_to_agorot(group_buy_unit_price(group_buy, units))
     for commit in commits:
         base = unit * max(commit.quantity or 1, 1)
         _record(
@@ -161,6 +174,32 @@ def record_group_buy_fulfilled(db: Session, group_buy: Any, commits: Any) -> Non
                 fee_agorot=booking_fee_agorot(base),
             ),
         )
+
+
+def record_product_order_handed(db: Session, order: Any) -> None:
+    """Count a product order the business marked handed (MEH-4320).
+
+    The fee is on the goods: the total the business confirmed, or the
+    buyer's estimate when it never set one. The delivery fee is not part of
+    it. A no-show, a cancel or a decline never reaches here. An order the
+    business entered itself (`source == "owner"`: taken by phone, WhatsApp
+    or at the stall) did not come through the site and is not counted.
+    """
+    if order.source == "owner":
+        return
+    final = order.final_total_agorot
+    base = max(int(final if final is not None else order.estimated_total_agorot), 0)
+    _record(
+        db,
+        _Booking(
+            producer_id=order.producer_id,
+            kind="product_order",
+            source_id=order.id,
+            quantity=1,
+            base_amount_agorot=base,
+            fee_agorot=booking_fee_agorot(base),
+        ),
+    )
 
 
 def count_bag_and_commit(db: Session, order: Any) -> None:

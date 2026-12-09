@@ -22,6 +22,8 @@ import WhatsThis from "@/components/WhatsThis";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-999: shared back link — one owner for target + arrow direction.
 import BackLink from "@/components/ui/BackLink";
+import ToolGuideLink from "@/components/join/ToolGuideLink";
+import { GROUP_BUYS_GUIDE_PATH } from "@/lib/tool-guides";
 // MEH-1640: shared status colours across the four tools spokes.
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 // MEH-2491: focus trap + return for the confirm dialog (shared with ProductsSection).
@@ -34,6 +36,7 @@ import GroupBuyOwnerSettings from "@/components/group-buy/GroupBuyOwnerSettings"
 import GroupBuyPickupList from "@/components/group-buy/GroupBuyPickupList"; // MEH-3735
 import GroupBuySafetyFields from "@/components/group-buy/GroupBuySafetyFields"; // MEH-3610
 import GroupBuyPickupWindowFields, { pickupWindowPayload } from "@/components/group-buy/GroupBuyPickupWindowFields"; // MEH-3597
+import GroupBuyPriceTiersFields, { priceTiersPayload } from "@/components/group-buy/GroupBuyPriceTiersFields"; // slk item 2 stage C
 import InlineMessage from "@/components/ui/InlineMessage";
 import { israelWallClockToIso, parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
@@ -93,6 +96,9 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
   // MEH-3610: the pickup branch and the allergens, as a rescue bag carries.
   const [allergens, setAllergens] = useState(/** @type {string[]} */ ([]));
   const [locationId, setLocationId] = useState("");
+  // slk item 2 stage C: optional lower prices by the group's total units.
+  const [tierRows, setTierRows] = useState(/** @type {{ id: number, units: string, price: string }[]} */ ([]));
+  const [tiersOpen, setTiersOpen] = useState(false);
 
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
   const tEventForm = useTranslations("events.form"); // the approved fill intro, one key
@@ -151,6 +157,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         // MEH-3610: nothing ticked = not declared (null), never «contains none».
         allergens: allergens.length ? allergens : null,
         pickup_location_id: locationId || null,
+        price_tiers: priceTiersPayload(tierRows),
         // MEH-3219 B13: the field says «לפי שעון ישראל» — read it in Israel,
         // not in the device's zone.
         deadline: israelWallClockToIso(form.deadline),
@@ -291,6 +298,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           placeholder={t("max_units_placeholder")}
           dir="ltr"
         />
+        <GroupBuyPriceTiersFields rows={tierRows} onChange={setTierRows} open={tiersOpen} onOpen={() => setTiersOpen(true)} />
 
         {/* MEH-992 deadline helper (what the date means + Israel time) rides the
             Input helperText slot. */}
@@ -488,6 +496,7 @@ export default function ProducerGroupBuysPage() {
   const t = useTranslations("group_buys.dashboard");
   // MEH-1115: point-of-decision explainer (top-level whats_this namespace).
   const tWhat = useTranslations("whats_this");
+  const tJoin = useTranslations("join");
   const locale = useLocale();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
@@ -635,6 +644,8 @@ export default function ProducerGroupBuysPage() {
           </h1>
           {/* MEH-1115: what a group buy is, under the page heading. */}
           <WhatsThis content={tWhat("group_buy")} testId="whats-this-group-buy" />
+          {/* MEH-4316: how group buys work, in plain words (/join/group-buys). */}
+          <ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" className="mt-2" />
         </div>
         {/* MEH-1420: hide the header toggle in the approved empty state so the
             EmptyState CTA is the single create entry point (mirrors MEH-1097 F14

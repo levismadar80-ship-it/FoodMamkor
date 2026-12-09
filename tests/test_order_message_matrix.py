@@ -32,9 +32,10 @@ WA, MAIL = "whatsapp", "email"
 # Each entry: what the move owes a guest, and what it owes on top for a buyer
 # with an account (an email address on file).
 CONFIRMED = ({("confirmed", WA), ("day_before", WA)}, {("confirmed", MAIL)})
-CLOSED = ({("closed", WA)}, {("closed_email", MAIL)})
+# MEH-4345: «closed» and «ready» are WhatsApp only; their emails are a fallback.
+CLOSED = ({("closed", WA)}, set())
 BUYER_CANCELLED = ({("buyer_cancelled", MAIL)}, set())
-READY = ({("ready", WA)}, {("ready_email", MAIL)})
+READY = ({("ready", WA)}, set())
 NOTHING = (set(), set())
 
 EXPECTED = {

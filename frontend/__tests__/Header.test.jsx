@@ -16,7 +16,7 @@ vi.mock("@/lib/auth-context", () => ({
 // useRouter comes from there too; next/navigation's router gets its own spy,
 // so a regression back to it (which drops /en) fails the push assertions.
 // Default to /about so suites don't fight the
-// homepage trust strip / transparent surface; individual tests swap to "/".
+// homepage transparent surface; individual tests swap to "/".
 const pathnameRef = { current: "/about" };
 vi.mock("next/navigation", () => ({
   usePathname: () => "/about",
@@ -37,7 +37,6 @@ vi.mock("next-intl", () => {
     "nav.register": "הרשמה",
     "nav.main_label": "ניווט ראשי",
     "nav.search_label": "חיפוש",
-    "nav.trust_strip": "היכרות אישית עם כל בית עסק",
     // MEH-3412: he.json:nav.footer.brand_aria — the header logo link's name.
     "nav.footer.brand_aria": "מהמקור — דף הבית",
     // he.json:25 — the aria-label LanguageToggle renders at locale "he".
@@ -82,12 +81,20 @@ vi.mock("next/image", () => ({
 
 vi.mock("@phosphor-icons/react", () => ({
   MagnifyingGlass: (props) => <span data-testid="icon-search" {...props} />,
-  // MEH-884/896: homepage trust strip glyph — mounts whenever pathname="/".
-  SealCheck: (props) => <span data-testid="icon-seal" {...props} />,
-  // Glyph of the restored desktop LanguageToggle (Header.jsx:400-402). Without
+  // Glyph of the LanguageToggle (a row of the desktop UserMenu since MEH-4315). Without
   // it every test in this file throws at render: a vi.mock() factory replaces
   // the WHOLE module, so an unlisted export is a hard error, not undefined.
   Globe: (props) => <span data-testid="icon-globe" {...props} />,
+  // MEH-4315: the account-menu icons (components/account-menu-icons.js), imported by Header now.
+  Basket: (props) => <span data-icon="Basket" {...props} />,
+  Gauge: (props) => <span data-icon="Gauge" {...props} />,
+  Gear: (props) => <span data-icon="Gear" {...props} />,
+  Heart: (props) => <span data-icon="Heart" {...props} />,
+  Lock: (props) => <span data-icon="Lock" {...props} />,
+  Receipt: (props) => <span data-icon="Receipt" {...props} />,
+  SignIn: (props) => <span data-icon="SignIn" {...props} />,
+  SignOut: (props) => <span data-icon="SignOut" {...props} />,
+  Storefront: (props) => <span data-icon="Storefront" {...props} />,
 }));
 
 // MEH-475: LanguageToggle pulls useRouter/usePathname from "@/i18n/navigation"
@@ -128,6 +135,16 @@ describe("Header", () => {
     mockLogout.mockClear();
     mockPush.mockClear();
     setScrollY(0);
+  });
+
+  describe("homepage trust strip removed (MEH-4321)", () => {
+    it("renders no trust strip on the Hebrew homepage", () => {
+      pathnameRef.current = "/";
+      const { container } = render(<Header />);
+      // The old strip printed t("nav.trust_strip"); with no DICT entry the mock
+      // returns the key, so any leftover call would surface the key text here.
+      expect(container.textContent).not.toContain("trust_strip");
+    });
   });
 
   describe("logo link name (MEH-3412)", () => {
@@ -424,16 +441,10 @@ describe("Header", () => {
 
   // MEH-947 three-way pill surface. The surface classes live on the <nav>
   // pill — the <header> is a bare sticky wrapper (the old suite's
-  // header-level bg-transparent assertions were the stale part). The scroll
-  // listener is rAF-throttled, so these tests run rAF synchronously.
+  // header-level bg-transparent assertions were the stale part). The header
+  // has no scroll listener since MEH-4059; the scroll events fired below are
+  // there to show that a scroll changes nothing.
   describe("pill surface (MEH-947 three-way)", () => {
-    beforeEach(() => {
-      vi.stubGlobal("requestAnimationFrame", (cb) => {
-        cb();
-        return 0;
-      });
-      vi.stubGlobal("cancelAnimationFrame", () => {});
-    });
 
     // MEH-4161: the home pill is solid like inner pages. A backdrop-filter
     // inside the sticky header made iOS Safari drop the pill's content for a
@@ -456,21 +467,34 @@ describe("Header", () => {
       expect(nav.className).not.toMatch(/backdrop-blur|bg-background\/\d/);
     });
 
-    // MEH-2414: the sticky SHELL (the <header>, not the pill) — transparent
-    // only on the homepage at rest; past 60px page content bled through
-    // beside the pill and under the iOS status bar.
-    it("homepage shell at rest → transparent (hero shows through)", () => {
+    // MEH-4059 (06/12): the sticky SHELL (the <header>, not the pill) is one
+    // cream band on every page and at every scroll position. Before, the home
+    // page's band was transparent under 60px and a scroll listener switched
+    // it: the hero's top edge jumped at 60px, and after Back the band went
+    // missing until the browser's scroll event arrived (Sapir's iPhone, 06/12).
+    it.each([0, 30, 59, 60, 500, 2119])("homepage shell at scrollY %i → cream band (MEH-4059)", (y) => {
       pathnameRef.current = "/";
+      setScrollY(y);
       const { container } = render(<Header />);
-      expect(container.querySelector("header").className).not.toMatch(/\bbg-background\b/);
+      fireEvent.scroll(window);
+      expect(container.querySelector("header").className).toMatch(/(^|\s)bg-background(\s|$)/);
+      setScrollY(0);
     });
 
-    it("homepage shell scrolled past 60px → solid cream band", () => {
-      pathnameRef.current = "/";
-      const { container } = render(<Header />);
-      setScrollY(120);
-      fireEvent.scroll(window);
-      expect(container.querySelector("header").className).toMatch(/\bbg-background\b/);
+    // What the header looks like must not wait for JS to see a scroll: it
+    // registers no scroll listener at all, on the home page or elsewhere.
+    it.each(["/", "/about"])("registers no scroll listener on %s (MEH-4059)", (path) => {
+      pathnameRef.current = path;
+      const add = vi.spyOn(window, "addEventListener");
+      const addDoc = vi.spyOn(document, "addEventListener");
+      try {
+        render(<Header />);
+        const scrollListeners = [...add.mock.calls, ...addDoc.mock.calls].filter(([type]) => type === "scroll");
+        expect(scrollListeners).toEqual([]);
+      } finally {
+        add.mockRestore();
+        addDoc.mockRestore();
+      }
     });
 
     it("inner page shell → solid cream band at rest (MEH-1195)", () => {

@@ -15,6 +15,7 @@
  */
 
 const ISO_DATE_LEN = 10;
+const ISRAEL_TZ = "Asia/Jerusalem";
 
 /**
  * Today's date in Asia/Jerusalem as `YYYY-MM-DD`.
@@ -31,12 +32,25 @@ const ISO_DATE_LEN = 10;
  * @returns {string} `YYYY-MM-DD` in Israel local terms.
  */
 export function israelToday(now = new Date()) {
+  return calendarDayIn(ISRAEL_TZ, now);
+}
+
+/**
+ * Today's date in any IANA time zone as `YYYY-MM-DD` — the same idiom as
+ * israelToday, which is this function on Asia/Jerusalem. MEH-4351: a region's
+ * holiday windows are that region's calendar days (lib/site-region.js).
+ *
+ * @param {string} timeZone IANA zone, e.g. "Asia/Jerusalem"
+ * @param {Date} [now] injectable clock
+ * @returns {string}
+ */
+export function calendarDayIn(timeZone, now = new Date()) {
   try {
     // formatToParts, not a formatted string: it is separator-agnostic, so an
     // ICU build that renders the locale with "/" cannot silently produce a
     // value that no longer compares against an ISO date.
     const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Jerusalem",
+      timeZone,
       year: "numeric",
       month: "2-digit",
       day: "2-digit",
@@ -46,8 +60,29 @@ export function israelToday(now = new Date()) {
     if (!year || !month || !day) return now.toISOString().slice(0, ISO_DATE_LEN);
     return `${year}-${month}-${day}`;
   } catch {
-    // An environment without the Asia/Jerusalem tz database is wrong by at
+    // An environment without the zone's tz database is wrong by at
     // most one day; throwing here would take out the whole form instead.
     return now.toISOString().slice(0, ISO_DATE_LEN);
   }
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Whole Israel calendar days from `from` to `to` (negative when `to` is
+ * earlier). Each instant is first turned into its Israel date, so a DST hour
+ * never adds or drops a day. One home for the arithmetic that
+ * availability-confirmed.js and AdminDraftLinkAge.jsx each had (MEH-2697).
+ *
+ * @param {Date} from
+ * @param {Date} to
+ * @returns {number}
+ */
+export function israelDaysBetween(from, to) {
+  /** @param {string} ymd */
+  const dayNumber = (ymd) => {
+    const [y, m, d] = ymd.split("-").map(Number);
+    return Date.UTC(y, m - 1, d) / DAY_MS;
+  };
+  return dayNumber(israelToday(to)) - dayNumber(israelToday(from));
 }

@@ -4,8 +4,9 @@ Returns grouped matches across producers, producer-products, cities, and
 categories — capped and rate-limited so the frontend can fire on every
 keystroke without abuse.
 
-No full-text index yet — plain ILIKE is fine at this scale (~hundreds of
-producers). If this grows past ~10k rows we'd swap to pg_trgm GIN.
+Matching is plain ILIKE, fine at this scale (~hundreds of producers). pg_trgm
+is installed since MEH-1665 and serves only the spelling correction of a
+query that found nothing (services/spelling.py); exact matching is unchanged.
 
 MEH-460 Pkg 3: Pydantic schemas live in app.schemas.schemas per ADR-006 R1.
 
@@ -14,26 +15,31 @@ tokenisation + variant rules live in the helper imported below, and all four
 sub-queries here share those semantics with /producers?q=.
 """
 
+from functools import partial
 from typing import Any
 
 import structlog
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
 from app.services.producer_images import first_image  # MEH-3894
 from app.services.producer_listing import is_business  # MEH-2459
+from app.services.spelling import correct_query  # MEH-1665
 from app.models import Category, DeliveryArea, Producer, Product
 from app.rate_limit import limiter
 from app.schemas.schemas import CategoryHit, ProducerHit, ProductHit, SearchOut
 from app.services.natural_search import (
+    TAG_KINDS,
+    Group,
     fallback_queries,
     filter_condition,
     parse_query,
-    search_condition,
+    product_tag_condition,
 )
+from app.services.search_service import dropdown_producers  # MEH-4366
 from app.utils.hebrew_search import token_patterns, tokenize
 from app.utils.sql import LIKE_ESCAPE
 
@@ -110,7 +116,10 @@ def smart_search(
         # the client which word the results are for.
         # MEH-4095 — then the query with one word less at a time (Algolia's
         # removeWordsIfNoResults); the same note shows «מציגים תוצאות עבור …».
-        for alternative in fallback_queries(q_clean):
+        # MEH-1665 — between the two, a misspelt word corrected to a catalog
+        # word («גבינע» → «גבינה»), shown with the same note.
+        spell = partial(correct_query, db)
+        for alternative in fallback_queries(q_clean, spell):
             corrected = _search_once(db, alternative, limit)
             if not _is_empty(corrected):
                 corrected.corrected_query = alternative
@@ -122,6 +131,17 @@ def _is_empty(result: SearchOut) -> bool:
     return not (
         result.producers or result.products or result.cities or result.categories
     )
+
+
+def _product_tag_filter(group: Group) -> Any:
+    """MEH-4342 — a diet / allergen-free word on a product hit: the product
+    carries the tag, OR its name / description says the words."""
+    columns = [Product.name, Product.description]
+    text = and_(*_token_conditions(list(group.words), columns))
+    if group.alt:
+        text = or_(text, and_(*_token_conditions(list(group.alt), columns)))
+    tag = product_tag_condition(group)
+    return text if tag is None else or_(tag, text)
 
 
 def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
@@ -140,17 +160,8 @@ def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
     # city, categories, products and delivery cities. Before, this group only
     # read name + description + tagline, so «עוגות יום הולדת» showed nothing
     # here and 2 businesses on the results page.
-    producer_cond = search_condition(db, q_clean)
-    producer_rows = (
-        db.query(Producer)
-        .filter(is_business())  # MEH-2459
-        .filter(*([producer_cond] if producer_cond is not None else []))
-        # Exact-name match first, then alphabetically. SQLite doesn't
-        # support nullslast everywhere, so we use a simple CASE.
-        .order_by((Producer.name != q_clean), Producer.name.asc())
-        .limit(limit)
-        .all()
-    )
+    # MEH-4366: the query lives in search_service, the one search seam.
+    producer_rows = dropdown_producers(db, q_clean, limit)
     producers = [
         ProducerHit(
             id=p.id,
@@ -167,16 +178,21 @@ def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
     # -------- Products (producer catalog) --------
     # MEH-4095: the product words match the product; the city / delivery
     # words filter its business («שמן זית אשדוד» → olive oil from a business
-    # in or delivering to Ashdod). No product words → no product hits.
+    # in or delivering to Ashdod). No product words and no diet / allergen
+    # word (MEH-4342) → no product hits.
     # The ids come from a derived table, not a plain IN (SELECT …): the
     # condition carries EXISTS subqueries on Product, which a subquery inside
     # a query FROM Product would auto-correlate away (SQLAlchemy "returned no
     # FROM clauses"). A derived table never correlates, and the id list stays
     # in the database instead of being read into Python.
+    # MEH-4342: a diet / allergen word («עוגה טבעונית», «ללא גלוטן») is read
+    # on the product row itself, so «טבעוני» alone still lists vegan products.
+    tag_filters = [_product_tag_filter(g) for g in parsed.groups if g.kind in TAG_KINDS]
+    wants_products = bool(text_tokens or tag_filters)
     business_cond = filter_condition(db, parsed)
     business_ids = (
         db.query(Producer.id).filter(is_business(), business_cond).subquery()
-        if business_cond is not None and text_tokens
+        if business_cond is not None and wants_products
         else None
     )
     product_rows = (
@@ -189,6 +205,7 @@ def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
             .filter(
                 *_token_conditions(text_tokens, [Product.name, Product.description])
             )
+            .filter(*tag_filters)
             .filter(
                 *(
                     [Product.producer_id.in_(select(business_ids.c.id))]
@@ -200,7 +217,7 @@ def _search_once(db: Session, q_clean: str, limit: int) -> SearchOut:
             .limit(limit)
             .all()
         )
-        if text_tokens
+        if wants_products
         else []
     )
     products = [

@@ -33,7 +33,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 הרישום שלה, בקובץ שבעמודה «נרשמת ב».
 
 <!-- BEGIN GENERATED: jobs-map (tests/test_meh3599_jobs_map.py) -->
-24 server jobs · 10 GitHub Actions schedules.
+25 server jobs · 10 GitHub Actions schedules.
 
 ### משימות בשרת (APScheduler)
 
@@ -45,7 +45,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `meh_3079_weekly_owner_summary` | `_run_weekly_owner_summary_job` | cron `0 8 * * sun` (Asia/Jerusalem) | `summary_enabled()` (app.services.weekly_owner_summary.summary_enabled) | weekly-owner-summary | backend/app/startup.py · _register_weekly_owner_summary | The scheduled Sunday run (MEH-3079); the catch-up calls _send_weekly_owner_summary directly with the missed fire time. |
 | `meh_3079_weekly_owner_summary_catchup` | `_send_weekly_owner_summary` | פעם אחת, אחרי עליית השרת | `summary_enabled()` (app.services.weekly_owner_summary.summary_enabled) and `catchup_due(now)` (app.services.weekly_owner_summary.catchup_due) | — | backend/app/startup.py · _register_weekly_owner_summary | MEH-3079: Sunday-morning weekly summary email to business owners. |
 | `meh_3147_admin_pending_reminder_daily` | `_run_admin_pending_reminder_job` | cron `0 8 * * *` (Asia/Jerusalem) | תמיד | admin-pending-reminder-daily | backend/app/startup.py · register_scheduler_jobs | MEH-4148: the admin's morning digest at 08:00 Israel — everything deferred since the last one, plus businesses waiting 2+ business days. |
-| `meh_3287_group_buy_expiry_daily` | `_run_group_buy_expiry_job` | cron `0 6 * * *` (UTC) | תמיד | group-buy-expiry-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3287: close open group buys whose deadline passed below their minimum, and mail the participants. |
+| `meh_3287_group_buy_expiry_daily` | `_run_group_buy_expiry_job` | cron `0 6 * * *` (UTC) | תמיד | group-buy-expiry-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3287: close open group buys whose deadline passed below their minimum, and mail the participants; MEH-4416: freeze the final price of funded groups with price tiers, and mail it. |
 | `meh_3296_product_orders` | `_run_product_order_jobs` | כל 2 minutes | `product_orders_enabled()` (app.routers.product_orders.product_orders_enabled) | product-orders-tick | backend/app/startup.py · _register_product_order_job | MEH-3296: one 2-minute tick for on-site orders — expire the requests nobody answered, then send the messages that are due. |
 | `meh_3312_registration_reminder_daily` | `_run_registration_reminder_job` | cron `0 17 * * *` (Asia/Jerusalem) | תמיד | registration-reminder-daily | backend/app/startup.py · register_scheduler_jobs | MEH-3312: the evening-before reminder to on-site registrants. |
 | `meh_3332_job_staleness_check` | `_run_job_staleness_check` | כל 30 minutes | `_enabled()` (app.services.job_heartbeat._enabled) | — | backend/app/startup.py · _register_job_staleness_check | MEH-3332: every 30 minutes, report to Sentry (ops_alert, MEH-3705; email to the admin when Sentry is off) a registered @heartbeat job with no recent success. |
@@ -61,6 +61,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `meh_4189_cloudinary_usage_alert` | `run_cloudinary_usage_check` | cron `0 9 * * *` (Asia/Jerusalem) | `is_production()` (app.services.outbound_guard.is_production) | cloudinary-usage-daily | backend/app/services/cloudinary_usage_alert.py · register_cloudinary_usage_check | The daily job. |
 | `meh_4190_image_mirror_sweep` | `run_image_mirror_sweep` | cron `30 3 * * *` (Asia/Jerusalem) | `is_production()` (app.services.outbound_guard.is_production) | image-mirror-nightly | backend/app/services/image_mirror.py · register_image_mirror_sweep | Copy up to 400 missing images to R2, delete orphan copies, check size. |
 | `meh_4210_holiday_campaigns` | `run_holiday_campaigns` | cron `5 10-19 * * *` (Asia/Jerusalem) | תמיד | holiday-campaigns-hourly | backend/app/services/holiday_campaigns_job.py · register_holiday_campaigns | — |
+| `meh_4369_semantic_refresh` | `_run_semantic_refresh_job` | כל 60 minutes | `settings.gemini_api_key` (app.config.settings) | semantic-refresh-hourly | backend/app/startup.py · register_scheduler_jobs | MEH-4369: hourly re-embed of every business whose search document changed (services/semantic_search.py). |
 | `meh_509_pr2b_after_hours_watchdog` | `_run_watchdog_job` | כל 5 minutes | `settings.watchdog_enabled` (app.config.settings) | auto-reply-watchdog | backend/app/startup.py · register_scheduler_jobs | MEH-509 PR2b: 5-min after-hours watchdog tick. |
 | `meh_539_onboarding_followups_daily` | `_run_followup_job` | cron `0 10 * * *` (UTC) | תמיד | onboarding-followups-daily | backend/app/startup.py · register_scheduler_jobs | MEH-539: daily APScheduler tick. |
 

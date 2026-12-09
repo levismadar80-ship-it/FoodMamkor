@@ -1,6 +1,6 @@
 # צ'אט
 
-**מה הוא עושה.** עוזרת באתר שעונה על שאלות על בתי עסק, קבוצות רכישה ושקיות. היא מרחפת בפינה; ב-`/map` היא כבויה לפי pathname כדי לא להתנגש בפקדי המפה. בדף בית עסק אין כפתור צף (MEH-1168): בלוק בעמוד, מיד אחרי «מוצרים» (`frontend/__tests__/BusinessChatPlacement.test.js` שומר על המיקום), פותח את החלון לבית העסק הזה (MEH-3489).
+**מה הוא עושה.** עוזרת באתר שעונה על שאלות על בתי עסק, קבוצות רכישה ושקיות. היא מרחפת בפינה; ב-`/map` היא כבויה לפי pathname כדי לא להתנגש בפקדי המפה. בדף בית עסק אין כפתור צף (MEH-1168): בלוק בעמוד, מיד אחרי «מוצרים» (`frontend/__tests__/BusinessChatPlacement.test.js` שומר על המיקום), פותח את החלון לבית העסק הזה (MEH-3489). מאז 07/12 הוא יושב מיד מתחת ל«שאלות נפוצות», בבלוק שאלות אחד (`frontend/app/[locale]/producer/[id]/components/BusinessQuestions.jsx`, MEH-4410; השומר `frontend/__tests__/BusinessQuestions.test.jsx`).
 
 **Routes**
 * אין route משלו — הווידג'ט מרונדר בתוך ה-layout.
@@ -18,6 +18,8 @@
 * `backend/app/services/chat_site_knowledge.py` — MEH-3528: הכלים שבית עסק מקבל נכנסים להנחיה מ-`backend/app/data/chat_business_features.json`, שנבנה מהרישום ומ-he.json ב-`frontend/lib/chat-knowledge.js`. אחרי שינוי ברישום או בקופי שלו: `WRITE_CHAT_KNOWLEDGE=1 npx vitest run __tests__/ChatKnowledgeSync.test.js`.
 * `backend/app/services/chat_intent_router.py` — המסווג (שאלה על נתונים חיים או שאלה כללית). ה-system של שתי הקריאות נשלח כרשימת בלוקים: החלק הקבוע נושא `cache_control` (prompt caching, ‏MEH-3384), והנתונים החיים יושבים בבלוק נפרד אחריו, כדי ששאלה משתנה לא תבטל את ה-cache.
 
+* `backend/app/services/top_categories.py` — ‏MEH-4459: במשפט «מה זה מהמקור» בהנחיה, סוגי האוכל הם ארבע הקטגוריות עם הכי הרבה בתי עסק חיים (נספר פעם בשעה, בזיכרון של כל worker). אם הספירה נכשלת או שאין עסק חי, נשארת הרשימה הקבועה `TYPES_FALLBACK` ב-`backend/app/routers/chat.py`.
+
 **Flags.** אין. בלי `ANTHROPIC_API_KEY` הצ'אט מחזיר הודעת «לא זמין» בעברית ולא קורס. אותה הודעה חוזרת כשהתקרה היומית של כל האתר ל-AI נגמרה (MEH-3498, `backend/app/services/ai_budget.py`; הצ'אט סופר יחידה לכל הודעה, ועוד יחידה כשהוא מסווג אותה לשאילתת נתונים, והטסט `tests/test_meh3498_ai_budget.py`).
 
 **טסטים**
@@ -28,6 +30,7 @@
 * `tests/test_meh3489_chat_business_page.py` — שאלה בלי שם עונה על הדף, שם אחר גובר, דף לא ציבורי לא מוסיף כלום.
 * `frontend/__tests__/businessChatPrompts.test.js` — 0 / 1 / רבות שאלות, עסק בלי משלוחים לא מקבל שאלת משלוחים.
 * `frontend/__tests__/ChatWidgetBusiness.test.jsx` — אין כפתור צף בדף, החלון נפתח לבית העסק ושולח `producer_id`, הפוקוס חוזר לכפתור. ‏MEH-3513: שאלות ההמשך (רבות / אחת / אף אחת, עם ובלי ערוץ קשר), לחיצה על שאלת המשך שולחת אותה, הקישור לוואטסאפ נושא את השאלה, וערוץ אחר נספר כמו כפתור יצירת הקשר.
+* `tests/test_meh4459_chat_live_types.py` — ‏MEH-4459: הקטגוריות החיות נכנסות להנחיה, עסק ממתין / מארגן / עסק בדיקה לא נספר, בלי עסקים חיים או כשהספירה נכשלת נשארת הרשימה הקבועה (והסשן ממשיך לעבוד), והעוגן של ההחלפה עדיין בהנחיה.
 * `tests/test_meh3384_prompt_caching.py` — מבנה ה-system וה-cache, ושהתשובה יוצאת גם בלי מוני cache.
 * `tests/test_site_pages_registry.py` — MEH-3528: שתי הרשימות שוות, כל נתיב הוא עמוד אמיתי, אין בהנחיה עמוד בשם בלי נתיב, אין «בלי עמלה», והכלים מהרישום נמצאים בהנחיה. וגם: כל עמוד חדש באתר נמצא ברשימת העוזרת או ב-`NOT_FOR_ASSISTANT` עם סיבה, אחרת הטסט נכשל.
 * `frontend/__tests__/ChatSiteLinks.test.jsx` — נתיב מהרשימה הופך לקישור, נתיב מומצא / URL / תשובה ריקה נשארים טקסט.

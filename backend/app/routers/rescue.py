@@ -70,6 +70,7 @@ from app.config import settings
 from app.data.cities import canonical_city
 from app.database import get_db
 from app.models.models import (
+    Producer,
     RescueOffer,
     RescueOrder,
     RescueReview,
@@ -77,6 +78,7 @@ from app.models.models import (
 )
 from app.rate_limit import limiter
 from app.routers.reviews import review_from_rescue_bag  # MEH-4242: one review writer
+from app.services import approved_edit_moderation  # MEH-4242
 from app.services import capabilities  # MEH-3179 · MEH-3180
 from app.schemas.rescue import (
     RescueNoShowStateOut,
@@ -289,6 +291,22 @@ def create_offer(
     when ORDERS are accepted, not when the door shuts. Validating against it
     would enforce the wrong rule convincingly. MEH-2646 carries the decision.
     """
+    # MEH-4421: an item's photo must be the caller's own upload (MEH-3247),
+    # as on every route that stores an image.
+    assert_own_new_images(current_user, body.item_image_url)
+    # MEH-4421 · MEH-4242: an item's name and description print on public
+    # pages, so they get the AI check of every other public text, before
+    # anything is written. A bag sends neither, so it costs no AI call.
+    if body.item_name or body.item_description:
+        owner = db.get(Producer, current_user.producer_id)
+        approved_edit_moderation.check_item(
+            background_tasks,
+            owner,
+            None,
+            body.model_dump(include={"item_name", "item_description"}),
+            "rescue_item",
+            bool(current_user.is_test or (owner is not None and owner.is_test)),
+        )
     offer, producer = publish_offer(
         db,
         user=current_user,
@@ -793,6 +811,7 @@ def get_typical_items(
 def set_typical_items(
     request: Request,
     body: RescueTypicalItemsIn,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> Any:
@@ -802,6 +821,17 @@ def set_typical_items(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="אין בית עסק מקושר"
         )
+    # MEH-4242: «בדרך כלל: …» prints on the public bag page — same AI check
+    # as the business's other public text, before anything is written.
+    producer = db.get(Producer, current_user.producer_id)
+    approved_edit_moderation.check_list(
+        background_tasks,
+        producer,
+        typical_items(db, producer_id=current_user.producer_id)["items"],
+        body.items,
+        "rescue_items",
+        bool(current_user.is_test or (producer is not None and producer.is_test)),
+    )
     return save_typical_items(
         db,
         producer_id=current_user.producer_id,  # type: ignore[arg-type]

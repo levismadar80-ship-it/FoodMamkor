@@ -16,6 +16,7 @@ from app.limits import enforce_cap
 from app.auth import require_producer
 from app.database import get_db
 from app.services import pickup_schedule  # MEH-3512
+from app.services import approved_edit_moderation  # MEH-4242
 from app.services.city_centroid import city_centroid  # MEH-2480
 from app.rate_limit import limiter
 from app.models import Producer, ProducerLocation, User
@@ -357,6 +358,25 @@ def _maybe_fire_location_signal(
     _fire_sensitive_edit(background_tasks, producer, changed)
 
 
+def _check_location_text(
+    db: Session,
+    user: User,
+    loc: ProducerLocation | None,
+    payload: dict[str, Any],
+    background_tasks: BackgroundTasks,
+) -> None:
+    """MEH-4242: label, address and hours print on the map and on the business
+    page, so an approved business's changed text gets the same AI check as its
+    products (approved_edit_moderation.check_item). Before any write."""
+    producer = db.get(Producer, user.producer_id)
+    test_cause = bool(
+        producer is not None and (producer.is_test or getattr(user, "is_test", False))
+    )
+    approved_edit_moderation.check_item(
+        background_tasks, producer, loc, payload, "location", test_cause
+    )
+
+
 @router.get("/locations", response_model=list[ProducerLocationOwnerOut])
 def list_my_locations(
     user: User = Depends(require_producer),
@@ -386,6 +406,7 @@ def create_my_location(
     # becomes primary re-derives Producer.city, which is an identity change the
     # admin hears about when the business is already approved.
     signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
+    _check_location_text(db, user, None, data.model_dump(), background_tasks)
     _reject_same_city_without_label(db, user.producer_id, data.city, data.label)  # type: ignore[arg-type]
     existing_count = (
         db.query(ProducerLocation)
@@ -454,6 +475,7 @@ def update_my_location(  # noqa: PLR0913 — all 6 args are FastAPI-injected (sl
     signal_before = _snapshot_location_signal(db, user.producer_id)  # type: ignore[arg-type]
     loc = _get_owned_location(db, user.producer_id, location_id)  # type: ignore[arg-type]
     patch = data.model_dump(exclude_unset=True)
+    _check_location_text(db, user, loc, patch, background_tasks)
     # Same-city check ONLY when this update actually touches city or label —
     # otherwise a pure is_primary toggle would re-validate an already-valid row
     # and falsely 422 a label-less FIRST location whose city a labeled sibling

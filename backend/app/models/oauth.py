@@ -14,7 +14,8 @@ Related:  app/services/oauth_server.py (the only writer and reader) ·
           app/routers/oauth.py · app/routers/mcp_owner.py ·
           app/services/retention_purge.py (deletes dead grants) ·
           docs/MCP.md «The owner server».
-History:  owner MCP chunk A (03/12/2026, refs MEH-2109).
+History:  owner MCP chunk A (03/12/2026, refs MEH-2109); customer audience
+          (04/12/2026, MEH-2109 step 2a): audience column, producer_id nullable.
 
 Why there is no clients table: a dynamically registered client gets a
 client_id that carries its own name and redirect URIs, signed by us
@@ -30,7 +31,15 @@ while an assistant refreshes every hour for a year.
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -43,6 +52,16 @@ class OAuthGrant(Base):
     __table_args__ = (
         Index("ix_oauth_grants_producer_id", "producer_id"),
         Index("ix_oauth_grants_user_id", "user_id"),
+        # MEH-2109 customer ordering: an owner grant names her business; a
+        # customer grant (orders in an AI chat) names none.
+        Index("ix_oauth_grants_user_id_audience", "user_id", "audience"),
+        CheckConstraint(
+            "audience IN ('owner', 'customer')", name="oauth_grants_audience_check"
+        ),
+        CheckConstraint(
+            "(audience = 'owner') = (producer_id IS NOT NULL)",
+            name="oauth_grants_audience_producer_check",
+        ),
     )
 
     # Typed columns (SQLAlchemy 2.0 Mapped): a new model, so mypy --strict
@@ -53,10 +72,17 @@ class OAuthGrant(Base):
     user_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
-    producer_id: Mapped[uuid.UUID] = mapped_column(
+    # Which MCP server the grant opens: "owner" (/mcp/owner, her business)
+    # or "customer" (/mcp/customer, her own orders). A token of one never
+    # opens the other (services/oauth_server.py filters on it).
+    audience: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="owner", server_default=text("'owner'")
+    )
+    # Set for an owner grant, NULL for a customer grant (the CHECK above).
+    producer_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("producers.id", ondelete="CASCADE"),
-        nullable=False,
+        nullable=True,
     )
     # What the AI app sent as client_id: a self-contained signed id for a
     # dynamically registered client, or the https URL of its metadata

@@ -171,7 +171,10 @@ const ROUTES = [
   ["/join", () => import("@/app/[locale]/join/page"), p()],
   ["/join/pricing", () => import("@/app/[locale]/join/pricing/page"), p()],
   ["/join/orders", () => import("@/app/[locale]/join/orders/page"), p()],
+  ["/join/rescue", () => import("@/app/[locale]/join/rescue/page"), p()],
+  ["/join/group-buys", () => import("@/app/[locale]/join/group-buys/page"), p()],
   ["/join/tools", () => import("@/app/[locale]/join/tools/page"), p()],
+  ["/join/check", () => import("@/app/[locale]/join/check/page"), p()],
   ["/recommend", () => import("@/app/[locale]/recommend/page"), p()],
   ["/claim", () => import("@/app/[locale]/claim/page"), p()],
   ["/messages", () => import("@/app/[locale]/messages/page"), p()],
@@ -190,6 +193,9 @@ const ROUTES = [
   ["/about/for-businesses/guides/getting-found", () => import("@/app/[locale]/about/for-businesses/guides/getting-found/page"), p()],
   ["/about/for-businesses/guides/seasonal-calendar", () => import("@/app/[locale]/about/for-businesses/guides/seasonal-calendar/page"), p()],
   ["/about/for-businesses/guides/delivery-days", () => import("@/app/[locale]/about/for-businesses/guides/delivery-days/page"), p()],
+  ["/about/for-businesses/guides/whatsapp-replies", () => import("@/app/[locale]/about/for-businesses/guides/whatsapp-replies/page"), p()],
+  ["/about/for-businesses/guides/events-workshops", () => import("@/app/[locale]/about/for-businesses/guides/events-workshops/page"), p()],
+  ["/about/for-businesses/guides/getting-paid", () => import("@/app/[locale]/about/for-businesses/guides/getting-paid/page"), p()],
 ];
 
 // STOPPED for Sapir (listed in the PR): making these follow the pattern needs

@@ -11,7 +11,7 @@ every name is still importable from app.schemas.schemas.
 
 import re
 from datetime import date
-from typing import Any, Self
+from typing import Any, Literal, Self
 from uuid import UUID
 from pydantic import (
     BaseModel,
@@ -20,6 +20,7 @@ from pydantic import (
     field_validator,
     model_validator,
 )
+from app.cuisine_styles import MAX_CUISINE_STYLES, CuisineStyle  # MEH-4368
 from app.schemas.partner_stores import (
     LOCATION_MODE_MESSAGE,
     MAX_PARTNER_STORES,
@@ -486,6 +487,8 @@ class ProducerUpdate(BaseModel):
     # the place off leaves a stale True harmless (no CHECK, migration b8ee10dc69a9).
     by_arrangement: bool | None = None
     delivery_nationwide: bool | None = None
+    # MEH-4379: «המטבח שלכם» — dairy / meat / parve; explicit null clears.
+    kashrut_dairy: Literal["dairy", "meat", "parve"] | None = None
     delivery_cities: list[str] | None = Field(None, max_length=MAX_DELIVERY_CITIES)
     # MEH-1255: nationwide exclusion list. Schema validator catches the
     # explicit nationwide=false + excluded case; the routers guard the
@@ -497,6 +500,11 @@ class ProducerUpdate(BaseModel):
     # MEH-3977: «נמכר דרך חנויות אחרות». [] clears; explicit null is refused
     # (NOT NULL column) by the validator below.
     partner_stores: list[str] | None = Field(None, max_length=MAX_PARTNER_STORES)
+    # MEH-4368: «סגנון מטבח» — codes from app/cuisine_styles.py, up to
+    # MAX_CUISINE_STYLES; an unknown code is a 422. [] or null clears.
+    cuisine_styles: list[CuisineStyle] | None = Field(
+        None, max_length=MAX_CUISINE_STYLES
+    )
     # MEH-210 Phase 2 — custom WhatsApp question chips
     custom_questions: list[str] | None = Field(None, max_length=MAX_SMALL_LIST)
     # MEH-291 — the 4-value availability enum; since MEH-2272 the only
@@ -760,6 +768,19 @@ class ProducerUpdate(BaseModel):
     def _days_range_meh3511(self) -> Self:
         delivery_time.check_range(self.delivery_days_min, self.delivery_days_max)
         return self
+
+    @field_validator("cuisine_styles", mode="before")
+    @classmethod
+    def _cuisine_styles_meh4368(cls, v: Any) -> Any:
+        """null clears (the column is NOT NULL); a repeat counts once."""
+        if v is None:
+            return []
+        if isinstance(v, list):
+            try:
+                return list(dict.fromkeys(v))
+            except TypeError:  # a list or object inside: the Literal check answers 422
+                return v
+        return v
 
     @field_validator("partner_stores", mode="before")
     @classmethod

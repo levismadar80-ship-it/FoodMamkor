@@ -24,7 +24,7 @@ const SHOTS = "/images/guides/dashboard";
  * staging (2x), cropped to the card. width/height are the file's pixels.
  */
 export const DASHBOARD_PLACES = Object.freeze({
-  my_link: { href: "/producer/dashboard/share", labelKey: "dashboard.producer.vanity_link.label", image: `${SHOTS}/my-link.webp`, width: 748, height: 336 },
+  my_link: { href: "/producer/dashboard/share", labelKey: "dashboard.producer.vanity_link.label", image: `${SHOTS}/my-link.webp`, width: 748, height: 488 },
   qr_card: { href: "/producer/dashboard/share", labelKey: "dashboard.producer.qr.title", image: `${SHOTS}/qr-card.webp`, width: 748, height: 880 },
   google_profile: { href: "/producer/dashboard/google-profile", labelKey: "google_profile.title", image: `${SHOTS}/google-profile.webp`, width: 748, height: 284 },
   insights: { href: "/producer/dashboard/insights", labelKey: "dashboard.producer.nav.insights", image: `${SHOTS}/insights.webp`, width: 748, height: 996 },
@@ -42,6 +42,9 @@ export const DASHBOARD_PLACES = Object.freeze({
   order_points: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.windows.points_title", image: `${SHOTS}/order-points.webp`, width: 716, height: 840 },
   order_preview: { href: "/producer/dashboard/orders/preview", labelKey: "dashboard.producer.orders.preview_link", image: `${SHOTS}/order-preview-place.webp`, width: 716, height: 660 },
   orders_prep: { href: "/producer/dashboard/orders", labelKey: "dashboard.producer.orders.prep.title", image: `${SHOTS}/orders-prep.webp`, width: 740, height: 500 },
+  // MEH-4423: the getting-paid guide. Shot 8/12/2026 on staging as the demo
+  // owner, with «מראש» picked (not saved) so the pay-ahead link field shows.
+  payment_info: { href: "/producer/dashboard/edit#payment-info", labelKey: "dashboard.producer.payment_info.heading", image: `${SHOTS}/edit-payment-info.webp`, width: 780, height: 1602 },
   delivery_zones: { href: "/producer/dashboard/edit#delivery", labelKey: "dashboard.producer.delivery.zones_label", image: `${SHOTS}/edit-delivery-zones.webp`, width: 716, height: 440 },
 });
 
@@ -75,6 +78,14 @@ export const GUIDE_DASHBOARD_LINKS = Object.freeze({
     { after: "b13", place: "order_preview" },
     { after: "b18", place: "orders_prep" },
   ],
+  // MEH-4405: the number in the contact channels, then the link the texts use.
+  "whatsapp-replies": [
+    { after: "b1", place: "contact" },
+    { after: "b12", place: "my_link" },
+  ],
+  // MEH-4423: the block that says where events live.
+  "events-workshops": [{ after: "b2", place: "events" }],
+  "getting-paid": [{ after: "b7", place: "payment_info" }],
 });
 
 /**
@@ -85,12 +96,15 @@ export const GUIDE_DASHBOARD_LINKS = Object.freeze({
 export const RELATED_GUIDES = Object.freeze({
   "business-story": ["product-photography", "getting-found", "customer-messages"],
   "product-photography": ["business-story", "product-pricing", "seasonal-calendar"],
-  "customer-messages": ["asking-for-reviews", "getting-found"],
+  "customer-messages": ["whatsapp-replies", "asking-for-reviews", "getting-found"],
   "asking-for-reviews": ["customer-messages", "getting-found", "business-story"],
   "product-pricing": ["product-photography", "seasonal-calendar", "getting-found"],
   "getting-found": ["asking-for-reviews", "business-story", "seasonal-calendar"],
   "seasonal-calendar": ["product-pricing", "getting-found", "product-photography"],
   "delivery-days": ["customer-messages", "product-pricing", "getting-found"],
+  "whatsapp-replies": ["customer-messages", "getting-found", "asking-for-reviews"],
+  "events-workshops": ["seasonal-calendar", "getting-paid", "getting-found"],
+  "getting-paid": ["product-pricing", "whatsapp-replies", "customer-messages"],
 });
 
 /**

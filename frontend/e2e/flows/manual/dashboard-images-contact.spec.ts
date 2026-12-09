@@ -295,7 +295,7 @@ test.describe("contact channels — the wire", () => {
     await b(page).getByLabel("טלפון", { exact: true }).fill("050-123-4567");
     await b(page).getByRole("textbox", { name: "מייל" }).fill("owner@example.com");
     // MEH-2626: the field is the business's WhatsApp UPDATES link now
-    // (dashboard.producer.contact_channels.field_whatsapp_group).
+    // (contact_fields.field_whatsapp_group).
     await b(page).getByLabel("עדכונים בוואטסאפ", { exact: true }).fill("https://chat.whatsapp.com/ABCdef123");
     await clickSaveAfterEdit(page, save(page));
     await expect.poll(() => writes.filter((w) => w.method === "PUT").length).toBe(1);

@@ -83,6 +83,9 @@ NOT_GENERATION = {
     # MEH-4238: admin-only certificate reading in the approval dialog
     # (require_admin, 20/minute); shares the global "menu" daily tier.
     "app.services.kashrut_cert_reader": "admin-only certificate reading, global menu tier",
+    # MEH-4124 v2: «ספרו במילים» on the public pricing calculator. No business
+    # to key on (read before sign-up); per-IP 5/hour + 15/day, global ceiling.
+    "app.services.pricing_reader": "public pricing calculator, per-IP + global ceiling MEH-3498",
 }
 
 # The reference route: capped per business per day since MEH-3401.

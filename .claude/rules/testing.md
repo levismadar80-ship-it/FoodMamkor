@@ -114,8 +114,15 @@ MEH-3614 — restore from git, [media-archive.md](../../docs/media-archive.md)).
 ## E2E flake prevention — four shapes that kept staging red (MEH-2972)
 
 With ~1,550 tests, a tiny per-test flake rate makes most full runs red. Review
-every new E2E assertion for these shapes (a fifth, MEH-3449, and a sixth,
-MEH-3486 · MEH-3488, added since):
+every new E2E assertion for these shapes (a fifth, MEH-3449, a sixth,
+MEH-3486 · MEH-3488, and a seventh, MEH-4408, added since):
+
+**A changed spec is burned in on its PR (MEH-4371).** The `e2e-burn-in` job
+of `e2e.yml` runs every spec the PR adds or changes (at most 3) ten times (fewer for a large spec) on
+desktop and mobile, retries 0. It does not block yet; a red burn-in is a flake
+found before it lands, and the flaky rules below (MEH-4365) apply to it. To
+run it locally: `npx playwright test <spec> --project=desktop
+--project=mobile --repeat-each=10 --retries=0`.
 
 - **No wall-clock budget on a CI runner.** "X within N ms" fails on a loaded
   runner with no product change. Count frames (`requestAnimationFrame` ticks)
@@ -151,11 +158,48 @@ MEH-3486 · MEH-3488, added since):
   spec's helper (`tapMarker` in `manual/_map-shared.ts`, `pickCity` in
   `flows/_pick-city.ts`); `E2EClickPreconditionGuard.test.js` holds both.
 
-**A flaky warning on staging gets a Linear card the same day.** From the
+- **A seeded row's id is read at run time, never copied from the CI seed
+  (MEH-4408).** CI's database is fresh, so its ids follow the seed's order;
+  staging's grew by hand and numbers the same rows differently. On 07/12
+  `?category=1&category=4` (meat and dairy in CI) went red on staging only,
+  where dairy is 2 (#5964, fixed by #5980). Take the id by slug or name from
+  the API (`resolveCategoryIds` + `catQuery` in `manual/producers.spec.ts`), or
+  from the row the test created. `scripts/checks/e2e-seeded-id-guard.sh` fails
+  a navigation or request in `frontend/e2e/` with a numeric id of a seeded
+  entity; a call that only a `page.route` stub answers takes `guard-ok:
+  <reason>`. It cannot see an id held in a constant.
+
+**A flaky warning on staging gets a Linear card the same day; CI opens it (MEH-4374, `scripts/ci/flaky-to-linear.mjs`, due in 14 days, or a comment on the open card; without `LINEAR_API_KEY` it only logs and the card is opened by hand).** From the
 MEH-2972 workflow change on, a test that passes only on retry no longer fails a
 staging or nightly run; `e2e-report` prints a `::warning::` with the count
 instead. That trade only holds if every warning becomes a card — name the test
 and the line, and link the run.
+**A card is not the end: the session that sees a flake fixes it (Sapir 06/12,
+MEH-4365).** On a PR run, staging or the nightly, a test that passed only on
+retry is fixed at the root the same day by the session that saw it, unasked:
+reproduce it (`--repeat-each`, retries 0; a local copy of the CI stack when
+staging is out of reach), find the cause, fix the cause. More retries, a longer
+timeout or a skip is not a fix. A session that cannot do it asks for a fix
+thread the same day. Industry: GitHub files the issue itself and assigns the
+last author of the test (github.blog «Reducing flaky builds by 18x»);
+Atlassian's Flakinator quarantines and notifies the owning team.
+
+---
+
+## vitest: a findBy* spends its 1 s on the work, not on a wall clock (MEH-4431)
+
+- **A role query on a whole page is scoped first.** `screen.findByRole` on the
+  admin edit page (447 elements) costs ~170 ms per poll, because it computes an
+  accessible name for every element; a loaded runner fitted one or two polls
+  into the 1 s budget and went red (#6003; old test red 4/6 under CPU load,
+  scoped 0/6). Find the section by test id, then `within(section).findByRole`.
+- **A real delay inside a findBy is a wall-clock budget.** To make time pass
+  inside a request, freeze `Date` (`vi.useFakeTimers({ toFake: ["Date"] })`)
+  and move it with `vi.setSystemTime`, never `setTimeout(…, 700)`.
+- No gate can hold this without flaking itself, so the measurement is a tool:
+  `npx vitest run --config scripts/slow-finds/vitest.config.mjs` (from
+  `frontend/`) logs every wait over 400 ms. Measured 08/12 on the whole suite:
+  the two above were the only default-budget waits over 600 ms.
 
 ---
 
@@ -259,7 +303,9 @@ mechanical checks, then one rule for the threads:
 - **Mutation testing on the money-and-permissions set** (`[tool.mutmut]
   only_mutate` in `backend/pyproject.toml`). A PR that changes one of those
   files runs `bash scripts/mutation/run.sh` (≈1 h) and pastes its table under
-  `## Mutation`; `mutation-guard.sh` fails without it. Every `NEW SURVIVOR` is
+  `## Mutation`; `mutation-guard.sh` fails without it, and since MEH-4448 also
+  fails a section with no `TOTAL |` line or with a VOID / INCOMPLETE verdict: a
+  run that did not run is fixed, never written up as «not measured». Every `NEW SURVIVOR` is
   killed by a new test or explained in `backend/mutation-survivors.txt`.
 - **Property tests for pure money and date math** (Hypothesis,
   `tests/test_meh3295_properties.py`). A new fee, rounding, cap or
@@ -346,6 +392,14 @@ tip. When it has a success or failure for every heavy leg this stack enforces
 (build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage, pip-audit), those
 jobs skip and `CI gate` reads them from that run. Otherwise every leg runs, as
 before. Workflow rule 46: open as a draft, then mark ready once.
+**Since MEH-4226 such an event waits for the code run instead of running beside
+it.** When a leg is missing, the reuse step waits (up to 35 minutes, `Paths
+filter` timeout 45) for the runs of the same commit that were created before
+it, and stops as soon as every leg has a result. A label or body run no longer
+cancels the one before it: it waits in the queue. If the PR head moves while it
+waits, it stops red on that old commit; the new push's run decides. Private
+mode never waits (one runner). **E2E skips on a draft PR (MEH-4226):**
+`ready_for_review` starts the suite, so on a draft no `E2E gate` is posted.
 **A run started while the PR was a draft does not overwrite the ready verdict
 (MEH-4178).** Its legs skip on the draft payload, and the queue can finish it
 after the `ready_for_review` run (other concurrency group, MEH-1653). When the

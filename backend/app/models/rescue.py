@@ -47,6 +47,14 @@ RESCUE_MAX_QTY_PER_ORDER = 2
 # it is made. "advance" / "deposit" = through the business's own link,
 # "counter" = at pickup. Read by schemas/payment_link.py.
 RESERVATION_TIMINGS = ("advance", "deposit", "counter")
+# MEH-4421: why a single item (or a bag) is up for grabs today — the tag
+# «הזמנה בוטלה» / «נשאר מהיום» / «הכנו יותר מדי». The business picks one from
+# this closed list; it is never free text, so nothing says «בוטל» unless the
+# business chose it. Mirrored by rescue_offers_reason_check.
+RESCUE_REASONS = ("cancelled_order", "leftover", "made_extra")
+# MEH-4421: at most this many single items at one pickup point on one day,
+# on top of the one bag (MEH-3022: nothing grows without bound).
+RESCUE_MAX_ITEMS_PER_POINT_DAY = 10
 
 
 def _check_in(column: str, values: tuple[str, ...]) -> str:
@@ -106,6 +114,23 @@ class RescueOffer(Base):
             name="rescue_offers_qty_donated_check",
         ),
         Index("ix_rescue_offers_location_date", "producer_location_id", "date"),
+        # MEH-4421: a reason only from the closed list.
+        CheckConstraint(
+            "reason IS NULL OR " + _check_in("reason", RESCUE_REASONS),
+            name="rescue_offers_reason_check",
+        ),
+        # MEH-4421: an offer that names a product is a single item, and a
+        # single item always carries its own name (the snapshot the buyer saw).
+        CheckConstraint(
+            "product_id IS NULL OR item_name IS NOT NULL",
+            name="rescue_offers_item_product_check",
+        ),
+        # Without it every product delete seq-scans rescue_offers for SET NULL.
+        Index(
+            "ix_rescue_offers_product_id",
+            "product_id",
+            postgresql_where=text("product_id IS NOT NULL"),
+        ),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -146,8 +171,26 @@ class RescueOffer(Base):
     # says. TIMESTAMPTZ here while pickup_start/pickup_end/created_at above are
     # naive-UTC — deliberate, see the revision docstring and docs/DATA.md.
     codes_sent_at = Column(DateTime(timezone=True), nullable=True)
+    # MEH-4421: a single item instead of a surprise bag. `item_name IS NOT
+    # NULL` is the one place that says "this offer is an item" (no kind
+    # column: a derivable fact gets no second owner, MEH-271). For an item,
+    # value_min/max_agorot hold the product's REGULAR price, copied by the
+    # server from products.price_min, never typed by the client: a struck
+    # price must be the price it is usually sold at (Supreme Court, 6.2.23).
+    # A free-typed item (no product) has no struck price at all (Sapir,
+    # 08/12). For a bag the same columns stay an estimate of the contents.
+    product_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("products.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    item_name = Column(String(120), nullable=True)
+    item_description = Column(String(200), nullable=True)
+    item_image_url = Column(Text, nullable=True)
+    reason = Column(String(20), nullable=True)
 
     location = relationship("ProducerLocation")
+    product = relationship("Product")
     # passive_deletes defers to the DB ON DELETE CASCADE — without it a
     # db.delete(offer) tries to NULL the NOT NULL orders.offer_id (the MEH-816
     # class, fixed for group_buys in MEH-2503).

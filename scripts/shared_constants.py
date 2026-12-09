@@ -35,7 +35,7 @@ OUT = ROOT / "frontend/lib/server-constants.json"
 
 
 def build() -> dict[str, object]:
-    from app import allergens, constants, limits, pricing, site_pages
+    from app import allergens, constants, cuisine_styles, limits, pricing, site_pages
     from app.models import product_order_notes, product_orders, rescue
     from app.routers import events, google_rating
     from app.schemas import (
@@ -53,6 +53,8 @@ def build() -> dict[str, object]:
     from app.services import (
         delivery_validation,
         password_policy,
+        product_order_create,
+        product_order_custom,
         product_order_outbox,
         product_order_paid,
         share_links,
@@ -64,6 +66,9 @@ def build() -> dict[str, object]:
         # Which categories ask for a manufacturer licence / a grower declaration.
         "license_required_categories": list(constants.LICENSE_REQUIRED_CATEGORIES),
         "farmer_declaration_categories": list(constants.FARMER_DECLARATION_CATEGORIES),
+        "max_gallery_images": limits.MAX_GALLERY_IMAGES,
+        "business_description_max": limits.BUSINESS_DESCRIPTION_MAX,
+        "business_tagline_max": limits.BUSINESS_TAGLINE_MAX,
         "referral_source_keys": list(constants.REFERRAL_SOURCE_KEYS),
         # The main contact button's channels, in fallback order.
         "contact_methods": list(constants.CONTACT_METHODS),
@@ -79,6 +84,11 @@ def build() -> dict[str, object]:
         },
         # Product allergen codes, canonical order.
         "allergen_codes": list(allergens.ALLERGEN_CODES),
+        # «סגנון מטבח»: the closed list and the per-business cap (MEH-4368).
+        "cuisine_styles": list(cuisine_styles.CUISINE_STYLES),
+        "max_cuisine_styles": cuisine_styles.MAX_CUISINE_STYLES,
+        # Why a rescue item is up for grabs, form order (MEH-4421).
+        "rescue_reasons": list(rescue.RESCUE_REASONS),
         # How a business takes payment (producers.payment_info).
         "payment_methods": list(schemas.PAYMENT_METHODS),
         "payment_timings": list(schemas.PAYMENT_TIMINGS),
@@ -115,6 +125,9 @@ def build() -> dict[str, object]:
         # Orders.
         "order_max_qty_per_item": product_orders.PRODUCT_ORDER_MAX_QTY_PER_ITEM,
         "order_max_lines": product_orders.PRODUCT_ORDER_MAX_LINES,
+        # MEH-4389: the custom request form's guests and day bounds.
+        "custom_request_max_guests": product_orders.CUSTOM_REQUEST_MAX_GUESTS,
+        "custom_request_max_days_ahead": product_order_custom.CUSTOM_MAX_DAYS_AHEAD,
         "order_line_note_max": product_orders.LINE_NOTE_MAX,
         "order_owner_note_max": product_order_notes.OWNER_NOTE_MAX,
         "order_note_max": product_order_buy.ORDER_NOTE_MAX,
@@ -123,6 +136,12 @@ def build() -> dict[str, object]:
         "order_payable_statuses": list(product_order_paid.PAYABLE_STATUSES),
         "order_remind_business_after_hours": product_order_outbox.REMIND_BUSINESS_AFTER_HOURS,
         "order_answer_hours": product_order_outbox.ANSWER_HOURS,
+        # MEH-4320: numbers the orders guide quotes to businesses.
+        "order_day_before_min_notice_hours": int(
+            product_order_outbox.DAY_BEFORE_MIN_NOTICE.total_seconds() // 3600
+        ),
+        "order_no_show_limit": product_order_create.NO_SHOW_LIMIT,
+        "order_no_show_window_days": product_order_create.NO_SHOW_WINDOW.days,
         "rescue_max_qty_per_offer": rescue.RESCUE_MAX_QTY_PER_OFFER,
         # Per-business caps.
         "max_staff": limits.MAX_STAFF,

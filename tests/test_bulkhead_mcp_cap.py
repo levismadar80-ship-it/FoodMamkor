@@ -1,0 +1,124 @@
+"""Incident 07/12/2026: MCP calls that never finish must not take the site down.
+
+On production every POST /api/mcp hung until the client gave up, each one
+holding a gate slot; a dozen AI clients at once filled the gate and every page
+answered 503 «האתר עמוס כרגע». These tests drive the real DbBulkheadMiddleware
+with a stand-in app whose /mcp never answers (the production symptom) and
+check what the rest of the site gets.
+
+Shown failing against the gate before the fix (MCP had no cap of its own and
+no deadline): ``test_hung_mcp_calls_leave_room_for_visitors`` got 503 for the
+visitor, and ``test_a_hung_mcp_call_is_cut_off_and_frees_its_slot`` timed out.
+"""
+
+import asyncio
+
+import httpx
+
+from app import db_bulkhead
+from app.db_bulkhead import BUSY_DETAIL, DbBulkheadMiddleware
+
+LIMIT = 4
+
+
+def _app(hang: asyncio.Event):
+    async def app(scope, receive, send):
+        if scope["path"].startswith("/mcp"):
+            await hang.wait()  # the production symptom: never answers
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b"ok"})
+
+    return app
+
+
+def _client(gate):
+    return httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=gate), base_url="http://t"
+    )
+
+
+def test_hung_mcp_calls_leave_room_for_visitors():
+    async def run():
+        hang = asyncio.Event()
+        gate = DbBulkheadMiddleware(_app(hang), limit=LIMIT, wait_seconds=0.5)
+        async with _client(gate) as c:
+            mcp = [asyncio.create_task(c.get("/mcp")) for _ in range(LIMIT + 2)]
+            await asyncio.sleep(0.1)
+            visitor = await c.get("/producers")
+            shed = [t for t in mcp if t.done()]
+            hang.set()
+            await asyncio.gather(*mcp)
+        return visitor, shed
+
+    visitor, shed = asyncio.run(run())
+    assert visitor.status_code == 200
+    # Over the MCP cap the extra calls are shed at once, not queued.
+    assert len(shed) == LIMIT + 2 - db_bulkhead.MCP_MAX_IN_FLIGHT
+    assert all(t.result().status_code == 503 for t in shed)
+
+
+def test_a_hung_mcp_call_is_cut_off_and_frees_its_slot(monkeypatch):
+    monkeypatch.setattr(db_bulkhead, "MCP_DEADLINE_SECONDS", 0.2)
+
+    async def run():
+        hang = asyncio.Event()
+        gate = DbBulkheadMiddleware(_app(hang), limit=LIMIT, wait_seconds=0.5)
+        async with _client(gate) as c:
+            r = await asyncio.wait_for(c.post("/mcp", content=b"{}"), 5)
+        return r, gate
+
+    r, gate = asyncio.run(run())
+    assert r.status_code == 503
+    assert r.json()["detail"] == BUSY_DETAIL
+    assert gate.semaphore._value == LIMIT
+    assert gate.mcp_semaphore._value == db_bulkhead.MCP_MAX_IN_FLIGHT
+
+
+def test_a_normal_mcp_call_is_untouched():
+    async def run():
+        hang = asyncio.Event()
+        hang.set()
+        gate = DbBulkheadMiddleware(_app(hang), limit=LIMIT)
+        async with _client(gate) as c:
+            return await c.post("/mcp/owner", content=b"{}")
+
+    r = asyncio.run(run())
+    assert r.status_code == 200
+    assert r.text == "ok"
+
+
+def test_a_call_cut_off_after_its_answer_started_is_not_answered_twice(monkeypatch):
+    monkeypatch.setattr(db_bulkhead, "MCP_DEADLINE_SECONDS", 0.2)
+    starts = []
+
+    async def app(scope, receive, send):
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await asyncio.Event().wait()  # started, then hangs mid-body
+
+    async def send(message):
+        if message["type"] == "http.response.start":
+            starts.append(message["status"])
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def run():
+        gate = DbBulkheadMiddleware(app, limit=LIMIT)
+        scope = {
+            "type": "http",
+            "path": "/mcp/customer",
+            "method": "GET",
+            "headers": [],
+        }
+        await asyncio.wait_for(gate(scope, receive, send), 5)
+        return gate
+
+    gate = asyncio.run(run())
+    assert starts == [200]
+    assert gate.semaphore._value == LIMIT
+    assert gate.mcp_semaphore._value == db_bulkhead.MCP_MAX_IN_FLIGHT
+
+
+def test_a_small_gate_always_keeps_a_place_for_visitors():
+    gate = DbBulkheadMiddleware(_app(asyncio.Event()), limit=2)
+    assert gate.mcp_semaphore._value == 1

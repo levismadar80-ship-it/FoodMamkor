@@ -296,6 +296,25 @@ describe("DraftPreviewClient — what the business opens", () => {
     expect(screen.getByRole("link", { name: he.join.how.eyebrow })).toHaveAttribute("href", expect.stringMatching(/\/join$/));
   });
 
+  // MEH-4370: the same short code claims, so the box links to /c/<code>.
+  it("a short /v/ code: the box offers «חיבור העמוד לחשבון» to /c/<the same code>", async () => {
+    api.get.mockResolvedValue({ data: { id: "p-1", name: "משק הדוגמה" } });
+    wrap(<DraftPreviewClient token="K7m2Qx9aPbR4" />);
+    const claim = await screen.findByTestId("draft-preview-claim");
+    expect(claim).toHaveTextContent(D.about.claim_text);
+    expect(screen.getByRole("link", { name: D.about.claim_cta })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/\/c\/K7m2Qx9aPbR4$/),
+    );
+  });
+
+  it("an old /draft-preview/<jwt> link: no claim button (a JWT does not claim)", async () => {
+    api.get.mockResolvedValue({ data: { id: "p-1", name: "משק הדוגמה" } });
+    wrap(<DraftPreviewClient token="aaa.bbb.ccc" />);
+    await screen.findByTestId("draft-preview-about");
+    expect(screen.queryByTestId("draft-preview-claim")).not.toBeInTheDocument();
+  });
+
   it("a dead link (404): the «לא פעיל» page, and no business page", async () => {
     api.get.mockRejectedValue({ response: { status: 404 } });
     wrap(<DraftPreviewClient token="dead" />);

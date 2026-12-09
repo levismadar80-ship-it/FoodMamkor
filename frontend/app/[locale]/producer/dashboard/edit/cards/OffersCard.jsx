@@ -54,6 +54,29 @@ const OFFER_TYPES = [
   "custom",
 ];
 const CUSTOM_OFFER_TYPE = "custom";
+
+/**
+ * MEH-4423 (business-types audit §6): an offer is a promise to customers, so a
+ * business is offered only the types it can keep. «משלוח חינם מעל» needs
+ * delivery, «הנחה באיסוף עצמי» needs a place to collect from (any location row:
+ * a stand, a pickup point or the shop itself). The type already saved is always
+ * listed, so opening the card never drops a live offer from the select.
+ *
+ * @param {any} profile the owner profile (GET /producers/me)
+ * @param {string} current the type in the form now ("" for none)
+ */
+function availableOfferTypes(profile, current = "") {
+  const delivers = Boolean(
+    profile?.offers_delivery || profile?.delivery_nationwide || profile?.delivery_areas?.length,
+  );
+  const hasPlace = Boolean(profile?.locations?.length);
+  return OFFER_TYPES.filter((ot) => {
+    if (ot === current) return true;
+    if (ot === "free_delivery_above") return delivers;
+    if (ot === "pickup_discount") return hasPlace;
+    return true;
+  });
+}
 const THRESHOLD_UNITS = ["ils", "units", "liters", "kg"];
 const MAX_OFFER_HEADLINE = 60;
 
@@ -184,7 +207,7 @@ export function OffersCard({ profile, onSave, reportDirty = () => {} }) {
             className="w-full border border-border rounded-sm px-3 py-2 text-sm bg-surface focus-ring"
           >
             <option value="">{t("type_none")}</option>
-            {OFFER_TYPES.map((ot) => (
+            {availableOfferTypes(profile, baseline.type).map((ot) => (
               <option key={ot} value={ot}>{t(`types.${ot}`)}</option>
             ))}
           </select>

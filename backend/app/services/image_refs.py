@@ -27,9 +27,11 @@ from app.models.models import (
     Producer,
     ProducerRecipe,
     Product,
+    RescueOffer,
     RescueReview,
     User,
 )
+from app.models.product_orders import ProductOrder
 
 # MEH-3247: the ONE registry of columns that store a Cloudinary URL. The orphan
 # sweep imports it too, so "referenced" means the same thing in both places.
@@ -47,10 +49,15 @@ SCALAR_URL_SOURCES: tuple[Any, ...] = (
     Producer.logo_url,  # MEH-3611
     ProducerRecipe.image_url,
     RescueReview.photo_url,
+    # MEH-4421: a single item's own photo, live while the offer exists.
+    RescueOffer.item_image_url,
     KashrutBadgeRequest.cert_url,
     # MEH-3377: the screenshot of a business's written consent — the audit
     # record. Registered so neither a destroy nor the orphan sweep removes it.
     Producer.consent_screenshot_url,
+    # MEH-4390: the buyer's own photo on a custom request. Registered so the
+    # orphan sweep keeps it and a destroy elsewhere sees the order still uses it.
+    ProductOrder.inspiration_image_url,
 )
 ARRAY_URL_SOURCES: tuple[Any, ...] = (
     Producer.images,

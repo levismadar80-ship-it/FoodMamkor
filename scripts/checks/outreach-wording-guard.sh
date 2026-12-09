@@ -2,8 +2,8 @@
 #
 # Module:   outreach-wording-guard
 # Purpose:  Keep wording that confused businesses out of the messages the
-#           outreach skills send: conditional or scam-like money words, and
-#           «בחינם» without «וכך יישאר», and promises to delete a page.
+#           outreach skills send: conditional or scam-like money words,
+#           «וכך יישאר», and promises to delete a page.
 # Touches:  nothing — reads .agents/skills/mehamakor-*/ and
 #           .agents/skills/hebrew-human-comments/.
 # Does NOT: check the site's copy (frontend/messages/*.json — the pricing
@@ -14,14 +14,19 @@
 # History:  MEH-4136 (creation, 02/12/2026). Avigail read the approved orders
 #           line «בתקופת ההשקה זה בחינם» as "you'll be charged soon" and asked
 #           to cancel. Four different «בחינם» sentences lived in 15 wordings.
+#           MEH-4312 (04/12/2026): «ואם לא מתאים, רק תכתבו ולא אפנה שוב» went
+#           out in a first message from an old thread draft; Sapir banned it
+#           in every message («זה נשמע מוזר»).
 #
 # THE RULE
 #   In a message line of those skills — a markdown quote line («> ...») or a
 #   table row («| ...»), which is where wordings and bank answers live:
 #   - «בתקופת ההשקה», «לא צריך לעשות כלום», «לא מחייב», «פרסומת» → finding
+#   - «אם לא מתאים» (the opt-out line «ואם לא מתאים… לא אפנה שוב») → finding
 #   - a promise to delete: «מחקתי», «מחקנו», «אמחק» → finding (drafts are
 #     never deleted, Sapir 02/12; the reply says the page stays hidden)
-#   - «בחינם» on a quote line without «וכך יישאר» → finding
+#   - «וכך יישאר» → finding (Sapir 07/12: dropped from every wording; until
+#     MEH-4438 the guard required it after «בחינם», 08/12/2026)
 #   Prose lines (the rules that NAME these words) are not message lines.
 #
 # ESCAPE HATCH
@@ -36,7 +41,7 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-BANNED='בתקופת ההשקה|לא צריך לעשות כלום|לא מחייב|פרסומת|מחקתי|מחקנו|אמחק|אמחוק|נמחוק'
+BANNED='וכך יישאר|אם לא מתאים|בתקופת ההשקה|לא צריך לעשות כלום|לא מחייב|פרסומת|מחקתי|מחקנו|אמחק|אמחוק|נמחוק'
 
 scan() {
   local found=0 f n line
@@ -53,13 +58,6 @@ scan() {
         echo "FAIL $f:$n: banned outreach wording: $(printf '%s' "$line" | grep -oE "$BANNED" | head -1)"
         found=$((found + 1))
       fi
-      case "$line" in
-        '>'*)
-          if printf '%s' "$line" | grep -q 'בחינם' && ! printf '%s' "$line" | grep -q 'וכך יישאר'; then
-            echo "FAIL $f:$n: «בחינם» without «וכך יישאר»"
-            found=$((found + 1))
-          fi ;;
-      esac
     done < "$f"
   done
   echo "findings=$found"
@@ -78,17 +76,20 @@ if [ "${1:-}" = "--self-test" ]; then
 > אפשר לקבל הזמנות. בתקופת ההשקה זה בחינם.
 > זה בחינם ולא צריך לעשות כלום: {קישור}
 > הבנתי, תודה שענית. מחקתי את העמוד ולא אפנה שוב.
+> רציתי לשאול אם אפשר לספר לך משהו קצר? ואם לא מתאים, רק תכתבו ולא אפנה שוב.
 | «כמה עולה?» | «העמוד בחינם. לא מחייב.» |
+> העמוד בחינם, וכך יישאר.
 FIX
   cat > "$tmp/good.md" <<'FIX'
 **לא יוצא:** «בתקופת ההשקה», «לא צריך לעשות כלום», «פרסומת».
-> העמוד בחינם וכך יישאר, והלקוחות פונים אליכם ישירות.
+> העמוד בחינם, והלקוחות פונים אליכם ישירות.
 > הבנתי, תודה שענית. העמוד נשאר מוסתר ולא יעלה לאתר, ולא אפנה שוב.
 | «אם מדובר בפרסומת?» guard-ok: the business's own question | נוסח 7 |
 FIX
   bad="$(scan "$tmp/bad.md" | tail -1)"
   good="$(scan "$tmp/good.md" | tail -1)"
-  # bad: line1 banned + bare free; line2 banned + bare free; line3 delete promise; line4 banned = 6
+  # bad: line1 banned; line2 banned; line3 delete promise; line4 opt-out
+  # line; line5 banned; line6 «וכך יישאר» = 6
   if [ "$bad" = "findings=6" ] && [ "$good" = "findings=0" ]; then
     echo "self-test OK (bad=$bad good=$good)"; exit 0
   fi

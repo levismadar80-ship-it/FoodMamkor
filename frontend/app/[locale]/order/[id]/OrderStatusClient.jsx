@@ -28,6 +28,7 @@ import { notFound } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
 import AddToCalendarButton from "@/components/ui/AddToCalendarButton";
+import ImageWithFallback from "@/components/ImageWithFallback";
 import Button from "@/components/ui/Button";
 import PrepayButton from "@/components/ui/PrepayButton"; // MEH-4199
 import Dialog from "@/components/ui/Dialog";
@@ -38,7 +39,7 @@ import { SkeletonList } from "@/components/Skeleton";
 import { detailToMessage } from "@/lib/errors";
 import { useRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";  // MEH-3794
-import { canChangeOrder, canOrderAgain, stashOrderAgain } from "@/lib/order-again";
+import { canChangeOrder, canOrderAgain, clearOrderAgain, stashOrderAgain } from "@/lib/order-again";
 import { producerPath } from "@/lib/producer-path";
 import { acceptChange, buyerRef, cancelOrder, hasSavedLogin, readStatus, statusView, tokenFromHash } from "@/lib/buyer-order";
 import { dayLabel, estimateKind, handoverOf, hhmm, rangeEnds, shekelsText, toPayAgorot } from "@/lib/product-orders";
@@ -48,6 +49,8 @@ import { useOptionalAuth } from "@/lib/auth-context";  // MEH-4111
 
 // MEH-4066: the business photo beside the headline, drawn at 56px (w-14) as in the «ההזמנות שלי» row.
 const THUMB_PX = 56;
+// MEH-4332: how long the change dialog waits for the menu before it lets go.
+const NAV_GRACE_MS = 8000;
 import OrderBusinessLinks, { useOrderBusiness } from "./OrderBusinessLinks";  // MEH-3755
 import OrderRepeatBlock from "./OrderRepeatBlock";  // MEH-3933
 import SellerDetails from "@/components/public/SellerDetails";  // MEH-4008
@@ -75,6 +78,23 @@ function WhenLine({ start, end, kind, address, open = false }) {
 /** @param {{ order: any }} props */
 function Lines({ order }) {
   const t = useTranslations("order_status");
+  // MEH-4389: a custom request has no lines: her guests and what she asked for.
+  // Sapir 07/12: her request in one cream block, with the photo she sent.
+  if (order.is_custom) {
+    const photo = /^https:\/\//.test(order.inspiration_image_url ?? "") ? order.inspiration_image_url : null;
+    return (
+      <div className="flex items-start gap-3 rounded-lg bg-background-alt p-3 text-sm text-text" data-testid="order-custom">
+        {photo && (
+          <ImageWithFallback src={photo} alt={t("custom_photo")} width={64} height={64} optimizeWidth={128}
+            className="h-16 w-16 shrink-0 rounded-md object-cover" data-testid="order-custom-photo" />
+        )}
+        <div className="min-w-0 space-y-1">
+          <p className="font-semibold">{t("custom_guests", { guests: order.guests ?? 0 })}</p>
+          {order.note && <p className="whitespace-pre-line leading-relaxed">{t("custom_text", { note: isolate(order.note) })}</p>}
+        </div>
+      </div>
+    );
+  }
   return (
     <ul className="text-sm text-text space-y-0.5">
       {order.items.map((line, index) => (
@@ -185,30 +205,49 @@ export function OrderStatusView({ order, onChange, refOf }) {
   // MEH-4125 review: one request at a time, even on a double tap before
   // the re-render that disables the button.
   const inFlight = useRef(false);
-  const run = async (/** @type {(ref: object) => Promise<any>} */ action, /** @type {(() => void) | undefined} */ after = undefined) => {
-    if (inFlight.current) return;
+  /** @returns {Promise<boolean>} whether the action went through */
+  const run = async (/** @type {(ref: object) => Promise<any>} */ action, keepOpen = false) => {
+    if (inFlight.current) return false;
     inFlight.current = true;
     setState((old) => ({ ...old, busy: true, error: null }));
     let next;
     try {
       next = await action(refOf());
     } catch (err) {
-      inFlight.current = false;
       setState((old) => ({ ...old, busy: false, error: detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) || t("failed") }));
-      return;
-    }
-    inFlight.current = false;
-    // MEH-4125: the lines leave only once the cancel went through. If the
-    // hand-off itself fails, the page still shows the order as cancelled.
-    if (after) {
-      try {
-        return after();
-      } catch {
-        /* fall through: show the cancelled order */
-      }
+      return false;
+    } finally {
+      inFlight.current = false;
     }
     onChange(next);
-    setState({});
+    // MEH-4125: «לשנות את ההזמנה» keeps its dialog busy while the menu opens.
+    if (!keepOpen) setState({});
+    return true;
+  };
+  const confirmChange = async () => {
+    // A second tap while the cancel runs must not reach the clear below.
+    if (inFlight.current) return;
+    if (!stashOrderAgain(order.producer_id, order.items, "change")) {
+      setState({ changing: true, error: t("change_no_storage") });
+      return;
+    }
+    if (!(await run(cancelOrder, true))) {
+      clearOrderAgain();
+      return;
+    }
+    trackEvent("order_change_confirmed", { lines: order.items.length });
+    try {
+      router.push(/** @type {string} */ (producerPath({ id: order.producer_id })));
+      // A transition that never lands must not leave her behind a spinner.
+      setTimeout(() => setState({}), NAV_GRACE_MS);
+    } catch {
+      // The cancel went through: the page shows the cancelled order, and
+      // the lines wait in the stash for her next visit to the menu.
+      setState({});
+    }
+  };
+  const close = () => {
+    if (!state.busy) setState({});
   };
   const deadline = order.expires_at ? `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` : null;
   return (
@@ -318,13 +357,8 @@ export function OrderStatusView({ order, onChange, refOf }) {
           order={order}
           busy={Boolean(state.busy)}
           error={state.error ?? null}
-          onClose={() => setState({})}
-          onConfirm={() =>
-            run(cancelOrder, () => {
-              stashOrderAgain(order.producer_id, order.items);
-              router.push(/** @type {string} */ (producerPath({ id: order.producer_id })));
-            })
-          }
+          onClose={close}
+          onConfirm={confirmChange}
         />
       )}
       {state.asking && (

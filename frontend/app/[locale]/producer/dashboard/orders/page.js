@@ -4,7 +4,8 @@
 /**
  * Module:   dashboard/orders
  * Purpose:  «הזמנות» — the business's on-site orders (four lists, every
- *           action) and, under them, the settings and the hand-over hours.
+ *           action), and in their own tabs the products, the settings with
+ *           the hand-over hours, and what the customers receive.
  *           Placement approved 14/11 (option B: a dashboard tab with a counter).
  * Touches:  GET /producers/me/order-settings · GET /producers/me/order-windows
  *           · GET /producers/me/product-orders · GET /producers/me (only for
@@ -25,6 +26,8 @@
  *           · MEH-3526 (order staff: the orders board alone; the settings,
  *           windows, products and customers routes are the owner's)
  *           · MEH-4200 («הוספת הזמנה» → /orders/new, and the «נוספה» line)
+ *           · MEH-4375 (four tabs: הזמנות · מוצרים · הגדרות · הודעות ללקוחות;
+ *           OrdersSections.jsx owns which is open)
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -47,6 +50,8 @@ import OrderPrepList from "@/components/dashboard/orders/OrderPrepList";
 import OrderCustomersCard from "@/components/dashboard/orders/OrderCustomersCard";
 import OrderCustomerMessagesCard from "@/components/dashboard/orders/OrderCustomerMessagesCard";
 import OrderWeekShareCard from "@/components/dashboard/orders/OrderWeekShareCard";
+import StaffLeave from "@/components/dashboard/orders/StaffLeave";
+import { OrdersSectionTabs, SectionPanel, useOrdersSection } from "@/components/dashboard/orders/OrdersSections"; // MEH-4375
 import api from "@/lib/api";
 import useOrdersLive from "@/lib/use-orders-live";
 import { useAuth } from "@/lib/auth-context";
@@ -135,6 +140,8 @@ export default function OrdersPage() {
   // start open; after, closed (isSetUp). Decided at load only (loadAll), so
   // saving never snaps a card shut under her hand.
   const setUp = Boolean(data?.setUp);
+  // MEH-4375: which tab is open. Staff get no tabs (the orders only).
+  const tabs = useOrdersSection(Boolean(data?.settings), setUp);
   // MEH-4011: only her tap fills the cards; the category suggestion is a
   // «מומלץ» mark and nothing else (auto-confirm never turns on from a guess).
   const shownStyle = style;
@@ -183,7 +190,13 @@ export default function OrdersPage() {
         </Link>
         </div>}
       </div>
-      {staffOf && <p data-testid="orders-staff-note" className="text-sm text-fg-muted">{t("staff_note", { name: staffOf.name })}</p>}
+      {staffOf && (
+        <div className="flex flex-wrap items-center gap-x-3">
+          <p data-testid="orders-staff-note" className="text-sm text-fg-muted">{t("staff_note", { name: staffOf.name })}</p>
+          {/* MEH-4242: the server route existed with no button. */}
+          <StaffLeave name={staffOf.name} />
+        </div>
+      )}
       {failed && (
         <div className="space-y-2">
           <InlineMessage tone="error">{t("load_error")}</InlineMessage>
@@ -191,47 +204,57 @@ export default function OrdersPage() {
         </div>
       )}
       {!data && !failed && <Skeleton count={3} testId="orders-loading" />}
-      {/* MEH-4200: an order she took by phone, WhatsApp or at the stall goes
-          on the same list. Once ordering is set up: before that the form has
-          no slot to offer. The owner's, as the order form reads her menu. */}
-      {setUp && !staffOf && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="manual-order-entry">
-          <Link href="/producer/dashboard/orders/new" className={buttonLook("primary", "md")} data-testid="manual-order-add">
-            <Plus size={18} aria-hidden="true" />
-            {t("manual_add")}
-          </Link>
-          <span className="text-sm text-fg-muted">{t("manual_add_hint")}</span>
-        </div>
-      )}
-      <ManualOrderAdded orders={data?.orders} />
-      {/* Daily stock (27/11): the week's «מה להכין», above the lists — what she
-          bakes from, staff included. */}
-      {data && !failed && <OrderPrepList orders={data.orders} />}
-      {data?.staff && <OrdersBoard orders={data.orders} onChanged={replace} />}
-      {data?.settings && (
+      {data?.staff && (
         <>
+          {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
+          <OrderPrepList orders={data.orders} />
+          <OrdersBoard orders={data.orders} onChanged={replace} />
+        </>
+      )}
+      {data?.settings && tabs.section && (
+        <>
+          {/* Before setup «מה חסר» is the guide, so it stays above the tabs;
+              a step opens the tab its card is in (onGo). */}
           <OrderSetupChecklist
             settings={data.settings}
             windowsCount={windowsCount ?? data.windows.length}
             orderableCount={products?.orderable ?? null}
             hasProducts={Boolean(products?.total)}
+            onGo={tabs.go}
           />
-          <OrdersBoard orders={data.orders} onChanged={replace} payLink={data.payLink} />
-          {/* MEH-3216 gaps: the products' two daily switches sit right under
-              the orders — «אזל כרגע» is flipped mid-day, the settings are not. */}
-          <OrderProductsCard setUp={setUp} onChange={countProducts} onError={noProducts} draft={draft} />
-          {/* MEH-3931: «מה יש השבוע», once ordering is set up; a link to an
-              off ordering would open a page that takes no orders. */}
-          {setUp && <OrderWeekShareCard business={data.business} refresh={productsSeen} />}
-          {/* MEH-4009: until ordering is set up, the setup (the hand-over
-              windows block switching it on) comes before the customers list,
-              which is empty until then. */}
-          {!setUp && setupCards}
-          {/* MEH-3561: who ordered and who came back, with a CSV download. */}
-          <OrderCustomersCard />
-          {/* MEH-4034: «מה הלקוחות מקבלים» — closed; read on first open. */}
-          <OrderCustomerMessagesCard />
-          {setUp && setupCards}
+          <OrdersSectionTabs current={tabs.section} onChange={tabs.select} />
+          <SectionPanel value="orders" current={tabs.section}>
+            {/* MEH-4200: an order she took by phone, WhatsApp or at the stall
+                goes on the same list. Once ordering is set up: before that
+                the form has no slot to offer. */}
+            {setUp && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="manual-order-entry">
+                <Link href="/producer/dashboard/orders/new" className={buttonLook("primary", "md")} data-testid="manual-order-add">
+                  <Plus size={18} aria-hidden="true" />
+                  {t("manual_add")}
+                </Link>
+                <span className="text-sm text-fg-muted">{t("manual_add_hint")}</span>
+              </div>
+            )}
+            <ManualOrderAdded orders={data.orders} />
+            {/* Daily stock (27/11): the week's «מה להכין», above the lists. */}
+            <OrderPrepList orders={data.orders} />
+            <OrdersBoard orders={data.orders} onChanged={replace} payLink={data.payLink} />
+            {/* MEH-3561: who ordered and who came back, with a CSV download. */}
+            <OrderCustomersCard />
+          </SectionPanel>
+          <SectionPanel value="products" current={tabs.section}>
+            {/* MEH-3216 gaps: «אזל כרגע» and the daily switches. */}
+            <OrderProductsCard setUp={setUp} onChange={countProducts} onError={noProducts} draft={draft} />
+            {/* MEH-3931: «מה יש השבוע», once ordering is set up; a link to an
+                off ordering would open a page that takes no orders. */}
+            {setUp && <OrderWeekShareCard business={data.business} refresh={productsSeen} />}
+          </SectionPanel>
+          <SectionPanel value="settings" current={tabs.section}>{setupCards}</SectionPanel>
+          <SectionPanel value="messages" current={tabs.section}>
+            {/* MEH-4034: «מה הלקוחות מקבלים» — closed; read on first open. */}
+            <OrderCustomerMessagesCard />
+          </SectionPanel>
         </>
       )}
     </div>

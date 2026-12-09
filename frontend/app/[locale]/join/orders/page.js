@@ -1,10 +1,10 @@
 // @ts-check
-import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Check } from "@phosphor-icons/react/ssr";
 import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
 import BackLink from "@/components/ui/BackLink";
+import { GUIDE_CARD as CARD, GUIDE_LINK as LINK, Shot as GuideShot, Step } from "@/components/join/ToolGuide";
 import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Timeline, { TimelineStep } from "@/components/ui/Timeline";
@@ -31,7 +31,9 @@ export const instant = false;
  *           lib/orders-guide.js, the notice days from lib/pricing.js.
  * Related:  app/[locale]/join/pricing/page.js (the sibling page) ·
  *           docs/features/product-orders.md.
- * History:  MEH-3981 (creation, 2026-11-27).
+ * History:  MEH-3981 (creation, 2026-11-27) · MEH-4316 (Step, Shot and the
+ *           card / link looks moved to components/join/ToolGuide.jsx, shared
+ *           with /join/rescue and /join/group-buys).
  *
  * DO NOT link this page from the header or the footer (placement, Sapir
  * 27/11). Entry points: the «הזמנות» tab in the dashboard, OrdersIntroCard,
@@ -43,8 +45,6 @@ export async function generateMetadata({ params }) {
   return buildSeoPageMetadata(locale, { namespace: "seo.orders_guide", path: ORDERS_GUIDE_PATH });
 }
 
-const CARD = "rounded-lg border border-border bg-surface-card p-4 sm:p-5";
-const LINK = "font-medium text-action-primary underline underline-offset-4 hover:no-underline focus-ring rounded-sm";
 const CTA = "inline-flex min-h-touch items-center justify-center rounded-full bg-primary px-8 py-3 font-medium text-white transition hover:bg-primary-dark focus-ring";
 const DASHBOARD_ORDERS = "/producer/dashboard/orders";
 
@@ -69,30 +69,8 @@ const AFTER_STEPS = ["approved", "day_before", "ready", "handed", "review"];
 const SOMETIMES = ["day_before", "ready", "review"];
 
 /** @param {{ id: string, alt: string }} props */
-function Shot({ id, alt }) {
-  const shot = SHOTS[id];
-  return (
-    <div className="max-h-[22rem] overflow-hidden rounded-md border border-border bg-surface-card">
-      <Image src={shot.src} width={shot.width} height={shot.height} alt={alt} sizes="(max-width: 640px) 100vw, 600px" className="block h-auto w-full" />
-    </div>
-  );
-}
-
-/** @param {{ n?: number, title: string, children?: import("react").ReactNode, testId?: string }} props */
-function Step({ n, title, children, testId }) {
-  return (
-    <li className={`${CARD} flex flex-col gap-3`} data-testid={testId}>
-      <Heading level={3} className="flex items-center gap-2">
-        {n ? (
-          <span aria-hidden="true" className="numeric inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">
-            {n}
-          </span>
-        ) : null}
-        <span>{title}</span>
-      </Heading>
-      {children}
-    </li>
-  );
+function OrdersShot({ id, alt }) {
+  return <GuideShot shot={SHOTS[id]} alt={alt} />;
 }
 
 /** @param {{ label?: string, text: string, testId: string }} props */
@@ -141,7 +119,7 @@ export default async function OrdersGuidePage({ params }) {
   const after = (key) => <p className="text-sm leading-relaxed text-text/85">{t(key)}</p>;
 
   return (
-    <div className="min-h-screen bg-background text-text" data-testid="orders-guide-page">
+    <div className="min-h-svh bg-background text-text" data-testid="orders-guide-page">
       <div className="mx-auto max-w-2xl px-4 pb-16 pt-12 sm:px-6 sm:pt-16">
         <header className="mb-8 text-center">
           <SeedMark size={48} className="mx-auto mb-4" />
@@ -173,10 +151,10 @@ export default async function OrdersGuidePage({ params }) {
         <section className="mb-12" data-testid="orders-guide-customer">
           <SectionHeading className="mb-4">{t("customer_title")}</SectionHeading>
           <ol className="flex flex-col gap-4">
-            <Step n={1} title={t("customer_1")}><Shot id="customer_1" alt={t("customer_1_alt")} /></Step>
-            <Step n={2} title={t("customer_2")}><Shot id="customer_2" alt={t("customer_2_alt")} /></Step>
+            <Step n={1} title={t("customer_1")}><OrdersShot id="customer_1" alt={t("customer_1_alt")} /></Step>
+            <Step n={2} title={t("customer_2")}><OrdersShot id="customer_2" alt={t("customer_2_alt")} /></Step>
             <Step n={3} title={t("customer_3")}>
-              <Shot id="customer_3" alt={t("customer_3_alt")} />
+              <OrdersShot id="customer_3" alt={t("customer_3_alt")} />
               {after("customer_3_after")}
             </Step>
           </ol>
@@ -190,11 +168,11 @@ export default async function OrdersGuidePage({ params }) {
           </div>
           <ul className="flex flex-col gap-4">
             <Step title={t("owner_nav")}>
-              <Shot id="owner_nav" alt={t("owner_nav_alt")} />
+              <OrdersShot id="owner_nav" alt={t("owner_nav_alt")} />
               {after("owner_nav_after")}
             </Step>
             <Step title={t("owner_order")}>
-              <Shot id="owner_order" alt={t("owner_order_alt")} />
+              <OrdersShot id="owner_order" alt={t("owner_order_alt")} />
               <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
                 {ACTIONS.map((key) => (
                   <div key={key} className="rounded-md border border-border px-3 py-2">
@@ -215,7 +193,7 @@ export default async function OrdersGuidePage({ params }) {
           <Timeline testId="orders-guide-after-steps">
             {AFTER_STEPS.map((key) => (
               <TimelineStep key={key} title={t(`after_steps.${key}.title`)} side={SOMETIMES.includes(key)} testId="orders-guide-after-step">
-                <p className="text-sm leading-relaxed text-text/85">{t.rich(`after_steps.${key}.body`, { b: bold, ...labels })}</p>
+                <p className="text-sm leading-relaxed text-text/85">{t.rich(`after_steps.${key}.body`, { b: bold, ...labels, ...v })}</p>
                 {key === "approved" ? <Message text={t("after_wa")} testId="orders-guide-customer-message" /> : null}
               </TimelineStep>
             ))}
@@ -227,26 +205,26 @@ export default async function OrdersGuidePage({ params }) {
           <p className="mb-4 leading-relaxed text-text/85">{t("setup_lead")}</p>
           <ol className="flex flex-col gap-4">
             <Step n={1} title={t("setup_1")}>
-              <Shot id="setup_1" alt={t("setup_1_alt")} />
+              <OrdersShot id="setup_1" alt={t("setup_1_alt")} />
               <p className="text-sm leading-relaxed text-text/85">{t.rich("setup_1_body", { link: linkTo("/contact", "orders-guide-contact-inline") })}</p>
             </Step>
             <Step n={2} title={t("setup_2")}>
-              <Shot id="setup_2" alt={t("setup_2_alt")} />
+              <OrdersShot id="setup_2" alt={t("setup_2_alt")} />
               {after("setup_2_body")}
               {see("setup_2_see")}
             </Step>
             <Step n={3} title={t("setup_3")}>
-              <Shot id="setup_3" alt={t("setup_3_alt")} />
+              <OrdersShot id="setup_3" alt={t("setup_3_alt")} />
               {after("setup_3_body")}
               {see("setup_3_see")}
             </Step>
             <Step n={4} title={t("setup_4")}>
-              <Shot id="setup_4" alt={t("setup_4_alt")} />
+              <OrdersShot id="setup_4" alt={t("setup_4_alt")} />
               {after("setup_4_body")}
               {see("setup_4_see")}
             </Step>
             <Step n={5} title={t("setup_5")}>
-              <Shot id="setup_5" alt={t("setup_5_alt")} />
+              <OrdersShot id="setup_5" alt={t("setup_5_alt")} />
               {after("setup_5_body")}
             </Step>
           </ol>

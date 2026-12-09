@@ -1,7 +1,13 @@
 // @ts-check
 "use client";
 
-import Image from "next/image";
+/**
+ * Header — the site's top bar: the logo, the main navigation, search and the
+ * account menu (with the appearance picker). Its band does not change with
+ * scroll (MEH-4059).
+ */
+import { THEME_CHOICES, applyThemeChoice } from "@/lib/theme-choice";
+import { useThemeChoice } from "@/lib/use-theme-choice";
 // MEH-2578: Link and useRouter from here too — next/link and next/navigation's
 // router dropped the /en prefix (the search button pushed /en readers to the
 // Hebrew /producers).
@@ -18,14 +24,16 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
-import { MagnifyingGlass, SealCheck } from "@phosphor-icons/react";
+import LogoLockup from "@/components/brand/LogoLockup";
+import { MagnifyingGlass } from "@phosphor-icons/react";
+import { ACCOUNT_MENU_ICONS } from "@/components/account-menu-icons"; // MEH-4315
 import { useEventsNavGateState } from "@/lib/use-events-nav-gate";
 import { useExperiencesNavGateState } from "@/lib/use-experiences-nav-gate";
 import { HUB_GROUPS, hubLandingHref, isHubHref, isHubPath } from "@/lib/hub-landing";
 import { useHubNavGateState } from "@/lib/use-hub-nav-gate";
 import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
-import LanguageToggle from "@/components/LanguageToggle";
+import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
 
 /**
@@ -83,9 +91,9 @@ function orderedForSurface(surface, state, order) {
  * <header> wrapper around it). The MEH-884 homepage trust strip is
  * rendered as a normal-flow sibling BEFORE the <header>, so it scrolls
  * away with the page; the pill stays at the top on every page. The
- * <header> band itself is transparent; only the inner pill carries fill
- * — that yields the "floating" look without making the header overlap
- * content.
+ * <header> band is cream (`bg-background`) on every page and at every scroll
+ * position since MEH-4059 (06/12); it was transparent on the home page under
+ * 60px before, switched by a scroll listener.
  *
  * MEH-947: surface is three-way (see the surface ternary below). The two
  * homepage states are unchanged; INNER pages (!isHomepage) now render a SOLID
@@ -97,7 +105,13 @@ function orderedForSurface(surface, state, order) {
  * below (/85 at rest, /60 scrolled, backdrop-blur) is history: on iOS Safari a
  * backdrop-filter inside the sticky header dropped the pill's content for a
  * few frames on Back while the blur kept painting (WebKit bug 298709). Only
- * the <header> band still differs (transparent over the hero at rest).
+ * the <header> band still differed then (transparent on the home page at
+ * rest); MEH-4059 made it one cream band everywhere.
+ *
+ * MEH-4315 (04/12): the avatar dropdown (UserMenu) has the phone sheet's
+ * look — name and photo on top, an icon per row from the shared
+ * components/account-menu-icons.js — and the language switch moved from the
+ * pill into it as a row. A signed-out desktop visitor switches from the footer.
  *
  * HISTORY (pre-MEH-4161, kept for context — not current behaviour):
  * Two surface states (reuse MEH-29 scroll machinery verbatim). MEH-890 chunk 2
@@ -141,16 +155,13 @@ function orderedForSurface(surface, state, order) {
 export default function Header() {
   const { user, logout, loading: authLoading } = useAuth();
   const t = useTranslations();
-  // MEH-884: the trust-strip copy lives only in he.json this chunk (en → MEH-472),
-  // and request.js loads each locale's own messages with no he-fallback — so the
-  // strip is gated to Hebrew to avoid rendering the raw `nav.trust_strip` key on /en.
+  // MEH-4321: the homepage trust strip is gone — its "personal introduction" claim was
+  // no longer true. locale now only picks the /en login link below.
   const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
   const intent = useIntentPrefetch(); // MEH-3628
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const rafRef = useRef(null);
   const userMenuRef = useRef(null);
   const headerRef = useRef(null);
 
@@ -194,26 +205,21 @@ export default function Header() {
     setUserMenuOpen(false);
   }, [pathname]);
 
-  // MEH-29: rAF-throttled scroll listener. MEH-732: threshold 80 → 60px.
-  // MEH-896: drives the transparent→solid pill fade only — the MEH-734/884
-  // direction-tracked trust-strip collapse was removed; the strip now lives
-  // outside the sticky header and scrolls away naturally with the page.
-  useEffect(() => {
-    const onScroll = () => {
-      if (rafRef.current) return;
-      rafRef.current = window.requestAnimationFrame(() => {
-        setScrolled(window.scrollY >= 60);
-        rafRef.current = null;
-      });
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
-    };
-  }, []);
-
+  // MEH-4059 (06/12): the header has NO scroll listener and no scroll state.
+  // Until then the band was `transparent` on the home page while scrollY < 60
+  // (MEH-29 / MEH-2414) and cream past it, committed with flushSync from a rAF
+  // (MEH-3983). Two faults came from that one design, both in Sapir's 06/12
+  // iPhone screenshots and recording:
+  //  - between 0 and 60px the hero slid under the transparent band, then at
+  //    60px the band turned cream in one frame and covered that strip of the
+  //    hero: the hero's top edge "jumped";
+  //  - after Back, `scrolled` was stale until the browser's scroll event
+  //    arrived (later on iOS than on Chromium), so the band went missing for
+  //    a few frames.
+  // The band over the page background is the same colour as that background,
+  // so at scrollY 0 nothing looks different with the band always on.
+  // DO NOT bring back a scroll-driven surface here: what the header looks like
+  // must not depend on JS having seen the latest scroll position.
   // Press "/" outside an input to open search.
   useEffect(() => {
     const onKey = (e) => {
@@ -313,11 +319,6 @@ export default function Header() {
   // business existed.
   const isRegisterPage =
     pathname === "/register" || (pathname || "").startsWith("/register/");
-  const transparent = isHomepage && !scrolled;
-  // MEH-896: trust strip render gate (JS-level — desktop-only is enforced
-  // by the strip's own `hidden md:flex` below; pill top-padding compensates
-  // at md+ when this is true so total spacing matches the pre-split layout).
-  const showStrip = isHomepage && locale === "he";
 
   const isActive = (href) => {
     if (!pathname) return false;
@@ -333,47 +334,21 @@ export default function Header() {
   };
 
   // MEH-900: same-route home click ("/" while already on "/") is a Next.js
-  // Link no-op — no navigation event, no scroll-restore. Combined with the
-  // MEH-896 non-sticky strip (strip is a normal-flow sibling that scrolls
-  // away with the page), clicking the logo / "גלו" while scrolled left the
-  // page in the scrolled-looking state (no strip + transparent pill on
-  // homepage). Fix: when already on "/", scroll to top AND immediately
-  // reset `scrolled` so React re-renders the top state without waiting for
-  // the next scroll-listener frame. Cross-route nav to "/" from an inner
-  // page already lands at top via Next's default Link behavior + the
-  // scroll listener's `onScroll()` seed call on mount-or-rebind.
+  // Link no-op — no navigation event, no scroll-restore — so the logo and
+  // «גלו» scroll to the top themselves.
   const handleHomeClick = () => {
     if (!isHomepage) return;
     window.scrollTo({ top: 0, behavior: "auto" });
-    setScrolled(false);
   };
 
   return (
     <>
-      {/* MEH-896: trust strip lives outside the sticky <header> (chunk 1, #1277)
-          so it scrolls away with the page naturally. Polish: ink is always
-          text-fg-muted on the body's cream — the prior surface-aware cream ink
-          was a holdover from when the strip sat over the hero photo, and
-          rendered cream-on-cream once the strip moved onto the body bg
-          (1.00:1 AA fail). fg-muted 5C584F on cream F5F0E8 = 7.66:1 AA pass; the black
-          text-shadow halo went with it (it only existed to rescue the cream
-          ink). Desktop-only via `hidden md:flex`; copy + gold SealCheck kept. */}
-      {showStrip && (
-        <div className="hidden md:flex justify-center px-5 sm:px-6 pt-4">
-          <p
-            className="flex items-center justify-center gap-1.5 pb-2.5 text-xs font-medium text-fg-muted"
-          >
-            <SealCheck size={16} weight="fill" className="text-accent" aria-hidden="true" />
-            {t("nav.trust_strip")}
-          </p>
-        </div>
-      )}
       <header
         ref={headerRef}
         // MEH-896: sticky lives on the pill <header> only. The trust strip
         // above is a normal-flow sibling so it scrolls away with the page.
         // MEH-890 chunk 2: the black hero scrim was REMOVED. The pill carries
-        // its own glass surface at rest (dark ink, no scrim).
+        // its own solid surface (MEH-4161; it was glass before).
         // MEH-1109: z-[1050] (not 1000) — `sticky` + z-index makes this a
         // stacking context, so the UserMenu dropdown's own z-[1001] is capped
         // relative to the page at the header's level. At 1000 (== map
@@ -390,28 +365,21 @@ export default function Header() {
         // alone wouldn't pass clicks THROUGH to the page. The <nav> pill below
         // re-enables events (pointer-events-auto). pointer-events ONLY — no
         // visual/layout/z-index change (MEH-732/MEH-1072/MEH-1109 untouched).
-        // MEH-1195: + gated bg-background — MEH-947 made the PILL opaque on
-        // inner pages but the sticky SHELL around it (px-5 gutters + pt-4/pb-2
-        // strips) stayed transparent, so page content scrolling under the header
-        // bled through beside/above the pill (single Hebrew letters reading as a
-        // render glitch). Give the shell the same cream surface on inner pages
-        // (!isHomepage); the homepage keeps its float-over-hero transparency
-        // (MEH-947-approved) — so the token is gated, not unconditional. Surface
-        // only: no geometry / z / blur. Both concerns coexist on this one line.
-        // MEH-2414: the homepage exemption is now AT REST only (`transparent`
-        // = isHomepage && scrollY < 60). Past the hero the same bleed-through
-        // happened on `/` — hero stats and the CTA button showed under the
-        // iOS status bar beside the pill — so the cream band applies there too.
-        // MEH-4161: `transform-gpu` forces a 3D-transform layer for the sticky
-        // band (not yet verified on an iPhone). On iPhone Safari, Back to /producers (the kept page shown again
-        // + scroll restored) left the band unpainted for 2–5 frames while the
-        // pill stayed drawn, so cards showed above and below it (screen
-        // recording 02/12; Chromium paints it every frame). Suspected, not
-        // confirmed: a WebKit sticky-repaint bug like WebKit 263004 (that one
-        // is a programmatic scroll, not Back). No geometry change, no
-        // fixed-position descendant (a transform would re-anchor one), and a
-        // transform is not a backdrop root (the pill has no blur since 03/12).
-        className={`sticky top-0 z-header pointer-events-none transform-gpu${transparent ? "" : " bg-background"}`}
+        // History, MEH-1195: the shell got bg-background on inner pages only,
+        // because page content scrolling under a transparent shell bled through
+        // beside the pill. The home page was exempt until MEH-4059 (below).
+        // MEH-4059 (06/12): the cream band is unconditional — every page, every
+        // scroll position (history: MEH-2414 kept the home page transparent
+        // under 60px; see the note above the effects for why that went).
+        // No `transform` on this element. MEH-4161 added `transform-gpu` on a
+        // guess ("not verified on an iPhone"); in Sapir's 06/12 recording the
+        // whole header then went unpainted for ~9 frames at a route commit,
+        // while the sticky chip row under it (no transform) and the fixed
+        // BottomNav stayed drawn in the same frames. A plain sticky box is the
+        // form that recording shows surviving, so the header is one too.
+        // Inferred from one recording, not verified on an iPhone yet
+        // (docs/RELEASE_CHECKLIST.md «סיכון שנותר»).
+        className="sticky top-0 z-header pointer-events-none bg-background"
       >
         {/* Nav-shell — centers the pill. When the strip rendered above already
             provided desktop top-padding, drop the pill's md+ top padding to
@@ -422,7 +390,7 @@ export default function Header() {
         <div
           className={[
             "relative flex flex-col items-center px-5 sm:px-6 pb-2 pointer-events-none",
-            showStrip ? "pt-4 md:pt-0" : "pt-4",
+            "pt-4",
           ].join(" ")}
         >
         <nav
@@ -510,26 +478,16 @@ export default function Header() {
               and the link gap is gap-6 below lg so 768 at 100% stays one row.
               lg+ geometry (gap-9) is unchanged. */}
           <div className="flex md:flex-wrap md:min-w-0 items-center gap-9 md:gap-y-1">
-            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="shrink-0 inline-flex items-center min-h-touch" aria-label={t("nav.footer.brand_aria")}>
+            <Link prefetch={false} href="/" {...intent("/")} onClick={handleHomeClick} className="logo-glow shrink-0 inline-flex items-center min-h-touch" data-cursor-plain="" aria-label={t("nav.footer.brand_aria")}>
+              {/* MEH-4419 (small delight 11): hover / keyboard focus lights the
+                  seeds (.logo-glow, globals.css); data-cursor-plain keeps the
+                  custom cursor dot small here so it does not cover the glow. */}
               {/* MEH-3412: the link carries the localized name (he «מהמקור — דף הבית»,
                   en «Mehamakor — Home page», same key as the Footer), so the
-                  image is decorative — alt="" keeps the name from being read
-                  twice. The image itself stays Hebrew in every locale (ADR-012). */}
-              <Image
-                src="/logo.png"
-                alt=""
-                // MEH-896 chunk 2: 122×46 → 101×38 (≈17% reduction, aspect
-                // 2.652 → 2.658, ~0.2% off — visually identical). Pairs with
-                // the slim pill (~50px); tap target preserved by the wrapper
-                // Link's min-h-touch above.
-                // MEH-1103: 101×38 → 111×42 for legibility (aspect 2.643,
-                // ~0.4% off — visually identical); pairs with the taller
-                // py-1.5 pill.
-                width={111}
-                height={42}
-                priority
-              />{/* MEH-890 chunk 2: logo no longer inverted — it sits on the
-                   at-rest glass pill now, not a bare/scrimmed hero. */}
+                  lockup is decorative. MEH-4380: the lockup follows the site
+                  language — Hebrew images on /he (light + MEH-4353 dark),
+                  seeds + «Mehamakor» on /en. MEH-1103 size: 111×42. */}
+              <LogoLockup locale={locale} width={111} height={42} priority />
             </Link>
 
             {/* NAV LINKS — desktop only, part of the lead group. */}
@@ -562,16 +520,11 @@ export default function Header() {
             >
               <MagnifyingGlass size={24} weight="regular" aria-hidden="true" />
             </button>
-            {/* MEH-1698: desktop language toggle restored. MEH-896 (b7919b39,
-                21/06) removed it "until the EN i18n wave (MEH-472)"; MEH-472
-                never reinstated it, so for 5 weeks the ONLY mount was the
-                AccountSheet mobile row (AccountSheet.jsx:191, variant="bare")
-                and /en was a one-way door on desktop. `variant="default"` is
-                the standalone 36px circle chip (LanguageToggle.jsx:75-77) —
-                the bare variant belongs to the menu row, not to the pill. */}
-            <span className="hidden md:inline-flex">
-              <LanguageToggle variant="default" />
-            </span>
+            {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
+                this pill into the account menu (its own row, as on the phone
+                sheet); a signed-out visitor switches from the footer link.
+                MEH-1698 still holds: desktop is never without a switch —
+                NavRegistryParity counts the menu row. */}
 
             {user ? (
               <UserMenu
@@ -733,6 +686,14 @@ function RegisterAccount({ label }) {
 // down have no reading direction to follow.
 const MENU_ARROW_DELTA = { ArrowDown: 1, ArrowUp: -1 };
 
+// MEH-4358: the dropdown's focusable rows, links and the appearance radios.
+const MENU_ITEM_SELECTOR = '[role="menuitem"], [role="menuitemradio"]';
+// MEH-4315: one row shape for every UserMenu item — icon, then label; the
+// ink is added per row (text-text / text-error), never in the base, so a
+// later class cannot override the other (the MEH-4306 lesson).
+const MENU_ROW =
+  "flex items-center gap-3 w-full min-h-[40px] px-2 text-start text-sm font-medium rounded-md hover:bg-background transition-colors duration-fast ease-quart motion-reduce:transition-none focus-ring";
+
 function UserMenu({ user, logout, open, setOpen, menuRef }) {
   const t = useTranslations();
   const ordersOn = useMyOrdersNavGate(user);
@@ -765,6 +726,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
     .filter(({ item }) => item.dataGate !== "orders-on" || ordersOn)
     .filter(({ item }) => item.dataGate !== "staff-of" || Boolean(user.staff_of))
     .map(({ item, surface }) => ({
+      id: item.id, // MEH-4315: picks the row's icon
       // MEH-3024: an unapproved business's /producer/<id> is a real 404, so
       // its owner's «צפייה בדף» goes to the dashboard preview — the same rule
       // as DashboardLayoutClient (MEH-2916). producer_status rides /auth/me.
@@ -776,16 +738,26 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
       label: t(labelKeyFor(surface, user)), // MEH-3691
     }));
 
+  // MEH-4315: the language row exists because the registry gives `language` a
+  // headerMenu surface (its variant too), the same way the sheet reads it.
+  const languageRow = itemsForSurface("headerMenu", { signedIn: true, role: user.role })
+    .find(({ item }) => item.id === "language");
+  const LogoutIcon = ACCOUNT_MENU_ICONS.logout;
+  // MEH-4358: the appearance radios come after the language row in the tab order.
+  const langRows = languageRow ? 1 : 0;
+
   // MEH-1310 (why the favorites row exists at all, preserved from the list this
   // replaced): desktop parity with the mobile AccountSheet, which links
   // /favorites via the SAME nav.favorites key. Without it /favorites was
   // orphaned on desktop, reachable only by typing the URL — the first of the
-  // three incidents that motivated MEH-1703. It carries no icon because the
-  // dropdown rows are text-only; that stays shell-local, in the JSX below.
+  // three incidents that motivated MEH-1703. MEH-4315: every row now carries
+  // the same icon as on the phone sheet (components/account-menu-icons.js).
 
   // MEH-2199: the roving tab stop. Reset to the first item on every open, so a
   // reopened menu always starts at the top rather than wherever it was left.
   const [activeItem, setActiveItem] = useState(0);
+  // MEH-4358: the theme choice, kept in step with every picker on the page.
+  const themeChoice = useThemeChoice() ?? "light";
   const triggerRef = useRef(null);
   const menuListRef = useRef(null);
   // Which end to land on when the menu opens by keyboard. Null when it was
@@ -793,7 +765,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
   const openIntentRef = useRef(null);
 
   const menuItems = () =>
-    Array.from(menuListRef.current?.querySelectorAll('[role="menuitem"]') ?? []);
+    Array.from(menuListRef.current?.querySelectorAll(MENU_ITEM_SELECTOR) ?? []);
 
   const focusItem = (i) => {
     const els = menuItems();
@@ -859,7 +831,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
       return;
     }
     const els = menuItems();
-    const from = els.indexOf(e.target.closest?.('[role="menuitem"]'));
+    const from = els.indexOf(e.target.closest?.(MENU_ITEM_SELECTOR));
     if (from === -1) return;
     let to;
     if (Object.hasOwn(MENU_ARROW_DELTA, e.key)) to = from + MENU_ARROW_DELTA[e.key];
@@ -890,37 +862,89 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
       </button>
 
       {open && (
+        // MEH-4315 (Sapir 04/12): the same look as the phone AccountSheet —
+        // name and photo on top, an icon on every row (one map,
+        // components/account-menu-icons.js), «התנתקות» in red. The head sits
+        // outside role="menu" so the menu holds only its items (APG).
         <div
-          role="menu"
-          ref={menuListRef}
-          onKeyDown={onMenuKeyDown}
-          className="absolute top-11 bg-surface-card border border-border rounded-md shadow-lg py-1 z-user-menu"
-          style={{ minWidth: 160, insetInlineStart: 0 }}
+          data-testid="user-menu-panel"
+          className="absolute top-11 bg-surface-card border border-border rounded-xl shadow-lg p-2 z-user-menu"
+          style={{ minWidth: 240, insetInlineStart: 0 }}
         >
-          {items.map((item, i) => (
-            <Link prefetch={false}
-              key={item.label}
+          <div className="flex items-center gap-3 px-2 pt-1 pb-3 mb-1 border-b border-border">
+            <span className="w-10 h-10 rounded-full overflow-hidden inline-flex items-center justify-center bg-green-50 border border-border text-primary shrink-0">
+              <Avatar src={user.avatar_url} name={user.name} size={38} tone="none" decorative />
+            </span>
+            <div className="min-w-0">
+              <p className="font-bold text-base text-text m-0 truncate">{user.name}</p>
+              <p className="text-xs text-fg-muted mt-0.5 m-0">{t("account.sheet.connected")}</p>
+            </div>
+          </div>
+          <div role="menu" ref={menuListRef} onKeyDown={onMenuKeyDown}>
+            {items.map((item, i) => {
+              const Icon = ACCOUNT_MENU_ICONS[item.id];
+              return (
+                <Link prefetch={false}
+                  key={item.label}
+                  role="menuitem"
+                  // MEH-2199: roving tab stop — exactly one item is in the tab
+                  // order, and it follows arrow focus.
+                  tabIndex={i === activeItem ? 0 : -1}
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className={MENU_ROW + " text-text"}
+                >
+                  <Icon size={20} weight="regular" className="text-primary shrink-0" aria-hidden="true" data-icon={item.id} />
+                  {item.label}
+                </Link>
+              );
+            })}
+            {/* MEH-4315: the language row, the same as the phone sheet's
+                (bare globe + «עברית / English»). A menu item like the rest. */}
+            {languageRow && (
+            <LanguageToggle
+              variant={languageRow.surface.variant}
               role="menuitem"
-              // MEH-2199: roving tab stop — exactly one item is in the tab
-              // order, and it follows arrow focus.
-              tabIndex={i === activeItem ? 0 : -1}
-              href={item.href}
-              onClick={() => setOpen(false)}
-              className="block px-4 py-2 text-sm text-text hover:bg-background transition-colors duration-fast ease-quart"
+              tabIndex={items.length === activeItem ? 0 : -1}
+              // Focus goes back to the trigger, as on Escape — the focused row
+              // unmounts with the menu and would leave focus on <body>.
+              onAfterToggle={() => { setOpen(false); triggerRef.current?.focus(); }}
+              className={MENU_ROW + " text-fg-muted [&>svg]:text-primary [&>svg]:shrink-0"}
             >
-              {item.label}
-            </Link>
-          ))}
-          <div className="h-px bg-border my-1" role="separator" />
-          <button
-            type="button"
-            role="menuitem"
-            tabIndex={items.length === activeItem ? 0 : -1}
-            onClick={() => { setOpen(false); logout(); }}
-            className="w-full text-start px-4 py-2 text-sm text-error hover:bg-background transition-colors duration-fast ease-quart"
-          >
-            {t("account.menu.logout")}
-          </button>
+              <LanguageNames />
+            </LanguageToggle>
+            )}
+            {/* MEH-4358: appearance, as menuitemradio rows (a radiogroup is not
+                allowed inside role="menu"). Same three choices as ThemePicker. */}
+            <div className="h-px bg-border my-1" role="separator" />
+            <div role="group" aria-label={t("appearance.label")}>
+              <p className="px-2 pt-1 pb-0.5 text-xs text-muted m-0" aria-hidden="true">{t("appearance.label")}</p>
+              {THEME_CHOICES.map((value, k) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={themeChoice === value}
+                  tabIndex={items.length + langRows + k === activeItem ? 0 : -1}
+                  onClick={() => applyThemeChoice(value)}
+                  className={MENU_ROW + " text-text aria-checked:font-semibold aria-checked:text-primary"}
+                >
+                  {t(`appearance.${value}`)}
+                </button>
+              ))}
+            </div>
+            <div className="h-px bg-border my-1" role="separator" />
+            <button
+              type="button"
+              role="menuitem"
+              tabIndex={items.length + langRows + THEME_CHOICES.length === activeItem ? 0 : -1}
+              onClick={() => { setOpen(false); logout(); }}
+              className={MENU_ROW + " text-error"}
+            >
+              <LogoutIcon size={20} weight="regular" className="text-error shrink-0" aria-hidden="true" data-icon="logout" />
+              {t("account.menu.logout")}
+            </button>
+          </div>
         </div>
       )}
     </div>

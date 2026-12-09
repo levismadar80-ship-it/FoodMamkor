@@ -60,6 +60,7 @@ OWNER_WINS = (
     "kashrut_badges",
     "kashrut_verified_at",
     "kashrut_expires_at",
+    "kashrut_dairy",  # MEH-4372
     "producer_license_number",
     "license_expires_at",
     "referral_source",
@@ -127,15 +128,18 @@ DELIVERY_COLUMNS = (
 # MEH-3977: her store list wins when she wrote one; an empty list never wipes
 # the draft's. Not in DELIVERY_COLUMNS: her_delivery reads delivery areas, and
 # a partner-only owner has none (review: her stores were silently dropped).
-PARTNER_STORES_IF_HERS = ("partner_stores",)
+# MEH-4368: her cuisine styles follow the same rule — a list she picked wins,
+# an empty one never wipes the draft's.
+PARTNER_STORES_IF_HERS = ("partner_stores", "cuisine_styles")
 # Pickup settings go with the pickup points (producer_locations).
 PICKUP_COLUMNS = (
     "has_physical_location",
     "by_arrangement",
     "pickup_points",
 )  # MEH-2447: goes with the place
-# Cloudinary URLs: hers wins, the losing one is parked on her row and destroyed
-# with it (admin_delete_producer reads logo_url, owner_photo_url and images).
+# Cloudinary URLs: hers wins, the losing one is parked on her row. The merge
+# destroys the losing logo and gallery after its commit (MEH-4224: the delete
+# itself keeps a business's images); the delete still destroys owner_photo_url.
 IMAGE_OWNER_WINS = ("logo_url", "owner_photo_url")
 # MEH-339: the video moves as one group — her live and waiting link with their
 # review state — when she has either; otherwise the draft's stays. Column by
@@ -187,6 +191,10 @@ DRAFT_KEEPS = (
     "owner_invite_code_hash",
     "owner_invite_code_expires_at",
     "owner_invite_code_attempts",
+    # MEH-4369: derived from the merged text; the hourly job re-embeds it once
+    # the hash no longer matches.
+    "search_embedding",
+    "search_embedding_hash",
 )
 
 # --- child tables (FK to producers.id) -----------------------------------------
@@ -238,8 +246,18 @@ REPLACE_TABLES = frozenset(
 # preview/claim links minted for her old row (MEH-3896; CASCADE), and an AI
 # app she connected to her old row (owner MCP, refs MEH-2109): she connects
 # again to the merged page, by consent, rather than a grant moving silently.
+# catalog_connections (MEH-4422): re-pointing could break both unique indexes
+# (one live primary; one row per source), and the consent belongs to the page
+# the owner connected. The other page's connections go with it; its moved
+# products keep their values and stop syncing until the owner reconnects.
 LEFT_TABLES = frozenset(
-    {"phone_otp_tokens", "retired_slugs", "share_links", "oauth_grants"}
+    {
+        "phone_otp_tokens",
+        "retired_slugs",
+        "share_links",
+        "oauth_grants",
+        "catalog_connections",
+    }
 )
 
 

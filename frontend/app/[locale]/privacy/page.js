@@ -48,7 +48,7 @@ const SECTION_IDS = [
 // page did not name, found when every column was classified in
 // docs/privacy/columns.tsv (tests/test_privacy_column_ledger.py). The neighbour
 // listings (home_products) are NOT here: that router is unmounted since MEH-1406.
-const DATA_ITEMS = ["identity", "business", "outreach", "technical", "location", "cookies", "ugc", "registrations", "orders", "messages"];
+const DATA_ITEMS = ["identity", "business", "outreach", "technical", "location", "cookies", "ugc", "registrations", "orders", "ai_connect", "payments", "messages"];
 const WHY_ITEMS = ["service", "analytics", "notifications", "compliance"];
 // MEH-1058 (Amendment 13 disclosure duty): full live sub-processor list —
 // twilio was STALE (WhatsApp ships via Meta Cloud API, services/whatsapp.py);
@@ -59,7 +59,7 @@ const WHY_ITEMS = ["service", "analytics", "notifications", "compliance"];
 // from this list. An enumeration that names eight and omits a live ninth is
 // worse than a general statement, because it presents itself as complete.
 const THIRD_PARTY_ITEMS = ["cloudinary", "cloudflare", "google", "osm", "anthropic", "meta", "resend", "sentry", "clarity", "posthog", "infra"];
-const RIGHTS_ITEMS = ["access", "rectify", "erase", "object", "portability"];
+const RIGHTS_ITEMS = ["access", "rectify", "erase", "object", "portability", "withdraw"];
 
 function MailLink({ email }) {
   return (
@@ -142,6 +142,10 @@ function renderBody(id, t) {
               b: (chunks) => <strong>{chunks}</strong>,
             })}
           </p>
+          {/* Disclosure to authorities and a sale or merger: gaps found by
+              comparing with Wolt's policy (08/12/2026, MEH-4423). */}
+          <p className="mt-3">{t("sections.third_parties.legal")}</p>
+          <p className="mt-3">{t("sections.third_parties.sale")}</p>
         </>
       );
     case "rights":

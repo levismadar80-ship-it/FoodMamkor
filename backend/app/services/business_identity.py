@@ -90,7 +90,8 @@ _SHARED_HOSTS = frozenset(
 # An ordering or link platform where the business is the FIRST PATH SEGMENT
 # (`mypips.app/sandraperot`): the host alone is every business on it. 02/12: the
 # nightly scan paired four different mypips businesses as «אותו אתר».
-_PATH_TENANT_HOSTS = frozenset({"mypips.app"})
+# MEH-4415: mypips.link is the same platform's short-link host.
+_PATH_TENANT_HOSTS = frozenset({"mypips.app", "mypips.link"})
 # MEH-3883 (02/12): a host that this many businesses use, each under a DIFFERENT
 # first path segment, is a path-tenant platform nobody listed; on it each
 # business is its path. Duplicate pages of one business share the host with the
@@ -427,6 +428,31 @@ def identity_matches(
         (exclude_id, test_world),
         account_phones=account_phones,
     )
+
+
+def identity_matches_many(
+    db: Session, candidates: dict[Any, Identity]
+) -> dict[Any, list[IdentityMatch]]:
+    """`identity_matches` for many candidates with ONE read of the businesses.
+
+    For the admin outreach list, which shows the page that matches each open
+    lead: one scan of every business per lead would grow with the list. The
+    candidates are compared with real businesses only (not test ones), and do
+    not count toward a platform host among themselves: a lead is a question,
+    not a business.
+    """
+    if not candidates:
+        return {}
+    existing = _existing(db)
+    pool = [(bool(r.is_test), i) for r, i, _ in existing.values()]
+    platforms = _platform_hosts(pool)
+    for world, ident in pool:
+        _as_tenant(ident, world, platforms)
+    out: dict[Any, list[IdentityMatch]] = {}
+    for key, candidate in candidates.items():
+        _as_tenant(candidate, False, platforms)
+        out[key] = _match(existing, candidate, (None, False))
+    return out
 
 
 def signup_match(

@@ -14,7 +14,7 @@
  */
 import { Link } from "@/i18n/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { BRAND_NAME } from "@/lib/constants";
+import { brandNameFor } from "@/lib/constants";
 import { buildAlternates, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 import { BUSINESS_GUIDES } from "@/lib/owner-guides";
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }) {
       title: buildEntityTitle(title, locale),
       description: t("og_description"),
       type: "website",
-      siteName: BRAND_NAME,
+      siteName: brandNameFor(locale),
       locale: OG_LOCALE[locale],
       images: [siteOgImageUrl(locale)], // MEH-2590: not inherited from the layout
     },
@@ -64,14 +64,12 @@ export default async function GuidesIndexPage({ params }) {
   // card (client components can't read the server-only `guides` namespace).
   const tm = await getTranslations({ locale, namespace: "dashboard.producer.guides" });
   return (
-    // MEH-2827 (FinalGuides): no min-h-screen and a short bottom pad, so no
+    // MEH-2827 (FinalGuides): no min-h-svh and a short bottom pad, so no
     // empty band is left between the last card and the site footer.
     <section className="bg-background text-text">
       <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-2">
         <header className="mb-10 sm:mb-14">
-          <p className="text-xs sm:text-sm mb-3 text-accent">
-            {ti("eyebrow")}
-          </p>
+          {/* No eyebrow above the heading: it repeated the heading (1/12/2026). */}
           <h1 className="font-headline-lg mb-4 text-primary-dark text-[clamp(28px,6vw,44px)] leading-[1.15] font-black">
             {ti("heading")}
           </h1>

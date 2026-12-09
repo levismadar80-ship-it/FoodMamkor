@@ -66,6 +66,8 @@ erDiagram
         boolean coverage_cta_enabled "NOT NULL, server_default true — MEH-1677; the business's opt-out for the coverage-request CTA. No toggle UI ships with it (MEH-1676)"
         string slug UK "nullable"
         string google_place_id "nullable — MEH-1490 admin map; only Google datum stored"
+        json search_embedding "nullable, deferred — MEH-4369 256 floats (gemini-embedding-001) for the meaning-based search fallback"
+        string search_embedding_hash "nullable VARCHAR(64), deferred — MEH-4369 sha256 of text+model+size"
         string video_provider "nullable — MEH-339 youtube|instagram|facebook; with video_id = the approved video"
         string video_status "NOT NULL default unchecked — MEH-339 liveness, phase 2 not built (ok|broken hides it)"
         uuid top_product_id FK "nullable — MEH-2137, FK products.id ON DELETE SET NULL; featured-product vote by IDENTITY. NULL when the legacy top_product_name matched two products or none — deliberately not guessed"
@@ -96,6 +98,8 @@ erDiagram
         boolean reservist_owned "NOT NULL default false — owner-declared «עסק של מילואימניקים», badge only (migration f1c7a2b9d4e6)"
         boolean organic_certified
         string kosher
+        string kashrut_dairy "MEH-4367: dairy|meat|parve, owner-declared, beside verified kashrut only"
+        string_array cuisine_styles "MEH-4368: up to 3 codes from app/cuisine_styles.py; ?cuisine="
         string facebook "nullable — MEH-296, VARCHAR(200) — producer FB page/Messenger link"
         string external_order_form "nullable — MEH-296, VARCHAR(500) — external order-form URL"
         int risk_score "nullable — MEH-509 PR3, Anthropic Haiku 0-100, fail-open NULL"
@@ -126,7 +130,7 @@ erDiagram
         timestamp owner_invite_code_expires_at "nullable — MEH-2974 v3, tz-aware; send + 10 minutes"
         int owner_invite_code_attempts "nullable — MEH-2974 v3; wrong guesses against the CURRENT code, capped at 5. The only write a failed accept makes"
         timestamp created_at
-        timestamp updated_at "nullable — MEH-1291, tz-aware; onupdate=func.now() stamp, no backfill; public freshness signal (ProducerDetailOut)"
+        timestamp updated_at "nullable — MEH-1291, tz-aware; onupdate=func.now() stamp, no backfill; public freshness signal (ProducerListOut + ProducerDetailOut, MEH-4455)"
         text owner_bio "nullable — MEH-1335, app-capped 300; public OwnerCard story (NULL = compact variant)"
         string owner_photo_url "nullable — MEH-1335, VARCHAR(500); Cloudinary mehamakor/owner, written by POST /upload/owner-photo"
         string logo_url "nullable — MEH-3611, VARCHAR(500); the business logo, saved by PUT /producers/me"
@@ -194,6 +198,11 @@ erDiagram
         smallint available_weekdays "MEH-3618: Sun=1..Sat=64, NULL = every day, CHECK 1..127"
         smallint daily_limit "daily stock 27/11: units per pickup day across variants, NULL = no limit, CHECK 1..999"
         smallint lead_days "MEH-3932: pickup Israel day >= today + N, NULL = no product rule, CHECK 1..30 (MEH-4012)"
+        uuid connection_id FK "MEH-4422: catalog_connections, SET NULL; nullable"
+        string external_id "MEH-4422: id in the source; unique with connection_id"
+        string source_hash "MEH-4422: hash of the last synced values"
+        text_array owner_edited_fields "MEH-4422: fields the owner edited; a sync never overwrites them"
+        timestamptz source_seen_at "MEH-4422: last run that saw the item"
     }
 
     producer_order_settings {
@@ -208,6 +217,8 @@ erDiagram
         int lead_time_hours "MEH-3262: 0..168, default 24"
         string time_mode "MEH-4012: slots|day, default slots"
         int horizon_days "MEH-4012: 14..60, default 14"
+        boolean custom_requests "MEH-4390: takes custom requests, default false"
+        int custom_lead_days "MEH-4390: 1..30, default 3"
         boolean alcohol_licensed "admin only"
         string business_id_number "MEH-3216: 9 digits, required to take orders"
         timestamp created_at
@@ -246,6 +257,7 @@ erDiagram
         uuid producer_id FK
         uuid user_id FK "nullable, SET NULL; guest orders have none"
         string source "MEH-4200: site | owner (added by the business, born confirmed, no messages)"
+        string via_app "MEH-2109: the AI app a buyer ordered through, NULL from the site"
         string customer_name
         string customer_phone
         string fulfilment "pickup|delivery"
@@ -256,6 +268,9 @@ erDiagram
         timestamp slot_start
         timestamp slot_end
         boolean time_coordinated "MEH-4012: a day order, hour agreed on confirm"
+        boolean is_custom "MEH-4390: a custom request, no lines, priced by a proposal"
+        int guests "MEH-4390: 1..500 on a custom request, NULL otherwise (CHECK)"
+        string inspiration_image_url "MEH-4390: nullable, the buyer's own upload"
         timestamp handover_start "MEH-4012: nullable, the agreed hour"
         timestamp handover_end "MEH-4012: nullable"
         text note
@@ -371,7 +386,8 @@ erDiagram
     oauth_grants {
         uuid id PK
         uuid user_id FK "CASCADE"
-        uuid producer_id FK "CASCADE"
+        string audience "MEH-2109: owner | customer (CHECK)"
+        uuid producer_id FK "CASCADE; NULL for a customer grant (CHECK)"
         string client_id "signed DCR id or CIMD URL"
         string scope "business:read business:write"
         string code_hash UK "sha256, single use, 5 min"
@@ -404,6 +420,25 @@ erDiagram
         string note "nullable, 140; the buyer's note on this dish (MEH-4073)"
     }
 
+    catalog_connections {
+        uuid id PK "MEH-4422, ADR-044"
+        uuid producer_id FK "CASCADE"
+        string kind "sheet, csv, mypips, shopify, woocommerce"
+        string source_key "unique with (producer_id, kind)"
+        string status "active, paused, error, revoked"
+        boolean is_primary "one live primary per business (partial unique)"
+        timestamptz consent_at "the owner's consent"
+        uuid consented_by FK "users, SET NULL"
+    }
+
+    catalog_sync_runs {
+        uuid id PK "MEH-4422"
+        uuid connection_id FK "CASCADE"
+        string outcome "NULL while running, ok, aborted, error"
+        int items_seen "plus created, updated, skipped"
+        timestamptz finished_at "NULL while running; one open run per connection"
+    }
+
     product_tags {
         uuid id PK "MEH-4237"
         uuid product_id FK "CASCADE"
@@ -421,6 +456,7 @@ erDiagram
         boolean in_stock "default true"
         int position "order on the page"
         smallint daily_limit "daily stock 27/11: units per pickup day, NULL = no limit, CHECK 1..999"
+        string external_id "MEH-4422: id in the source; unique per product"
     }
 
     product_order_events {
@@ -598,6 +634,7 @@ erDiagram
         time event_time
         time end_time "MEH-2469, nullable"
         numeric price
+        boolean price_on_request "MEH-4423 «מחיר בפנייה»: then price 0 (CHECK)"
         int capacity
         string city
         string status "pending|approved|rejected"
@@ -660,6 +697,7 @@ erDiagram
         int duration_minutes
         numeric price
         int capacity
+        boolean price_on_request "MEH-4423 «מחיר בפנייה»: then no price (CHECK)"
         int participants_count "host-reported sign-ups (MEH-2663)"
         string registration_method "MEH-2763; legacy rows backfilled whatsapp"
         string registration_url "MEH-2763 external_url only"
@@ -816,6 +854,14 @@ erDiagram
         timestamp created_at
     }
 
+    agent_usage_daily {
+        date day PK "Israel day — refs MEH-2109, 07/12/2026"
+        string server PK "MCP server name"
+        string kind PK "client|tool"
+        string name PK "assistant family (fixed list) or tool name"
+        int calls
+    }
+
     contact_messages {
         uuid id PK
         string name
@@ -895,6 +941,7 @@ erDiagram
 
     producer_locations ||--o{ rescue_offers : "today's and tomorrow's bags (MEH-2644, MEH-3702); rescue_schedule JSONB = the weekly routine the hourly job publishes from (MEH-3703)"
     rescue_offers ||--o{ rescue_orders : "reservations"
+    products |o--o{ rescue_offers : "a single item from the product list (MEH-4421), SET NULL"
     rescue_orders ||--o| rescue_reviews : "one review each"
     users ||--o{ rescue_orders : "reserves"
     producers ||--o| rescue_typical_items : "usual contents"
@@ -915,6 +962,9 @@ erDiagram
     products |o--o{ product_order_items : "SET NULL on delete"
     products ||--o{ product_variants : "sizes or flavours, max 10 (MEH-3617)"
     products ||--o{ product_tags : "diet tags + who set them (MEH-4237)"
+    producers ||--o{ catalog_connections : "catalog sources (MEH-4422)"
+    catalog_connections ||--o{ catalog_sync_runs : "run log"
+    catalog_connections |o--o{ products : "synced items, SET NULL"
     product_variants |o--o{ product_order_items : "SET NULL on delete; name copied"
 
     rescue_offers {
@@ -933,6 +983,11 @@ erDiagram
         timestamp created_at
         int qty_donated "MEH-2703 · default 0 · CHECK 0..qty_total · owner-reported «נמסרו בחינם»"
         timestamp codes_sent_at "MEH-2756 · timestamptz NULL · digest sent to the business; NULL = not sent"
+        uuid product_id FK "MEH-4421 · NULL · SET NULL · a single item from the product list"
+        string item_name "MEH-4421 · NULL = a bag; set = one item"
+        string item_description "MEH-4421 · NULL · ≤200"
+        string item_image_url "MEH-4421 · NULL"
+        string reason "MEH-4421 · NULL|cancelled_order|leftover|made_extra (CHECK)"
     }
 
     rescue_orders {
@@ -1001,6 +1056,12 @@ erDiagram
 > `pickup_end` is AFTER this stamp — so one write releases a buyer and the
 > no-show rows stay in the history for the chunk-5 metrics. Adds no table →
 > `EXPECTED_TABLES` unchanged. Migration `b2e6d4a17c93`.
+
+> **slk item 2 — group-buy price tiers (08/12/2026):** `group_buys` gains
+> `price_tiers` (JSONB array, NULL) and `final_price_per_unit` (NUMERIC(10,2),
+> NULL). `EXPECTED_TABLES` unchanged. Migration `46f93af4b4ae`. Stage B
+> (MEH-4416): tiers are written on `POST /group-buys` only; the daily
+> group-buy job (or marking fulfilled) stamps `final_price_per_unit` once.
 
 > **MEH-3735 — group-buy no-show (24/11/2026):** `group_buy_commits` gains
 > `pickup_code` (4 digits, UNIQUE per group, backfilled for existing commits),

@@ -14,7 +14,9 @@
  *           strip of the screen that changes and comes back within 150 ms is
  *           a flash (`_flash-detect.ts`). A band painted on purpose at the end
  *           of the same recording must be found, so a recorder that stopped
- *           early cannot pass as "no flash".
+ *           early cannot pass as "no flash". The recorder runs from before
+ *           the click on the card (MEH-3983), and only a change that starts
+ *           after Back is issued counts.
  * Related:  next.config.js (`cacheComponents`), the Next guide
  *           «preserving UI state», flows/15-map-list-sync.spec.ts (MEH-2714,
  *           scroll restore before this change).
@@ -22,10 +24,18 @@
  *           the keep-alive change, because before it the desktop run was
  *           intermittently red (the list was remounted on Back). MEH-4165:
  *           added to e2e/webkit-core.txt. MEH-4167: the pixel check above.
+ *           MEH-3983: recorder started before the click (a replayed old frame
+ *           read as a flash); the header band it then caught is fixed in
+ *           components/Header.jsx (MEH-4059: the band no longer depends on
+ *           scroll at all). MEH-4363: Back waits until the recorder
+ *           holds a frame of the business page. Waiting for its h1 only
+ *           (DOM commit) let Back run before that page reached the screen,
+ *           and list → business page → list read as a flash (5 of 80 local
+ *           runs, CI 04–06/12).
  */
 import { test, expect } from "./_cloudinary-stub";
 import { stableCatalog } from "./_stable-catalog";
-import { findFlashes, recordStrips } from "./_flash-detect";
+import { CHANGED, findFlashes, recordStrips } from "./_flash-detect";
 
 type BackFrame = {
   y: number;
@@ -155,9 +165,45 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
         },
         { gridSel, cardSel },
       );
+      // MEH-3983: the pixel recorder starts here, before the click, and not
+      // just before Back. With video on, a recorder added later is first handed
+      // the last frame the video already had, and on a loaded runner the
+      // business page's own frames can still be on their way: that old frame of
+      // the list, then the business page, then the list again read as a flash
+      // of the whole content area (CI 04/12, four runs). Recording the whole
+      // round trip keeps every frame in the order it was painted; only changes
+      // that start after Back is issued are judged.
+      // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the browser, a constant of the project
+      const stopPixels = browserName === "chromium" ? await recordStrips(page, FLASH_FPS) : null;
+      // MEH-4363: the list as she leaves it, for the gate after the click.
+      // eslint-disable-next-line playwright/no-conditional-in-test -- the same browser gate
+      const listShot = stopPixels ? await page.screenshot({ type: "jpeg" }) : null;
+      const clickAt = Date.now();
       await link.click();
       await page.waitForURL((u) => u.pathname !== start && !u.pathname.endsWith("/producers"));
       await expect(page.locator("h1").filter({ visible: true }).first()).toBeVisible({ timeout: 15_000 });
+      // MEH-4363: the h1 above is in the DOM once React commits, which can be
+      // before the business page reaches the screen. Back issued then makes the
+      // recording read list → business page for a few frames → list, the shape
+      // of a flash (CI 04–06/12, five runs, all on «/»; reproduced locally 5 of
+      // 80, the business page's first frame swapped 9 ms after Back). So Back
+      // waits until the recorder itself holds a frame of the business page.
+      // eslint-disable-next-line playwright/no-conditional-in-test -- the same browser gate
+      if (stopPixels && listShot) {
+        // The newest recorded frame is unlike the list AND like the screen now.
+        // Like the screen alone could be the list still; unlike the list alone
+        // could be a card's pressed state or a late image on the list.
+        // eslint-disable-next-line playwright/no-conditional-expect -- same browser gate
+        await expect
+          .poll(
+            async () => {
+              const d = await stopPixels.newestFrameVs([listShot, await page.screenshot({ type: "jpeg" })], clickAt);
+              return !!d && d[0] >= CHANGED && d[1] < CHANGED;
+            },
+            { message: "the recorder holds a frame of the business page before Back", timeout: 15_000 },
+          )
+          .toBe(true);
+      }
       const before = await page.evaluate(
         () => JSON.parse(sessionStorage.getItem("__meh3987left") || "null") as {
             y: number;
@@ -214,9 +260,8 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
         },
         { gridSel, cardSel, n: BACK_FRAMES, points: UNDER_POINTS },
       );
-      // MEH-4167: the pixels too, in Chromium. Gated on the browser, never on the page.
-      // eslint-disable-next-line playwright/no-conditional-in-test -- gated on the browser, a constant of the project
-      const stopPixels = browserName === "chromium" ? await recordStrips(page, FLASH_FPS) : null;
+      // MEH-4167: the pixels too, in Chromium (recording since before the click, above).
+      const backAt = Date.now();
       await page.goBack();
       await expect
         .poll(() => page.evaluate(() => (window as unknown as { __meh3987back?: BackFrame[] }).__meh3987back?.length ?? -1))
@@ -265,7 +310,7 @@ test.describe("MEH-3987 Back to a list shows the list she left", () => {
       if (pixels) {
         const flashes = findFlashes(pixels.strips, FLASH_FPS, FLASH_MS);
         const at = (f: { t: number }) => pixels.start + f.t * 1000;
-        const duringBack = flashes.filter((f) => at(f) < controlAt - STRIP_MS);
+        const duringBack = flashes.filter((f) => at(f) >= backAt && at(f) < controlAt - STRIP_MS);
         // eslint-disable-next-line playwright/no-conditional-expect -- same browser gate
         expect(
           duringBack,

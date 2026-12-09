@@ -108,13 +108,13 @@ describe("MEH-2439 — /about/process", () => {
   // MEH-2833 (seed layer): the four step numbers now sit on seeds as «1»–«4»
   // (board 3), so no «0N» numeral is left anywhere on the page — and the only
   // step numbers are the four inside process-steps.
-  it("keeps exactly the four step numbers, all inside process-steps, and nothing else", () => {
+  it("keeps exactly the three step numbers (MEH-4321), all inside process-steps, and nothing else", () => {
     const { container } = render(<AboutProcessClient />);
     const steps = screen.getByTestId("process-steps");
     expect(numeralLeaves(container).map((el) => el.textContent)).toEqual([]);
     const marks = [...container.querySelectorAll('[data-testid="process-step-seed"]')];
     expect(marks.every((m) => steps.contains(m))).toBe(true);
-    expect(marks.map((m) => m.textContent.trim())).toEqual(["1", "2", "3", "4"]);
+    expect(marks.map((m) => m.textContent.trim())).toEqual(["1", "2", "3"]);
   });
 
   it("the founder quote is upright", () => {

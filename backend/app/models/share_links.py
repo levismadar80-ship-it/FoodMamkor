@@ -24,8 +24,9 @@ from sqlalchemy.dialects.postgresql import UUID
 from app.database import Base
 from app.utils.clock import utc_now
 
-# One scope per kind of link. A preview code never claims, a claim code never
-# previews — the same separation the two JWT scopes keep.
+# One scope per kind of link. A claim code never previews. MEH-4370: a short
+# preview code also claims an ownerless draft (producer_claim._claim_target);
+# a preview JWT still never claims.
 SHARE_LINK_SCOPES = ("draft_preview", "producer_claim")
 
 

@@ -26,8 +26,9 @@ import Link from "@/components/ui/Link";
  *           out of a `pending_whatsapp` status; that status was removed in
  *           MEH-2124 and the card's only mount is now DraftSubmitBanner's.
  */
-const RESEND_COOLDOWN_SECONDS = 60;
-const OTP_LENGTH = 6;
+// MEH-4370: shared with app/[locale]/claim/ClaimPhoneCode.jsx.
+export const RESEND_COOLDOWN_SECONDS = 60;
+export const OTP_LENGTH = 6;
 // MEH-2481: mirrors the server's token TTL (producer_me.py send_phone_otp,
 // `timedelta(minutes=10)`). After that the stored code is dead anyway.
 const OTP_TTL_MS = 10 * 60 * 1000;

@@ -12,8 +12,8 @@ import Breadcrumb from "@/components/Breadcrumb";
 import ProducerCard from "@/components/ProducerCard";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import PromotedServiceChips from "@/components/PromotedServiceChips";
-import { SERVICE_CHIP_KEYS, categoryGroupRow, toggleCategoryGroup } from "@/lib/map-chips";
-import { CATEGORY_STYLES, resolveCategoryGlyph } from "@/lib/category-registry";
+import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
+import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import LocationModal from "@/components/LocationModal";
 // MEH-1825: day axis on the canonical listing surface — same component home
 // mounts, and the same whitelist the backend validates delivery_day against.
@@ -40,7 +40,11 @@ import {
 // surface's own axes. A second copy would be the two-mechanisms smell the
 // workflow rules name — /map and /producers are both discovery surfaces and
 // their filter IA should not diverge again.
+import { applyAxisToggle, normalizeAxisState } from "@/lib/filter-taxonomy"; // MEH-4379
 import FilterSheet from "@/components/FilterSheet";
+import PersonalMatchSheet from "@/components/PersonalMatchSheet"; // MEH-4360
+import usePersonalMatch from "@/lib/use-personal-match";
+import { orderForMatch, personalMatchOn } from "@/lib/personal-match";
 import { withChipIcons } from "@/lib/chip-icons";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { useUserCity } from "@/lib/use-user-city";
@@ -74,7 +78,7 @@ function initChipsFromParams(searchParams) {
   for (const chip of CHIPS_CONFIG) {
     if (searchParams.get(chip.key) === "1") result[chip.key] = true;
   }
-  return result;
+  return normalizeAxisState(result); // MEH-4379
 }
 
 function initDaysFromParams(searchParams) {
@@ -104,7 +108,6 @@ export default function ProducersClient({
   const t = useTranslations("producers");
   const intent = useIntentPrefetch();
   const tGeo = useTranslations("map.client.errors"); // MEH-2616: shared with /map's GPS button
-  const tRoot = useTranslations(); // MEH-3076: category_names.<slug>
   const withChipCopy = useChipCopy(); // MEH-2748: chip words from messages
   const searchParams = useSearchParams();
 
@@ -242,6 +245,12 @@ export default function ProducersClient({
   const displayItems = hasActiveChips
     ? (filteredItems ?? [])
     : [...baseItems, ...appendItems];
+  // MEH-4360: «התאמה אישית» — the matching businesses first, none hidden.
+  // MEH-4360 (Sapir 7/12): the quiz waits for a large enough catalogue. The
+  // server's whole-catalogue total, so the chip never appears after load.
+  const matchOn = personalMatchOn(initialTotal);
+  const match = usePersonalMatch({ noMatchText: t("personal_match.no_match"), enabled: matchOn });
+  const shownItems = orderForMatch(displayItems, { ...match, whole: !hasActiveChips });
   // MEH-3810: Back from a card brings back the loaded pages and the place (lib/use-list-return.js).
   useListReturn({
     key: "producers",
@@ -528,7 +537,7 @@ export default function ProducersClient({
   }, []);
 
   const toggleChip = (key) => {
-    const next = { ...chips, [key]: !chips[key] };
+    const next = applyAxisToggle(chips, key); // MEH-4379
     setChips(next);
     syncUrl(next, cityFilter, searchQ, categoryFilter);
     fetchFiltered(next, cityFilter, searchQ, categoryFilter);
@@ -553,12 +562,7 @@ export default function ProducersClient({
   // category is added to the union.
   // MEH-2783: a chip is a GROUP (same 6 as /map) → it toggles all its ids.
   const handleCategorySelect = (key) => {
-    let next;
-    if (key === "all") next = [];
-    else {
-      const group = categoryRow.find((g) => g.key === key);
-      next = toggleCategoryGroup(categoryFilter, group ? group.ids : [key]);
-    }
+    const next = categoryRowState.nextSelection(key); // MEH-3080: lib/use-category-chips.js
     setCategoryFilter(next);
     // MEH-1084: ADDING a category is a new view → push (Back removes it);
     // removing one or clearing to baseline is refinement → replace (a push there
@@ -885,42 +889,11 @@ export default function ProducersClient({
       loadedCategoryIds.has(String(c.id)) ||
       categoryFilter.includes(String(c.id)),
   );
-  // MEH-1081: radio row data — "all" sentinel first, then the DB categories.
-  // MEH-1441: each DB category gets a 16px leading glyph from CATEGORY_ICONS
-  // (keyed by the canonical name = c.name). ChipScrollRow wraps chip.icon in an
-  // aria-hidden span. The "all" reset chip stays iconless; an unknown admin
-  // category (no CATEGORY_ICONS row) gets no icon — never a Leaf fallback.
-  // Category-tint: the INACTIVE chip's glyph is tinted with the category colour
-  // (CATEGORY_STYLES[c.name].textColor ?? .color — textColor is the WCAG-safe
-  // variant where the pin colour fails 3:1 on white). A category with no
-  // CATEGORY_STYLES entry stays currentColor (deliberate — MEH-763 palette lock
-  // forbids inventing new category colours). The active chip ignores iconColor
-  // (ChipScrollRow) so its glyph stays white.
-  // MEH-2783 (Sapir 06/11): the row shows the 6 department groups /map shows
-  // (lib/map-chips.js CATEGORY_CHIPS), not one chip per DB category. A group
-  // is offered when any of its categories is visible (the same data gate as
-  // before), and a category no group claims keeps its own chip.
-  const categoryRow = categoryGroupRow(categories, visibleCategories, CATEGORY_STYLES);
-  const categoryChips = [
-    { key: "all", label: t("filters.category_all") },
-    ...categoryRow.map((g) => {
-      const c = g.dbCategory;
-      // MEH-2163: one total lookup; an unmapped glyph renders NO icon (MEH-1441).
-      // resolveCategoryGlyph takes a category object OR its name key (categoryGlyphKey).
-      const { glyph: Glyph, isFallback } = resolveCategoryGlyph(c ?? g.iconName ?? "");
-      const style = c ? CATEGORY_STYLES[c.name] : null;
-      const iconColor = c ? (style ? (style.textColor ?? style.color) : undefined) : g.iconColor;
-      const label = c ? categoryLabel(tRoot, c) : withChipCopy({ key: g.key }).label;
-      return {
-        key: g.key,
-        label,
-        ...(isFallback || (!c && !g.iconName) ? {} : { icon: <Glyph size={16} />, ...(iconColor ? { iconColor } : {}) }),
-      };
-    }),
-  ];
-  const activeCategoryKeys = new Set(
-    categoryRow.filter((g) => g.ids.some((id) => categoryFilter.includes(id))).map((g) => g.key),
-  );
+  // MEH-1081 / MEH-1441 / MEH-2783: the category row — «כל הקטגוריות», then
+  // the 6 department groups with their glyphs. MEH-3080: built by
+  // lib/use-category-chips.js, which home's sticky row shares.
+  const categoryRowState = useCategoryChips({ categories, visibleCategories, selected: categoryFilter });
+  const { chips: categoryChips, activeKeys: activeCategoryKeys } = categoryRowState;
   const mapHref = `/map${producersToMapQuery({ chips, categoryKeys: [...activeCategoryKeys], city: cityFilter || "" })}`;
   const showFilterEmpty =
     hasActiveChips && !loading && filteredItems !== null && filteredItems.length === 0;
@@ -935,7 +908,8 @@ export default function ProducersClient({
     // MEH-1483: baseItems (SSR page, or sorted page 1 when a non-default sort
     // is active) is the effective unfiltered base — matches displayItems. In
     // the default flow baseItems === initialItems (byte-identical).
-    const loaded = baseItems.length + appendItems.length;
+    // MEH-4360: matched businesses not paged in yet are shown first, so count them.
+    const loaded = Math.max(baseItems.length + appendItems.length, shownItems.length);
     // MEH-159: use liveTotal (refreshed on scroll + tab focus) so the counter
     // stays correct after admin deletes producers mid-session.
     return loaded >= liveTotal
@@ -1072,6 +1046,22 @@ export default function ProducersClient({
         data-testid="producers-filter-row"
         onFocus={keepFocusedChipClear}
       >
+        {/* MEH-4360 (Sapir 6/12, placement A): the quiz chip leads the row, outside
+            the sticky «סינון» block (at 200% text the two together outgrew the
+            phone, 44-text-scale). A plain button with «סינון»'s own chip classes:
+            one control, nothing to scroll. me-2 clears the block's -ms-4. */}
+        {matchOn && (
+        <button
+          type="button"
+          onClick={() => match.setOpen(true)}
+          aria-haspopup="dialog"
+          data-testid="personal-match-chip"
+          className={`shrink-0 me-2 lg:me-0 inline-flex items-center whitespace-nowrap px-4 min-h-11 py-2.5 rounded-md text-sm font-medium border transition ${match.profile ? "bg-primary text-background border-primary" : "bg-surface text-text border-border hover:border-primary hover:text-primary"}`}
+        >
+          {t(match.profile ? "personal_match.edit" : "personal_match.entry")}
+        </button>
+        )}
+        {matchOn && match.open && <PersonalMatchSheet open profile={match.profile} onApply={match.apply} onClear={match.clear} onClose={() => match.setOpen(false)} />}
         {/* Anchor wrapper — the sheet's lg+ panel positions off it (sticky is
             positioned, so it anchors like `relative`); -start-4/-ms-4/ps-4
             paint the gutter beside it so chips pass under it, as on home.
@@ -1116,7 +1106,10 @@ export default function ProducersClient({
             itself if it ever overflows, and a line break sends the service chips
             to a second line. The micro-label is for screen readers only. */}
         {categories.length > 0 && (
-          <div className="shrink-0 lg:shrink lg:flex-1 lg:min-w-0" data-testid="producers-category-row">
+          <div className="relative shrink-0 lg:shrink lg:flex-1 lg:min-w-0" data-testid="producers-category-row">
+            {/* relative: the sr-only label is absolute; with no positioned ancestor
+                inside the rail it escaped the rail's clipping, and its static
+                position widened the page at 200% text (44-text-scale, MEH-4360). */}
             <p className="sr-only" data-testid="producers-category-label">{t("filters.category_label")}</p>
             <ChipScrollRow
               variant="category"
@@ -1294,11 +1287,19 @@ export default function ProducersClient({
         // down by every page, and an empty block that moves counts as a shift.
         <div className={!hasActiveChips && hasMore ? "pb-[100svh]" : undefined} data-testid="producers-list">
           <div className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-3 xl:grid-cols-4" data-testid="producers-grid">
-            {displayItems.map((p, i) => (
-              <ProducerCard
-                key={p.id} producer={p} referrer="producers-index" highlightQuery={searchQ || undefined}
-                imagePriority={cardImagePriority(i) /* MEH-2233: the LCP is a first-row photo */}
-              />
+            {shownItems.map((p, i) => (
+              <div key={p.id} className="relative">
+                <ProducerCard
+                  producer={p} referrer="producers-index" highlightQuery={searchQ || undefined}
+                  imagePriority={cardImagePriority(i) /* MEH-2233: the LCP is a first-row photo */}
+                />
+                {/* MEH-4360: after the card in the DOM, so it paints above it with no z-index. */}
+                {match.matchIds.has(p.id) && (
+                  <span className="absolute -top-2 start-2 rounded-full bg-primary px-2 py-0.5 text-2xs font-medium text-background" data-testid="personal-match-label">
+                    {t("personal_match.label")}
+                  </span>
+                )}
+              </div>
             ))}
           </div>
 

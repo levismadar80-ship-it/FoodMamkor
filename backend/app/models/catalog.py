@@ -192,6 +192,23 @@ class Product(Base):
         nullable=True,
         index=True,
     )
+    # MEH-4422 (ADR-044 §7): where a synced product came from. All NULL for a
+    # product the owner typed. SET NULL: disconnecting a source never takes a
+    # product with it; the product simply stops syncing.
+    connection_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("catalog_connections.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    # The item's id in the source (a SKU, a row id); unique per connection.
+    external_id = Column(String(200), nullable=True)
+    # sha256 of the source item as last applied: an unchanged item is skipped.
+    source_hash = Column(String(64), nullable=True)
+    # Fields the owner edited on the site after a sync; a sync never overwrites
+    # them (ADR-044 §4). Names of Product columns, e.g. {'price_min','name'}.
+    owner_edited_fields: Column[list[str]] = Column(ARRAY(Text), nullable=True)
+    # Last time the source still listed this item; missing → out of stock.
+    source_seen_at = Column(DateTime(timezone=True), nullable=True)
 
     # MEH-2137: the other half of the same disambiguation — see the comment on
     # Producer.products. Without it this side raises the same error.
@@ -241,8 +258,17 @@ class Product(Base):
     # marked ONLY low-carb falls outside the partial index and the ?low_carb
     # EXISTS subquery seq-scans products.
     __table_args__ = (
+        # MEH-1665: trigram index for spelling correction (services/spelling.py,
+        # `<%` word_similarity). Revision 20261206_1400_b7d3e9a1c5f2.
+        Index(
+            "ix_products_name_trgm",
+            "name",
+            postgresql_using="gin",
+            postgresql_ops={"name": "gin_trgm_ops"},
+        ),
         CheckConstraint(
-            "price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack')",
+            "price_unit IN ('unit', 'kg', '100g', 'bottle', 'box', 'pack', "
+            "'jar', 'liter', 'tray', 'pan', 'loaf', 'person')",
             name="products_price_unit_check",
         ),
         CheckConstraint(
@@ -260,6 +286,16 @@ class Product(Base):
         CheckConstraint(
             "packaging_stamp_status IN ('pending', 'approved', 'rejected')",  # MEH-4254
             name="products_packaging_stamp_status_check",
+        ),
+        # MEH-4422: one product per source item (revision of meh4422_catalog_sync).
+        Index(
+            "uq_products_connection_external",
+            "connection_id",
+            "external_id",
+            unique=True,
+            postgresql_where=text(
+                "connection_id IS NOT NULL AND external_id IS NOT NULL"
+            ),
         ),
         Index(
             "idx_products_dietary",
@@ -296,6 +332,15 @@ class ProductVariant(Base):
             name="product_variants_daily_limit_check",
         ),
         Index("ix_product_variants_product_id", "product_id"),
+        # MEH-4422: a synced variant's id in its source (ADR-044 §7,
+        # variant_external_id in docs/api/catalog-v1.openapi.yaml).
+        Index(
+            "uq_product_variants_external",
+            "product_id",
+            "external_id",
+            unique=True,
+            postgresql_where=text("external_id IS NOT NULL"),
+        ),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -313,6 +358,8 @@ class ProductVariant(Base):
     # Daily stock of this size or flavour alone; NULL = only the product's
     # own limit (if any) applies. services/product_daily_stock.py.
     daily_limit = Column(SmallInteger, nullable=True)
+    # MEH-4422: the variant's id in the catalog source; NULL = not synced.
+    external_id = Column(String(200), nullable=True)
 
     product = relationship("Product", back_populates="variants")
 

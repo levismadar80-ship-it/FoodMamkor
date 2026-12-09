@@ -34,6 +34,7 @@ OWN_BUSINESS_DETAIL = "אי אפשר להזמין מבית עסק בבעלות �
 REFUSES = "refuses"
 BUYER_ROUTES: dict[tuple[str, str], str] = {
     ("POST", "/product-orders"): REFUSES,
+    ("POST", "/product-orders/custom"): REFUSES,  # MEH-4390
     ("POST", "/group-buys/{group_buy_id}/commit"): REFUSES,
     ("POST", "/group-buys/{group_buy_id}/waitlist"): REFUSES,
     ("POST", "/rescue/orders"): REFUSES,

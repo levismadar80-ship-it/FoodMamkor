@@ -53,6 +53,9 @@ const DETAIL_ONLY = [
   // MEH-3055: detail-only — the producer page's group chips; the snapshot
   // lists it on ProducerDetailOut and not on ProducerListOut.
   "product_groups",
+  // MEH-4390: detail-only — the business page's «משהו שלא ברשימה?» row reads
+  // it; the snapshot lists it on ProducerDetailOut and not on ProducerListOut.
+  "custom_request_lead_days",
   // MEH-3611's logo_url left this list in MEH-3894: a list card with no
   // photo shows it, so it is on ProducerListOut / ProducerListSchema now.
   // MEH-3339: detail-only — the second phone + its label, shown as one text
