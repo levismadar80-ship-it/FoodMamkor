@@ -4,6 +4,8 @@
  * Purpose:  The business guides: one list for the public index
  *           (/about/for-businesses/guides) and the «מדריכים» group in the
  *           dashboard's tools tab, so a guide added here shows in both.
+ * Writing:  every guide keeps one shape (why, numbered steps, closed «details»):
+ *           docs/guides/WRITING_GUIDES.md, held by OwnerGuideShapeGuard.test.jsx.
  * Does NOT: hold copy. Titles live in `guides.<nsKey>.title`; the short
  *           dashboard labels in `dashboard.producer.guides.rows.<nsKey>`.
  * History:  29/11/2026 (Sapir chose placement A: next to the action + a
@@ -21,10 +23,10 @@ const GUIDES_INDEX_PATH = "/about/for-businesses/guides";
  * messages-hygiene: one string, one key).
  */
 export const BUSINESS_GUIDES = Object.freeze([
-  { slug: "business-story", nsKey: "business_story", readMinutes: 4, cardKey: "index.card_previews.business_story" },
-  { slug: "product-photography", nsKey: "product_photography", readMinutes: 3, cardKey: "product_photography.preview" },
-  { slug: "customer-messages", nsKey: "customer_messages", readMinutes: 6, cardKey: "customer_messages.preview" },
-  { slug: "asking-for-reviews", nsKey: "asking_for_reviews", readMinutes: 3, cardKey: "index.card_previews.asking_for_reviews" },
+  { slug: "business-story", nsKey: "business_story", readMinutes: 2, cardKey: "index.card_previews.business_story" },
+  { slug: "product-photography", nsKey: "product_photography", readMinutes: 2, cardKey: "product_photography.preview" },
+  { slug: "customer-messages", nsKey: "customer_messages", readMinutes: 2, cardKey: "customer_messages.preview" },
+  { slug: "asking-for-reviews", nsKey: "asking_for_reviews", readMinutes: 2, cardKey: "index.card_previews.asking_for_reviews" },
   // 1/12/2026 (Refs MEH-3429): three topics the big sellers' handbooks cover
   // and ours did not (Etsy: pricing, seasonal; Wolt / Airbnb: getting found).
   { slug: "product-pricing", nsKey: "product_pricing", readMinutes: 3, cardKey: "product_pricing.preview" },

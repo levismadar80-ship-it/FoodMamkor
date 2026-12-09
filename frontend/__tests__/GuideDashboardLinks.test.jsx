@@ -90,7 +90,7 @@ describe("each guide renders its dashboard links and related guides", () => {
           // Right after the block that tells her to go there.
           const body = MESSAGES[locale].guides[guide.nsKey].body[l.after];
           const anchorText = (typeof body === "string" ? body : Object.values(body).at(-1)).replace(/\*\*/g, "").split("\n")[0];
-          const anchorNode = [...container.querySelectorAll("p, li, h3, blockquote")].find((n) => n.textContent.startsWith(anchorText));
+          const anchorNode = [...container.querySelectorAll("p, li, h3, blockquote, summary")].find((n) => n.textContent.startsWith(anchorText));
           expect(anchorNode).toBeTruthy();
           let prev = shown[i].previousElementSibling;
           while (prev?.dataset.testid?.startsWith("guide-dashboard-")) prev = prev.previousElementSibling;

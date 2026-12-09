@@ -54,44 +54,25 @@ export const DASHBOARD_PLACES = Object.freeze({
  * @type {Readonly<Record<string, ReadonlyArray<{ after: string, place: keyof typeof DASHBOARD_PLACES }>>>}
  */
 export const GUIDE_DASHBOARD_LINKS = Object.freeze({
-  "business-story": [{ after: "b46", place: "description" }],
-  "product-photography": [{ after: "b11", place: "products" }, { after: "b11", place: "images" }],
-  "customer-messages": [{ after: "b22", place: "contact" }],
-  "asking-for-reviews": [{ after: "b5", place: "request_review" }],
-  "product-pricing": [{ after: "b7", place: "products" }],
-  "getting-found": [
-    { after: "b1", place: "google_profile" },
-    { after: "b3", place: "my_link" },
-    { after: "b5", place: "qr_card" },
-    { after: "b7", place: "insights" },
-  ],
+  "business-story": [{ after: "s0", place: "description" }],
+  "product-photography": [{ after: "s0", place: "products" }, { after: "s3", place: "images" }],
+  "customer-messages": [{ after: "s0", place: "contact" }],
+  "asking-for-reviews": [{ after: "s0", place: "request_review" }],
+  "product-pricing": [{ after: "s0", place: "products" }],
+  "getting-found": [{ after: "s0", place: "google_profile" }, { after: "s0", place: "my_link" }, { after: "s0", place: "qr_card" }, { after: "s0", place: "insights" }],
   // 8/12: the Google tool compares the details; reviews; the share link.
   "self-check": [
     { after: "b3", place: "google_profile" },
     { after: "b7", place: "request_review" },
     { after: "b11", place: "my_link" },
   ],
-  "seasonal-calendar": [
-    { after: "b5", place: "products" },
-    { after: "b5", place: "qr_card" },
-    { after: "b7", place: "events" },
-  ],
-  "delivery-days": [
-    { after: "b3", place: "locations" },
-    { after: "b6", place: "order_windows" },
-    { after: "b7", place: "order_points" },
-    { after: "b10", place: "delivery_zones" },
-    { after: "b13", place: "order_preview" },
-    { after: "b18", place: "orders_prep" },
-  ],
+  "seasonal-calendar": [{ after: "s0", place: "products" }, { after: "s0", place: "qr_card" }, { after: "s5", place: "events" }],
+  "delivery-days": [{ after: "s3", place: "locations" }, { after: "s7", place: "order_windows" }, { after: "s7", place: "order_points" }, { after: "s12", place: "delivery_zones" }, { after: "s16", place: "order_preview" }, { after: "s23", place: "orders_prep" }],
   // MEH-4405: the number in the contact channels, then the link the texts use.
-  "whatsapp-replies": [
-    { after: "b1", place: "contact" },
-    { after: "b12", place: "my_link" },
-  ],
+  "whatsapp-replies": [{ after: "s0", place: "contact" }, { after: "s0", place: "my_link" }],
   // MEH-4423: the block that says where events live.
-  "events-workshops": [{ after: "b2", place: "events" }],
-  "getting-paid": [{ after: "b7", place: "payment_info" }],
+  "events-workshops": [{ after: "s0", place: "events" }],
+  "getting-paid": [{ after: "s0", place: "payment_info" }],
 });
 
 /**
