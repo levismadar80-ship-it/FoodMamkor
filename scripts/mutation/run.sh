@@ -63,7 +63,7 @@ if [[ "${1:-}" != "--report" ]]; then
   export TEST_DATABASE_URL="${MUTATION_DATABASE_URL:-postgresql://postgres:postgres@localhost:5432/mehamakor_mutation}"
   # Step 2: run the mutants (resumable; see TWO STEPS above).
   uv run python "$ROOT/scripts/mutation/drive.py" --backend "$ROOT/backend" \
-    --workers "${MUTATION_WORKERS:-4}" --budget "${MUTATION_BUDGET:-0}"
+    --db "$TEST_DATABASE_URL" --workers "${MUTATION_WORKERS:-4}" --budget "${MUTATION_BUDGET:-0}"
   status=$?
   if [[ $status -eq 3 ]]; then
     echo "MUTATION RUN STOPPED (budget) — run again with --resume; the scores below are partial."

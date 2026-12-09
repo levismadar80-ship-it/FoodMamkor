@@ -68,12 +68,14 @@ def _tree(tmp_path: Path) -> Path:
     return backend
 
 
+DB = "postgresql://u:p@localhost:5432/db"
+
+
 @pytest.fixture
 def clean_env(monkeypatch):
     for k in list(os.environ):
         if k.startswith("PYTEST_"):
             monkeypatch.delenv(k)
-    monkeypatch.setenv("TEST_DATABASE_URL", "postgresql://u:p@localhost:5432/db")
     monkeypatch.setattr(
         drive, "worker_urls", lambda base, n: [f"{base}_w{i}" for i in range(n)]
     )
@@ -82,7 +84,7 @@ def clean_env(monkeypatch):
 @pytest.mark.timeout(120)
 def test_each_mutant_gets_its_own_verdict_written_to_the_meta(tmp_path, clean_env):
     backend = _tree(tmp_path)
-    rc = drive.main(["--backend", str(backend), "--workers", "2", "--timeout", "8"])
+    rc = drive.main(["--backend", str(backend), "--db", DB, "--workers", "2", "--timeout", "8"])
     codes = json.loads((backend / "mutants/app/thing.py.meta").read_text())[
         "exit_code_by_key"
     ]
@@ -105,6 +107,8 @@ def test_a_spent_budget_leaves_the_rest_unchecked_and_says_so(tmp_path, clean_en
         [
             "--backend",
             str(backend),
+            "--db",
+            DB,
             "--workers",
             "1",
             "--timeout",

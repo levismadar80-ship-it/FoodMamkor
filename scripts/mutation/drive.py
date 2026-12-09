@@ -84,6 +84,11 @@ def pending(
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--backend", type=Path, required=True)
+    ap.add_argument(
+        "--db",
+        required=True,
+        help="base test database URL; worker i gets <db>_w<i>",
+    )
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--timeout", type=int, default=600, help="seconds per mutant")
     ap.add_argument(
@@ -104,7 +109,7 @@ def main(argv: list[str] | None = None) -> int:
     tests_by_fn: dict[str, list[str]] = stats["tests_by_mangled_function_name"]
     only = set(a.only.read_text().split()) if a.only else None
     metas, todo = pending(mutants, only)
-    urls = worker_urls(os.environ["TEST_DATABASE_URL"], a.workers)
+    urls = worker_urls(a.db, a.workers)
     free = list(range(a.workers))
     lock = threading.Lock()
     start = time.monotonic()
