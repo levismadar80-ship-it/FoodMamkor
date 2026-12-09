@@ -41,7 +41,7 @@ export function getProducerStatusLabel(status, t) {
 // resolves to something else — with the value hardcoded there, changing this
 // fallback would leave the test green even if a known status started falling
 // through to the new value. (CI review, MEH-2126.)
-export const UNKNOWN_STATUS_COLOR = "bg-background";
+export const UNKNOWN_STATUS_COLOR = "bg-background ring-1 ring-inset ring-border";
 
 export function getProducerStatusColor(status) {
   return PRODUCER_STATUS_COLORS[status] ?? UNKNOWN_STATUS_COLOR;
