@@ -102,7 +102,7 @@ import { heAxisCopy } from "../_axis-label";
  *           he.json headings, also unscoped.
  * Copy:     every expected string is read from messages/he.json (en.json for
  *           `/en/map`) or from the lib that owns it (FILTER_AXES labels,
- *           formatDistance). The only literals are fixture data (ids, names,
+ *           approxKm). The only literals are fixture data (ids, names,
  *           coordinates, ratings) and the two Leaflet zoom levels the app
  *           hardcodes (MapClient.jsx NEAR_ME_DEFAULT_ZOOM = 8, goToMyLocation
  *           flyTo 13 — MapComponent.jsx).
