@@ -24,6 +24,7 @@ import {
   ListOffersRescueOffersGetResponse,
 } from "@/lib/generated/api.zod";
 import SHARED from "@/lib/server-constants.json";
+import { dateTimeFormat } from "@/lib/intl-cache";
 
 /**
  * Whether the pilot is on for this build.
@@ -155,7 +156,7 @@ export function israelTime(iso) {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return new Intl.DateTimeFormat("he-IL", {
+  return dateTimeFormat("he-IL", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,

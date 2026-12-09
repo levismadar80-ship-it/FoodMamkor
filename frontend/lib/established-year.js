@@ -17,6 +17,8 @@
  *           from the server's Israel-tz year at the New-Year boundary).
  */
 
+import { dateTimeFormat } from "@/lib/intl-cache";
+
 // Server floor (schemas.py: `v < 1800`). Shared so the literal isn't retyped
 // in each form file (MEH-1393 client↔server-constant-drift family).
 export const MIN_ESTABLISHED_YEAR = 1800;
@@ -30,7 +32,7 @@ export const MIN_ESTABLISHED_YEAR = 1800;
 export function currentIsraelYear() {
   try {
     return Number(
-      new Intl.DateTimeFormat("en-US", {
+      dateTimeFormat("en-US", {
         timeZone: "Asia/Jerusalem",
         year: "numeric",
       }).format(new Date()),

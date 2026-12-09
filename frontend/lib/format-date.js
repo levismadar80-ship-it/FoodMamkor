@@ -13,6 +13,9 @@
  * History:  MEH-753 (creation)
  */
 
+// Relative, not @/: __tests__/format-date.test.js loads this file in plain node.
+import { dateTimeFormat } from "./intl-cache.js";
+
 // next-intl locale ("he" | "en") → BCP-47 tag for Intl.toLocaleDateString.
 // "he" MUST resolve to "he-IL" so existing /he date output stays
 // byte-identical; only the en surfaces change (they were Hebrew before).
@@ -88,7 +91,7 @@ export function formatDate(value, locale, style = "numeric") {
   }
   if (Number.isNaN(d.getTime())) return "";
   // guard-ok: display formatting of a stored date or server instant, not a clock read
-  return new Intl.DateTimeFormat(LOCALE_TAG[locale] ?? locale ?? "he-IL", {
+  return dateTimeFormat(LOCALE_TAG[locale] ?? locale ?? "he-IL", {
     ...(STYLES[style] ?? STYLES.numeric),
     timeZone: "Asia/Jerusalem", // guard-ok: display formatting, not a clock read
   }).format(d);

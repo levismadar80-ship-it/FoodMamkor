@@ -1,6 +1,9 @@
 // @ts-check
 // MEH-50: שוק שישי mode — Thu 18:00 → Fri 14:00 Israel time.
-// Pure function, no async, no deps. Uses Intl for correct DST handling.
+// Pure function, no async; its one dep is lib/intl-cache (one formatter per
+// options, MEH-4167). Uses Intl for correct DST handling.
+
+import { dateTimeFormat } from "@/lib/intl-cache";
 
 export function isFridayMode() {
   try {
@@ -12,7 +15,7 @@ export function isFridayMode() {
     // localStorage unavailable (private mode, SSR context)
   }
   try {
-    const parts = new Intl.DateTimeFormat("en-US", {
+    const parts = dateTimeFormat("en-US", {
       timeZone: "Asia/Jerusalem",
       weekday: "short",
       hour: "2-digit",

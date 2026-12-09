@@ -30,6 +30,7 @@ import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
 import { loadOwedOrders, withOwed } from "@/lib/order-paid";  // MEH-3962
 
 const TZ = "Asia/Jerusalem";
+import { dateTimeFormat } from "@/lib/intl-cache";
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
 // answers 422 and the whole tab fails to load.
 export const PAGE_LIMIT = 50;
@@ -60,7 +61,7 @@ const GROUP_OF = {
 export function israelDay(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
+  return dateTimeFormat("en-CA", { timeZone: TZ }).format(d);
 }
 
 /**
@@ -122,7 +123,7 @@ export function toPayAgorot(order) {
 export function hhmm(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat("he-IL", {
+  return dateTimeFormat("he-IL", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -165,7 +166,7 @@ export function handoverOf(order) {
 export function dayLabel(iso, locale = "he") {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  const weekday = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "he-IL", {
+  const weekday = dateTimeFormat(locale === "en" ? "en-GB" : "he-IL", {
     weekday: "long",
     timeZone: TZ,
   }).format(d);

@@ -42,6 +42,7 @@ import { siteOgImageUrl } from "@/lib/og-site-image";
 import { toE164Phone } from "./utils";
 import { variantsOf } from "@/lib/product-variants";  // MEH-3617
 import { agorotToShekels } from "./money";
+import { dateTimeFormat } from "@/lib/intl-cache";
 export { SITE_URL };
 
 // HOT-006 (MEH-778): JSON-LD must declare the page's actual locale instead of
@@ -863,7 +864,7 @@ export function israelOffset(date, time = "12:00") {
   // taken as UTC, then again at the instant that offset gives. The second read
   // is right on DST days too (01:30 on the spring-forward Friday is still +02).
   const read = (d) => {
-    const name = new Intl.DateTimeFormat("en-US", {
+    const name = dateTimeFormat("en-US", {
       // guard-ok: reads the UTC offset of a given event date, not today or the time now.
       timeZone: "Asia/Jerusalem",
       timeZoneName: "longOffset",

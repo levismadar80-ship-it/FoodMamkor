@@ -14,6 +14,8 @@
  *           the two vacation-date pickers stop using the UTC date).
  */
 
+import { dateTimeFormat } from "@/lib/intl-cache";
+
 const ISO_DATE_LEN = 10;
 const ISRAEL_TZ = "Asia/Jerusalem";
 
@@ -49,7 +51,7 @@ export function calendarDayIn(timeZone, now = new Date()) {
     // formatToParts, not a formatted string: it is separator-agnostic, so an
     // ICU build that renders the locale with "/" cannot silently produce a
     // value that no longer compares against an ISO date.
-    const parts = new Intl.DateTimeFormat("en-CA", {
+    const parts = dateTimeFormat("en-CA", {
       timeZone,
       year: "numeric",
       month: "2-digit",
