@@ -30,6 +30,9 @@ function plain(text) {
   return String(text)
     .replace(/<code>(.*?)<\/code>/g, "`$1`")
     .replace(/<\/?[a-z]+>/g, "")
+    // A nested tag ("<scr<b>ipt>") leaves a new one behind; no angle
+    // bracket survives (CodeQL js/incomplete-multi-character-sanitization).
+    .replace(/[<>]/g, "")
     .replace(/‏/g, "");
 }
 

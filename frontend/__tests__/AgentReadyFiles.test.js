@@ -102,3 +102,15 @@ describe("MCP Registry domain proof (MEH-2109)", () => {
     expect(entry.name).toBe(card.name);
   });
 });
+
+describe("/mcp.md text from messages (MEH-2109)", () => {
+  it("leaves no angle bracket from a nested tag, and keeps <code> as backticks", async () => {
+    const { buildMcpMd } = await import("@/lib/agent-twins");
+    const md = buildMcpMd(
+      { heading: "H", date_label: "D", sections: { intro: { title: "T", body: "a <scr<b>ipt>x</script> <code>tools/list</code>" } } },
+      "he",
+    );
+    expect(md).not.toMatch(/[<>]/);
+    expect(md).toContain("`tools/list`");
+  });
+});
