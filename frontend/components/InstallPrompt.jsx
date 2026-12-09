@@ -11,6 +11,8 @@ import { usePathname } from "@/i18n/navigation";
 // copies with nothing to catch a change to one of them.
 import { isRegisterRoute } from "@/lib/register-route";
 import { useHydrated } from "@/lib/use-client-store";
+import IconButton from "@/components/ui/IconButton";
+import Button from "@/components/ui/Button";
 
 const VISIT_KEY = "pwa_visits";
 const DISMISS_KEY = "pwa_dismiss_until";
@@ -172,22 +174,22 @@ export default function InstallPrompt() {
             <p className="text-xs text-fg-muted mt-1 leading-snug">
               {t("android_subtitle")}
             </p>
-            <button
+            <Button variant="primary" size="sm"
               onClick={handleInstall}
-              className="mt-2 text-xs font-semibold bg-primary text-white px-3 py-1.5 rounded-full hover:opacity-90 transition"
+              className="mt-2"
             >
               {t("android_cta")}
-            </button>
+            </Button>
           </>
         )}
       </div>
-      <button
+      <IconButton
         onClick={handleDismiss}
-        aria-label={t("dismiss_aria")}
+        label={t("dismiss_aria")}
         className="shrink-0 w-11 h-11 inline-flex items-center justify-center text-fg-muted hover:text-text transition rounded-lg"
       >
         <X size={16} weight="bold" aria-hidden="true" />
-      </button>
+      </IconButton>
     </div>
   );
 }

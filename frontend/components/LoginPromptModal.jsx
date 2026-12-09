@@ -10,6 +10,8 @@ import { trackEvent } from "@/lib/analytics";
 import LoginPromptGoogle from "@/components/LoginPromptGoogle";
 import { preloadGsiWhenIdle } from "@/lib/use-google-sign-in";
 import { env } from "@/lib/env";
+import Pressable from "@/components/ui/Pressable";
+import IconButton from "@/components/ui/IconButton";
 
 /**
  * LoginPromptModal — lightweight modal that nudges guests toward /login
@@ -170,14 +172,14 @@ export default function LoginPromptModal({
         aria-labelledby="login-prompt-title"
         className="relative bg-surface rounded-lg max-w-sm w-full p-6 shadow-xl text-center"
       >
-        <button
+        <IconButton
           type="button"
           onClick={onClose}
-          aria-label={t("close_aria")}
+          label={t("close_aria")}
           className="absolute top-3 end-3 w-11 h-11 flex items-center justify-center text-fg-muted hover:text-text transition rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
         >
           <X size={20} weight="bold" aria-hidden="true" />
-        </button>
+        </IconButton>
 
         {/* MEH-2038: the button spans 12→56px in from the card edge (end-3 +
             w-11) and the p-6 content box starts at 24px, so 32px needs
@@ -207,13 +209,13 @@ export default function LoginPromptModal({
         >
           {t("login_cta")}
         </a>
-        <button
+        <Pressable
           type="button"
           onClick={onClose}
           className="block w-full mt-2 text-sm text-fg-muted hover:text-text transition py-2 rounded-lg focus-visible:ring-2 focus-visible:ring-primary"
         >
           {t("dismiss_cta")}
-        </button>
+        </Pressable>
       </div>
     </div>
   );

@@ -24,6 +24,7 @@ import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
 import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
 import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 
 // ============================================================
 // MEH-1173: "תיאור העסק" card (was "ביו AI" / BioPanelCard). Direction 2 —
@@ -96,15 +97,15 @@ function AssistForm({ t, assist }) {
         optional={t("optional")}
       />
 
-      <button
+      <Button variant="primary" size="sm"
         type="button"
         onClick={generate}
         disabled={!canGenerate || loading}
-        className="w-full bg-primary text-white py-2 rounded-full text-sm font-medium disabled:opacity-50 hover:bg-primary-dark transition flex items-center justify-center gap-2"
+        className="w-full"
       >
         <Sparkle size={16} weight="fill" aria-hidden="true" />
         {loading ? t("generating") : t("generate_cta")}
-      </button>
+      </Button>
       {!canGenerate && (
         <p className="text-2xs text-fg-muted text-center">{t("generate_hint_disabled")}</p>
       )}
@@ -281,14 +282,14 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
           }}
         />
       ) : (
-        <button
+        <Pressable
           type="button"
           onClick={() => setAssistOpen(true)}
           className="inline-flex items-center gap-2 text-primary font-medium text-sm self-start hover:text-primary-dark transition"
         >
           <Sparkle size={16} weight="fill" aria-hidden="true" />
           {t("assist_cta")}
-        </button>
+        </Pressable>
       )}
 
       {/* Tagline → short_description (public card in search + listings). */}

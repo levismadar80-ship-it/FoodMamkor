@@ -39,6 +39,7 @@ import {
   FillMyFormProducersMeAiFillFormPostResponse as FormFillOut,
   ReadMyPostImageProducersMeAiFillImagePostResponse as FormFillImageOut,
 } from "@/lib/generated/api.zod";
+import Pressable from "@/components/ui/Pressable";
 
 const TEXT_MIN = 20;
 const TEXT_MAX = 6000;
@@ -147,7 +148,7 @@ export default function FormFillBox({ form, title, intro, onDraft, producerId = 
         <div className="min-w-0 flex-1">
           {/* The title is the toggle: no new copy for an «open» button. */}
           <h3 className="font-bold text-text">
-            <button
+            <Pressable
               type="button"
               aria-expanded={open}
               aria-controls={panelId}
@@ -157,7 +158,7 @@ export default function FormFillBox({ form, title, intro, onDraft, producerId = 
             >
               {title}
               <CaretDown size={16} aria-hidden="true" className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
-            </button>
+            </Pressable>
           </h3>
           <p className="text-sm text-fg-muted">{intro}</p>
         </div>

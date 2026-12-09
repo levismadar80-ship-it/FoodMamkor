@@ -32,6 +32,7 @@ import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import PageHeader from "@/components/ui/PageHeader";
 import { useAdminList } from "@/lib/use-admin-list";
+import Pressable from "@/components/ui/Pressable";
 
 export default function ProducerRecipesPage() {
   const t = useTranslations("recipes.dashboard");
@@ -182,12 +183,12 @@ export default function ProducerRecipesPage() {
                 <span>·</span>
                 {/* Height only, no .tap-area: its 44px-wide ::before overlapped
                     «עריכה» next door, and delete won the overlap (MEH-4482 review). */}
-                <button
+                <Pressable
                   onClick={() => handleDelete(r.id)}
                   className="inline-flex items-center min-h-touch md:min-h-0 text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
                 >
                   {t("delete")}
-                </button>
+                </Pressable>
               </div>
             </div>
           ))}

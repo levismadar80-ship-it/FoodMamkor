@@ -13,6 +13,7 @@ import Popover from "@/components/ui/Popover";
 import SourceLink from "@/components/ui/SourceLink";
 import { KASHRUT_BUSINESS_PORTAL_URL } from "@/lib/outside-sources";
 import { badgeIcon } from "@/lib/chip-icons";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * BadgeRow — horizontal row of pill badges for a producer (MEH-18).
@@ -272,7 +273,7 @@ function VerifiedTierBadge({ producer, surface, t, avoidRef = null }) {
   // The iconOnly seal was already 26×26 (border + p-1 + 16px glyph); min-h/-w
   // here are defensive parity, not a visual delta.
   const chip = (
-    <button
+    <Pressable
       type="button"
       aria-label={ariaLabel}
       data-badge="verified"
@@ -297,7 +298,7 @@ function VerifiedTierBadge({ producer, surface, t, avoidRef = null }) {
             (no hover on touch). Business page only — cards stay clean. */}
         {!iconOnly && <Info size={12} aria-hidden="true" data-testid="badge-info-icon-verified" />}
       </span>
-    </button>
+    </Pressable>
   );
 
   // MEH-1334: the hero seal gets the richer verification popover — the manual
@@ -454,7 +455,7 @@ function Badge({ badge, surface = "hero", avoidRef = null }) {
         trigger={
           // MEH-813: outer button = ≥24×24 hit-area (WCAG 2.5.8 AA); visible
           // pill in inner span keeps byte-identical bg/border/padding.
-          <button
+          <Pressable
             type="button"
             aria-label={`${badge.label} — ${badge.tooltip}`}
             data-badge={badge.key}
@@ -477,7 +478,7 @@ function Badge({ badge, surface = "hero", avoidRef = null }) {
               {/* MEH-4171: same ⓘ signifier as the «מאומת» chip, page only. */}
               {!compact && <Info size={12} aria-hidden="true" className="shrink-0" data-testid={`badge-info-icon-${badge.key}`} />}
             </span>
-          </button>
+          </Pressable>
         }
       >
         {popoverBody}

@@ -21,6 +21,7 @@ import {
 } from "@/lib/pending-action";
 import LoginPromptModal from "./LoginPromptModal";
 import { OVERLAY_ICON_BUTTON, OVERLAY_ICON_FACE, OVERLAY_ICON_SIZE } from "@/components/ui/overlay-icon-button";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * SaveButton — the heart for a recipe, event or experience (MEH-2558,
@@ -149,7 +150,7 @@ export default function SaveButton({ itemType, itemId, variant = "overlay" }) {
 
   return (
     <>
-      <button
+      <Pressable
         type="button"
         onClick={toggle}
         disabled={loading}
@@ -161,7 +162,7 @@ export default function SaveButton({ itemType, itemId, variant = "overlay" }) {
         className={look.button}
       >
         {look.face ? <span className={look.face}>{heart}</span> : heart}
-      </button>
+      </Pressable>
       <LoginPromptModal
         open={showLoginModal}
         reason="save"

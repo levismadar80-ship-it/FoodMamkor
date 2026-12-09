@@ -16,6 +16,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
 import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 
 export default function AdminContentPage() {
   const t = useTranslations("admin");
@@ -31,7 +32,7 @@ export default function AdminContentPage() {
           { id: "about", label: t("content.tabs.about") },
           { id: "terms", label: t("content.tabs.terms") },
         ].map((s) => (
-          <button
+          <Pressable type="submit"
             key={s.id}
             onClick={() => setSection(s.id)}
             className={`px-3 py-1.5 rounded-md text-sm transition ${
@@ -39,7 +40,7 @@ export default function AdminContentPage() {
             }`}
           >
             {s.label}
-          </button>
+          </Pressable>
         ))}
       </div>
 
@@ -238,13 +239,13 @@ function CategoriesEditor() {
               >
                 {deleting ? t("content.categories.deleting") : t("content.categories.delete")}
               </Button>
-              <button data-autofocus
+              <Pressable type="submit" data-autofocus
                 disabled={deleting}
                 onClick={() => setConfirmDelete(null)}
                 className="px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition disabled:opacity-50"
               >
                 {t("common.cancel")}
-              </button>
+              </Pressable>
             </div>
         </Dialog>
       )}
@@ -309,21 +310,20 @@ function CategoryRow({ cat, onSave, onDelete, saving }) {
         </span>
       ) : (
         <>
-          <button
+          <Button variant="primary" size="sm"
             onClick={() => onSave(cat.id, name)}
             disabled={!dirty || saving}
             data-testid={`category-save-${cat.id}`}
-            className="text-xs bg-primary text-white px-3 py-1 rounded-full disabled:opacity-50"
           >
             {t("content.categories.save")}
-          </button>
-          <button
+          </Button>
+          <Pressable type="submit"
             onClick={() => onDelete(cat)}
             data-testid={`category-delete-${cat.id}`}
             className="text-xs text-danger-600"
           >
             {t("content.categories.delete")}
-          </button>
+          </Pressable>
         </>
       )}
     </li>

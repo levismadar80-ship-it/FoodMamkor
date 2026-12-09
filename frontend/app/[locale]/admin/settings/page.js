@@ -340,12 +340,11 @@ export default function AdminSettingsPage() {
                     {statusText}
                   </span>
                 )}
-                <button
+                <Button variant="primary" size="sm"
                   onClick={() => testService(key)}
-                  className="min-h-touch md:min-h-8 text-xs bg-primary text-white px-3 py-1 rounded-full"
                 >
                   {t("settings.tests.test_btn")}
-                </button>
+                </Button>
               </div>
             </div>
           );

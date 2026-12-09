@@ -35,6 +35,7 @@ import { AdminDashboardProvider, useAdminDashboard } from "./dashboard-data";
 import { QUEUES, queueCount, visibleQueues } from "./queues";
 import BrandLoader from "@/components/BrandLoader";
 import BackLink from "@/components/ui/BackLink";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-3818: the longest the phone strip waits for the counts before it shows
 // its tabs anyway (the same 2.5 s cap as the settings page).
@@ -391,7 +392,7 @@ function AdminShell({ children }) {
             as the owner dashboard (DashboardLayoutClient.jsx). */}
         {pathname === "/admin" && countsKnown && (
           <div className="md:hidden flex justify-center px-4 pt-6 pb-2">
-            <button
+            <Pressable
               type="button"
               data-testid="admin-mobile-logout"
               onClick={logout}
@@ -399,7 +400,7 @@ function AdminShell({ children }) {
             >
               <SignOut size={18} aria-hidden="true" />
               {tAccount("logout")}
-            </button>
+            </Pressable>
           </div>
         )}
       </div>

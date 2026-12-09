@@ -19,6 +19,7 @@ import Input from "@/components/ui/Input";
 import { showToast } from "@/lib/toast";
 import PageTitle from "@/components/ui/PageTitle";
 import Select from "@/components/ui/Select";
+import Pressable from "@/components/ui/Pressable";
 
 export default function AdminUsersPage() {
   const t = useTranslations("admin");
@@ -285,10 +286,10 @@ export default function AdminUsersPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-muted text-xs" data-label={t("users.columns.favorites")}>
-                      <button onClick={() => toggleExpand(u)} className="tap-area inline-flex items-center gap-1 hover:text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-muted/35 hover:decoration-current">
+                      <Pressable tapArea onClick={() => toggleExpand(u)} className="inline-flex items-center gap-1 hover:text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-muted/35 hover:decoration-current">
                         {u.favorites_count}
                         <Heart size={14} weight="fill" className="text-danger-500" aria-hidden="true" />
-                      </button>
+                      </Pressable>
                     </td>
                     <td className="px-4 py-3 text-muted text-xs" data-label={t("users.columns.joined")}>
                       {formatEventDate(u.created_at, locale, { day: "numeric", month: "numeric", year: "numeric" })}
@@ -296,7 +297,7 @@ export default function AdminUsersPage() {
                     <td className="px-4 py-3" data-cell="actions">
                       <div className="flex items-center gap-2">
                         {/* Routine action stays inline */}
-                        <button
+                        <Pressable
                           // MEH-3375: unblocking stays one click; blocking asks first.
                           onClick={() => (u.is_blocked ? toggleBlock(u.id) : setBlockTarget(u))}
                           disabled={isBusy(`block:${u.id}`)}
@@ -307,7 +308,7 @@ export default function AdminUsersPage() {
                           }`}
                         >
                           {u.is_blocked ? t("users.actions.unblock") : t("users.actions.block")}
-                        </button>
+                        </Pressable>
                         {/* Privilege-escalation actions in the overflow menu (MEH-1023).
                             Guards reuse isSuperAdmin/isMe — same conditions as before. */}
                         <AdminRowMenu
@@ -401,23 +402,23 @@ export default function AdminUsersPage() {
             </Select>
           </label>
           <div className="flex items-center gap-3">
-            <button
+            <Pressable
               onClick={() => setPage(currentPage - 1)}
               disabled={currentPage === 1}
               className="px-3 py-1.5 rounded-md border border-border disabled:opacity-50 disabled:cursor-not-allowed hover:bg-background-alt transition"
             >
               {t("users.pagination.prev")}
-            </button>
+            </Pressable>
             <span className="text-muted">
               {t("users.pagination.page_of", { page: currentPage, total: totalPages })}
             </span>
-            <button
+            <Pressable
               onClick={() => setPage(currentPage + 1)}
               disabled={currentPage === totalPages}
               className="px-3 py-1.5 rounded-md border border-border disabled:opacity-50 disabled:cursor-not-allowed hover:bg-background-alt transition"
             >
               {t("users.pagination.next")}
-            </button>
+            </Pressable>
           </div>
         </div>
       )}
@@ -479,12 +480,12 @@ export default function AdminUsersPage() {
               {/* Deliberately NOT guarded by isBusy: an explicit cancel stays
                   available while the PUT is open. The guard belongs on the
                   ambiguous dismissal (Escape), not on the deliberate one. */}
-              <button data-autofocus
+              <Pressable data-autofocus
                 onClick={() => setConfirm(null)}
                 className="px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition"
               >
                 {t("common.cancel")}
-              </button>
+              </Pressable>
             </div>
         </Dialog>
       )}

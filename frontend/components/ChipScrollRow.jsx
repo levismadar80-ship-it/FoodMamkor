@@ -7,6 +7,7 @@ import { Check } from "@phosphor-icons/react";
 import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import { useChipCopy } from "@/lib/use-chip-copy";
 import { COLOR } from "@/lib/color-tokens";
+import Pressable from "@/components/ui/Pressable";
 
 // Firefox mouse wheels report deltaMode=DOM_DELTA_LINE (units = lines,
 // ~3/notch) — normalize to px or the wheel-scroll crawls. 16px/line is
@@ -461,7 +462,7 @@ export default function ChipScrollRow({
           // chip (Direction A) KEEPS the tint — the glyph carries the colour.
           const glyphSolidWhite = active && !isCategorySelected;
           return (
-            <button
+            <Pressable
               key={chip.key}
               ref={(el) => {
                 if (el) chipRefs.current.set(chip.key, el);
@@ -500,7 +501,7 @@ export default function ChipScrollRow({
                 )
               )}
               {chip.label}
-            </button>
+            </Pressable>
           );
         })}
         {/* RTL scroll-end spacer: padding-inline-end is excluded from scrollWidth,

@@ -45,6 +45,7 @@ import { HEALTH_MINISTRY_FOOD_REGISTRY_URL } from "@/lib/official-registries";
 import { instagramUrl } from "@/lib/social-links";
 import { copyText } from "@/lib/clipboard";
 import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
 
 const ICON = 14;
 const SECTION_ICON = 16;
@@ -161,14 +162,14 @@ export default function ReviewEvidence({ producer }) {
         <EvidenceLink href={HEALTH_MINISTRY_FOOD_REGISTRY_URL}>
           {t("health_registry")}
         </EvidenceLink>
-        <button
+        <Pressable
           type="button"
           onClick={copyName}
           className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
         >
           <Copy size={ICON} weight="bold" aria-hidden="true" />
           {copied ? t("copied") : t("copy_name")}
-        </button>
+        </Pressable>
         <span className="text-xs text-muted">
           {licenseNumber ? t("license_number", { number: licenseNumber }) : t("no_license_number")}
         </span>

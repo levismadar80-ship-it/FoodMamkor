@@ -30,6 +30,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { avatarInitial } from "@/components/ui/Avatar";
 import { COLOR } from "@/lib/color-tokens";
 import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 import AiTextSuggest from "@/components/AiTextSuggest"; // MEH-3480
 
 // MEH-2833 (seed layer, board 4): a reviewer's initial sits on a soft tint of
@@ -251,21 +252,21 @@ export function ReviewReply({ review, isOwner, onSaved }) {
         )}
         <div className="flex items-center gap-4 mt-2">
           {/* MEH-1103: action buttons carry min-h-touch (WCAG 2.5.5). */}
-          <button
+          <Pressable
             type="button"
             onClick={save}
             disabled={saving || draft.trim().length < 2}
             className="min-h-touch bg-primary-dark text-white px-5 py-1.5 rounded-full hover:opacity-90 transition disabled:opacity-50 text-sm font-medium"
           >
             {saving ? t("submit_saving") : t("reply_save")}
-          </button>
-          <button
+          </Pressable>
+          <Pressable
             type="button"
             onClick={() => { setDraft(reply || ""); setEditing(false); setError(""); }}
             className="min-h-touch inline-flex items-center text-sm text-fg-muted hover:text-text transition"
           >
             {t("cancel")}
-          </button>
+          </Pressable>
         </div>
       </div>
     );
@@ -291,13 +292,13 @@ export function ReviewReply({ review, isOwner, onSaved }) {
       {/* MEH-1103: 44px hit area + text-[13px] → text-sm (the DESIGN.md 14px
           floor applies to all interactive text, secondary included). */}
       {isOwner && (
-        <button
+        <Pressable
           type="button"
           onClick={() => { setDraft(reply || ""); setEditing(true); }}
           className="mt-2 min-h-touch inline-flex items-center text-sm text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
         >
           {reply ? t("reply_edit") : t("reply_add")}
-        </button>
+        </Pressable>
       )}
     </>
   );
@@ -812,20 +813,20 @@ export default function ReviewsSection({
               </InlineMessage>
             )}
             <div className="flex items-center gap-4">
-              <button
+              <Pressable
                 type="submit"
                 disabled={submitting}
                 className="min-h-touch bg-primary-dark text-white px-6 py-2 rounded-full hover:opacity-90 transition disabled:opacity-50 text-sm font-medium"
               >
                 {submitting ? t("submit_saving") : t("submit")}
-              </button>
-              <button
+              </Pressable>
+              <Pressable
                 type="button"
                 onClick={() => setShowForm(false)}
                 className="min-h-touch inline-flex items-center text-sm text-fg-muted hover:text-text transition"
               >
                 {t("cancel")}
-              </button>
+              </Pressable>
             </div>
           </form>
         ) : (

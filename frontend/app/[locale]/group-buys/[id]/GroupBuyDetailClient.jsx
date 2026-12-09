@@ -52,6 +52,7 @@ import GroupBuyLineTotal from "@/components/group-buy/GroupBuyLineTotal";
 import GroupBuyPriceTiers from "@/components/group-buy/GroupBuyPriceTiers";
 import GroupBuyBulkOffer from "@/components/group-buy/GroupBuyBulkOffer"; // MEH-4446
 import { useNow } from "@/lib/use-israel-today";
+import Pressable from "@/components/ui/Pressable";
 import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { addressLine } from "@/lib/address-line"; // MEH-3959
 import { ownsBusiness } from "@/lib/own-business"; // MEH-3691
@@ -522,7 +523,7 @@ export default function GroupBuyDetailClient({ id }) {
         )}
       </div>
       <div className="mt-5 pt-5 border-t border-border">
-        <button
+        <Pressable
           type="button"
           onClick={handleShare}
           data-testid="group-buy-share"
@@ -530,7 +531,7 @@ export default function GroupBuyDetailClient({ id }) {
         >
           <ShareNetwork size={18} aria-hidden="true" />
           {tShare("trigger")}
-        </button>
+        </Pressable>
       </div>
       {/* MEH-3398: the buyer commits to an order HERE, through the site's own
           tools, so this is where «not a party to the transaction» has to be

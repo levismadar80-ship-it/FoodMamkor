@@ -46,6 +46,7 @@ import useExtensionPrefill from "@/components/admin/useExtensionPrefill";
 import SHARED from "@/lib/server-constants.json";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Select from "@/components/ui/Select";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-1297: a producer may hold at most 5 categories (MEH-2925: was 3); the first-selected is the
 // primary (drives categories[0] on the card/map pin). Reads the backend cap
@@ -91,13 +92,13 @@ function ProducerLicenseField({ form, categories, update }) {
   if (!showField) {
     return (
       <div className="pt-4 border-t border-border mt-4">
-        <button
+        <Pressable
           type="button"
           onClick={() => setOptionalExpanded(true)}
           className="text-xs text-primary underline hover:text-primary-dark"
         >
           {t("producers.form.fields.license_optional_toggle")}
-        </button>
+        </Pressable>
       </div>
     );
   }
@@ -687,7 +688,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             />
             {producerId && (
               <div>
-                <button
+                <Pressable
                   type="button"
                   onClick={handleGooglePlaceSearch}
                   disabled={placeSearching}
@@ -696,7 +697,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                   {placeSearching
                     ? t("producers.form.fields.google_place_searching")
                     : t("producers.form.fields.google_place_search")}
-                </button>
+                </Pressable>
                 <p className="mt-1 text-xs text-muted">
                   {t("producers.form.fields.google_place_search_hint")}
                 </p>
@@ -716,7 +717,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                       const lowReviews = c.user_rating_count < GOOGLE_MIN_REVIEWS;
                       return (
                         <li key={c.place_id}>
-                          <button
+                          <Pressable
                             type="button"
                             onClick={() => pickPlaceCandidate(c.place_id)}
                             className="w-full rounded-lg border border-border p-2.5 text-start text-sm hover:bg-background-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -739,7 +740,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                                 {t("producers.form.fields.google_place_low_reviews")}
                               </span>
                             )}
-                          </button>
+                          </Pressable>
                         </li>
                       );
                     })}
@@ -1309,13 +1310,13 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         >
           {isBusy("producer-save") ? t("common.saving") : producerId ? t("producers.form.submit_update") : t("producers.form.submit_create")}
         </Button>
-        <button
+        <Pressable
           type="button"
           onClick={() => router.push("/admin?tab=producers")}
           className="bg-surface border border-border px-8 py-3 rounded-md hover:bg-background transition"
         >
           {t("common.cancel")}
-        </button>
+        </Pressable>
       </div>
     </form>
     {/* MEH-3333: the locations editor lives OUTSIDE the form above. It has its

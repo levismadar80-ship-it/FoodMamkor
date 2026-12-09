@@ -3,6 +3,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "@/components/ui/Link";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   FeatureTip
@@ -54,7 +55,7 @@ export default function FeatureTip({ label, text, describedBy, source }) {
 
   return (
     <span ref={rootRef} className="inline-block align-middle">
-      <button
+      <Pressable
         type="button"
         aria-label={label}
         // Every «?» shares one name; the item it explains tells them apart.
@@ -66,7 +67,7 @@ export default function FeatureTip({ label, text, describedBy, source }) {
         className="tap-area ms-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full border border-primary/40 text-xs font-bold text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         ?
-      </button>
+      </Pressable>
       {/* The live region is ALWAYS in the accessibility tree and only its text
           changes — a region that appears together with its content is often
           not announced. The visible bubble lives inside it.

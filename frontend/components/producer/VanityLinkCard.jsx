@@ -26,6 +26,8 @@ import { showToast } from "@/lib/toast";
 import { Question } from "@phosphor-icons/react";
 import Popover from "@/components/ui/Popover";
 import Link from "@/components/ui/Link";
+import Pressable from "@/components/ui/Pressable";
+import IconButton from "@/components/ui/IconButton";
 
 // MEH-4459: the source the «?» cites. Google's own page, in Hebrew where
 // Google has a translation (it falls back to English otherwise).
@@ -72,21 +74,21 @@ export default function VanityLinkCard({ slug, takesOrders = false }) {
         <span className="text-sm text-primary font-mono flex-1 truncate" dir="ltr">{url}</span>
       </div>
       <div className="flex gap-2">
-        <button
+        <Pressable
           onClick={copy}
           data-testid="vanity-copy"
           className="flex-1 min-h-touch md:min-h-8 text-sm border border-border rounded-sm px-3 py-1.5 hover:border-primary transition"
         >
           {copied ? t("copied") : t("copy_cta")}
-        </button>
-        <button
+        </Pressable>
+        <Pressable
           type="button"
           onClick={share}
           data-testid="vanity-share"
           className="flex-1 text-sm text-center rounded-full px-3 py-1.5 bg-primary text-background hover:bg-primary-dark transition"
         >
           {tShare("trigger")}
-        </button>
+        </Pressable>
       </div>
     </div>
   );
@@ -102,14 +104,14 @@ function WhyShare() {
   return (
     <Popover
       trigger={
-        <button
+        <IconButton
           type="button"
           data-testid="vanity-why"
-          aria-label={t("why_title")}
+          label={t("why_title")}
           className="tap-area inline-flex items-center justify-center w-6 h-6 rounded-full text-fg-muted hover:text-primary"
         >
           <Question size={16} aria-hidden="true" />
-        </button>
+        </IconButton>
       }
       role="dialog"
       sheetOnMobile

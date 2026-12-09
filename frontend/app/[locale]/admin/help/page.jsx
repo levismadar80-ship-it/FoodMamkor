@@ -8,6 +8,7 @@ import { CaretDown, Lifebuoy, MagnifyingGlass } from "@phosphor-icons/react";
 import { HELP_GROUPS, HELP_TOPICS, topicMatches } from "./topics";
 import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * /admin/help — «איך עושים…» (MEH-2591; replaces the MEH-21 handbook).
@@ -128,7 +129,7 @@ function Topic({ topic, open, onToggle, openScreenLabel }) {
   const List = topic.list === "ol" ? "ol" : "ul";
   return (
     <li id={topic.id} className="scroll-mt-36">
-      <button
+      <Pressable
         type="button"
         onClick={onToggle}
         aria-expanded={open}
@@ -142,7 +143,7 @@ function Topic({ topic, open, onToggle, openScreenLabel }) {
           className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}
           aria-hidden="true"
         />
-      </button>
+      </Pressable>
       {open && (
         <div id={panelId} className="px-4 pb-4 text-sm leading-relaxed">
           <List className={`${List === "ol" ? "list-decimal" : "list-disc"} ps-5 space-y-1.5`}>

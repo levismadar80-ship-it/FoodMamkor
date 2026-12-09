@@ -66,6 +66,7 @@ import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
 // 369 → 737px before (CLS 0.102, 3/3 runs) and 0px after (3/3). Spec
 // flows/68-minimap-reserves-its-box holds it.
 import MiniMap from "@/components/MiniMapLazy";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-1334 chunk 3: single owner of "does this producer have a mappable
 // location" — gates both the merged location section and the MiniMap mount.
@@ -105,14 +106,14 @@ function SignatureShell({ product, onOpen, children }) {
     return <div className={SIGNATURE_SHELL_CLASS}>{children}</div>;
   }
   return (
-    <button
+    <Pressable
       type="button"
       onClick={() => onOpen(product)}
       data-testid="signature-product-trigger"
       className={`${SIGNATURE_SHELL_CLASS} w-full text-start transition-colors hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/40`}
     >
       {children}
-    </button>
+    </Pressable>
   );
 }
 
@@ -547,7 +548,7 @@ export default function ProducerSections({
                   // name is its visible text (name, price, description), so a
                   // voice-control user can say what they see (WCAG 2.5.3;
                   // «פרטים על X» replaced all of it, axe 4.14 label-content-name-mismatch).
-                  <button
+                  <Pressable
                     key={orderable ? undefined : product.id}
                     type="button"
                     onClick={() => openSheetFor(product)}
@@ -603,7 +604,7 @@ export default function ProducerSections({
                     {/* Forward chevron points LEFT in RTL (ReviewExcerpt.jsx:86).
                         A row with «הוספה» drops it: the control sits there. */}
                     {!orderable && <CaretLeft size={14} className="shrink-0 text-fg-muted" aria-hidden="true" />}
-                  </button>
+                  </Pressable>
                 );
                 if (!orderable) return row;
                 // The stepper is the row button's sibling, laid over its
@@ -946,7 +947,7 @@ export default function ProducerSections({
           )}
           {/* MEH-1460: quiet "טעות בפרטים? עדכנו אותנו" correction link (opens
               the MEH-1443 email-only modal). */}
-          <button
+          <Pressable
             type="button"
             onClick={() => setReportOpen(true)}
             // MEH-3195: the text link was 16px tall; the hit area is now 44px
@@ -954,7 +955,7 @@ export default function ProducerSections({
             className="inline-flex items-center min-h-11 -my-3.5 underline hover:text-text transition"
           >
             {t("producer.detail.contact_card.report_info_link")}
-          </button>
+          </Pressable>
           {/* Signed-in only (ReportButton returns null for a guest), so it
               carries its own leading separator. */}
           <ReportButton producerId={producer.id} quiet />

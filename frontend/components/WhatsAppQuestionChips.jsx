@@ -13,6 +13,7 @@ import { useUserCity } from "@/lib/use-user-city";
 import { paymentAnswer } from "@/lib/payment-info";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * «שאלות נפוצות» — the business page's FAQ section. Since 07/12 (MEH-4410)
@@ -121,7 +122,7 @@ function Disclosure({ question, children, defaultOpen = false }) {
   return (
     // MEH-2592 C: an open question takes the whole row so its answer has room.
     <li className={open ? "basis-full" : ""}>
-      <button
+      <Pressable
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
@@ -135,7 +136,7 @@ function Disclosure({ question, children, defaultOpen = false }) {
           className={`flex-shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
         />
         {question}
-      </button>
+      </Pressable>
       {open && (
         <div
           data-testid="quick-answer-content"
@@ -402,7 +403,7 @@ function QuestionList({ items, t }) {
       {/* "עוד שאלות" — reveals the remaining ready-made questions in place.
           ≥44px hit-area via min-h + transparent padding (revision-2 #5). */}
       {hasMore && !expanded && (
-        <button
+        <Pressable
           type="button"
           onClick={() => setExpanded(true)}
           data-testid="more-questions"
@@ -411,7 +412,7 @@ function QuestionList({ items, t }) {
         >
           <CaretDown size={16} weight="bold" className="flex-shrink-0" aria-hidden="true" />
           {t("more_questions")}
-        </button>
+        </Pressable>
       )}
     </section>
   );

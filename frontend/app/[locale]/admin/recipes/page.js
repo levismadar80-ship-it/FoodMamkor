@@ -12,6 +12,8 @@ import { SkeletonTable } from "@/components/Skeleton";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
 import PageTitle from "@/components/ui/PageTitle";
 import { useAdminList } from "@/lib/use-admin-list";
+import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 
 /**
  * Admin recipes moderation queue (MEH-997 seed fix).
@@ -221,12 +223,12 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
         className="border-t border-border hover:bg-green-50/30"
       >
         <td className="p-3">
-          <button
+          <Pressable
             onClick={() => setExpanded((v) => !v)}
             className="font-medium text-text hover:text-primary text-start"
           >
             {recipe.title}
-          </button>
+          </Pressable>
         </td>
         <td className="p-3 text-fg-muted" data-label={t("recipes.columns.created")}>{shortDate(recipe.created_at, locale)}</td>
         <td className="p-3 text-fg-muted" data-label={t("recipes.columns.published")}>
@@ -240,31 +242,29 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
         <td className="p-3" data-cell="actions">
           <div className="flex gap-1 flex-wrap">
             {status !== "approved" && (
-              <button
+              <Button variant="primary" size="sm"
                 onClick={() => onApprove(recipe)}
                 disabled={busy}
-                className="bg-primary text-white px-3 py-1 rounded-full text-xs hover:bg-primary-dark disabled:opacity-50"
               >
                 {t("recipes.actions.approve")}
-              </button>
+              </Button>
             )}
             {status !== "needs_revision" && (
-              <button
+              <Pressable
                 onClick={() => onChanges(recipe)}
                 disabled={busy}
                 className="bg-accent text-white px-3 py-1 rounded-full text-xs hover:opacity-90 disabled:opacity-50"
               >
                 {t("recipes.actions.changes")}
-              </button>
+              </Pressable>
             )}
             {status !== "rejected" && (
-              <button
+              <Button variant="danger" size="sm"
                 onClick={() => onReject(recipe)}
                 disabled={busy}
-                className="bg-danger-600 text-white px-3 py-1 rounded-full text-xs hover:bg-danger-700 disabled:opacity-50"
               >
                 {t("recipes.actions.reject")}
-              </button>
+              </Button>
             )}
           </div>
         </td>

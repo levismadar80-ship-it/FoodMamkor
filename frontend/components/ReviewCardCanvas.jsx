@@ -52,6 +52,7 @@ import {
 import { copyOrThrow } from "@/lib/clipboard";
 import { COLOR } from "@/lib/color-tokens";
 import Select from "@/components/ui/Select";
+import Pressable from "@/components/ui/Pressable";
 
 const W = 1080;
 const H = 1920;
@@ -500,7 +501,7 @@ export default function ReviewCardCanvas({ producer }) {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <button
+            <Pressable
               type="button"
               onClick={download}
               disabled={!rendered}
@@ -509,15 +510,15 @@ export default function ReviewCardCanvas({ producer }) {
             >
               <DownloadSimple size={16} className="inline align-[-2px]" aria-hidden="true" />{" "}
               {t("owner.download_review")}
-            </button>
-            <button
+            </Pressable>
+            <Pressable
               type="button"
               onClick={copyCaption}
               data-testid="review-card-copy-caption"
               className="text-sm border border-border px-4 py-2 rounded-sm hover:border-primary transition"
             >
               {captionCopied ? t("owner.copied") : t("owner.copy_caption")}
-            </button>
+            </Pressable>
           </div>
         </div>
       )}

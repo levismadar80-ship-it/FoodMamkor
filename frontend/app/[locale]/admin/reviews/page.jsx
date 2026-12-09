@@ -17,6 +17,7 @@ import AdminReviewReply from "@/components/admin/AdminReviewReply";
 import Checkbox from "@/components/ui/Checkbox";
 import PageTitle from "@/components/ui/PageTitle";
 import Select from "@/components/ui/Select";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Admin moderation page for producer reviews (MEH-10).
@@ -83,7 +84,7 @@ function ReviewBody({ text, rowId, t }) {
         {text}
       </div>
       {overflows && (
-        <button
+        <Pressable
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
@@ -92,7 +93,7 @@ function ReviewBody({ text, rowId, t }) {
           className="mt-1 text-xs text-fg-muted underline underline-offset-2 hover:text-text transition-colors rounded focus-visible:ring-2 focus-visible:ring-primary"
         >
           {expanded ? t("reviews.collapse") : t("reviews.expand")}
-        </button>
+        </Pressable>
       )}
     </>
   );
@@ -400,7 +401,7 @@ export default function AdminReviewsPage() {
                     </td>
                     <td className="px-4 py-3" data-cell="actions">
                       <div className="flex flex-wrap md:flex-col items-start gap-2">
-                        <button
+                        <Pressable
                           type="button"
                           data-toggle-for={r.id}
                           onClick={() => setHidden(r, { hide: !r.is_hidden })}
@@ -413,9 +414,9 @@ export default function AdminReviewsPage() {
                         >
                           {r.is_hidden ? <Eye size={14} /> : <EyeSlash size={14} />}
                           {t(r.is_hidden ? "reviews.unhide" : "reviews.hide")}
-                        </button>
+                        </Pressable>
                         {r.is_hidden && r.edited_after_hidden_at && (
-                          <button
+                          <Pressable
                             type="button"
                             onClick={() => keepHidden(r)}
                             aria-disabled={togglingIds.has(r.id)}
@@ -424,9 +425,9 @@ export default function AdminReviewsPage() {
                           >
                             <EyeSlash size={14} />
                             {t("reviews.keep_hidden")}
-                          </button>
+                          </Pressable>
                         )}
-                        <button
+                        <Pressable
                           type="button"
                           onClick={() => handleDelete(r)}
                           disabled={deletingId === r.id}
@@ -435,7 +436,7 @@ export default function AdminReviewsPage() {
                         >
                           <Trash size={14} />
                           {deletingId === r.id ? t("reviews.deleting") : t("reviews.delete")}
-                        </button>
+                        </Pressable>
                       </div>
                     </td>
                   </tr>
@@ -468,13 +469,13 @@ export default function AdminReviewsPage() {
               >
                 {deleting ? t("reviews.deleting") : t("reviews.delete")}
               </Button>
-              <button data-autofocus
+              <Pressable data-autofocus
                 disabled={deleting}
                 onClick={() => setConfirmDelete(null)}
                 className="px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition disabled:opacity-50"
               >
                 {t("common.cancel")}
-              </button>
+              </Pressable>
             </div>
         </Dialog>
       )}

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ISRAEL_CITIES } from "@/data/cities";
 import api from "@/lib/api";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * CitySearch — autocomplete input for Israeli cities.
@@ -335,14 +336,14 @@ export default function CitySearch({
           }
         />
         {value && (
-          <button
+          <Pressable
             type="button"
             onClick={handleClear}
             className="text-fg-muted hover:text-text"
             aria-label={t("clear_aria")}
           >
             ×
-          </button>
+          </Pressable>
         )}
       </div>
 

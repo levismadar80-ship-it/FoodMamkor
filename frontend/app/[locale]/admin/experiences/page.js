@@ -15,6 +15,8 @@ import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
 import PageTitle from "@/components/ui/PageTitle";
 import { useAdminList } from "@/lib/use-admin-list";
+import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 
 // Tab values map to admin.experiences.tabs.* keys; labels resolved in render
 const TAB_VALUES = ["pending", "changes_requested", "approved", "rejected", "all"];
@@ -233,12 +235,12 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
     <>
       <tr className="border-t border-border hover:bg-green-50/30">
         <td className="p-3">
-          <button
+          <Pressable
             onClick={() => setExpanded((v) => !v)}
             className="font-medium text-text hover:text-primary text-start"
           >
             {ex.title}
-          </button>
+          </Pressable>
           {ex.is_active === false && (
             <span className={`ms-2 text-xs px-2 py-0.5 rounded-full ${STATUS_CLASSES.warning}`}>
               {tHost("badge_inactive")}
@@ -259,31 +261,29 @@ function ExperienceRow({ ex, busy, t, locale, onApprove, onChanges, onReject }) 
         <td className="p-3" data-cell="actions">
           <div className="flex gap-1 flex-wrap">
             {ex.status !== "approved" && (
-              <button
+              <Button variant="primary" size="sm"
                 onClick={() => onApprove(ex)}
                 disabled={busy}
-                className="bg-primary text-white px-3 py-1 rounded-full text-xs hover:bg-primary-dark disabled:opacity-50"
               >
                 {t("experiences.actions.approve")}
-              </button>
+              </Button>
             )}
             {ex.status !== "changes_requested" && (
-              <button
+              <Pressable
                 onClick={() => onChanges(ex)}
                 disabled={busy}
                 className="bg-accent text-white px-3 py-1 rounded-full text-xs hover:opacity-90 disabled:opacity-50"
               >
                 {t("experiences.actions.changes")}
-              </button>
+              </Pressable>
             )}
             {ex.status !== "rejected" && (
-              <button
+              <Button variant="danger" size="sm"
                 onClick={() => onReject(ex)}
                 disabled={busy}
-                className="bg-danger-600 text-white px-3 py-1 rounded-full text-xs hover:bg-danger-700 disabled:opacity-50"
               >
                 {t("experiences.actions.reject")}
-              </button>
+              </Button>
             )}
             <Link
               href={`/experiences/${ex.id}?preview=1`}

@@ -48,6 +48,7 @@ import api from "@/lib/api";
 import { failureMessage } from "@/lib/password-messages";
 import { PASSWORD_MIN_LENGTH } from "@/lib/validators";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import Pressable from "@/components/ui/Pressable";
 
 const HIBP_DEBOUNCE_MS = 500;
 
@@ -167,7 +168,7 @@ export default function PasswordInput({
           dir="ltr"
           className="w-full min-h-touch border border-border rounded-sm bg-surface-card text-text pr-12 pl-3 py-2.5 text-right outline-none focus-visible:ring-2 focus-visible:ring-primary transition" // rtl-ok: pr-12 reserves the dir="ltr" eye toggle (MEH-2554 — pr-11 let the 44px toggle sit on the text)
         />
-        <button
+        <Pressable
           type="button"
           data-testid={testId ? `${testId}-toggle` : undefined}
           onClick={() => setShow((v) => !v)}
@@ -181,7 +182,7 @@ export default function PasswordInput({
           ) : (
             <Eye size={20} weight="regular" aria-hidden="true" />
           )}
-        </button>
+        </Pressable>
       </div>
 
       {/* Checklist — only render once the user starts typing so the form

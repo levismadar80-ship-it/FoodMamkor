@@ -19,6 +19,7 @@
  *           page; copy approved word for word).
  */
 
+import Pressable from "@/components/ui/Pressable";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
@@ -113,23 +114,23 @@ export default function OwnerWelcomeCard({ onClose, onSupport, stage = null, pag
       <div className="flex items-center gap-3 mt-3">
         {/* MEH-3720: opens the one «צרו קשר» sheet, every channel in it. */}
         {onSupport && (
-          <button
+          <Pressable
             type="button"
             onClick={onSupport}
             data-testid="owner-welcome-support"
             className="min-h-touch inline-flex items-center text-sm text-fg-muted underline decoration-[1.5px] underline-offset-[5px] decoration-current/35 hover:text-text text-start focus-ring rounded"
           >
             {t("question")}
-          </button>
+          </Pressable>
         )}
-        <button
+        <Pressable
           type="button"
           onClick={onClose}
           data-testid="owner-welcome-close"
           className="ms-auto min-h-touch inline-flex items-center px-2 rounded text-sm text-fg-muted hover:text-text focus-ring"
         >
           {t("close")}
-        </button>
+        </Pressable>
       </div>
     </section>
   );

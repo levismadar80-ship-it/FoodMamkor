@@ -27,6 +27,7 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { useTranslations } from "next-intl";
 import { createContext, useContext } from "react";
 import { chipKeyFor } from "@/lib/edit-accordion-chips";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-2460: whose gate the chips read — "producer" (default) or "organizer".
 // A context, not a prop, so the edit page sets it ONCE and none of its card
@@ -163,7 +164,7 @@ export default function EditAccordionCard({
       className="bg-surface border border-border rounded-lg scroll-mt-24"
     >
       <h2 id={headerId} className="font-headline-md text-base font-bold">
-        <button
+        <Pressable
           type="button"
           aria-expanded={open}
           aria-controls={bodyId}
@@ -215,7 +216,7 @@ export default function EditAccordionCard({
             aria-hidden="true"
             className={`shrink-0 text-fg-muted transition-transform ${open ? "rotate-180" : ""}`}
           />
-        </button>
+        </Pressable>
       </h2>
       {/* hidden-toggle (NOT unmount): keeps unsaved card state + MEH-1100
           guard wiring alive while collapsed, and aria-controls always valid. */}
