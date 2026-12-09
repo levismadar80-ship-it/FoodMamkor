@@ -172,6 +172,38 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
         await mockApi(page);
         await gotoHome(page);
         await expect(scope(page).getByTestId("home-minimap")).toHaveCount(1, FIRST_PAINT);
+        // MEH-4504: the server renders by the real date and the page then moves
+        // to this context's pinned clock. On a holiday (Hanukkah, 09/12) the
+        // holiday story and shelf are in the server HTML and leave once the
+        // client clock takes over, so a read taken right after the map appeared
+        // caught each viewport at a different point of that switch. Read only
+        // once React owns every top-level section and the list of shown
+        // sections has not changed for 10 frames.
+        await page.waitForFunction(
+          () => {
+            const w = window as unknown as { __secKey?: string; __secSame?: number };
+            const all = Array.from(document.querySelectorAll("#main-content section[data-testid]"));
+            const top = all.filter((el) => !el.parentElement?.closest("section[data-testid]"));
+            if (!top.length || !top.every((el) => Object.keys(el).some((k) => k.startsWith("__reactProps")))) {
+              w.__secSame = 0;
+              return false;
+            }
+            const key = top
+              .filter((el) => el.getBoundingClientRect().height > 0)
+              .map((el) => el.getAttribute("data-testid"))
+              .join("|");
+            w.__secSame = key === w.__secKey ? (w.__secSame ?? 0) + 1 : 0;
+            w.__secKey = key;
+            return w.__secSame >= 10;
+          },
+          null,
+          { polling: "raf", timeout: 15_000 },
+        ).catch(async (e) => {
+          // `_hydrated.ts` gates one element; this needs every section and a
+          // stable list, so the same React-props test is inlined above.
+          const last = await page.evaluate(() => (window as unknown as { __secKey?: string }).__secKey ?? "(no hydrated read)");
+          throw new Error(`home sections never hydrated and held still for 10 frames; last list: ${last}. ${e}`);
+        });
         return await page.evaluate(() => {
           const all = Array.from(document.querySelectorAll("#main-content section[data-testid]"));
           const top = all.filter((el) => !el.parentElement?.closest("section[data-testid]"));
@@ -197,6 +229,11 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
     expect([...phone.dom, ...desk.dom], "clock pin reached both contexts: no Friday strip").not.toContain(
       "friday-delivery-strip"
     );
+    // MEH-4504 control: the pinned clock (15/07, no holiday) is what both reads
+    // saw, not the server's real date.
+    for (const id of ["home-holiday-story", "home-holiday-shelf"]) {
+      expect([...phone.dom, ...desk.dom], `clock pin reached both contexts: no ${id}`).not.toContain(id);
+    }
     expect(phone.painted, "375: painted order = DOM order (no CSS reorder)").toEqual(phone.dom);
     expect(desk.painted, "1440: painted order = DOM order (no CSS reorder)").toEqual(desk.dom);
     expect(phone.dom, "the same sections, in the same order, on phone and desktop").toEqual(desk.dom);
