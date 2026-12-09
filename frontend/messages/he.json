@@ -2704,6 +2704,7 @@
       }
     },
     "users": {
+      "email_bounced_badge": "מיילים לא מגיעים",
       "title": "משתמשים",
       "count": "{count} משתמשים",
       "search_placeholder": "חיפוש לפי מייל או שם…",
@@ -7896,7 +7897,12 @@
       "field_email_label": "מייל",
       "email_oauth_hint": "המייל מחובר לחשבון {provider} — לשינוי עדכנו שם",
       "email_oauth_provider_fallback": "חיצוני",
-      "email_change_hint": "לשינוי מייל, פנו לתמיכה",
+      "email_change": {
+        "open": "שינוי כתובת מייל",
+        "new_label": "כתובת מייל חדשה",
+        "save": "שמירת הכתובת",
+        "sent": "שלחנו מייל אימות אל {email}. לוחצים על הקישור שבו, ומאותו רגע המיילים יגיעו לכתובת החדשה."
+      },
       "field_phone_label": "טלפון",
       "field_phone_hint": "לעדכונים בוואטסאפ מבתי עסק שאתם עוקבים אחריהם",
       "field_phone_error": "מספר טלפון לא תקין",

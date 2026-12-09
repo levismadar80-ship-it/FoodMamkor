@@ -13,7 +13,7 @@
  * Does NOT: send anything. The owner's one WhatsApp message goes from the
  *           Resend webhook (email_failure_digest.tell_owner).
  * Related:  ChangesRequestedBanner.jsx (the same tinted-banner shape);
- *           app/[locale]/settings/page.jsx `#profile-email` (the email field).
+ *           app/[locale]/settings/page.jsx `#email-change` (EmailChangeForm opens itself).
  */
 
 import { useTranslations } from "next-intl";
@@ -22,8 +22,13 @@ import { useUserApi } from "@/lib/use-api";
 import Link from "@/components/ui/Link";
 import Button from "@/components/ui/Button";
 
-/** @param {{ onSupport: () => void }} props */
-export default function EmailBouncedBanner({ onSupport }) {
+/**
+ * On /settings (every account, PR 3 of MEH-4259) the banner sits above the
+ * email field itself, so it drops the «update» link (`onSettings`) and, with no
+ * support sheet there, sends a Google / Apple account to /contact.
+ * @param {{ onSupport?: () => void, onSettings?: boolean }} props
+ */
+export default function EmailBouncedBanner({ onSupport, onSettings = false }) {
   const t = useTranslations("dashboard.producer.email_bounced");
   // REUSES: frontend/app/[locale]/order/[id]/OrderProblemHelp.jsx:37 — one «כתבו לנו» key site-wide
   const tContact = useTranslations("errors.boundary");
@@ -46,13 +51,19 @@ export default function EmailBouncedBanner({ onSupport }) {
             {t(status.can_change ? "body" : "body_oauth", { email: status.email })}
           </p>
           {status.can_change ? (
-            <Link href="/settings#profile-email" className="text-sm font-semibold">
-              {t("cta_change")}
-            </Link>
-          ) : (
+            !onSettings && (
+              <Link href="/settings#email-change" className="text-sm font-semibold">
+                {t("cta_change")}
+              </Link>
+            )
+          ) : onSupport ? (
             <Button variant="outlined" size="sm" onClick={onSupport}>
               {tContact("contact_link")}
             </Button>
+          ) : (
+            <Link href="/contact" className="text-sm font-semibold">
+              {tContact("contact_link")}
+            </Link>
           )}
         </div>
       </div>

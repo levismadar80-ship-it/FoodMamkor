@@ -149,6 +149,49 @@ def _same_address_ids(db: Session, user_id: UUID) -> list[UUID]:
     return [r[0] for r in rows] or [user_id]
 
 
+def undeliverable_addresses(db: Session) -> set[str]:
+    """Every address (lowercased) that `email_undeliverable` answers True for,
+    in one grouped read: the newest failure in the last 30 days has no
+    delivery after it. For lists (the admin users page) that must not run one
+    query per row. `test_the_batch_answer_matches_the_single_answer` keeps the
+    two answers equal.
+    """
+    address = func.lower(User.email)
+    failed = (
+        db.query(
+            address.label("address"),
+            func.max(EmailEvent.created_at).label("last_failure"),
+        )
+        .join(User, User.id == EmailEvent.user_id)
+        .filter(
+            EmailEvent.event_type.in_(FAILURE_TYPES),
+            EmailEvent.created_at >= utc_now() - LOOKBACK,
+        )
+        .group_by(address)
+        .subquery()
+    )
+    delivered = (
+        db.query(
+            address.label("address"),
+            func.max(EmailEvent.created_at).label("last_delivery"),
+        )
+        .join(User, User.id == EmailEvent.user_id)
+        .filter(EmailEvent.event_type == "email.delivered")
+        .group_by(address)
+        .subquery()
+    )
+    rows = (
+        db.query(failed.c.address)
+        .outerjoin(delivered, delivered.c.address == failed.c.address)
+        .filter(
+            (delivered.c.last_delivery.is_(None))
+            | (delivered.c.last_delivery <= failed.c.last_failure)
+        )
+        .all()
+    )
+    return {str(r[0]) for r in rows}
+
+
 def email_undeliverable(db: Session, user_id: UUID) -> bool:
     """True when the newest failure (bounced / complained / suppressed) for this
     address in the last 30 days has no `email.delivered` after it.

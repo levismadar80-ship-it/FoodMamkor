@@ -1,0 +1,73 @@
+/**
+ * Refs MEH-4259 — settings › change your own email (Sapir 09/12, decision card).
+ * States: closed (one button), opened by the button, opened by #email-change
+ * (the bounce banner's link), saved (sends email + current password, shows the
+ * «we sent a verification email» line), refused (the server's Hebrew detail).
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import he from "../messages/he.json";
+import EmailChangeForm from "@/components/EmailChangeForm";
+
+const updateProfile = vi.fn();
+vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ updateProfile }) }));
+
+const T = he.settings.profile.email_change;
+const PW = he.settings.security.password;
+
+const wrap = () =>
+  render(
+    <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+      <EmailChangeForm />
+    </NextIntlClientProvider>,
+  );
+
+const fill = (email, password) => {
+  fireEvent.change(screen.getByLabelText(new RegExp(T.new_label)), { target: { value: email } });
+  fireEvent.change(screen.getByLabelText(new RegExp(`^${PW.current_label}`), { selector: "input" }), { target: { value: password } });
+};
+
+describe("EmailChangeForm", () => {
+  beforeEach(() => { updateProfile.mockReset(); });
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("starts closed with one button, and the button opens the form", () => {
+    wrap();
+    expect(screen.queryByLabelText(new RegExp(T.new_label))).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: T.open }));
+    expect(screen.getByLabelText(new RegExp(T.new_label))).toBeTruthy();
+  });
+
+  it("opens by itself when reached through #email-change", () => {
+    window.history.replaceState(null, "", "/settings#email-change");
+    wrap();
+    expect(screen.getByLabelText(new RegExp(T.new_label))).toBeTruthy();
+  });
+
+  it("sends the new address with the current password and says where the link went", async () => {
+    updateProfile.mockResolvedValue({ email: "new@example.com" });
+    window.history.replaceState(null, "", "/settings#email-change");
+    wrap();
+    fill(" new@example.com ", "secret-pass");
+    fireEvent.click(screen.getByRole("button", { name: T.save }));
+    await waitFor(() =>
+      expect(updateProfile).toHaveBeenCalledWith({ email: "new@example.com", current_password: "secret-pass" }),
+    );
+    expect(await screen.findByText(T.sent.replace("{email}", "new@example.com"))).toBeTruthy();
+    expect(screen.queryByLabelText(new RegExp(T.new_label))).toBeNull();
+  });
+
+  it("shows the server's message when the change is refused", async () => {
+    const refused = { response: { status: 409, data: { detail: "המייל כבר בשימוש" } } };
+    updateProfile.mockImplementation(async () => {
+      throw refused;
+    });
+    window.history.replaceState(null, "", "/settings#email-change");
+    wrap();
+    fill("taken@example.com", "secret-pass");
+    fireEvent.click(screen.getByRole("button", { name: T.save }));
+    await waitFor(() => expect(updateProfile).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText("המייל כבר בשימוש")).toBeTruthy();
+  });
+});

@@ -2704,6 +2704,7 @@
       }
     },
     "users": {
+      "email_bounced_badge": "Emails don't arrive",
       "title": "Users",
       "count": "{count} users",
       "search_placeholder": "Search by email or name…",
@@ -7903,7 +7904,12 @@
       "field_email_label": "Email",
       "email_oauth_hint": "The email is linked to a {provider} account — to change, update your name",
       "email_oauth_provider_fallback": "external",
-      "email_change_hint": "To change email, contact support",
+      "email_change": {
+        "open": "Change email address",
+        "new_label": "New email address",
+        "save": "Save address",
+        "sent": "We sent a verification email to {email}. Click the link in it, and from then on our emails will go to the new address."
+      },
       "field_phone_label": "Phone",
       "field_phone_hint": "For WhatsApp updates from businesses you follow",
       "field_phone_error": "Invalid phone number",
