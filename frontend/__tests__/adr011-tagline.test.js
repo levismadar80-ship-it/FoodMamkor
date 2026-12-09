@@ -41,11 +41,19 @@ describe("ADR-011 tagline", () => {
     expect(SITE_DESCRIPTION).not.toBe(CANONICAL_SENTENCE);
   });
 
-  it.each([
-    ["seo.home.description", he.seo.home.description],
-    ["seo.site.description", he.seo.site.description],
-  ])("he.json %s is SITE_DESCRIPTION (ADR-043)", (_key, value) => {
-    expect(value).toBe(SITE_DESCRIPTION);
+  it("he.json seo.home.description is SITE_DESCRIPTION (ADR-043)", () => {
+    expect(he.seo.home.description).toBe(SITE_DESCRIPTION);
+  });
+
+  // ADR-043 amendment (08/12/2026, MEH-4459): the fallback meta description
+  // (seo.site.description, every page without its own) opens with the
+  // descriptor and then says what we check, in the wording Sapir approved
+  // word for word. JSON-LD and llms.txt keep SITE_DESCRIPTION.
+  it("he.json seo.site.description opens with the descriptor (ADR-043 amendment)", () => {
+    expect(he.seo.site.description).toBe(
+      "במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית. כל בית עסק נבדק לפני שעלה, ופונים אליו ישירות, בלי מתווך.",
+    );
+    expect(he.seo.site.description.startsWith(SITE_DESCRIPTION.split(",")[0])).toBe(true);
   });
 
   it.each([
@@ -61,8 +69,9 @@ describe("ADR-011 tagline", () => {
 describe("ADR-043 English roles", () => {
   const EN_DESCRIPTOR = "Mehamakor is where you find food from local businesses near you, all in one place.";
   it("en meta descriptions carry the English descriptor", () => {
-    expect(en.seo.site.description).toBe(EN_DESCRIPTOR);
     expect(en.seo.home.description).toBe(EN_DESCRIPTOR);
+    // ADR-043 amendment (08/12/2026): the fallback opens with the descriptor.
+    expect(en.seo.site.description.startsWith(EN_DESCRIPTOR.split(",")[0])).toBe(true);
   });
   const EN_BRAND = "Food from local businesses we've personally chosen — close to you, without searching for hours.";
   it("en share card carries the English brand sentence, not the old line", () => {

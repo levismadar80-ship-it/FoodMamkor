@@ -28,14 +28,13 @@ import Heading from "@/components/ui/Heading";
 import BackLink from "@/components/ui/BackLink";
 import { API_URL } from "@/lib/env";
 import { serverFetch } from "@/lib/server-fetch"; // MEH-977: timeout + transient-retry
-import { buildAlternates, buildEntityTitle, urlForLocalePath, OG_LOCALE } from "@/lib/i18n-seo";
-import { brandNameFor } from "@/lib/constants";
+import { urlForLocalePath } from "@/lib/i18n-seo";
 import { buildDietPageJsonLd, serializeJsonLd } from "@/lib/seo";
-import { siteOgImageUrl } from "@/lib/og-site-image";
 import { producerPath } from "@/lib/producer-path";
 import { formatDate } from "@/lib/format-date";
 import { israelToday } from "@/lib/israel-date";
 import HolidayOffers, { loadHolidayOffers } from "./HolidayOffers";
+import { landingMetadata } from "@/lib/landing-listing";
 import { HOLIDAY_PAGE_MIN, getHolidayPage, holidayPagePath, nextHolidayDay } from "@/lib/holiday-pages";
 
 // Same opt-out as the diet and region pages (Cache Components adoption).
@@ -111,24 +110,13 @@ export async function generateMetadata({ params }) {
   const resolved = await resolveHolidayPage(holidaySlug);
   if (!resolved) notFound();
   const { tP, name, heading, tagline } = await pageWords(resolved.entry.key, locale);
+  // MEH-4459: the tagline alone was 28–53 characters.
+  const description = tP("meta_description", { tagline, name });
   const path = holidayPagePath(resolved.entry.slug);
   // «ט״ו בשבט: פירות לט״ו בשבט» would say the name twice.
   const title = heading.includes(name) ? heading : tP("meta_title", { name, heading });
-  const socialTitle = buildEntityTitle(title, locale);
   return {
-    title,
-    description: tagline,
-    openGraph: {
-      title: socialTitle,
-      description: tagline,
-      type: "website",
-      url: urlForLocalePath(path, locale),
-      siteName: brandNameFor(locale),
-      locale: OG_LOCALE[locale],
-      images: [siteOgImageUrl(locale)],
-    },
-    twitter: { card: "summary_large_image", title: socialTitle, description: tagline, images: [siteOgImageUrl(locale)] },
-    alternates: buildAlternates(path, locale),
+    ...landingMetadata({ title, description, path, locale }),
     // A thin page stays out of Google (MEH-1935) but keeps passing its links.
     ...(resolved.total < HOLIDAY_PAGE_MIN ? { robots: { index: false, follow: true } } : {}),
   };
