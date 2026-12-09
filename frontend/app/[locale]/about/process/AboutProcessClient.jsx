@@ -1,3 +1,4 @@
+// @ts-check
 /* eslint-disable max-lines, max-lines-per-function */
 "use client";
 
@@ -256,9 +257,11 @@ export default function AboutProcessClient() {
                 </span>
                 <span data-testid="process-badge-tooltip" className="inline-flex items-center gap-2 font-english italic text-base text-fg-muted">
                   <Cursor size={14} aria-hidden />
-                  {tBadge.rich("verified_tooltip_license", {
+                  {/* A node as a value renders fine; next-intl's types list only
+                      tag functions and primitives, hence the cast. */}
+                  {tBadge.rich("verified_tooltip_license", /** @type {any} */ ({
                     date: <span className="numeric not-italic text-accent">{EXAMPLE_DATE}</span>,
-                  })}
+                  }))}
                 </span>
               </div>
             </div>

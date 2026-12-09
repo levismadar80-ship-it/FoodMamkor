@@ -1,3 +1,4 @@
+// @ts-check
 "use client";
 
 import { useState, useEffect, useRef } from "react";
@@ -68,6 +69,7 @@ export function activeTagCount(profile) {
   ].filter(Boolean).length;
 }
 
+/** @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void }} props */
 export default function TagsCard({ profile, onSave, reportDirty = () => {} }) {
   const tDiet = useTranslations("dashboard.producer.dietaryScope");
   const tGrass = useTranslations("dashboard.producer.grassFed");

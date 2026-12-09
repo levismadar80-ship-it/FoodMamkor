@@ -1,3 +1,4 @@
+// @ts-check
 "use client";
 
 /**
@@ -36,6 +37,7 @@ import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 
 // MEH-3475: `saveUrl` — the admin edit page mounts this against
 // PUT /admin/producers/{id}.
+/** @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void, saveUrl?: string }} props */
 export default function OrderWindowEditor({
   profile,
   onSave,

@@ -199,8 +199,10 @@ An agent reads a big file in slices and misses what is outside the slice.
 ## §17 — New files are type-checked (13/11/2026)
 
 Types are the fastest feedback an agent gets. No TypeScript conversion — only
-new files opt in; legacy files are frozen in
-`scripts/checks/typed-new-modules-baseline.txt` (remove lines, never add).
+new files opt in. The legacy list in
+`scripts/checks/typed-new-modules-baseline.txt` was drained on 09/12/2026
+(628 files on 14/11, MEH-3158): it holds only its header, and nothing is
+ever added back to it.
 
 - **New `backend/app/**/*.py`** → add it to `[tool.mypy].files` in
   `backend/pyproject.toml` in the same PR. The `Backend mypy (ratchet)` job
