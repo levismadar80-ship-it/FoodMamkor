@@ -1,7 +1,7 @@
 // MEH-3540: part 3 of 3 of the former home.spec.ts, split mechanically by
 // top-level describe block (no test body changed). Shared fixtures and helpers:
 // ./_home-shared.ts.
-import type { Route } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { test, expect } from "../_cloudinary-stub";
 import { layoutSettled } from "../_layout-settled";
 import he from "../../../messages/he.json";
@@ -158,6 +158,22 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
   //   gated on the project name, which the product cannot move.
   test("phone and desktop show the same sections, in the same order, painted as in the DOM", async ({ browser }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop", "drives 375 and 1440 itself; once is enough");
+    // One top-level section list: what is shown, in DOM and in painted order,
+    // and whether React owns every shown section yet (`__reactProps$…` is
+    // written on a node when React takes it over; the product cannot move it).
+    const readSections = (page: Page) =>
+      page.evaluate(() => {
+        const all = Array.from(document.querySelectorAll("#main-content section[data-testid]"));
+        const top = all.filter((el) => !el.parentElement?.closest("section[data-testid]"));
+        const shown = top.filter((el) => el.getBoundingClientRect().height > 0);
+        const dom = shown.map((el) => el.getAttribute("data-testid")!);
+        const painted = shown
+          .map((el) => ({ id: el.getAttribute("data-testid")!, y: el.getBoundingClientRect().top }))
+          .sort((a, b) => a.y - b.y)
+          .map((x) => x.id);
+        const hydrated = shown.every((el) => Object.keys(el).some((k) => k.startsWith("__reactProps")));
+        return { dom, painted, hydrated };
+      });
     const read = async (viewport: { width: number; height: number }) => {
       const ctx = await browser.newContext({ viewport, locale: "he-IL", timezoneId: "Asia/Jerusalem", reducedMotion: "reduce" });
       const page = await ctx.newPage();
@@ -172,17 +188,37 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
         await mockApi(page);
         await gotoHome(page);
         await expect(scope(page).getByTestId("home-minimap")).toHaveCount(1, FIRST_PAINT);
-        return await page.evaluate(() => {
-          const all = Array.from(document.querySelectorAll("#main-content section[data-testid]"));
-          const top = all.filter((el) => !el.parentElement?.closest("section[data-testid]"));
-          const shown = top.filter((el) => el.getBoundingClientRect().height > 0);
-          const dom = shown.map((el) => el.getAttribute("data-testid")!);
-          const painted = shown
-            .map((el) => ({ id: el.getAttribute("data-testid")!, y: el.getBoundingClientRect().top }))
-            .sort((a, b) => a.y - b.y)
-            .map((x) => x.id);
-          return { dom, painted };
-        });
+        // MEH-4504: read only once the page has moved onto THIS context's
+        // clock. The server renders with the real date and the browser runs on
+        // the pinned one; the clock-driven blocks (holiday story + shelf, the
+        // Friday strip) hydrate with the server's day and then switch to the
+        // browser's (lib/use-israel-today.js `useNow`, HomeHolidayShelf's
+        // effect). In a holiday window (9/12, Hanukkah) the phone was read
+        // after that switch and the desktop before it, so one had the holiday
+        // blocks and the other did not. Gate: every shown section is owned by
+        // React (hydrated), and the list is unchanged across 10 frames.
+        let last = "";
+        await expect
+          .poll(
+            async () => {
+              const a = await readSections(page);
+              if (!a.hydrated) return "a section is not hydrated yet";
+              await page.evaluate(
+                () => new Promise<void>((done) => {
+                  let n = 10;
+                  const tick = () => (--n <= 0 ? done() : requestAnimationFrame(tick));
+                  requestAnimationFrame(tick);
+                }),
+              );
+              const b = await readSections(page);
+              last = JSON.stringify(b.dom);
+              return b.hydrated && JSON.stringify(a) === JSON.stringify(b) ? "settled" : `moving: ${last}`;
+            },
+            { message: "the home sections never settled on the browser's clock", timeout: 15_000 },
+          )
+          .toBe("settled");
+        const { dom, painted } = await readSections(page);
+        return { dom, painted };
       } finally {
         await ctx.close();
       }
@@ -197,6 +233,12 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
     expect([...phone.dom, ...desk.dom], "clock pin reached both contexts: no Friday strip").not.toContain(
       "friday-delivery-strip"
     );
+    // MEH-4504 control: the pinned July clock has no holiday, so once each
+    // context is on its own clock neither shows a holiday block. Red here, in
+    // a holiday window, means the settle gate above read the server's day.
+    for (const id of ["home-holiday-story", "home-holiday-shelf"]) {
+      expect([...phone.dom, ...desk.dom], `clock pin reached both contexts: no ${id}`).not.toContain(id);
+    }
     expect(phone.painted, "375: painted order = DOM order (no CSS reorder)").toEqual(phone.dom);
     expect(desk.painted, "1440: painted order = DOM order (no CSS reorder)").toEqual(desk.dom);
     expect(phone.dom, "the same sections, in the same order, on phone and desktop").toEqual(desk.dom);
