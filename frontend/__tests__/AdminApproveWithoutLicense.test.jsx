@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, renderHook, act } from "@testing-library/react";
 import ProducersPageWrapper from "@/app/[locale]/admin/producers/page";
+import { FreshSwr } from "./helpers/fresh-swr";
+
+// MEH-4467: the list reads through useUserApi, which waits for a signed-in user.
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
+}));
 import { useReviewChecklist } from "@/app/[locale]/admin/producers/use-review-checklist";
 
 // MEH-3026 (replaces MEH-2299's «אשרי בלי רישיון»). Sapir, 21/11: a missing
@@ -87,7 +93,7 @@ function mockApi(rows) {
 
 async function openMenu(rows) {
   mockApi(rows);
-  render(<ProducersPageWrapper />);
+  render(<ProducersPageWrapper />, { wrapper: FreshSwr });
   await screen.findByText(BASE_ROW.name);
   fireEvent.click(screen.getAllByRole("button", { name: MENU })[0]);
 }
@@ -107,7 +113,7 @@ describe("MEH-3026 — no separate «approve without licence» item", () => {
 
   it("the plain approve on that row sends NO override", async () => {
     mockApi([LICENSE_PENDING_ROW]);
-    render(<ProducersPageWrapper />);
+    render(<ProducersPageWrapper />, { wrapper: FreshSwr });
     await screen.findByText(BASE_ROW.name);
     fireEvent.click(screen.getByRole("button", { name: "אשרי" }));
     await waitFor(() => expect(approveCalls()).toHaveLength(1));
@@ -125,7 +131,7 @@ describe("MEH-3026 — the gates the plain approve can still hit", () => {
         : Promise.resolve({ data: {} }),
     );
     mockApi([LICENSE_PENDING_ROW]);
-    render(<ProducersPageWrapper />);
+    render(<ProducersPageWrapper />, { wrapper: FreshSwr });
     await screen.findByText(BASE_ROW.name);
     fireEvent.click(screen.getByRole("button", { name: "אשרי" }));
     await waitFor(() =>
@@ -142,7 +148,7 @@ describe("MEH-3026 — the gates the plain approve can still hit", () => {
         : Promise.resolve({ data: {} }),
     );
     mockApi([LICENSE_PENDING_ROW]);
-    render(<ProducersPageWrapper />);
+    render(<ProducersPageWrapper />, { wrapper: FreshSwr });
     await screen.findByText(BASE_ROW.name);
     fireEvent.click(screen.getByRole("button", { name: "אשרי" }));
     await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith(PHONE));
