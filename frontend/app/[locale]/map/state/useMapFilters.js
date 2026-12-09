@@ -39,7 +39,7 @@ import { producerInBounds, producerPoints } from "@/lib/producer-points";
  *     reviews_count DESC; unreviewed / null-rating producers last.
  *   - "newest":  the feed's original index order. `created_at` is NOT in the
  *     serialized list payload (ProducerListOut, schemas/schemas.py:702) and
- *     the Zod ProducerSchema would strip it anyway — but GET /producers's
+ *     the Zod ProducerDetailSchema would strip it anyway — but GET /producers's
  *     default order IS created_at DESC (producer_listing.py:127), so feed
  *     order == newest-first. (The id-desc alternative is meaningless on
  *     UUID4 ids.) Caveat: after a geo re-query ("חפשו באזור זה") the feed

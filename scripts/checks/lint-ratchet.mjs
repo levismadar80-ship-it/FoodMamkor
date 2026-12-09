@@ -207,7 +207,7 @@ const parseBaselineIfPresent = () =>
  * Running Knip
  * ------------------------------------------------------------------ */
 
-function runKnip() {
+function runKnip(extraArgs = []) {
   // Invoke the installed binary directly rather than through `npx`. npx's flag
   // semantics changed between npm 6 and 7+ (`--no-install` became `--no`), and
   // an unrecognised flag can be forwarded to the wrapped command. Resolving the
@@ -224,7 +224,7 @@ function runKnip() {
   try {
     // Knip exits 1 when it finds issues — that is its normal reporting path,
     // NOT a failure of this script. Only unparseable output is a real failure.
-    stdout = execFileSync(knipBin, ["--reporter", "json"], {
+    stdout = execFileSync(knipBin, ["--reporter", "json", ...extraArgs], {
       cwd: FRONTEND_DIR,
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
@@ -243,6 +243,27 @@ function runKnip() {
     return JSON.parse(stdout);
   } catch {
     throw new Error(`knip stdout was not valid JSON:\n${stdout.slice(0, 2000)}`);
+  }
+}
+
+/**
+ * MEH-4489: the control for a zero-finding run. The baseline reached 0 on
+ * 09/12/2026, so "Knip found nothing" is now the expected answer, and on its own
+ * it still cannot be told apart from "Knip scanned nothing". The control runs
+ * the same knip.json with its ignoreIssues removed: the generated API client
+ * alone has hundreds of unused exports by design, so a run that really scanned
+ * the project reports them. Zero there means the scan is broken, and the gate
+ * fails. Returns the control's finding count.
+ */
+function runKnipControl() {
+  const cfg = JSON.parse(readFileSync(join(FRONTEND_DIR, "knip.json"), "utf8"));
+  delete cfg.ignoreIssues;
+  const ctrlPath = join(FRONTEND_DIR, ".knip-control.json");
+  writeFileSync(ctrlPath, JSON.stringify(cfg));
+  try {
+    return runKnip(["--config", ".knip-control.json"]).issues.length;
+  } finally {
+    rmSync(ctrlPath, { force: true });
   }
 }
 
@@ -436,8 +457,12 @@ function selfTest() {
   //
   // The payloads are reconstructed FROM the committed baseline, so this runs
   // against the real file the real gate reads — not a fixture of my invention.
+  // MEH-4489: the baseline can be empty now (0 findings since 09/12/2026). The
+  // file must still exist; with no pair to bump, the dirty payload adds one
+  // finding on a probe key, and the clean (empty) payload passes with
+  // --allow-empty because a --knip-json run has no live control to run.
   const liveBaseline = parseBaselineIfPresent();
-  if (liveBaseline.size === 0) {
+  if (!existsSync(BASELINE_PATH)) {
     check("gate-wiring/baseline-present", false, `no baseline at ${BASELINE_PATH}`);
   } else {
     const payloadFrom = (counts) => ({
@@ -453,11 +478,11 @@ function selfTest() {
     writeFileSync(cleanPath, JSON.stringify(payloadFrom(liveBaseline)));
 
     const bumped = new Map(liveBaseline);
-    const firstKey = [...bumped.keys()].sort()[0];
-    bumped.set(firstKey, bumped.get(firstKey) + 1);
+    const firstKey = [...bumped.keys()].sort()[0] ?? "lib/self-test-probe.js\texports";
+    bumped.set(firstKey, (bumped.get(firstKey) ?? 0) + 1);
     writeFileSync(dirtyPath, JSON.stringify(payloadFrom(bumped)));
 
-    const argv = (p) => ["node", "lint-ratchet.mjs", "--knip-json", p];
+    const argv = (p) => ["node", "lint-ratchet.mjs", "--knip-json", p, ...(liveBaseline.size === 0 ? ["--allow-empty"] : [])];
     let cleanCode, dirtyCode;
     // Silence BOTH channels: the dirty run deliberately reports violations on
     // stderr, which would otherwise interleave "1 NEW finding(s) above
@@ -568,7 +593,15 @@ function main(argv) {
   // invites --update-baseline, which would collapse the baseline to empty and
   // silently retire the ratchet. Treat it as suspicious, with an explicit
   // escape hatch rather than a silent default (same shape as --allow-increase).
-  if (payload.issues.length === 0 && !args.has("--allow-empty")) {
+  // A live zero is checked by its control (runKnipControl) instead of the
+  // flag: with the baseline at 0 it is the normal answer.
+  let controlPassed = false;
+  if (payload.issues.length === 0 && jsonFlagIdx === -1 && !args.has("--allow-empty")) {
+    const n = runKnipControl();
+    console.log(`Knip control (knip.json without ignoreIssues): ${n} finding(s).`);
+    controlPassed = n > 0;
+  }
+  if (payload.issues.length === 0 && !args.has("--allow-empty") && !controlPassed) {
     console.error(
       `Knip reported ZERO issues. Refusing to treat that as a result.\n\n` +
         `"Nothing found" and "nothing was scanned" produce identical output here, and the\n` +

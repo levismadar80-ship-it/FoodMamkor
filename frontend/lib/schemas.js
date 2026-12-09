@@ -26,7 +26,7 @@ import { z } from "zod";
 // whose Pydantic class declares it. Zod keys declared by NEITHER class: none
 // (checked 03/08/2026 — the absence is the finding).
 //
-// This split is structural only. `ProducerSchema` remains exported as an alias
+// This split is structural only. `ProducerDetailSchema` remains exported as an alias
 // of the detail schema below, so no call site changes shape in this PR;
 // migrating the six parse sites is a separate ticket.
 // MEH-1880: one day's order-acceptance range. Both `open` and `close` are
@@ -392,7 +392,7 @@ export const ProducerListSchema = z.object({
   // MEASURED here before the fix rather than assumed: with the field added to
   // ProducerListOut but not to this schema, the pre-existing card-read guard
   // (__tests__/ProducerSchemaBadgeParity.test.js:371) reds with
-  // `undeclared in ProducerSchema … order_window`.
+  // `undeclared in ProducerDetailSchema … order_window`.
   //
   // Both stored shapes are accepted: the canonical per-day LIST of ranges and
   // the pre-MEH-1869 single dict. Every row has passed
@@ -549,13 +549,6 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
     .optional(),
 });
 
-// MEH-1752: back-compat alias. Every existing importer of `ProducerSchema`
-// keeps the exact field set it had before the split — the pre-split schema
-// declared all four detail-only fields, so the detail schema is its literal
-// equivalent, not an approximation. Migrating the six call sites to
-// the schema each one actually needs is a separate ticket; until then this
-// alias guarantees the split is a no-op at runtime.
-export const ProducerSchema = ProducerDetailSchema;
 
 // MEH-779: response shape of GET /producers — an array of producers.
 // Rule-19 belt-and-braces on the *response* side (the request side is
@@ -564,10 +557,10 @@ export const ProducerSchema = ProducerDetailSchema;
 // (e.g. name missing/non-string, or the whole payload not an array) fails
 // the parse. On failure the feed falls back to its existing error state
 // (empty list + toast) rather than crashing the map — see useProducersFeed.
-export const ProducersResponseSchema = z.array(ProducerSchema);
+export const ProducersResponseSchema = z.array(ProducerDetailSchema);
 
 // MEH-3198 (27/11 prod incident): the RUNTIME feed schema. One business whose
-// row fails ProducerSchema (a category with emoji null emptied /map and the
+// row fails ProducerDetailSchema (a category with emoji null emptied /map and the
 // home grid in production) is dropped and reported; the rest still render.
 // /favorites already parses per row (FavoritesClient.jsx). Still a failure:
 // a payload that is not an array, or a non-empty array where NO row parses
@@ -576,12 +569,12 @@ export const ProducersResponseSchema = z.array(ProducerSchema);
 // strict: e2e fixtures and tests validate against it, and a tolerant schema
 // there would silently drop a broken fixture row.
 export const ProducersFeedSchema = z.array(z.unknown()).transform((rows, ctx) => {
-  /** @type {z.infer<typeof ProducerSchema>[]} */
+  /** @type {z.infer<typeof ProducerDetailSchema>[]} */
   const kept = [];
   /** @type {{ id: unknown, issues: unknown }[]} */
   const dropped = [];
   for (const row of rows) {
-    const parsed = ProducerSchema.safeParse(row);
+    const parsed = ProducerDetailSchema.safeParse(row);
     if (parsed.success) {
       kept.push(parsed.data);
     } else {
@@ -595,7 +588,7 @@ export const ProducersFeedSchema = z.array(z.unknown()).transform((rows, ctx) =>
     console.error(`[producers feed] dropped ${dropped.length} of ${rows.length} businesses that failed the schema:`, dropped);
   }
   if (rows.length > 0 && kept.length === 0) {
-    ctx.addIssue({ code: "custom", message: "no row of the producers payload matches ProducerSchema" });
+    ctx.addIssue({ code: "custom", message: "no row of the producers payload matches ProducerDetailSchema" });
     return z.NEVER;
   }
   return kept;

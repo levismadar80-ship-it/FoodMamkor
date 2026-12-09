@@ -31,7 +31,7 @@ import {
 import { TOGGLE_CHIPS, visibleMapToggleChips } from "@/lib/map-chips";
 import { BADGE_CONFIG, allBadges } from "@/lib/badges";
 import { badgeIcon } from "@/lib/chip-icons";
-import { ProducerSchema } from "@/lib/schemas";
+import { ProducerDetailSchema } from "@/lib/schemas";
 import { heChipCopy } from "./helpers/he-chip-copy";
 
 const LOCKED = {
@@ -165,7 +165,7 @@ describe("§6.4 — the 100% badges", () => {
   });
 
   it("the two Zod-parsed feeds keep the fields the badge reads", () => {
-    const parsed = ProducerSchema.parse({
+    const parsed = ProducerDetailSchema.parse({
       id: "p-1",
       name: "עסק",
       vegan_scope: "all",
