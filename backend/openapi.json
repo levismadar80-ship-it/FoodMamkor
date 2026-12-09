@@ -10841,6 +10841,48 @@
         "title": "MenuRow",
         "type": "object"
       },
+      "MonthPaymentOut": {
+        "properties": {
+          "amount_agorot": {
+            "title": "Amount Agorot",
+            "type": "integer"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "bit",
+              "paybox",
+              "bank_transfer",
+              "cash",
+              "credit_card"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "order_day": {
+            "format": "date",
+            "title": "Order Day",
+            "type": "string"
+          },
+          "paid_on": {
+            "format": "date",
+            "title": "Paid On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "paid_on",
+          "customer_name",
+          "order_day",
+          "method",
+          "amount_agorot"
+        ],
+        "title": "MonthPaymentOut",
+        "type": "object"
+      },
       "MyGroupBuyOut": {
         "description": "A group buy the caller joined, and her own quantity in it.",
         "properties": {
@@ -12621,6 +12663,71 @@
           "windows"
         ],
         "title": "OrderWindowsOut",
+        "type": "object"
+      },
+      "OrdersMonthOut": {
+        "properties": {
+          "cost_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Agorot"
+          },
+          "left_agorot": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left Agorot"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "orders": {
+            "title": "Orders",
+            "type": "integer"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/MonthPaymentOut"
+            },
+            "title": "Payments",
+            "type": "array"
+          },
+          "received_agorot": {
+            "title": "Received Agorot",
+            "type": "integer"
+          },
+          "total_agorot": {
+            "title": "Total Agorot",
+            "type": "integer"
+          },
+          "without_cost": {
+            "title": "Without Cost",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "orders",
+          "total_agorot",
+          "received_agorot",
+          "cost_agorot",
+          "left_agorot",
+          "without_cost",
+          "payments"
+        ],
+        "title": "OrdersMonthOut",
         "type": "object"
       },
       "OrganizerPublicOut": {
@@ -46250,6 +46357,55 @@
           }
         ],
         "summary": "Quote Owner Order",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/month": {
+      "get": {
+        "description": "The owner's month: how many orders, their sum, what was received,\nthe cost and what is left, and each payment recorded that month.",
+        "operationId": "get_orders_month_producers_me_product_orders_month_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "maxLength": 7,
+              "title": "Month",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdersMonthOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Orders Month",
         "tags": [
           "product-orders"
         ]

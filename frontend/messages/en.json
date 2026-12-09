@@ -535,6 +535,8 @@
       "order_handover_night": "An order with alcohol cannot be handed over between 23:00 and 07:00",
       "order_paid_mark_not_payable": "You can mark «Paid» only on an order you accepted",
       "order_payments_too_many": "You can log up to {max} payments on one order",
+      "orders_month_too_many": "This month has more orders than can be summed here. Write to us and we'll help.",
+      "orders_month_invalid": "Invalid month",
       "order_payment_future_day": "The payment date cannot be after today",
       "order_window_unknown_point": "This pickup point isn't one of the business's points",
       "order_window_unknown_zone": "This delivery zone isn't one of the business's zones",
@@ -7562,6 +7564,25 @@
             "orders": "Orders",
             "last": "Last order",
             "total": "Orders total (₪)"
+          }
+        },
+        "month": {
+          "title": "This month",
+          "previous": "Previous month",
+          "next": "Next month",
+          "orders": "Orders: {count}",
+          "total": "Orders total: {total} ₪",
+          "received": "Received: {total} ₪",
+          "cost": "Your cost: {total} ₪",
+          "left": "Left after your cost: {total} ₪",
+          "without_cost": "{count, plural, one {1 order with no cost was left out} other {# orders with no cost were left out}}. You can add a cost when editing the product.",
+          "download": "Download a file for your accountant (CSV)",
+          "download_note": "The file lists every payment you recorded in this month, with the date, customer and payment method. It does not replace a receipt or an invoice.",
+          "empty": "No orders in this month.",
+          "csv": {
+            "customer": "Customer name",
+            "order_day": "Order date",
+            "method": "Payment method"
           }
         },
         "fill": {

@@ -51,6 +51,7 @@ import OrdersBoard from "@/components/dashboard/orders/OrdersBoard";
 import OrdersViewSwitch from "@/components/dashboard/orders/OrdersViewSwitch";
 import OrderPrepList from "@/components/dashboard/orders/OrderPrepList";
 import OrderCustomersCard from "@/components/dashboard/orders/OrderCustomersCard";
+import OrderMonthCard from "@/components/dashboard/orders/OrderMonthCard";  // Refs MEH-3962
 import OrderCustomerMessagesCard from "@/components/dashboard/orders/OrderCustomerMessagesCard";
 import OrderWeekShareCard from "@/components/dashboard/orders/OrderWeekShareCard";
 import StaffLeave from "@/components/dashboard/orders/StaffLeave";
@@ -259,6 +260,8 @@ export default function OrdersPage() {
             <OrdersViewSwitch orders={data.orders} onChanged={replace} payLink={data.payLink} tools={toolLists(data.tools)} />
             {/* MEH-3561: who ordered and who came back, with a CSV download. */}
             <OrderCustomersCard />
+            {/* Refs MEH-3962: «סיכום החודש» — the owner's cost, never staff's. */}
+            {!staffOf && <OrderMonthCard />}
           </SectionPanel>
           <SectionPanel value="products" current={tabs.section}>
             {/* MEH-3216 gaps: «אזל כרגע» and the daily switches. */}
