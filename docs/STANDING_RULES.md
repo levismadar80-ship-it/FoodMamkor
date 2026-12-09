@@ -98,9 +98,14 @@ of project memory (03/12/2026) and read by any session on any account.
   `model`, the one it ran on before this default existed (`fable` on RED), so
   the default never picks it. Moving it is her decision, not this rule's.
   `scripts/usage/thread_usage_report.py` prints the weekly per-thread report
-  from the audit log. All of this runs only where the hooks load: in a cloud
-  thread, the environment's setup script must install them
-  (security.md «Runtime guardrails in threads»).
+  from the audit log. All of this runs only where the hooks load. On Sapir's
+  PC, Claude Code reads the repo's `.claude/settings.json` itself. In a cloud
+  thread nothing loads unless **that account's** environment has this setup
+  script (each account has its own environments; set it once per account):
+  `[ -f FoodMamkor/scripts/hooks/thread-setup.sh ] && bash FoodMamkor/scripts/hooks/thread-setup.sh; exit 0`.
+  Check in a new thread: `ls /etc/claude-code/managed-settings.json`. The
+  audit log and the weekly report are per account (each project's own
+  files).
 
 ## Messages to businesses
 

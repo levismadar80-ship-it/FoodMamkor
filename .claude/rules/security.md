@@ -157,13 +157,14 @@ above was inactive in threads until this section.
   a change to `.claude/settings.json` reaches threads started after it is on
   the branch the thread clones. A thread whose container predates 07/12 13:24
   has no hooks: check with `ls /etc/claude-code/managed-settings.json`.
-  **Measured 09/12 07:55 UTC (MEH-4467): «sapir domains» has no setup
-  script** (`get_environment`: `has_setup_script: false`), and a thread
-  started that morning had no `/etc/claude-code/`, no
-  `/root/guardrails-setup.log` and no `agent-guardrails/` folder in the
-  project files. So no hook here, the outbound gate included, runs in
-  threads until the script is put back. Re-measure before relying on either
-  sentence.
+  **09/12 (MEH-4467):** the script had gone missing (`has_setup_script:
+  false`; a thread that morning had no `/etc/claude-code/`), so no hook ran
+  in threads. Sapir had it put back the same day. Its body now lives in the
+  repo, `scripts/hooks/thread-setup.sh`, and every account's environment runs
+  the one line in `docs/STANDING_RULES.md` «Token rules held in code». The
+  environment caches the setup result for up to ~7 days, so a settings change
+  reaches threads after the cache rebuilds (a script or host change, or
+  expiry).
 - **Token guard** (`scripts/hooks/token_guard.py`, MEH-4467): `bash` refuses a
   foreground wait inside the turn (`sleep` over 60 s, `gh run watch`,
   `gh pr checks --watch`, `watch`, a loop that polls CI) and the 4th CI-status
