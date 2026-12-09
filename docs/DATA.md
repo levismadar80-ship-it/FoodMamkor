@@ -412,7 +412,9 @@ products       (id, producer_id FK, name, description,
                 no_allergens Boolean NOT NULL DEFAULT false,     -- MEH-3445: «אין במוצר אלרגנים מהרשימה»; never true while a code is in allergens/may_contain
                 packaging_supervisor Text NULL,                  -- MEH-4254: the supervising body as printed on the package («על האריזה: בהשגחת X»); a product fact, never the business kashrut badge. Migration e5b7d9f1a3c6
                 packaging_stamp_url Text NULL,                   -- MEH-4254: the owner's photo of the package stamp (Cloudinary)
-                packaging_stamp_status String(10) NULL)          -- MEH-4254: pending / approved / rejected, NULL = nothing submitted; public only on approved; CHECK products_packaging_stamp_status_check
+                packaging_stamp_status String(10) NULL,           -- MEH-4254: pending / approved / rejected, NULL = nothing submitted; public only on approved; CHECK products_packaging_stamp_status_check
+                cost_materials_agorot Integer NULL,              -- MEH-3962: what one unit costs her in materials and packaging; owner-only (OwnerProductOut, POST/PUT /producers/me/products); CHECK 0..1,000,000. Migration c6d3c555b20c
+                cost_labour_agorot Integer NULL)                 -- MEH-3962: what one unit costs her in her own work; same rules
 producer_offers (id, producer_id FK CASCADE, offer_type text NOT NULL,
                  threshold_value int nullable, threshold_unit text nullable,
                  headline text nullable, starts_at date nullable,
