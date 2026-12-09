@@ -1,7 +1,7 @@
 """producers.kashrut_none_declared_at: «בלי תעודת כשרות», the owner's own say
 
 Revision ID: e1c7a3f9b5d2
-Revises: 9b2bfd743731 (re-chained in train 2: was fc48a0f70c23)
+Revises: fd1da04f4c60 (re-chained in train 3: was fc48a0f70c23)
 Create Date: 2026-12-08 23:00:00.000000+00:00
 
 MEH-4476 (Sapir 08/12/2026, option 2 + wording «בלי תעודת כשרות»): a business
@@ -22,7 +22,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "e1c7a3f9b5d2"
-down_revision: Union[str, None] = "9b2bfd743731"
+down_revision: Union[str, None] = "fd1da04f4c60"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

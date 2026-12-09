@@ -1,7 +1,7 @@
 """meh4439_bulk_buyer_price
 
 Revision ID: b3d5f7a9c1e4
-Revises: fc48a0f70c23
+Revises: 9b2bfd743731 (re-chained in train 3: was fc48a0f70c23; 9b2bfd743731 reached staging first in #6104)
 Create Date: 2026-12-08 14:30:00.000000+00:00
 
 slk.co.il item 2b (MEH-4439): one extra price in a group buy for a participant
@@ -36,7 +36,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "b3d5f7a9c1e4"
-down_revision: Union[str, None] = "fc48a0f70c23"
+down_revision: Union[str, None] = "9b2bfd743731"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
