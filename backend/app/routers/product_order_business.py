@@ -17,14 +17,15 @@ Related:  app/services/product_order_actions.py (the moves),
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3561 (GET /customers);
           MEH-3933 (POST /{id}/repeat/stop); MEH-4033 (GET /{id}/history);
           MEH-4034 (GET /customer-messages); MEH-3962 (POST /{id}/paid,
-          GET ?payment=unpaid)
+          GET ?payment=unpaid); MEH-4518 (GET /board: the whole board in one
+          read instead of ~15, which a few reloads pushed past 120/minute)
 """
 
 from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.auth import require_producer
 from app.database import get_db
@@ -77,6 +78,12 @@ StatusFilter = Literal[
 ]
 MAX_PAGE = 50
 _ACTION_LIMIT = "240/hour"
+# MEH-4518: what the board shows, as frontend/lib/product-orders.js read it
+# with one request per status: every open order (up to 10 pages of 50 each),
+# the latest page of each closed status, and every order still owed.
+BOARD_OPEN_STATUSES = ("pending", "change_proposed", "confirmed", "ready")
+BOARD_DONE_STATUSES = ("handed", "declined", "cancelled", "expired", "no_show")
+BOARD_OPEN_CAP = 10 * MAX_PAGE
 
 
 def _own_order_id(db: Session, order_id: UUID, access: OrderAccess) -> Any:
@@ -127,6 +134,10 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
         .all()
     )
     response.headers["Cache-Control"] = "no-store"
+    return {"orders": _views(db, orders), "total": total}
+
+
+def _views(db: Session, orders: list[ProductOrder]) -> list[dict[str, Any]]:
     # MEH-4205: each business's single places, read once, not once per order.
     only: dict[Any, dict[str, str]] = {}
     views = []
@@ -134,7 +145,51 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
         if order.producer_id not in only:
             only[order.producer_id] = order_places.only_places(db, order.producer)
         views.append(business_view(db, order, only[order.producer_id]))
-    return {"orders": views, "total": total}
+    return views
+
+
+def _with_lines(query: Any) -> Any:
+    # The lines in one read for the page, not one per order.
+    return query.options(selectinload(ProductOrder.items))
+
+
+@router.get("/board", response_model=BusinessOrdersOut)
+@limiter.limit("60/minute")
+def order_board(
+    request: Request,
+    response: Response,
+    access: OrderAccess = Depends(require_order_access),
+    db: Session = Depends(get_db),
+) -> Any:
+    """MEH-4518: everything the orders tab shows, in one response.
+
+    Every open order, soonest first; the latest page of each closed status;
+    and every order still owed (an owed handed order can be older than that
+    page). An order in two of these comes once. `total` is how many came.
+    """
+    soonest = (ProductOrder.slot_start.asc(), ProductOrder.created_at.asc())
+    latest = (ProductOrder.slot_start.desc(), ProductOrder.created_at.desc())
+    base = visible_orders(db.query(ProductOrder), access)
+    picked: list[ProductOrder] = []
+    for open_status in BOARD_OPEN_STATUSES:
+        picked += (
+            _with_lines(base.filter(ProductOrder.status == open_status))
+            .order_by(*soonest)
+            .limit(BOARD_OPEN_CAP)
+            .all()
+        )
+    for done_status in BOARD_DONE_STATUSES:
+        tail = (
+            _with_lines(base.filter(ProductOrder.status == done_status))
+            .order_by(*latest)
+            .limit(MAX_PAGE)
+            .all()
+        )
+        picked += reversed(tail)
+    picked += _with_lines(only_unpaid(base)).order_by(*soonest).limit(BOARD_OPEN_CAP).all()
+    orders = list({order.id: order for order in picked}.values())  # first place kept
+    response.headers["Cache-Control"] = "no-store"
+    return {"orders": _views(db, orders), "total": len(orders)}
 
 
 @router.get("/customers", response_model=BusinessCustomersOut)

@@ -51,7 +51,7 @@ function reads({ windows = [WINDOW], products = [PRODUCT] } = {}) {
   apiMock.get.mockImplementation((url) => {
     if (url === "/producers/me/order-settings") return Promise.resolve({ data: SETTINGS });
     if (url === "/producers/me/order-windows") return Promise.resolve({ data: { windows } });
-    if (url === "/producers/me/product-orders") return Promise.resolve({ data: { orders: [], total: 0 } });
+    if (url === "/producers/me/product-orders" || url === "/producers/me/product-orders/board") return Promise.resolve({ data: { orders: [], total: 0 } });
     if (url === "/producers/me/products/ordering") return Promise.resolve({ data: { products } });
     return Promise.resolve({ data: null });
   });
@@ -148,7 +148,7 @@ describe("MEH-4375 — the orders page tabs", () => {
     window.history.replaceState(null, "", "/he/producer/dashboard/orders");
     render(intl(<OrdersPage />));
     await screen.findByTestId("orders-staff-note");
-    await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/producers/me/product-orders", expect.anything()));
+    await waitFor(() => expect(apiMock.get).toHaveBeenCalledWith("/producers/me/product-orders/board")); // MEH-4518: one read
     expect(screen.queryByRole("tablist", { name: O.sections.aria })).toBeNull();
     expect(screen.queryByTestId("orders-panel-orders")).toBeNull();
   });

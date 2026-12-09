@@ -45101,6 +45101,33 @@
         ]
       }
     },
+    "/producers/me/product-orders/board": {
+      "get": {
+        "description": "MEH-4518: everything the orders tab shows, in one response.\n\nEvery open order, soonest first; the latest page of each closed status;\nand every order still owed (an owed handed order can be older than that\npage). An order in two of these comes once. `total` is how many came.",
+        "operationId": "order_board_producers_me_product_orders_board_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessOrdersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Order Board",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
     "/producers/me/product-orders/customer-messages": {
       "get": {
         "description": "MEH-4034: «מה הלקוחות מקבלים» — the messages a customer gets about an\norder, filled in with a sample order. Owner only, like /customers.",
