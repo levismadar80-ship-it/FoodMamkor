@@ -61,10 +61,14 @@ pair	settings.locations.errors.primary_must_be_branch
 pair	sweep_tail.messages.intro
 pair	terms.meta_description
 pair	terms.sections.age.body
+pair	terms.sections.ai_orders.p1
 pair	terms.sections.ip.p1
 pair	terms.sections.ip.p4
 pair	terms.sections.law.body
 pair	terms.sections.licensing.outro
+pair	terms.sections.orders.p1
+pair	terms.sections.orders.p2
+pair	terms.sections.orders.p4
 pair	terms.sections.pricing.dispute
 pair	terms.sections.pricing.early
 pair	terms.sections.pricing.launch
