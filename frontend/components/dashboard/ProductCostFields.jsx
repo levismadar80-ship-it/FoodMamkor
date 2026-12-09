@@ -12,38 +12,28 @@
  *           calculator is linked, not copied), or keep a recipe (Sapir 9/12:
  *           one cost per product first, recipes later).
  * Related:  components/dashboard/ProductMoreFields.jsx (mount + hasMoreDetails),
- *           backend/app/schemas/catalog.py cost_*_agorot (0 – 10,000,000).
+ *           backend/app/schemas/catalog.py cost_*_agorot (0 – 1,000,000).
  * History:  MEH-3962 (creation).
  */
 
 import { useTranslations } from "next-intl";
 import { Link as LocaleLink } from "@/i18n/navigation";
-import { parseCostInput } from "@/lib/pricing-calculator"; // REUSES: how a ₪ field reads «1,250.5»
-import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
+import { agorotFromInput, shekelsText } from "@/lib/product-orders"; // REUSES: the dashboard's one ₪-field reader
 import Input from "@/components/ui/Input";
 
-const MAX_SHEKELS = 100_000; // = backend le=10_000_000 agorot
+const MAX_SHEKELS = 10_000; // = backend le=1_000_000 agorot, the same cap as a product's price
 const CALCULATOR_HREF = "/about/for-businesses/guides/product-pricing";
 
-/** ₪ string → agorot, null when blank, NaN when not a number or out of range.
+/** ₪ string → agorot, null when blank, NaN when not an amount (lib/product-orders).
  * @param {unknown} raw */
-export function costFieldAgorot(raw) {
-  if (String(raw ?? "").trim() === "") return null;
-  const shekels = parseCostInput(raw);
-  if (Number.isNaN(shekels) || shekels < 0 || shekels > MAX_SHEKELS) return Number.NaN;
-  return shekelsToAgorot(shekels);
-}
-
-/** agorot from the API → the field's ₪ string («12.5»), blank when unset.
- * @param {number | null | undefined} agorot */
-const costFieldText = (agorot) => (agorot === null || agorot === undefined ? "" : String(agorotToShekels(agorot)));
+export const costFieldAgorot = (raw) => agorotFromInput(raw, MAX_SHEKELS);
 
 /** The edit form's two cost keys, filled from a saved product.
  * @param {{ cost_materials_agorot?: number | null, cost_labour_agorot?: number | null }} product */
 export function costFormFields(product) {
   return {
-    cost_materials: costFieldText(product.cost_materials_agorot),
-    cost_labour: costFieldText(product.cost_labour_agorot),
+    cost_materials: shekelsText(product.cost_materials_agorot),
+    cost_labour: shekelsText(product.cost_labour_agorot),
   };
 }
 
@@ -68,6 +58,10 @@ export function costErrors(form, tErr) {
     ...(notAnAmount(form.cost_labour) && { cost_labour: tErr("cost_invalid") }),
   };
 }
+
+/** Whether a cost field holds something that is not an amount — the panel stays open on it.
+ * @param {Record<string, any>} form */
+export const hasCostError = (form) => notAnAmount(form.cost_materials) || notAnAmount(form.cost_labour);
 
 /** @param {Record<string, any>} form */
 export const hasCost = (form) => [form.cost_materials, form.cost_labour].some((raw) => String(raw ?? "").trim() !== "");

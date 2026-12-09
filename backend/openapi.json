@@ -10211,7 +10211,7 @@
           "cost_labour_agorot": {
             "anyOf": [
               {
-                "maximum": 10000000.0,
+                "maximum": 1000000.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -10224,7 +10224,7 @@
           "cost_materials_agorot": {
             "anyOf": [
               {
-                "maximum": 10000000.0,
+                "maximum": 1000000.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -23766,7 +23766,7 @@
           "cost_labour_agorot": {
             "anyOf": [
               {
-                "maximum": 10000000.0,
+                "maximum": 1000000.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -23779,7 +23779,7 @@
           "cost_materials_agorot": {
             "anyOf": [
               {
-                "maximum": 10000000.0,
+                "maximum": 1000000.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -25034,7 +25034,7 @@
           "cost_labour_agorot": {
             "anyOf": [
               {
-                "maximum": 10000000.0,
+                "maximum": 1000000.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -25047,7 +25047,7 @@
           "cost_materials_agorot": {
             "anyOf": [
               {
-                "maximum": 10000000.0,
+                "maximum": 1000000.0,
                 "minimum": 0.0,
                 "type": "integer"
               },

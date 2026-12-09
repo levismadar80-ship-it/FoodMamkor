@@ -725,8 +725,6 @@ product_variants.product_id	business	a product a business lists
 products.allergens	business	a product a business lists
 products.available_weekdays	business	a product a business lists
 products.daily_limit	business	a product a business lists
-products.cost_materials_agorot	not-personal	what a unit costs the business in materials and packaging; a business figure, owner-only
-products.cost_labour_agorot	not-personal	what a unit costs the business in its own work; a business figure, owner-only
 products.lead_days	business	a product a business lists
 products.contains_alcohol	business	a product a business lists
 products.description	business	a product a business lists
@@ -1008,6 +1006,8 @@ catalog_sync_runs.truncated	not-personal	one run of a catalog sync: counts and o
 catalog_sync_runs.snapshot_hash	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
 catalog_sync_runs.error	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
 products.connection_id	business	a product a business lists: where it was synced from (MEH-4422)
+products.cost_materials_agorot	business	what one unit costs the business in materials and packaging; owner-only, never public
+products.cost_labour_agorot	business	what one unit of the owner's own work is worth to her; for a sole trader financial data about a person, so classed with the business's own data; owner-only, never public
 products.external_id	business	a product a business lists: where it was synced from (MEH-4422)
 products.source_hash	business	a product a business lists: where it was synced from (MEH-4422)
 products.owner_edited_fields	business	a product a business lists: where it was synced from (MEH-4422)

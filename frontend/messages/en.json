@@ -8008,7 +8008,7 @@
         "storage_placeholder": "e.g.: refrigerated, up to 10 days from purchase",
         "cost_heading": "What one unit costs you",
         "cost_help": "Like the price, these are for one unit. Only you see them, not your customers. We use them to show what’s left from each order.",
-        "cost_materials_label": "Ingredients and packaging (₪)",
+        "cost_materials_label": "Ingredients and packaging, or what you paid for it (₪)",
         "cost_materials_placeholder": "e.g. 18",
         "cost_labour_label": "Your work (₪)",
         "cost_labour_placeholder": "e.g. 25",

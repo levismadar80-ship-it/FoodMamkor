@@ -42,7 +42,7 @@ export default function OrderPaymentForm({ orderId, left, busy, onSave, onCancel
   const [invalid, setInvalid] = useState(false);
 
   const save = () => {
-    const agorot = agorotFromInput(amount.replace(",", "."));
+    const agorot = agorotFromInput(amount);
     const valid = agorot !== null && !Number.isNaN(agorot) && agorot > 0;
     setInvalid(!valid);
     // An untouched day is left to the server (Israel today), so a device

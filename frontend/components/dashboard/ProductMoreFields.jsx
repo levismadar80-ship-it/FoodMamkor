@@ -26,7 +26,7 @@ import ProductWeekdaysField, { weekdaysMissing } from "@/components/dashboard/Pr
 import Input from "@/components/ui/Input";
 import ShowMore from "@/components/ui/ShowMore";
 import PackagingStampField, { hasStamp } from "@/components/dashboard/PackagingStampField"; // MEH-4254
-import ProductCostFields, { hasCost } from "@/components/dashboard/ProductCostFields"; // MEH-3962
+import ProductCostFields, { hasCost, hasCostError } from "@/components/dashboard/ProductCostFields"; // MEH-3962
 
 const DIET_FLAGS = /** @type {const} */ (["is_gluten_free", "is_vegan", "is_vegetarian", "is_lactose_free", "is_no_added_sugar"]);
 
@@ -62,7 +62,8 @@ export function hasMoreDetails(f, variants) {
 export default function ProductMoreFields({ idPrefix, form, setForm, tForm, variants, children, tErr }) {
   const [userOpen, setUserOpen] = useState(() => hasMoreDetails(form, variants));
   // A mask with no day blocks the save; never hide the field that says why.
-  const forced = weekdaysMissing(form.available_weekdays);
+  // MEH-3962: nor a cost that is not an amount, or the save would stop on a hidden field.
+  const forced = weekdaysMissing(form.available_weekdays) || hasCostError(form);
   const open = userOpen || forced;
   const set = (/** @type {Record<string, any>} */ patch) => setForm((f) => ({ ...f, ...patch }));
   const panelId = `${idPrefix}-more-details`;

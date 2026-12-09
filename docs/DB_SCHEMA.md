@@ -1780,8 +1780,8 @@
 | `available_weekdays` | `SMALLINT` | yes |  |  | business |
 | `daily_limit` | `SMALLINT` | yes |  |  | business |
 | `lead_days` | `SMALLINT` | yes |  |  | business |
-| `cost_materials_agorot` | `INTEGER` | yes |  |  | not-personal |
-| `cost_labour_agorot` | `INTEGER` | yes |  |  | not-personal |
+| `cost_materials_agorot` | `INTEGER` | yes |  |  | business |
+| `cost_labour_agorot` | `INTEGER` | yes |  |  | business |
 | `is_draft` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `source_image_url` | `TEXT` | yes |  |  | business |
 | `source_producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
@@ -1794,8 +1794,8 @@
 **CHECK**
 
 - `products_available_weekdays_check`: `available_weekdays >= 1 AND available_weekdays <= 127`
-- `products_cost_labour_agorot_check`: `cost_labour_agorot >= 0 AND cost_labour_agorot <= 10000000`
-- `products_cost_materials_agorot_check`: `cost_materials_agorot >= 0 AND cost_materials_agorot <= 10000000`
+- `products_cost_labour_agorot_check`: `cost_labour_agorot >= 0 AND cost_labour_agorot <= 1000000`
+- `products_cost_materials_agorot_check`: `cost_materials_agorot >= 0 AND cost_materials_agorot <= 1000000`
 - `products_daily_limit_check`: `daily_limit >= 1 AND daily_limit <= 999`
 - `products_lead_days_check`: `lead_days >= 1 AND lead_days <= 30`
 - `products_packaging_stamp_status_check`: `packaging_stamp_status IN ('pending', 'approved', 'rejected')`

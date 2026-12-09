@@ -10,8 +10,8 @@ price calculator uses (lib/pricing-calculator.js): materials and packaging,
 and the owner's own work. Sapir 9/12: one cost per product now, recipes later.
 Shown to the owner only (OwnerProductOut), never on a public page.
 
-- products.cost_materials_agorot: nullable integer, CHECK 0..10,000,000.
-- products.cost_labour_agorot: nullable integer, CHECK 0..10,000,000.
+- products.cost_materials_agorot: nullable integer, CHECK 0..1,000,000 (10,000 ₪, the price cap).
+- products.cost_labour_agorot: nullable integer, CHECK 0..1,000,000 (10,000 ₪, the price cap).
 
 Expand-only (ADR-007): two nullable columns the previous container never
 reads. No backfill: no product has a cost until its owner enters one.
@@ -29,7 +29,7 @@ down_revision: Union[str, None] = "a6b6d4689a56"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
-_MAX = 10_000_000
+_MAX = 1_000_000  # = a product price cap (10,000 ₪)
 
 
 def upgrade() -> None:

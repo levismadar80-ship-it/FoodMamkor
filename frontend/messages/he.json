@@ -8001,7 +8001,7 @@
         "storage_placeholder": "למשל: בקירור, עד 10 ימים מיום הקנייה",
         "cost_heading": "כמה עולה לכם יחידה אחת",
         "cost_help": "כמו המחיר, הסכומים הם ליחידה אחת. רק אתם רואים אותם, לא הלקוחות. בעזרתם נראה לכם מה נשאר מכל הזמנה.",
-        "cost_materials_label": "חומרי גלם ואריזה (₪)",
+        "cost_materials_label": "חומרי גלם ואריזה, או מחיר הקנייה (₪)",
         "cost_materials_placeholder": "למשל 18",
         "cost_labour_label": "העבודה שלכם (₪)",
         "cost_labour_placeholder": "למשל 25",

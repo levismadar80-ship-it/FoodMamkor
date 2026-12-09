@@ -6,8 +6,9 @@ Purpose:  MEH-3962 — a business enters what one unit of a product costs it
 Touches:  products.cost_materials_agorot, products.cost_labour_agorot
           (revision c6d3c555b20c).
 Cells:    no cost by default · create with a cost · edit, and clear with null ·
-          negative or huge refused · the public page never carries it · the
-          CHECK constraint holds without the schema.
+          negative or over 10,000 ₪ refused on create and edit · the public
+          page never carries it · only the owner schemas do · the CHECK holds
+          without the schema.
 """
 
 import pytest
@@ -56,10 +57,23 @@ def test_the_owner_sets_edits_and_clears_the_cost(client, db):
     assert _mine(client, user, pid)["cost_materials_agorot"] == 1400
 
 
-@pytest.mark.parametrize("bad", [-1, 10_000_001])
-def test_a_cost_out_of_range_is_refused(client, db, bad):
+@pytest.mark.parametrize("field", ["cost_materials_agorot", "cost_labour_agorot"])
+@pytest.mark.parametrize("bad", [-1, 1_000_001])
+def test_a_cost_out_of_range_is_refused_on_create_and_edit(client, db, field, bad):
     user, _ = _owner(db)
-    assert _create(client, user, cost_materials_agorot=bad).status_code == 422
+    assert _create(client, user, **{field: bad}).status_code == 422
+    pid = _create(client, user).json()["id"]
+    r = client.put(
+        f"/producers/me/products/{pid}", json={field: bad}, headers=auth_header(user)
+    )
+    assert r.status_code == 422, r.text
+
+
+def test_the_top_of_the_range_is_kept(client, db):
+    user, _ = _owner(db)
+    r = _create(client, user, cost_materials_agorot=1_000_000)
+    assert r.status_code == 201, r.text
+    assert r.json()["cost_materials_agorot"] == 1_000_000
 
 
 def test_the_public_page_never_shows_the_cost(client, db):
@@ -72,9 +86,37 @@ def test_the_public_page_never_shows_the_cost(client, db):
     assert "cost_labour_agorot" not in product
 
 
-def test_the_database_refuses_a_negative_cost(db):
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("cost_labour_agorot", -5),
+        ("cost_labour_agorot", 1_000_001),
+        ("cost_materials_agorot", -5),
+        ("cost_materials_agorot", 1_000_001),
+    ],
+)
+def test_the_database_refuses_a_cost_out_of_range(db, field, value):
     _, producer = _owner(db)
-    db.add(Product(producer_id=producer.id, name="ריבת תות", cost_labour_agorot=-5))
-    with pytest.raises(IntegrityError, match="products_cost_labour_agorot_check"):
+    db.add(Product(producer_id=producer.id, name="ריבת תות", **{field: value}))
+    with pytest.raises(IntegrityError, match=f"products_{field}_check"):
         db.commit()
     db.rollback()
+
+
+# The schemas that may carry a cost. A public read that inherits one of these
+# fields (or a new response that adds them) turns this red.
+COST_SCHEMAS = {"OwnerProductOut", "ProductCreate", "ProductUpdate", "MenuProductIn"}
+
+
+def test_only_the_owner_schemas_carry_the_cost():
+    from app.main import app
+
+    schemas = app.openapi()["components"]["schemas"]
+    carriers = {
+        name
+        for name, schema in schemas.items()
+        if {"cost_materials_agorot", "cost_labour_agorot"}
+        & set(schema.get("properties", {}))
+    }
+    assert carriers, "control: no schema carries the cost, so this check reads nothing"
+    assert carriers <= COST_SCHEMAS, carriers - COST_SCHEMAS

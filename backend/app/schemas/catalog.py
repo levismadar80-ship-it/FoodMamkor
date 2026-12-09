@@ -906,8 +906,8 @@ class ProductCreate(BaseModel):
     name: SanitizedLabelField
     # MEH-3962: what one unit costs her, agorot (materials and packaging, and
     # her own work). Owner-only: never in ProductOut, only OwnerProductOut.
-    cost_materials_agorot: int | None = Field(None, ge=0, le=10_000_000)
-    cost_labour_agorot: int | None = Field(None, ge=0, le=10_000_000)
+    cost_materials_agorot: int | None = Field(None, ge=0, le=1_000_000)
+    cost_labour_agorot: int | None = Field(None, ge=0, le=1_000_000)
     description: SanitizedDescriptionField | None = None
     price_range: str | None = None  # legacy: removal tracked in MEH-295 follow-up
     image_url: str | None = Field(None, max_length=500)
@@ -1004,8 +1004,8 @@ class ProductUpdate(BaseModel):
     name: SanitizedLabelField | None = None
     # MEH-3962: what one unit costs her, agorot (materials and packaging, and
     # her own work). Owner-only: never in ProductOut, only OwnerProductOut.
-    cost_materials_agorot: int | None = Field(None, ge=0, le=10_000_000)
-    cost_labour_agorot: int | None = Field(None, ge=0, le=10_000_000)
+    cost_materials_agorot: int | None = Field(None, ge=0, le=1_000_000)
+    cost_labour_agorot: int | None = Field(None, ge=0, le=1_000_000)
     description: SanitizedDescriptionField | None = None
     price_range: str | None = None  # legacy: removal tracked in MEH-295 follow-up
     image_url: str | None = Field(None, max_length=500)

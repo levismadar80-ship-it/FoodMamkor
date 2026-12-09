@@ -27,6 +27,7 @@ import {
   ListBusinessOrdersProducersMeProductOrdersGetResponse,
 } from "@/lib/generated/api.zod";
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
+import { parseCostInput } from "@/lib/pricing-calculator"; // REUSES: how a ₪ field reads «1,250.5»
 import { loadOwedOrders, withOwed } from "@/lib/order-paid";  // MEH-3962
 
 const TZ = "Asia/Jerusalem";
@@ -198,12 +199,19 @@ export function localPhone(digits) {
   return m ? `0${m[1]}-${m[2]}-${m[3]}` : `+${d}`;
 }
 
-/** Shekels typed by the owner → agorot, or null when empty / not a number. */
-export function agorotFromInput(text) {
+/**
+ * Shekels typed by the owner → agorot: null when empty, NaN when not an
+ * amount. The one ₪-field reader of the dashboard (MEH-3962): «12,50» and
+ * «1,250» read as the pricing calculator reads them, a third decimal or an
+ * amount over `maxShekels` is refused rather than rounded or clipped.
+ * @param {unknown} text @param {number} [maxShekels]
+ */
+export function agorotFromInput(text, maxShekels = Number.POSITIVE_INFINITY) {
   const clean = String(text ?? "").trim();
   if (clean === "") return null;
-  const value = Number(clean);
-  if (!Number.isFinite(value) || value < 0) return Number.NaN;
+  const value = parseCostInput(clean);
+  const decimals = (String(value).split(".")[1] || "").length;
+  if (!Number.isFinite(value) || value < 0 || value > maxShekels || decimals > 2) return Number.NaN;
   return shekelsToAgorot(value);
 }
 

@@ -45,7 +45,7 @@ describe("costFieldAgorot", () => {
     ["", null], ["  ", null], ["18", 1800], ["12.5", 1250], ["12,50", 1250], ["1,250", 125000], ["0", 0],
   ])("%j → %j", (raw, want) => expect(costFieldAgorot(raw)).toBe(want));
 
-  it.each(["-3", "abc", "100001"])("%j is not an amount", (raw) => expect(costFieldAgorot(raw)).toBeNaN());
+  it.each(["-3", "abc", "10001", "12.345"])("%j is not an amount", (raw) => expect(costFieldAgorot(raw)).toBeNaN());
 });
 
 describe("ProductsSection — product cost (MEH-3962)", () => {
@@ -71,12 +71,31 @@ describe("ProductsSection — product cost (MEH-3962)", () => {
     expect(body.cost_labour_agorot).toBeNull();
   });
 
-  it("a cost that is not an amount is refused and nothing is sent", async () => {
+  it("a cost that is not an amount is refused, focused, and nothing is sent", async () => {
     await openAddForm();
     type("new-product-cost-labour", "abc");
     fireEvent.click(screen.getByText(P.add_submit_cta));
-    expect(screen.getAllByText(P.errors.cost_invalid).length).toBeGreaterThan(0);
+    expect(document.activeElement?.id).toBe("new-product-cost-labour");
     expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("the details panel cannot be folded over a cost that is not an amount", async () => {
+    await openAddForm();
+    type("new-product-cost-materials", "abc");
+    fireEvent.click(screen.getByTestId("product-more-details-toggle")); // try to fold it
+    expect(document.getElementById("new-product-cost-materials")).not.toBeNull();
+    fireEvent.click(screen.getByText(P.add_submit_cta));
+    expect(document.activeElement?.id).toBe("new-product-cost-materials");
+    expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("an edit with a cost that is not an amount is refused and focused", async () => {
+    renderSection([{ id: 7, name: "חלה", price_min: 28, price_max: null, image_url: null, cost_materials_agorot: 1250 }]);
+    fireEvent.click(await screen.findByRole("button", { name: P.card.edit_aria_template.replace("{name}", "חלה") }));
+    type("edit-product-7-cost-materials", "12..5");
+    fireEvent.click(screen.getByText(P.save_edit_cta));
+    expect(document.activeElement?.id).toBe("edit-product-7-cost-materials");
+    expect(api.put).not.toHaveBeenCalled();
   });
 
   it("an edit opens on the stored cost, and clearing it sends null", async () => {
@@ -84,7 +103,7 @@ describe("ProductsSection — product cost (MEH-3962)", () => {
     renderSection([{ id: 7, name: "חלה", price_min: 28, price_max: null, image_url: null, cost_materials_agorot: 1250, cost_labour_agorot: 800 }]);
     fireEvent.click(await screen.findByRole("button", { name: P.card.edit_aria_template.replace("{name}", "חלה") }));
     // The saved cost opens «פרטים נוספים» by itself.
-    expect(document.getElementById("edit-product-7-cost-materials").value).toBe("12.5");
+    expect(document.getElementById("edit-product-7-cost-materials").value).toBe("12.50");
     expect(document.getElementById("edit-product-7-cost-labour").value).toBe("8");
     type("edit-product-7-cost-labour", "");
     fireEvent.click(screen.getByText(P.save_edit_cta));
