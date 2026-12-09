@@ -25,6 +25,7 @@ import { showToast } from "@/lib/toast";
 import { AdminTestimonialQueueSchema } from "@/lib/api-responses";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
 import Link from "@/components/ui/Link";
 import PillChoice from "@/components/ui/PillChoice";
 
@@ -70,7 +71,6 @@ export default function AdminTestimonialsPage() {
   const live = view === "approved";
 
   useEffect(() => {
-    setRows(null);
     api
       .get("/admin/testimonials", { params: { status: view } })
       .then((r) => {
@@ -107,7 +107,7 @@ export default function AdminTestimonialsPage() {
   return (
     <div className="space-y-6" dir="rtl">
       <div>
-        <h1 className="text-2xl font-bold">{tc("layout.nav.testimonials")}</h1>
+        <Heading level={1} size={2}>{tc("layout.nav.testimonials")}</Heading>
         {rows && !live && <p className="text-muted text-sm mt-1">{t("subtitle", { count: rows.length })}</p>}
         <p className="text-sm mt-1">{t("hint")}</p>
       </div>
@@ -115,7 +115,10 @@ export default function AdminTestimonialsPage() {
         label={t("view_label")}
         hideLabel
         value={view}
-        onChange={(v) => setView(/** @type {View} */ (v))}
+        onChange={(v) => {
+          setRows(null); // skeleton until the other view loads
+          setView(/** @type {View} */ (v));
+        }}
         testId="testimonial-view"
         options={[
           { value: "pending", label: t("view_pending") },
