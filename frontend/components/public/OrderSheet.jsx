@@ -77,6 +77,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import { clearSavedCart } from "@/lib/order-cart-saved";
 import FreeLines from "@/components/dashboard/orders/FreeLines"; // MEH-4518
 import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines"; // MEH-4518
+import { useResetAfterSend } from "@/lib/use-reset-after-send"; // MEH-4518
 
 const QUOTE_DELAY_MS = 400;
 
@@ -180,6 +181,12 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   // not wipe the send's message.
   const [quoteError, setQuoteError] = useState(/** @type {string | null} */ (null));
   const [busy, setBusy] = useState(false);
+  // MEH-4518: the page is kept alive after the send; leave it empty and closed.
+  const sent = useResetAfterSend(() => {
+    setBusy(false);
+    for (const key of Object.keys(picks)) onChange(key, 0);
+    onClose();
+  });
   /** @param {Partial<typeof form>} change */
   const set = (change) => setForm((old) => ({ ...old, ...change }));
 
@@ -225,6 +232,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       drafts.delete(producer.id);
       clearSavedCart(producer.id); // the cart was sent; the next visit starts empty
       if (manual) clearFreeLines(); // MEH-4518
+      sent.current = true;
       router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;

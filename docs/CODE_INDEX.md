@@ -821,6 +821,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `use-personal-match.js` | /producers' «התאמה אישית» state: the saved answers, the sheet's open state, and the ids of the businesses that match (one GET /producers with the existing … |
 | `use-rescue-reservation.js` | — אין כותרת — |
 | `use-resend-verification.js` | Shared resend-verification-email action + status state, so both the global VerifyBanner nudge and the per-form unverified-email notice drive the same POST … |
+| `use-reset-after-send.js` | Put a form back to empty once the page it sent from is left. A page is kept alive on the way out (cacheComponents, React Activity) and shown again as it was: … |
 | `use-test-business-ids.js` | — אין כותרת — |
 | `use-theme-choice.js` | MEH-4358 — the theme choice the page shows now, as React state, for the pickers (components/ThemePicker.jsx, the desktop account menu in Header.jsx). … |
 | `use-user-city.js` | — אין כותרת — |
