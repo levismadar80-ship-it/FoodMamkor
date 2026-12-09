@@ -19,6 +19,7 @@
 * `frontend/app/[locale]/map/state/useProducersFeed.js` — הזנת הנתונים, עם אימות Zod.
 * `frontend/lib/producer-points.js` — מאיפה מגיעה נקודה לכל בית עסק.
 * `frontend/components/MiniMap.jsx` — המפה הקטנה בעמוד בית העסק (ובאירוע / חוויה / הרשמה), והמסך המלא שלה.
+* `frontend/components/MiniMapLazy.jsx` — הדרך היחידה לשים את המפה הקטנה בדף (MEH-4452): עד ש-Leaflet נטען בדפדפן הוא מצייר שומר מקום בגודל המדויק שלה, כבר ב-HTML מהשרת, כך שהגעת המפה לא מזיזה את מה שמתחתיה. מה המפה תצייר (האם בכלל, והאם עם שורת Waze / Google) נקבע במקום אחד, `frontend/lib/mini-map-points.js`, ושורת הכפתורים היא `MiniMapNavRow` ב-`frontend/components/NavAppGlyphs.jsx`. השומר `frontend/__tests__/MiniMapLazy.test.jsx`.
 * `frontend/lib/use-visual-viewport-box.js` — מצמיד את המסך המלא של המפה הקטנה לחלון הנראה, כדי שכפתור הסגירה לא ייצא מהמסך בדף מוגדל באייפון (MEH-3509).
 
 **Flags.** אין. ה-FAB של הצ'אט כבוי ב-`/map` לפי pathname — ראו `.claude/rules/rtl.md` «Floating-elements corner ownership».

@@ -20,7 +20,11 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.limits import MAX_PRODUCTS, MAX_VARIANTS_PER_PRODUCT, cap_list
-from app.models.product_orders import PRODUCT_LEAD_DAYS_MAX, PRODUCT_ORDER_MAX_WINDOWS
+from app.models.product_orders import (
+    PRODUCT_LEAD_DAYS_MAX,
+    PRODUCT_ORDER_MAX_WINDOWS,
+    PriceUnit,
+)
 
 TOO_MANY_WINDOWS_DETAIL = f"אפשר להגדיר עד {PRODUCT_ORDER_MAX_WINDOWS} חלונות זמן"
 WINDOW_ENDS_BEFORE_START_DETAIL = "שעת הסיום צריכה להיות אחרי שעת ההתחלה"
@@ -33,9 +37,7 @@ WINDOW_PLACE_KIND_DETAIL = "נקודת איסוף מתאימה רק לחלון �
 ZONE_NAME_MAX = 40
 
 Fulfilment = Literal["pickup", "delivery"]
-# MEH-2936: equal to models.product_orders.PRODUCT_PRICE_UNITS
-# (tests/test_meh2936_product_unit.py compares them).
-PriceUnit = Literal["unit", "kg", "100g", "bottle", "box", "pack"]
+# MEH-2936: one definition, in models.product_orders (MEH-4423).
 
 
 class OrderWindowIn(BaseModel):
