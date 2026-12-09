@@ -249,3 +249,53 @@ function isFormShaped(form) {
       (form.category_ids === undefined || Array.isArray(form.category_ids)),
   );
 }
+
+/**
+ * MEH-2915 follow-up (Sapir 09/12): the owner's name, email and phone are left
+ * out of the 7-day draft above, and that alone made them the only fields a
+ * reload ate — Safari reloads the tab when she comes back from WhatsApp or the
+ * mail app, and the phone she had typed was gone while everything else came
+ * back. Baymard (guidelines 555 / 720): a field the user filled never empties.
+ * GOV.UK / MoJ / Canada: personal details do not sit on the device for days.
+ *
+ * Both hold with a second, narrower store: these three fields live in the
+ * TAB's sessionStorage only. They survive a reload or Back in that tab, and
+ * die with the tab, on sign-out and on a finished registration. The password
+ * is never in this list and never stored anywhere.
+ */
+export const CONTACT_SESSION_KEY = "producer_registration_contact";
+
+const SESSION_CONTACT_FIELDS = Object.freeze(["name", "email", "phone"]);
+
+/** The tab-session value for `form`: only SESSION_CONTACT_FIELDS, only non-empty strings. */
+export function packContact(form) {
+  const out = {};
+  for (const field of SESSION_CONTACT_FIELDS) {
+    const value = form?.[field];
+    if (typeof value === "string" && value.trim() !== "") out[field] = value;
+  }
+  return JSON.stringify(out);
+}
+
+/**
+ * Read the tab-session value back. Anything that is not one of the three
+ * fields as a string is dropped, so a tampered or stale value can never put a
+ * password, or any other key, into form state.
+ * @param {string|null} raw
+ * @returns {Record<string, string>}
+ */
+export function parseContact(raw) {
+  if (!raw) return {};
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+  const out = {};
+  for (const field of SESSION_CONTACT_FIELDS) {
+    if (typeof parsed[field] === "string" && parsed[field].trim() !== "") out[field] = parsed[field];
+  }
+  return out;
+}

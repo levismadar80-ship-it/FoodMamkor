@@ -3,7 +3,7 @@
 // the setup above the first describe is repeated in each part on purpose —
 // vi.mock and the top-level hooks only apply to the file they are written in.
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within, cleanup } from "@testing-library/react";
 import RegisterProducerClient from "@/app/[locale]/register/producer/RegisterProducerClient";
 import api from "@/lib/api";
 
@@ -248,6 +248,7 @@ beforeEach(() => {
   // this file. Reset restores the inert default (returns undefined).
   refreshUser.mockReset();
   try { localStorage.clear(); } catch { /* jsdom */ }
+  try { sessionStorage.clear(); } catch { /* jsdom */ }
 });
 
 // MEH-994: the wizard now opens on the pre-flight screen. Real click-through
@@ -1013,5 +1014,98 @@ describe("RegisterProducerClient — categories load failure (MEH-3193)", () => 
     await walkToCategory();
     await screen.findByTestId("pick-category");
     expect(screen.queryByTestId("register-categories-failed")).not.toBeInTheDocument();
+  });
+});
+
+// MEH-2915 follow-up (Sapir 09/12): the phone she typed on «פרטי העסק» was gone
+// after Safari reloaded the tab (coming back from WhatsApp / the mail app),
+// while every other field came back — the draft leaves the person out on
+// purpose. The owner's name / email / phone now live in the TAB's
+// sessionStorage: back after a reload, gone with the tab, on «לא», on sign-out
+// and on a finished upgrade. The password is never stored.
+// Shown failing before the change (MEH-1619): the first three cases were red
+// (the phone / name / email came back empty; the phone-only fill raised no
+// banner), the prefill case was red (the field stayed empty).
+describe("MEH-2915 follow-up · contact details survive a reload in the same tab", () => {
+  const CONTACT_KEY = "producer_registration_contact";
+  const reload = async () => {
+    cleanup();
+    await renderWizard();
+  };
+
+  it("signed out: name, email and phone come back after a reload; the password does not", async () => {
+    await renderWizard();
+    await fillAccountToDetails();
+    fireEvent.change(ph("producer_name"), { target: { value: "העסק שלי" } });
+    fireEvent.change(ph("phone"), { target: { value: "0546077823" } });
+    expect(sessionStorage.getItem(CONTACT_KEY), "never the password").not.toContain("Abcdefgh1234");
+    expect(localStorage.getItem(DRAFT_KEY), "the 7-day draft still holds no phone").not.toContain("0546077823");
+
+    await reload();
+    fireEvent.click(await screen.findByTestId("register-draft-continue"));
+    expect(ph("name").value).toBe("טסט");
+    expect(ph("email").value).toBe("t@example.com");
+    expect(ph("password").value, "the password is re-typed").toBe("");
+    fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } });
+    fireEvent.click(nextBtn());
+    await screen.findByText(`${K}.steps.business.title`);
+    expect(ph("phone").value).toBe("0546077823");
+    expect(ph("producer_name").value).toBe("העסק שלי");
+  });
+
+  it("signed in: a fill that holds only the phone is offered back too", async () => {
+    localStorage.setItem("token", "tok-123");
+    authState.user = { role: "user" };
+    await renderWizard();
+    fireEvent.change(ph("phone"), { target: { value: "0546077823" } });
+
+    await reload();
+    fireEvent.click(await screen.findByTestId("register-draft-continue"));
+    expect(ph("phone").value).toBe("0546077823");
+  });
+
+  it("«לא» drops the contact details as well as the draft", async () => {
+    await renderWizard();
+    await fillAccountToDetails();
+    fireEvent.change(ph("phone"), { target: { value: "0546077823" } });
+    expect(sessionStorage.getItem(CONTACT_KEY)).toContain("0546077823");
+
+    await reload();
+    fireEvent.click(await screen.findByTestId("register-draft-dismiss"));
+    expect(sessionStorage.getItem(CONTACT_KEY)).toBeNull();
+    expect(ph("name").value).toBe("");
+  });
+
+  it("a tampered tab value can only ever fill the three contact fields", async () => {
+    sessionStorage.setItem(
+      CONTACT_KEY,
+      JSON.stringify({ phone: "0546077823", password: "leak", producer_name: "זר" }),
+    );
+    await renderWizard();
+    fireEvent.click(await screen.findByTestId("register-draft-continue"));
+    expect(ph("password").value).toBe("");
+    fireEvent.change(ph("name"), { target: { value: "טסט" } });
+    fireEvent.change(ph("email"), { target: { value: "t@example.com" } });
+    fireEvent.change(ph("password"), { target: { value: "Abcdefgh1234" } });
+    fireEvent.click(nextBtn());
+    await screen.findByText(`${K}.steps.business.title`);
+    expect(ph("producer_name").value).toBe("");
+    expect(ph("phone").value).toBe("0546077823");
+  });
+
+  it("signed in with a phone on the account: the field starts with it, and what she types wins", async () => {
+    localStorage.setItem("token", "tok-123");
+    authState.user = { role: "user", phone: "0521112233" };
+    await renderWizard();
+    expect(ph("phone").value).toBe("0521112233");
+    fireEvent.change(ph("phone"), { target: { value: "0546077823" } });
+    expect(ph("phone").value).toBe("0546077823");
+  });
+
+  it("signed in with no phone on the account: the field stays empty", async () => {
+    localStorage.setItem("token", "tok-123");
+    authState.user = { role: "user", phone: null };
+    await renderWizard();
+    expect(ph("phone").value).toBe("");
   });
 });
