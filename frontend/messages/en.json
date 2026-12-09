@@ -5431,7 +5431,17 @@
       },
       "cookies": {
         "title": "6. Cookies",
-        "body": "We use essential cookies to maintain your session and the site's normal operation, plus analytics cookies for usage analysis. On your first visit you'll see a notice that lets you choose between \"I agree\" and \"essential only.\" You can change this preference any time with the \"Cookie settings\" button here and at the bottom of the site's pages, or in your browser settings. Withdrawing consent stops collection from that moment; cookies already stored can be deleted in your browser settings."
+        "body": "We use essential cookies to maintain your session and the site's normal operation, plus analytics cookies for usage analysis. On your first visit you'll see a notice that lets you choose between \"I agree\" and \"essential only.\" You can change this preference any time with the \"Cookie settings\" button here and at the bottom of the site's pages, or in your browser settings. Withdrawing consent stops collection from that moment; cookies already stored can be deleted in your browser settings.",
+        "storage_intro": "What is saved in your browser so the site works, regardless of your choice in the banner:",
+        "storage_1": "Your sign-in to the account.",
+        "storage_2": "Your choice in the cookie banner.",
+        "storage_3": "Drafts not yet sent: a business registration, and an order basket.",
+        "storage_4": "What you searched for and which businesses you viewed recently, and your «personal match» answers.",
+        "storage_5": "Which businesses you contacted and when, so we can ask a few days later how it went.",
+        "storage_6": "Small things you have already seen, such as an explanation you closed, so they are not shown again.",
+        "storage_7": "The location or city you chose, to show businesses near you.",
+        "storage_8": "An invitation link to manage a business, until you finish joining.",
+        "storage_outro": "This information is saved on your device. Your sign-in, your location and the invitation link are sent to us when they are needed, and the rest is not sent. You can delete all of it in your browser settings."
       },
       "retention": {
         "title": "7. Data retention and security",
@@ -5537,8 +5547,31 @@
         "unpaid": "A reminder is sent for a charge that was not paid. If the charge is not settled, paid tools close to new bookings until it is. The page stays on the site, and bookings made earlier go ahead as usual.",
         "vat": "Prices include VAT, if it applies."
       },
+      "orders": {
+        "title": "12. Orders, group buys and registrations",
+        "p1": "12.1. On the site you can send a business an order request, join a group buy, and register for an event, a workshop or an experience. In all of these the agreement is between the customer and the business. The site passes on the details and sends notifications, and is not a party to the transaction.",
+        "p2": "12.2. An order request is binding only after the business has approved it. The business may approve it, propose a change or decline it.",
+        "p3": "12.3. Payment goes directly to the business, in the way it has set. The site does not collect money from customers, does not hold it and does not know whether a payment was made.",
+        "p4": "12.4. A request not yet approved can be cancelled on the site at any time. An approved order can be cancelled on the site until the deadline the business has set, as long as it is not ready yet. After that deadline, cancellations are made with the business.",
+        "p5": "12.5. In a group buy, a business that asks for payment in advance asks for it only after the group has reached its target. You can leave the group until its closing date. In the last 24 hours you cannot leave if leaving would take the group below its target.",
+        "p6": "12.6. A registration for an event, a workshop or an experience can be cancelled with the link in the confirmation email.",
+        "p7": "12.7. When a business cancels something that was already paid for, the refund is its responsibility."
+      },
+      "reviews": {
+        "title": "13. Reviews",
+        "p1": "13.1. Anyone who contacted a business or ordered from it through the site can write a review of it. The review is shown with the first name and the initial of the last name.",
+        "p2": "13.2. Every review is checked before it is published. An offensive review will not be published. Neither will a review by someone with an interest in the business, such as its owner or the owner of a business in the same field.",
+        "p3": "13.3. The business can reply to a review. The reply is shown below the review."
+      },
+      "ai_orders": {
+        "title": "14. Ordering through an AI assistant",
+        "p1": "14.1. You can connect your Mehamakor account to an AI assistant, such as Claude or ChatGPT, and send order requests through it. The connection is made only with your approval. You can disconnect an AI assistant at any time, from the assistant itself or in your Mehamakor account settings (the «Security» tab).",
+        "p2": "14.2. A request sent through the assistant is an ordinary order request, and section 12 applies to it.",
+        "p3": "14.3. Before sending, the assistant shows a summary of the order and asks for confirmation. The assistant belongs to another company, and Mehamakor is not responsible for its mistakes. So it is worth checking the summary.",
+          "p4": "14.4. Every order sent through an AI assistant is kept by us together with the name of the assistant that sent it."
+      },
       "contact": {
-        "title": "12. Contact",
+        "title": "15. Contact",
         "intro": "For any question or inquiry regarding the terms of use:"
       }
     }

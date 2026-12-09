@@ -105,7 +105,9 @@ DECLARATION_VERSION: str = "2026-11-v4"
 #   v4 ("2026-12-v4") — MEH-4432: section 4 adds that a business which sends
 #      its orders to extra addresses answers for who receives them and how
 #      the customer details are kept there (MEH-4424).
-TERMS_VERSION: str = "2026-12-v4"
+#   v5 ("2026-12-v5") — MEH-4437: sections 12–14 on orders, group buys and
+#      registrations, reviews, and ordering through an AI assistant.
+TERMS_VERSION: str = "2026-12-v5"
 
 # MEH-759 Chunk C (ADR-022 gate 2): the agricultural categories that add the
 # conditional GROWER line to the licensing declaration («תוצרת שגידלתי בחלקתי

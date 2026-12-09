@@ -48,6 +48,7 @@ const SECTION_IDS = [
 // page did not name, found when every column was classified in
 // docs/privacy/columns.tsv (tests/test_privacy_column_ledger.py). The neighbour
 // listings (home_products) are NOT here: that router is unmounted since MEH-1406.
+const STORAGE_ITEMS = [1, 2, 3, 4, 5, 6, 7, 8];
 const DATA_ITEMS = ["identity", "business", "outreach", "technical", "location", "cookies", "ugc", "registrations", "orders", "ai_connect", "payments", "messages"];
 const WHY_ITEMS = ["service", "analytics", "notifications", "compliance"];
 // MEH-1058 (Amendment 13 disclosure duty): full live sub-processor list —
@@ -173,6 +174,14 @@ function renderBody(id, t) {
       return (
         <>
           <p>{t("sections.cookies.body")}</p>
+          {/* MEH-4437: what the site keeps in the browser regardless of the banner. */}
+          <p className="mt-3">{t("sections.cookies.storage_intro")}</p>
+          <ul className="list-disc ps-6 space-y-2 mt-2">
+            {STORAGE_ITEMS.map((n) => (
+              <li key={n}>{t(`sections.cookies.storage_${n}`)}</li>
+            ))}
+          </ul>
+          <p className="mt-3">{t("sections.cookies.storage_outro")}</p>
           <CookieSettingsButton
             testId="privacy-cookie-settings"
             variant="outlined"
