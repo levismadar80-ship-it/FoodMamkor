@@ -800,6 +800,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `use-catalog-snapshot.js` | — אין כותרת — |
 | `use-category-chips.js` | The category chip row of the discovery surfaces: «כל הקטגוריות» first, then the 6 department groups /map shows (MEH-2783), each with its glyph and tint, plus … |
 | `use-chip-copy.js` | MEH-2748 — React hook over lib/chip-copy.js. Returns a stable 'withCopy(chip)' that adds 'label' / 'subtext' from messages to a registry chip (FILTER_AXES or … |
+| `use-client-store.js` | Browser-only values a component draws from (is this the client yet, does a media query match, what does localStorage say), read through 'useSyncExternalStore' … |
 | `use-dashboard-title.js` | give every owner-dashboard screen its own <title> (WCAG 2.4.2): «<tab label> \| <brand>». … |
 | `use-duplicate-source.js` | «שכפול» on the events / experiences list opens the create form at '?from=<id>'. This hook finds that row among the owner's own items and returns it as a … |
 | `use-events-nav-gate.js` | MEH-2369 — decide whether the footer's "אירועים" link appears. It appears only when at least one upcoming public event exists, so a reader who follows it … |

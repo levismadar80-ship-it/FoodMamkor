@@ -50,6 +50,7 @@ import { producerPath } from "@/lib/producer-path";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import useImageLoads from "@/lib/use-image-loads";
 import { TAGLINE_MAX } from "@/lib/business-text-limits";
+import { useHydrated } from "@/lib/use-client-store";
 
 /**
  * Card-level heart. Distinct from <FavoriteButton> (producer detail):
@@ -66,16 +67,16 @@ function CardHeart({ producer, onCountChange }) {
 
   useEffect(() => {
     if (!user) return;
-    // MEH-730 (restored from pre-v4): clear the guest-saved flag the moment a
-    // user logs in — otherwise a heart saved as guest stays visually stuck
-    // "on" even when the account's real favorites say otherwise.
-    setGuestSaved(false);
     return watchFavorited(producer.id, setFavorited);
   }, [user, producer.id]);
 
   if (user && user.producer_id === producer.id) return null;
 
-  const filled = favorited || guestSaved;
+  // MEH-730 (restored from pre-v4): the guest-saved flag counts only while
+  // nobody is logged in — otherwise a heart saved as guest stays visually
+  // stuck "on" even when the account's real favorites say otherwise.
+  // MEH-4467: gated here, where an effect used to clear it after login.
+  const filled = favorited || (guestSaved && !user);
 
   const toggle = async (e) => {
     e.stopPropagation();
@@ -260,7 +261,18 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   const tKashrut = useTranslations("kashrut");
   const withBadgeCopy = useBadgeCopy();
   const router = useRouter();
-  const [localFavCount, setLocalFavCount] = useState(producer.favorites_count ?? 0);
+  // The card's own heart moves the count at once; a new count from the server
+  // replaces it. MEH-4467: the local count remembers which server count it
+  // started from, instead of an effect copying the prop back in.
+  const serverFavCount = producer.favorites_count ?? 0;
+  const [favLocal, setFavLocal] = useState({ base: serverFavCount, count: serverFavCount });
+  const localFavCount = favLocal.base === serverFavCount ? favLocal.count : serverFavCount;
+  /** @param {number} delta */
+  const bumpFavCount = (delta) =>
+    setFavLocal((prev) => ({
+      base: serverFavCount,
+      count: Math.max(0, (prev.base === serverFavCount ? prev.count : serverFavCount) + delta),
+    }));
   // MEH-1592: collision boundary handed to the +N Popover and the badge
   // tooltips. Since MEH-3508 the badge strip's own popovers use
   // badgeStripRef below; this one serves the body's TrustBadge.
@@ -283,9 +295,6 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // still cost a gap in its flex column.
   const showTrust = (producer.trust_tier ?? 1) >= 4;
   const hasMetaPills = showTrust;
-  useEffect(() => {
-    setLocalFavCount(producer.favorites_count ?? 0);
-  }, [producer.favorites_count]);
   // MEH-2010: an explicit width, because the c_fill path is deliberately NOT
   // covered by DEFAULT_MAX_WIDTH (cloudinary.js:58-66) — c_fill + w_1200 would
   // UPSCALE every original narrower than 1200px and spend more bandwidth, not
@@ -303,10 +312,9 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // MEH-1211: a present-but-dead image URL renders the browser broken-glyph +
   // overflowing alt. Track load failure and fall back to the canonical no-photo
   // placeholder below (the same else-branch used when imgSrc is absent).
-  const [imgError, setImgError] = useState(false);
-  useEffect(() => {
-    setImgError(false);
-  }, [imgSrc]);
+  // MEH-4467: the URL that failed, so a new imgSrc resets it by itself.
+  const [failedImgSrc, setFailedImgSrc] = useState(/** @type {string | null} */ (null));
+  const imgError = failedImgSrc !== null && failedImgSrc === imgSrc;
 
   const baseHref = producerPath(producer);
   const producerHref = referrer ? `${baseHref}?from=${referrer}` : baseHref;
@@ -361,8 +369,8 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // would disagree and React would flag a hydration mismatch. Until mounted,
   // `orderStatus` stays null and NOTHING renders — the same guard idiom
   // ProducerHeader.jsx:118-120 uses for the identical value.
-  const [orderWindowMounted, setOrderWindowMounted] = useState(false);
-  useEffect(() => setOrderWindowMounted(true), []);
+  // MEH-4467: a store read (false on the server and while hydrating).
+  const orderWindowMounted = useHydrated();
   // MEH-2264: today's special_hours override (if any) wins over the weekly day
   // — a card must not say "open" on a date the owner marked closed.
   const orderStatus = orderWindowMounted
@@ -440,7 +448,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                 // painted its empty tile first and the cached photo a frame
                 // later: every photo on screen blinked on Back (iOS Safari).
                 {...(imageDecoding ? { decoding: imageDecoding } : {})}
-                onError={() => setImgError(true)}
+                onError={() => setFailedImgSrc(imgSrc)}
               />
             ) : (
               // MEH-2440 (Sapir, 27/10): canonical no-photo state is a typographic
@@ -511,7 +519,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           </div>
         </Link>
 
-        <CardHeart producer={producer} onCountChange={(delta) => setLocalFavCount((c) => Math.max(0, c + delta))} />
+        <CardHeart producer={producer} onCountChange={bumpFavCount} />
 
         {/* MEH-3508 (Sapir 20/11): the badges are back ON the photo, bottom-start,
             where they sat before MEH-3321 — under the name they pushed the card

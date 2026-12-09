@@ -46,6 +46,7 @@ import { rescueBagsEnabled } from "@/lib/rescue";
 import { Link } from "@/i18n/navigation";
 import FeatureTip from "./FeatureTip";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { useMediaQuery } from "@/lib/use-client-store";
 
 /**
  * Module:   JoinFeatures
@@ -133,19 +134,6 @@ const GROUP_ICONS = {
   trust: ShieldCheck,
   insights: ChartLineUp,
 };
-
-function useMediaQuery(query) {
-  const [matches, setMatches] = useState(null);
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return undefined;
-    const mql = window.matchMedia(query);
-    setMatches(mql.matches);
-    const onChange = (event) => setMatches(event.matches);
-    mql.addEventListener?.("change", onChange);
-    return () => mql.removeEventListener?.("change", onChange);
-  }, [query]);
-  return matches;
-}
 
 function SampleLabel({ text }) {
   return (
@@ -411,12 +399,16 @@ export default function JoinFeatures({ headingAs = "h2" } = {}) {
   const [preview, setPreview] = useState(null);
   const [clipPreview, setClipPreview] = useState(null);
   const tapScrollingRef = useRef(false);
-  const [clipPaused, setClipPaused] = useState(false);
-  // Reduced motion → clips start paused. The query resolves after mount
-  // (useMediaQuery is null on the server), so this follows it once.
-  useEffect(() => {
-    if (reducedMotion) setClipPaused(true);
-  }, [reducedMotion]);
+  // Reduced motion → clips start paused, until the visitor presses play.
+  // MEH-4467: derived from the query (null on the server), not copied into
+  // state by an effect.
+  const [pausedChoice, setPausedChoice] = useState(/** @type {boolean | null} */ (null));
+  const clipPaused = pausedChoice ?? reducedMotion;
+  const setClipPaused = useCallback(
+    /** @param {boolean | ((was: boolean) => boolean)} next */
+    (next) => setPausedChoice((prev) => (typeof next === "function" ? next(prev ?? reducedMotion) : next)),
+    [reducedMotion]
+  );
   const selectedRef = useRef(BUSINESS_FEATURE_GROUPS[0]);
   const shelfRef = useRef(null);
   const stageRef = useRef(null);

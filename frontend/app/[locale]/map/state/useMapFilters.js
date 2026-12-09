@@ -26,6 +26,7 @@ import { cityParams } from "@/lib/map-city-params";
 import { haversineKm } from "@/lib/distance";
 import { weightedRating } from "@/lib/rating-gate";
 import { producerInBounds, producerPoints } from "@/lib/producer-points";
+import { useMountMoment } from "@/lib/use-client-store";
 
 /**
  * Pure client-side ordering for the /map card list — the sort dropdown's
@@ -582,10 +583,8 @@ export function useMapFilters({
   // MEH-2767: + the open-now gate, which needs a clock. Same discipline as
   // home and /producers: null until mounted, so the gate's answer cannot
   // differ between the server and the first client render.
-  const [openNowClock, setOpenNowClock] = useState(null);
-  useEffect(() => {
-    setOpenNowClock(new Date());
-  }, []);
+  // MEH-4467: read once on mount as a store, not set from an effect.
+  const openNowClock = useMountMoment();
   const visibleToggleChips = useMemo(
     () =>
       visibleMapToggleChips({

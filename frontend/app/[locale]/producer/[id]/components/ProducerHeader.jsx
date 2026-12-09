@@ -37,6 +37,7 @@ import { humanTime } from "@/lib/time-format";
 import { takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-3961
 import { useNow } from "@/lib/use-israel-today";
 import SERVER from "@/lib/server-constants.json";
+import { useHydrated } from "@/lib/use-client-store";
 
 // Google answers with a rating only from this many reviews (backend
 // google_rating.MIN_REVIEWS, read — never copied). Load jumps 04/12.
@@ -194,8 +195,8 @@ export default function ProducerHeader({
   // line; a business with a window gets the reserved placeholder below).
   // `mounted` also re-runs nothing on a timer: the status refreshes on the
   // next navigation/render, which is honest enough for a weekly window.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // MEH-4467: a store read (false on the server and while hydrating).
+  const mounted = useHydrated();
   // MEH-2264: today's special_hours override (if any) wins over the weekly day.
   const orderStatus = mounted
     ? getOrderWindowStatus(producer.order_window, new Date(), producer.special_hours)

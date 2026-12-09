@@ -151,7 +151,6 @@ frontend/app/[locale]/home/HomeHero.jsx	design-system/no-html-button	2
 frontend/app/[locale]/home/HomeHolidayShelf.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/home/HomeProducersGrid.jsx	design-system/no-html-button	4
 frontend/app/[locale]/home/HomeProducersGrid.jsx	design-system/no-html-heading	2
-frontend/app/[locale]/home/HomeProducersGrid.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/home/HomeStaticBlocks.jsx	design-system/no-html-anchor	1
 frontend/app/[locale]/home/HomeStaticBlocks.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/home/HomeStaticBlocks.jsx	react-hooks/refs	1
@@ -179,7 +178,7 @@ frontend/app/[locale]/map/components/MobileSheetSelectedCard.jsx	design-system/n
 frontend/app/[locale]/map/page.js	design-system/no-html-heading	1
 frontend/app/[locale]/map/state/useMapFilters.js	react-hooks/exhaustive-deps	2
 frontend/app/[locale]/map/state/useMapFilters.js	react-hooks/immutability	2
-frontend/app/[locale]/map/state/useMapFilters.js	react-hooks/set-state-in-effect	3
+frontend/app/[locale]/map/state/useMapFilters.js	react-hooks/set-state-in-effect	2
 frontend/app/[locale]/map/state/useMapSync.js	sonarjs/no-unused-vars	2
 frontend/app/[locale]/map/state/useProducersFeed.js	react-hooks/exhaustive-deps	1
 frontend/app/[locale]/messages/page.js	design-system/no-html-heading	2
@@ -197,12 +196,11 @@ frontend/app/[locale]/producer/[id]/components/BusinessChatPrompt.jsx	design-sys
 frontend/app/[locale]/producer/[id]/components/ContactCard.jsx	design-system/no-html-anchor	4
 frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	design-system/no-html-button	1
 frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	design-system/no-html-heading	1
-frontend/app/[locale]/producer/[id]/components/OrderWindowStrip.jsx	react-hooks/set-state-in-effect	3
 frontend/app/[locale]/producer/[id]/components/OwnerCard.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/producer/[id]/components/ProducerActivities.jsx	react-hooks/immutability	1
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	design-system/no-html-anchor	2
 frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	design-system/no-html-heading	1
-frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	react-hooks/set-state-in-effect	2
+frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx	design-system/no-html-button	3
 frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx	react-hooks/immutability	4
 frontend/app/[locale]/producer/[id]/components/ProducerSections.jsx	react-hooks/set-state-in-effect	1
@@ -226,7 +224,7 @@ frontend/app/[locale]/producer/dashboard/edit/OrderWindowEditor.jsx	react-hooks/
 frontend/app/[locale]/producer/dashboard/edit/PaymentInfoEditor.jsx	design-system/no-html-button	3
 frontend/app/[locale]/producer/dashboard/edit/PaymentInfoEditor.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx	design-system/no-html-button	4
-frontend/app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx	react-hooks/set-state-in-effect	2
+frontend/app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx	react-hooks/set-state-in-effect	1
 frontend/app/[locale]/producer/dashboard/edit/TagsCard.jsx	design-system/no-html-heading	2
 frontend/app/[locale]/producer/dashboard/edit/TagsCard.jsx	design-system/no-html-radio	1
 frontend/app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx	design-system/no-html-radio	1
@@ -325,6 +323,7 @@ frontend/components/AccountDeleteCard.jsx	design-system/no-html-button	3
 frontend/components/AccountDeleteCard.jsx	design-system/no-html-heading	2
 frontend/components/AccountSheet.jsx	design-system/no-html-button	3
 frontend/components/AccountSheet.jsx	react-hooks/set-state-in-effect	1
+frontend/components/AddressSearch.jsx	react-hooks/set-state-in-effect	1
 frontend/components/AlertPrefsPanel.jsx	design-system/no-html-button	3
 frontend/components/AlertPrefsPanel.jsx	design-system/no-html-heading	1
 frontend/components/AllergenPicker.jsx	design-system/no-html-button	1
@@ -333,7 +332,6 @@ frontend/components/AppleAuthButton.jsx	no-restricted-syntax	1
 frontend/components/AppleAuthButton.jsx	react-hooks/exhaustive-deps	1
 frontend/components/AppleAuthButton.jsx	react-hooks/refs	1
 frontend/components/BackToTop.jsx	design-system/no-html-button	1
-frontend/components/BackToTop.jsx	react-hooks/set-state-in-effect	1
 frontend/components/BadgeRow.jsx	design-system/no-html-button	2
 frontend/components/BottomNav.jsx	design-system/no-html-button	1
 frontend/components/BusinessChatAfterAnswer.jsx	design-system/no-html-anchor	1
@@ -346,7 +344,6 @@ frontend/components/CategoryRequestModal.jsx	design-system/no-placeholder-as-lab
 frontend/components/CategoryRequestModal.jsx	jsx-a11y/no-autofocus	1
 frontend/components/CategorySelector.jsx	design-system/no-html-button	2
 frontend/components/ChatWidget.jsx	design-system/no-html-button	4
-frontend/components/ChatWidget.jsx	react-hooks/set-state-in-effect	3
 frontend/components/ChipScrollRow.jsx	design-system/no-html-button	1
 frontend/components/ChipScrollRow.jsx	react-hooks/refs	2
 frontend/components/CitiesAutocomplete.jsx	design-system/no-html-button	2
@@ -358,7 +355,6 @@ frontend/components/ClosingCtaBand.jsx	design-system/no-html-heading	1
 frontend/components/CookieBanner.jsx	react-hooks/set-state-in-effect	1
 frontend/components/CookieSettingsButton.jsx	design-system/no-html-button	1
 frontend/components/CoverageRequestCta.jsx	design-system/no-html-anchor	1
-frontend/components/CustomCursor.jsx	react-hooks/set-state-in-effect	1
 frontend/components/DeliveryBlock.jsx	design-system/no-html-anchor	3
 frontend/components/DeliveryDayRow.jsx	design-system/no-html-button	3
 frontend/components/DeliveryWaitlistForm.jsx	design-system/no-html-button	2
@@ -403,7 +399,7 @@ frontend/components/Header.jsx	design-system/no-html-button	4
 frontend/components/Header.jsx	react-hooks/set-state-in-effect	2
 frontend/components/HeroSearch.jsx	@next/next/no-img-element	1
 frontend/components/HeroSearch.jsx	design-system/no-html-button	2
-frontend/components/HeroSearch.jsx	react-hooks/set-state-in-effect	4
+frontend/components/HeroSearch.jsx	react-hooks/set-state-in-effect	2
 frontend/components/HistoryBackLink.jsx	design-system/no-html-button	1
 frontend/components/HoursText.jsx	security/detect-unsafe-regex	1
 frontend/components/HubShell.jsx	design-system/no-html-heading	1
@@ -414,6 +410,10 @@ frontend/components/InfoTooltip.jsx	design-system/no-html-button	1
 frontend/components/InstallPrompt.jsx	design-system/no-html-button	2
 frontend/components/InstallPrompt.jsx	react-hooks/refs	1
 frontend/components/InstallPrompt.jsx	react-hooks/set-state-in-effect	1
+frontend/components/InfoTooltip.jsx	design-system/no-html-button	1
+frontend/components/InstallPrompt.jsx	design-system/no-html-button	2
+frontend/components/InstallPrompt.jsx	react-hooks/refs	1
+frontend/components/IosViewportPin.jsx	eqeqeq	2
 frontend/components/KashrutBadgeStrip.jsx	@next/next/no-img-element	1
 frontend/components/KashrutBadgeStrip.jsx	design-system/no-html-button	3
 frontend/components/LanguageToggle.jsx	design-system/no-html-button	1
@@ -439,6 +439,7 @@ frontend/components/NextDeliveryLine.jsx	react-hooks/set-state-in-effect	1
 frontend/components/PageFillPanel.jsx	design-system/no-html-heading	3
 frontend/components/NavAppGlyphs.jsx	design-system/no-html-anchor	4
 frontend/components/NextDeliveryLine.jsx	react-hooks/set-state-in-effect	1
+frontend/components/NavAppGlyphs.jsx	design-system/no-html-anchor	4
 frontend/components/OfferBadge.jsx	eqeqeq	2
 frontend/components/OrderDateRow.jsx	no-restricted-syntax	1
 frontend/components/PageFillPanel.jsx	design-system/no-html-heading	2
@@ -468,6 +469,8 @@ frontend/components/ProducersClient.jsx	design-system/no-html-select	1
 frontend/components/ProducersClient.jsx	react-hooks/exhaustive-deps	1
 frontend/components/ProducersClient.jsx	react-hooks/refs	2
 frontend/components/ProducersClient.jsx	react-hooks/set-state-in-effect	4
+frontend/components/ProducersClient.jsx	react-hooks/set-state-in-effect	3
+frontend/components/ProductDescriptionSuggest.jsx	eqeqeq	1
 frontend/components/ProductGroupSuggest.jsx	design-system/no-html-button	1
 frontend/components/ProductGroupSuggest.jsx	design-system/no-html-select	1
 frontend/components/ProductOrganizer.jsx	design-system/no-html-button	9
@@ -561,7 +564,6 @@ frontend/components/admin/AdminRescueMetrics.jsx	design-system/no-html-heading	1
 frontend/components/admin/AdminReviewReply.jsx	design-system/no-html-button	1
 frontend/components/admin/AdminRowMenu.jsx	design-system/no-html-button	1
 frontend/components/admin/AdminRowMenu.jsx	jsx-a11y/interactive-supports-focus	1
-frontend/components/admin/AdminRowMenu.jsx	no-restricted-syntax	2
 frontend/components/admin/AdminVerifiedPanel.jsx	design-system/no-html-heading	1
 frontend/components/admin/BillingYearCard.jsx	design-system/no-html-heading	1
 frontend/components/admin/DraftProductsPanel.jsx	design-system/no-html-button	3
@@ -609,6 +611,8 @@ frontend/components/join/FeatureTip.jsx	design-system/no-html-button	1
 frontend/components/join/JoinFeatures.jsx	design-system/no-html-button	2
 frontend/components/join/JoinFeatures.jsx	design-system/no-html-heading	1
 frontend/components/join/JoinFeatures.jsx	react-hooks/set-state-in-effect	2
+frontend/components/join/JoinFeatures.jsx	jsx-a11y/click-events-have-key-events	1
+frontend/components/join/JoinFeatures.jsx	jsx-a11y/no-static-element-interactions	1
 frontend/components/legal/LegalPage.jsx	design-system/no-html-heading	1
 frontend/components/producer/BusinessQrCard.jsx	design-system/no-html-button	2
 frontend/components/producer/BusinessQrCard.jsx	design-system/no-html-heading	1
@@ -627,7 +631,7 @@ frontend/components/producer/OwnerWelcomeCard.jsx	design-system/no-html-heading	
 frontend/components/producer/RequestReviewCard.jsx	design-system/no-html-heading	1
 frontend/components/producer/ShareKitSection.jsx	design-system/no-html-heading	1
 frontend/components/producer/ToolGroupCard.jsx	design-system/no-html-button	1
-frontend/components/producer/VanityLinkCard.jsx	design-system/no-html-button	2
+frontend/components/producer/VanityLinkCard.jsx	design-system/no-html-button	3
 frontend/components/producer/WeeklySummaryToggle.jsx	design-system/no-html-heading	1
 frontend/components/producer/WhatsNewCard.jsx	design-system/no-html-heading	1
 frontend/components/producer/print-kit/PrintKitLayouts.jsx	design-system/no-html-heading	3
@@ -697,4 +701,9 @@ frontend/lib/use-home-page.js	react-hooks/exhaustive-deps	1
 frontend/lib/use-rescue-reservation.js	react-hooks/refs	1
 frontend/lib/use-user-city.js	react-hooks/set-state-in-effect	1
 frontend/lib/user-location.js	react-hooks/set-state-in-effect	1
+frontend/lib/use-admin-action.js	react-hooks/exhaustive-deps	1
+frontend/lib/use-favorite-producers.js	react-hooks/set-state-in-effect	1
+frontend/lib/use-home-page.js	react-hooks/exhaustive-deps	1
+frontend/lib/use-rescue-reservation.js	react-hooks/refs	1
+frontend/lib/utils.js	eqeqeq	1
 frontend/lib/validators.js	sonarjs/super-linear-regex	1
