@@ -5108,7 +5108,7 @@
       "eyebrow": "Common questions",
       "q_cost": "How much does it cost?",
       "q_price": "Who sets the price?",
-      "a_cost": "Joining and your page are free. During the launch period every tool is free too. Later, a business whose paid bookings through the site reach ₪{threshold} in a month will choose how to go on: a subscription of ₪{monthly} a month with a reduced commission, a small commission on each booking with no subscription, or just the page, free and without paid tools. We will tell you {noticeDays} days ahead, in writing.",
+      "a_cost": "Joining and your page are free, and for now so is every tool. Later, a business that gets ₪{threshold} or more a month in paid orders through the site will choose: a ₪{monthly} monthly subscription with a lower commission, a small commission on each order, or just the page, free. We'll tell you {noticeDays} days ahead.",
       "a_price": "You do. The price on your page is yours.",
       "all_link": "All the questions",
       "heading": "What businesses ask",
@@ -5116,16 +5116,16 @@
       "q_updates": "Is this one more place I need to keep updated?",
       "a_google": "It is in addition to Google and Instagram, not instead of them. On Google, small businesses get buried under the big ones. Here people search by area and by type of food, and every page is built so Google can find it. You can put the link to your page in your Instagram bio.",
       "a_updates": "Hardly. You only update when something permanent changes, like a new product or a price. When a product runs out you mark it «Sold out for now» in one tap, and anyone who wants can get a message when it's back.",
-      "q_integrations": "I already have a website or an online shop. Does this connect to it?",
-      "a_integrations": "Your page here doesn't replace your website, and you can add a link to your shop on it. Your products can be moved over from your existing shop without typing everything again, and we help with that. There is no automatic sync of prices and stock between the sites yet, so when a price changes you update it here too.",
+      "q_integrations": "I already have a website or a product list. Do I have to type everything again?",
+      "a_integrations": "No. Bring your products in from Google Sheets, an Excel file or a photo of your menu, and if you have a shop on your website, we'll help move them over. A price that changes in the sheet updates on your page by itself.",
       "q_revenue": "If everything is free, how do you make money?",
       "a_revenue": "Right now we don't. Later, income will come from a subscription and a small commission on bookings that came through the site, and only from a business that already sees results. Not from selling a place at the top of the list, not from ads and not from selling data.",
       "q_customers": "Who gets the customers?",
       "a_customers": "You do. Every enquiry reaches you directly, and the relationship stays yours even if you decide to leave.",
       "q_home": "Working from home. Will my address show on the site?",
       "a_home": "Only if you choose to. Your page shows only the town, and on the map you can choose an approximate location. A full address appears only if you set a pickup point with an exact location.",
-      "q_branches": "We have several branches",
-      "a_branches": "One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard.",
+      "q_branches": "We have several branches. Do we need a page for each?",
+      "a_branches": "No. One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard.",
       "source_google": "How Google explains finding pages",
       "source_chatgpt": "How OpenAI explains ChatGPT finding sites"
     },
@@ -9493,10 +9493,10 @@
         "tile_line": "Logo, photos, \"About\" and \"Behind the business\""
       },
       "page_fill": {
-        "label": "Fill the page from free text: write about the business, check, approve"
+        "label": "Tell us about your business in your own words, and the page fills itself in. You check it before saving"
       },
       "owner_assistant": {
-        "label": "Dashboard assistant: answers questions, fills in details and adds products from the chat"
+        "label": "A chat in your dashboard: ask a question or ask for a change, and it updates your page once you approve"
       },
       "product_details": {
         "label": "Products with price, ingredients and allergens",
@@ -9504,7 +9504,7 @@
         "tile_line": "With price, ingredients and allergens"
       },
       "top_product": {
-        "label": "A featured product at the top of the list"
+        "label": "Pick one product to show first on your page"
       },
       "hours": {
         "label": "Opening hours, order hours and special hours for holidays",
@@ -9515,11 +9515,11 @@
         "label": "Vacation mode, with a return date"
       },
       "map_precision": {
-        "label": "Location and pickup points on the map, exact or just the area",
+        "label": "The map shows your exact address or just the area, your choice",
         "tip": "If your place is not a shop, for example a farm or a production site, you can show only the area on the map. Customers know where you are from, and you decide where you meet."
       },
       "multi_locations": {
-        "label": "Several locations: a branch, a pickup point or a market stall"
+        "label": "Several branches, pickup points and market stalls, on one page"
       },
       "draft_claim": {
         "label": "We prepare a draft of your page, and you just approve it",
@@ -9539,7 +9539,7 @@
         "label": "A WhatsApp message when your page is approved"
       },
       "onboarding_emails": {
-        "label": "Emails that guide you through the first month"
+        "label": "In your first month: emails with tips and numbers about your page"
       },
       "vanity_link": {
         "label": "A short link to your page, for Instagram and WhatsApp",
@@ -9574,7 +9574,7 @@
         "tile_line": "WhatsApp, phone or website, as you choose"
       },
       "wa_prefill": {
-        "label": "A ready-made message: \"I came through Mehamakor\"",
+        "label": "On WhatsApp, the customer's message opens with \"I found you on Mehamakor\"",
         "tile_title": "Ready-made message",
         "tile_line": "On WhatsApp: \"I came through Mehamakor\""
       },
@@ -9676,10 +9676,10 @@
         "tile_line": "Over 7 days, 30 days or all time"
       },
       "search_impressions": {
-        "label": "Arrivals from search on the site"
+        "label": "How many times your page showed up in search on the site"
       },
       "contact_clicks": {
-        "label": "Clicks on WhatsApp, phone and website",
+        "label": "How many tapped to contact you: WhatsApp, phone or website",
         "tile_title": "Clicks",
         "tile_line": "WhatsApp, phone and website"
       },
@@ -9692,7 +9692,7 @@
         "tile_line": "Where your visitors come from"
       },
       "demand_cities": {
-        "label": "Demand from cities you do not deliver to yet",
+        "label": "Which cities asked for delivery you don't offer yet",
         "tile_title": "New demand",
         "tile_line": "Cities you do not deliver to yet"
       },
