@@ -70,3 +70,16 @@ describe("pricing guide places the calculator (MEH-4124)", () => {
     expect(blocks[at - 1].text).toBe(he.guides.product_pricing.body.b3);
   });
 });
+
+describe("self-check «what we do» list shows the industry terms (Sapir 9/12)", () => {
+  it("seven terms, our own files linked, internal links unlinked", async () => {
+    globalThis.__guideLocale = "he";
+    const { default: Page } = await import("@/app/[locale]/about/for-businesses/guides/self-check/page.js");
+    const { blocks } = (await Page({ params: Promise.resolve({ locale: "he" }) })).props;
+    const list = blocks.find((b) => b.key === "b16");
+    expect(list.terms.map((x) => x.label)).toEqual(["קישורים פנימיים", "Sitemap", "IndexNow", "Schema.org", "robots.txt", "llms.txt", "MCP"]);
+    expect(list.terms[0].href).toBeUndefined();
+    expect(list.terms[1].href).toBe("https://mehamakor.co.il/sitemap.xml");
+    expect(list.terms).toHaveLength(list.items.length);
+  });
+});

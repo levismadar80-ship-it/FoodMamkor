@@ -6192,6 +6192,9 @@
       "title": "Self-check: where your business shows up",
       "subtitle": "What marketing agencies check for a fee, you can check yourself in half an hour, for free.",
       "preview": "Search on Google and Maps, the same details everywhere, reviews, and one question to ChatGPT.",
+      "terms": {
+        "internal_links": "internal links"
+      },
       "body": {
         "b0": "1. Search for yourselves",
         "b1": "Search Google and Google Maps for your business name. Then search for what you sell together with your city, for example \"sourdough bread Haifa\". Check whether you appear, and where.",

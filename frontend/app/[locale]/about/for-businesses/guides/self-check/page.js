@@ -35,6 +35,18 @@ export async function generateMetadata({ params }) {
 // Google's own page on local ranking, in Hebrew (Sapir 8/12: link it as the source).
 const GOOGLE_LOCAL_RANKING = "https://support.google.com/business/answer/7091?hl=iw";
 
+// Sapir 9/12/2026: each «what we do» line ends with its industry name, linked
+// to our own file where one exists, else to the official explainer.
+const SITE_TERMS = [
+  { key: "terms.internal_links" },
+  { label: "Sitemap", href: "https://mehamakor.co.il/sitemap.xml" },
+  { label: "IndexNow", href: "https://www.indexnow.org/" },
+  { label: "Schema.org", href: "https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data?hl=he" },
+  { label: "robots.txt", href: "https://mehamakor.co.il/robots.txt" },
+  { label: "llms.txt", href: "https://mehamakor.co.il/llms.txt" },
+  { label: "MCP", href: "https://modelcontextprotocol.io/" },
+];
+
 const BLOCKS_STRUCTURE = [
   { type: "h3", key: "b0" },
   { type: "p", key: "b1" },
@@ -52,7 +64,7 @@ const BLOCKS_STRUCTURE = [
   { type: "p", key: "b13" },
   // Sapir 9/12/2026 09:03: what the site itself does so a page is found.
   { type: "h3", key: "b15" },
-  { type: "ul", key: "b16", count: 7 },
+  { type: "ul", key: "b16", count: 7, terms: SITE_TERMS },
   { type: "link", key: "b14", href: GOOGLE_LOCAL_RANKING },
 ];
 

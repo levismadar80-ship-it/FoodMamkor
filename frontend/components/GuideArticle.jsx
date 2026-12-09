@@ -22,6 +22,7 @@
 import { getTranslations } from "next-intl/server";
 import { BRAND_NAME } from "@/lib/constants";
 import SeedMark from "@/components/brand/SeedMark";
+import Link from "@/components/ui/Link";
 import SectionHeading from "@/components/ui/SectionHeading";
 import BackLink from "@/components/ui/BackLink";
 import GuideCard from "@/components/GuideCard";
@@ -56,6 +57,25 @@ function InlineBold({ text, idBase }) {
     }
     return <span key={`${idBase}-line-${lineIdx}`}>{rendered}</span>;
   });
+}
+
+// Sapir 9/12/2026: the industry name of an item, small, after it; linked to
+// its source (our own file where there is one) when it has an href.
+function GuideTerm({ term, newWindow }) {
+  return (
+    <span className="ms-1 text-sm text-text/60" data-testid="guide-term">
+      (
+      {term.href ? (
+        <Link href={term.href} target="_blank" rel="noopener noreferrer">
+          {term.label}
+          <span className="sr-only"> ({newWindow})</span>
+        </Link>
+      ) : (
+        term.label
+      )}
+      )
+    </span>
+  );
 }
 
 function renderBlock(block, i) {
@@ -111,6 +131,7 @@ function renderBlock(block, i) {
           {block.items.map((item, j) => (
             <li key={`${key}-${j}`}>
               <InlineBold text={item} idBase={`${key}-${j}`} />
+              {block.terms?.[j] ? <GuideTerm term={block.terms[j]} newWindow={block.newWindow} /> : null}
             </li>
           ))}
         </Tag>
