@@ -68,3 +68,21 @@ describe("intl-cache: numbers", () => {
     expect([...cities].sort(collator("he").compare)).toEqual([...cities].sort((a, b) => a.localeCompare(b, "he")));
   });
 });
+
+describe("use-israel-today: one timer for every card", () => {
+  it("fifty components reading the day and the minute share one interval", async () => {
+    const { render, act } = await import("@testing-library/react");
+    const { createElement } = await import("react");
+    const { default: useIsraelToday, useNow } = await import("@/lib/use-israel-today");
+    const spy = vi.spyOn(globalThis, "setInterval");
+    function Card() {
+      useIsraelToday();
+      useNow();
+      return null;
+    }
+    const kids = Array.from({ length: 50 }, (_, i) => createElement(Card, { key: i }));
+    const view = render(createElement("div", null, kids));
+    expect(spy.mock.calls.filter(([, ms]) => ms === 60_000)).toHaveLength(1);
+    act(() => view.unmount());
+  });
+});

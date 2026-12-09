@@ -49,6 +49,7 @@ function cached(kind, build, locale, options) {
  * @returns {Intl.DateTimeFormat}
  */
 export function dateTimeFormat(locale, options = {}) {
+  // eslint-disable-next-line no-restricted-syntax -- the one place a formatter is built, once per key
   return cached("date", () => new Intl.DateTimeFormat(locale, options), locale, options);
 }
 
@@ -58,6 +59,7 @@ export function dateTimeFormat(locale, options = {}) {
  * @returns {Intl.NumberFormat}
  */
 export function numberFormat(locale, options = {}) {
+  // eslint-disable-next-line no-restricted-syntax -- the one place a formatter is built, once per key
   return cached("number", () => new Intl.NumberFormat(locale, options), locale, options);
 }
 
@@ -67,6 +69,7 @@ export function numberFormat(locale, options = {}) {
  * @returns {Intl.ListFormat}
  */
 export function listFormat(locale, options = {}) {
+  // eslint-disable-next-line no-restricted-syntax -- the one place a formatter is built, once per key
   return cached("list", () => new Intl.ListFormat(locale, options), locale, options);
 }
 
@@ -78,5 +81,6 @@ export function listFormat(locale, options = {}) {
  * @returns {Intl.Collator}
  */
 export function collator(locale, options = {}) {
+  // eslint-disable-next-line no-restricted-syntax -- the one place a formatter is built, once per key
   return cached("collator", () => new Intl.Collator(locale, options), locale, options);
 }

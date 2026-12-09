@@ -46,7 +46,11 @@ export function formatEventDate(iso, locale, options = DEFAULT_OPTIONS) {
     // Date, whose toLocaleDateString returns the literal "Invalid Date" (it
     // does not throw). Guard it so callers render nothing instead of garbage.
     if (Number.isNaN(d.getTime())) return "";
-    return d.toLocaleDateString(LOCALE_TAG[locale] ?? "he-IL", day ? { ...options, timeZone: "UTC" } : options);
+    // toLocaleDateString's own rule: options that name no date part get
+    // year/month/day (ECMA-402 ToDateTimeOptions "date", "date").
+    const named = ["weekday", "year", "month", "day"].some((k) => k in options);
+    const opts = named ? options : { ...options, year: "numeric", month: "numeric", day: "numeric" };
+    return dateTimeFormat(LOCALE_TAG[locale] ?? "he-IL", day ? { ...opts, timeZone: "UTC" } : opts).format(d);
   } catch {
     // A Date input must still come back as a string, per @returns.
     return String(iso);

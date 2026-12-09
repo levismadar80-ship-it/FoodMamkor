@@ -40,6 +40,7 @@ import ShareVisitsLine from "@/components/producer/ShareVisitsLine";
 import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
+import { numberFormat } from "@/lib/intl-cache";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -480,7 +481,7 @@ function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, per
           breakpoint, which is what MEH-1433's compact notation was working
           around when three values shared the row. */}
       <p className="font-headline-lg text-4xl font-bold text-primary tabular-nums" data-testid="windowed-value">
-        {new Intl.NumberFormat(locale).format(windows?.[period] ?? 0)}
+        {numberFormat(locale).format(windows?.[period] ?? 0)}
       </p>
       <PeriodChange current={windows?.[period]} previous={previous} period={period} />
     </div>
