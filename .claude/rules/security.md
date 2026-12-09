@@ -157,6 +157,21 @@ above was inactive in threads until this section.
   a change to `.claude/settings.json` reaches threads started after it is on
   the branch the thread clones. A thread whose container predates 07/12 13:24
   has no hooks: check with `ls /etc/claude-code/managed-settings.json`.
+  **09/12 (MEH-4467):** the script had gone missing (`has_setup_script:
+  false`; a thread that morning had no `/etc/claude-code/`), so no hook ran
+  in threads. Sapir had it put back the same day. Its body now lives in the
+  repo, `scripts/hooks/thread-setup.sh`, and every account's environment runs
+  the one line in `docs/STANDING_RULES.md` «Token rules held in code». The
+  environment caches the setup result for up to ~7 days, so a settings change
+  reaches threads after the cache rebuilds (a script or host change, or
+  expiry).
+- **Token guard** (`scripts/hooks/token_guard.py`, MEH-4467): `bash` refuses a
+  foreground wait inside the turn (`sleep` over 60 s, `gh run watch`,
+  `gh pr checks --watch`, `watch`, a loop that polls CI) and the 4th CI-status
+  read by one session within 10 minutes; `# wait-ok: <reason>` lets one run
+  and is logged. `agent` records each subagent's model. Both write to the
+  audit log below; fail-open. It reads Bash only: a CI read through a GitHub
+  MCP tool, or a wait inside `python3 -c`, is not seen.
 - **Outbound gate** (`.claude/hooks/agent_guardrails.py gate`): an email, a
   social post, a chat message typed or pasted in Chrome, or a Cloudinary
   delete/move runs only when (1) no opted-out business is named
