@@ -28,6 +28,14 @@ const MINUTES_PER_HOUR = 60;
 const MAX_INPUT = 1e9; // a typo like 1e308 would print «∞₪»
 /** Israel's VAT rate, 2026 (18% since 1/1/2025; the 2026 budget kept it). */
 export const VAT_RATE = 0.18;
+/**
+ * The exempt-dealer (עוסק פטור) turnover ceiling, in whole shekels, and the
+ * year it is for. Mirrors EXEMPT_DEALER_CEILING_AGOROT / _YEAR in
+ * backend/app/pricing.py, and PricingCeilingSync.test.js fails when the two
+ * differ. Updated every January (MEH-3739): change both files together.
+ */
+export const EXEMPT_DEALER_CEILING_ILS = 122_833;
+export const EXEMPT_DEALER_CEILING_YEAR = 2026;
 /** Waste and the payment fee are shares of something, so they stay below 100%. */
 const MAX_SHARE_PCT = 90;
 

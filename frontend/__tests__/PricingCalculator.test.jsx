@@ -9,7 +9,13 @@ import he from "../messages/he.json";
 import en from "../messages/en.json";
 import PricingCalculator from "@/components/PricingCalculator";
 import { GuideBlocks } from "@/components/GuideArticle";
-import { computeUnitPrice, parseCostInput, PRICING_EXAMPLE } from "@/lib/pricing-calculator";
+import {
+  computeUnitPrice,
+  EXEMPT_DEALER_CEILING_ILS,
+  EXEMPT_DEALER_CEILING_YEAR,
+  parseCostInput,
+  PRICING_EXAMPLE,
+} from "@/lib/pricing-calculator";
 import { quoteText } from "@/components/pricing/PricingSummary";
 
 describe("computeUnitPrice", () => {
@@ -132,6 +138,13 @@ describe("parseCostInput", () => {
 });
 
 describe("PricingCalculator", () => {
+  it("the עוסק פטור line shows the ceiling and its year from the constants (MEH-3739)", () => {
+    const { container } = renderCalc();
+    const line = [...container.querySelectorAll("p")].find((p) => p.textContent?.includes("עוסק פטור לא גובה"));
+    expect(line?.textContent).toContain(`עד מחזור של ${EXEMPT_DEALER_CEILING_ILS.toLocaleString("en-US")}₪ בשנה, נכון ל-${EXEMPT_DEALER_CEILING_YEAR}`);
+    expect(line?.textContent).not.toContain("{");
+  });
+
   it("opens on the example's 35₪ and updates as a field changes", () => {
     renderCalc();
     expect(screen.getByTestId("pricing-result").textContent).toBe("35₪");
