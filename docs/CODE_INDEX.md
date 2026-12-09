@@ -332,6 +332,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/listing_extra_filters.py` | Two narrowing filters of GET /producers that live outside producer_listing.py: ?allergen_free (MEH-4360, «התאמה אישית») and the semantic fallback's 'ids' … |
 | `services/mcp_activities.py` | The five read-only "what is on" tools of the public MCP server: upcoming events, experiences (workshops, tours), open group buys, today's rescue bags and … |
 | `services/mcp_apps.py` | The MCP Apps view (the 'io.modelcontextprotocol/ui' extension) for search_businesses: a 'ui://' HTML resource that hosts which support MCP Apps (Claude, … |
+| `services/mcp_business_out.py` | What an AI agent reads about a business and its products, taken from the same payload the business page renders (ProducerDetailOut, ProductOut), plus the … |
 | `services/mcp_confirm_token.py` | The confirm token of an MCP write tool: a preview hands it out, and only a confirm call that carries it, for the same subject, within CONFIRM_TTL, goes through. |
 | `services/mcp_customer_orders.py` | The order tools of the customer MCP server: an AI app a customer connected to her own account can list and read her orders, send an order, cancel one, and … |
 | `services/mcp_customer_tools.py` | The customer MCP server (/api/mcp/customer): what an AI app a customer connected to her own account may read or do: the public catalog tools behind her … |
@@ -345,6 +346,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/mcp_paging.py` | One way for every MCP list tool to page: an 'offset' argument and a 'next_offset' answer, so an agent can see every row a visitor sees. |
 | `services/mcp_protocol.py` | What our MCP servers have in common: the public directory tools and their schemas, McpServer (a server's tools, handlers, instructions), and call_tool, which … |
 | `services/mcp_sdk.py` | Runs our MCP servers on the official Python MCP SDK ('mcp' 2.x): the SDK speaks the protocol (initialize, tools/list, tools/call, ping, both the 2025 … |
+| `services/mcp_search_args.py` | The filters search_businesses offers an AI agent, each mapped to the axis of the public business list it sets (services/search_service.py SearchFilters), and … |
 | `services/mcp_transport.py` | The HTTP checks every MCP route here runs before the SDK sees the request: the Origin and MCP-Protocol-Version checks the Streamable HTTP transport asks for, … |
 | `services/menu_reader.py` | Read a business's menu / price list (photos or a PDF) with Claude and return product ROWS for the owner to review. Nothing is saved here. |
 | `services/moderation_common.py` | The parts the AI pre-moderation services share: building the Anthropic client, reading the JSON verdict out of a reply, and the fast-model call with its … |
