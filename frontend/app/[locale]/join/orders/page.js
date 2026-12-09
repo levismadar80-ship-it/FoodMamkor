@@ -7,6 +7,7 @@ import BackLink from "@/components/ui/BackLink";
 import { GUIDE_CARD as CARD, GUIDE_LINK as LINK, Shot as GuideShot, Step } from "@/components/join/ToolGuide";
 import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
+import SectionAnchorNav from "@/components/SectionAnchorNav";
 import Timeline, { TimelineStep } from "@/components/ui/Timeline";
 import { ORDERS_GUIDE_NUMBERS, ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
@@ -142,13 +143,29 @@ export default async function OrdersGuidePage({ params }) {
           </p>
         </header>
 
+        {/* Design pass 09/12: the page runs ~8,900px at 390, and «what do I
+            have to do» (the setup steps) sat four screens down. A sticky row
+            of the page's own section titles reaches each one in a tap; nothing
+            on the page moves or goes. */}
+        <SectionAnchorNav
+          ariaLabel={t("nav_label")}
+          className="-mx-4 mb-8 px-4 sm:-mx-6 sm:px-6"
+          items={[
+            { id: "customer", label: t("customer_title") },
+            { id: "owner", label: t("owner_title") },
+            { id: "after", label: t("after_title") },
+            { id: "setup", label: t("setup_title") },
+            { id: "faq", label: t("faq_title") },
+          ]}
+        />
+
         <section aria-label={t("answers_label")} className={`${CARD} mb-12 flex flex-col gap-3 leading-relaxed`} data-testid="orders-guide-answers">
           <p><b className="font-semibold">{tFaq("q_cost")}</b> {t.rich("cost_body", { ...v, link: linkTo(PRICING_PATH, "orders-guide-pricing") })}</p>
           <p><b className="font-semibold">{t("late_title")}</b> {t("late_body", v)}</p>
           <p><b className="font-semibold">{t("stop_title")}</b> {t("stop_body")}</p>
         </section>
 
-        <section className="mb-12" data-testid="orders-guide-customer">
+        <section id="customer" className="mb-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="orders-guide-customer">
           <SectionHeading className="mb-4">{t("customer_title")}</SectionHeading>
           <ol className="flex flex-col gap-4">
             <Step n={1} title={t("customer_1")}><OrdersShot id="customer_1" alt={t("customer_1_alt")} /></Step>
@@ -160,7 +177,7 @@ export default async function OrdersGuidePage({ params }) {
           </ol>
         </section>
 
-        <section className="mb-12" data-testid="orders-guide-owner">
+        <section id="owner" className="mb-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="orders-guide-owner">
           <SectionHeading className="mb-4">{t("owner_title")}</SectionHeading>
           <div className="mb-4 flex flex-col gap-2">
             <Message label={t("owner_wa_label")} text={t("owner_wa")} testId="orders-guide-owner-message" />
@@ -186,7 +203,7 @@ export default async function OrdersGuidePage({ params }) {
           </ul>
         </section>
 
-        <section className="mb-12 flex flex-col gap-4" data-testid="orders-guide-after">
+        <section id="after" className="mb-12 flex flex-col gap-4 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="orders-guide-after">
           <SectionHeading>{t("after_title")}</SectionHeading>
           <p className="leading-relaxed text-text/85">{t("after_intro")}</p>
           {/* MEH-4034: the steps in the order they happen, as in the dashboard's «מה הלקוחות מקבלים» */}
@@ -200,7 +217,7 @@ export default async function OrdersGuidePage({ params }) {
           </Timeline>
         </section>
 
-        <section id="setup" className="mb-12 scroll-mt-24" data-testid="orders-guide-setup">
+        <section id="setup" className="mb-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="orders-guide-setup">
           <SectionHeading className="mb-2">{t("setup_title")}</SectionHeading>
           <p className="mb-4 leading-relaxed text-text/85">{t("setup_lead")}</p>
           <ol className="flex flex-col gap-4">
@@ -235,7 +252,7 @@ export default async function OrdersGuidePage({ params }) {
           <p className="leading-relaxed text-text/85">{t("share_body")}</p>
         </section>
 
-        <section className="mb-12" data-testid="orders-guide-faq">
+        <section id="faq" className="mb-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" data-testid="orders-guide-faq">
           <SectionHeading className="mb-4">{t("faq_title")}</SectionHeading>
           <div className="flex flex-col gap-2">
             {FAQ.map((key) => (
