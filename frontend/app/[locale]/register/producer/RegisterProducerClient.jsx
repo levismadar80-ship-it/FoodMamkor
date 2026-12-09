@@ -421,10 +421,21 @@ function RegisterProducerPageBody({ routeKind }) {
   const accountPhone = typeof user?.phone === "string" ? user.phone.trim() : "";
   // Adjusted during render, not in an effect (react.dev «You Might Not Need an
   // Effect» → adjusting state when a prop changes): once per account phone.
+  // Review (rule 5a): the field follows the ACCOUNT, not the first value — a
+  // phone that is still exactly the previous account's prefill is replaced
+  // (or emptied on sign-out), so one person's number never stays for the next.
+  // What she typed is never touched. This is useAccountPrefill's rule
+  // (MEH-3112); the hook itself is not used because it reads
+  // useOptionalAuth, which this wizard's tests and gate do not provide.
   const [prefilledPhone, setPrefilledPhone] = useState("");
-  if (accountPhone && accountPhone !== prefilledPhone) {
+  if (accountPhone !== prefilledPhone) {
+    const previous = prefilledPhone;
     setPrefilledPhone(accountPhone);
-    setForm((prev) => (String(prev.phone || "").trim() ? prev : { ...prev, phone: accountPhone }));
+    setForm((prev) => {
+      const typed = String(prev.phone || "").trim();
+      if (typed && typed !== previous) return prev;
+      return typed === accountPhone ? prev : { ...prev, phone: accountPhone };
+    });
   }
 
   // MEH-22: admin-minted prefill token
@@ -455,7 +466,11 @@ function RegisterProducerPageBody({ routeKind }) {
     // MEH-2915 follow-up: name / email / phone never enter the 7-day draft
     // above; they live in this tab only, so a reload no longer empties them.
     try {
-      sessionStorage.setItem(CONTACT_SESSION_KEY, packContact(updated));
+      // Signed in, the wizard never shows the account frame: only the phone
+      // is hers to type here, so only the phone is kept (review, rule 5a).
+      const packed = packContact(user ? { phone: updated.phone } : updated);
+      if (packed === "{}") sessionStorage.removeItem(CONTACT_SESSION_KEY);
+      else sessionStorage.setItem(CONTACT_SESSION_KEY, packed);
     } catch {}
   };
 

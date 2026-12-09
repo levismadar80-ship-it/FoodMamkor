@@ -4,8 +4,9 @@
  * Purpose:  Own the on-disk shape of the producer-registration draft — what is
  *           written, what counts as content worth resuming, and when a stored
  *           draft is too old to offer back.
- * Touches:  localStorage["producer_registration_draft"] (the caller does the
- *           actual read/write; this module owns the bytes in between).
+ * Touches:  localStorage["producer_registration_draft"] and
+ *           sessionStorage["producer_registration_contact"] (the caller does
+ *           the actual read/write; this module owns the bytes in between).
  * Does NOT: render the resume banner or decide the wizard's step — that is
  *           RegisterProducerClient.jsx. This module reports what a stored
  *           draft CLAIMS its step was; the component decides whether that step
@@ -15,7 +16,9 @@
  *           MEH-1977 (envelope + 7-day expiry, extracted here so the rules are
  *           testable without rendering a 1,700-line wizard);
  *           MEH-2915 (the draft stops carrying the person — see
- *           DRAFT_OMITTED_FIELDS).
+ *           DRAFT_OMITTED_FIELDS);
+ *           MEH-2915 follow-up, 09/12 (name / email / phone kept for the tab
+ *           only — see CONTACT_SESSION_KEY).
  */
 
 export const DRAFT_KEY = "producer_registration_draft";

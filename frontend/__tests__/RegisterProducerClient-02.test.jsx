@@ -1102,6 +1102,30 @@ describe("MEH-2915 follow-up · contact details survive a reload in the same tab
     expect(ph("phone").value).toBe("0546077823");
   });
 
+  it("another account signing in replaces the previous account's untouched number", async () => {
+    localStorage.setItem("token", "tok-123");
+    authState.user = { id: 1, role: "user", phone: "0521112233" };
+    const { rerender } = render(<RegisterProducerClient />);
+    await screen.findByTestId("register-hero-heading");
+    expect(ph("phone").value).toBe("0521112233");
+    authState.user = { id: 2, role: "user", phone: "0539998877" };
+    rerender(<RegisterProducerClient />);
+    expect(ph("phone").value).toBe("0539998877");
+    authState.user = { id: 3, role: "user", phone: null };
+    rerender(<RegisterProducerClient />);
+    expect(ph("phone").value, "no one else's number stays").toBe("");
+  });
+
+  it("signed in: only the phone is kept in the tab, nothing else", async () => {
+    localStorage.setItem("token", "tok-123");
+    authState.user = { role: "user" };
+    await renderWizard();
+    fireEvent.change(ph("producer_name"), { target: { value: "העסק שלי" } });
+    expect(sessionStorage.getItem(CONTACT_KEY), "nothing typed yet → no key").toBeNull();
+    fireEvent.change(ph("phone"), { target: { value: "0546077823" } });
+    expect(JSON.parse(sessionStorage.getItem(CONTACT_KEY))).toEqual({ phone: "0546077823" });
+  });
+
   it("signed in with no phone on the account: the field stays empty", async () => {
     localStorage.setItem("token", "tok-123");
     authState.user = { role: "user", phone: null };
