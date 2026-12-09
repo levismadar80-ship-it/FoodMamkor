@@ -36,6 +36,14 @@ class Market:
     phone_country_code: str  # E.164 country calling code, digits only
     geocode_country: str  # ISO 3166-1 alpha-2, lower case (Nominatim countrycodes)
     locale: str  # BCP 47, for number/date formatting
+    # The days nobody works, Sunday = 0 … Saturday = 6 (JS getDay numbering,
+    # the same numbers as site-region.js). Python's date.weekday() is
+    # Monday = 0, so a reader of weekday() uses (d - 1) % 7.
+    weekend_days: frozenset[int]
+    map_center: tuple[float, float]  # where /map opens before it knows a marker
+    map_zoom: int
+    map_home_center: tuple[float, float]  # the home page's mini map
+    site_domain: str  # production host, no scheme
 
 
 MARKETS: dict[str, Market] = {
@@ -47,6 +55,11 @@ MARKETS: dict[str, Market] = {
         phone_country_code="972",
         geocode_country="il",
         locale="he-IL",
+        weekend_days=frozenset({5, 6}),  # Friday, Saturday
+        map_center=(32.4, 34.95),
+        map_zoom=8,
+        map_home_center=(32.0853, 34.7818),
+        site_domain="mehamakor.co.il",
     ),
 }
 

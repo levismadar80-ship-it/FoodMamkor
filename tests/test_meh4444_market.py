@@ -79,7 +79,9 @@ def test_frontend_region_table_matches_backend() -> None:
     site = re.search(r'SITE_REGION\s*=\s*"([A-Z]{2})"', text)
     assert site and site.group(1) == MARKET.code
     for code, m in MARKETS.items():
-        block = re.search(rf"\b{code}:\s*\{{(.*?)\}}", text, re.S)
+        # The region block ends at its own closing line («  },»): a nested
+        # object (map) has a «}» of its own inside it.
+        block = re.search(rf"\b{code}:\s*\{{(.*?)\n  \}},", text, re.S)
         assert block, f"site-region.js has no {code} region"
         body = block.group(1)
         assert _js_value(body, "timeZone") == m.time_zone
@@ -88,3 +90,38 @@ def test_frontend_region_table_matches_backend() -> None:
         assert _js_value(body, "phoneCountryCode") == m.phone_country_code
         assert _js_value(body, "geocodeCountry") == m.geocode_country
         assert _js_value(body, "locale") == m.locale
+        assert _js_value(body, "siteDomain") == m.site_domain
+        assert _js_numbers(body, "weekend") == sorted(m.weekend_days)
+        map_ = re.search(r"map:\s*\{(.*?)\}", body, re.S)
+        assert map_, "site-region.js: no map"
+        assert _js_numbers(map_.group(1), "center") == list(m.map_center)
+        assert _js_numbers(map_.group(1), "homeCenter") == list(m.map_home_center)
+        assert re.search(rf"zoom:\s*{m.map_zoom}\b", map_.group(1))
+
+
+def _js_numbers(block: str, key: str) -> list[float]:
+    m = re.search(rf"\b{key}:\s*\[([^\]]*)\]", block)
+    assert m, f"site-region.js: no {key}"
+    return [float(x) for x in m.group(1).split(",")]
+
+
+def test_business_days_and_no_send_days_follow_the_market_weekend(monkeypatch) -> None:
+    from datetime import date
+
+    from app.services import page_freshness
+
+    # The clock reads the market's own set (bound at import), not a copy.
+    assert clock._WEEKEND_INDEXES is MARKET.weekend_days
+    # Israel: Friday and Saturday off. Sun 6/12/2026 → Sun 13/12 is 5 business days.
+    assert clock.business_days_between(date(2026, 12, 6), date(2026, 12, 13)) == 5
+    assert page_freshness.NO_SEND_WEEKDAYS == (4, 5)  # weekday(): Fri, Sat
+    # A Saturday–Sunday market counts the Friday Israel takes off.
+    monkeypatch.setattr(clock, "_WEEKEND_INDEXES", frozenset({6, 0}))
+    assert (
+        clock.business_days_between(date(2026, 12, 10), date(2026, 12, 11)) == 1
+    )  # Fri counts
+    monkeypatch.setattr(clock, "_WEEKEND_INDEXES", MARKET.weekend_days)
+    assert (
+        clock.business_days_between(date(2026, 12, 10), date(2026, 12, 11)) == 0
+    )  # Fri off
+    assert sorted(MARKET.weekend_days) == [5, 6]

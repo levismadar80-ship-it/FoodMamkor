@@ -30,6 +30,11 @@
  * @property {string} phoneCountryCode E.164 calling code, digits only
  * @property {string} geocodeCountry ISO 3166-1 alpha-2, lower case (Nominatim countrycodes)
  * @property {string} locale BCP 47, for number and date formatting
+ * @property {number[]} weekend the days nobody works, as `Date#getDay()` numbers (Sunday = 0)
+ * @property {{ center: [number, number], zoom: number, homeCenter: [number, number] }} map
+ *   where a map opens before it knows any marker: `center`/`zoom` for /map, `homeCenter` for the
+ *   home page's mini map (both zoom `zoom`)
+ * @property {string} siteDomain the production host, without scheme
  * @property {PhoneRules} phone how a phone number of this market is written (MEH-4465)
  */
 
@@ -71,6 +76,11 @@ export const REGIONS = {
       signup: "(?:5\\d|7[2-9])\\d{7}",
       localGroups: [2, 3, 4],
     },
+    // Friday and Saturday. Business days, «this weekend» and the no-send days follow it.
+    weekend: [5, 6],
+    // MEH-932 producer band for /map; the home page's mini map keeps its own Tel Aviv frame (MEH-939).
+    map: { center: [32.4, 34.95], zoom: 8, homeCenter: [32.0853, 34.7818] },
+    siteDomain: "mehamakor.co.il",
   },
 };
 
