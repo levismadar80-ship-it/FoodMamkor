@@ -333,6 +333,7 @@ export default [
     files: ["app/**/*.{js,jsx}", "components/**/*.{js,jsx}", "lib/**/*.{js,jsx}"],
     ignores: [
       "lib/sentry-browser.js",
+      "lib/sentry-replay.js",     // loaded only by import() from sentry-browser.js, never on first load (MEH-4088)
       "lib/ssr-entity-fetch.js",
       "app/og/**",
       "app/\\[locale\\]/\\[slug\\]/page.js",

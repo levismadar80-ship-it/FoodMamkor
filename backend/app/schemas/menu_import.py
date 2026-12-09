@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field, model_validator
 from app.limits import MAX_PRODUCTS
 from app.schemas.catalog import ProductCreate
 
-from app.schemas.product_order_offer import PriceUnit  # MEH-2936: one definition
+from app.models.product_orders import PriceUnit  # MEH-2936: one definition
 
 UncertainField = Literal["name", "description", "price", "unit"]
 
