@@ -11,6 +11,7 @@ import {
 import { Link } from "@/i18n/navigation";
 import BusinessCtaLink from "@/components/BusinessCtaLink";
 import FeatureTip from "@/components/join/FeatureTip";
+import { guidePath } from "@/lib/owner-guides";
 import { GOOGLE_TIMING_SOURCE, splitAfter } from "@/lib/answer-tip";
 import { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
@@ -243,7 +244,7 @@ export default async function FaqForBusinessesPage({ params }) {
                             source={{ href: GOOGLE_TIMING_SOURCE, label: t("faq.google_how_source") }}
                           />
                           ) : item.key === "new_site" ? (
-                            <FeatureTip label={tWhatsThis("trigger")} text={t("faq.chatgpt_how")} />
+                            <FeatureTip label={tWhatsThis("trigger")} text={t("faq.chatgpt_how")} source={{ href: guidePath("self-check"), label: t("faq.chatgpt_how_link") }} />
                           ) : null,
                           item.key === "new_site" ? t("faq.chatgpt_tip_after") : "",
                         )}

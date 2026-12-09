@@ -54,6 +54,15 @@ describe("Google «?» names the timing and links Google's page (MEH-4459)", () 
     expect(a.getAttribute("rel")).toBe("noopener noreferrer");
   });
 
+  it("our own guide opens in the same tab (MEH-4459, Sapir 9/12)", () => {
+    render(<FeatureTip label="מה זה?" text="טקסט" source={{ href: "/about/for-businesses/guides/self-check", label: "מדריך" }} />);
+    fireEvent.click(screen.getByTestId("join-feature-tip-button"));
+    const a = screen.getByTestId("join-feature-tip-source");
+    expect(a.getAttribute("href")).toContain("/about/for-businesses/guides/self-check");
+    expect(a.getAttribute("target")).toBeNull();
+    expect(he.about_business.faq.chatgpt_how_link).toBe("כל מה שאנחנו עושות כדי שימצאו אתכם");
+  });
+
   it("no source prop → no link", () => {
     render(<FeatureTip label="מה זה?" text="טקסט" />);
     fireEvent.click(screen.getByTestId("join-feature-tip-button"));

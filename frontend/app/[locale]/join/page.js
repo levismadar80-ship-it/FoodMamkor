@@ -6,6 +6,7 @@ import BusinessCtaLink from "@/components/BusinessCtaLink";
 import ClosingCtaBand from "@/components/ClosingCtaBand";
 import EditorialPhoto from "@/components/EditorialPhoto";
 import FeatureTip from "@/components/join/FeatureTip";
+import { guidePath } from "@/lib/owner-guides";
 import { GOOGLE_TIMING_SOURCE, splitAfter } from "@/lib/answer-tip";
 import JoinBenefits, { JOIN_TOOLS_PATH } from "@/components/join/JoinBenefits";
 import JoinStickyBar from "@/components/join/JoinStickyBar";
@@ -294,7 +295,7 @@ export default async function JoinPage({ params }) {
                         withTip(
                           tFullFaq("new_site.a"),
                           tFullFaq("chatgpt_tip_after"),
-                          <FeatureTip label={tWhatsThis("trigger")} text={tFullFaq("chatgpt_how")} />,
+                          <FeatureTip label={tWhatsThis("trigger")} text={tFullFaq("chatgpt_how")} source={{ href: guidePath("self-check"), label: tFullFaq("chatgpt_how_link") }} />,
                         )
                       : SHARED_FAQ.has(key)
                         ? tFullFaq(`${key}.a`)
