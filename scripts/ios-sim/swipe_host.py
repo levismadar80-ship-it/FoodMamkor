@@ -82,7 +82,7 @@ def session(udid, out, name, url, rounds, selector, env=None, mode="plain"):
     try:
         res = subprocess.run(["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process",
                               udid, BUNDLE, url, str(rounds), selector, mode],
-                             capture_output=True, text=True, timeout=60 + rounds * 30, env=env)
+                             capture_output=True, text=True, timeout=120 + rounds * 30, env=env)
         app_log = res.stdout + res.stderr
     except subprocess.TimeoutExpired as exc:
         app_log = (exc.stdout or b"").decode(errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")

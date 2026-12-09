@@ -58,6 +58,11 @@ final class Host: UIResponder, UIApplicationDelegate {
         let vc = UIViewController()
         vc.view.backgroundColor = magenta
         let cfg = WKWebViewConfiguration()
+        // Was a page restored from the back/forward cache? pageshow fires
+        // again in the restored document with persisted = true.
+        cfg.userContentController.addUserScript(WKUserScript(source:
+            "addEventListener('pageshow', (e) => { window.__bf = e.persisted; });",
+            injectionTime: .atDocumentStart, forMainFrameOnly: true))
         if cacheIntl {
             // A/B on the live site: the same pages with every Intl formatter
             // built once per (locale, options), what lib/intl-cache.js does.
@@ -97,7 +102,7 @@ final class Host: UIResponder, UIApplicationDelegate {
     }
 
     func next() {
-        if round >= rounds { log("DONE"); after(2) { exit(0) }; return }
+        if round >= rounds { bfcache(); return }
         let i = round
         round += 1
         // A card in the first rows, a different one each round (the list is
@@ -112,6 +117,35 @@ final class Host: UIResponder, UIApplicationDelegate {
                     self.js("window.scrollTo(0, 400); 'scrolled'", "ROUND \(i) page") {
                         self.after(2) { self.swipe(i) }
                     }
+                }
+            }
+        }
+    }
+
+    // Leave the site for another one and come Back, as a visitor does after
+    // the WhatsApp button (MEH-4167): restored from the back/forward cache,
+    // or loaded again? The page here was reached by a full load.
+    func bfcache() {
+        // a business page (sent with no-store) and the home page (cached 60 s):
+        // if only the home page is restored, no-store is what stops it
+        js("(document.querySelector('[data-testid=\"producer-card\"] a') || {}).href || ''", "BFCACHE card") {
+            self.web.evaluateJavaScript("[(document.querySelector('[data-testid=\"producer-card\"] a') || {}).href || '', location.origin + '/']") { r, _ in
+                let urls = (r as? [String] ?? []).filter { !$0.isEmpty }
+                self.bfOne(urls, 0)
+            }
+        }
+    }
+
+    func bfOne(_ urls: [String], _ k: Int) {
+        guard k < urls.count, let u = URL(string: urls[k]) else { log("DONE"); after(2) { exit(0) }; return }
+        web.load(URLRequest(url: u))
+        after(8) {
+            self.web.load(URLRequest(url: URL(string: "https://example.com/")!))
+            self.after(6) {
+                self.web.goBack()
+                self.after(5) {
+                    self.js("String(window.__bf) + ' ' + performance.getEntriesByType('navigation')[0]?.type + ' ' + location.pathname",
+                            "BFCACHE \(k) restored") { self.bfOne(urls, k + 1) }
                 }
             }
         }
