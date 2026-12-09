@@ -385,6 +385,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/pending_nudge.py` | Daily-scheduler entry point for the nudge emails sent to a business that registered but has not reached the review queue. … |
 | `services/phone_reverify.py` | A business that changes its WhatsApp number loses its phone verification, and any code sent to the old number stops working. |
 | `services/pickup_schedule.py` | Keep a location's pickup schedule consistent after a write: a branch holds no pickup days or cutoff, and the stored cutoff is a day and a time together or … |
+| `services/prep_other_tools.py` | The group buys and surprise bags that land on each day of the owner's «מה להכין» week, so the orders tab is one place for the day's work (MEH-4462, Barn2Door … |
 | `services/prepay_copy.py` | How a bag paid ahead through the business's own link (MEH-3895) is described in the reservation emails: the buyer's code email and its reminder, and the … |
 | `services/prepay_refunds.py` | When money may have been paid ahead through the business's own link (MEH-3895) and the thing it paid for is gone, the business is told what to return: a … |
 | `services/price_on_request.py` | MEH-4423 — «מחיר בפנייה» on a workshop or an event: keep the flag and the price from saying two things at once. … |
@@ -811,6 +812,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `use-instant-profile-save.js` | One dashboard field that saves the moment it changes: PUT /producers/me, tell the page, show «נשמר» for 3 s, and on failure put the old value back and show … |
 | `use-intent-prefetch.js` | Start loading a page the moment a reader shows intent to open it — a finger touches the link, the mouse enters it, or it takes focus — instead of waiting for … |
 | `use-israel-today.js` | Today's date on the Israel clock for anything a component draws from it («היום», «מחר», a list without yesterday's events). … |
+| `use-linked-card.js` | Opens a list screen on the one card a link named ('?gb=<id>'): scrolls to it once it is drawn, focuses it, and returns the id so the page can mark it. … |
 | `use-list-return.js` | Back from a card on an infinite-scroll list returns the reader to the pages she had loaded and to her place in them, the way the big sites do (Etsy, Airbnb, … |
 | `use-my-orders-nav-gate.js` | MEH-3525 — decide whether «ההזמנות שלי» appears in the account menus. MEH-3698: it appears only for a signed-in person who has something to see there — an … |
 | `use-order-cart.js` | The buyer's picks on one business page, held by ProducerDetail so the product rows and the order bar read the same state. |
@@ -818,6 +820,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `use-orders-live.js` | Keep an open «הזמנות» tab current (MEH-3964): once a minute while the tab is visible, and once when it comes back into view, read the pending orders (one … |
 | `use-orders-tab.js` | Whether the dashboard shows the «הזמנות» tab, and its counter (orders waiting for an answer). |
 | `use-personal-match.js` | /producers' «התאמה אישית» state: the saved answers, the sheet's open state, and the ids of the businesses that match (one GET /producers with the existing … |
+| `use-query-param.js` | One query value of the page URL, read without useSearchParams (which needs a Suspense boundary): null on the server, the value from the first client render. |
 | `use-rescue-reservation.js` | — אין כותרת — |
 | `use-resend-verification.js` | Shared resend-verification-email action + status state, so both the global VerifyBanner nudge and the per-form unverified-email notice drive the same POST … |
 | `use-test-business-ids.js` | — אין כותרת — |
@@ -1153,6 +1156,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `dashboard/orders/OrdersBoard.jsx` | The four order lists of the «הזמנות» tab — מחכות לטיפול / מאושרות / היום / הסתיימו — with a count on each tab, and the empty states: no order ever (approved … |
 | `dashboard/orders/OrdersSections.jsx` | The owner orders page in four tabs (Sapir 06/12: «הזמנות» · «מוצרים» · «הגדרות» · «הודעות ללקוחות»): which tab is open, the tab row, and one panel per tab. |
 | `dashboard/orders/OwnerNoteField.jsx` | A business's private note (MEH-4038), closed by default: a small «הוספת …» button when there is no note, the note on one line with «עריכה» when there is, and … |
+| `dashboard/orders/PrepToolLines.jsx` | The day's group buys and surprise bags as lines of «מה להכין» and of the day sheet's «מה לארוז»: how many units of a group buy are picked up that day, and how … |
 | `dashboard/orders/ProductsBulkBar.jsx` | «בחירת כמה» in the orders tab's products card (MEH-4344): with products ticked, one tap opens, closes, marks sold out or back in stock, or sets how far ahead … |
 | `dashboard/orders/StaffLeave.jsx` | MEH-4242 — a staff member of a business (MEH-3526) leaves its team on her own. The server route existed (DELETE /users/me/staff-membership) with no button … |
 | `dashboard/orders/use-products-selection.js` | The orders tab's products list state for MEH-4344: the search text, which products it shows, «בחירת כמה» on or off, and which products are ticked. |
