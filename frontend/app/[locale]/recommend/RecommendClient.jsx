@@ -35,7 +35,7 @@
  */
 
 import SeedBurst from "@/components/brand/SeedBurst";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import Input from "@/components/ui/Input";
@@ -49,6 +49,7 @@ import ShareClient from "@/app/[locale]/share/ShareClient";
 import { HoneypotField, PrivacyNotice, RecommendTitle } from "./RecommendFormParts";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
+import { useUrlSearch } from "@/lib/use-client-store";
 import Checkbox from "@/components/ui/Checkbox";
 
 // The recommender's own fields → account field (MEH-3112). Never the
@@ -125,20 +126,24 @@ export default function RecommendClient() {
 
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
 
-  // Read once on mount, not via useSearchParams: that hook would need a
-  // Suspense boundary in page.js, which is outside this change. A prefill
-  // never overwrites what the visitor already typed.
-  useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
+  // Seeded in render once per query string, not via useSearchParams: that
+  // hook would need a Suspense boundary in page.js, which is outside this
+  // change. A prefill never overwrites what the visitor already typed.
+  const urlSearch = useUrlSearch();
+  const [seededFrom, setSeededFrom] = useState("");
+  if (urlSearch !== seededFrom) {
+    setSeededFrom(urlSearch);
+    const q = new URLSearchParams(urlSearch);
     const name = prefillValue(q.get("name"), PREFILL_CAP.name);
     const city = prefillValue(q.get("city"), PREFILL_CAP.city);
-    if (!name && !city) return;
-    setForm((prev) => ({
-      ...prev,
-      name: prev.name || name,
-      city: prev.city || city,
-    }));
-  }, []);
+    if (name || city) {
+      setForm((prev) => ({
+        ...prev,
+        name: prev.name || name,
+        city: prev.city || city,
+      }));
+    }
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();

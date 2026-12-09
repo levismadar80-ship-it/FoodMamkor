@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { CheckCircle, Leaf, Envelope, Timer, WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { PrivacyNotice } from "@/app/[locale]/recommend/RecommendFormParts";
@@ -18,6 +18,7 @@ import { CONTACT_TOPICS, DEFAULT_CONTACT_TOPIC, contactTopicFrom } from "@/lib/c
 import SectionHeading from "@/components/ui/SectionHeading";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
+import { useUrlSearch } from "@/lib/use-client-store";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -42,13 +43,17 @@ export default function ContactClient() {
   const refillFromAccount = useAccountPrefill(setForm, CONTACT_PREFILL);
   // MEH-2832 (moved from /about, MEH-1113): every «כתבו לנו» on the site links
   // here with ?topic=. A whitelisted value preselects the topic; anything else
-  // falls back to "general" silently. Read once on mount, client-side only
-  // (MEH-517) — useSearchParams would need a Suspense boundary in page.js
-  // (the RecommendClient prefill pattern).
-  useEffect(() => {
-    const topic = new URLSearchParams(window.location.search).get("topic");
+  // falls back to "general" silently. Client-side only (MEH-517), seeded in
+  // render once per query string, so a topic she picks herself stays —
+  // useSearchParams would need a Suspense boundary in page.js (the
+  // RecommendClient prefill pattern).
+  const urlSearch = useUrlSearch();
+  const [seededFrom, setSeededFrom] = useState("");
+  if (urlSearch !== seededFrom) {
+    setSeededFrom(urlSearch);
+    const topic = new URLSearchParams(urlSearch).get("topic");
     if (topic) setForm((prev) => ({ ...prev, topic: contactTopicFrom(topic) }));
-  }, []);
+  }
   const [status, setStatus] = useState("idle"); // idle | loading | success | error
   const [errorMsg, setErrorMsg] = useState("");
   // MEH-3191: our own field errors instead of the browser's bubbles, which

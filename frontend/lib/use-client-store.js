@@ -15,6 +15,7 @@
  *           - A media query re-renders on change; storage re-renders on the
  *             `storage` event (another tab) and on `notifyClientStore()`
  *             (this tab wrote it).
+ *           `useUrlSearch` is the query string a form prefills from.
  * Does NOT: read the clock (lib/use-israel-today.js `useNow` /
  *           `useIsraelToday`), or fetch (lib/use-api.js).
  * Related:  eslint react-hooks/set-state-in-effect, ratcheted in
@@ -130,4 +131,18 @@ export function useMountMoment() {
   const hydrated = useHydrated();
   const [moment] = useState(momentOnClient);
   return hydrated ? moment : null;
+}
+
+const readUrlSearch = () => window.location.search;
+
+/**
+ * The page's query string (`location.search`, "" on the server and while
+ * hydrating), for a form that prefills from `?topic=` / `?name=` once. Not
+ * `useSearchParams`, which needs a Suspense boundary in the page. Re-read on
+ * every render, so a client navigation to another query is seen; a caller
+ * seeds its form only when the string changes (render-phase guard).
+ * @returns {string}
+ */
+export function useUrlSearch() {
+  return useSyncExternalStore(noopSubscribe, readUrlSearch, () => "");
 }
