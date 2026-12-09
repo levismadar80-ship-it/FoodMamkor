@@ -48,7 +48,7 @@ def list_pickups(
 ) -> Any:
     """Codes and quantities of one of the business's group buys."""
     gb = no_show.group_or_404(db, group_buy_id)
-    no_show.require_owner(current_user, gb)
+    no_show.require_group_hand_over(db, current_user, gb)  # MEH-4461: order staff too
     rows = (
         db.query(GroupBuyCommit)
         .filter(GroupBuyCommit.group_buy_id == gb.id)
