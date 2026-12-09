@@ -31,7 +31,7 @@ import { loadOwnerMenuPreview } from "@/lib/order-cart";
 import PreviewBanner from "@/components/ui/PreviewBanner";
 import { PreviewModeProvider } from "@/lib/preview-mode";
 import FreeLines from "@/components/dashboard/orders/FreeLines"; // MEH-4518
-import { useFreeLines } from "@/lib/manual-free-lines";
+import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines";
 import ProducerDetail from "@/app/[locale]/producer/[id]/ProducerDetail";
 
 /**
@@ -102,6 +102,9 @@ export default function OrderPreviewClient({ manual = false }) {
   const producerId = user?.producer_id;
   const step = useMissingStep(producerId);
   const free = useFreeLines(); // MEH-4518
+  // MEH-4518: free lines belong to this visit: leaving the page (or signing
+  // out) drops them, as a sent order does.
+  useEffect(() => (manual ? clearFreeLines : undefined), [manual]);
   // The dashboard layout owns the auth gate; this is only the window before
   // `user` arrives — no fetch for `/producers/undefined`.
   if (loading || !producerId) return null;

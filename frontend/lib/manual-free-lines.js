@@ -12,7 +12,7 @@
  *           bounds and the total cap) or exist outside the manual order page
  *           (a buyer's cart never reads it).
  * Related:  backend/app/schemas/product_order_owner_add.py (FreeLineIn: the
- *           same bounds), components/dashboard/orders/FreeLineForm.jsx
+ *           same bounds), components/dashboard/orders/FreeLines.jsx
  * History:  MEH-4518 (creation, stage B)
  */
 

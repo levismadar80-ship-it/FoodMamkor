@@ -164,3 +164,33 @@ describe("OrderSheet sends the free lines on the owner's routes", () => {
     for (const [, body] of vi.mocked(api.post).mock.calls) expect(body).not.toHaveProperty("free_items");
   });
 });
+
+describe("Removing the last menu line keeps the sheet while free lines remain", () => {
+  beforeEach(() => {
+    vi.mocked(api.post).mockReset();
+    vi.mocked(api.post).mockResolvedValue({ data: { subtotal_agorot: 0, delivery_fee_agorot: 0, total_agorot: 0, has_estimate: false } });
+    forgetOrderDrafts();
+    act(() => clearFreeLines());
+  });
+  // The bread is made on no day: the sheet offers to take it out (MEH-3618).
+  const closed = { ...MENU, products: [{ ...MENU.products[0], available_weekdays: 0 }], slots: [{ ...MENU.slots[0], start: "2027-01-08T08:00:00Z", end: "2027-01-08T09:00:00Z" }] };
+  const open = (onClose) => {
+    const onChange = vi.fn();
+    wrap(<OrderSheet producer={{ id: PRODUCER, name: "מאפייה" }} menu={closed} picks={{ [BREAD]: 1 }} onChange={onChange} onClose={onClose} />);
+    fireEvent.click(screen.getByTestId("order-sheet-day-conflict-remove"));
+    expect(onChange).toHaveBeenCalledWith(BREAD, 0);
+  };
+
+  it("with a free line: the line goes, the sheet stays", () => {
+    act(() => addFreeLine(CAKE));
+    const onClose = vi.fn();
+    open(onClose);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("with none: the sheet closes, as before (control)", () => {
+    const onClose = vi.fn();
+    open(onClose);
+    expect(onClose).toHaveBeenCalled();
+  });
+});

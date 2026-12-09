@@ -102,6 +102,7 @@ const CONFLICT = 409;
 const UNPROCESSABLE = 422;
 /** @type {import("@/lib/manual-free-lines").FreeLine[]} */
 const NO_FREE = [];
+const keepOpen = () => {};
 
 /**
  * @param {{
@@ -129,6 +130,8 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   // MEH-4518: the owner's lines that are not on the menu (never a buyer's).
   const allFree = useFreeLines();
   const free = manual ? allFree : NO_FREE;
+  // Removing the last menu line closes the sheet only when no free line is left.
+  const closeWhenEmpty = free.length > 0 ? keepOpen : onClose;
   const [form, setForm] = useState(() => {
     const blank = {
       fulfilment: ways[0] ?? "pickup",
@@ -263,13 +266,13 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
           </>
         )}
         {limiting ? (
-          <OrderSheetDayConflict product={limiting} onRemove={() => removeFromCart(limiting.id, { picks, onChange, onClose })} />
+          <OrderSheetDayConflict product={limiting} onRemove={() => removeFromCart(limiting.id, { picks, onChange, onClose: closeWhenEmpty })} />
         ) : short ? (
           <div className="space-y-2">
             <InlineMessage tone="info">
               <span data-testid="order-sheet-stock-short">{stockShortText(short, byId, t)}</span>
             </InlineMessage>
-            <Button type="button" variant="outlined" size="sm" onClick={() => removeShort(short, { picks, onChange, onClose })} data-testid="order-sheet-stock-remove">
+            <Button type="button" variant="outlined" size="sm" onClick={() => removeShort(short, { picks, onChange, onClose: closeWhenEmpty })} data-testid="order-sheet-stock-remove">
               {t("day_conflict_remove", { name: shortName(short, byId) })}
             </Button>
           </div>
