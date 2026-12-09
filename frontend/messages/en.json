@@ -7505,7 +7505,7 @@
           "title": "Your customers",
           "row": "{name} · {count, plural, one {1 order} other {# orders}} · last on {date}",
           "repeat": "Returning customer",
-          "repeat_count": "Returning customer · {count, plural, other {# orders}}",
+          "repeat_count": "Returning customer · {count, plural, one {# order} other {# orders}}",
           "total": "Orders total: ₪{total}",
           "empty": "When orders come in, you'll see here who ordered and who came back.",
           "download": "Download (CSV)",

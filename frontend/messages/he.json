@@ -7498,7 +7498,7 @@
           "title": "הלקוחות שלכם",
           "row": "{name} · {count, plural, one {הזמנה אחת} two {שתי הזמנות} other {# הזמנות}} · אחרונה ב-{date}",
           "repeat": "לקוח חוזר",
-          "repeat_count": "לקוח חוזר · {count, plural, two {שתי הזמנות} other {# הזמנות}}",
+          "repeat_count": "לקוח חוזר · {count, plural, one {הזמנה אחת} two {שתי הזמנות} other {# הזמנות}}",
           "total": "סכום ההזמנות: {total} ₪",
           "empty": "כשיגיעו הזמנות, תראו כאן מי הזמין ומי חזר.",
           "download": "הורדה לקובץ (CSV)",
