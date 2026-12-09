@@ -17,21 +17,15 @@
  *           components/producer/EmailBouncedBanner.jsx (links here).
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useAuth } from "@/lib/auth-context";
 import Input from "@/components/ui/Input";
 import PasswordField from "@/components/ui/PasswordField";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
-
-/** @param {unknown} err @param {string} fallback */
-function errorText(err, fallback) {
-  const detail = /** @type {any} */ (err)?.response?.data?.detail;
-  if (typeof detail === "string") return detail;
-  if (detail && typeof detail.message === "string") return detail.message;
-  return fallback;
-}
+import { invalidateApi } from "@/lib/use-api";
+import { detailToMessage } from "@/lib/errors";
 
 export default function EmailChangeForm() {
   const t = useTranslations("settings.profile.email_change");
@@ -44,11 +38,36 @@ export default function EmailChangeForm() {
   const [saving, setSaving] = useState(false);
   const [sentTo, setSentTo] = useState(/** @type {string|null} */ (null));
   const [error, setError] = useState(/** @type {string|null} */ (null));
+  const emailRef = useRef(/** @type {HTMLInputElement|null} */ (null));
+  const closedRef = useRef(/** @type {HTMLDivElement|null} */ (null));
+  const pendingFocus = useRef(/** @type {"email"|"button"|null} */ (null));
   // The bounce banner links to #email-change: open the form in place, as
   // Shopify's «Update» beside the email does, instead of a second click.
+  // The page renders this after a skeleton, so the browser's own anchor
+  // scroll found nothing: scroll here, and follow a later hash change too.
   useEffect(() => {
-    if (window.location.hash === "#email-change") setOpen(true);
+    const fromHash = () => {
+      if (globalThis.location.hash !== "#email-change") return;
+      setError(null);
+      setOpen(true);
+      pendingFocus.current = "email";
+    };
+    fromHash();
+    globalThis.addEventListener("hashchange", fromHash);
+    return () => globalThis.removeEventListener("hashchange", fromHash);
   }, []);
+  // Focus follows the form: the new-address field when it opens, the open
+  // button when it closes after a save (the submit button is gone by then).
+  useEffect(() => {
+    const target = pendingFocus.current;
+    pendingFocus.current = null;
+    if (target === "email" && open && emailRef.current) {
+      emailRef.current.scrollIntoView?.({ block: "center" });
+      emailRef.current.focus();
+    } else if (target === "button" && !open) {
+      closedRef.current?.querySelector("button")?.focus();
+    }
+  }, [open]);
 
   /** @param {import("react").FormEvent} e */
   const submit = async (e) => {
@@ -61,8 +80,14 @@ export default function EmailChangeForm() {
       setOpen(false);
       setEmail("");
       setPassword("");
-    } catch (err) {
-      setError(errorText(err, tProfile("save_error_fallback")));
+      pendingFocus.current = "button";
+      // The bounce banner reads this; the new address has no failures.
+      invalidateApi("/users/me/email-status");
+    } catch (error_) {
+      setError(
+        detailToMessage(/** @type {any} */ (error_)?.response?.data?.detail) ||
+          tProfile("save_error_fallback"),
+      );
     } finally {
       setSaving(false);
     }
@@ -70,9 +95,21 @@ export default function EmailChangeForm() {
 
   if (!open) {
     return (
-      <div id="email-change" className="mt-2 space-y-2" data-testid="email-change">
-        {sentTo && <InlineMessage tone="success">{t("sent", { email: sentTo })}</InlineMessage>}
-        <Button variant="outlined" size="sm" onClick={() => setOpen(true)}>
+      <div ref={closedRef} id="email-change" className="mt-2 space-y-2" data-testid="email-change">
+        {/* Always mounted, so a screen reader announces the text when it lands. */}
+        <div aria-live="polite">
+          {sentTo && <InlineMessage tone="success">{t("sent", { email: sentTo })}</InlineMessage>}
+        </div>
+        <Button
+          variant="outlined"
+          size="sm"
+          aria-expanded={false}
+          onClick={() => {
+            setError(null);
+            setOpen(true);
+            pendingFocus.current = "email";
+          }}
+        >
           {t("open")}
         </Button>
       </div>
@@ -82,8 +119,11 @@ export default function EmailChangeForm() {
   return (
     <form id="email-change" onSubmit={submit} className="mt-3 space-y-3" data-testid="email-change">
       <Input
+        ref={emailRef}
         id="email-change-new"
         type="email"
+        autoComplete="email"
+        inputMode="email"
         dir="ltr"
         required
         label={t("new_label")}
@@ -92,6 +132,7 @@ export default function EmailChangeForm() {
       />
       <PasswordField
         id="email-change-password"
+        autoComplete="current-password"
         label={tPw("current_label")}
         required
         value={password}

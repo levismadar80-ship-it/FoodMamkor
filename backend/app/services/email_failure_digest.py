@@ -176,7 +176,13 @@ def undeliverable_addresses(db: Session) -> set[str]:
             func.max(EmailEvent.created_at).label("last_delivery"),
         )
         .join(User, User.id == EmailEvent.user_id)
-        .filter(EmailEvent.event_type == "email.delivered")
+        # Windowed like the failures: a delivery only matters when it is newer
+        # than a failure inside the window, and this keeps the read off the
+        # whole delivered history on every /admin/users load.
+        .filter(
+            EmailEvent.event_type == "email.delivered",
+            EmailEvent.created_at >= utc_now() - LOOKBACK,
+        )
         .group_by(address)
         .subquery()
     )

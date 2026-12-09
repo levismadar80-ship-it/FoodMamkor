@@ -904,6 +904,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `EditAccordionCard.jsx` | Accordion shell for the producer edit-tab cards (MEH-1116). The edit page was one long page with 6+ expanded cards; … |
 | `EditHubCard.jsx` | Hub-view group tile for the producer edit tab (MEH-1408). The edit tab moved from one flat accordion list to hub-and-spoke: a hub of 4 group tiles, each … |
 | `EditorialPhoto.jsx` | — אין כותרת — |
+| `EmailChangeForm.jsx` | Lets an account move to a new email address itself: new address + current password, then a verification email to the new address. … |
 | `EmailLinkUnsubscribe.jsx` | — אין כותרת — |
 | `EmailTypoHint.jsx` | «אולי התכוונו ל־noa@gmail.com?» under an email field whose domain looks mistyped (MEH-3123; copy approved by Sapir 14/11). … |
 | `EnSearchNotice.jsx` | — אין כותרת — |

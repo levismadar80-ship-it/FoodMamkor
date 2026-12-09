@@ -29545,6 +29545,11 @@
             "title": "Email",
             "type": "string"
           },
+          "email_undeliverable": {
+            "default": false,
+            "title": "Email Undeliverable",
+            "type": "boolean"
+          },
           "favorites_count": {
             "default": 0,
             "title": "Favorites Count",
