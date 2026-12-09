@@ -15,6 +15,7 @@ import { ADMIN_NEXT_STATUSES } from "@/lib/group-buy-transitions";
 import BackLink from "@/components/ui/BackLink";
 import { parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
+import Pressable from "@/components/ui/Pressable";
 
 // Status class map; labels resolved via t() in render
 const STATUS_CLS = {
@@ -156,7 +157,7 @@ export default function AdminGroupBuysPage() {
                     <span className="text-xs text-fg-muted me-2">{t("group_buys.change_status")}</span>
                   )}
                   {(ADMIN_NEXT_STATUSES[gb.status] || []).map((opt) => (
-                    <button
+                    <Pressable
                       key={opt}
                       data-testid={`gb-move-${opt}`}
                       onClick={() => updateStatus(gb, opt)}
@@ -164,7 +165,7 @@ export default function AdminGroupBuysPage() {
                       className="text-xs border border-border px-3 py-1 rounded-full hover:border-primary hover:text-primary transition disabled:opacity-50"
                     >
                       {statusLabel(opt)}
-                    </button>
+                    </Pressable>
                   ))}
                   <Link
                     href={`/group-buys/${gb.id}?preview=1`}

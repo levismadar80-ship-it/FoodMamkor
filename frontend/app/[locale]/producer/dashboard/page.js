@@ -47,6 +47,7 @@ import IconButton from "@/components/ui/IconButton";
 import AvailabilityStillRight from "@/components/dashboard/AvailabilityStillRight"; // MEH-2697
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import OwnerAssistantNudge from "@/components/owner-assistant/OwnerAssistantNudge";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   producer/dashboard/page (Overview / סקירה index)
@@ -78,13 +79,13 @@ function SectionFetchError({ message, retryLabel, onRetry, testid }) {
       className="bg-surface border border-border rounded-lg p-4 mb-6 flex items-center justify-between gap-3"
     >
       <p className="text-sm text-fg-muted">{message}</p>
-      <button
+      <Pressable
         type="button"
         onClick={onRetry}
         className="text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
       >
         {retryLabel}
-      </button>
+      </Pressable>
     </div>
   );
 }
@@ -636,14 +637,14 @@ export default function ProducerDashboardPage() {
             {t("status.inactive.title")}
           </p>
           <p className="text-warning-700">{t("status.inactive.body")}</p>
-          <button
+          <Pressable
             type="button"
             onClick={() => setSupportOpen(true)}
             className="text-primary hover:underline font-medium"
             data-testid="status-inactive-support"
           >
             {t("status.inactive.support_cta")}
-          </button>
+          </Pressable>
         </div>
       )}
 
@@ -795,7 +796,7 @@ export default function ProducerDashboardPage() {
             removed states («עמוס השבוע … זמין היום»); with one switch left the
             intro line above already says it. Its order-window twin in
             edit/page.js stays. */}
-        <button
+        <Pressable
           type="button"
           role="switch"
           data-testid="availability-pause-switch"
@@ -808,7 +809,7 @@ export default function ProducerDashboardPage() {
         >
           <SwitchTrack on={pauseOn} />
           {t("availability.options.on_vacation")}
-        </button>
+        </Pressable>
         {/* MEH-999: reachable as soon as vacation is selected — not gated on the
             server already being on_vacation — so the return date can be picked
             and submitted together (combined mini-form). */}
@@ -905,14 +906,14 @@ export default function ProducerDashboardPage() {
         className="border-t border-border pt-2 mb-6 flex items-center justify-between gap-3"
       >
         <p className="text-sm text-fg-muted min-w-0">{t("help_row.title")}</p>
-        <button
+        <Pressable
           type="button"
           data-testid="dashboard-help-cta"
           onClick={() => setSupportOpen(true)}
           className="min-h-touch inline-flex items-center text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
         >
           {t("help_row.cta")}
-        </button>
+        </Pressable>
       </div>
 
       {/* MEH-1355: shared support modal for the rejected + inactive banners
@@ -950,14 +951,14 @@ function ZeroStateShareButton({ slug }) {
       .catch(() => showToast.error(tFollowers("share_error")));
   };
   return (
-    <button
+    <Pressable
       type="button"
       data-testid="overview-zero-share"
       onClick={() => shareOrCopy({ url, text: tVanity("wa_text_template", { url: "" }).trim(), copy })}
       className="mt-4 text-sm rounded-full px-4 py-1.5 bg-primary text-background hover:bg-primary-dark transition"
     >
       {tShare("trigger")}
-    </button>
+    </Pressable>
   );
 }
 

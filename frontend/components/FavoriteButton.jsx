@@ -29,6 +29,7 @@ import {
   OVERLAY_ICON_SIZE,
   overlayIconInk,
 } from "@/components/ui/overlay-icon-button";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * FavoriteButton — save button for a producer. Visible to guests too
@@ -188,7 +189,7 @@ export default function FavoriteButton({
   let button;
   if (variant === "gallery") {
     button = (
-      <button
+      <Pressable type="submit"
         {...commonProps}
         // MEH-3115: 44px hit area, 32px face — shared with share + bell.
         className={OVERLAY_ICON_BUTTON}
@@ -201,7 +202,7 @@ export default function FavoriteButton({
             aria-hidden="true"
           />
         </span>
-      </button>
+      </Pressable>
     );
   } else if (variant === "quiet") {
     // MEH-1334: header quiet-actions row — borderless icon + locked label
@@ -209,7 +210,7 @@ export default function FavoriteButton({
     // unchanged, revision-2 #5). Saved state = filled primary heart.
     // WCAG 2.5.3: the name starts with the visible «שמירה» (axe 4.14).
     button = (
-      <button
+      <Pressable type="submit"
         {...commonProps}
         aria-label={labelInName(t("quiet_label"), label)}
         className={`inline-flex items-center gap-1.5 min-h-touch py-2 text-sm font-medium rounded transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary ${
@@ -223,11 +224,11 @@ export default function FavoriteButton({
           aria-hidden="true"
         />
         {t("quiet_label")}
-      </button>
+      </Pressable>
     );
   } else if (variant === "inline") {
     button = (
-      <button
+      <Pressable type="submit"
         {...commonProps}
         aria-label={labelInName(t("inline_label"), label)}
         className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium min-h-[32px] border transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary ${
@@ -242,12 +243,12 @@ export default function FavoriteButton({
           aria-hidden="true"
         />
         {t("inline_label")}
-      </button>
+      </Pressable>
     );
   } else {
     // default — MEH-990: Phosphor heart (was a ❤️/🤍 emoji pair, Emoji LOCK).
     button = (
-      <button
+      <Pressable type="submit"
         {...commonProps}
         className="min-w-touch min-h-touch flex items-center justify-center hover:scale-110 transition disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-primary rounded-lg p-1"
       >
@@ -257,7 +258,7 @@ export default function FavoriteButton({
           className={favorited ? "text-primary" : "text-fg-muted"}
           aria-hidden="true"
         />
-      </button>
+      </Pressable>
     );
   }
 

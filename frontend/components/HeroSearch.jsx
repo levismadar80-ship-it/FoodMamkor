@@ -22,6 +22,7 @@ import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import { avatarInitial } from "@/components/ui/Avatar";
 import SearchCorrectionNote from "@/components/SearchCorrectionNote";
 import { producerPath } from "@/lib/producer-path";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * HeroSearch — hero autocomplete for the homepage (MEH-99).
@@ -578,7 +579,7 @@ export default function HeroSearch({
                 </span>
                 {/* tabIndex -1: not a tab stop inside the option; keyboard
                     users remove via the Delete key (handleKeyDown). */}
-                <button
+                <Pressable
                   type="button"
                   tabIndex={-1}
                   className="text-fg-muted hover:text-text p-1.5 min-h-touch min-w-touch flex items-center justify-center"
@@ -590,7 +591,7 @@ export default function HeroSearch({
                   }}
                 >
                   ×
-                </button>
+                </Pressable>
               </li>
             ))}
           </Section>

@@ -19,6 +19,7 @@ import api from "@/lib/api";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import InlineMessage from "@/components/ui/InlineMessage";
+import IconButton from "@/components/ui/IconButton";
 
 /** @typedef {{ id: string, name: string }} Product */
 /** @typedef {{ id: string|null, name: string, product_ids: string[] }} Suggested */
@@ -98,9 +99,9 @@ export default function ProductGroupSuggest({ basePath, products, onApply, t }) 
                   className="flex-1 min-w-0 min-h-touch"
                 />
               )}
-              <button type="button" aria-label={t("group_delete_aria", { name: g.name })} onClick={() => drop(g.key)} className={ICON_BTN}>
+              <IconButton type="button" label={t("group_delete_aria", { name: g.name })} onClick={() => drop(g.key)} className={ICON_BTN}>
                 <Trash size={18} aria-hidden="true" />
-              </button>
+              </IconButton>
             </div>
             <ul className="divide-y divide-border border-y border-border">
               {inPreview.filter((p) => placed[p.id] === g.key).map((p) => (

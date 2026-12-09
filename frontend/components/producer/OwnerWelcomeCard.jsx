@@ -13,6 +13,7 @@
 
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import Pressable from "@/components/ui/Pressable";
 
 /** @param {{ onClose: () => void, onSupport?: () => void, showCta?: boolean }} props */
 // MEH-3079: showCta=false while the completeness card (same action) is on screen.
@@ -31,14 +32,14 @@ export default function OwnerWelcomeCard({ onClose, onSupport, showCta = true })
       {/* MEH-3720: opens the one «צרו קשר» sheet (WhatsApp first) instead of
           a direct wa.me link — the same contact pattern as the rest of the dashboard. */}
       {onSupport ? (
-        <button
+        <Pressable
           type="button"
           onClick={onSupport}
           data-testid="owner-welcome-whatsapp"
           className="inline-block text-sm text-fg-muted mt-2 underline decoration-[1.5px] underline-offset-[5px] decoration-current/35 hover:text-text text-start"
         >
           {t("whatsapp")}
-        </button>
+        </Pressable>
       ) : (
         <p className="text-sm text-fg-muted mt-2">{t("whatsapp")}</p>
       )}
@@ -52,14 +53,14 @@ export default function OwnerWelcomeCard({ onClose, onSupport, showCta = true })
           {t("cta")}
         </Link>
         )}
-        <button
+        <Pressable
           type="button"
           onClick={onClose}
           data-testid="owner-welcome-close"
           className="min-h-touch inline-flex items-center px-2 rounded text-sm text-fg-muted hover:text-text focus-ring"
         >
           {t("close")}
-        </button>
+        </Pressable>
       </div>
     </section>
   );

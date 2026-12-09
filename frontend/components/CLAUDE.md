@@ -50,6 +50,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | One choice among a few as pill buttons (ARIA radio: one tab stop, arrow keys), optional group headings — order sheet pickup/delivery and slots, /join «fixed hours or by arrangement» | `ui/PillChoice.jsx` | — |
 | Days of the week as chips, Sunday first, on the shared mask (a product's days, a bag routine's days) | `ui/WeekdayChips.jsx` | — |
 | Several picks from a short closed list as toggle chips (aria-pressed) in one labelled group; the host field holds the value and any cap — the owner's «סגנון מטבח» (MEH-4368) | `ui/ToggleChips.jsx` | — |
+| A button whose look is all the caller's (a row, a card, a custom chip, a text link): `type` defaults to "button", `tapArea` adds the 44px hit area; a pill is `ui/Button`, an icon is `ui/IconButton` (codemod `scripts/codemods/button.mjs`) | `ui/Pressable.jsx` | ESLint `design-system/no-html-button` (ratchet) |
 | Checkbox with its label — the whole row is the 44px hit area (32px from md) | `ui/Checkbox.jsx` | ESLint `design-system/no-html-checkbox` (ratchet) |
 | Person's photo or initial — the signed-in person, and an owner's / host's initial on public pages (`tone="soft"`); `decorative` inside a control already named for the person | `ui/Avatar.jsx` | `AvatarGuard` |
 | "Back to X" link (dashboard) | `ui/BackLink.jsx` | `BackLinkGuard` |

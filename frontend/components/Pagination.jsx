@@ -3,6 +3,7 @@
 
 import { useTranslations } from "next-intl";
 import { buildPageRange, clampPage } from "@/lib/pagination";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Pagination — numbered page buttons with prev/next arrows + a
@@ -74,14 +75,14 @@ export default function Pagination({
       )}
 
       <div className="flex items-center gap-1" role="group">
-        <button
+        <Pressable
           type="button"
           onClick={() => go(safePage - 1)}
           disabled={safePage <= 1}
           className="px-3 py-1.5 rounded-sm text-sm border border-border bg-surface hover:bg-green-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {t("prev")}
-        </button>
+        </Pressable>
 
         {range.map((entry, i) => {
           if (entry === "…") {
@@ -97,7 +98,7 @@ export default function Pagination({
           }
           const active = entry === safePage;
           return (
-            <button
+            <Pressable
               key={entry}
               type="button"
               onClick={() => go(entry)}
@@ -110,18 +111,18 @@ export default function Pagination({
               }`}
             >
               {entry}
-            </button>
+            </Pressable>
           );
         })}
 
-        <button
+        <Pressable
           type="button"
           onClick={() => go(safePage + 1)}
           disabled={safePage >= totalPages}
           className="px-3 py-1.5 rounded-sm text-sm border border-border bg-surface hover:bg-green-50 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {t("next")}
-        </button>
+        </Pressable>
       </div>
     </nav>
   );

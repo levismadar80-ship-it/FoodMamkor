@@ -18,6 +18,7 @@ import Popover from "./ui/Popover";
 // BadgeRow's hero chip cannot drift apart on the same page.
 import { getVerifiedPopoverBody } from "./BadgeRow";
 import { optimizeCloudinary } from "@/lib/cloudinary";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * The phone carousel's mounted slides: the current one FIRST (so the first
@@ -215,7 +216,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
                 contentClassName="w-64 flex flex-col gap-1.5"
                 sheetContentClassName="flex flex-col gap-2"
                 trigger={
-                  <button
+                  <Pressable
                     type="button"
                     aria-label={tBadge("aria_verified_plain")}
                     data-testid="masthead-verified"
@@ -232,7 +233,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
                       <SealCheck size={16} aria-hidden="true" />
                       {tBadge("verified_label")}
                     </span>
-                  </button>
+                  </Pressable>
                 }
               >
                 <span className="flex items-center gap-1.5 font-bold text-sm text-text">
@@ -326,7 +327,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
         data-testid="gallery-grid"
       >
         {/* Hero cell — inline-start; spans both rows when a stacked pair exists */}
-        <button
+        <Pressable
           type="button"
           onClick={(e) => openLightbox(0, e.currentTarget)}
           aria-label={t("open_aria", { current: 1 })}
@@ -349,13 +350,13 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             className="object-cover"
             sizes="(min-width: 1024px) 40vw, 45vw"
           />
-        </button>
+        </Pressable>
         {/* Secondary cells — images[1] (+ images[2] when 3+). */}
         {images.slice(1, 3).map((src, i) => {
           const idx = i + 1;
           const isPillCell = images.length >= 3 && idx === 2;
           return (
-            <button
+            <Pressable
               key={idx}
               type="button"
               onClick={(e) => openLightbox(idx, e.currentTarget)}
@@ -383,7 +384,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
                   {t("view_all", { n: images.length })}
                 </span>
               )}
-            </button>
+            </Pressable>
           );
         })}
       </div>
@@ -398,7 +399,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      <button
+      <Pressable
         ref={imageButtonRef}
         type="button"
         onClick={(e) => openLightbox(current, e.currentTarget)}
@@ -428,7 +429,7 @@ export default function ImageGallery({ images = [], producerId = null, producerN
             sizes="(max-width: 768px) 100vw, 60vw"
           />
         ))}
-      </button>
+      </Pressable>
       {images.length > 1 && (
         <>
           {/* MEH-1047 chunk 2: counter chip (1/N) — opposite the actions

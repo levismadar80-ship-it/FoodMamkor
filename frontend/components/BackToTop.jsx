@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUp } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import IconButton from "@/components/ui/IconButton";
 
 /**
  * Module:   BackToTop
@@ -125,15 +126,15 @@ export default function BackToTop() {
   };
 
   return (
-    <button
+    <IconButton
       type="button"
       onClick={handleClick}
-      aria-label={t("back_to_top")}
+      label={t("back_to_top")}
       data-testid="back-to-top"
       className="vv-pin fixed end-4 z-back-to-top flex items-center justify-center w-12 h-12 rounded-full bg-background text-primary border border-border shadow-lg hover:bg-green-50 transition-colors focus-ring"
       style={{ bottom: isDesktop ? BOTTOM_DESKTOP : BOTTOM_MOBILE }}
     >
       <ArrowUp size={24} weight="bold" aria-hidden="true" />
-    </button>
+    </IconButton>
   );
 }

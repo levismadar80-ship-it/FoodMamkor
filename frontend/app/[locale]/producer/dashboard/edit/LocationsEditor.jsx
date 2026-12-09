@@ -70,6 +70,7 @@ import { addressLine } from "@/lib/address-line"; // MEH-3959
 // MEH-4452: MiniMapLazy reserves the map's box in the server HTML, so the
 // map's late arrival moves nothing below it.
 import MiniMap from "@/components/MiniMapLazy";
+import Pressable from "@/components/ui/Pressable";
 
 // Street-level framing for an "is this the right spot?" check, matching the
 // register confirmation. MiniMap's own default (neighbourhood) is for reading a
@@ -430,9 +431,9 @@ export default function LocationsEditor({
     return (
       <div className="text-sm text-fg-muted">
         {t("load_failed")}{" "}
-        <button type="button" onClick={reload} className="text-primary underline">
+        <Pressable type="button" onClick={reload} className="text-primary underline">
           {t("load_retry_cta")}
-        </button>
+        </Pressable>
       </div>
     );
   }
@@ -527,7 +528,7 @@ export default function LocationsEditor({
           }}
         />
       ) : locations.length > 0 ? (
-        <button
+        <Pressable
           type="button"
           onClick={() => {
             clearSaveError();
@@ -539,7 +540,7 @@ export default function LocationsEditor({
         >
           <Plus size={16} weight="bold" />
           {t("add_cta")}
-        </button>
+        </Pressable>
       ) : null}
     </div>
   );
@@ -579,13 +580,13 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
       </div>
       <div className="ms-auto flex shrink-0 items-center" data-testid="location-row-actions">
         {!loc.is_primary ? (
-          <button
+          <Pressable
             type="button"
             onClick={onSetPrimary}
             className="min-h-touch px-2 text-xs font-medium text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
           >
             {t("set_primary_cta")}
-          </button>
+          </Pressable>
         ) : null}
         <IconButton
           onClick={onEdit}
@@ -1151,13 +1152,13 @@ function LocationForm({
         >
           {saving ? t("saving") : t("save_cta")}
         </Button>
-        <button
+        <Pressable
           type="button"
           onClick={onCancel}
           className="rounded-full px-4 py-1.5 text-sm font-medium text-fg-muted hover:text-text"
         >
           {t("cancel_cta")}
-        </button>
+        </Pressable>
       </div>
     </form>
   );

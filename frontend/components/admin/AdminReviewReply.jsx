@@ -19,6 +19,7 @@ import Dialog from "@/components/ui/Dialog";
 import Button from "@/components/ui/Button";
 import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * @param {{ review: { id: string, reply?: string | null, reply_ai_moderation_status?: string | null, user_name?: string | null, producer_name?: string | null }, onRemoved: (id: string) => void }} props
@@ -69,7 +70,7 @@ export default function AdminReviewReply({ review, onRemoved }) {
         )}
       </div>
       <div className="text-muted text-xs whitespace-pre-line">{review.reply}</div>
-      <button
+      <Pressable
         type="button"
         onClick={() => setConfirming(true)}
         data-testid="review-remove-reply"
@@ -81,7 +82,7 @@ export default function AdminReviewReply({ review, onRemoved }) {
       >
         <Trash size={14} aria-hidden="true" />
         {t("reviews.remove_reply")}
-      </button>
+      </Pressable>
       <span id={`reply-remove-desc-${review.id}`} className="sr-only">
         {t("reviews.remove_reply_aria", {
           user: review.user_name || t("reviews.default_user"),

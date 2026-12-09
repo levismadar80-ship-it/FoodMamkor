@@ -43,6 +43,7 @@ import FieldHelpLabel from "@/components/FieldHelpLabel";
 import FormFillBox from "@/components/FormFillBox";
 import { applyRecipeDraft } from "@/lib/recipe-draft";
 import Checkbox from "@/components/ui/Checkbox";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-1128 Wave B: single-line fields render via ui/Input; baseInput remains
 // for the textareas only (no textarea primitive yet — epic Wave D+).
@@ -322,13 +323,13 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
               alt={t("image_label")}
               className="w-24 h-24 object-cover rounded-sm border border-border"
             />
-            <button
+            <Pressable
               type="button"
               onClick={() => setForm({ ...form, image_url: "" })}
               className="text-sm text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
             >
               {t("image_remove")}
-            </button>
+            </Pressable>
           </div>
         ) : (
           <label className="inline-flex items-center text-sm border border-dashed border-border rounded-sm px-4 py-3 cursor-pointer hover:bg-green-50 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
@@ -390,13 +391,13 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
           {submitting ? t("submit_saving") : t("submit")}
         </Button>
         {onCancel && (
-          <button
+          <Pressable
             type="button"
             onClick={onCancel}
             className="text-fg-muted hover:text-text"
           >
             {t("cancel")}
-          </button>
+          </Pressable>
         )}
       </div>
     </form>

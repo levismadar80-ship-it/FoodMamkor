@@ -7,6 +7,7 @@ import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { ProducerClaimLinkSchema } from "@/lib/api-responses";
 import { showToast } from "@/lib/toast";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   AdminDraftClaimActions
@@ -218,7 +219,7 @@ export function CopyClaimMessageButton({ producer, onStale, onMinted }) {
 
   return (
     <div className="flex flex-col items-start gap-1 basis-full">
-      <button
+      <Pressable
         type="button"
         data-testid="draft-copy-claim-message"
         onClick={onClick}
@@ -227,7 +228,7 @@ export function CopyClaimMessageButton({ producer, onStale, onMinted }) {
         className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline"
       >
         {t("copy_message")}
-      </button>
+      </Pressable>
       {manualText && <ManualCopyBox text={manualText} tClaim={tClaim} />}
     </div>
   );

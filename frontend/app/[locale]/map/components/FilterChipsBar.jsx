@@ -11,6 +11,7 @@ import ServiceChipRow from "./ServiceChipRow";
 import PromotedServiceChips from "@/components/PromotedServiceChips";
 import { SERVICE_CHIP_KEYS } from "@/lib/map-chips";
 import { useChipCopy } from "@/lib/use-chip-copy";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * The /map filter bar: one category chip row + a "סינון" button + a
@@ -118,7 +119,7 @@ export default function FilterChipsBar({
           // MEH-825: ≥44px hit area via the transparent button (min-h-touch
           // + -my-2.5 keeps the visible row compact); the visible pill is the
           // inner span (~24px, AA floor).
-          <button
+          <Pressable
             key={`${tag.kind}:${tag.key}`}
             type="button"
             // MEH-1368: the tag strip is attributes-only now (a category
@@ -133,23 +134,23 @@ export default function FilterChipsBar({
               <span aria-hidden="true">×</span>
               {tag.label}
             </span>
-          </button>
+          </Pressable>
         ))}
-        <button
+        <Pressable
           type="button"
           onClick={resetAllFilters}
           data-testid="map-clear-all"
           className="inline-flex items-center min-h-touch -my-2.5 text-primary text-2xs no-underline hover:opacity-80 transition"
         >
           {t("map.filter.clear_all")}
-        </button>
+        </Pressable>
       </div>
     );
 
   // MEH-3062: one «סינון» trigger + its sheet, placed by either layout below.
   const filtersControl = (
     <>
-            <button
+            <Pressable
               type="button"
               onClick={() => setSheetOpen((v) => !v)}
               data-testid="map-filters-button"
@@ -182,7 +183,7 @@ export default function FilterChipsBar({
                   {activeFilterTags.length}
                 </span>
               )}
-            </button>
+            </Pressable>
             <FilterSheet
               open={sheetOpen}
               onClose={closeSheet}

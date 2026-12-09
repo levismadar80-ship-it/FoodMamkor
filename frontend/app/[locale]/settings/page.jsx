@@ -31,6 +31,7 @@ import Avatar from "@/components/ui/Avatar";
 import { SkeletonBlock } from "@/components/Skeleton";
 import AccountDeleteCard from "@/components/AccountDeleteCard"; // MEH-3248
 import ButtonSpinner from "@/components/ButtonSpinner";
+import Pressable from "@/components/ui/Pressable";
 
 function SettingsLoadingFallback() {
   const tCommon = useTranslations("settings.common");
@@ -595,32 +596,32 @@ function LogoutAllDevicesCard() {
       </p>
 
       {!confirming ? (
-        <button
+        <Pressable
           type="button"
           onClick={() => setConfirming(true)}
           className="border border-warning-500 text-warning-700 px-5 py-2 rounded-md text-sm font-medium hover:bg-warning-50 transition"
         >
           {t("heading")}
-        </button>
+        </Pressable>
       ) : (
         <div className="rounded-md bg-warning-50 border border-warning-200 p-4 space-y-3">
           <p className="text-sm text-warning-800 font-medium">{t("confirm_prompt")}</p>
           <div className="flex gap-2">
-            <button
+            <Pressable
               type="button"
               onClick={handleLogout}
               disabled={loading}
               className="bg-warning-500 text-white px-5 py-2 rounded-md text-sm font-medium hover:bg-warning-600 transition disabled:opacity-50"
             >
               {loading ? t("confirm_submitting") : t("confirm_submit")}
-            </button>
-            <button
+            </Pressable>
+            <Pressable
               type="button"
               onClick={() => setConfirming(false)}
               className="px-5 py-2 rounded-md text-sm font-medium text-fg-muted hover:text-text transition"
             >
               {tCommon("cancel")}
-            </button>
+            </Pressable>
           </div>
           {error && <InlineMessage size="xs">{error}</InlineMessage>}
         </div>

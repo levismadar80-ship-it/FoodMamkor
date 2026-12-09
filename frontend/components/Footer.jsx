@@ -32,6 +32,7 @@ import { SEEDS_DARK } from "@/lib/brand-seeds";
 // every browser agree on it on New Year's night — see lib/established-year.
 import { currentIsraelYear } from "@/lib/established-year";
 import LanguageToggle from "@/components/LanguageToggle";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Footer (MEH-37 redesign) — brings the implementation in line with the
@@ -297,7 +298,7 @@ export default function Footer({ year }) {
                     {isDesktop ? (
                       group.heading
                     ) : (
-                      <button
+                      <Pressable
                         type="button"
                         aria-expanded={open}
                         aria-controls={group.id}
@@ -310,7 +311,7 @@ export default function Footer({ year }) {
                           aria-hidden="true"
                           className={`shrink-0 transition-transform md:hidden ${open ? "rotate-180" : ""}`}
                         />
-                      </button>
+                      </Pressable>
                     )}
                   </h3>
                   <ul
@@ -366,7 +367,7 @@ export default function Footer({ year }) {
                 className="w-full bg-transparent text-white placeholder:text-white/40 outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm py-2 pe-11 min-h-touch"
                 style={{ borderBottom: "1px solid rgba(255,255,255,0.35)", unicodeBidi: "plaintext" }}
               />
-              <button
+              <Pressable
                 type="submit"
                 disabled={status === "loading"}
                 aria-label={t("nav.footer.newsletter_submit")}
@@ -380,7 +381,7 @@ export default function Footer({ year }) {
                   // in RTL reading direction). Replaces a raw "→" glyph.
                   <ArrowRight size={18} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
                 )}
-              </button>
+              </Pressable>
             </form>
             {/* MEH-1981: notice-at-collection (Privacy Law Amendment 13 §11) —
                 purpose of the one field this form takes, with the /privacy
@@ -480,14 +481,14 @@ export default function Footer({ year }) {
                 a button (it opens the banner, it goes nowhere), styled as the
                 links beside it. */}
             <li>
-              <button
+              <Pressable
                 type="button"
                 onClick={openCookieSettings}
                 data-testid="footer-cookie-settings"
                 className="inline-flex items-center justify-center min-h-touch min-w-touch text-sm text-green-100 hover:text-white transition"
               >
                 {t("nav.footer.cookie_settings")}
-              </button>
+              </Pressable>
             </li>
           </ul>
         </div>

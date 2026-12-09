@@ -10,6 +10,7 @@ import { canLocate, locateCity } from "@/lib/locate-city";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import Pressable from "@/components/ui/Pressable";
 
 // City keys → HE values are the API/canonical names (Hebrew). Display labels
 // resolve via t(`modals.location.popular_cities.${key}`) so /en/ shows the
@@ -195,7 +196,7 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
             MEH-2306: z-10 because the h2/p below are `relative` (to paint over
             the contour SVG) and come later in the DOM, so without it the h2
             paints over the X and takes its clicks. */}
-        <button
+        <Pressable
           ref={closeRef}
           type="button"
           onClick={onClose}
@@ -203,7 +204,7 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
           aria-label={t("close_aria")}
         >
           <X size={16} weight="regular" />
-        </button>
+        </Pressable>
 
         {/* MEH-2038: pe-10 (40px) reserves the button's footprint — it spans
             16→60px from the card edge while the p-6 content box starts at 24px,
@@ -242,7 +243,7 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
             desktop single-row layout unchanged. */}
         <div className="grid grid-cols-2 gap-2 mb-5 sm:flex sm:flex-wrap">
           {POPULAR_CITIES.map(({ key, canonical }) => (
-            <button
+            <Pressable
               key={key}
               type="button"
               onClick={() => handleCityPick(canonical)}
@@ -254,7 +255,7 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
               <span className="inline-flex items-center gap-1">
                 <span>{t(`popular_cities.${key}`)}</span>
               </span>
-            </button>
+            </Pressable>
           ))}
         </div>
 
@@ -271,13 +272,13 @@ export default function LocationModal({ open, onClose, onSelectCity }) {
           {geoLoading ? t("geo_loading") : t("geo_button")}
         </Button>
 
-        <button
+        <Pressable
           type="button"
           onClick={onClose}
           className="w-full flex items-center justify-center text-sm text-fg-muted hover:text-primary transition-colors min-h-touch px-4 py-3"
         >
           {t("skip")}
-        </button>
+        </Pressable>
       </div>
     </div>
   );

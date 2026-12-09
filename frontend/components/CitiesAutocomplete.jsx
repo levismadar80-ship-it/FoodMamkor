@@ -7,6 +7,7 @@ import api from "@/lib/api";
 import { REGIONS } from "@/data/regions";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useCitiesPaste } from "@/components/cities-paste";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * MEH-213: Multi-select city autocomplete backed by GET /cities?q=.
@@ -193,7 +194,7 @@ export default function CitiesAutocomplete({
           {REGIONS.map((region) => {
             const done = regionDone(region);
             return (
-              <button
+              <Pressable
                 key={region.key}
                 type="button"
                 aria-pressed={done}
@@ -206,7 +207,7 @@ export default function CitiesAutocomplete({
                 }`}
               >
                 {done ? `${region.name} · ✓ ${t("region_added")}` : region.name}
-              </button>
+              </Pressable>
             );
           })}
         </div>
@@ -223,14 +224,14 @@ export default function CitiesAutocomplete({
             className="inline-flex items-center gap-1 bg-green-50 text-text border border-border rounded-full text-xs px-2.5 py-0.5"
           >
             {city}
-            <button
+            <Pressable
               type="button"
               onClick={(e) => { e.stopPropagation(); removeCity(city); }}
               aria-label={t("remove_aria", { city })}
               className="text-fg-muted hover:text-error transition leading-none"
             >
               ×
-            </button>
+            </Pressable>
           </span>
         ))}
         <input

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Star, Warning } from "@phosphor-icons/react";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import Pressable from "@/components/ui/Pressable";
 
 // Phosphor icon size used in this toolbar.
 const ICON_SIZE_SM = 16;
@@ -52,7 +53,7 @@ function IncompleteToggle({ active, count, onToggle }) {
     ? "bg-warning-100 border-warning-400 text-warning-800"
     : "bg-surface border-border text-muted hover:border-warning-400";
   return (
-    <button
+    <Pressable
       onClick={() => onToggle((v) => !v)}
       className={`px-4 py-2 rounded-md text-sm border whitespace-nowrap transition ${cls}`}
       title={t("producers.toolbar.incomplete_title")}
@@ -63,7 +64,7 @@ function IncompleteToggle({ active, count, onToggle }) {
           {count}
         </span>
       )}
-    </button>
+    </Pressable>
   );
 }
 
@@ -80,7 +81,7 @@ function ReviewDueToggle({ active, onToggle }) {
     ? "bg-warning-100 border-warning-400 text-warning-900"
     : "bg-surface border-border text-muted hover:border-warning-400";
   return (
-    <button
+    <Pressable
       onClick={() => onToggle((v) => !v)}
       className={`px-4 py-2 rounded-md text-sm border whitespace-nowrap transition ${cls}`}
       title={t("producers.toolbar.review_due_title")}
@@ -88,7 +89,7 @@ function ReviewDueToggle({ active, onToggle }) {
     >
       <Star size={ICON_SIZE_SM} weight="fill" className="inline align-[-2px]" aria-hidden="true" />{" "}
       {active ? t("producers.toolbar.show_all") : t("producers.toolbar.review_due_label")}
-    </button>
+    </Pressable>
   );
 }
 
@@ -101,14 +102,14 @@ function StaleToggle({ active, onToggle }) {
     ? "bg-warning-100 border-warning-400 text-warning-900"
     : "bg-surface border-border text-muted hover:border-warning-400";
   return (
-    <button
+    <Pressable
       onClick={() => onToggle((v) => !v)}
       className={`px-4 py-2 rounded-md text-sm border whitespace-nowrap transition ${cls}`}
       aria-pressed={active}
       data-testid="admin-freshness-stale-toggle"
     >
       {active ? t("producers.toolbar.show_all") : t("producers.toolbar.freshness_stale_label")}
-    </button>
+    </Pressable>
   );
 }
 
@@ -116,9 +117,9 @@ function ToolbarActions({ onExport }) {
   const t = useTranslations("admin");
   return (
     <>
-      <button onClick={onExport} className="bg-surface border border-border px-4 py-2 rounded-md text-sm">
+      <Pressable onClick={onExport} className="bg-surface border border-border px-4 py-2 rounded-md text-sm">
         {t("producers.toolbar.export")}
-      </button>
+      </Pressable>
       <Link
         href="/admin/producers/new"
         className="bg-primary text-white px-4 py-2 rounded-full text-sm whitespace-nowrap text-center"

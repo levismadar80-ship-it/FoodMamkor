@@ -10,6 +10,7 @@ import {
 } from "@/lib/panel-position";
 import { DotsThreeVertical } from "@phosphor-icons/react";
 import IconButton from "@/components/ui/IconButton";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   AdminRowMenu
@@ -277,7 +278,7 @@ export default function AdminRowMenu({ items = [], ariaLabel, touch = false }) {
       className="z-row-menu min-w-[10rem] bg-surface border border-border rounded-md shadow-lg py-1 text-start"
     >
       {items.map((it) => (
-        <button
+        <Pressable
           key={it.key}
           type="button"
           role="menuitem"
@@ -302,7 +303,7 @@ export default function AdminRowMenu({ items = [], ariaLabel, touch = false }) {
           }`}
         >
           {it.label}
-        </button>
+        </Pressable>
       ))}
     </div>
   );

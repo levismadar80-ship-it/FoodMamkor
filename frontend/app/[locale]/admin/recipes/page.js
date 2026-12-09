@@ -10,6 +10,7 @@ import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { SkeletonTable } from "@/components/Skeleton";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Admin recipes moderation queue (MEH-997 seed fix).
@@ -234,12 +235,12 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
         className="border-t border-border hover:bg-green-50/30"
       >
         <td className="p-3">
-          <button
+          <Pressable
             onClick={() => setExpanded((v) => !v)}
             className="font-medium text-text hover:text-primary text-start"
           >
             {recipe.title}
-          </button>
+          </Pressable>
         </td>
         <td className="p-3 text-fg-muted" data-label={t("recipes.columns.created")}>{shortDate(recipe.created_at, locale)}</td>
         <td className="p-3 text-fg-muted" data-label={t("recipes.columns.published")}>
@@ -262,13 +263,13 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
               </button>
             )}
             {status !== "needs_revision" && (
-              <button
+              <Pressable
                 onClick={() => onChanges(recipe)}
                 disabled={busy}
                 className="bg-accent text-white px-3 py-1 rounded-full text-xs hover:opacity-90 disabled:opacity-50"
               >
                 {t("recipes.actions.changes")}
-              </button>
+              </Pressable>
             )}
             {status !== "rejected" && (
               <button

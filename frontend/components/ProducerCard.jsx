@@ -50,6 +50,7 @@ import { producerPath } from "@/lib/producer-path";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import useImageLoads from "@/lib/use-image-loads";
 import { TAGLINE_MAX } from "@/lib/business-text-limits";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Card-level heart. Distinct from <FavoriteButton> (producer detail):
@@ -136,7 +137,7 @@ function CardHeart({ producer, onCountChange }) {
   // desktop keeps the 44px touch-target box + 12px inset (sm: up). The mobile 34px
   // circle stays (v4 design lock); MEH-3195 gives it a 44px hit area (below).
   return (
-    <button
+    <Pressable
       type="button"
       onClick={toggle}
       aria-label={t("producer.card.favorites.aria")}
@@ -154,7 +155,7 @@ function CardHeart({ producer, onCountChange }) {
         className="text-primary"
         aria-hidden="true"
       />
-    </button>
+    </Pressable>
   );
 }
 
@@ -593,7 +594,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               overlay
               avoidRef={badgeStripRef}
               trigger={
-                <button
+                <Pressable
                   type="button"
                   aria-label={t("producer.card.badges.overflow_aria", {
                     count: hiddenBadges,
@@ -605,7 +606,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
                   <span className="inline-flex items-center rounded-full bg-surface-card/95 border border-border text-fg-muted px-1.5 py-0.5 text-2xs font-medium group-focus-visible:ring-2 group-focus-visible:ring-primary">
                     +{hiddenBadges}
                   </span>
-                </button>
+                </Pressable>
               }
             >
               {/* MEH-1714: the panel opened as a bare label list with no

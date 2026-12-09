@@ -33,6 +33,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-3475: `saveUrl` — the admin edit page mounts this against
 // PUT /admin/producers/{id}.
@@ -230,7 +231,7 @@ export default function OrderWindowEditor({
                   ))}
 
                   {canAddOrderRange(day) && (
-                    <button
+                    <Pressable
                       type="button"
                       onClick={() => addRange(i)}
                       data-testid={`order-window-add-range-${i}`}
@@ -238,7 +239,7 @@ export default function OrderWindowEditor({
                     >
                       <Plus size={12} weight="bold" aria-hidden="true" />
                       {t("add_range")}
-                    </button>
+                    </Pressable>
                   )}
                 </div>
               ) : (
@@ -273,7 +274,7 @@ export default function OrderWindowEditor({
           {saving ? t("saving") : t("save_cta")}
         </Button>
         {dirty && (
-          <button
+          <Pressable
             type="button"
             onClick={revertChanges}
             disabled={saving}
@@ -281,10 +282,10 @@ export default function OrderWindowEditor({
             className="border border-border text-fg-muted px-4 py-2 rounded-full text-sm font-medium hover:border-primary hover:text-text transition disabled:opacity-50"
           >
             {t("revert_cta")}
-          </button>
+          </Pressable>
         )}
         {!isEmpty && (
-          <button
+          <Pressable
             type="button"
             onClick={clearAll}
             disabled={saving}
@@ -292,7 +293,7 @@ export default function OrderWindowEditor({
             className="text-xs font-medium text-primary underline underline-offset-2 hover:text-primary-dark transition disabled:opacity-50"
           >
             {t("clear_cta")}
-          </button>
+          </Pressable>
         )}
       </div>
 

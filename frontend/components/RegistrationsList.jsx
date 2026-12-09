@@ -33,6 +33,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import { formatDate } from "@/lib/format-date";
 import { telHref } from "@/lib/contact-method"; // MEH-3461: the one tel: builder
 import { getWhatsAppChatHref, normalizePhone } from "@/lib/utils";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * @param {object} props
@@ -232,7 +233,7 @@ function Attendance({ row, onMarked }) {
       {["attended", "no_show"].map((value) => {
         const on = row.attendance === value;
         return (
-          <button
+          <Pressable
             key={value}
             type="button"
             disabled={saving}
@@ -242,7 +243,7 @@ function Attendance({ row, onMarked }) {
             data-testid={`attendance-${value}`}
           >
             {t(value)}
-          </button>
+          </Pressable>
         );
       })}
       {failed && <InlineMessage size="inherit">{t("attendance_error")}</InlineMessage>}

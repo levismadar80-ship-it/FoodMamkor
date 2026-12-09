@@ -46,6 +46,7 @@ import Input from "@/components/ui/Input";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
 import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
+import Pressable from "@/components/ui/Pressable";
 
 export default function SpecialHoursEditor({ profile, onSave, reportDirty = () => {} }) {
   const t = useTranslations("dashboard.producer.special_hours");
@@ -220,7 +221,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
         <div className="mb-4 flex flex-wrap items-center gap-2" data-testid="special-hours-chips">
           <span className="text-xs text-fg-muted">{t("chips_label")}</span>
           {chips.map((chip) => (
-            <button
+            <Pressable
               key={chip.key}
               type="button"
               onClick={() => applyChip(chip)}
@@ -230,7 +231,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
               className="rounded-full border border-border px-3 py-1 text-xs text-text transition hover:border-primary disabled:cursor-default disabled:border-primary/40 disabled:bg-primary/10 disabled:text-primary-dark"
             >
               {chip.name}
-            </button>
+            </Pressable>
           ))}
         </div>
       )}
@@ -304,7 +305,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
                     </div>
                   ))}
                   {canAddSpecialRange(row) && (
-                    <button
+                    <Pressable
                       type="button"
                       onClick={() => addRange(i)}
                       data-testid={`special-hours-add-range-${i}`}
@@ -312,7 +313,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
                     >
                       <Plus size={12} weight="bold" aria-hidden="true" />
                       {tRange("add_range")}
-                    </button>
+                    </Pressable>
                   )}
                 </div>
               )}
@@ -339,7 +340,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
       </div>
 
       {rows.length < MAX_SPECIAL_DATES && (
-        <button
+        <Pressable
           type="button"
           onClick={addRow}
           data-testid="special-hours-add-date"
@@ -347,7 +348,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
         >
           <Plus size={12} weight="bold" aria-hidden="true" />
           {t("add_date")}
-        </button>
+        </Pressable>
       )}
 
       {errorMsg && (
@@ -367,7 +368,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
           {saving ? tRange("saving") : tRange("save_cta")}
         </Button>
         {dirty && (
-          <button
+          <Pressable
             type="button"
             onClick={revertChanges}
             disabled={saving}
@@ -375,7 +376,7 @@ export default function SpecialHoursEditor({ profile, onSave, reportDirty = () =
             className="border border-border text-fg-muted px-4 py-2 rounded-full text-sm font-medium hover:border-primary hover:text-text transition disabled:opacity-50"
           >
             {tRange("revert_cta")}
-          </button>
+          </Pressable>
         )}
       </div>
 

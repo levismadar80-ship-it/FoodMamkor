@@ -31,6 +31,7 @@ import BackLink from "@/components/ui/BackLink";
 import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
+import Pressable from "@/components/ui/Pressable";
 
 export default function ProducerRecipesPage() {
   const t = useTranslations("recipes.dashboard");
@@ -192,12 +193,12 @@ export default function ProducerRecipesPage() {
                   {t("edit")}
                 </Link>
                 <span>·</span>
-                <button
+                <Pressable
                   onClick={() => handleDelete(r.id)}
                   className="text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
                 >
                   {t("delete")}
-                </button>
+                </Pressable>
               </div>
             </div>
           ))}

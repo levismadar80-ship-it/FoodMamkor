@@ -51,6 +51,7 @@ import FormFillBox from "@/components/FormFillBox";
 import Checkbox from "@/components/ui/Checkbox"; // MEH-3873
 import EventRepeatField, { repeatProblem } from "@/components/EventRepeatField"; // MEH-4082
 import { applyEventDraft, eventDraftKeys } from "@/lib/event-draft";
+import Pressable from "@/components/ui/Pressable";
 
 const DEFAULTS = {
   title: "",
@@ -657,7 +658,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
                 alt={t("image_label")}
                 className="w-24 h-24 object-cover rounded-sm border border-border"
               />
-              <button
+              <Pressable
                 type="button"
                 onClick={() => setForm((f) => ({ ...f, image_url: "" }))}
                 aria-label={t("image_remove_aria")}
@@ -665,7 +666,7 @@ export default function EventForm({ mode = "create", initial = null, onSuccess, 
               >
                 <X size={14} weight="bold" aria-hidden="true" />
                 {t("image_remove")}
-              </button>
+              </Pressable>
             </div>
           ) : (
             /* MEH-2031: `sr-only`, NOT `hidden`. `hidden` is display:none, which

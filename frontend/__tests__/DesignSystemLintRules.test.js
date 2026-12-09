@@ -112,11 +112,12 @@ describe("wired through the repo's eslint.config.mjs", () => {
     expect(await rulesIn(file)).not.toContain(ruleId);
   });
 
-  // Footer.jsx is the real-file anchor: it holds raw buttons and headings on
-  // 24/11. When the codemod moves them, point this case at another file that
-  // still has both (the ratchet baseline lists them).
-  it("a page component with raw buttons and headings is counted (Footer.jsx)", async () => {
-    const found = await rulesIn("components/Footer.jsx");
+  // admin/recipes/page.js is the real-file anchor: it holds raw pill buttons
+  // and headings on 09/12 (Footer.jsx was, until the MEH-4467 button codemod
+  // moved its buttons to ui/Pressable). When they move, point this case at
+  // another file that still has both (the ratchet baseline lists them).
+  it("a page component with raw buttons and headings is counted (admin/recipes)", async () => {
+    const found = await rulesIn("app/[locale]/admin/recipes/page.js");
     expect(found).toContain("design-system/no-html-button");
     expect(found).toContain("design-system/no-html-heading");
   });

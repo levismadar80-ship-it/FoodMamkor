@@ -33,6 +33,7 @@ import { STATUS_CLASSES } from "@/lib/dashboard-status-classes";
 import { SkeletonList } from "@/components/Skeleton";
 import RegistrationsList from "@/components/RegistrationsList";
 import Input from "@/components/ui/Input";
+import Pressable from "@/components/ui/Pressable";
 
 const STATUS_STYLE = {
   approved: STATUS_CLASSES.success,
@@ -278,7 +279,7 @@ export default function ManageExperiencesPage() {
                     {t("action_duplicate")}
                   </Link>
                   {ex.status === "approved" && !past && (
-                    <button
+                    <Pressable
                       type="button"
                       onClick={() => toggleActive(ex)}
                       disabled={busyId === ex.id}
@@ -295,9 +296,9 @@ export default function ManageExperiencesPage() {
                           {t("action_activate")}
                         </>
                       )}
-                    </button>
+                    </Pressable>
                   )}
-                  <button
+                  <Pressable
                     type="button"
                     onClick={() => remove(ex)}
                     disabled={busyId === ex.id}
@@ -306,7 +307,7 @@ export default function ManageExperiencesPage() {
                   >
                     <Trash size={16} aria-hidden="true" />
                     {t("action_delete")}
-                  </button>
+                  </Pressable>
                 </div>
               </div>
               {ex.status === "approved" && !past && ex.max_participants != null && (

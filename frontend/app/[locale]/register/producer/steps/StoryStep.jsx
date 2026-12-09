@@ -10,6 +10,7 @@ import ConsentSubmit from "./ConsentSubmit";
 import ReferralSourceField from "./ReferralSourceField";
 import { DESCRIPTION_PENDING_KEY, STEP } from "../registerProducerShared";
 import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
+import Pressable from "@/components/ui/Pressable";
 
 /** @param {Record<string, any>} props */
 export default function StoryStep({ agreedToTerms, declarationConfirmed, descriptionBeforeDisableRef, descriptionDisabled, descriptionPlaceholder, error, farmerConfirmed, farmerDeclarationRequired, form, handleSubmit, isOrganizer, loading, numberedTitle, runRequiredGate, set, setAgreedToTerms, setAndSave, setDeclarationConfirmed, setDescriptionDisabled, setError, setFarmerConfirmed, setStep, setStepError, t }) {
@@ -80,7 +81,7 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
           dir="rtl"
         />
         {!descriptionDisabled ? (
-          <button
+          <Pressable
             type="button"
             onClick={() => {
               // MEH-619: snapshot pre-click text so the matching
@@ -97,9 +98,9 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
             className="text-xs text-primary underline mt-1 hover:text-primary-dark"
           >
             {t("auth.register.producer.actions.write_later")}
-          </button>
+          </Pressable>
         ) : (
-          <button
+          <Pressable
             type="button"
             onClick={() => {
               // MEH-619: restore the pre-click description, re-enable
@@ -121,7 +122,7 @@ export default function StoryStep({ agreedToTerms, declarationConfirmed, descrip
             className="text-xs text-primary underline mt-1 hover:text-primary-dark"
           >
             {t("auth.register.producer.actions.edit_description")}
-          </button>
+          </Pressable>
         )}
       </div>
 

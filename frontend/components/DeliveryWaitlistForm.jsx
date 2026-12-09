@@ -13,6 +13,8 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import Checkbox from "@/components/ui/Checkbox";
+import Pressable from "@/components/ui/Pressable";
+import IconButton from "@/components/ui/IconButton";
 
 /**
  * Module:   DeliveryWaitlistForm
@@ -147,7 +149,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
   if (phase === "idle") {
     return (
       <p data-testid="delivery-waitlist" data-phase="idle">
-        <button
+        <Pressable
           ref={ctaRef}
           type="button"
           onClick={() => setPhase("open")}
@@ -162,7 +164,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
             aria-hidden="true"
           />
           {t("cta")}
-        </button>
+        </Pressable>
       </p>
     );
   }
@@ -184,7 +186,7 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
         >
           {t("email_label")}
         </label>
-        <button
+        <IconButton
           type="button"
           onClick={() => {
             setError(false);
@@ -192,12 +194,12 @@ export default function DeliveryWaitlistForm({ producer = null, city = "", descr
             setRefocus(true);
           }}
           disabled={phase === "busy"}
-          aria-label={tCommon("close")}
+          label={tCommon("close")}
           data-testid="delivery-waitlist-close"
           className="shrink-0 -my-2 w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-green-50 focus-visible:ring-2 focus-visible:ring-primary"
         >
           <X size={18} aria-hidden="true" />
-        </button>
+        </IconButton>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
         {/* MEH-3123: the typo hint sits under the FIELD (not under the button

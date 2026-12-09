@@ -50,6 +50,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import BackLink from "@/components/ui/BackLink";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
 import IconButton from "@/components/ui/IconButton";
+import Pressable from "@/components/ui/Pressable";
 
 const LINK_FOCUS =
   "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
@@ -279,7 +280,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                   const on = checked.has(i);
                   return (
                     <li key={i}>
-                      <button
+                      <Pressable
                         type="button"
                         aria-pressed={on}
                         onClick={() => toggleIngredient(i)}
@@ -296,7 +297,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                         <span className={on ? "text-fg-muted line-through" : "text-text"}>
                           {line}
                         </span>
-                      </button>
+                      </Pressable>
                     </li>
                   );
                 })}

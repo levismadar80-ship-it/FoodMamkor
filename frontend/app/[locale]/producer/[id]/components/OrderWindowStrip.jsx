@@ -91,6 +91,7 @@ import {
 } from "@/lib/order-window-status";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { formatDate } from "@/lib/format-date";
+import Pressable from "@/components/ui/Pressable";
 
 
 /**
@@ -266,7 +267,7 @@ export function OrderWindowScheduleBlock({
             stays as the fast answer; this is the precise one. */}
         {hasMergedRows && (
           <>
-            <button
+            <Pressable
               type="button"
               onClick={() => setExpanded((v) => !v)}
               aria-expanded={expanded}
@@ -284,7 +285,7 @@ export function OrderWindowScheduleBlock({
                 aria-hidden="true"
                 className={`transition-transform ${expanded ? "rotate-180" : ""}`}
               />
-            </button>
+            </Pressable>
 
             {expanded && (
               <div

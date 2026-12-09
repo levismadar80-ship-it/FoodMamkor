@@ -10,6 +10,7 @@ import { usePathname } from "@/i18n/navigation";
 // one place so the two cannot drift — a reviewer found them as byte-identical
 // copies with nothing to catch a change to one of them.
 import { isRegisterRoute } from "@/lib/register-route";
+import IconButton from "@/components/ui/IconButton";
 
 const VISIT_KEY = "pwa_visits";
 const DISMISS_KEY = "pwa_dismiss_until";
@@ -180,13 +181,13 @@ export default function InstallPrompt() {
           </>
         )}
       </div>
-      <button
+      <IconButton
         onClick={handleDismiss}
-        aria-label={t("dismiss_aria")}
+        label={t("dismiss_aria")}
         className="shrink-0 w-11 h-11 inline-flex items-center justify-center text-fg-muted hover:text-text transition rounded-lg"
       >
         <X size={16} weight="bold" aria-hidden="true" />
-      </button>
+      </IconButton>
     </div>
   );
 }

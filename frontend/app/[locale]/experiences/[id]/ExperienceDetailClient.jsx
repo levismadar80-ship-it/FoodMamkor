@@ -51,6 +51,7 @@ import Avatar from "@/components/ui/Avatar";
 // MEH-4452: MiniMapLazy reserves the map's box in the server HTML, so the
 // map's late arrival moves nothing below it.
 import MiniMap from "@/components/MiniMapLazy";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-3043: short, for the sticky phone bar beside the sign-up button.
 /** @type {Intl.DateTimeFormatOptions} */
@@ -504,7 +505,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     category={cat ? tCat(cat.labelKey) : undefined}
                   />
                   {canCalendar && (
-                    <button
+                    <Pressable
                       type="button"
                       onClick={() => downloadIcs(icsEvent, { url: pageUrl, filename: `experience-${ex.id}.ics` })}
                       data-testid="experience-add-to-calendar"
@@ -512,7 +513,7 @@ export default function ExperienceDetailClient({ initialExperience = null } = {}
                     >
                       <CalendarPlus size={18} aria-hidden="true" />
                       {tEv("add_to_calendar")}
-                    </button>
+                    </Pressable>
                   )}
                 </div>
               </div>

@@ -19,6 +19,7 @@ import { formatDate } from "@/lib/format-date";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { copyText } from "@/lib/clipboard";
 import { DemoDraftCell, SELF_REQUEST_SOURCE, SelfRequestBadge } from "@/components/admin/OutreachDemoRequest";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * /admin/outreach — manual lead pipeline (MEH-22).
@@ -177,14 +178,14 @@ export default function AdminOutreachPage() {
       {/* Header + aggregate metrics */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-2xl font-bold">{t("outreach.title")}</h1>
-        <button
+        <Pressable
           type="button"
           onClick={() => setScriptOpen(true)}
           className="text-sm text-primary hover:underline inline-flex items-center gap-1.5"
         >
           <Phone size={16} aria-hidden="true" />
           {t("outreach.call_script_btn")}
-        </button>
+        </Pressable>
       </div>
 
       {/* MEH-2566: the five counters ARE the status filter — one chip row in
@@ -378,13 +379,13 @@ export default function AdminOutreachPage() {
                           {t("outreach.actions.prefill")}
                         </button>
                         {lead.phone && (
-                          <button
+                          <Pressable
                             type="button"
                             onClick={() => setWaLeadId(lead.id)}
                             className="text-xs px-2 py-1 rounded-lg border border-border text-primary hover:bg-green-50"
                           >
                             {t("outreach.actions.whatsapp")}
-                          </button>
+                          </Pressable>
                         )}
                         {/* MEH-2633 (Sapir 04/11): the control is shown for
                             every suggestion-sourced lead, disabled with the
@@ -398,13 +399,13 @@ export default function AdminOutreachPage() {
                             onThank={handleThankSuggester}
                           />
                         )}
-                        <button
+                        <Pressable
                           type="button"
                           onClick={() => handleDelete(lead.id)}
                           className="text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50"
                         >
                           {t("outreach.actions.delete")}
-                        </button>
+                        </Pressable>
                       </div>
                     </td>
                   </tr>
@@ -491,14 +492,14 @@ function ThankSuggesterCell({ lead, locale, t, onThank }) {
 
   if (!reason) {
     return (
-      <button
+      <Pressable
         type="button"
         onClick={() => onThank(lead.id)}
         data-testid={`thank-suggester-${lead.id}`}
         className="text-xs px-2 py-1 rounded-lg border border-border text-primary hover:bg-green-50"
       >
         {t("outreach.thank_suggester")}
-      </button>
+      </Pressable>
     );
   }
 
@@ -506,7 +507,7 @@ function ThankSuggesterCell({ lead, locale, t, onThank }) {
   const tipId = `thank-reason-${lead.id}`;
   return (
     <span className="inline-flex items-center gap-1.5" title={tip}>
-      <button
+      <Pressable
         type="button"
         disabled
         aria-describedby={tipId}
@@ -514,7 +515,7 @@ function ThankSuggesterCell({ lead, locale, t, onThank }) {
         className="text-xs px-2 py-1 rounded-lg border border-border text-primary disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {t("outreach.thank_suggester")}
-      </button>
+      </Pressable>
       <span id={tipId} className="sr-only" data-testid={`thank-reason-${lead.id}`}>
         {tip}
       </span>
@@ -652,13 +653,13 @@ function AddLeadModal({ onClose, onCreated }) {
         />
         {error && <InlineMessage>{error}</InlineMessage>}
         <div className="flex gap-2">
-          <button
+          <Pressable
             type="button"
             onClick={onClose}
             className="flex-1 border border-border rounded-md py-2 text-sm hover:bg-green-50"
           >
             {t("common.cancel")}
-          </button>
+          </Pressable>
           <Button
             type="submit"
             disabled={saving}
@@ -748,20 +749,20 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
             <div className="flex items-center justify-between mb-1">
               <h3 className="font-semibold">{t(`outreach.wa_templates.${tpl.key}_title`)}</h3>
               <div className="flex gap-2">
-                <button
+                <Pressable
                   type="button"
                   onClick={() => copyTemplate(tpl)}
                   className="text-xs px-2 py-1 rounded-lg border border-border hover:bg-green-50"
                 >
                   {t("outreach.modal_wa.copy")}
-                </button>
-                <button
+                </Pressable>
+                <Pressable
                   type="button"
                   onClick={() => openTemplate(tpl)}
                   className="btn-whatsapp text-xs px-2 py-1 rounded-lg"
                 >
                   {t("outreach.modal_wa.open")}
-                </button>
+                </Pressable>
               </div>
             </div>
             <p className="text-sm text-text whitespace-pre-wrap leading-relaxed">
@@ -769,13 +770,13 @@ function WhatsAppModal({ lead, onClose, onPrefillMinted }) {
             </p>
           </div>
         ))}
-        <button
+        <Pressable
           type="button"
           onClick={onClose}
           className="w-full border border-border rounded-md py-2 text-sm hover:bg-green-50"
         >
           {t("outreach.modal_wa.close")}
-        </button>
+        </Pressable>
     </Dialog>
   );
 }

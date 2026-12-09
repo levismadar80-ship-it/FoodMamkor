@@ -53,6 +53,7 @@ import Checkbox from "@/components/ui/Checkbox";
 import ExperienceWhenField, { whenMode, fieldsForMode } from "@/components/ExperienceWhenField";
 import FormFillBox from "@/components/FormFillBox";
 import { applyExperienceDraft, experienceDraftKeys } from "@/lib/experience-draft";
+import Pressable from "@/components/ui/Pressable";
 
 const CATEGORY_KEYS = EXPERIENCE_CATEGORIES.map((c) => ({ value: c.key, labelKey: c.labelKey }));
 
@@ -652,7 +653,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
                 mismatch; not touched from here — noted on the PR.)
                 data-testid, not the Hebrew string, is what the QA harness
                 targets, so a copy change cannot silently unhook it. */}
-            <button
+            <Pressable
               type="button"
               onClick={() => setForm((f) => ({ ...f, image_url: "" }))}
               data-testid="experience-image-remove"
@@ -660,7 +661,7 @@ export default function ExperienceForm({ mode = "create", initial = null, onSucc
             >
               <XCircle size={14} weight="bold" aria-hidden="true" />
               {t("field_image_remove")}
-            </button>
+            </Pressable>
           </div>
         ) : (
           /* `sr-only`, NOT `hidden`. `hidden` is display:none, which removes the

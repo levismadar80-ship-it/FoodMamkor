@@ -23,6 +23,7 @@ import {
   isDeliveryOnly,
   submissionMissingItems,
 } from "@/lib/submission-gate";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-2327: where each missing item is filled in. Every target is an anchor
 // already registered in lib/dashboard-edit-anchors.js (the edit page's deep-
@@ -287,7 +288,7 @@ export default function DraftSubmitBanner({ producer, onSubmitted, onPhoneVerifi
               <Check size={16} weight="bold" aria-hidden="true" />
               {submitting ? t("confirm_sending") : t("confirm_yes")}
             </button>
-            <button
+            <Pressable
               type="button"
               onClick={() => setConfirming(false)}
               disabled={submitting}
@@ -295,7 +296,7 @@ export default function DraftSubmitBanner({ producer, onSubmitted, onPhoneVerifi
               className="min-h-touch px-4 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current focus-ring rounded-full"
             >
               {t("confirm_no")}
-            </button>
+            </Pressable>
           </div>
         )}
         {!ready && (

@@ -14,6 +14,7 @@
  *           dialog; clone-baseline listed the pair at 14 windows).
  */
 import Dialog from "@/components/ui/Dialog";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * @param {{
@@ -59,13 +60,13 @@ export default function AdminFeedbackModal({
           }
         />
         <div className="flex gap-2 justify-end mt-4">
-          <button
+          <Pressable
             onClick={onClose}
             disabled={busy}
             className="px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50"
           >
             {t("common.cancel")}
-          </button>
+          </Pressable>
           <button
             onClick={onSubmit}
             disabled={busy}

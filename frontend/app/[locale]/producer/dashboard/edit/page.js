@@ -111,6 +111,7 @@ import {
 import { CustomQuestionsCard } from "./cards/CustomQuestionsCard";
 import { autoOpenKeyFor } from "@/lib/edit-auto-open"; // MEH-3762
 import { ContactChannelsCard, METHOD_FIELD } from "./cards/ContactChannelsCard";
+import Pressable from "@/components/ui/Pressable";
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 
 // MEH-1158: Phosphor glyph per primary contact channel — feeds the contact
@@ -685,7 +686,7 @@ function EditPageInner() {
   // mounted, so returning to the hub never risks unsaved work. Reused across
   // every group wrapper.
   const backLink = (
-    <button
+    <Pressable
       type="button"
       onClick={backToHub}
       data-testid="hub-back"
@@ -693,7 +694,7 @@ function EditPageInner() {
     >
       <CaretLeft size={16} aria-hidden="true" className="rtl:rotate-180" />
       {tAcc("hub_back")}
-    </button>
+    </Pressable>
   );
 
   return (
@@ -721,14 +722,14 @@ function EditPageInner() {
                 {i > 0 && (
                   <span aria-hidden="true" className="text-fg-muted">·</span>
                 )}
-                <button
+                <Pressable
                   type="button"
                   onClick={() => jumpToCard(key)}
                   data-testid={`unsaved-jump-${key}`}
                   className="underline underline-offset-2 font-medium hover:text-primary transition-colors"
                 >
                   {DIRTY_CARD_NAMES[key]}
-                </button>
+                </Pressable>
               </span>
             ))}
           </span>

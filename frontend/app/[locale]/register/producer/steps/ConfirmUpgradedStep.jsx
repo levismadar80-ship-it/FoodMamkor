@@ -6,6 +6,7 @@
  * RegisterProducerClient.jsx — this file holds no hooks.
  */
 import { CheckCircle, ShareNetwork } from "@phosphor-icons/react";
+import Pressable from "@/components/ui/Pressable";
 
 /** @param {Record<string, any>} props */
 export default function ConfirmUpgradedStep({ router, shareRegisterInvite, t, whatsappSent }) {
@@ -49,7 +50,7 @@ export default function ConfirmUpgradedStep({ router, shareRegisterInvite, t, wh
         </button>
         {/* MEH-2827 PR 8: the phone's own share sheet, not WhatsApp only.
             The message's link goes as `url`, the rest as text. */}
-        <button
+        <Pressable
           type="button"
           onClick={shareRegisterInvite}
           data-testid="register-success-share"
@@ -57,7 +58,7 @@ export default function ConfirmUpgradedStep({ router, shareRegisterInvite, t, wh
         >
           <ShareNetwork size={20} aria-hidden="true" />
           {t("auth.register.producer.success.share_cta")}
-        </button>
+        </Pressable>
       </div>
       {/* MEH-132: S7 06A founder sign-off */}
       <p className="font-headline-md text-text text-center mb-2">{t("auth.register.producer.success.signature")}</p>

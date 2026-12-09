@@ -19,6 +19,7 @@ import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
 import { env } from "@/lib/env";
 import { CONTACT_EMAIL } from "@/lib/env.client";
 import { getWhatsAppChatHref } from "@/lib/utils";
+import Pressable from "@/components/ui/Pressable";
 
 const ROW =
   "flex items-center gap-3 rounded-lg border border-border px-4 py-3 hover:bg-green-50 transition";
@@ -66,13 +67,13 @@ export default function SupportContactSheet({ onClose }) {
           <ChatText size={24} className="text-primary shrink-0" aria-hidden="true" />
           <p className="text-sm font-medium">{t("form_label")}</p>
         </LocaleLink>
-        <button
+        <Pressable
           type="button"
           onClick={onClose}
           className="w-full py-2.5 rounded-md text-sm font-medium text-fg-muted hover:text-text transition"
         >
           {t("close_cta")}
-        </button>
+        </Pressable>
       </div>
     </div>
   );

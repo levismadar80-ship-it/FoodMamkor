@@ -23,6 +23,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { ViewOnPageLink } from "./ViewOnPageLink";
 import IconButton from "@/components/ui/IconButton";
 import { DESC_MAX, TAGLINE_MAX } from "@/lib/business-text-limits";
+import Pressable from "@/components/ui/Pressable";
 
 // ============================================================
 // MEH-1173: "תיאור העסק" card (was "ביו AI" / BioPanelCard). Direction 2 —
@@ -280,14 +281,14 @@ export function DescriptionCard({ profile, onSave, reportDirty = () => {} }) {
           }}
         />
       ) : (
-        <button
+        <Pressable
           type="button"
           onClick={() => setAssistOpen(true)}
           className="inline-flex items-center gap-2 text-primary font-medium text-sm self-start hover:text-primary-dark transition"
         >
           <Sparkle size={16} weight="fill" aria-hidden="true" />
           {t("assist_cta")}
-        </button>
+        </Pressable>
       )}
 
       {/* Tagline → short_description (public card in search + listings). */}

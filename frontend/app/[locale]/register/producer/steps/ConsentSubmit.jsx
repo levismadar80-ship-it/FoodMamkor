@@ -14,6 +14,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { CROSS_STEP_REQUIRED } from "../registerProducerShared";
 import Checkbox from "@/components/ui/Checkbox";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * @param {Record<string, any>} props
@@ -169,7 +170,7 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
       </p>
 
       <div className="flex gap-3">
-        <button data-testid={backTestId} onClick={onBack} className="text-muted">{t("auth.register.producer.actions.back")}</button>
+        <Pressable data-testid={backTestId} onClick={onBack} className="text-muted">{t("auth.register.producer.actions.back")}</Pressable>
         <Button
           data-testid={submitTestId}
           onClick={submit}
