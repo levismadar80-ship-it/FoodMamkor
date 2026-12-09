@@ -4,6 +4,9 @@
 # '<line>: updated — <where>' or '<line>: n/a — <reason>' (scripts/checks/text-map-guard.sh).
 # The rule-5a reviewer reads the answer against the diff; no machine can judge prose.
 # New text that describes the site = new surface here, not a new guard.
+backend/app/routers/menu_import.py	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (products from a menu photo or PDF)
+frontend/components/MenuImport.jsx	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (products from a menu photo or PDF)
+backend/app/services/catalog_*	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (Google Sheet sync: connect once, price and stock update by themselves)
 backend/app/models/*	privacy	Privacy	frontend/messages/he.json → privacy
 backend/alembic/versions/*	privacy	Privacy	frontend/messages/he.json → privacy
 backend/pyproject.toml	privacy	Privacy	frontend/messages/he.json → privacy
