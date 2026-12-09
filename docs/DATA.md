@@ -384,7 +384,7 @@ products       (id, producer_id FK, name, description,
                 price_max Numeric(10,2) NULL,       -- MEH-295: canonical max, optional, validator: >= price_min
                 is_gluten_free Boolean NOT NULL DEFAULT FALSE,   -- MEH-293/MEH-479: single source of truth post column drop. EXISTS subquery powers /producers?gluten_free=true
                 is_vegan Boolean NOT NULL DEFAULT FALSE,         -- MEH-293/MEH-479: same
-                is_vegetarian Boolean NOT NULL DEFAULT FALSE,    -- MEH-1438: 4th dietary axis. ?vegetarian filter matches is_vegetarian OR is_vegan (a vegan product is vegetarian by definition); migration c5d9f3a1b2e8 seeded TRUE for existing vegan rows
+                is_vegetarian Boolean NOT NULL DEFAULT FALSE,    -- MEH-1438: 4th dietary axis. ?vegetarian filter matches is_vegetarian OR is_vegan (a vegan product is vegetarian by definition), or a business whose vegetarian_scope or vegan_scope is 'all' (MEH-1508, MEH-4459); migration c5d9f3a1b2e8 seeded TRUE for existing vegan rows
                 is_lactose_free Boolean NOT NULL DEFAULT FALSE,   -- MEH-293/MEH-479: same
                 is_no_added_sugar Boolean NOT NULL DEFAULT FALSE, -- MEH-1934: 5th dietary axis ("ללא סוכר מוסף"). NO backfill — no existing flag implies it, so seeding would invent a nutrition claim on the business's behalf
                 is_low_carb Boolean NOT NULL DEFAULT FALSE,
@@ -679,7 +679,10 @@ on `/admin/billing`.
 **Terms §11 → code (MEH-3413).** Every paragraph of «terms.sections.pricing»
 is classified in `tests/test_meh3413_terms11_enforcement.py`: kept by a named
 test, or listed in `pricing.SWITCH_ON_BLOCKERS`, which keeps billing off until
-it is built. Price list 1 is frozen by the same file.
+it is built. Price list 1 is frozen by the same file. One more line,
+`launch-copy-still-promises-launch` (MEH-4459), keeps billing off while site
+copy or the chat prompt still promises the launch period
+(`tests/test_meh4459_launch_copy_blocker.py`).
 
 **Capabilities (MEH-3181, `services/capabilities.py`).** What a business may do is
 asked of this module, not read off `producers.plan`. Today it owns one rule, moved
@@ -2993,9 +2996,13 @@ A business owner connects Claude or ChatGPT to her own page. Table: `oauth_grant
 POST /mcp/owner                              bearer (OAuth access token) — the owner MCP server,
                                              same JSON-RPC protocol as /mcp. No/invalid token →
                                              401 + WWW-Authenticate: Bearer resource_metadata=…
-                                             Tools: get_my_business, list_orders, get_order,
-                                             confirm_order, decline_order, propose_order_change
-                                             (writes preview → confirm). 120/minute per connection
+                                             Tools: get_my_business, get_my_page,
+                                             list_my_products, update_page_details,
+                                             set_availability, update_product, create_product,
+                                             list_orders, get_order, confirm_order,
+                                             decline_order, propose_order_change
+                                             (writes preview → confirm; page writes 60/hour
+                                             per business). 120/minute per connection
 GET  /mcp/owner                              405, Allow: POST
 GET  /.well-known/oauth-protected-resource   RFC 9728 metadata (also at …/api/mcp/owner)
 GET  /.well-known/oauth-protected-resource/api/mcp/owner
@@ -3055,9 +3062,13 @@ A business owner connects Claude or ChatGPT to her own page. Table: `oauth_grant
 POST /mcp/owner                              bearer (OAuth access token) — the owner MCP server,
                                              same JSON-RPC protocol as /mcp. No/invalid token →
                                              401 + WWW-Authenticate: Bearer resource_metadata=…
-                                             Tools: get_my_business, list_orders, get_order,
-                                             confirm_order, decline_order, propose_order_change
-                                             (writes preview → confirm). 120/minute per connection
+                                             Tools: get_my_business, get_my_page,
+                                             list_my_products, update_page_details,
+                                             set_availability, update_product, create_product,
+                                             list_orders, get_order, confirm_order,
+                                             decline_order, propose_order_change
+                                             (writes preview → confirm; page writes 60/hour
+                                             per business). 120/minute per connection
 GET  /mcp/owner                              405, Allow: POST
 GET  /.well-known/oauth-protected-resource   RFC 9728 metadata (also at …/api/mcp/owner)
 GET  /.well-known/oauth-protected-resource/api/mcp/owner
