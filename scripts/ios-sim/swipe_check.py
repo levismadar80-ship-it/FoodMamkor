@@ -187,6 +187,16 @@ def shot(udid, path):
     return np.frombuffer(raw, np.uint8).astype(np.int16).reshape(104, 48)
 
 
+def log_thumb(path, label):
+    """The artifact host is not reachable from every place that reads the
+    log, so a small JPEG of each step goes into the log as base64."""
+    import base64
+
+    raw = subprocess.run([flash_detect.ffmpeg_exe(), "-v", "error", "-i", path, "-vf", "scale=180:-2",
+                          "-q:v", "8", "-f", "image2", "-c:v", "mjpeg", "-"], capture_output=True).stdout
+    print(f"THUMB {label} {base64.b64encode(raw).decode()}")
+
+
 def differs(a, b):
     return float(abs(a[8:] - b[8:]).mean())
 
@@ -252,9 +262,13 @@ def run(udid, base, out):
             # a card in the first row, in the second column on the left
             x = int(w * (0.28 if i % 2 else 0.72))
             listed = shot(udid, os.path.join(out, f"r{i}-list.png"))
+            if i == 0:
+                log_thumb(os.path.join(out, "r0-list.png"), "r0-list")
             idb(udid, "ui", "tap", str(x), str(int(h * 0.42)))
             time.sleep(6)
             opened = shot(udid, os.path.join(out, f"r{i}-page.png"))
+            if i == 0:
+                log_thumb(os.path.join(out, "r0-page.png"), "r0-page")
             t = time.monotonic() - t0
             went = differs(listed, opened)
             came, used = went, None
@@ -266,6 +280,8 @@ def run(udid, base, out):
                 time.sleep(4)
                 back = shot(udid, os.path.join(out, f"r{i}-back{variant}.png"))
                 came = differs(listed, back)
+                if i == 0:
+                    log_thumb(os.path.join(out, f"r0-back{variant}.png"), f"r0-back{variant}")
                 if came < went / 3:
                     used = variant
                     break
