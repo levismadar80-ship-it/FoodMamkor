@@ -1,7 +1,7 @@
 """meh4423_sells_at_markets
 
 Revision ID: 654539e3d1c9
-Revises: fc48a0f70c23
+Revises: b3d5f7a9c1e4
 Create Date: 2026-12-08 12:00:00.000000+00:00
 
 MEH-4423 (business types, T9; audit item 5 of
@@ -32,7 +32,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "654539e3d1c9"
-down_revision: Union[str, None] = "fc48a0f70c23"
+down_revision: Union[str, None] = "b3d5f7a9c1e4"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
