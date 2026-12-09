@@ -178,6 +178,17 @@ export async function domDrag(page: Page, from: { x: number; y: number }, dy: nu
   );
 }
 
+/**
+ * A finger drag the way the engine allows it: a real touch through CDP
+ * (Chromium), else DOM touch/pointer events (WebKit has no CDP). Returns true
+ * for the real one, so the caller can assert which it got.
+ */
+export async function fingerDrag(page: Page, from: { x: number; y: number }, dy: number): Promise<boolean> {
+  if (await cdpDrag(page, from, dy)) return true;
+  await domDrag(page, from, dy);
+  return false;
+}
+
 /** Fixed or sticky chrome at the top and bottom of the screen, now. */
 export type ChromeBands = { top: number; bottom: number; vh: number };
 

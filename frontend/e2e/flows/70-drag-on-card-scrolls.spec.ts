@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
-import { cdpDrag, domDrag } from "./_real-touch";
+import { fingerDrag } from "./_real-touch";
 
 /**
  * Spec:     70-drag-on-card-scrolls (MEH-4300 part B)
@@ -26,6 +26,11 @@ const CARD = '[data-testid="producer-card"]';
 const DRAG_PX = 320;
 /** A navigation a drag triggered would have started inside this. */
 const NAV_BOUND_MS = 1_500;
+/** What a drag is on each engine: a real CDP touch that scrolls, or DOM events that cannot. */
+const ENGINE_DRAG: Record<string, { real: boolean; scrolled: boolean }> = {
+  chromium: { real: true, scrolled: true },
+  webkit: { real: false, scrolled: false },
+};
 
 async function firstCardPhoto(page: Page) {
   const card = page.locator(CARD).filter({ visible: true }).nth(1);
@@ -56,14 +61,16 @@ for (const path of ["/", "/producers"]) {
       document.addEventListener("click", () => (window as unknown as { __clicks: number }).__clicks++, true);
       return window.scrollY;
     });
-    const real = browserName === "chromium" && (await cdpDrag(page, from, -DRAG_PX));
-    // eslint-disable-next-line playwright/no-conditional-in-test -- the engine decides the drag's mechanism (header «Engines»), not the page
-    if (!real) await domDrag(page, from, -DRAG_PX);
+    const real = await fingerDrag(page, from, -DRAG_PX);
     await page.waitForTimeout(NAV_BOUND_MS);
     expect(page.url(), "the drag opened a card").toBe(url);
     const after = await page.evaluate(() => ({ y: window.scrollY, clicks: (window as unknown as { __clicks: number }).__clicks }));
     expect(after.clicks, "a click reached the page from a drag").toBe(0);
-    // eslint-disable-next-line playwright/no-conditional-in-test -- only a real (CDP) drag makes the browser scroll; see «Engines»
-    if (real) expect(after.y - before, "control: the drag scrolled the page (px)").toBeGreaterThan(100);
+    // Control, per engine (header «Engines»): Chromium got a real touch drag
+    // and the browser scrolled the page; WebKit got DOM events, which never
+    // scroll. Either half going wrong means the drag measured nothing.
+    expect({ real, scrolled: after.y - before > 100 }, "control: how the drag was made, and whether the page scrolled").toEqual(
+      ENGINE_DRAG[browserName],
+    );
   });
 }
