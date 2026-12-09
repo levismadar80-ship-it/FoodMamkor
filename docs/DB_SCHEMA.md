@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-79 tables, 1003 columns.
+79 tables, 1004 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -55,7 +55,7 @@
 | `newsletter_subscribers` | 5 | — |
 | `oauth_grants` | 21 | producers, users |
 | `outbound_messages` | 9 | — |
-| `outreach_leads` | 19 | — |
+| `outreach_leads` | 20 | — |
 | `phone_otp_tokens` | 9 | producers |
 | `producer_analytics_daily` | 6 | producers |
 | `producer_categories` | 3 | categories, producers |
@@ -908,6 +908,7 @@
 | `suggester_wants_update` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | outreach |
 | `suggestion_reason` | `TEXT` | yes |  |  | outreach |
 | `suggester_thanked_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | outreach |
+| `status_changed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | outreach |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()` |  | outreach |
 | `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes | app: `utc_now()`<br>on update: `utc_now()` |  | outreach |
 

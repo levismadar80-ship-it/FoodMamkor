@@ -1287,7 +1287,7 @@ group_buy_commits              (id PK, group_buy_id FK→group_buys CASCADE, use
 group_buy_waitlist             (id PK, group_buy_id FK→group_buys CASCADE, user_id FK→users CASCADE, quantity, offered_at nullable, created_at; UNIQUE(group_buy_id, user_id))  -- models/events.py (MEH-3592)
 inbound_messages               (id PK, from_phone, body, received_at, meta_message_id nullable, bot_replied, bot_replied_at nullable, bot_template_sent nullable, human_replied)  -- models/admin_ops.py
 outbound_messages              (id PK, to_phone, kind, meta_message_id nullable, status, error_code nullable, error_message nullable, created_at, updated_at nullable)  -- models/admin_ops.py
-outreach_leads                 (id PK, name, phone nullable, instagram nullable, website nullable, city nullable, category nullable, notes nullable, source nullable, status nullable, prefill_token nullable, prefill_token_expires_at nullable, suggested_by_name nullable, suggested_by_email nullable, suggester_wants_update, suggestion_reason nullable, suggester_thanked_at nullable, created_at nullable, updated_at nullable)  -- models/admin_ops.py
+outreach_leads                 (id PK, name, phone nullable, instagram nullable, website nullable, city nullable, category nullable, notes nullable, source nullable, status nullable, prefill_token nullable, prefill_token_expires_at nullable, suggested_by_name nullable, suggested_by_email nullable, suggester_wants_update, suggestion_reason nullable, suggester_thanked_at nullable, status_changed_at nullable, created_at nullable, updated_at nullable)  -- models/admin_ops.py
 producer_name_change_requests  (id PK, producer_id FK→producers CASCADE, current_name, requested_name, reason nullable, status, admin_notes nullable, created_at, reviewed_at nullable)  -- models/admin_ops.py
 producer_review_checks         (id PK, producer_id FK→producers CASCADE, item_id FK→admin_checklist_items RESTRICT, label_snapshot, checked_by FK→users SET NULL nullable, checked_at)  -- models/admin_ops.py
 ```
@@ -2815,7 +2815,10 @@ POST /business-suggestions       public — { name, city, instagram|phone|websit
 `outreach_leads` gains five columns (revision `d7a511246b14`, no new table):
 `suggested_by_name` VARCHAR(100) NULL · `suggested_by_email` VARCHAR(254) NULL ·
 `suggester_wants_update` BOOLEAN NOT NULL DEFAULT false ·
-`suggestion_reason` TEXT NULL · `suggester_thanked_at` TIMESTAMP NULL.
+`suggestion_reason` TEXT NULL · `suggester_thanked_at` TIMESTAMP NULL ·
+`status_changed_at` TIMESTAMP NULL (MEH-2638: when `status` last moved; 180 days
+after a move to `declined`/`registered` the retention job clears `suggested_by_name`,
+`suggested_by_email` and `suggestion_reason`, `services/retention_purge.py`).
 **`suggested_by_email` is admin-only** — the single reader is `OutreachLeadOut`,
 behind `require_admin`; no public endpoint returns it and it is never logged
 unmasked (`services/email.py:47` `_mask`). Retention is MEH-2638.

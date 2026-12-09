@@ -16,6 +16,9 @@ Touches:  DB tables `producer_page_views`, `producer_whatsapp_clicks`,
           MEH-3839: also `email_events`, 30 days after created_at.
           MEH-3896: also `share_links`, 90 days after expires_at.
           Owner MCP: also `oauth_grants` that can never act again.
+          MEH-2638: `outreach_leads` declined or registered more than 180
+          days ago are UPDATEd — the suggester's name, email and reason set
+          to NULL, the lead kept.
           Reads the roll-up watermark through analytics_rollup — never
           the aggregate table directly (the MEH-2079 single-reader guard).
 Does NOT: roll anything up (analytics_rollup.py owns that); decide WHEN to
@@ -64,6 +67,7 @@ from app.models.share_links import ShareLink  # MEH-3896
 from app.models.oauth import OAuthGrant  # owner MCP
 from app.models.models import (
     AlertLog,
+    OutreachLead,
     ContactClick,
     Event,
     Experience,
@@ -121,6 +125,7 @@ class PurgeResult:
     email_events_deleted: int = 0
     share_links_deleted: int = 0
     oauth_grants_deleted: int = 0
+    suggesters_erased: int = 0
 
 
 def _israel_day_start_utc(day: date) -> datetime:
@@ -275,6 +280,45 @@ def _anonymize_contact_clicks(db: Session, today: date) -> int:
             return total
 
 
+# MEH-2638 (Sapir 03/11): a suggester's details live 180 days after the lead
+# reaches one of these, then go. Open statuses keep them: the team may still
+# need to thank the suggester.
+SUGGESTER_RETENTION_DAYS = 180
+SUGGESTER_TERMINAL_STATUSES = ("declined", "registered")
+
+
+def _erase_old_suggesters(db: Session, today: date) -> int:
+    """MEH-2638: leads that reached declined/registered before the start of
+    the Israel day `today - 180` lose `suggested_by_name`,
+    `suggested_by_email` and `suggestion_reason`; the lead itself stays (it
+    is the team's record of the business). The clock is `status_changed_at`,
+    never `updated_at`, which moves on every edit. A NULL clock is never
+    erased: it means no move was recorded. `suggester_thanked_at` and
+    `suggester_wants_update` stay (no personal data). One small table, one
+    statement; rolls back and re-raises."""
+    cutoff = _israel_day_start_utc(today - timedelta(days=SUGGESTER_RETENTION_DAYS))
+    try:
+        result = db.execute(
+            update(OutreachLead)
+            .where(
+                OutreachLead.status.in_(SUGGESTER_TERMINAL_STATUSES),
+                OutreachLead.status_changed_at < cutoff,
+                or_(
+                    OutreachLead.suggested_by_email.is_not(None),
+                    OutreachLead.suggested_by_name.is_not(None),
+                    OutreachLead.suggestion_reason.is_not(None),
+                ),
+            )
+            .values(suggested_by_email=None, suggested_by_name=None, suggestion_reason=None)
+            .execution_options(synchronize_session=False)
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return cast("CursorResult[Any]", result).rowcount or 0
+
+
 def _purge_dead_oauth_grants(db: Session, now: datetime) -> int:
     """Owner MCP: a connection whose refresh token has expired can never act
     again, nor can one whose code was never exchanged. Small table (one row
@@ -371,6 +415,7 @@ def run_purge(
     )
 
     grants = _purge_dead_oauth_grants(db, now)
+    suggesters = _erase_old_suggesters(db, today)
 
     result = PurgeResult(
         boundary,
@@ -385,6 +430,7 @@ def run_purge(
         events,
         share_links,
         grants,
+        suggesters,
     )
     logger.info("[RETENTION-PURGE] %s", result)
     return result

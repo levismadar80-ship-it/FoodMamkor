@@ -351,6 +351,7 @@ outreach_leads.prefill_token	outreach	a business that has not joined, from publi
 outreach_leads.prefill_token_expires_at	outreach	a business that has not joined, from public sources
 outreach_leads.source	outreach	a business that has not joined, from public sources
 outreach_leads.status	outreach	a business that has not joined, from public sources
+outreach_leads.status_changed_at	outreach	a business that has not joined, from public sources
 outreach_leads.suggested_by_email	identity	email of the user who suggested the business
 outreach_leads.suggested_by_name	identity	name of the user who suggested the business
 outreach_leads.suggester_thanked_at	outreach	a business that has not joined, from public sources
