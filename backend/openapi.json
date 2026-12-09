@@ -1486,7 +1486,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -10388,7 +10394,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -10528,7 +10540,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -10750,7 +10768,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -11798,7 +11822,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -23780,7 +23810,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -24367,7 +24403,13 @@
                   "100g",
                   "bottle",
                   "box",
-                  "pack"
+                  "pack",
+                  "jar",
+                  "liter",
+                  "tray",
+                  "pan",
+                  "loaf",
+                  "person"
                 ],
                 "type": "string"
               },
@@ -24449,7 +24491,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
@@ -25053,7 +25101,13 @@
               "100g",
               "bottle",
               "box",
-              "pack"
+              "pack",
+              "jar",
+              "liter",
+              "tray",
+              "pan",
+              "loaf",
+              "person"
             ],
             "title": "Price Unit",
             "type": "string"
