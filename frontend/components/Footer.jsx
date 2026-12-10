@@ -37,7 +37,7 @@ import LanguageToggle from "@/components/LanguageToggle";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 
-// MEH-2109: the icon for each footer profile in lib/constants FOOTER_PROFILES.
+// MEH-2109: the icon for each footer profile in lib/brand-profiles FOOTER_PROFILES.
 const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok: TiktokLogo, youtube: YoutubeLogo };
 
 /**
@@ -249,8 +249,8 @@ export default function Footer({ year }) {
             <p className="text-sm leading-relaxed max-w-xs mb-4 text-green-50">
               {t("nav.footer.brand_tagline")}
             </p>
-            {/* MEH-2417: all four profiles as ONE row of equal icon links, in
-                BRAND_SAME_AS order. Instagram used to sit alone above as icon +
+            {/* MEH-2417: the four icon profiles as ONE row of equal icon links, in
+                FOOTER_PROFILES order (lib/brand-profiles, MEH-2109). Instagram used to sit alone above as icon +
                 "@meha_makor" text with the other three as bare icons below — two
                 styles for one job (Sapir circled it, 27/10). No visible text, so
                 the sr-only label IS the accessible name and the MEH-2308 2.5.3
@@ -261,16 +261,16 @@ export default function Footer({ year }) {
                 const Icon = SOCIAL_ICONS[network];
                 const label = `nav.footer.${network}_aria`;
                 return (
-                <li key={href}>
-                  <ExternalLink
-                    href={href}
-                    newTab
-                    className="inline-flex items-center justify-center w-11 h-11 text-green-100 hover:text-white transition"
-                  >
-                    <Icon size={20} aria-hidden="true" />
-                    <span className="sr-only">{t(label)}</span>
-                  </ExternalLink>
-                </li>
+                  <li key={href}>
+                    <ExternalLink
+                      href={href}
+                      newTab
+                      className="inline-flex items-center justify-center w-11 h-11 text-green-100 hover:text-white transition"
+                    >
+                      <Icon size={20} aria-hidden="true" />
+                      <span className="sr-only">{t(label)}</span>
+                    </ExternalLink>
+                  </li>
                 );
               })}
             </ul>

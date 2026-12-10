@@ -4,7 +4,7 @@
  *
  * Renders the real Footer under the real he/en messages, so the accessible
  * names asserted are the strings a screen reader announces. The expected
- * hrefs come from BRAND_SAME_AS (one owner), and the copy is pinned verbatim
+ * hrefs come from lib/brand-profiles (one owner), and the copy is pinned verbatim
  * because it was approved word for word (workflow rule 22).
  */
 import { describe, it, expect, vi } from "vitest";
