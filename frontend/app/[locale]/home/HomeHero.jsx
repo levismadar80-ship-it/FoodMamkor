@@ -81,6 +81,28 @@ const EASE_QUART = [0.25, 1, 0.5, 1];
 // produce photo still reads there. Tuned against the probe, not by eye.
 // DO NOT edit `.scrim-ink` to fix this — it is shared, and the bottom band it
 // draws is still correct; this is additive and local to the hero.
+/**
+ * Render-blocking marker for the hero (flaky spec 64, 10/12/2026).
+ *
+ * The band's flow content is bottom-anchored (`justify-end` in a min-height
+ * band, see the docblock below), so where the headline sits depends on the
+ * pill and the chips AFTER it. Chrome paints a half-parsed document when the
+ * parser yields (a slow phone, a loaded CI runner): with the pill or the chips
+ * not parsed yet the headline was drawn 50–160px lower and jumped up a frame
+ * later. Measured: layout shift 0.020–0.041 at scrollY 0 in 6 of 40 runs of
+ * e2e/flows/64-home-filtered-link-no-swap.spec.ts under 4 workers, sources the
+ * text block and the pill.
+ *
+ * `<link rel="expect" href="#id" blocking="render">` is the web platform's
+ * document render-blocking (HTML spec; Chrome 124+): no frame is painted until
+ * the element with that id is parsed. The target is the last child of the
+ * band, so the first frame already holds the whole hero. A browser without it
+ * ignores the link and paints as before. React 19 hoists the <link> into the
+ * <head>, where the spec reads it. HomeHeroRenderBlock.test.jsx holds the
+ * link and its target together.
+ */
+export const HERO_END_ID = "home-hero-end";
+
 const HEADLINE_SCRIM =
   "linear-gradient(to top, rgb(28 26 23 / 0.40) 0%, rgb(28 26 23 / 0.40) 70%, rgb(28 26 23 / 0) 100%)";
 
@@ -212,6 +234,7 @@ export function HomeHero({
       aria-label={t("home.hero.main_label")}
       data-testid="home-hero"
     >
+      <link rel="expect" href={`#${HERO_END_ID}`} blocking="render" />
       {/* Photo + scrim LAYER — pinned behind the flow content, and the only
           thing that clips (the ≤1.06 Ken Burns drift needs inset -5% room).
           (The ParallaxQuote.jsx REUSES anchor that was here died with that
@@ -385,6 +408,9 @@ export function HomeHero({
               : t("home.hero.delivery_cta")}
           </button>
         </FadeInSection>
+        {/* The render-blocking target (HERO_END_ID above): the last thing
+            the band parses. Empty and hidden, it takes no space. */}
+        <span id={HERO_END_ID} hidden />
       </div>
     </section>
   );
