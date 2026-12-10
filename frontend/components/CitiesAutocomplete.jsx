@@ -99,7 +99,7 @@ export default function CitiesAutocomplete({
   const listboxId = `cities-listbox-${useId()}`;
   // MEH-4541: what the document listener and late callbacks read, always
   // the latest render's (no stale list after an await or a timer).
-  const latest = useRef({ value, query, suggestions });
+  const latest = useRef({ value, query, suggestions, onChange });
   useLayoutEffect(() => {
     latest.current = { value, query, suggestions, onChange };
   });
