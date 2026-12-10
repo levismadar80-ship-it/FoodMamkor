@@ -33,6 +33,7 @@ const STATUS_COLORS = {
   failed: "bg-danger-100 text-danger-800",
 };
 
+/** @type {Intl.DateTimeFormatOptions} */
 const WHEN = { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" };
 
 /** @param {{ row: any, onDone: (row: any) => void }} props */
