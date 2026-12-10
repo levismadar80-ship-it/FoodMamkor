@@ -257,7 +257,7 @@ describe("PricingCalculator", () => {
     fireEvent.change(screen.getByLabelText(c.fields.delivery.label), { target: { value: "100" } });
     // 28 × 1.25 + 100/250 = 35.4 (delivery is not marked up)
     expect(screen.getByTestId("pricing-result").textContent).toBe("35.4₪");
-    expect(screen.getByTestId("pricing-profit-share").textContent).toContain("אפשר לעגל למעלה ל-36₪");
+    expect(screen.getByTestId("pricing-profit-share").textContent).toContain("אפשר לעגל את המחיר למעלה ל-36₪");
     fireEvent.change(screen.getByLabelText(c.fields.quantity.label), { target: { value: "1" } });
     expect(screen.getByText("סה״כ ליחידה אחת")).toBeTruthy();
     // back to a price per unit: no quantity, no delivery field, no total
