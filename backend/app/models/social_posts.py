@@ -7,8 +7,9 @@ Purpose:   The queue of «בית עסק חדש במהמקור» posts on Mehamak
 Touches:   social_posts.
 Does NOT:  Publish anything. The post goes out through Metricool, or through
            Meta when Metricool's monthly quota is spent, only after Sapir's
-           «כן» (docs/STANDING_RULES.md «Social and brand»); the code that
-           fills and drains this queue is the next chunk (MEH-3327).
+           «כן» (docs/STANDING_RULES.md «Social and brand»). Rows are made and
+           cancelled by app/services/social_post_queue.py, and their outcome
+           recorded by app/routers/admin_social_posts.py (MEH-3327).
            The consent itself lives on producers (social_consent_at/_source).
 Related:   alembic/versions/*_meh3325_social_posts.py (the schema) ·
            docs/STATE_MACHINES.md §6 «Social post» · app/limits.py

@@ -8,8 +8,8 @@
  *   1 queued, form open    → «סימון: עלה» shows via + link; saving posts them and
  *                            the row leaves the waiting list
  *   many, history tab      → statuses read in Hebrew, no actions, link to post
- * Plus: «לא לפרסם» posts {status: skipped}; a failed save keeps the row and
- * says so; a deleted business reads «בית עסק שנמחק». Real he.json.
+ * Plus: «לא לפרסם» posts {status: skipped}; a 409 shows the server's reason
+ * and drops the row; a failed load shows an error, not «no posts»; a deleted business reads «בית עסק שנמחק». Real he.json.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, within, fireEvent, waitFor } from "@testing-library/react";
@@ -23,6 +23,7 @@ vi.mock("@/lib/api", () => ({
   default: {
     get: (url, opts) => {
       apiMock.get(url, opts);
+      if (apiMock.failLoad) return Promise.reject(new Error("down"));
       return Promise.resolve({ data: apiMock.lists[opts?.params?.view] || [] });
     },
     post: (url, body) => apiMock.post(url, body),
@@ -64,6 +65,7 @@ beforeEach(() => {
   apiMock.post.mockReset();
   toastMock.error.mockClear();
   apiMock.lists = {};
+  apiMock.failLoad = false;
 });
 
 describe("admin social posts", () => {
@@ -107,17 +109,29 @@ describe("admin social posts", () => {
     expect(await screen.findByText(s.empty_open)).toBeTruthy();
   });
 
-  it("«לא לפרסם» posts skipped; a failed save keeps the row and says so", async () => {
+  it("«לא לפרסם» posts skipped; a 409 says why in the server's words and drops the row", async () => {
     apiMock.lists.open = [post()];
-    apiMock.post.mockRejectedValue(new Error("500"));
+    apiMock.post.mockRejectedValue({
+      response: {
+        status: 409,
+        data: { detail: { code: "social_post_not_queued", message: "x", params: {} } },
+      },
+    });
     renderPage();
     const row = await screen.findByTestId("social-post-row");
     fireEvent.click(within(row).getByRole("button", { name: he.admin.social_posts.actions.skipped }));
     await waitFor(() =>
       expect(apiMock.post).toHaveBeenCalledWith("/admin/social-posts/p1/outcome", { status: "skipped" }),
     );
-    await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith(he.admin.social_posts.save_error));
-    expect(screen.getByTestId("social-post-row")).toBeTruthy();
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith(he.error.api.social_post_not_queued));
+    expect(await screen.findByText(he.admin.social_posts.empty_open)).toBeTruthy();
+  });
+
+  it("a failed load says so, never «no posts»", async () => {
+    apiMock.failLoad = true;
+    renderPage();
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", he.admin.social_posts.load_error);
+    expect(screen.queryByText(he.admin.social_posts.empty_open)).toBeNull();
   });
 
   it("many, history tab → Hebrew statuses, no actions, a link to the post", async () => {

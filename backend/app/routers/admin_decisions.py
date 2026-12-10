@@ -188,7 +188,7 @@ def approve_producer(  # noqa: PLR0913 — +slug query (MEH-3914); five FastAPI-
 
     # MEH-3327: a business that agreed gets its post on Mehamakor's Instagram
     # and Facebook queued. Fail-open: the approval is already committed.
-    queue_social_post_after_commit(db, producer)
+    queue_social_post_after_commit(db, p_id)
 
     return {"detail": "Producer approved"}
 

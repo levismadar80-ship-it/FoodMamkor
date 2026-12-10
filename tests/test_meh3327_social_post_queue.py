@@ -91,10 +91,18 @@ def test_image_is_the_first_photo_cropped_4_5_jpeg():
     assert queue.post_image_url(Producer(images=[IMG, "https://x/y.jpg"])) == CROPPED
 
 
-def test_non_cloudinary_image_is_used_as_is():
-    assert queue.post_image_url(Producer(images=["https://x.co/y.jpg"])) == (
-        "https://x.co/y.jpg"
-    )
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://x.co/y.jpg",
+        "https://evil.example/?res.cloudinary.com/image/upload/x.jpg",
+        "https://res.cloudinary.com/demo/image/fetch/https://x.co/y.jpg",
+    ],
+    ids=["other-host", "marker-in-query", "fetch-not-upload"],
+)
+def test_only_a_cloudinary_upload_counts_as_a_photo(url):
+    """Meta takes a JPEG only; anything we cannot crop to one is no photo."""
+    assert queue.post_image_url(Producer(images=[url])) is None
 
 
 @pytest.mark.parametrize("images", [[], None, ["", "  "]], ids=["empty", "none", "blank"])
@@ -436,3 +444,110 @@ def test_outcome_unknown_post_is_404(client, db):
         headers=auth_header(_admin(db)),
     )
     assert r.status_code == 404
+
+
+# --- review round (MEH-3327, rule 5a) -------------------------------------------
+
+
+@pytest.mark.parametrize("final", ["skipped", "failed"])
+def test_a_skipped_or_failed_post_is_not_made_again(client, db, final):
+    p = _biz(db)
+    row = queue.queue_for_producer(db, p)
+    row.status = final
+    if final == "failed":
+        row.error = "quota"
+    db.commit()
+    admin = _admin(db)
+    client.post(f"/admin/producers/{p.id}/toggle-status", headers=auth_header(admin))
+    client.post(f"/admin/producers/{p.id}/toggle-status", headers=auth_header(admin))
+    assert [x.status for x in _rows(db, p.id)] == [final]
+
+
+def test_saving_consent_on_again_queues_nothing_new(client, db):
+    p = _biz(db)  # consent already on, no post (e.g. it was cancelled)
+    row = queue.queue_for_producer(db, p)
+    row.status = "cancelled"
+    db.commit()
+    r = client.put(
+        f"/admin/producers/{p.id}/social-consent",
+        json={"on": True},
+        headers=auth_header(_admin(db)),
+    )
+    assert r.status_code == 200, r.text
+    assert [x.status for x in _rows(db, p.id)] == ["cancelled"]
+
+
+def test_marking_test_cancels_and_unmarking_queues(client, db):
+    p = _biz(db)
+    queue.queue_for_producer(db, p)
+    db.commit()
+    admin = _admin(db)
+    r = client.put(f"/admin/test-businesses/{p.id}", json={"hidden": True}, headers=auth_header(admin))
+    assert r.status_code == 200, r.text
+    assert [x.status for x in _rows(db, p.id)] == ["cancelled"]
+    r = client.put(f"/admin/test-businesses/{p.id}", json={"hidden": False}, headers=auth_header(admin))
+    assert r.status_code == 200, r.text
+    assert sorted(x.status for x in _rows(db, p.id)) == ["cancelled", "queued"]
+
+
+def test_a_post_that_went_out_before_the_cancel_can_still_be_recorded(client, db):
+    _p, row = _queued(db)
+    queue.cancel_queued(db, row.producer_id)
+    db.commit()
+    admin = _admin(db)
+    r = client.post(
+        f"{LIST}/{row.id}/outcome",
+        json={"status": "published", "via": "meta", "post_url": "https://www.instagram.com/p/Z/"},
+        headers=auth_header(admin),
+    )
+    assert r.status_code == 200, r.text
+    db.expire_all()
+    got = db.get(SocialPost, row.id)
+    assert got.status == "published"
+    assert got.published_at.tzinfo is not None
+    # but a cancelled post cannot be "skipped" or "failed" after the fact
+    _p2, row2 = _queued(db, 2)
+    queue.cancel_queued(db, row2.producer_id)
+    db.commit()
+    r = client.post(f"{LIST}/{row2.id}/outcome", json={"status": "skipped"}, headers=auth_header(admin))
+    assert r.status_code == 409
+
+
+def test_late_publish_on_a_taken_day_is_409_not_500(client, db):
+    _p, row = _queued(db)
+    queue.cancel_queued(db, row.producer_id)
+    db.commit()
+    _p2, other = _queued(db, 2)  # takes the same day
+    assert other.scheduled_for == row.scheduled_for
+    r = client.post(
+        f"{LIST}/{row.id}/outcome",
+        json={"status": "published", "via": "meta"},
+        headers=auth_header(_admin(db)),
+    )
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"]["code"] == "social_post_day_taken"
+
+
+def test_blank_fields_are_stored_as_null(client, db):
+    _p, row = _queued(db)
+    r = client.post(
+        f"{LIST}/{row.id}/outcome",
+        json={"status": "published", "via": "metricool", "external_post_id": "  ", "post_url": ""},
+        headers=auth_header(_admin(db)),
+    )
+    assert r.status_code == 200, r.text
+    db.expire_all()
+    got = db.get(SocialPost, row.id)
+    assert (got.external_post_id, got.post_url) == (None, None)
+
+
+def test_draft_published_with_consent_queues(client, db):
+    p = _biz(db, status="draft", slug=None)
+    r = client.post(
+        f"/admin/producers/{p.id}/publish-with-consent",
+        params={"slug": "farm-draft"},
+        json={"consent_confirmed": True, "consent_note": "בעלת העסק אישרה בוואטסאפ"},
+        headers=auth_header(_admin(db)),
+    )
+    assert r.status_code == 200, r.text
+    assert [x.status for x in _rows(db, p.id)] == ["queued"]

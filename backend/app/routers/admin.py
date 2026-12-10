@@ -272,10 +272,11 @@ def toggle_producer_status(
     db.commit()
     # MEH-2852: hidden or back on the site — either way the page changed.
     indexnow.schedule(background_tasks, indexnow.producer_urls(producer))
+    new_status = producer.status
     if not was_approved:
         # MEH-3327: back on the site — a post the pause cancelled is queued again.
-        queue_social_post_after_commit(db, producer)
-    return {"detail": "Status toggled", "status": producer.status}
+        queue_social_post_after_commit(db, producer_id)
+    return {"detail": "Status toggled", "status": new_status}
 
 
 @router.delete("/producers/{producer_id}", response_model=None)

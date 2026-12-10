@@ -609,7 +609,8 @@
       "catalog_no_items": "We didn't find any products. Under the heading row there should be one row per product.",
       "catalog_sheet_too_big": "The sheet is too big. Keep only the product list in the tab.",
       "social_post_not_found": "Post not found",
-      "social_post_not_queued": "This post is no longer queued — refresh the list"
+      "social_post_not_queued": "This post is no longer queued — refresh the list",
+      "social_post_day_taken": "Another post already holds that day — tell Claude"
     }
   },
   "home": {
@@ -3424,7 +3425,6 @@
       "empty_open": "No posts waiting to go out.",
       "empty_done": "No posts in the history yet.",
       "load_error": "Could not load the posts",
-      "save_error": "Saving failed, please try again",
       "deleted_business": "Deleted business",
       "no_collab": "No tag",
       "view_post": "View post",

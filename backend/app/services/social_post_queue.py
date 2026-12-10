@@ -29,12 +29,17 @@ from sqlalchemy.types import Date
 
 from app.models import Producer, User
 from app.models.social_posts import SocialPost
+from app.cloudinary_utils import _looks_like_cloudinary_upload
 from app.services.business_identity import instagram_key
 from app.utils.clock import ISRAEL_TZ, israel_today
 
 log = logging.getLogger(__name__)
 
 POST_HOUR = time(12, 0)
+# A business that has one of these gets no new post. Skipped = Sapir said no;
+# failed = both channels were tried. Only a cancelled post (the business left
+# the site or withdrew consent) makes room for a new one.
+_BLOCKING = ("queued", "published", "skipped", "failed")
 # How far ahead to look for a free day before giving up (a backlog this long
 # means something is wrong — the admin list shows it).
 MAX_DAYS_AHEAD = 60
@@ -47,6 +52,11 @@ _CLOUDINARY_MARK = "/image/upload/"
 _POST_TRANSFORM = "c_fill,g_auto,w_1080,h_1350,f_jpg,q_90/"
 # Instagram's own rule for a username.
 _HANDLE = re.compile(r"[a-z0-9._]{1,30}")
+# The zone the one-a-day unique index is built on (models/social_posts.py),
+# literally: the read must group days exactly as the index does.
+_INDEX_TZ = (
+    "Asia/Jerusalem"  # guard-ok: must equal the index expression in the migration
+)
 _IG_HOSTS = ("instagram.com/", "www.instagram.com/", "m.instagram.com/")
 
 
@@ -77,8 +87,12 @@ def post_image_url(producer: Producer) -> str | None:
     if not images:
         return None
     url = str(images[0]).strip()
-    if _CLOUDINARY_MARK in url:
-        url = url.replace(_CLOUDINARY_MARK, _CLOUDINARY_MARK + _POST_TRANSFORM, 1)
+    # Only a Cloudinary upload URL can be turned into the 4:5 JPEG Meta takes;
+    # anything else (another host, a fetch URL) counts as no photo.
+    if not _looks_like_cloudinary_upload(url):
+        return None
+    head, tail = url.split(_CLOUDINARY_MARK, 1)
+    url = head + _CLOUDINARY_MARK + _POST_TRANSFORM + tail
     if len(url) > IMAGE_URL_MAX:
         return None
     return url
@@ -104,7 +118,7 @@ def _noon_slot(day: date) -> datetime:
 
 
 def _taken_days(db: Session, start: date) -> set[date]:
-    local_day = cast(func.timezone(ISRAEL_TZ.key, SocialPost.scheduled_for), Date)
+    local_day = cast(func.timezone(_INDEX_TZ, SocialPost.scheduled_for), Date)
     rows = (
         db.query(local_day)
         .filter(
@@ -128,7 +142,7 @@ def _has_live_post(db: Session, producer: Producer) -> bool:
         db.query(SocialPost.id)
         .filter(
             SocialPost.producer_id == producer.id,
-            SocialPost.status.in_(("queued", "published")),
+            SocialPost.status.in_(_BLOCKING),
         )
         .first()
         is not None
@@ -143,7 +157,7 @@ def skip_reason(db: Session, producer: Producer) -> str | None:
         (f"status {producer.status}", lambda: producer.status != "approved"),
         ("no page address", lambda: not producer.slug),
         ("test business", lambda: _owned_by_test(db, producer)),
-        ("already queued or published", lambda: _has_live_post(db, producer)),
+        ("already has a post", lambda: _has_live_post(db, producer)),
         ("no photo", lambda: post_image_url(producer) is None),
     )
     return next((reason for reason, failed in checks if failed()), None)
@@ -212,6 +226,11 @@ def cancel_queued(db: Session, producer_id: object) -> int:
     is never touched. The caller commits."""
     if producer_id is None:
         return 0
+    # Business row first, the same order as queue_for_producer and the
+    # consent toggle: a queue racing this cancel waits, then reads the
+    # committed status. Only the id is selected, so the caller's unflushed
+    # change on the row (status inactive) is left alone.
+    db.query(Producer.id).filter(Producer.id == producer_id).with_for_update().first()
     return int(
         db.query(SocialPost)
         .filter(SocialPost.producer_id == producer_id, SocialPost.status == "queued")
@@ -219,12 +238,27 @@ def cancel_queued(db: Session, producer_id: object) -> int:
     )
 
 
-def queue_social_post_after_commit(db: Session, producer: Producer) -> None:
-    """For a route whose own change is already committed (approval, un-pause):
-    queue and commit, and never let a failure here turn its 200 into a 500."""
+def queue_social_post_after_commit(db: Session, producer_id: object) -> None:
+    """For a route whose own change is already committed (approval, un-pause,
+    an owner invite that published the page, a business no longer a test):
+    queue and commit, and never let a failure here turn its 200 into a 500.
+    Takes the id, read before the call, so nothing here re-reads an expired
+    row outside the try."""
     try:
-        if queue_for_producer(db, producer) is not None:
+        producer = db.query(Producer).filter(Producer.id == producer_id).first()
+        if producer is not None and queue_for_producer(db, producer) is not None:
             db.commit()
     except Exception:  # noqa: BLE001 — fail-open, logged with the trace
         db.rollback()
-        log.exception("[SOCIAL] queueing the post failed for %s", producer.id)
+        log.exception("[SOCIAL] queueing the post failed for %s", producer_id)
+
+
+def queue_in_savepoint(db: Session, producer: Producer) -> None:
+    """For a caller inside its own transaction (claim, the consent toggles):
+    a failure rolls back only the queue step, never the caller's change."""
+    pid = producer.id
+    try:
+        with db.begin_nested():
+            queue_for_producer(db, producer)
+    except Exception:  # noqa: BLE001 — fail-open, logged with the trace
+        log.exception("[SOCIAL] queueing the post failed for %s", pid)

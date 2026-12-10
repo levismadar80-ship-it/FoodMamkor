@@ -16,7 +16,13 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.models.social_posts import SOCIAL_POST_CHANNELS
 
-_POST_HOSTS = ("www.instagram.com", "instagram.com", "www.facebook.com", "facebook.com")
+_POST_HOSTS = (
+    "www.instagram.com",
+    "instagram.com",
+    "www.facebook.com",
+    "facebook.com",
+    "m.facebook.com",
+)
 
 
 class SocialPostOut(BaseModel):
@@ -48,6 +54,11 @@ class SocialPostOutcomeIn(BaseModel):
     external_post_id: str | None = Field(default=None, max_length=200)
     post_url: str | None = Field(default=None, max_length=500)
     error: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("via", "external_post_id", "error")
+    @classmethod
+    def _blank_is_none(cls, v: str | None) -> str | None:
+        return v.strip() or None if v is not None else None
 
     @field_validator("post_url")
     @classmethod

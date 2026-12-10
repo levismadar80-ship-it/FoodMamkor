@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Producer
 from app.models.social_posts import SOCIAL_CONSENT_SOURCES, SocialPost
-from app.services.social_post_queue import cancel_queued, queue_for_producer
+from app.services.social_post_queue import cancel_queued, queue_in_savepoint
 from app.utils.clock import utc_now
 
 
@@ -31,13 +31,14 @@ def set_consent(db: Session, producer: Producer, *, on: bool, source: str) -> No
     if source not in SOCIAL_CONSENT_SOURCES:
         raise ValueError(f"unknown consent source {source!r}")
     if on:
-        if producer.social_consent_at is None:
-            producer.social_consent_at = utc_now()
-            producer.social_consent_source = source
+        if producer.social_consent_at is not None:
+            return  # already on: saving «on» again queues nothing
+        producer.social_consent_at = utc_now()
+        producer.social_consent_source = source
         # MEH-3327: a business already on the site gets its post now; one
         # still in review gets it at approval. No-op for a new row (no id).
         if producer.id is not None:
-            queue_for_producer(db, producer)
+            queue_in_savepoint(db, producer)
         return
     producer.social_consent_at = None  # type: ignore[assignment]
     producer.social_consent_source = None  # type: ignore[assignment]

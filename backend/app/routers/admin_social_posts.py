@@ -6,7 +6,8 @@ Purpose:  The admin list «פוסטים לרשתות»: the posts queued for Meh
           queued post through Metricool, or the Meta Graph API when
           Metricool's monthly quota is spent, after Sapir's «כן», then records
           the outcome here.
-Touches:  social_posts (queued → published|failed|skipped).
+Touches:  social_posts (queued → published|failed|skipped; cancelled →
+          published when the post went out before the cancel).
 Does NOT: publish, call Metricool or Meta, or queue posts
           (services/social_post_queue.py does, on approval and consent).
 Related:  backend/app/models/social_posts.py · docs/STATE_MACHINES.md
@@ -17,10 +18,12 @@ History:  MEH-3327 (creation, 10/12/2026).
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api_errors import api_error_detail
@@ -30,7 +33,6 @@ from app.models import Producer, User
 from app.models.social_posts import SocialPost
 from app.rate_limit import limiter
 from app.schemas.social_posts import SocialPostOut, SocialPostOutcomeIn
-from app.utils.clock import utc_now
 
 log = logging.getLogger(__name__)
 
@@ -105,7 +107,11 @@ def record_social_post_outcome(
             status_code=404,
             detail=api_error_detail("social_post_not_found", "הפוסט לא נמצא"),
         )
-    if row.status not in _OPEN_STATUSES:
+    # A post Claude already sent out can be recorded even if the business
+    # left the site or withdrew consent in the minutes in between: the live
+    # post needs its link on record for a takedown.
+    late_publish = row.status == "cancelled" and body.status == "published"
+    if row.status not in _OPEN_STATUSES and not late_publish:
         raise HTTPException(
             status_code=409,
             detail=api_error_detail(
@@ -115,14 +121,26 @@ def record_social_post_outcome(
     row.status = body.status  # type: ignore[assignment]
     if body.status == "published":
         row.published_via = body.via  # type: ignore[assignment]
-        row.published_at = utc_now()  # type: ignore[assignment]
+        row.published_at = datetime.now(timezone.utc)  # type: ignore[assignment]
         row.external_post_id = body.external_post_id  # type: ignore[assignment]
         row.post_url = body.post_url  # type: ignore[assignment]
         row.error = None  # type: ignore[assignment]
     elif body.status == "failed":
         row.error = body.error.strip()  # type: ignore[assignment,union-attr]
-    db.commit()
-    log.info("[SOCIAL] post %s → %s by %s", row.id, row.status, user.id)
+    try:
+        db.commit()
+    except IntegrityError:
+        # Only the late publish can collide: its day was taken by another
+        # post after it was cancelled.
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail=api_error_detail(
+                "social_post_day_taken",
+                "באותו יום כבר יש פוסט אחר — עדכנו את Claude",
+            ),
+        ) from None
+    log.info("[SOCIAL] post %s → %s by %s", post_id, body.status, user.id)
     producer = (
         db.query(Producer).filter(Producer.id == row.producer_id).first()
         if row.producer_id

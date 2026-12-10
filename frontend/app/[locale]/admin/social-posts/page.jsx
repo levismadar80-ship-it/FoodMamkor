@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { Link } from "@/i18n/navigation";
 import { SkeletonList } from "@/components/Skeleton";
@@ -37,6 +38,7 @@ const WHEN = { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit
 /** @param {{ row: any, onDone: (row: any) => void }} props */
 function OutcomeForm({ row, onDone }) {
   const t = useTranslations("admin");
+  const tError = useTranslations("error");
   const [kind, setKind] = useState(/** @type {null | "published" | "failed"} */ (null));
   const [via, setVia] = useState("metricool");
   const [postUrl, setPostUrl] = useState("");
@@ -49,8 +51,11 @@ function OutcomeForm({ row, onDone }) {
       const r = await api.post(`/admin/social-posts/${row.id}/outcome`, body);
       showToast.success(t("common.saved_check"));
       onDone(r.data);
-    } catch {
-      showToast.error(t("social_posts.save_error"));
+    } catch (err) {
+      // The server's own words: a refused link or «כבר לא בתור» say why,
+      // and a retry would not help. A 409 also takes the row off the list.
+      showToast.error(errorMessage(err, tError));
+      if (err?.response?.status === 409) onDone(row);
     } finally {
       setBusy(false);
     }
@@ -135,13 +140,18 @@ export default function AdminSocialPostsPage() {
   const [view, setView] = useState(/** @type {"open" | "done"} */ ("open"));
   const [rows, setRows] = useState(/** @type {any[]} */ ([]));
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     let live = true;
     api
       .get("/admin/social-posts", { params: { view } })
-      .then((res) => live && setRows(res.data))
-      .catch(() => live && showToast.error(t("social_posts.load_error")))
+      .then((res) => {
+        if (!live) return;
+        setRows(res.data);
+        setLoadFailed(false);
+      })
+      .catch(() => live && setLoadFailed(true))
       .finally(() => live && setLoading(false));
     return () => {
       live = false;
@@ -176,12 +186,17 @@ export default function AdminSocialPostsPage() {
       />
 
       {loading && <SkeletonList count={3} label={t("common.loading_f")} />}
-      {!loading && rows.length === 0 && (
+      {!loading && loadFailed && (
+        <p role="alert" className="text-sm text-danger-700">
+          {t("social_posts.load_error")}
+        </p>
+      )}
+      {!loading && !loadFailed && rows.length === 0 && (
         <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted">
           {t(`social_posts.empty_${view}`)}
         </div>
       )}
-      {!loading && rows.length > 0 && (
+      {!loading && !loadFailed && rows.length > 0 && (
         <div className="bg-surface border border-border rounded-md overflow-x-auto">
           <table className="table-stack w-full text-sm">
             <thead>
