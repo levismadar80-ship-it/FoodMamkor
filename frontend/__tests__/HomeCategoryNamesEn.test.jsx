@@ -42,7 +42,7 @@ describe("home category tiles — names per locale (MEH-3076)", () => {
   it("every card has a name in both locales", () => {
     for (const card of CATEGORY_CARDS) {
       expect(en.category_names[card.slug], card.key).toBeTruthy();
-      expect(he.category_names[card.slug]).toBe(card.name);
+      expect(he.category_names[card.slug], card.key).toBeTruthy(); // MEH-4467: the card holds no name of its own
     }
   });
 

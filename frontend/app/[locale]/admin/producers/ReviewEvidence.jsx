@@ -44,6 +44,8 @@ import {
 import { HEALTH_MINISTRY_FOOD_REGISTRY_URL } from "@/lib/official-registries";
 import { instagramUrl } from "@/lib/social-links";
 import { copyText } from "@/lib/clipboard";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
 
 const ICON = 14;
 const SECTION_ICON = 16;
@@ -73,17 +75,16 @@ function isHttpUrl(raw) {
   return v.startsWith("http://") || v.startsWith("https://");
 }
 
-function ExternalLink({ href, children }) {
+function EvidenceLink({ href, children }) {
   return (
-    <a
+    <ExternalLink
       href={href}
-      target="_blank"
-      rel="noopener noreferrer"
+      newTab
       className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
     >
       <ArrowSquareOut size={ICON} weight="bold" aria-hidden="true" />
       {children}
-    </a>
+    </ExternalLink>
   );
 }
 
@@ -158,17 +159,17 @@ export default function ReviewEvidence({ producer }) {
       <p className="text-xs font-semibold text-text">{t("heading")}</p>
 
       <Section icon={IdentificationCard} title={t("license")}>
-        <ExternalLink href={HEALTH_MINISTRY_FOOD_REGISTRY_URL}>
+        <EvidenceLink href={HEALTH_MINISTRY_FOOD_REGISTRY_URL}>
           {t("health_registry")}
-        </ExternalLink>
-        <button
+        </EvidenceLink>
+        <Pressable
           type="button"
           onClick={copyName}
           className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
         >
           <Copy size={ICON} weight="bold" aria-hidden="true" />
           {copied ? t("copied") : t("copy_name")}
-        </button>
+        </Pressable>
         <span className="text-xs text-muted">
           {licenseNumber ? t("license_number", { number: licenseNumber }) : t("no_license_number")}
         </span>
@@ -180,11 +181,11 @@ export default function ReviewEvidence({ producer }) {
       </Section>
 
       <Section icon={MagnifyingGlass} title={t("signals")}>
-        {websiteHref && <ExternalLink href={websiteHref}>{t("website")}</ExternalLink>}
+        {websiteHref && <EvidenceLink href={websiteHref}>{t("website")}</EvidenceLink>}
         {instagramHref && (
-          <ExternalLink href={instagramHref}>{t("instagram")}</ExternalLink>
+          <EvidenceLink href={instagramHref}>{t("instagram")}</EvidenceLink>
         )}
-        <ExternalLink href={googleQuery}>{t("google_search")}</ExternalLink>
+        <EvidenceLink href={googleQuery}>{t("google_search")}</EvidenceLink>
         {!websiteHref && !instagramHref && (
           <span className="text-xs text-muted">{t("no_links")}</span>
         )}
@@ -195,11 +196,10 @@ export default function ReviewEvidence({ producer }) {
           <span className="text-xs text-muted">{t("no_photos")}</span>
         )}
         {thumbs.map((url) => (
-          <a
+          <ExternalLink
             key={url}
             href={`https://lens.google.com/uploadbyurl?url=${encodeURIComponent(url)}`}
-            target="_blank"
-            rel="noopener noreferrer"
+            newTab
             title={t("reverse_search")}
             className="inline-block"
           >
@@ -211,19 +211,19 @@ export default function ReviewEvidence({ producer }) {
               alt={t("reverse_search_alt")}
               className="h-10 w-10 rounded object-cover border border-border"
             />
-          </a>
+          </ExternalLink>
         ))}
       </Section>
 
       {badges.length > 0 && (
         <Section icon={SealCheck} title={t("kashrut")}>
           {badges.map((code) => (
-            <ExternalLink
+            <EvidenceLink
               key={code}
               href={`/api/producers/${id}/kashrut-cert/${code}`}
             >
               {t("certificate", { code })}
-            </ExternalLink>
+            </EvidenceLink>
           ))}
         </Section>
       )}

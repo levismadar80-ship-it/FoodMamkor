@@ -12,6 +12,7 @@ import {
   categoryPageExists, regionOnlyPageExists,
 } from "./lib/middleware-exists"; // MEH-2977 siblings
 import staticRoutes from "./lib/static-routes.json";
+import { wantsMarkdown, markdownTwinPath } from "./lib/md-twins";
 
 /**
  * Module:   middleware
@@ -318,10 +319,26 @@ function agentMcpRewrite(request) {
   return NextResponse.rewrite(url, { request: { headers: edgeStampedHeaders(request) } });
 }
 
+// MEH-2109 (ora: markdown-negotiation, agent-ua-markdown): an agent that asks
+// for Markdown gets the page's twin at the page's own URL. lib/md-twins.js
+// decides who asks and which pages have one.
+export function markdownTwin(request) {
+  const h = request.headers;
+  if (!wantsMarkdown(request.method, h.get("accept"), h.get("user-agent"))) return null;
+  const target = markdownTwinPath(request.nextUrl.pathname);
+  if (!target) return null;
+  const res = NextResponse.rewrite(new URL(target, request.url));
+  // User-Agent too: an assistant UA with */* gets Markdown (lib/md-twins.js).
+  res.headers.set("Vary", "Accept, User-Agent");
+  return res;
+}
+
 export default async function middleware(request) {
   // MEH-2298: API calls never reach locale routing or the slug check.
   if (request.nextUrl.pathname.startsWith("/api/")) return apiPassThrough(request);
   if (isAgentMcpRequest(request)) return agentMcpRewrite(request);
+  const twin = markdownTwin(request);
+  if (twin) return twin;
 
   const intlResponse = intlMiddleware(request);
   // next-intl issued a redirect (locale negotiation) — never existence-check it.
@@ -332,6 +349,9 @@ export default async function middleware(request) {
   // here, not in next.config headers(): next-intl writes its own hreflang
   // `Link` on this response, and that one replaced the config's.
   if (HOME_PATHS.includes(pathname)) intlResponse.headers.append("Link", AGENT_LINKS);
+  // MEH-2109: the same URL answers Markdown to an agent (markdownTwin), so a
+  // cache must key on Accept.
+  if (markdownTwinPath(pathname)) intlResponse.headers.append("Vary", "Accept");
   const parts = pathname.split("/").filter(Boolean);
   const locale = routing.locales.includes(parts[0]) ? parts[0] : null;
   const segs = locale ? parts.slice(1) : parts;

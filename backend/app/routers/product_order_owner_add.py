@@ -73,7 +73,10 @@ def add_owner_order(
         db, body, access.user, owner=owner, free_items=body.free_items
     )
     response.headers["Cache-Control"] = "no-store"
-    return {**business_view(db, created.order), "status_token": created.status_token}
+    return {
+        **business_view(db, created.order, owner=access.is_owner),
+        "status_token": created.status_token,
+    }
 
 
 @router.post("/quote", response_model=OrderQuoteOut)

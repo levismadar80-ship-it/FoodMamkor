@@ -1,7 +1,9 @@
 {
   "a11y": {
     "loading": "Loading…",
-    "back_to_top": "Back to top"
+    "back_to_top": "Back to top",
+    "button_loading": "Loading…",
+    "new_window": "opens in a new window"
   },
   "nav": {
     "discover": "Discover",
@@ -39,6 +41,7 @@
       "faq_businesses": "FAQ for Businesses",
       "guides": "Guides for businesses",
       "ai_manage_page": "Manage your page from Claude or ChatGPT",
+      "developers": "Connect your AI assistant",
       "add_business": "Add Your Business",
       "login": "Sign In",
       "terms": "Terms of Service",
@@ -110,7 +113,7 @@
         "invalid_link": "The reset link is invalid",
         "request_new_link": "Request a new link",
         "title": "New password",
-        "subtitle": "Enter a new password (at least {min} characters)",
+        "subtitle": "At least {min} characters",
         "password_placeholder": "New password",
         "password_aria": "New password",
         "confirm_placeholder": "Confirm password",
@@ -227,7 +230,7 @@
         },
         "email_sent": {
           "title": "Check your inbox",
-          "body": "If the email is available, a verification message has been sent. Please check your inbox.",
+          "body": "If the email is available, a verification message has been sent. If it doesn't arrive, check your spam folder.",
           "hint": "Didn't get it? Check spam or try again in a minute.",
           "back_home": "Back to home"
         }
@@ -446,10 +449,16 @@
           "share_msg": "Hi, I just joined Mehamakor — local food businesses across Israel, all in one place. Come join: https://mehamakor.co.il/register/producer",
           "share_cta": "Invite a neighbour",
           "inbox_title": "Check your inbox",
-          "inbox_body": "If the email is available, a verification message has been sent. Please check your inbox.",
+          "inbox_body": "If the email is available, a verification message has been sent. If it doesn't arrive, check your spam folder.",
           "inbox_hint": "Didn't get it? Check spam or try again in a minute.",
           "inbox_next": "You can log in right now with your email and password and continue completing your page. The link in the email verifies your email address.",
           "back_home": "Back to home"
+        },
+        "description_placeholder": {
+          "spring": "On my farm in the Jezreel Valley, I have grown organic strawberries by hand since 2018. When the first strawberry of the season ripens, I know spring has come. Every morning I pick only the ripe ones, and every customer gets a box picked for her that morning.",
+          "summer": "Our farm in the Golan Heights specialises in vine tomatoes grown in the open field, without a greenhouse. Our summer is long and hot, which is exactly what tomatoes love. Every tomato is picked by hand at the peak of ripeness.",
+          "fall": "In my apiary in the Western Galilee, I make honey from 50 hives set among wild fields. In autumn, when the eucalyptus starts to bloom, I begin the harvest. My honey is a record of a whole season, of what my bees tasted.",
+          "winter": "I bake sourdough bread from a 12-year-old starter on Kibbutz Einat. Winter is my season: the cold makes the starter work slowly, and the loaves come out more complex. Every Thursday night I bake 80 loaves, half for pre-orders and half for the shop."
         }
       }
     },
@@ -464,6 +473,12 @@
     }
   },
   "account": {
+    "email_bounced": {
+      "title": "Our emails aren't reaching you",
+      "body": "An email we sent to {email} bounced, so we've stopped sending to this address for now. You may miss order updates. Please update your email address.",
+      "body_oauth": "An email we sent to {email} bounced, so we've stopped sending to this address for now. This address belongs to your Google or Apple account, so it can't be changed here. Write to us and we'll help sort it out.",
+      "cta_change": "Update email address"
+    },
     "menu": {
       "settings": "Settings",
       "dashboard": "My Dashboard",
@@ -496,11 +511,14 @@
       "server": "The server is unavailable right now. Try again in a moment."
     },
     "api": {
+      "orders_range_invalid": "Both a start and an end date are needed, and the end can't be before the start",
+      "orders_range_too_long": "Up to {days} days can be shown at once",
       "claim_phone_code_daily_cap": "We've already sent several codes for this page today. Try again tomorrow, or write to us.",
       "claim_phone_code_wrong": "Wrong or expired code. Try again.",
       "claim_phone_code_needed": "Enter the code you got on WhatsApp.",
       "claim_no_phone": "This page has no phone number yet, so we can't send a code. Write to us and we'll connect you.",
       "rescue_already_reviewed": "You already rated this bag",
+      "rescue_organizer_no_bags": "A market or event organizer can't publish a surprise bag",
       "report_duplicate_recipe": "You already reported this recipe",
       "report_duplicate_experience": "You already reported this experience",
       "report_duplicate_event": "You already reported this event",
@@ -518,6 +536,10 @@
       "order_handover_order": "The end time must be after the start time",
       "order_handover_night": "An order with alcohol cannot be handed over between 23:00 and 07:00",
       "order_paid_mark_not_payable": "You can mark «Paid» only on an order you accepted",
+      "order_payments_too_many": "You can log up to {max} payments on one order",
+      "orders_month_too_many": "This month has more orders than can be summed here. Write to us and we'll help.",
+      "orders_month_invalid": "Invalid month",
+      "order_payment_future_day": "The payment date cannot be after today",
       "order_window_unknown_point": "This pickup point isn't one of the business's points",
       "order_window_unknown_zone": "This delivery zone isn't one of the business's zones",
       "orders_on_behalf_needs_business_id": "This business has no saved business ID number yet, so orders can't be turned on. The owner adds it on the dashboard, in the «Orders» tab.",
@@ -564,13 +586,28 @@
       "video_business_not_found": "Business not found",
       "video_pending_changed": "The business changed the link meanwhile. Refresh and check the new video.",
       "oauth_request_invalid": "The connection request is not valid. Start the connection again from the assistant.",
-      "oauth_no_business": "This connection is for business owners. This account is not linked to a business.",
+      "oauth_no_business": "This connection is for business owners, and this account is not linked to any business.",
       "campaign_not_found": "Campaign not found",
+      "oauth_connection_not_found": "Connection not found",
       "campaign_not_draft": "Only a draft campaign can be changed",
       "campaign_send_at_past": "The send time has already passed",
       "campaign_send_at_rest": "The send time falls on Shabbat or a holiday. Choose another time",
       "campaign_not_cancellable": "A campaign that was already sent cannot be cancelled",
-      "unsubscribe_link_invalid": "The link is invalid or has expired."
+      "unsubscribe_link_invalid": "The link is invalid or has expired.",
+      "no_linked_business": "No business is linked to this account",
+      "catalog_consent_required": "To continue, please confirm that Mehamakor may read the product list from the sheet or file.",
+      "catalog_connection_not_found": "We couldn't find this connection. Refresh the page and try again.",
+      "catalog_connection_revoked": "This sheet is no longer connected. To update products from it, connect it again.",
+      "catalog_csv_no_rerun": "A CSV file doesn't update by itself. To update your products, upload the new file.",
+      "catalog_run_busy": "Your products are updating right now. Try again in a minute.",
+      "catalog_bad_url": "This isn't a Google Sheets link. Copy the link from the sheet's «Share» button.",
+      "catalog_not_public": "We can't open the sheet. Under «Share» in the sheet, choose «Anyone with the link», then try again.",
+      "catalog_unreachable": "We couldn't read the sheet right now. Try again in a few minutes.",
+      "catalog_too_big": "The file is too big. You can upload up to 5MB.",
+      "catalog_bad_file": "We couldn't read the file. In Excel choose «Save As», then «CSV UTF-8», and upload it again.",
+      "catalog_no_name_column": "We didn't find a product name column. The first row needs the heading «name». You can also add «price», «unit», «in stock», «description» and «sku».",
+      "catalog_no_items": "We didn't find any products. Under the heading row there should be one row per product.",
+      "catalog_sheet_too_big": "The sheet is too big. Keep only the product list in the tab."
     }
   },
   "home": {
@@ -649,7 +686,7 @@
       "day_empty_suggestion": "No delivery to {city} on {day} right now",
       "day_empty_clear_cta": "Remove day filter",
       "clear_location_filter": "Remove location filter",
-      "geo_empty": "No businesses found nearby — showing all businesses",
+      "geo_empty": "No businesses found nearby, so showing all of them",
       "region_fallback_header": "No deliveries to {city} yet — businesses that reach the {region} area:",
       "region_fallback_header_days": "Meanwhile — businesses reaching the {region} area:",
       "fallback_day_caption": "Delivers to {city}: {days}",
@@ -657,6 +694,10 @@
     },
     "seasonal": {
       "heading": "In season now"
+    },
+    "seasonal_recipes": {
+      "heading": "Recipes from the season",
+      "byline": "by {business}"
     },
     "recent": {
       "heading": "Recently viewed"
@@ -1065,13 +1106,12 @@
       "header": {
         "review_count": "{count, plural, =0 {No reviews} one {1 review} other {# reviews}}",
         "review_excerpt_aria": "Go to all reviews",
-        "favorites_count": "{count, plural, one {1 saved this business} other {# saved this business}}",
         "behind": "Behind the business: {name}",
         "attr": {
           "kosher": "Kosher"
         },
         "gluten_facility": {
-          "shared": "Gluten is present in the production facility — as declared by the business. If you have celiac disease, please confirm directly with the business.",
+          "shared": "Gluten is present in the production facility — as declared by the business. If you have celiac disease, please ask them directly.",
           "dedicated": "No gluten in the production facility — as declared by the business."
         },
         "vacation": "This business is on break right now",
@@ -1217,9 +1257,9 @@
         "when": "When?",
         "slot": "{day}, {from}–{until}",
         "slot_time": "{from}–{until}",
-        "no_slots": "No times are open right now. You can ask the business on WhatsApp.",
+        "no_slots": "No times are open right now. You can contact the business and ask.",
         "city_first": "Write your city to see when there is delivery to it.",
-        "no_city_slots": "There is no delivery to this city in the coming days. You can ask the business on WhatsApp.",
+        "no_city_slots": "There is no delivery to this city in the coming days. You can contact the business and ask.",
         "city": "City",
         "address": "Delivery address",
         "name": "Full name",
@@ -1274,7 +1314,8 @@
         "manual_send": "Add the order",
         "manual_send_total": "Add the order · ₪{total}",
         "manual_send_total_estimate": "Add the order · up to ₪{total}",
-        "manual_after_send": "The order goes on your list as confirmed. The site sends no messages about it."
+        "manual_after_send": "The order goes on your list as confirmed. The site sends no messages about it.",
+        "seller_law_source": "What the law asks of a business selling online (Kol Zchut, Hebrew)"
       }
     },
     "card": {
@@ -1372,7 +1413,6 @@
       "eyebrow": "Recipe"
     },
     "detail": {
-      "breadcrumb_aria": "Breadcrumb navigation",
       "breadcrumb_recipes": "Recipes",
       "eyebrow": "Recipe",
       "by_label": "By",
@@ -1558,6 +1598,7 @@
       "tiers_next": "{n} more {unit} in the group and the price drops to {price}",
       "tiers_final_note": "The final price is set when joining closes, and everyone pays it.",
       "tiers_final_price": "Final price: {price}",
+      "bulk_offer": "Ordering {units} {unit} or more in one order? {price} per unit.",
       "full_member": "This group is full. Your place is kept.",
       "quantity_update": "Update quantity",
       "quantity_updated_toast": "Quantity updated",
@@ -1652,6 +1693,12 @@
         "tier_add": "Add a tier",
         "tier_remove": "Remove this tier",
         "tiers_payment_note": "With tiers, participants see the payment link only after joining closes and the final price is known.",
+        "bulk_toggle": "Quantity discount (optional)",
+        "bulk_help": "For example a restaurant or a kindergarten ordering many units. Whoever orders at least the quantity you set in one order pays this price on all their units. The price is set when the group opens and can't be changed later.",
+        "bulk_units_label": "When one order reaches",
+        "bulk_units_placeholder": "For example: 10",
+        "bulk_remove": "Remove the quantity discount",
+        "bulk_payment_note": "With a quantity discount, participants see the payment link only after joining closes and the final price is known.",
         "pickup_window_legend": "Pickup time (optional)",
         "pickup_window_start": "Pickup starts",
         "pickup_window_end": "Until",
@@ -1703,7 +1750,8 @@
         "title": "Pickup codes",
         "after_pickup": "You can mark «Didn't come» once the pickup time is over.",
         "no_window": "To mark a no-show, set a pickup time for the group.",
-        "closed": "More than 14 days have passed since the pickup ended, so marking is closed."
+        "closed": "More than 14 days have passed since the pickup ended, so marking is closed.",
+        "unit_price": "{price} per unit"
       }
     },
     "availability": {
@@ -2719,6 +2767,7 @@
       }
     },
     "users": {
+      "email_bounced_badge": "Emails don't arrive",
       "title": "Users",
       "count": "{count} users",
       "search_placeholder": "Search by email or name…",
@@ -3775,9 +3824,9 @@
   },
   "events": {
     "list": {
-      "title": "What's on near you",
+      "title": "What's on at local businesses",
       "subtitle": "Weekend after weekend, straight from the source",
-      "subtitle_experiences": "Learn, taste, and discover — food experiences at local businesses",
+      "subtitle_experiences": "Learn, taste, and discover at local businesses",
       "eyebrow_events": "EVENTS · Close to home",
       "eyebrow_experiences": "EXPERIENCES",
       "h1_experiences": "Food experiences & workshops",
@@ -3955,7 +4004,6 @@
       "usual_days": "Usually: {schedule}"
     },
     "new": {
-      "crumb_current": "New experience",
       "title": "Submit a new experience",
       "subtitle": "All submissions are reviewed by the Mehamakor team. We'll get back to you within 3 business days",
       "field_title": "Experience title",
@@ -4078,7 +4126,7 @@
     }
   },
   "about": {
-    "updated_at": "Updated: November 2026",
+    "updated_at": "Updated: {date}",
     "img": {
       "story_caption": "A farmers' market. Where it all began.",
       "story_alt": "Colourful produce in baskets at a farmers' market",
@@ -4463,6 +4511,7 @@
     }
   },
   "producers": {
+    "distance_approx": "⁦about {n} km⁩",
     "breadcrumb": {
       "home": "Home",
       "all": "All businesses",
@@ -5043,7 +5092,7 @@
     "meta_description": "Mehamakor's accessibility statement: what we did so everyone, including people with disabilities, can use the site, and how to reach us.",
     "heading": "Accessibility Statement",
     "date_label": "We tested the site in November 2026 with automated tools, at phone and desktop screen sizes. A formal audit by an external certified accessibility examiner has not yet been performed.",
-    "statement_date": "Statement last updated: November 2026",
+    "statement_date": "Statement last updated: {date}",
     "sections": {
       "commitment": {
         "title": "Accessibility commitment",
@@ -5110,26 +5159,24 @@
       "eyebrow": "Common questions",
       "q_cost": "How much does it cost?",
       "q_price": "Who sets the price?",
-      "a_cost": "Joining and your page are free. During the launch period every tool is free too. Later, a business whose paid bookings through the site reach ₪{threshold} in a month will choose how to go on: a subscription of ₪{monthly} a month with a reduced commission, a small commission on each booking with no subscription, or just the page, free and without paid tools. We will tell you {noticeDays} days ahead, in writing.",
+      "a_cost": "Joining and your page are free, and for now so is every tool. Later, a business that gets ₪{threshold} or more a month in paid orders through the site will choose: a ₪{monthly} monthly subscription with a lower commission, a small commission on each order, or just the page, free. We'll tell you {noticeDays} days ahead.",
       "a_price": "You do. The price on your page is yours.",
       "all_link": "All the questions",
       "heading": "What businesses ask",
       "q_google": "How is this different from Google and Instagram?",
       "q_updates": "Is this one more place I need to keep updated?",
-      "a_google": "It is in addition to Google and Instagram, not instead of them. On Google, small businesses get buried under the big ones. Here people search by area and by type of food, and every page is built so Google can find it. You can put the link to your page in your Instagram bio.",
+      "a_google": "It is in addition to Google and Instagram, not instead of them. On Google, small businesses get buried under the big ones. Here people search by area and by type of food, and every business also appears on the page for its town and the page for its type of food<tip></tip>. You can put the link to your page in your Instagram bio.",
       "a_updates": "Hardly. You only update when something permanent changes, like a new product or a price. When a product runs out you mark it «Sold out for now» in one tap, and anyone who wants can get a message when it's back.",
-      "q_integrations": "I already have a website or an online shop. Does this connect to it?",
-      "a_integrations": "Your page here doesn't replace your website, and you can add a link to your shop on it. Your products can be moved over from your existing shop without typing everything again, and we help with that. There is no automatic sync of prices and stock between the sites yet, so when a price changes you update it here too.",
+      "q_integrations": "I already have a website or a product list. Do I have to type everything again?",
+      "a_integrations": "No. Bring your products in from Google Sheets, an Excel file or a photo of your menu, and if you have a shop on your website, we'll help move them over. A price that changes in the sheet updates on your page by itself.",
       "q_revenue": "If everything is free, how do you make money?",
       "a_revenue": "Right now we don't. Later, income will come from a subscription and a small commission on bookings that came through the site, and only from a business that already sees results. Not from selling a place at the top of the list, not from ads and not from selling data.",
       "q_customers": "Who gets the customers?",
       "a_customers": "You do. Every enquiry reaches you directly, and the relationship stays yours even if you decide to leave.",
       "q_home": "Working from home. Will my address show on the site?",
       "a_home": "Only if you choose to. Your page shows only the town, and on the map you can choose an approximate location. A full address appears only if you set a pickup point with an exact location.",
-      "q_branches": "We have several branches",
-      "a_branches": "One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard.",
-      "source_google": "How Google explains finding pages",
-      "source_chatgpt": "How OpenAI explains ChatGPT finding sites"
+      "q_branches": "We have several branches. Do we need a page for each?",
+      "a_branches": "No. One page for the whole business, with every branch, pickup point and market stall. You add them in the dashboard."
     },
     "draft": {
       "title": "No time for forms? We'll prepare a draft for you",
@@ -5197,7 +5244,7 @@
     "faq": {
       "cost": {
         "q": "How much does it cost — and what happens when you start charging?",
-        "a": "Your page is free. During the launch period every tool is free too. When your paid bookings through the site reach ₪{threshold} in a month, I will tell you in writing {noticeDays} days ahead, and then you choose: a subscription of ₪{monthly} a month with a reduced commission, or a small commission on each booking with no subscription. If neither suits you, your page stays yours, free."
+        "a": "Your page is free. Some tools, such as orders through the site, carry a fee. Before we start charging we will tell you in writing, {noticeDays} days ahead. All the amounts are on the pricing page."
       },
       "revenue_model": {
         "q": "If everything is free — how does Mehamakor make money?",
@@ -5209,7 +5256,7 @@
       },
       "analytics": {
         "q": "How will I know if this is even working for me?",
-        "a": "You get your own dashboard: how many viewed your page this week, how many tapped WhatsApp, which cities the signed-in visitors came from, and how many saved you to their favourites. No need to guess, you can see it."
+        "a": "You get your own dashboard: how many viewed your page this week, how many tapped the contact button, which cities the signed-in visitors came from, and how many saved you to their favourites. No need to guess, you can see it."
       },
       "repeat_customers": {
         "q": "What makes customers come back to me?",
@@ -5217,19 +5264,15 @@
       },
       "visibility": {
         "q": "How do I avoid disappearing among all the businesses on the site? Is there paid promotion?",
-        "a": "There is no paid promotion — no business buys a place above you. What sets you apart on Mehamakor is your story, and we help you write it: guides, examples and personal support during your first month. And your page also shows up in Google search — an online presence even if you don't have a site of your own."
+        "a": "There is no paid promotion — no business buys a place above you. What sets you apart on Mehamakor is your story, and there are guides, examples and a tool that helps you write it. Your page is open to Google search, so you have an online presence even without a site of your own."
       },
       "new_site": {
         "q": "The site is still new. Will it really bring me customers?",
-        "a": "Your page works for you from day one, before the site is big. It holds your story, photos, products with prices and delivery areas, with a button that opens a WhatsApp chat. An AI assistant answers customers' questions from what your page says, and every customer can check on their own whether you deliver to their town. Instead of answering the same questions again and again, you send one link.\n\nThere are also tools that bring sales: group buys, events and workshops, and offers. Customers who save your business get an update when something new goes up, and there is a printable QR code and ready-made cards to share on social media.\n\nAnd while you sell, we work to bring you traffic. We build the page with you, we share every new business on our social channels, and your page is open to Google search and to chat assistants like ChatGPT. Businesses that join now are among the first in their field. Your dashboard shows how many people visited your page and how many contacted you, so you don't have to take our word for it: you can see it."
+        "a": "Your page works for you from day one, before the site is big. It holds your story, photos, products with prices and delivery areas, with a button that opens a conversation with you, on WhatsApp, by phone or on the channel you chose. An AI assistant answers customers' questions from what your page says, and every customer can check on their own whether you deliver to their town. Instead of answering the same questions again and again, you send one link.\n\nThere are also tools that bring sales: group buys, events and workshops, and offers. Customers who save your business get an update when something new goes up, and there is a printable QR code and ready-made cards to share on social media.\n\nAnd while you sell, we work to bring you traffic. We build the page with you, we share every new business on our social channels, and your page is open to Google search and to chat assistants like ChatGPT. And if you take orders through the site, customers can also order from you inside ChatGPT, Claude and Gemini. Businesses that join now are among the first in their field. Your dashboard shows how many people visited your page and how many contacted you, so you don't have to take our word for it: you can see it."
       },
       "reviews": {
         "q": "What happens if someone writes a hurtful review about me anonymously?",
         "a": "Not anonymously: writing a review requires a signed-in account, and only people who contacted the business through Mehamakor, or got a review link from it, can write one. You can reply to any review, and if something isn't right, write to us and we'll look into it."
-      },
-      "license": {
-        "q": "Why do you require a licence — and what if I'm still in the process?",
-        "a": "The licence is what protects customers' trust in every business on the site — including yours. If your licence is still in progress, you can join right now. The business appears without the \"verified\" badge, and when the licence arrives we'll check it and add the badge. And later you can strengthen that trust further: a \"verified\" badge after we have checked the licence or exemption ourselves, and a kashrut badge if you have a certificate."
       },
       "time": {
         "q": "How much time and effort does this take from me?",
@@ -5242,7 +5285,12 @@
       "organizers": {
         "q": "Organizing a market, an event or a group buy?",
         "a": "Market and event organizers have their own sign-up. On the site only businesses open group buys, and you can join a business's group from its page."
-      }
+      },
+      "chatgpt_how": "We give the search tools of ChatGPT, Claude and Perplexity permission to read every business page on the site. Gemini finds pages through Google, and Google reads them all too. That is how your page can show up in their answers. An order placed from the chat goes through a direct connection to the site (MCP), so the customer sees your current products and prices.",
+      "chatgpt_how_link": "Everything we do so you get found",
+      "chatgpt_tip_after": "chat assistants like ChatGPT",
+      "google_how": "Every page is linked from its town page and its food-type page. It is also sent to Google in the list of all the site's pages, and that list is updated with every change. Google takes time to find a new page, from a few days to a few weeks. A link to the page from your Instagram bio or your own site helps it find the page sooner.",
+      "google_how_source": "How Google explains it"
     },
     "showcase": {
       "label": "Example",
@@ -5288,7 +5336,7 @@
     "meta_title": "Privacy Policy",
     "meta_description": "Mehamakor's privacy policy — what data we collect, how we use it, and your rights under the Protection of Privacy Law (Amendment 13, 2025).",
     "heading": "Privacy Policy",
-    "date_label": "Last updated: December 2026 · Aligned with the Protection of Privacy Law, 1981 and Amendment 13 (2025)",
+    "date_label": "Last updated: {date} · Aligned with the Protection of Privacy Law, 1981 and Amendment 13 (2025)",
     "collection_notice": {
       "chat": "What you write here is sent to Anthropic to draft the reply.",
       "password_reset": "Your email is used only to send the reset link.",
@@ -5355,7 +5403,7 @@
           },
           "ai_connect": {
             "label": "Connecting an AI assistant:",
-            "value": "If you connected Claude or ChatGPT to your account, the assistant sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and products. What the assistant sees is kept by the company that runs it (Anthropic or OpenAI), under its own privacy policy. The connection ends when you change your password or sign out of all devices."
+            "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and products. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
           },
           "payments": {
             "label": "Payments:",
@@ -5442,7 +5490,17 @@
       },
       "cookies": {
         "title": "6. Cookies",
-        "body": "We use essential cookies to maintain your session and the site's normal operation, plus analytics cookies for usage analysis. On your first visit you'll see a notice that lets you choose between \"I agree\" and \"essential only.\" You can change this preference any time with the \"Cookie settings\" button here and at the bottom of the site's pages, or in your browser settings. Withdrawing consent stops collection from that moment; cookies already stored can be deleted in your browser settings."
+        "body": "We use essential cookies to maintain your session and the site's normal operation, plus analytics cookies for usage analysis. On your first visit you'll see a notice that lets you choose between \"I agree\" and \"essential only.\" You can change this preference any time with the \"Cookie settings\" button here and at the bottom of the site's pages, or in your browser settings. Withdrawing consent stops collection from that moment; cookies already stored can be deleted in your browser settings.",
+        "storage_intro": "What is saved in your browser so the site works, regardless of your choice in the banner:",
+        "storage_1": "Your sign-in to the account.",
+        "storage_2": "Your choice in the cookie banner.",
+        "storage_3": "Drafts not yet sent: a business registration, and an order basket.",
+        "storage_4": "What you searched for and which businesses you viewed recently, and your «personal match» answers.",
+        "storage_5": "Which businesses you contacted and when, so we can ask a few days later how it went.",
+        "storage_6": "Small things you have already seen, such as an explanation you closed, so they are not shown again.",
+        "storage_7": "The location or city you chose, to show businesses near you.",
+        "storage_8": "An invitation link to manage a business, until you finish joining.",
+        "storage_outro": "This information is saved on your device. Your sign-in, your location and the invitation link are sent to us when they are needed, and the rest is not sent. You can delete all of it in your browser settings."
       },
       "retention": {
         "title": "7. Data retention and security",
@@ -5466,7 +5524,7 @@
     "meta_title": "Terms of Use",
     "meta_description": "Terms of use for Mehamakor, which connects local food businesses with shoppers in Israel: the rules for using the site and what each side is responsible for.",
     "heading": "Terms of Use",
-    "date_label": "Last updated: December 2026",
+    "date_label": "Last updated: {date}",
     "sections": {
       "operator": {
         "title": "Site operator details",
@@ -5548,8 +5606,31 @@
         "unpaid": "A reminder is sent for a charge that was not paid. If the charge is not settled, paid tools close to new bookings until it is. The page stays on the site, and bookings made earlier go ahead as usual.",
         "vat": "Prices include VAT, if it applies."
       },
+      "orders": {
+        "title": "12. Orders, group buys and registrations",
+        "p1": "12.1. On the site you can send a business an order request, join a group buy, and register for an event, a workshop or an experience. In all of these the agreement is between the customer and the business. The site passes on the details and sends notifications, and is not a party to the transaction.",
+        "p2": "12.2. An order request is binding only after the business has approved it. The business may approve it, propose a change or decline it.",
+        "p3": "12.3. Payment goes directly to the business, in the way it has set. The site does not collect money from customers, does not hold it and does not know whether a payment was made.",
+        "p4": "12.4. A request not yet approved can be cancelled on the site at any time. An approved order can be cancelled on the site until the deadline the business has set, as long as it is not ready yet. After that deadline, cancellations are made with the business.",
+        "p5": "12.5. In a group buy, a business that asks for payment in advance asks for it only after the group has reached its target. You can leave the group until its closing date. In the last 24 hours you cannot leave if leaving would take the group below its target.",
+        "p6": "12.6. A registration for an event, a workshop or an experience can be cancelled with the link in the confirmation email.",
+        "p7": "12.7. When a business cancels something that was already paid for, the refund is its responsibility."
+      },
+      "reviews": {
+        "title": "13. Reviews",
+        "p1": "13.1. Anyone who contacted a business or ordered from it through the site can write a review of it. The review is shown with the first name and the initial of the last name.",
+        "p2": "13.2. Every review is checked before it is published. An offensive review will not be published. Neither will a review by someone with an interest in the business, such as its owner or the owner of a business in the same field.",
+        "p3": "13.3. The business can reply to a review. The reply is shown below the review."
+      },
+      "ai_orders": {
+        "title": "14. Ordering through an AI assistant",
+        "p1": "14.1. You can connect your Mehamakor account to an AI assistant, such as Claude or ChatGPT, and send order requests through it. The connection is made only with your approval. You can disconnect an AI assistant at any time, from the assistant itself or in your Mehamakor account settings (the «Security» tab).",
+        "p2": "14.2. A request sent through the assistant is an ordinary order request, and section 12 applies to it.",
+        "p3": "14.3. Before sending, the assistant shows a summary of the order and asks for confirmation. The assistant belongs to another company, and Mehamakor is not responsible for its mistakes. So it is worth checking the summary.",
+        "p4": "14.4. Every order sent through an AI assistant is kept by us together with the name of the assistant that sent it."
+      },
       "contact": {
-        "title": "12. Contact",
+        "title": "15. Contact",
         "intro": "For any question or inquiry regarding the terms of use:"
       }
     }
@@ -5660,7 +5741,8 @@
         "licensed": "VAT-registered ({rate}% VAT)",
         "exempt_short": "exempt",
         "licensed_short": "incl. VAT",
-        "helper": "A VAT-registered business adds {rate}% VAT to the customer's price and passes it to the Tax Authority. A VAT-exempt business charges no VAT (up to 122,833₪ turnover a year, 2026)."
+        "helper": "A VAT-registered business adds {rate}% VAT to the customer's price and passes it to the Tax Authority. A VAT-exempt business charges no VAT (up to 122,833₪ turnover a year, 2026).",
+        "source": "What an exempt dealer is and this year's ceiling (Kol Zchut, Hebrew)"
       },
       "result_label": "Suggested price per unit",
       "total_label": "Total for {qty, plural, one {one unit} other {# units}}",
@@ -5719,7 +5801,6 @@
       "footer_prefix": "Have a question the guides didn't answer? <link>Write to us</link>",
       "card_previews": {
         "business_story": "The one field that changes everything on your profile — how to write it once, right, without it reading like an ad.",
-        "customer_messages": "Response time, tone, and 5 ready-made templates. The small things that decide whether a conversation closes in an order.",
         "asking_for_reviews": "Why your first reviews matter most, when to ask, and a WhatsApp message ready to send."
       }
     },
@@ -5730,249 +5811,115 @@
       "dashboard_link": "Open in your dashboard: {place}",
       "related_heading": "More guides",
       "help_text": "Stuck, or have a question about this guide?",
-      "new_window": "opens in a new window",
       "help_link": "Write to us on WhatsApp, and we'll help."
     },
     "business_story": {
       "title": "How to write a good story about your business",
-      "subtitle": "Write the story once, properly. The rest takes care of itself.",
+      "subtitle": "New customers read the first two or three lines of your description, then decide whether to go on. A good story is why they'll still remember you a month from now.",
       "preview": "The one field that changes everything on your profile — how to write it once, right, without it reading like an ad.",
       "body": {
-        "b0": "There's one field on your page on Mehamakor that changes everything: **the description**.",
-        "b1": "A new customer arriving at your page through Mehamakor sees the first photo, then the first 2-3 lines of text. What's written there decides whether she keeps reading or goes back to the search page.",
-        "b2": "On other food sites, this field is a place to list products. On Mehamakor it's different. Mehamakor isn't built like a marketplace — it's built to give every business a full page, with photos, a map, and a story. **The story is the reason someone will remember you two weeks from now.**",
-        "b4": "Why a story — and not a product list?",
-        "b5": "Because **products sell one transaction. A story sells the return.**",
-        "b6": "A customer who read your story — how you started, why you chose the category, what's special about your approach — will remember you. Will tell a friend. Will come back in a month. A customer who only saw a product list bought once, if at all, and forgot.",
-        "b7": "That's not an opinion. That's how human memory works. Numbers take up short-term memory. Stories get etched in.",
-        "b9": "Three questions that build a good story",
-        "b10": "Before you open the description field — take 10 minutes and answer these questions. In writing, for real. Don't skip this.",
-        "b11": "**1. Why did you start?**",
-        "b12": "Not \"why I opened a business\" — that's the generic answer everyone gives (\"I wanted to be independent,\" \"I always loved the field\"). Rather: **what made you choose this category specifically?**",
-        "b13": {
-          "i0": "Baker? Was there a moment you realized supermarket bread isn't enough?",
-          "i1": "Farmer? Studied agriculture in the US? Inherited from your grandfather?",
-          "i2": "Vintner? Tasted a specific wine that made you think \"I can make better than this\"?"
+        "s0": {
+          "i0": "Answer three questions in writing: what made you start this in particular, what is special about yours compared with what the supermarket sells, and who you make it for.",
+          "i1": "Open with the moment it all began, not with «Welcome».",
+          "i2": "Write one exact detail instead of a few general words: «a 36-hour rise» says more than «quality and fresh».",
+          "i3": "Add real place names and a year: «flour from a mill in the Galilee», «since 2019».",
+          "i4": "Write in the first person, 150 to 300 words.",
+          "i5": "Read it aloud before you save. If it sounds like an ad, start again."
         },
-        "b14": "**The first moment** — that's what makes a story.",
-        "b15": "**2. What's special about you?**",
-        "b16": "Not relative to competitors. **Relative to the baseline in the category.**",
-        "b17": "If you bake bread, you're not comparing yourself to another baker. You're comparing yourself to the average bread someone can buy at the supermarket. What's the difference?",
-        "b18": {
-          "i0": "Organic flour from a specific mill?",
-          "i1": "A 48-hour fermentation process?",
-          "i2": "The old oven that came to you from the family?"
+        "s1": "The three questions, with examples",
+        "s2": {
+          "i0": "What made you start? Not «I always loved it», but the first moment: the supermarket bread that wasn't enough, the orchard you got from your grandfather.",
+          "i1": "What is special about yours? Compare yourself with the ordinary supermarket product, not with another business: flour from a particular mill, a long rise, the family's old oven.",
+          "i2": "Who do you make it for? Think of one real customer from the last month and write to them. «Everyone» speaks to no one."
         },
-        "b19": "Specificity. **One specific thing with details** beats 5 generic claims (\"high quality, fresh, local\").",
-        "b20": "**3. Who are you making this for?**",
-        "b21": "Not \"for everyone.\" That's an answer that speaks to no one.",
-        "b22": "Think of one real customer who bought from you in the last month. Picture her. You're writing to her. If you run a sourdough bakery — maybe she's the mother of a child with a digestive sensitivity to regular bread, and sourdough is the only one that works for him. If you run a small dairy — maybe it's a couple paying a premium for milk because they believe in ethical farming.",
-        "b23": "When you know who — the text writes itself.",
-        "b25": "Example: before and after",
-        "b26": "(Pseudonym for the example.)",
-        "b27": "**Don't — Before (generic, no story):**",
-        "b28": "Galit's Bread Bakery — a quality boutique bakery. We specialize in sourdough breads, pastries, and pita bread. All our products are from organic flour, premium quality. Order now!",
-        "b29": "Parts that don't work:",
-        "b30": {
-          "i0": "\"Quality boutique\" — every bakery writes this",
-          "i1": "\"All products from organic flour\" — doesn't say which flour, from where",
-          "i2": "\"Premium\" — empty word",
-          "i3": "\"Order now\" — marketing speak"
+        "s3": "An example, before and after (a made-up name)",
+        "s4": {
+          "i0": "**Before:** «Galit's Bakery, a quality boutique bakery. We specialise in sourdough breads and sweet pastries. All our products use organic flour and premium quality. Order now!»",
+          "i1": "**After:** «Galit started baking in 2019, after a year in a bakery in France. Her first loaf came out burnt. Today the flour comes from a small mill in the north and is ground the day it arrives, and the dough rises for 36 hours. Four loaves a day. Come late, come back tomorrow.»",
+          "i2": "**What changed:** a person's name, a place, an exact detail, a small, real quantity, and one sentence with character."
         },
-        "b31": "**Do — After (a story):**",
-        "b32": "Galit started baking in 2019, after a year at a bakery in France. The first loaf came out burnt. Two years later, she opened the bakery. The flour comes from a small mill in the north — organic, milled the day it reaches her. 36-hour fermentation. A small bakery, 4 loaves a day. If you came late — come back tomorrow.",
-        "b33": "What changed:",
-        "b34": {
-          "i0": "A person's name → human story",
-          "i1": "Regional details (France, north) → sense of place without inventing fake businesses",
-          "i2": "Technical details (36-hour fermentation) → credibility",
-          "i3": "\"4 loaves a day\" → scarcity, authenticity",
-          "i4": "\"If you came late — come back tomorrow\" → personality"
+        "s5": "What not to write",
+        "s6": {
+          "i0": "Words everyone writes: «quality», «premium», «natural», «authentic». Show instead of claiming.",
+          "i1": "Comparisons with other businesses, and promises you can't prove, like «the best in the area».",
+          "i2": "Emoji in the text. For emphasis, use a heading or bold."
         },
-        "b36": "5 practical rules",
-        "b37": "**1. Avoid balloon words:**",
-        "b38": "\"Quality,\" \"premium,\" \"natural,\" \"professional,\" \"authentic.\" They say nothing. **Show** instead of **declare**.",
-        "b39": "**2. Names and cities — essential:**",
-        "b40": "\"Karmiel\" beats \"the north.\" \"A mill at Kibbutz X\" beats \"local flour.\" Specifics = credibility. (Just make sure you're using real names — customers will check.)",
-        "b41": "**3. Start date — always.**",
-        "b42": "\"Since 2019\" helps a customer know you're not brand-new. Even if you are new — \"since June 2024\" beats nothing.",
-        "b43": "**4. Right length: 150-300 words.**",
-        "b44": "No more. The story is just the opening. The rest of the details go in the product descriptions.",
-        "b45": "**5. Read it out loud before you save.**",
-        "b46": "If it sounds like an ad — start over. If it sounds like you're telling a friend — you're ready.",
-        "b48": "What not to do",
-        "b49": {
-          "i0": "**Don't:** Don't open with \"Welcome.\" That's wasted space. Use it for the story.",
-          "i1": "**Don't:** Don't write in passive voice. \"We believe…\" or \"I started in 2019…\" beats \"The company was founded in 2019…\"",
-          "i2": "**Don't:** Don't mention competitors. \"Better than X\" signals insecurity.",
-          "i3": "**Don't:** Don't promise things you can't prove. \"The best product in the area\" — you can be sued for that.",
-          "i4": "**Don't:** No emojis in the text. For emphasis use a heading, bold, or italics — not emojis."
-        },
-        "b51": "Help if you're stuck",
-        "b52": "If you're sitting in front of the field and can't get started — write to us. We'll read the story, point out where it's strong and where it's weak, and help edit. **Free, personal, but it takes us a few days — we go through every business ourselves.**",
-        "b53": "This isn't an offer for everyone. It's an option for new business owners who don't yet know what it looks like. After you've written it once — you'll always know."
+        "s7": "Help if you're stuck",
+        "s8": "Write to us, and we'll read your story and help you edit it. It's free, but it takes a few days, because we go over every business ourselves."
       }
     },
     "product_photography": {
       "title": "How to photograph your products with your phone",
-      "subtitle": "Six tips, twenty minutes, no equipment.",
+      "subtitle": "A photo is the first thing customers see on your page. For a good one, all you need is your phone, a window and twenty minutes.",
       "preview": "Six tips for product photos, three ideas for photos of your business, and twenty minutes with the phone you already have.",
       "body": {
-        "b0": "Two kinds of photos, two jobs",
-        "b1": {
-          "i0": "**A product photo** appears in your product list and on the order form. It's cropped to a square, so it needs one product in the middle.",
-          "i1": "**Business photos** appear at the top of your page. This is where you show yourself, your place and how you make things."
+        "s0": {
+          "i0": "Pick the five products that matter most to you.",
+          "i1": "Put each product by a window, in daylight coming from the side. No flash and no direct sun.",
+          "i2": "Place one whole product in the middle and leave room around it. The photo is cropped to a square.",
+          "i3": "Choose a plain background: a wooden board, a tablecloth or a plain plate.",
+          "i4": "Shoot flat products, like a tray of cookies, from above. Shoot a cake, a jar or a bottle from the side, at about 45 degrees.",
+          "i5": "Take about ten shots of each product and choose the sharpest. No filters, and no text or logo on the photo."
         },
-        "b2": "Product photos: six tips",
-        "b3": {
-          "i0": "**Daylight from a window, from the side.** No flash and no direct sun. A cloudy day is great.",
-          "i1": "**One product, whole.** Keep all of it inside the frame.",
-          "i2": "**In the middle, with room around it.** The photo is cropped to a square, so leave space on every side.",
-          "i3": "**A simple background.** A wooden board, a tablecloth, a plain plate. No text, price or logo on the photo.",
-          "i4": "**The angle depends on the product.** From above for flat things, like a tray of cookies or a pizza. From the side, at about 45 degrees, for cakes, jars and bottles.",
-          "i5": "**As customers will get it.** No filters. A little brightening and cropping is fine."
-        },
-        "b4": "Phone tricks",
-        "b5": {
+        "s1": "Four phone tricks",
+        "s2": {
           "i0": "Wipe the lens before you start.",
           "i1": "Tap the product on the screen to focus.",
-          "i2": "Don't zoom. Move closer.",
-          "i3": "Turn on the camera grid, it helps you put the product in the middle."
+          "i2": "Don't zoom, move closer.",
+          "i3": "Turn on the camera grid lines; they help you centre the product."
         },
-        "b6": "Business photos: three ideas",
-        "b7": {
-          "i0": "**You at work.** Hands in the dough, the basket in the field. People buy from people.",
-          "i1": "**The making.** The ingredients before, the oven, the jars on the shelf.",
-          "i2": "**The place.** The yard, the stall, the view from the farm."
-        },
-        "b8": "Twenty minutes, once",
-        "b9": "Pick the 5 products that matter most to you. Find a window with light from the side. Take 10 photos of each product, moving a little between shots. Then pick the sharpest photo of each.",
-        "b10": "Before you upload, check",
-        "b11": {
-          "i0": "Is the photo sharp?",
-          "i1": "Is the product whole and in the middle?",
-          "i2": "Is the light natural, without hard shadows?",
-          "i3": "No text or logo on the photo?"
-        },
-        "b12": "Help if you're stuck",
-        "b13": "Send us 2-3 photos you've taken. We'll look and explain which one works, which doesn't, and why. **Free, personal, but it takes us a few days — we go through every business ourselves.**",
-        "b14": "It's not a regular service — it's an option for new business owners still learning what works."
+        "s3": "Business photos, at the top of your page",
+        "s4": "A product photo shows in your product list and on the order form. Business photos show at the top of your page, and that's where you show yourselves: hands in the dough or the basket in the field, the making, and the place itself (the yard, the stall, the view from the farm). Customers buy from people.",
+        "s5": "Help if you're stuck",
+        "s6": "Send us two or three photos you took, and we'll explain which one works and why. It's free, but it takes a few days, because we go over every business ourselves."
       }
     },
     "customer_messages": {
       "title": "How to reply to messages from customers",
-      "subtitle": "Response time, tone, and what to write when you don't know what to write.",
-      "preview": "The small things that decide between a conversation ending in an order and one ending in \"I'll get back to you.\" 5 principles + 5 ready-made templates.",
+      "subtitle": "Someone writing to you for the first time doesn't know yet whether you'll answer. A quick reply, even a short one, keeps them with you and not with someone else.",
+      "preview": "Response time, tone, and what to ask before sending a price list. The small things that decide whether a chat ends in an order.",
       "body": {
-        "b0": "The first message from a new customer is a small moment that decides a lot.",
-        "b1": "The person writing to you doesn't know you personally. Doesn't know if you'll reply. Doesn't know if you're serious. **The first three lines you send back decide whether they keep going, or look elsewhere.**",
-        "b2": "This guide isn't about being \"polite\" or \"professional.\" It's about the small things that make the difference between a conversation that ends in an order and a conversation that ends with \"thanks, I'll get back to you\" that never comes back.",
-        "b4": "The first rule: response time matters more than the response itself",
-        "b5": "A woman writes to you in the evening. Asks about a product. Looking for confirmation that you're available, that the product exists, that you're serious.",
-        "b6": "If she didn't get a reply by the next afternoon — she's **already looked elsewhere**. Not because your product is less good. But because **she doesn't know you're still there**.",
-        "b7": "This is the most important rule: **fast response > perfect response.**",
-        "b9": "The 5 principles",
-        "b10": "**1. Four hours. That's the threshold.**",
-        "b11": "Not instant — you're a business owner, not a chatbot. But within 4 hours during working hours, **reply with something**.",
-        "b12": "\"Something\" can be:",
-        "b13": {
-          "i0": "\"Hi, saw your message. I'll reply with details this evening.\"",
-          "i1": "\"Thanks for reaching out! I'm at work right now, I'll get back to you within two hours.\"",
-          "i2": "\"Got your message. Just finishing a delivery, I'll be free at 14:00.\""
+        "s0": {
+          "i0": "Answer within a few hours, during working hours. No time for a full answer? Write that you saw it and when you'll get back.",
+          "i1": "A message came in at night? Answer with one line in the morning.",
+          "i2": "Open and close with a personal sentence. Take the middle, like prices and delivery days, from a saved reply.",
+          "i3": "Asked «what do you have?»: first ask what it's for, then recommend two or three products.",
+          "i4": "Send one complete message, not several short ones in a row.",
+          "i5": "The chat didn't end in an order? Send a short thank-you, and don't chase the customer."
         },
-        "b14": "This isn't a full reply. It's an **acknowledgement**. A customer who knows you saw the message waits. A customer who doesn't know — leaves.",
-        "b16": "**2. After hours — set expectations.**",
-        "b17": "Message came in at 22:00? Don't feel obligated to reply immediately. But **one line in the morning changes everything**:",
-        "b18": "Good morning! Saw your message last night. Replying in detail now.",
-        "b19": "**The reason:** the customer woke up and opened her phone. If the first thing she saw was a reply from you — you'll be on her mind all day.",
-        "b20": "**Another tip:** set a WhatsApp status with your business hours:",
-        "b21": "Active 9:00-17:00. I reply to every message in the morning.",
-        "b22": "This doesn't replace a personal reply — it sets expectations before someone writes.",
-        "b24": "**3. Personal beats template. But not completely.**",
-        "b25": "Two extremes that don't work:",
-        "b26": "**The first extreme:** an over-formatted reply. \"Greetings. Thank you for your inquiry. The full catalog will be sent in a separate file. For any further questions, please email us.\"",
-        "b27": "**The problem:** the customer feels like she's talking to a robot. Or to a company that doesn't have time.",
-        "b28": "**The second extreme:** a completely ad-libbed reply. \"Hi Dana! How fun that you asked. So we make pita every day at 6 in the morning, we have 3 kinds — whole wheat, regular, and a new green pita with zaatar we just tried this week and it really came out tasty, if you want I can send you a photo…\"",
-        "b29": "**The problem:** it takes you 10 minutes per message. Not sustainable.",
-        "b30": "**The right mix:**",
-        "b31": {
-          "i0": "**Personal opening** (\"Hi Dana! Thanks for reaching out.\") — one line, personal.",
-          "i1": "**Body of the message in a template** (catalog, price list, delivery times) — what repeats.",
-          "i2": "**Personal closing** (\"Looking forward to your order — message when you're ready.\") — one line, personal."
+        "s1": "Why speed matters more than a perfect answer",
+        "s2": "A customer writes in the evening and asks about a product. If she has no answer by noon the next day, she has already looked elsewhere. Not because your product is worse, but because she doesn't know you're still there. A short reply like «Saw it, I'll answer in full tonight» is enough to make her wait.",
+        "s3": "Why ask before you send a price list",
+        "s4": "A price list of 12 cheeses is a wall of text. One question, like «Dinner for two or hosting a group?», opens a conversation, shows you care, and narrows the choice to two or three suggestions.",
+        "s5": "What not to do",
+        "s6": {
+          "i0": "Don't apologise when you answered in reasonable time. A direct answer is better.",
+          "i1": "Don't send just «?» when you get no answer.",
+          "i2": "Don't post customers' messages to your status, even without a name.",
+          "i3": "After a chat with no order, don't remind them of yourselves «by the way». Whoever wants to will come back."
         },
-        "b33": "**4. Ask before you tell.**",
-        "b34": "This is the tip that changes the closing rate.",
-        "b35": "Customer writes: \"Do you have cheeses?\"",
-        "b36": "**Don't — The poor approach:** sending the whole catalog right away. 12 cheeses, prices, descriptions. The customer sees a wall of text and closes the chat.",
-        "b37": "**Do — The good approach:** asking one question. \"Yes! For dinner for two, or hosting a group? I have different recommendations for each.\"",
-        "b38": "**Why it works:**",
-        "b39": {
-          "i0": "**Starts a conversation** instead of closing it.",
-          "i1": "**Makes the customer feel cared for.** She didn't get a catalog — she got attention.",
-          "i2": "**Shortens the decision.** After she replies \"dinner for two\" — you have 2-3 cheeses to recommend, not 12."
-        },
-        "b40": "**The rule:** before you send information — ask **one focused question** that helps narrow it down.",
-        "b42": "**5. A conversation doesn't have to end in a sale.**",
-        "b43": "Sometimes a customer asks and doesn't buy. Asks for a price list, explores options, then goes quiet. That's fine.",
-        "b44": "**The reason:** a good reply today = an order in 3 months. Or a recommendation to a friend. Or a return when the situation changes.",
-        "b45": "If you try to \"close at all costs\" — asking \"so what did you decide?\", pushing, offering — you **lose those 3 months**.",
-        "b46": "**What to do after a conversation that didn't end in an order:**",
-        "b47": {
-          "i0": "Send a short thanks. \"Thanks for asking! If you need anything in the future, I'm here.\"",
-          "i1": "**Don't** follow up a week later. **Don't** remind them of yourself again \"by chance.\" **Don't** send a newsletter if they didn't ask for one."
-        },
-        "b48": "The customer knows where to find you. If she wants to — she'll come back.",
-        "b50": "Templates — 5 ready-made templates",
-        "b51": "Save these in WhatsApp Business (the \"quick replies\" feature) or in a note on your phone. To save time:",
-        "b52": "**1. Acknowledgement (as needed):**",
-        "b53": "Hi [name]! Got your message. I'll reply in detail within [X] hours.",
-        "b54": "**2. Filtering question (customer asks \"what do you have?\"):**",
-        "b55": "One short question — what are you looking for? [two options to pick from]. That way I know what to recommend.",
-        "b56": "**3. Full price list (after filtering):**",
-        "b57": "Sending the price list Delivery to your area [X] NIS. Delivery within [Z] days. Tell me what to pick and I'll prepare.",
-        "b58": "**4. Order confirmation (adapt to your workflow):**",
-        "b59": "Great! Got your order. I'll prepare [details].\n[If pickup:] Come pick up on [day, time] at [address].\n[If delivery:] Delivery on [day] for [Y] NIS.",
-        "b60": "**5. Closing a conversation that didn't end in an order:**",
-        "b61": "Thanks for asking! If you need anything in the future — I'm here.",
-        "b63": "What not to do",
-        "b64": {
-          "i0": "**Don't:** Don't apologize if you replied within the standard (4 hours during work hours). An apology creates the impression of \"I hurt something.\" If you replied in a reasonable time — give a direct reply without \"sorry that…\"",
-          "i1": "**Don't:** Don't send a \"?\" if the customer hasn't replied. It feels pressured. Send a full sentence or nothing.",
-          "i2": "**Don't:** Don't post private customer messages in WhatsApp statuses — even without a name. Others will see it, understand that you share private chats, and won't write to you.",
-          "i3": "**Don't:** Don't write in all caps. In English it's shouting. In Hebrew it reads as angry.",
-          "i4": "**Don't:** Don't send 5 separate messages (\"Hi\" → \"I saw\" → \"Give me a minute\" → \"I'm at work\" → \"I'll get back later\"). Send one complete message."
-        },
-        "b66": "Help if you're stuck",
-        "b67": "Have a message you don't know how to reply to? **Send us a screenshot** (without the customer's identifying details — blur the name and phone). We'll reply with how we'd write it. **Free, personal, but it takes us a few days — we go through every business ourselves.**",
-        "b68": "It's not a regular service — it's an option for new business owners still learning the rhythm."
+        "s7": "Ready-made templates",
+        "s8": "Save the templates in WhatsApp Business as quick replies. The templates, and how to save them, are in the guide «Ready-made replies in WhatsApp Business».",
+        "s9": "Help if you're stuck",
+        "s10": "Send us a screenshot of the message, with the customer's name and phone hidden, and we'll write how we'd answer. It's free, but it takes a few days, because we go over every business ourselves."
       }
     },
     "asking_for_reviews": {
       "title": "How to ask customers for reviews",
-      "subtitle": "Most happy customers don't think of writing a review. You have to ask, and ask at the right time.",
+      "subtitle": "New customers want to see that someone has already bought from you. Most happy customers don't think of writing a review, so you have to ask, at the right time.",
       "preview": "Why your first reviews matter most, when to ask for a review, how to send the link on WhatsApp, and a sample message.",
       "body": {
-        "b0": "Why it matters",
-        "b1": "A new customer who lands on your page looks for someone who has already bought. The first reviews count the most: according to Northwestern University research, a product with 5 reviews is 3.7 times as likely to be bought as one with none.",
-        "b2": "When",
-        "b3": {
-          "i0": "A day or two after the customer got her order.",
-          "i1": "After a workshop or an experience: that evening or the next day, while she still remembers.",
-          "i2": "Past customers: you can send it to them now. The link works for them too."
-        },
-        "b4": "How",
-        "b5": {
+        "s0": {
           "i0": "In your dashboard, on the «Tools» tab, tap «Copy link» on the «Ask a customer for a review» card.",
-          "i1": "Paste the link into your WhatsApp chat with the customer. The link is valid for 30 days."
+          "i1": "Send the link on WhatsApp a day or two after the customer got the order. After a workshop, send it that evening or the next day.",
+          "i2": "Ask everyone who bought, not only those sure to praise you. No discount or gift in return, and don't ask for five stars.",
+          "i3": "Answer every review from the reviews page in your dashboard, the less good ones too. A calm, to-the-point reply makes a good impression on whoever reads it later."
         },
-        "b6": "A sample message",
-        "b7": "Hi [name], thanks for ordering from me! If you have a minute, I'd love a few words about how it was. It really helps a small business like mine: [link]",
-        "b8": "A few rules",
-        "b9": {
-          "i0": "Send it to every customer who bought, not only to the ones sure to praise you. That keeps reviews trustworthy.",
-          "i1": "Don't offer a discount or a gift for a review, and don't ask for 5 stars.",
-          "i2": "Answer every review from the reviews page in your dashboard, the less good ones too. A calm, to-the-point reply makes a good impression on whoever reads it later."
-        }
+        "s1": "A sample message",
+        "s2": "Hi [name], thanks for ordering from me! If you have a minute, I'd love a few words about how it was. It really helps a small business like mine: [link]",
+        "s3": "Why your first reviews matter most",
+        "s4": "According to Northwestern University research, a product with five reviews is 3.7 times as likely to be bought as one with none. The link is valid for 30 days and works for past customers too, so you can send it to them today.",
+        "b1_source": "The full study"
       }
     },
     "product_pricing": {
@@ -5980,28 +5927,18 @@
       "subtitle": "A price that only covers the ingredients leaves you nothing. Here is how to work out a price that also pays for your time.",
       "preview": "A four-part calculation: ingredients, packaging, working time and profit. And a jar of jam, worked out step by step.",
       "body": {
-        "b0": "Four parts of a price",
-        "b1": {
-          "i0": "**Ingredients:** what everything in one unit costs. Use what you pay today, not six months ago.",
-          "i1": "**Packaging and delivery:** jar, label, box, bag, fuel. Small things that add up.",
-          "i2": "**Your time:** how many minutes one unit takes, times the hourly wage you would pay someone to do the work for you.",
-          "i3": "**Fixed costs and profit:** a share of electricity, gas, licence and equipment, plus a profit that lets the business grow. Pick one percentage, and check it once a year."
+        "s0": {
+          "i0": "Work out what the ingredients for one unit cost, at the price you pay today.",
+          "i1": "Add packaging and delivery: a jar, a label, a box, fuel.",
+          "i2": "Add your time: the minutes one unit takes, times the hourly wage you'd pay someone else.",
+          "i3": "Add a fixed percentage for overheads and profit, and check it once a year.",
+          "i4": "On your page, price a clear unit, like a jar, a kilo or a box, and add any delivery fee or minimum order.",
+          "i5": "Update the price when ingredients go up, and once a year before your busy season."
         },
-        "b2": "Example: a jar of jam",
-        "b3": "A jar of jam: ingredients ₪9, jar and label ₪4, and 15 minutes of work at ₪60 an hour, which is ₪15. Together ₪28. With 25% for fixed costs and profit, the price is ₪35.",
-        "b4": "Compare, but don't copy",
-        "b5": "Check what similar businesses charge on the site and at the market. If your price comes out higher, don't lower it right away. Tell people on your page what makes your product different: where the ingredients come from, how it is made, and how long it takes. The guide on your business story helps with that.",
-        "b6": "How to show the price on your page",
-        "b7": {
-          "i0": "Give a price for a clear unit: per jar, per kilo, per box. The customer should know exactly what she gets.",
-          "i1": "For a box, write what is inside and how much of each.",
-          "i2": "If there is a delivery fee or a minimum order, write it on your page, not only in the chat."
-        },
-        "b8": "When to update",
-        "b9": {
-          "i0": "When ingredients or packaging get more expensive.",
-          "i1": "Once a year, before your busy season. A price change goes down more easily when regular customers hear about it in advance."
-        }
+        "s1": "Example: a jar of jam",
+        "s2": "A jar of jam: ingredients ₪9, jar and label ₪4, and 15 minutes of work at ₪60 an hour, which is ₪15. Together ₪28. With 25% for fixed costs and profit, the price is ₪35.",
+        "s3": "Your price came out higher than others'?",
+        "s4": "Don't lower it right away. Say on your page what makes your product different: where the ingredients come from, how you make it and how long it takes. For a box, list what's inside and how much of each. And a price change goes down easily when you tell regular customers ahead of time."
       }
     },
     "getting_found": {
@@ -6009,20 +5946,16 @@
       "subtitle": "Your page on Mehamakor is a start. Four small things bring more customers to it.",
       "preview": "Your Google business profile, your link to share, a card with a QR code, and a weekly look at views and clicks.",
       "body": {
-        "b0": "1. Your Google profile",
-        "b1": "Many customers search Google and Google Maps first. In your dashboard, in the «Edit» tab, the «Your Google profile» tile explains how to open or update a profile, and connects it to your page. Once connected you can check that the name, phone and opening hours match in both places. When you have 10 or more reviews on Google, your Google rating also shows on your page here.",
-        "b2": "2. Your link",
-        "b3": "In the «Tools» tab, under «Share», you will find «Your business website»: a short link to your page. Put it in your Instagram bio, your WhatsApp status and your email signature. Anyone who taps it lands straight on your page, with your photos, products and reviews.",
-        "b4": "3. A card with a QR code",
-        "b5": "In the same place there is a printable card with a QR code. Put it on your market stall, stick it on packaging, or add it to a delivery. A customer who scans it lands on your page, and remembers where to find you next time.",
-        "b6": "4. A 5-minute weekly check",
-        "b7": {
-          "i0": "Open the «Insights» tab in your dashboard and choose «7 days».",
-          "i1": "Look at views and clicks, and at the line that compares them with the previous week.",
-          "i2": "A week that went up? Check what you did differently: a post, a new product, a share in a group. And do it again."
+        "s0": {
+          "i0": "Connect your Google profile: in the «Edit» tab, on the «Your Google profile» tile.",
+          "i1": "Copy the short link to your page from the «Tools» tab, on the «Share» tile. Put it in your Instagram bio, your WhatsApp status and your email signature.",
+          "i2": "From the same place, print the card with the QR code and put it at your stall, on the packaging or in deliveries.",
+          "i3": "Once a week, open «Insights», choose «7 days», and check how many reached your page compared with the week before.",
+          "i4": "Complete your page: photos, story, products and reviews. Each has a short guide here."
         },
-        "b8": "Most important: a complete page",
-        "b9": "A customer who arrives from Google or a link decides by the photos, the story, the products and the reviews. Each of them has a short guide here."
+        "s1": "What to do with the numbers in Insights",
+        "s2": "A week that went up? Check what you did differently: a post, a new product, a share in a group. And do it again.",
+        "b10": "Want to check where your business shows up today? There's a short guide for that: \"Self-check: where your business shows up\"."
       }
     },
     "seasonal_calendar": {
@@ -6030,14 +5963,14 @@
       "subtitle": "Customers look for holiday products a few weeks ahead. Have your page ready before they start.",
       "preview": "What people look for on each holiday, what to do a month, three weeks and two weeks ahead, and how to reach the holiday shelf on the home page.",
       "body": {
-        "b0": "How it works on the site",
-        "b1": {
-          "i0": "**Two weeks before each holiday** your dashboard shows a reminder to update your products.",
-          "i1": "**A week before the holiday** the home page shows a holiday shelf with businesses from the holiday's category, such as oils at Hanukkah and dairy at Shavuot. A business from another category joins the shelf when the holiday product is written in its name or description, such as «olive oil».",
-          "i2": "The shelf appears only when at least three businesses fit."
+        "s0": {
+          "i0": "A month before the holiday, decide what you'll offer. One clear box is easier to choose than a long list.",
+          "i1": "Three weeks before, add the holiday products with a photo and a price, and write in the description the last day to order.",
+          "i2": "Two weeks before, share your page on WhatsApp and Instagram. The link and the QR card are in the «Tools» tab, on the «Share» tile.",
+          "i3": "After the holiday, remove products that are no longer available, and ask buyers for a review."
         },
-        "b2": "The holidays, and what people look for",
-        "b3": {
+        "s1": "The holidays, and what people look for",
+        "s2": {
           "i0": "**Rosh Hashanah (September or October):** honey, apples, pomegranates and holiday gift boxes.",
           "i1": "**Sukkot (September or October):** local fruit, seasonal produce and good things for hosting in the sukkah.",
           "i2": "**Hanukkah (November or December):** olive oil from this year's harvest, and holiday baking.",
@@ -6045,71 +5978,78 @@
           "i4": "**Passover (March or April):** kosher-for-Passover products and Seder boxes. Write «kosher for Passover» only on a product that really is.",
           "i5": "**Shavuot (May or June):** cheese, dairy and cheesecakes."
         },
-        "b4": "What to do, and when",
-        "b5": {
-          "i0": "**A month ahead:** decide what you will offer. One clear box is easier to choose than a long list.",
-          "i1": "**Three weeks ahead:** add the holiday products in your dashboard, with a photo and a price, and write in the description the last day to order.",
-          "i2": "**Two weeks ahead:** share your page on WhatsApp and Instagram. The link and the QR card are in the «Tools» tab, under «Share».",
-          "i3": "**After the holiday:** remove products that are no longer available, and ask customers who bought for a review."
+        "s3": "How it works on the site",
+        "s4": {
+          "i0": "**Two weeks before each holiday** your dashboard shows a reminder to update your products.",
+          "i1": "**A week before the holiday** the home page shows a holiday shelf with businesses from the holiday's category, such as oils at Hanukkah and dairy at Shavuot. A business from another category joins the shelf when the holiday product is written in its name or description, such as «olive oil».",
+          "i2": "The shelf appears only when at least three businesses fit."
         },
-        "b6": "A holiday event or workshop too",
-        "b7": "A Hanukkah workshop, a Shavuot cheese tasting or an orchard tour before Rosh Hashanah shows on the site under events and experiences. Add them from the «Tools» tab in your dashboard."
+        "s5": "A holiday event or workshop too",
+        "s6": "A Hanukkah workshop, a Shavuot cheese tasting or an orchard tour before Rosh Hashanah shows on the site under events and experiences. Add them from the «Tools» tab in your dashboard."
       }
     },
     "delivery_days": {
       "title": "Pickup points and delivery days",
-      "subtitle": "For a business that hands over orders in more than one place, delivers to several towns on different days, or takes orders on WhatsApp and wants customers to know when and where.",
+      "subtitle": "When customers see on your page when and where they get an order, they ask less and turn up on the wrong day less. This guide is for a business that hands over orders in more than one place, delivers to several towns on different days, or takes orders on WhatsApp.",
       "preview": "How to set up pickup points and delivery zones, what customers see, and how to get organised on handover day.",
       "body": {
-        "b0": "Who this guide is for",
-        "b1": {
+        "s0": "Who this guide is for",
+        "s1": {
           "i0": "**One pickup place?** Nothing to set up. The address you already entered is the pickup place, and customers are not asked where to pick up.",
           "i1": "**Two pickup places or more**, for example the farm and a market stall: sections 1, 2 and 4.",
           "i2": "**You deliver to several towns**, and each zone gets deliveries on a different day: section 3.",
           "i3": "**Customers order from you only on WhatsApp:** sections 1 and 5.",
           "i4": "**You are on a business's team and pack or hand over orders:** section 6."
         },
-        "b2": "1. Pickup points",
-        "b3": {
+        "s2": "1. Pickup points",
+        "s3": {
           "i0": "In your dashboard, in the «Edit» tab, open «Locations» and tap «Add location».",
           "i1": "Under «Type» choose «Pickup point», or «Market stand» if customers collect orders from your stand. Both show up in orders as a pickup place.",
           "i2": "Under «Pickup instructions» write what customers need to know when they arrive, for example «the boxes are in the fridge by the door» or «the third stall from the entrance»."
         },
-        "b4": "Your business page shows only the town. Don't want a pin at the exact spot on the map? Under «Precision» choose «Approximate». Customers see the full address only after you confirm their order.",
-        "b5": "2. Days and hours for each point",
-        "b6": "Handover days and hours are set in one place: in the «Orders» tab, on the «When orders are handed over» card. Each row is a day, «Pickup» or «Delivery», and from what time to what time.",
-        "b7": "The «Pickup» hours apply to every pickup point. A point open on other days or hours, like a stall open only on Tuesday? Below the rows, under «Hours by pickup point», tick «Other hours for this point» and give it hours of its own. This part shows once you have two pickup places or more, points or stands.",
-        "b8": "3. Delivery zones",
-        "b9": "Delivering to many towns on the same terms? Group them into a zone, so you don't set up each town on its own.",
-        "b10": {
+        "s4": "What your page shows, and how to hide the exact address",
+        "s5": "Your business page shows only the town. Don't want a pin at the exact spot on the map? Under «Precision» choose «Approximate». Customers see the full address only after you confirm their order.",
+        "s6": "2. Days and hours for each point",
+        "s7": {
+          "i0": "In the «Orders» tab, on the «When you hand over orders» card, add a row for each day: «Pickup» or «Delivery», and from what time to what time.",
+          "i1": "A point open on other days or hours, like a stall open only on Tuesdays? Under «Hours per pickup point», tick «Different hours for this point» next to it and give it its own hours."
+        },
+        "s8": "Pickup hours apply to every point",
+        "s9": "«Pickup» hours apply to every pickup point, except a point you gave its own hours. The «Hours per pickup point» part shows only when you have two pickup places or more, points or stalls.",
+        "s10": "3. Delivery zones",
+        "s11": "Delivering to many towns on the same terms? Group them into a zone, so you don't set up each town on its own.",
+        "s12": {
           "i0": "In the «Edit» tab, on the «Delivery & pickup» card, scroll to «Delivery zones».",
           "i1": "Name the zone (for example «North») and pick its towns.",
-          "i2": "Set the zone's delivery days, minimum order in shekels and delivery fee."
+          "i2": "Set the zone's delivery days, minimum order in shekels and delivery fee.",
+          "i3": "In «When you hand over orders», add a «Delivery» row for every day you deliver to any zone."
         },
-        "b11": "Towns that belong to no zone keep the settings you gave each of them. A zone's days show on your business page. In the order form, the delivery days customers can pick come from «When orders are handed over», and they are the same for every town. So add a «Delivery» row there for each day you deliver to any zone. A customer in the north picked a day of the centre? «Propose a change» on the order moves it to the right day.",
-        "b12": "4. What customers see",
-        "b13": {
+        "s13": "How zones and delivery days work together",
+        "s14": "Towns that belong to no zone keep the settings you gave each of them. A zone's days show on your business page. In the order form, the delivery days customers can pick come from «When orders are handed over», and they are the same for every town. So add a «Delivery» row there for each day you deliver to any zone. A customer in the north picked a day of the centre? «Propose a change» on the order moves it to the right day.",
+        "s15": "4. What customers see",
+        "s16": "Tap «What customers see» in the «Orders» tab to see the order form the way customers see it. You can't send an order from there.",
+        "s17": "What customers see, step by step",
+        "s18": {
           "i0": "**On your business page:** each point with its days, when orders close, and when the next pickup is.",
           "i1": "**In the order form:** with more than one point, customers first choose «Where do you pick up?», then a day and time from that point's slots. For delivery they type a town and address and see the delivery fee for their town.",
-          "i2": "**After you confirm:** the order page shows the point's address. The day before handover, the site sends customers a WhatsApp reminder with the day, the time and a link to the order page.",
-          "i3": "**Want to see it yourself?** «How customers see it» in the «Orders» tab opens the order form the way customers see it. You can't send an order from there."
+          "i2": "**After you confirm:** the order page shows the point's address. The day before handover, the site sends customers a WhatsApp reminder with the day, the time and a link to the order page."
         },
-        "b14": "5. Orders on WhatsApp only",
-        "b15": "Even without site orders it is worth setting up points and days, so customers know when and where to pick up.",
-        "b16": {
+        "s19": "5. Orders on WhatsApp only",
+        "s20": "Even without site orders it is worth setting up points and days, so customers know when and where to pick up.",
+        "s21": {
           "i0": "For each pickup point or stand, under «Locations», tick its «Pickup days» and «Orders close» (day and time).",
           "i1": "Your business page will show the next pickup at each point. With more than one point, customers can choose a point and a day before they tap WhatsApp, and the message reaches you with the details, for example «I'd like to order for pickup at “Port market” on Tuesday 8.12».",
           "i2": "In the «Tools» tab, on the «Share» tile, there is «Share the coming days»: a ready message with this week's days and places. Send it to a group or post it as a status."
         },
-        "b17": "6. On handover day",
-        "b18": {
+        "s22": "6. On handover day",
+        "s23": {
           "i0": "**The day sheet:** in the «Orders» tab, under «What to prepare», tap «All orders for» the day you need. One page opens: what to pack, the pickups by point, and the deliveries in driving order, with a Waze button and a call button. You can print it and take it to the stall or the car.",
           "i1": "**Your team:** business owners invite team members in the «Tools» tab, under «Order team». Team members see the orders and the day sheet, not the business's settings.",
           "i2": "**An order by phone or at the stall:** «Add an order» in the «Orders» tab puts it on the same list, with the point and the day.",
           "i3": "**A reminder for such an order:** the site sends no messages to customers who ordered by phone or at the stall, so the day sheet shows «WhatsApp reminder» next to them: a ready message you send with one tap."
         },
-        "b19": "7. Paying in advance, and how many orders you can handle",
-        "b20": {
+        "s24": "7. Paying in advance, and how many orders you can handle",
+        "s25": {
           "i0": "**Paying in advance:** in the «Edit» tab, under «How do customers pay you?», choose «In advance» or «Deposit» and paste a «Prepayment link» from Bit, PayBox or your own card payments. Customers see it on the order page once the total is final.",
           "i1": "**Order limit:** on the «Orders on the site» card, under «Advanced settings», you can set «Up to how many orders per slot». It counts each point and each zone on its own: set 10 and each point takes up to 10 orders for the same hour."
         }
@@ -6120,30 +6060,32 @@
       "subtitle": "Three free tools in WhatsApp Business answer the questions you get again and again. Setup takes about ten minutes.",
       "preview": "A greeting message, an away message, and quick replies to the questions that keep coming. How to set them up, and what to write.",
       "body": {
-        "b0": "First: the right app",
-        "b1": "These tools are in the free WhatsApp Business app, not in regular WhatsApp. Answering customers from your personal number? You can install WhatsApp Business and move the same number to it, chats included. Then check in your dashboard, in the «Edit» tab, that this is the number in your contact channels.",
-        "b2": "1. Greeting message",
-        "b3": "Sent automatically to a customer who writes to you for the first time, or again after 14 days without a chat. In WhatsApp Business open the business tools, choose \"Greeting message\", turn it on, write it and save. For example:",
-        "b4": "Hello, you've reached [business name]. Tell us what you're looking for and for which date, and we'll get back to you today. Our products and prices are on our page: [your link]",
-        "b5": "2. When you're not available",
-        "b6": "Sent when someone writes outside the hours you set. In the same place choose \"Away message\", and under schedule choose \"Outside of business hours\", so it uses the hours in your business profile. For example:",
-        "b7": "Thanks for writing. We answer Sunday to Thursday, 9:00 to 17:00, and will get back to you in the morning. You can already see our products on our page: [your link]",
-        "b8": "3. Quick replies",
-        "b9": "A quick reply is a saved message with a shortcut. In a chat, type /, pick the shortcut, and you can change a word before sending. You can save up to 50, and the app already makes a few from your profile, such as hours and address. In the same place choose \"Quick replies\" and add. Five worth saving today:",
-        "b10": {
+        "s0": {
+          "i0": "Download the free WhatsApp Business app and move your number to it, together with your chats. In your dashboard, in the «Edit» tab, check that this is the number in your contact channels.",
+          "i1": "In the business tools, turn on «Greeting message». It goes out by itself to anyone writing to you for the first time.",
+          "i2": "Turn on «Away message», and under schedule choose «Outside of business hours».",
+          "i3": "Save «Quick replies» for questions that keep coming. In a chat, type / and pick one.",
+          "i4": "Replace whatever is in brackets with your details, exactly as on your Mehamakor page. You'll find the link to your page in the «Tools» tab, on the «Share» tile."
+        },
+        "s1": "A sample greeting message",
+        "s2": "Hello, you've reached [business name]. Tell us what you're looking for and for which date, and we'll get back to you today. Our products and prices are on our page: [your link]",
+        "s3": "A sample away message",
+        "s4": "Thanks for writing. We answer Sunday to Thursday, 9:00 to 17:00, and will get back to you in the morning. You can already see our products on our page: [your link]",
+        "s5": "Quick replies worth saving",
+        "s6": {
           "i0": "**prices:** The full price list, with photos, is on our page: [your link]. Tell me what it's for, and I'll recommend.",
           "i1": "**delivery:** We deliver to [areas] on [days], for [price]. You can also pick up from [place].",
           "i2": "**ahead:** Best to order [X] days ahead. For holidays and weekends, [Y] days.",
           "i3": "**allergies:** We can make it [gluten-free / sugar-free / vegan]. A question about a specific ingredient? Write to me and I'll check.",
-          "i4": "**thanks:** Thank you for your order. If you enjoyed it, a short review on our page helps us a lot: [your link]"
+          "i4": "**thanks:** Thank you for your order. If you enjoyed it, a short review on our page helps us a lot: [your link]",
+          "i5": "**What are you looking for:** What is it for? [two options]. That way I will know what to recommend.",
+          "i6": "**Order confirmation:** I have your order: [details]. Pickup on [day, time] at [address], or delivery on [X]."
         },
-        "b11": "What goes in the brackets",
-        "b12": "Your link is in the «Tools» tab, in the «Share» tile. Write hours, areas and prices exactly as on your Mehamakor page, so a customer gets the same answer in both places. WhatsApp's menu names change a little between versions, but the three tools are always together.",
-        "b13": "A ready-made message is only a start",
-        "b14": "An automatic message tells the customer she was seen. It does not replace a personal answer. After the greeting, reply yourself within a few hours. How to reply in a tone that leads to an order is in the guide on customer messages.",
-        "b15": "Want to read more? These are WhatsApp's own pages:",
-        "b16": "WhatsApp Help Center: how to use quick replies",
-        "b17": "WhatsApp's guide for small businesses: a strong first impression"
+        "s7": "A ready-made message is only a start",
+        "s8": "An automatic message tells the customer they've been seen. It doesn't replace a personal answer within a few hours. WhatsApp's menu names change a little between versions, but the three tools are always together.",
+        "s9": "Want to read more? These are WhatsApp's own pages:",
+        "s10": "WhatsApp Help Center: how to use quick replies",
+        "s11": "WhatsApp's guide for small businesses: a strong first impression"
       }
     },
     "events_workshops": {
@@ -6151,55 +6093,103 @@
       "subtitle": "For anyone who hosts a workshop, a meal, a farm tour or any gathering people sign up for. You don't need products on your page to publish a workshop.",
       "preview": "A one-time event or an experience that repeats: what to fill in, how to set dates, and what happens after people sign up.",
       "body": {
-        "b0": "Event or experience?",
-        "b1": {
+        "s0": {
+          "i0": "In the «Tools» tab, under «Events», choose «Event» for a one-off meeting, or «Experience» for one that repeats.",
+          "i1": "Write a name and a description: what you do, what people take home and who it suits.",
+          "i2": "Add a photo, a price per person and a maximum number of participants.",
+          "i3": "Add dates, up to 12 ahead.",
+          "i4": "Send it. An experience is approved by our team, usually within 3 business days. An event by an already approved business goes live right away."
+        },
+        "s1": "Event or experience?",
+        "s2": {
           "i0": "**Event:** happens once, on one date. For example, a tasting evening before a holiday.",
-          "i1": "**Experience:** people can sign up again and again. For example, a bread workshop that repeats every month, or a course of several sessions."
+          "i1": "**Experience:** people can sign up again and again. For example, a bread workshop that repeats every month, or a course of several sessions.",
+          "i2": "For an event the form is shorter: one date (it can repeat every week), an address everyone sees so it is easy to get there, and a price of 0 if it is free."
         },
-        "b2": "Both are in the «Tools» tab, under «Events».",
-        "b3": "What to fill in for an experience",
-        "b4": {
-          "i0": "Name and description. Say what you do, what people take home and who it suits.",
-          "i1": "A photo. It is optional, but worth adding.",
-          "i2": "Price per person. A free session? Leave the field empty.",
-          "i3": "The most participants, and if needed, the fewest for the session to go ahead.",
-          "i4": "Address. It stays with you and your team, and people who sign up get it after they register.",
-          "i5": "Dates. You can add up to 12 dates ahead, and each date has its own places."
-        },
-        "b5": "Three shapes for an experience",
-        "b6": {
+        "s3": "Three shapes for an experience",
+        "s4": {
           "i0": "**Set dates:** add each date separately.",
           "i1": "**Course:** people sign up once for all sessions, and sign-up closes when the first session starts.",
           "i2": "**By arrangement:** the experience shows without a date. People who want to join leave their details, you get back to them, and when you add a date they get an email."
         },
-        "b7": "After you send it",
-        "b8": "Every experience is approved by our team, usually within 3 business days. An event from a business that is already approved goes live right away. When someone signs up, it shows in «Waiting for you» on the overview.",
-        "b9": "If you need to cancel a date",
-        "b10": "For an experience, remove the date, and everyone who signed up for it gets an email about the cancellation. For an event, tap «Cancel» next to it in your events list.",
-        "b11": "For an event the form is shorter: one date (it can repeat every week), an address everyone sees so it is easy to get there, and a price of 0 if it is free."
+        "s5": "The address, a minimum number of participants and cancelling a date",
+        "s6": {
+          "i0": "Address. It stays with you and your team, and people who sign up get it after they register.",
+          "i1": "You can also set a minimum number of participants for the meeting to go ahead. A free meeting? Leave the price empty.",
+          "i2": "For an experience, remove the date, and everyone who signed up for it gets an email about the cancellation. For an event, tap «Cancel» next to it in your events list.",
+          "i3": "When someone signs up, it shows under «Waiting for you» in the overview."
+        }
       }
     },
     "getting_paid": {
       "title": "How to get paid by customers",
-      "subtitle": "How to write on your page how customers pay you, how to add a pay-ahead link, and how to mark an order as paid.",
+      "subtitle": "Mehamakor doesn't collect money from customers or pass it on. Customers pay you directly, the way you choose.",
       "preview": "The money comes straight to you. How to choose payment methods, add a pay-ahead link and remind anyone who hasn't paid yet.",
       "body": {
-        "b0": "The money comes straight to you",
-        "b1": "Mehamakor does not collect money from customers and does not pass it on. Customers pay you, the way you choose.",
-        "b2": "Step 1: write how customers pay you",
-        "b3": "In the «Edit» tab, in the «How do customers pay you?» card, tick your payment methods: Bit, PayBox, bank transfer, cash or card. Then choose when customers pay: in advance, on pickup or delivery, or a deposit. Anything else? Write it in one short line, for example «Custom cakes: 30% deposit when ordering». These details show on your page, in the questions next to the WhatsApp button.",
-        "b4": "Step 2 (optional): a pay-ahead link",
-        "b5": "When you pick «In advance» or «Deposit», you can paste in the same card a link from Bit, PayBox or your card processor. Customers see it:",
-        "b6": {
+        "s0": {
+          "i0": "In the «Edit» tab, on the «How do customers pay you?» card, tick your payment methods: Bit, PayBox, bank transfer, cash or card.",
+          "i1": "Choose when customers pay: in advance, on pickup or delivery, or a deposit.",
+          "i2": "Want payment in advance? Paste a link from Bit, PayBox or your card processor in the same card.",
+          "i3": "When the money arrives, mark the order «Paid» in the «Orders» tab. Hasn't arrived? Send the ready reminder on WhatsApp from there."
+        },
+        "s1": "When customers see the payment link",
+        "s2": {
           "i0": "On an order from the site, after you confirm it and the total is final",
           "i1": "On a surprise bag, after they reserve it",
-          "i2": "On a group buy, only after it reaches its minimum"
+          "i2": "On a group buy, only after it reaches its minimum",
+          "i3": "In the payment note, customers write their pickup code, so it's easy to tell who paid."
         },
-        "b7": "In the payment note, customers write their pickup code, so it's easy to tell who paid.",
-        "b8": "Mark as paid, and remind whoever hasn't paid",
-        "b9": "In the «Orders» tab you can mark each order as «Paid». If a payment hasn't arrived, there's a ready reminder to send on WhatsApp, with the amount and the payment link.",
-        "b10": "What about fees?",
-        "b11": "Joining the site and your page are free. Some tools, such as orders through the site, carry a fee per the price list. For now, during launch, businesses are not charged, and we will tell you in writing before that changes. All the details are in the terms and on the pricing page."
+        "s3": "A short note about payment",
+        "s4": "Anything else? Write it in one short line in the same card, for example «Custom cakes: 30% deposit when ordering». These details show on your page, in the questions next to the contact button.",
+        "s5": "What about fees?",
+        "s6": "Joining the site and your page are free. What costs money, and when, is on the pricing page."
+      }
+    },
+    "self_check": {
+      "title": "Self-check: where your business shows up",
+      "subtitle": "What marketing agencies check for a fee, you can check yourself in half an hour, for free.",
+      "preview": "Search on Google and Maps, the same details everywhere, reviews, and one question to ChatGPT.",
+      "terms": {
+        "internal_links": "internal links",
+        "heading": "SEO, GEO and AI Visibility"
+      },
+      "term_tips": {
+        "geo": "GEO is everything done so that AI tools like ChatGPT find a business and mention it in their answers. SEO is the same for Google search; GEO is what comes after it. The result is called AI Visibility: how much the business shows up in AI answers.",
+        "internal_links": "Links between pages of the same site. They help Google see which pages belong together and find new ones.",
+        "sitemap": "A file listing every page on the site and when each one changed. Search engines read it to find new pages fast.",
+        "indexnow": "A way to tell search engines like Bing the moment a page changes, without waiting for them to come and check.",
+        "schema": "A shared way to write details such as name, address and opening hours on a page, so a computer understands them without guessing.",
+        "robots": "A file on the site that tells each search or AI tool which pages it may read.",
+        "llms": "A summary page of the site written for AI tools, so they quickly understand what is on the site and where.",
+        "mcp": "An orderly connection between AI tools and a site. Through it ChatGPT, Claude and Gemini can see your products and send an order, and only after the customer confirms."
+      },
+      "body": {
+        "b17": "Google picks which businesses to show by three things: how well the business matches the search, how close it is to the person searching, and how well known it is online, for example by reviews and links. The checks here help mostly with the first and the third. Distance can't be changed, only checked: make sure your address and area are right.",
+        "b0": "1. Search for yourselves",
+        "b1": "Search Google and Google Maps for your business name. Then search for what you sell together with your city, for example \"sourdough bread Haifa\". Check whether you appear, and where.",
+        "b2": "2. The same details everywhere",
+        "b3": "Your name, phone, address and opening hours should be the same on Google, Instagram, Facebook, Mehamakor and any directory such as B144. A customer who finds different hours doesn't know when to come, and Google and ChatGPT also check that the details match.",
+        "b4": "3. A complete Google profile",
+        "b5": "Open your Google profile and check that every field is filled in: category, description, products, opening hours (holidays too), a link to your page and recent photos. Check that the profile is verified as well, because that makes showing up more likely. How to connect the profile to your Mehamakor page is in the guide «How customers find you».",
+        "b6": "4. Reviews",
+        "b7": "Check how many reviews you have, when the latest was written, and whether you answered them. A short answer to every review, negative ones included, shows the next customers that someone answers. How to ask for reviews is in the guide \"How to ask customers for reviews\".",
+        "b8": "5. One question to ChatGPT",
+        "b9": "Ask ChatGPT or Claude: \"Where can I buy [what you sell] in [city]?\". If your business doesn't appear, it doesn't mean something is wrong. Their answers are based on what is written about you online. A complete Mehamakor page and the same details everywhere help them find you.",
+        "b10": "6. Links to you",
+        "b11": "Google also takes into account how well known you are online. Every place that links to your page helps: your website, your Instagram bio, an article, or the site of a market you sell at.",
+        "b12": "7. Once a month",
+        "b13": "Repeat the check once a month, and especially after a change in your hours, phone or address.",
+        "b15": "For the curious: what we do so you get found",
+        "b16": {
+          "i0": "Every business also appears on its town's page and on its food type's page.",
+          "i1": "We send Google and Bing a list of every page on the site, and it updates with every change.",
+          "i2": "When your page changes, Bing is told right away.",
+          "i3": "Every business page carries tidy details that search engines read easily: name, town, opening hours and products.",
+          "i4": "The search tools of ChatGPT, Claude and Perplexity may read every business page. Gemini finds them through Google.",
+          "i5": "The site has a summary page written for AI tools, listing every business with a link to its page.",
+          "i6": "If you take orders through the site, customers can order from you inside ChatGPT, Claude and Gemini."
+        },
+        "b14": "More: Google's tips to improve your local ranking"
       }
     }
   },
@@ -6360,9 +6350,21 @@
       },
       "welcome_card": {
         "title": "Welcome to Mehamakor",
-        "body": "We're Sapir and Topaz, sisters. We started Mehamakor so people can find businesses like yours. We approve every page personally, and everything you need to make your page work for you is here.",
-        "whatsapp": "Questions? We answer on WhatsApp.",
-        "cta": "Complete your page",
+        "body": "We're the Mehamakor team. We approve every page personally, and we're here for any question.",
+        "stages_label": "Your page's stages",
+        "stages": {
+          "draft": "Preparing the page",
+          "pending": "In review with us",
+          "live": "Live"
+        },
+        "next": {
+          "draft": "When every step is checked, send the page for review. Review takes up to 3 business days.",
+          "pending": "Your page is in review with us, up to 3 business days. We'll let you know when it goes live. Meanwhile you can keep editing it.",
+          "live": "Your page is live. Now is a good time to share it with your customers."
+        },
+        "share": "Share your page",
+        "preview": "Preview your page",
+        "question": "Questions? Write to us",
         "close": "Close"
       },
       "new_tool": {
@@ -6553,7 +6555,7 @@
       "pulse": {
         "section_aria": "Recent activity",
         "window_7d": "Last 7 days",
-        "hero": "{count, plural, one {One new click on the WhatsApp button — worth checking for messages} other {# new clicks on the WhatsApp button — worth checking for messages}}",
+        "hero": "There were new clicks on the WhatsApp button. Worth checking for messages.",
         "rows": {
           "whatsapp": "WhatsApp button click",
           "view": "Profile view"
@@ -6841,7 +6843,7 @@
       },
       "logo": {
         "label": "Logo",
-        "where": "Shown beside the business name on the business page and the bag page",
+        "where": "Shown beside the name on the business page and the bag page",
         "hint": "A square logo on a light background works best.",
         "cta": "Upload a logo",
         "replace_cta": "Replace logo",
@@ -6870,7 +6872,8 @@
         "saved": "Saved ✓",
         "save_success": "License number saved",
         "save_error": "Save failed. Please try again.",
-        "summary_present": "License ✓"
+        "summary_present": "License ✓",
+        "how_to_get": "How to get a production license (Ministry of Health, Hebrew)"
       },
       "pricing": {
         "heading": "Starting price",
@@ -7040,7 +7043,7 @@
       },
       "payment_info": {
         "heading": "How do customers pay you?",
-        "where": "Shown on your business page, in the FAQs next to the WhatsApp button",
+        "where": "Shown on your business page, in the FAQs next to the contact button",
         "select_all": "Select all",
         "methods": {
           "bit": "Bit",
@@ -7155,6 +7158,7 @@
         "approved_heading": "Your kosher badges",
         "select_label": "Kosher type",
         "select_placeholder": "Choose a kosher type",
+        "none_helper": "Customers won't see this on your page. It is used only for the site's filter and for answers in ChatGPT and Claude.",
         "upload_label": "Certificate photo (JPG/PNG, up to 4MB)",
         "upload_cta": "Upload photo",
         "upload_replace_cta": "Replace photo",
@@ -7300,7 +7304,7 @@
           "up": "<num>+{percent, number}%</num> vs {span}",
           "down": "<num>−{percent, number}%</num> vs {span}",
           "same": "No change vs {span}",
-          "from_zero": "{span}: 0",
+          "previous_count": "{span}: {count, number}",
           "span_last_7d": "the previous 7 days",
           "span_last_30d": "the previous 30 days"
         }
@@ -7342,23 +7346,14 @@
           "slot_30": "Half an hour",
           "slot_60": "An hour",
           "slot_120": "Two hours",
-
           "slot_day": "A whole day, time by arrangement",
-
           "time_coordinated": "Time by arrangement",
-
           "slot_day_hint": "Customers pick a day, and you agree the time with them when you confirm the order.",
-
           "horizon": "How far ahead customers can order",
-
           "horizon_14": "Two weeks",
-
           "horizon_21": "3 weeks",
-
           "horizon_30": "A month",
-
           "horizon_45": "6 weeks",
-
           "horizon_60": "Two months",
           "lead_time": "How far ahead customers must order",
           "lead_hours": "{hours, plural, =0 {No minimum} =72 {3 days ahead} =96 {4 days ahead} =120 {5 days ahead} =168 {A week ahead} one {An hour ahead} other {# hours ahead}}",
@@ -7407,7 +7402,8 @@
         },
         "sections": {
           "aria": "Orders page sections",
-          "messages": "Customer messages"
+          "messages": "Customer messages",
+          "customers": "Customers"
         },
         "empty": "No orders yet. When the first one arrives, we will let you know on WhatsApp and by email.",
         "empty_list": "No orders here right now.",
@@ -7423,6 +7419,8 @@
           "estimate_range": "Estimated price, set on confirming",
           "total": "To pay: {total} ₪",
           "delivery_fee": "Includes delivery {fee} ₪",
+          "margin_left": "Left after your cost: {left} ₪",
+          "margin_loss": "Your cost is {loss} ₪ more than the order",
           "address": "Delivery address: {address}",
           "note": "Note from the customer: {note}",
           "age": "The order has alcohol · ask for ID at hand-over",
@@ -7527,7 +7525,10 @@
           "of_limit": "of {limit} a day",
           "load_error": "We couldn't load «what to prepare».",
           "all_kinds": "all kinds together",
-          "day_link": "All orders for {day}"
+          "day_link": "All orders for {day}",
+          "group_buy_open": "not at its goal yet",
+          "bags_of": "reserved of {total}",
+          "codes_link": "Pickup codes"
         },
         "day": {
           "title": "Orders for {day}",
@@ -7565,6 +7566,8 @@
           "title": "Your customers",
           "row": "{name} · {count, plural, one {1 order} other {# orders}} · last on {date}",
           "repeat": "Returning customer",
+          "repeat_count": "Returning customer · {count, plural, one {# order} other {# orders}}",
+          "total": "Orders total: ₪{total}",
           "empty": "When orders come in, you'll see here who ordered and who came back.",
           "download": "Download (CSV)",
           "note": "Only customers who ordered from you through the site appear here. Use their details only to handle their orders.",
@@ -7574,7 +7577,27 @@
             "name": "Name",
             "phone": "Phone",
             "orders": "Orders",
-            "last": "Last order"
+            "last": "Last order",
+            "total": "Orders total (₪)"
+          }
+        },
+        "month": {
+          "title": "This month",
+          "previous": "Previous month",
+          "next": "Next month",
+          "orders": "Orders: {count}",
+          "total": "Orders total: {total} ₪",
+          "received": "Received: {total} ₪",
+          "cost": "Your cost: {total} ₪",
+          "left": "Left after your cost: {total} ₪",
+          "without_cost": "{count, plural, one {1 order with no cost was left out} other {# orders with no cost were left out}}. You can add a cost when editing the product.",
+          "download": "Download a file for your accountant (CSV)",
+          "download_note": "The file lists every payment you recorded in this month, with the date, customer and payment method. It does not replace a receipt or an invoice.",
+          "empty": "No orders in this month.",
+          "csv": {
+            "customer": "Customer name",
+            "order_day": "Order date",
+            "method": "Payment method"
           }
         },
         "fill": {
@@ -7631,16 +7654,40 @@
           "title": "What customers receive",
           "intro": "At every step of an order we send the customer a message. You don't need to send anything yourself. Tap a step to see its message.",
           "steps": {
-            "received": { "title": "The customer sends an order", "when": "Sent automatically" },
-            "confirmed": { "title": "You confirm", "when": "When you tap «Confirm»" },
-            "day_before": { "title": "The day before", "when": "A reminder, sent automatically" },
-            "ready": { "title": "The order is ready", "when": "When you tap «Ready for pickup»" },
-            "review_request": { "title": "The day after hand-over", "when": "A request to write a review, sent automatically" },
-            "change_proposed": { "title": "You suggest a change", "when": "Another time or price. The customer accepts or not" },
-            "closed": { "title": "The order doesn't go ahead", "when": "When you decline, the customer cancels, or you didn't answer in time" }
+            "received": {
+              "title": "The customer sends an order",
+              "when": "Sent automatically"
+            },
+            "confirmed": {
+              "title": "You confirm",
+              "when": "When you tap «Confirm»"
+            },
+            "day_before": {
+              "title": "The day before",
+              "when": "A reminder, sent automatically"
+            },
+            "ready": {
+              "title": "The order is ready",
+              "when": "When you tap «Ready for pickup»"
+            },
+            "review_request": {
+              "title": "The day after hand-over",
+              "when": "A request to write a review, sent automatically"
+            },
+            "change_proposed": {
+              "title": "You suggest a change",
+              "when": "Another time or price. The customer accepts or not"
+            },
+            "closed": {
+              "title": "The order doesn't go ahead",
+              "when": "When you decline, the customer cancels, or you didn't answer in time"
+            }
           },
           "side_heading": "Only if it happens",
-          "channels": { "whatsapp": "WhatsApp", "email": "Email" },
+          "channels": {
+            "whatsapp": "WhatsApp",
+            "email": "Email"
+          },
           "footnote": "Email goes only to customers with an account on the site. WhatsApp goes to everyone.",
           "failed": "We couldn't load the messages. Please try again."
         },
@@ -7679,12 +7726,51 @@
           "reminder_text_no_total": "Hi {name}, thank you for your order. The payment for it has not reached us yet. You can send it the way we agreed. Thank you!",
           "reminder_text_link": "Hi {name}, thank you for your order. The payment of {total} ₪ has not reached us yet. You can pay here:\n{link}\nThank you!"
         },
+        "payments": {
+          "add": "Add a payment",
+          "progress": "{paid} ₪ paid of {total} ₪",
+          "left": "Left to pay: {left} ₪",
+          "left_until": "Left to pay: {left} ₪, by {day}",
+          "amount": "Amount (₪)",
+          "method": "How was it paid?",
+          "date": "Payment date",
+          "save": "Save the payment",
+          "row": "{amount} ₪ · {method} · {date}",
+          "delete": "Delete the payment",
+          "amount_invalid": "Enter an amount above zero"
+        },
         "manual_add": "Add an order",
         "manual_add_hint": "An order you took by phone, on WhatsApp or at your stall",
         "manual_banner": "Add an order you took by phone, on WhatsApp or at your stall. Pick the products as on a site order, and it goes on your list as confirmed.",
         "manual_added": "The order was added to your list.",
         "manual_link_text": "Hi {name}, we've noted your order. All the details are here:\n{link}",
-        "manual_badge": "Added by you"
+        "manual_badge": "Added by you",
+        "calendar": {
+          "mode_label": "How to show the orders",
+          "mode_status": "By status",
+          "mode_date": "By date",
+          "view_day": "Day",
+          "view_week": "Week",
+          "previous": "Previous period",
+          "next": "Next period",
+          "stat_total": "Orders total",
+          "stat_to_collect": "Still to collect",
+          "day_total": "{count, plural, one {1 order} other {# orders}} · ₪{total}",
+          "empty_day": "No orders on this day.",
+          "empty_week": "No orders this week.",
+          "empty_month": "No orders this month."
+        },
+        "tools": {
+          "filter": "Show",
+          "kind_all": "All",
+          "kind_order": "Site orders",
+          "line": "{count} × {name}",
+          "pickup_at": "Pickup at {time}",
+          "bags_reserved": "{reserved} of {total} reserved",
+          "bags_done": "{handed} handed over · {no_show} no-show",
+          "codes_link": "Pickup codes",
+          "details_link": "Details"
+        }
       },
       "weekly_summary": {
         "heading": "Weekly summary by email",
@@ -7728,9 +7814,16 @@
           "delivery_days": "How to set up pickup points and delivery",
           "whatsapp_replies": "Ready-made WhatsApp replies",
           "events_workshops": "How to publish a workshop or event",
-          "getting_paid": "How to get paid"
+          "getting_paid": "How to get paid",
+          "self_check": "Where you show up"
         },
-        "minutes": "About {minutes} min read"
+        "minutes": "About {minutes} min read",
+        "groups": {
+          "your_page": "Your page",
+          "new_customers": "New customers",
+          "orders_payment": "Orders and payment",
+          "more_ways": "More ways to sell"
+        }
       },
       "search": {
         "label": "What would you like to do?",
@@ -7913,7 +8006,6 @@
       "pending_success_hint": "The event will be shown to the public once the business is approved",
       "pending_success_dashboard": "Back to business management",
       "crumb_dashboard": "Business management",
-      "crumb_current": "New event",
       "subtitle": "An open day, a market stall, a harvest or a launch — what happens once",
       "info_paragraph": "An event is something that happens once, on a specific date — an open day, a market stall, a seasonal harvest or a launch. It appears on the events page and on your business page. A regular activity people sign up for, like a workshop or a tour, belongs under experiences.",
       "field_title_placeholder": "For example: an open day at the dairy",
@@ -7957,7 +8049,12 @@
       "field_email_label": "Email",
       "email_oauth_hint": "The email is linked to a {provider} account — to change, update your name",
       "email_oauth_provider_fallback": "external",
-      "email_change_hint": "To change email, contact support",
+      "email_change": {
+        "open": "Change email address",
+        "new_label": "New email address",
+        "save": "Save address",
+        "sent": "We sent a verification email to {email}. Click the link in it, and from then on our emails will go to the new address."
+      },
       "field_phone_label": "Phone",
       "field_phone_hint": "For WhatsApp updates from businesses you follow",
       "field_phone_error": "Invalid phone number",
@@ -7972,6 +8069,7 @@
         "upload_size": "File too large — 4MB maximum",
         "upload_failed_fallback": "Upload error — please try again",
         "name_required": "Product name is required",
+        "cost_invalid": "Enter an amount in shekels, e.g. 12.50",
         "price_required": "Please enter a price",
         "price_min_too_low": "Price must be at least 1 ₪",
         "price_too_high": "Price can't exceed 10,000 ₪",
@@ -8050,6 +8148,13 @@
         "no_allergens_label": "None of the listed allergens",
         "storage_label": "Storage and shelf life",
         "storage_placeholder": "e.g.: refrigerated, up to 10 days from purchase",
+        "cost_heading": "What one unit costs you",
+        "cost_help": "Like the price, these are for one unit. Only you see them, not your customers. We use them to show what’s left from each order.",
+        "cost_materials_label": "Ingredients and packaging, or what you paid for it (₪)",
+        "cost_materials_placeholder": "e.g. 18",
+        "cost_labour_label": "Your work (₪)",
+        "cost_labour_placeholder": "e.g. 25",
+        "cost_calculator_link": "Not sure how much? Open the pricing calculator",
         "stamp_label": "Supervision on the package (optional)",
         "stamp_help": "If a supervising body is printed on the product's package, write its name as printed and upload a photo of the stamp. We check the photo before the line appears.",
         "stamp_placeholder": "e.g.: Badatz Chabad community, Bat Hefer",
@@ -8230,7 +8335,12 @@
         "pickup_cutoff_half": "Pick both a day and a time.",
         "pickup_cutoff_none": "No day",
         "pickup_cutoff_day_aria": "Last day to order",
-        "pickup_cutoff_time_aria": "Last time to order"
+        "pickup_cutoff_time_aria": "Last time to order",
+        "errors": {
+          "kind_required": "Choose a location type",
+          "lat_invalid": "Invalid latitude",
+          "lng_invalid": "Invalid longitude"
+        }
       },
       "save_cta": "Save",
       "saving": "Saving…",
@@ -8274,6 +8384,20 @@
         "error_fallback": "Error updating password",
         "submit_cta": "Update password",
         "submit_saving": "Saving…"
+      },
+      "connected_apps": {
+        "heading": "Connected AI assistants",
+        "body": "These are the assistants you connected to your account. Each of them can search, order and see your orders. Once disconnected, it can no longer act for you on Mehamakor.",
+        "scope_owner": "Manages {business}",
+        "connected_on": "Connected on {date}",
+        "last_used": "last used on {date}",
+        "never_used": "not used yet",
+        "disconnect": "Disconnect",
+        "confirm_prompt": "Disconnect {app}? To connect it again, you will need to approve it again from the assistant.",
+        "confirm_submit": "Yes, disconnect",
+        "disconnected": "{app} disconnected",
+        "empty": "No AI assistants are connected to your account.",
+        "empty_link": "How do I connect an AI assistant?"
       },
       "logout_all": {
         "heading": "Log out of all devices",
@@ -8434,7 +8558,8 @@
     "primary_channel": "The primary channel is the big button on your business page — most customer inquiries arrive there. You can change it anytime.",
     "order_form": "A link to an external form (e.g. Google Forms) where customers leave a structured order instead of a free-text message.",
     "group_buy": "A pooled order: several customers order together until a preset deadline, and everything is delivered at once — fewer trips, more certainty.",
-    "order_window": "Like opening hours, but for orders. Fixed and weekly; it changes only when you change it. Shown on the business page as a status and a day strip. This schedule applies to the whole business. Branch or pickup-point hours are set separately in the location editor."
+    "order_window": "Like opening hours, but for orders. Fixed and weekly; it changes only when you change it. Shown on the business page as a status and a day strip. This schedule applies to the whole business. Branch or pickup-point hours are set separately in the location editor.",
+    "prep_list": "For each day, how much of everything to prepare: site orders, group buys and surprise bags. Tap a group buy or bag line to open it; the pickup codes are there."
   },
   "about_badges": {
     "meta_title": "What the badges next to businesses mean",
@@ -8771,7 +8896,20 @@
       "sort_time": "By pickup time",
       "sort_near": "Closest",
       "sort_cheap": "Cheapest",
-      "sort_rating": "Highest rated"
+      "sort_rating": "Highest rated",
+      "filters": {
+        "all": "All",
+        "kosher": "Kosher",
+        "meal": "Meals",
+        "bakery": "Pastry & cakes",
+        "deli": "Deli",
+        "no_match": "No bags match these filters.",
+        "group_day": "Pickup day",
+        "group_diet": "Kosher & diet",
+        "group_type": "Bag type",
+        "kosher_note": "«Kosher» shows only businesses whose kashrut certificate we checked.",
+        "apply": "{count, plural, one {Show 1 bag} other {Show # bags}}"
+      }
     },
     "row": {
       "left": "{count, plural, one {one left} other {# left}}",
@@ -9113,7 +9251,21 @@
       "copy_no": "Don't copy",
       "copied": "{n, plural, one {Copied to one point.} other {Copied to # points.}} You can still change each point on its own.",
       "copy_failed": "Could not copy to: {places}.",
-      "skip_all_tomorrow": "Skip tomorrow at every point"
+      "skip_all_tomorrow": "Skip tomorrow at every point",
+      "holiday_title": "Holiday or vacation",
+      "holiday_help": "Pick a first and a last date, and no bags go up on those days. Up to four months ahead.",
+      "holiday_help_many": "Pick a first and a last date, and no bags go up on those days at any point. Up to four months ahead.",
+      "holiday_from": "From",
+      "holiday_to": "Until",
+      "holiday_save": "Skip these days",
+      "holiday_saved": "Saved. No bags go up on those days.",
+      "holiday_list": "Days you skip",
+      "holiday_bring_back": "Bring back",
+      "day_hours_title": "A day with other hours or bags",
+      "day_hours_help": "For example, you close early on Friday. On that day the bags go up with the hours and number set here.",
+      "day_hours_add": "Add a day",
+      "day_hours_pick": "Pick a day",
+      "day_hours_remove": "Remove"
     },
     "share": {
       "button": "Send to a friend",
@@ -9198,11 +9350,11 @@
     },
     "vegan": {
       "label": "Vegan options",
-      "tooltip": "The business has products marked vegan in its catalog. If you have a milk or egg allergy, please check directly with the business."
+      "tooltip": "The business has products marked vegan in its catalog. If you have a milk or egg allergy, please ask them directly."
     },
     "vegan_all": {
       "label": "Vegan",
-      "tooltip": "As declared by the business. If you have a milk or egg allergy, please check directly with the business."
+      "tooltip": "As declared by the business. If you have a milk or egg allergy, please ask them directly."
     },
     "vegetarian_all": {
       "label": "Vegetarian",
@@ -9222,7 +9374,8 @@
       "short_label": "Cert. kosher",
       "tooltip": "The products are under kosher supervision.",
       "tooltip_dated": "The products are under kosher supervision. The Mehamakor team checked the certificate on {date}.",
-      "date_locale": "en"
+      "date_locale": "en",
+      "portal_link": "Check a kosher certificate on the Rabbinate's portal (Hebrew)"
     },
     "delivery": {
       "label": "Delivery",
@@ -9395,12 +9548,18 @@
     "verified": {
       "label": "Verified"
     },
+    "open_saturday": {
+      "label": "Open on Saturday"
+    },
     "open_for_orders_now": {
       "label": "Open for orders now",
       "subtext": "Businesses whose ordering window is open right now"
     },
     "kosher": {
       "label": "Verified kosher"
+    },
+    "no_kashrut_certificate": {
+      "label": "No kashrut certificate"
     },
     "kosher_mehadrin": {
       "label": "Mehadrin and up"
@@ -9528,10 +9687,10 @@
         "tile_line": "Logo, photos, \"About\" and \"Behind the business\""
       },
       "page_fill": {
-        "label": "Fill the page from free text: write about the business, check, approve"
+        "label": "Tell us about your business in your own words, and the page fills itself in. You check it before saving"
       },
       "owner_assistant": {
-        "label": "Dashboard assistant: answers questions, fills in details and adds products from the chat"
+        "label": "A chat in your dashboard: ask a question or ask for a change, and it updates your page once you approve"
       },
       "product_details": {
         "label": "Products with price, ingredients and allergens",
@@ -9539,7 +9698,7 @@
         "tile_line": "With price, ingredients and allergens"
       },
       "top_product": {
-        "label": "A featured product at the top of the list"
+        "label": "Pick one product to show first on your page"
       },
       "hours": {
         "label": "Opening hours, order hours and special hours for holidays",
@@ -9550,11 +9709,11 @@
         "label": "Vacation mode, with a return date"
       },
       "map_precision": {
-        "label": "Location and pickup points on the map, exact or just the area",
+        "label": "The map shows your exact address or just the area, your choice",
         "tip": "If your place is not a shop, for example a farm or a production site, you can show only the area on the map. Customers know where you are from, and you decide where you meet."
       },
       "multi_locations": {
-        "label": "Several locations: a branch, a pickup point or a market stall"
+        "label": "Several branches, pickup points and market stalls, on one page"
       },
       "draft_claim": {
         "label": "We prepare a draft of your page, and you just approve it",
@@ -9574,7 +9733,7 @@
         "label": "A WhatsApp message when your page is approved"
       },
       "onboarding_emails": {
-        "label": "Emails that guide you through the first month"
+        "label": "In your first month: emails with tips and numbers about your page"
       },
       "vanity_link": {
         "label": "A short link to your page, for Instagram and WhatsApp",
@@ -9609,7 +9768,7 @@
         "tile_line": "WhatsApp, phone or website, as you choose"
       },
       "wa_prefill": {
-        "label": "A ready-made message: \"I came through Mehamakor\"",
+        "label": "On WhatsApp, the customer's message opens with \"I found you on Mehamakor\"",
         "tile_title": "Ready-made message",
         "tile_line": "On WhatsApp: \"I came through Mehamakor\""
       },
@@ -9711,10 +9870,10 @@
         "tile_line": "Over 7 days, 30 days or all time"
       },
       "search_impressions": {
-        "label": "Arrivals from search on the site"
+        "label": "How many times your page showed up in search on the site"
       },
       "contact_clicks": {
-        "label": "Clicks on WhatsApp, phone and website",
+        "label": "How many tapped to contact you: WhatsApp, phone or website",
         "tile_title": "Clicks",
         "tile_line": "WhatsApp, phone and website"
       },
@@ -9727,7 +9886,7 @@
         "tile_line": "Where your visitors come from"
       },
       "demand_cities": {
-        "label": "Demand from cities you do not deliver to yet",
+        "label": "Which cities asked for delivery you don't offer yet",
         "tile_title": "New demand",
         "tile_line": "Cities you do not deliver to yet"
       },
@@ -9796,16 +9955,16 @@
     "link_footer": "Price list",
     "page": {
       "eyebrow": "Price list for businesses",
-      "h1": "Free to join. You pay only once there are bookings.",
-      "lead": "No credit card and no commitment. Every price is here, up front.",
-      "launch_title": "Today: the launch period",
-      "launch_body": "Everything is free: your page and every tool.",
+      "h1": "Your page is free, with no time limit",
+      "lead": "No credit card and no commitment. Customers who reach you on WhatsApp, by phone or by email cost you nothing.",
+      "launch_title": "Now, during the launch: everything is free",
+      "launch_body": "Your page and every tool, including orders and sign-ups through the site. No commission.",
       "free_title": "Free",
       "free_lead": "For every approved business, with no time limit:",
       "free_item_page": "Your page: story, photos and contact details",
       "free_item_found": "A place on the map and in search",
       "free_item_verified": "Licence verification and its badge",
-      "results_title": "Once there are results",
+      "results_title": "After the launch: if you choose orders through the site",
       "results_lead": "A business whose paid bookings through the site reach ₪{threshold} in a month chooses how to continue:",
       "sub_title": "Reduced-commission subscription",
       "sub_price": "₪{monthly} a month",
@@ -9855,10 +10014,10 @@
       "tools_link": "See the full list of tools",
       "as_of": "Price list as of {asOf}.",
       "steps_label": "How it works",
-      "step2_title": "When the site brings you bookings",
-      "step2_body": "When paid bookings through the site reach ₪{threshold} in a month, we tell you in writing {noticeDays} days ahead.",
-      "step3_title": "You choose",
-      "step3_body": "A subscription, a commission per booking, or just the page, free.",
+      "step2_title": "Orders through the site: only if you want them",
+      "step2_body": "You can take paid orders and sign-ups through the site, or keep just the page. Your choice.",
+      "step3_title": "A commission only after written notice",
+      "step3_body": "A commission applies only to paid orders through the site, and only in a month when they reach ₪{threshold}. We tell you {noticeDays} days ahead, and you choose: a subscription, a commission per order, or just the page, free.",
       "stay_title": "Just the page",
       "stay_price": "Free",
       "stay_body": "No paid tools and nothing to pay. Your page stays on the site, as it is today.",
@@ -10505,6 +10664,7 @@
         "title": "How to connect",
         "item_claude": "Claude: in Settings open Connectors, choose Add custom connector and paste the URL.",
         "item_chatgpt": "ChatGPT: in Settings open Apps & Connectors in Developer mode, create a connector and paste the URL.",
+        "item_perplexity_gemini": "Perplexity and Gemini: in Settings add a custom connector and paste the URL.",
         "item_other": "Any other MCP client: add a <code>streamable-http</code> server with the URL above."
       },
       "tools": {
@@ -10554,7 +10714,7 @@
   "oauth_authorize": {
     "loading": "Checking the request…",
     "invalid_title": "This connection link is not valid",
-    "invalid_body": "Start the connection again from Claude or ChatGPT.",
+    "invalid_body": "Start the connection again from your AI assistant.",
     "title": "{app} wants to connect to your business page",
     "login_body": "To approve, sign in to your business account on Mehamakor.",
     "login_cta": "Sign in to the business",
@@ -10575,8 +10735,7 @@
     "customer_scope_read": "See your orders and their status",
     "customer_scope_write": "Prepare an order for you, cancel it, or answer a business about a change. Nothing is sent until you approve it in the chat.",
     "customer_business_note": "The order reaches the business like an order from the site, and the business approves it."
-  }
-,
+  },
   "appearance": {
     "label": "Appearance",
     "light": "Light",

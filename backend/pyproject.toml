@@ -40,6 +40,10 @@ dependencies = [
     # for our three MCP servers; only services/mcp_sdk.py imports it.
     # Dependabot proposes each release (docs/MCP.md «How it stays current»).
     "mcp==2.3.0",
+    # MEH-4449: Google's libphonenumber, the metadata-only build (no geocoder or
+    # carrier data), Apache-2.0. Only app/utils/phone.py imports it, to parse a
+    # number in any notation against the market (app/market.py).
+    "phonenumberslite==9.0.45",
 ]
 
 [dependency-groups]
@@ -133,6 +137,16 @@ pytest_add_cli_args_test_selection = [
     "tests/test_meh4320_product_order_ledger.py",
     "tests/test_meh3295_properties.py",
     "tests/test_meh3295_auth_tokens.py",
+    "tests/test_meh4448_survivors_pricing_limits.py",
+    "tests/test_meh4448_survivors_auth.py",
+    "tests/test_meh4448_survivors_auth_access.py",
+    "tests/test_meh4448_survivors_billing_summary.py",
+    "tests/test_meh4448_survivors_billing_ledger.py",
+    "tests/test_meh4448_survivors_group_buy_pricing.py",
+    "tests/test_meh4448_survivors_capabilities.py",
+    "tests/test_slk2b_bulk_buyer_price.py",
+    "tests/test_meh4448_survivors_bulk_price.py",
+    "tests/test_meh4448_survivors_prepay_refunds.py",
 ]
 # Mutmut v3 mutates operators/conditionals/numbers/strings by default.
 
@@ -183,6 +197,10 @@ plugins = ["pydantic.mypy"]
 # STOP-condition (a) triggered: auth.py + schemas/ = 57 errors > 50 threshold.
 # Scoped to auth.py only per MEH-562 spec §STOP-a. schemas/ deferred to follow-up ticket.
 files = [
+    "app/market.py",  # MEH-4444
+    "app/services/catalog_sources.py",  # ADR-044 phase 2
+    "app/routers/catalog_connections.py",  # ADR-044 phase 2
+    "app/schemas/catalog_sync.py",  # ADR-044 phase 2
     "app/schemas/product_order_owner_add.py",  # MEH-4518
     "app/services/product_order_free_lines.py",  # MEH-4518
     "app/services/group_buy_pricing.py",  # MEH-4416
@@ -208,7 +226,9 @@ files = [
     "app/models/oauth.py",  # MEH-2109 owner MCP
     "app/schemas/oauth.py",  # MEH-2109 owner MCP
     "app/services/oauth_clients.py",  # MEH-2109 owner MCP
+    "app/services/oauth_refusals.py",  # MEH-2109 refused assistants → digest
     "app/services/oauth_server.py",  # MEH-2109 owner MCP
+    "app/services/oauth_connections.py",  # MEH-2109 connected AI apps in settings
     "app/services/mcp_owner_tools.py",  # MEH-2109 owner MCP
     "app/services/mcp_owner_orders.py",  # MEH-2109 owner MCP order tools
     "app/services/mcp_owner_page.py",  # MEH-2109 owner MCP page reads
@@ -223,6 +243,8 @@ files = [
     "app/services/mcp_paging.py",  # MEH-2109 one paging for every MCP list tool
     "app/services/mcp_search_args.py",  # MEH-2109 the search page filters, for agents
     "app/services/mcp_business_out.py",  # MEH-2109 the business page fields, for agents
+    "app/services/open_saturday.py",  # MEH-4475 «פתוח בשבת» rule
+    "app/services/kashrut_status.py",  # MEH-4476 «בלי תעודת כשרות»
     "app/routers/mcp_customer.py",  # MEH-2109 customer MCP
     "app/services/mcp_activities.py",  # MEH-2109
     "app/services/mcp_orders.py",  # MEH-2109
@@ -563,6 +585,10 @@ files = [
     "app/models/product_order_notes.py",
     "app/routers/product_order_notes.py",
     "app/schemas/product_order_notes.py",
+    "app/models/product_order_payments.py",  # MEH-3962
+    "app/routers/product_order_payments.py",
+    "app/schemas/product_order_payments.py",
+    "app/services/product_order_payments.py",
     "app/services/product_order_paid.py",  # MEH-3962
     "app/services/push.py",
     "app/services/registration_emails.py",
@@ -629,6 +655,7 @@ files = [
     "app/services/delivery_waitlist_requests.py",  # MEH-3537
     "app/services/content_publish.py",  # MEH-4150
     "app/services/price_on_request.py",  # MEH-4423
+    "app/services/prep_other_tools.py",  # MEH-4462
     "app/routers/admin_order_on_behalf.py",  # MEH-4022
     "app/schemas/admin_on_behalf.py",  # MEH-4022
 ]

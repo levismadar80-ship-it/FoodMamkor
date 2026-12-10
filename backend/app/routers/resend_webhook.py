@@ -27,7 +27,7 @@ import logging
 from typing import Any
 
 import resend
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import Response
 from sqlalchemy import func
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -39,7 +39,7 @@ from app.models.email_events import EMAIL_EVENT_TYPES, EmailEvent
 from app.models.models import User
 from app.rate_limit import limiter
 from app.services.email import DEFAULT_KIND, KIND_RE
-from app.services.email_failure_digest import note_failure
+from app.services.email_failure_digest import note_failure, tell_owner
 
 logger = logging.getLogger(__name__)
 
@@ -131,8 +131,15 @@ def _fields(svix_id: str, payload: dict[str, Any], db: Session) -> dict[str, Any
     if address:
         # .first(), not .scalar(): users.email is unique case-sensitively, so
         # two accounts can differ only in case (MEH-3839 review).
+        # Refs MEH-4259: when two accounts share the address (09/12: the owner
+        # of «דבש הרמה» has a business account and a customer one), file the
+        # event under the business account, or her failure never reaches the
+        # digest line or her banner. Then the oldest, so the pick is stable.
         match = (
-            db.query(User.id).filter(func.lower(User.email) == address.lower()).first()
+            db.query(User.id)
+            .filter(func.lower(User.email) == address.lower())
+            .order_by(User.producer_id.is_(None), User.created_at, User.id)
+            .first()
         )
         user_id = match[0] if match else None
     return {
@@ -150,7 +157,11 @@ def _fields(svix_id: str, payload: dict[str, Any], db: Session) -> dict[str, Any
 # Same reasoning as /webhook/whatsapp: the caller is Resend (via Svix), which
 # retries on non-2xx, so the real gate is the signature, not the counter.
 @limiter.limit("300/minute")
-async def resend_events(request: Request, db: Session = Depends(get_db)) -> Response:
+async def resend_events(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+) -> Response:
     if not settings.resend_webhook_secret:
         # Off until the secret is set. 503, not 200: Resend keeps retrying,
         # so events sent before the secret lands are not lost.
@@ -179,6 +190,7 @@ async def resend_events(request: Request, db: Session = Depends(get_db)) -> Resp
         .on_conflict_do_nothing(index_elements=["svix_id"])
         .returning(EmailEvent.id)
     ).scalar()
+    owner = None
     if inserted is not None:
         # MEH-4259: a business owner whose mail fails is a digest line. Only on
         # the first insert, so a Svix retry adds nothing.
@@ -186,7 +198,7 @@ async def resend_events(request: Request, db: Session = Depends(get_db)) -> Resp
         # failure that repeats would block every Svix retry for good.
         try:
             with db.begin_nested():
-                note_failure(
+                owner = note_failure(
                     db,
                     event_id=inserted,
                     event_type=fields["event_type"],
@@ -195,5 +207,10 @@ async def resend_events(request: Request, db: Session = Depends(get_db)) -> Resp
         except Exception:  # noqa: BLE001 — a side line never fails the log
             # No exception text: it can hold the recipient's address (above).
             logger.error("[RESEND-WEBHOOK] digest line for a failed email FAILED")
+            owner = None
     db.commit()
+    # Refs MEH-4259: the owner hears it herself, once per business per 24 h
+    # (the digest line's own dedupe), after the commit.
+    if owner is not None:
+        background_tasks.add_task(tell_owner, owner)
     return Response(status_code=200)

@@ -31,7 +31,7 @@ import {
 import { TOGGLE_CHIPS, visibleMapToggleChips } from "@/lib/map-chips";
 import { BADGE_CONFIG, allBadges } from "@/lib/badges";
 import { badgeIcon } from "@/lib/chip-icons";
-import { ProducerSchema } from "@/lib/schemas";
+import { ProducerDetailSchema } from "@/lib/schemas";
 import { heChipCopy } from "./helpers/he-chip-copy";
 
 const LOCKED = {
@@ -44,7 +44,7 @@ const DECLARED = "לפי הצהרת בית העסק";
 // MEH-1508 (Sapir 09/11): the vegan one adds the milk/egg allergy sentence;
 // the vegetarian one does not (vegetarian food includes milk and eggs).
 const DECLARED_TOOLTIP = {
-  vegan_all: `${DECLARED}. אם יש אלרגיה לחלב או לביצים, כדאי לוודא ישירות מול בית העסק.`,
+  vegan_all: `${DECLARED}. אם יש אלרגיה לחלב או לביצים, כדאי לשאול אותם ישירות.`,
   vegetarian_all: DECLARED,
 };
 // MEH-2748: chip words come from messages — read them as a renderer does.
@@ -165,7 +165,7 @@ describe("§6.4 — the 100% badges", () => {
   });
 
   it("the two Zod-parsed feeds keep the fields the badge reads", () => {
-    const parsed = ProducerSchema.parse({
+    const parsed = ProducerDetailSchema.parse({
       id: "p-1",
       name: "עסק",
       vegan_scope: "all",

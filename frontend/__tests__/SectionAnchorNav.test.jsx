@@ -28,6 +28,7 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
+  CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
   CalendarBlank: () => null,
   CookingPot: () => null,
@@ -126,7 +127,7 @@ function renderSections(producer) {
       producer={producer}
       events={[]}
       similarProducers={[]}
-      sectionRefs={{ current: {} }}
+     
       reviewsContainerRef={{ current: null }}
       reviewsVisible={false}
     />,

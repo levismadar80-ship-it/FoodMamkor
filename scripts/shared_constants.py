@@ -36,7 +36,12 @@ OUT = ROOT / "frontend/lib/server-constants.json"
 
 def build() -> dict[str, object]:
     from app import allergens, constants, cuisine_styles, limits, pricing, site_pages
-    from app.models import product_order_notes, product_orders, rescue
+    from app.models import (
+        product_order_notes,
+        product_order_payments,
+        product_orders,
+        rescue,
+    )
     from app.routers import events, google_rating
     from app.schemas import (
         catalog,
@@ -138,6 +143,7 @@ def build() -> dict[str, object]:
         "order_max_cutoff_hours": product_orders.PRODUCT_ORDER_MAX_CUTOFF_HOURS,
         "order_max_lead_hours": product_orders.PRODUCT_ORDER_MAX_LEAD_HOURS,
         "order_payable_statuses": list(product_order_paid.PAYABLE_STATUSES),
+        "order_payment_methods": list(product_order_payments.PAYMENT_METHODS),  # MEH-3962
         "order_remind_business_after_hours": product_order_outbox.REMIND_BUSINESS_AFTER_HOURS,
         "order_answer_hours": product_order_outbox.ANSWER_HOURS,
         # MEH-4320: numbers the orders guide quotes to businesses.

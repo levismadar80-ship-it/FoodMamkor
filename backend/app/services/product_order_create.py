@@ -62,11 +62,13 @@ from app.services import own_business  # MEH-3691
 from app.services import product_order_delivery as delivery
 from app.services import product_order_phone as phone_codes
 from app.services import product_variants  # MEH-3617
+from app.services import user_phone_verify
 from app.services import product_weekdays  # MEH-3618
 from app.services import product_lead_days  # MEH-3932
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services.product_order_actions import assign_pickup_code
 from app.services.product_order_free_lines import free_lines  # MEH-4518
+from app.services.product_order_margin import line_cost  # MEH-3962
 from app.services.product_order_clock import answer_deadline, rest_end_if_inside
 from app.services.one_time_secret import token_hash  # MEH-4258: the one sha256 helper
 from app.services.product_order_menu import offered_slots, takes_orders
@@ -276,6 +278,7 @@ def order_lines(
                 qty=line.qty,
                 contains_alcohol=bool(product.contains_alcohol),
                 note=line.note,  # MEH-4073
+                **line_cost(product, variant),  # MEH-3962
             )
         )
     return lines
@@ -509,6 +512,25 @@ def _check_buyer(
     return code_row
 
 
+def spend_code(
+    db: Session, code_row: ProductOrderPhoneCode | None, user: User | None, phone: str
+) -> None:
+    """Spend the phone code that proved this order (a twin request that spent
+    it first gets 422). A signed-in buyer who proved her phone with it keeps
+    it on her account, verified, so her next order asks no code
+    (services/user_phone_verify.keep_order_proved_phone). Shared by the order
+    and the custom request (product_order_custom.py)."""
+    if code_row is None:
+        return
+    if not phone_codes.consume(db, code_row):
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=CODE_USED_DETAIL
+        )
+    if user is not None:
+        user_phone_verify.keep_order_proved_phone(user, phone)
+
+
 def _settle_born_order(  # noqa: PLR0913 — the order and how it was born
     db: Session,
     row: ProducerOrderSettings,
@@ -646,10 +668,6 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     if owner is None:
         _start_repeat_if_asked(db, order, body, repeat_id)
     _settle_born_order(db, row, order, lines, subtotal, owner)
-    if code_row is not None and not phone_codes.consume(db, code_row):
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=CODE_USED_DETAIL
-        )
+    spend_code(db, code_row, user, phone)
     db.commit()
     return Created(order, token)
