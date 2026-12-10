@@ -105,10 +105,11 @@ function FillOutcome({ outcome, t, packed, byWeight }) {
 
 /**
  * @param {{ t: T, onDraft: (draft: Record<string, unknown>) => Outcome | null,
- *   now: Record<string, number | null>, packed?: boolean }} props
+ *   now: Record<string, number | null>, packed?: boolean, byWeight?: boolean }} props
  *   onDraft: applies the draft; null when the text gave nothing to fill
  *   now: the calculator's numbers, sent so an answer can use them
  *   packed: a pack is sold, so a missing packaging or quantity is asked per pack
+ *   byWeight: sold by the kilo, so a missing field is asked per kilo
  */
 export default function PricingAiFill({ t, onDraft, now, packed = false, byWeight = false }) {
   const [text, setText] = useState("");
