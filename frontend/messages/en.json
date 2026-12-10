@@ -1236,7 +1236,7 @@
       "order_sheet": {
         "free_line": {
           "open": "Add an item that is not on the menu",
-          "hint": "Ordered something that is not on your menu? Add it here, with the price you agreed.",
+          "hint": "Ordered something special? Add it here, with the price you agreed.",
           "list_label": "Items not on the menu",
           "row": "Qty {qty} · {price} each",
           "remove": "Remove {name} from the order",
