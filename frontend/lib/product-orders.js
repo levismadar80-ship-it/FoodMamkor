@@ -32,6 +32,7 @@ import { loadOwedOrders, withOwed } from "@/lib/order-paid";  // MEH-3962
 
 import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { localMobile } from "@/lib/phone";  // MEH-4465
+import { dateTimeFormat } from "@/lib/intl-cache";
 
 const TZ = MARKET_TIME_ZONE;
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
@@ -66,7 +67,7 @@ const GROUP_OF = {
 export function israelDay(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
+  return dateTimeFormat("en-CA", { timeZone: TZ }).format(d);
 }
 
 /**
@@ -128,7 +129,7 @@ export function toPayAgorot(order) {
 export function hhmm(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat(MARKET.locale, {
+  return dateTimeFormat(MARKET.locale, {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -171,7 +172,7 @@ export function handoverOf(order) {
 export function dayLabel(iso, locale = "he") {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  const weekday = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : MARKET.locale, {
+  const weekday = dateTimeFormat(locale === "en" ? "en-GB" : MARKET.locale, {
     weekday: "long",
     timeZone: TZ,
   }).format(d);
