@@ -212,12 +212,15 @@ comes from `160.79.104.0/21`; nothing here filters by IP.
 * **One log line per call:** server, tool, outcome (`ok` / `input_error` /
   `crash`), milliseconds. Never the arguments, which can be personal.
 * **Load (incident 07/12/2026).** At most 3 MCP calls run at once across the
-  three servers; one more answers 503 with `Retry-After: 2` at once. A call
-  still running after 20 s is cancelled, answered with the same 503 if nothing
-  was sent yet, and logged at ERROR as `mcp_deadline_exceeded`
-  (`MCP_MAX_IN_FLIGHT` / `MCP_DEADLINE_SECONDS` in `backend/app/db_bulkhead.py`).
+  three servers. A call still running after 20 s is cancelled, answered with
+  503 if nothing was sent yet, and logged at ERROR as `mcp_deadline_exceeded`.
   Before this, hung MCP calls filled the whole server's gate and the site
-  answered 503.
+  answered 503. A 4th call waits up to 3 s for a place, then answers 503 with
+  `Retry-After: 2`; at most 16 wait at once, any more get the 503 at once
+  (MEH-4560: an assistant sends its tool calls in parallel, and 6 of 9 got 503
+  when every extra call was shed at once). `MCP_MAX_IN_FLIGHT`,
+  `MCP_WAIT_SECONDS`, `MCP_MAX_WAITING`, `MCP_DEADLINE_SECONDS` in
+  `backend/app/db_bulkhead.py`.
 
 **Built on the official `mcp` SDK (2.x, since 04/12/2026).** The SDK speaks
 the protocol: initialize, tools/list, tools/call, ping, errors, and both the

@@ -172,8 +172,10 @@ inventory.
    for a lock (MEH-4275, `backend/alembic/env.py`): on a busy table the deploy
    fails and retries rather than freezing the table's reads and writes.
    MCP calls (`/mcp`, `/mcp/owner`, `/mcp/customer`) may hold at most 3
-   slots, and one still running after 20 s is cancelled
-   (`MCP_MAX_IN_FLIGHT`, `MCP_DEADLINE_SECONDS` in `backend/app/db_bulkhead.py`):
+   slots, one more waits up to 3 s for an MCP place (holding no slot, at most
+   16 waiting) before it is shed (MEH-4560), and one still running after 20 s is cancelled
+   (`MCP_MAX_IN_FLIGHT`, `MCP_WAIT_SECONDS`, `MCP_DEADLINE_SECONDS` in
+   `backend/app/db_bulkhead.py`):
    on 07/12/2026 hung MCP calls filled every slot and the whole site answered
    503 for minutes at a time.
    `GET /producers?order_date=` (MEH-4074, «למתי?») runs the slot engine in
