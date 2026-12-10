@@ -170,6 +170,14 @@ describe("order-month helpers", () => {
 describe("OrderMonthCard: מה נמכר הכי הרבה (MEH-4572)", () => {
   beforeEach(() => api.get.mockReset());
 
+  it("a backend a deploy behind (no top_products) still shows the month", async () => {
+    const { top_products: _drop, ...old } = month({ orders: 1, total_agorot: 5000 });
+    api.get.mockResolvedValue({ data: old });
+    renderCard();
+    expect(await screen.findByTestId("orders-month-orders")).toBeInTheDocument();
+    expect(screen.queryByTestId("orders-month-error")).toBeNull();
+  });
+
   it("no product lines → no list", async () => {
     api.get.mockResolvedValue({ data: month({ orders: 1, total_agorot: 5000 }) });
     renderCard();

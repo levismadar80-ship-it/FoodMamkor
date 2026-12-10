@@ -26,7 +26,11 @@ const MONTHS_IN_YEAR = 12;
 /** @param {string} month YYYY-MM @returns {Promise<OrdersMonth>} */
 export async function loadMonth(month) {
   const { data } = await api.get("/producers/me/product-orders/month", { params: { month } });
-  return /** @type {OrdersMonth} */ (GetOrdersMonthProducersMeProductOrdersMonthGetResponse.parse(data));
+  return /** @type {OrdersMonth} */ (GetOrdersMonthProducersMeProductOrdersMonthGetResponse.parse(
+    // MEH-4572: a backend a deploy behind has no top_products yet; the card
+    // must not turn into an error for that window.
+    { top_products: [], ...data },
+  ));
 }
 
 /** "2026-12" moved by n months: shiftMonth("2026-12", 1) → "2027-01". */
