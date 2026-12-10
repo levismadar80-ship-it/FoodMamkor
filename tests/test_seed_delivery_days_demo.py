@@ -96,9 +96,9 @@ def test_on_a_host_that_is_not_local_it_writes_nothing(db, monkeypatch, capsys, 
     assert db.query(Producer).filter(Producer.slug == seed.MANY_SLUG).count() == 0
 
 
-def test_the_two_orders_flows_61_reads_are_seeded_once(db, category, monkeypatch):
-    """flows/61 adds two orders a run and reads these two, so its burn-in stays
-    under the add route's 60 an hour per IP."""
+def test_the_orders_flows_61_and_62_read_are_seeded_once(db, category, monkeypatch):
+    """flows/61 adds two orders a run and flows/62 none; they read these four,
+    so a burn-in stays under the add route's 60 an hour per IP."""
     from datetime import timedelta
 
     from app.models.product_orders import ProductOrder
@@ -111,10 +111,20 @@ def test_the_two_orders_flows_61_reads_are_seeded_once(db, category, monkeypatch
     day = israel_today() + timedelta(days=seed.SEEDED_ORDERS_AHEAD)
     rows = db.query(ProductOrder).filter_by(producer_id=many.id).all()
     by_name = {r.customer_name: r for r in rows}
-    assert len(rows) == 2
-    pickup = by_name[seed.SEEDED_PICKUP.format(day=day)]
-    delivery = by_name[seed.SEEDED_DELIVERY.format(day=day)]
-    assert (pickup.status, delivery.status) == ("confirmed", "confirmed")
-    assert (pickup.fulfilment, delivery.fulfilment) == ("pickup", "delivery")
-    assert pickup.slot_start.astimezone(ISRAEL_TZ).date() == day
-    assert delivery.slot_start.astimezone(ISRAEL_TZ).date() == day
+    assert len(rows) == 4
+    a, b = (
+        by_name[n.format(day=day)] for n in (seed.SEEDED_PICKUP, seed.SEEDED_PICKUP_B)
+    )
+    carmel, krayot = (
+        by_name[n.format(day=day)] for n in (seed.SEEDED_DELIVERY, seed.SEEDED_KRAYOT)
+    )
+    assert {r.status for r in rows} == {"confirmed"}
+    assert (a.fulfilment, b.fulfilment, carmel.fulfilment, krayot.fulfilment) == (
+        "pickup",
+        "pickup",
+        "delivery",
+        "delivery",
+    )
+    assert a.pickup_location_id != b.pickup_location_id
+    assert (carmel.delivery_zone_name, krayot.delivery_zone_name) == (None, "הקריות")
+    assert {r.slot_start.astimezone(ISRAEL_TZ).date() for r in rows} == {day}
