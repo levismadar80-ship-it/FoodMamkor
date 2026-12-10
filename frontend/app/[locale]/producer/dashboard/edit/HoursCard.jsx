@@ -39,6 +39,7 @@ import WhatsThis from "@/components/WhatsThis";
 import LocationHoursField from "./LocationHoursField";
 import OrderWindowEditor from "./OrderWindowEditor";
 import SpecialHoursEditor from "./SpecialHoursEditor";
+import ExtraHoursEditor, { extraHoursSummary } from "./ExtraHoursEditor";
 import Pressable from "@/components/ui/Pressable";
 
 const LOCATIONS_PATH = "/producers/me/locations";
@@ -174,6 +175,7 @@ export default function HoursCard({
   const tFields = useTranslations("dashboard.producer.completeness.fields");
   const tLoc = useTranslations("settings.locations");
   const tWhat = useTranslations("whats_this");
+  const tExtra = useTranslations("producer.extra_hours");
 
   // The rows report one by one; the page's unsaved banner wants one key.
   const [dirtyRows, setDirtyRows] = useState(/** @type {Record<string, boolean>} */ ({}));
@@ -191,6 +193,8 @@ export default function HoursCard({
   const specialCount = upcomingSpecialCount(profile.special_hours);
   const summary = [
     resolveStoreHours({ ...profile, locations }) ? tFields("hours") : null,
+    // MEH-4563: «מקרר 24/7» on the closed card.
+    extraHoursSummary(profile, tExtra),
     windowDays > 0 ? t("order_window.summary_set", { count: windowDays }) : null,
     specialCount > 0 ? t("special_hours.summary_set", { count: specialCount }) : null,
   ]
@@ -223,6 +227,12 @@ export default function HoursCard({
               />
             ))
           )}
+        </HoursSection>
+
+        {/* MEH-4563: «שעות נוספות» right under the opening hours, as Google
+            puts «More hours» under the regular hours. */}
+        <HoursSection id="extra-hours" title={tExtra("heading")} testId="hours-section-extra">
+          <ExtraHoursEditor profile={profile} onSave={onSave} />
         </HoursSection>
 
         <HoursSection id="order-window" title={t("order_window.heading")} testId="hours-section-order-window">

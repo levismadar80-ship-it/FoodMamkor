@@ -192,6 +192,8 @@ class ProducerListOut(BaseModel):
     # field exists to prevent. Defaults to None; every existing response is
     # byte-identical for a producer with no overrides.
     special_hours: dict[str, Any] | None = None
+    # MEH-4563: «שעות נוספות»; the list card reads it for «המקרר פתוח עכשיו».
+    extra_hours: list[dict[str, Any]] | None = None
     # MEH-17: flexible contact methods.
     primary_contact_method: str = "whatsapp"
     contact_email: str | None = None

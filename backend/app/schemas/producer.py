@@ -56,6 +56,8 @@ from app.schemas.schemas import (
     _payment_info_validator,
     _phone_validator,
     _special_hours_validator,
+    _extra_hours_validator,
+    EXTRA_HOURS_KINDS,
     _url_scheme_validator,
     _whatsapp_group_validator,
 )
@@ -523,6 +525,10 @@ class ProducerUpdate(BaseModel):
     # MEH-1889 chunk A: per-date overrides above order_window. Validated by
     # _special_hours_validator; explicit null clears it, same as order_window.
     special_hours: dict[str, Any] | None = None
+    # MEH-4563: «שעות נוספות» (a 24/7 self-service fridge). Validated by
+    # _extra_hours_validator; explicit null clears it. Capped at the number of
+    # kinds, since each kind appears once (MEH-3022).
+    extra_hours: list[dict[str, Any]] | None = Field(None, max_length=len(EXTRA_HOURS_KINDS))
     # MEH-3035: how the business takes payment. Validated below
     # (_payment_info_validator). Owner-writable via producer_me.py
     # (_PRODUCER_WRITABLE_FIELDS, MEH-3035 chunk 2, with PaymentInfoEditor).
@@ -655,6 +661,11 @@ class ProducerUpdate(BaseModel):
     @classmethod
     def _validate_special_hours(cls, v: dict[str, Any] | None) -> dict[str, Any] | None:
         return _special_hours_validator(v)
+
+    @field_validator("extra_hours")
+    @classmethod
+    def _validate_extra_hours(cls, v: list[dict[str, Any]] | None) -> list[dict[str, Any]] | None:
+        return _extra_hours_validator(v)
 
     @field_validator("payment_info")
     @classmethod

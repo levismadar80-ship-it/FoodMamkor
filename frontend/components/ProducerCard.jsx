@@ -21,7 +21,8 @@ import { resolveDeliveryFee } from "@/lib/delivery-fee";
 // the same status, in the same words, as the page header — a second copy here
 // would be two owners for one status, and they would drift on the first change.
 // Nothing is mutated there; this is a read-only reuse of pure helpers.
-import { orderStatusLabel, resolveHeaderStatus } from "@/app/[locale]/producer/[id]/lib/order-status";
+import { humanTime } from "@/lib/time-format";
+import { israelDayKey, israelTime, orderStatusLabel, resolveHeaderStatus } from "@/app/[locale]/producer/[id]/lib/order-status";
 import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, approxKm } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
@@ -45,6 +46,7 @@ import RatingCompact from "@/components/ui/RatingCompact";
 import { hasCardRating } from "@/lib/rating-gate";
 import { producerPath } from "@/lib/producer-path";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
+import { openExtraService } from "@/lib/extra-hours";
 import useImageLoads from "@/lib/use-image-loads";
 import { TAGLINE_MAX } from "@/lib/business-text-limits";
 import Pressable from "@/components/ui/Pressable";
@@ -398,6 +400,27 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
     orderLineStatus?.branch === "vacation" || (orderLineOpen && orderLineStatus.nextChange == null)
       ? null
       : orderStatusLabel(orderLineStatus, t);
+  // MEH-4563: the business is closed but a service of its «שעות נוספות» is
+  // open (a 24/7 fridge) → «המקרר פתוח עכשיו», then the business's next
+  // opening after a dot (the card spec), not its whole closed line: three
+  // clauses wrapped to four lines at 390. Vacation already wins inside
+  // openExtraService. Same render moment as the order line, so it is in the
+  // server HTML too.
+  const extraOpen = orderLineOpen ? null : openExtraService(producer, now);
+  const nextDay = extraOpen && orderLineStatus?.nextChange ? israelDayKey(orderLineStatus.nextChange) : null;
+  const statusText = extraOpen
+    ? [
+        t(`producer.extra_hours.open_now_card.${extraOpen.kind}`),
+        nextDay &&
+          t("producer.extra_hours.business_opens", {
+            day: t(`opening_hours.weekdays.${nextDay}`),
+            time: humanTime(israelTime(orderLineStatus.nextChange)),
+          }),
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : orderLineLabel;
+  const statusTone = extraOpen ? "text-primary" : orderLineStatus?.tone;
 
   const handleRootClick = (e) => {
     if (e.target.closest("a, button")) return;
@@ -803,7 +826,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             from the render moment (useNow), so it is in the server HTML and
             never arrives after the paint. Copy and tone come from the
             business page's status mapper — zero new keys in either locale. */}
-        {orderLineLabel && (
+        {statusText && (
           // Tone from the mapper: `text-primary` open, `text-muted` closed —
           // the colours the page header uses. No new colour token.
           //
@@ -814,11 +837,11 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           // Wrapping keeps the time.
           // MEH-3508: a fact line like delivery — 12px, 14px icon, same gap.
           <p
-            className={`flex items-start gap-1 text-xs ${orderLineStatus.tone}`}
-            data-testid={orderLineOpen ? "card-order-window" : "card-order-window-closed"}
+            className={`flex items-start gap-1 text-xs ${statusTone}`}
+            data-testid={extraOpen ? "card-extra-open" : orderLineOpen ? "card-order-window" : "card-order-window-closed"}
           >
             <Clock size={14} className="shrink-0 mt-[1px]" aria-hidden="true" />
-            <span className="min-w-0">{orderLineLabel}</span>
+            <span className="min-w-0">{statusText}</span>
           </p>
         )}
 

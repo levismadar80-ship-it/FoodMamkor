@@ -93,6 +93,8 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { formatDate } from "@/lib/format-date";
 import { useMountMoment } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
+import { extraHoursOf } from "@/lib/extra-hours";
+import ExtraHoursSets from "./ExtraHoursSets";
 
 
 /**
@@ -455,7 +457,9 @@ export function ProducerHoursSection({ producer }) {
       ? parsedStore
       : null;
   const hasOrders = getOrderWindowRanges(orderWindow).length > 0 || upcoming.length > 0;
-  if (!hasOrders && !storeHours) return null;
+  // MEH-4563: a business whose only hours are a 24/7 fridge still gets «שעות».
+  const hasExtra = extraHoursOf(producer).length > 0;
+  if (!hasOrders && !storeHours && !hasExtra) return null;
   // MEH-2447: «פתוח למבקרים» would contradict her «בתיאום מראש» answer.
   const visitLabel =
     producer.by_arrangement && producer.has_physical_location !== false
@@ -499,6 +503,8 @@ export function ProducerHoursSection({ producer }) {
             </div>
           </div>
         )}
+        {/* MEH-4563: «שעות נוספות», after the business's own hours. */}
+        <ExtraHoursSets producer={producer} />
       </div>
     </section>
   );

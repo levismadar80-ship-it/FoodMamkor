@@ -476,6 +476,10 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         if is_open or state not in (None, "accepting_orders")
         else next_opening(hours, now),
         "special_hours": producer.special_hours,
+        # MEH-4563: a service with hours of its own (self_service = a fridge or
+        # stand in self service; always_open = 24/7). It can be open while the
+        # business is closed, so the chat must not answer «closed» for it.
+        "extra_hours": producer.extra_hours,
         "order_window": producer.order_window,
         "on_vacation_until": until,
         "taking_orders": state,
