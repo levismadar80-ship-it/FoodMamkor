@@ -16,7 +16,7 @@
 // and its page title read as «מהמקור») are sameAs only too. Do not add a profile here until its URL is permanent and was
 // opened: an unresolvable sameAs is worse than an absent one, because it
 // asserts an identity nobody can verify.
-export const BRAND_PROFILES = Object.freeze([
+const BRAND_PROFILES = Object.freeze([
   { network: "instagram", url: "https://www.instagram.com/meha_makor", footer: true },
   { network: "facebook", url: "https://www.facebook.com/mehamakor", footer: true },
   { network: "tiktok", url: "https://www.tiktok.com/@mehamakor", footer: true },
