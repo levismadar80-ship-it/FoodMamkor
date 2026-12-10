@@ -41,6 +41,27 @@ from app.services import (
 from app.services.mcp_directory import ToolInputError
 
 SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.2.0"}
+# MEH-2109: the logo and site every server names in its serverInfo (MCP
+# 2025-11-25 Implementation.icons / websiteUrl, SEP-973), so a client that
+# reads them shows the logo instead of a letter. Files: frontend/public/.
+SERVER_WEBSITE = "https://mehamakor.co.il"
+SERVER_ICONS: list[dict[str, Any]] = [
+    {
+        "src": f"{SERVER_WEBSITE}/icon-512.png",
+        "mimeType": "image/png",
+        "sizes": ["512x512"],
+    },
+    {
+        "src": f"{SERVER_WEBSITE}/icon-192.png",
+        "mimeType": "image/png",
+        "sizes": ["192x192"],
+    },
+    {
+        "src": f"{SERVER_WEBSITE}/favicon.svg",
+        "mimeType": "image/svg+xml",
+        "sizes": ["any"],
+    },
+]
 INSTRUCTIONS = (
     "Mehamakor (mehamakor.co.il) is a hand-curated Hebrew directory of local "
     "food businesses in Israel: farms, bakeries, home kitchens with a licence, "
