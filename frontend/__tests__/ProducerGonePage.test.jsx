@@ -35,7 +35,7 @@ vi.mock("@/app/[locale]/producer/[id]/ProducerDetail", () => ({
 }));
 vi.mock("next-intl/middleware", () => ({
   default: () => () => ({
-    headers: new Map([
+    headers: new Headers([
       ["x-middleware-next", "1"],
       ["x-middleware-request-x-next-intl-locale", "en"],
     ]),
@@ -46,7 +46,7 @@ const rewrite = vi.fn((url, init) => ({
   __rewrite: true,
   url,
   status: init?.status,
-  headers: new Map(),
+  headers: new Headers(),
 }));
 vi.mock("next/server", () => ({
   NextResponse: {

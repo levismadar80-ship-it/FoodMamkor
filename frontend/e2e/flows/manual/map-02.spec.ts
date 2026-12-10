@@ -6,7 +6,7 @@ import he from "../../../messages/he.json";
 import en from "../../../messages/en.json";
 import { ListCategoriesCategoriesGetResponse, ListProducersProducersGetResponse } from "../../../lib/generated/api.zod.js";
 import { ProducersResponseSchema } from "../../../lib/schemas.js";
-import { haversineKm, formatDistance } from "../../../lib/distance.js";
+import { haversineKm } from "../../../lib/distance.js";
 import { ISRAEL_CITIES } from "../../../data/cities.js";
 import {
   FIRST_PAINT,
@@ -394,15 +394,16 @@ test.describe("manual › /map desktop — marker click = card-sync (MEH-1010)",
 
 // ════════════════════════════════════════════════════════════════════════════
 test.describe("manual › /map card distance under /en (MEH-826 Gap 2)", () => {
-  // MT:G2:3 — `/en/map`: the distance is still the shared Hebrew formatter's
-  //   output (formatDistance unit "he"), consistent with ProducerCard. Rows 1-2
-  //   are COVERED by MapProducerCard.test.jsx:79/:74. DRIFT: the "ממך" suffix
-  //   was dropped by MEH-1307 and the fix lives in localStorage (MEH-2014).
-  test("/en/map: the card distance uses the shared Hebrew format", async ({ page }, info) => {
+  // MT:G2:3 — `/en/map`: the distance follows the locale like ProducerCard
+  //   (MEH-1301; producers.distance_approx since MEH-3158, which ended the map
+  //   card's Hebrew-only label). Rows 1-2 are COVERED by
+  //   MapProducerCard.test.jsx. The "ממך" suffix was dropped by MEH-1307 and
+  //   the fix lives in localStorage (MEH-2014).
+  test("/en/map: the card distance uses the English format", async ({ page }, info) => {
     desktopOnly(info, "one shell is enough — the card component is the same on both");
     await seedGps(page, GPS_NEAR);
     const { shell } = await gotoWithCatalog(page, info, "/en/map");
-    await expect(cardOf(shell, P_HAIFA).getByTestId("map-distance-pill")).toHaveText(distanceLabel(P_HAIFA, GPS_NEAR));
+    await expect(cardOf(shell, P_HAIFA).getByTestId("map-distance-pill")).toHaveText(distanceLabel(P_HAIFA, GPS_NEAR, "en"));
     await expect(shell.getByTestId("map-distance-pill")).toHaveCount(PRODUCERS.length);
   });
 });

@@ -10,18 +10,82 @@ Related:  backend/app/routers/producer_me.py::update_my_product ·
           backend/app/allergens.py (DETAIL_COLUMNS, detail_if_declared,
           drop_contained).
 History:  MEH-3569 (moved verbatim from routers/producer_me.py, no behaviour
-          change).
+          change); MEH-4425 (records owner edits of a synced product).
 """
 
 from typing import Any, cast
 from uuid import UUID
 
 from fastapi import HTTPException
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.api_errors import api_error_detail
 from app.allergens import DETAIL_COLUMNS, detail_if_declared, drop_contained
 from app.models import Product
+from app.models.catalog_sync import CatalogConnection
+
+
+# MEH-4425: the columns a catalog source may write (services/catalog_ingest.py).
+# Everything else on a product (claims, allergens, kashrut, photos, groups)
+# belongs to the owner and the admin.
+SYNCED_FIELDS = frozenset(
+    {"name", "description", "price_min", "price_max", "price_unit", "in_stock"}
+)
+
+
+def mark_owner_edits(product: Product, payload: dict[str, Any]) -> None:
+    """Record which synced fields a person changed on Mehamakor (the owner,
+    or an admin through admin_product_organize), so a sync never overwrites
+    them (ADR-044 §4, «owner edits win»). Only for a product that came from a
+    source, only fields whose value really changes. A lock is never cleared
+    here; going back to «follow the source» is a later card."""
+    if product.connection_id is None:
+        return
+    changed = {
+        f for f in SYNCED_FIELDS if f in payload and payload[f] != getattr(product, f)
+    }
+    if not changed:
+        return
+    before = set(cast(list[str] | None, product.owner_edited_fields) or [])
+    product.owner_edited_fields = sorted(before | changed)  # type: ignore[assignment]
+
+
+# ADR-044 §7: the owner deleted a product that a source keeps sending. The row
+# stays (as a draft, out of every public read) so the next sync finds it and
+# does not create it again. «is_draft» in owner_edited_fields says the owner,
+# not an import, made it a draft: the admin's draft queue never offers it.
+OWNER_REMOVED = "is_draft"
+
+
+def synced_from_live_source(db: Session, product: Product) -> bool:
+    """The product came from a source that is still connected (not revoked).
+    A disconnected source sends nothing, so its products delete as usual."""
+    if product.connection_id is None:
+        return False
+    status = (
+        db.query(CatalogConnection.status)
+        .filter(CatalogConnection.id == product.connection_id)
+        .scalar()
+    )
+    return status is not None and status != "revoked"
+
+
+def remove_synced_product(product: Product) -> None:
+    """The owner's delete of a synced product: hide it, keep the row."""
+    product.is_draft = True  # type: ignore[assignment]
+    before = set(cast(list[str] | None, product.owner_edited_fields) or [])
+    product.owner_edited_fields = sorted(before | {OWNER_REMOVED})  # type: ignore[assignment]
+
+
+def not_owner_removed() -> ColumnElement[bool]:
+    """Filter for the admin's draft queue: drafts an import made, never a
+    synced product its owner deleted."""
+    return or_(
+        Product.owner_edited_fields.is_(None),
+        ~Product.owner_edited_fields.any(OWNER_REMOVED),
+    )
 
 
 def own_product_or_404(db: Session, producer_id: UUID, product_id: UUID) -> Product:
@@ -66,6 +130,8 @@ def apply_product_update(product: Product, payload: dict[str, Any]) -> None:
                 "מחיר «עד» צריך להיות גדול או שווה למחיר «מ-»",
             ),
         )
+    # MEH-4425: a person's edit of a synced product wins over the source.
+    mark_owner_edits(product, payload)
     for field, value in payload.items():
         setattr(product, field, value)
     # MEH-3439: the schema only sees the body; a PUT carrying one of the two

@@ -22,9 +22,12 @@
  *           «ספרו במילים» (pricing/PricingAiFill.jsx) fills the steps and opens
  *           the ones whose numbers the text left out.
  */
+import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { useState } from "react";
 import { createTranslator, useLocale } from "next-intl";
 import Heading from "@/components/ui/Heading";
+import SourceLink from "@/components/ui/SourceLink";
+import { EXEMPT_DEALER_URL } from "@/lib/outside-sources";
 import Input from "@/components/ui/Input";
 import PillChoice from "@/components/ui/PillChoice";
 import PricingStep from "@/components/pricing/PricingStep";
@@ -40,13 +43,13 @@ const VAT_PCT = Math.round(VAT_RATE * 100);
 
 /** Field → the text at its start (₪ or %), and whether it has a helper line. */
 const FIELD = {
-  ingredients: { adorn: "₪", helper: true },
+  ingredients: { adorn: MARKET.currencySymbol, helper: true },
   units: { adorn: "", helper: true },
   wastePct: { adorn: "%", helper: true },
   minutes: { adorn: "", helper: false },
-  hourlyRate: { adorn: "₪", helper: true },
-  packaging: { adorn: "₪", helper: true },
-  delivery: { adorn: "₪", helper: true },
+  hourlyRate: { adorn: MARKET.currencySymbol, helper: true },
+  packaging: { adorn: MARKET.currencySymbol, helper: true },
+  delivery: { adorn: MARKET.currencySymbol, helper: true },
   quantity: { adorn: "", helper: true },
   overheadPct: { adorn: "%", helper: true },
   profitPct: { adorn: "%", helper: true },
@@ -166,6 +169,9 @@ export default function PricingCalculator({ copy }) {
                   options={[{ value: "exempt", label: t("vat.exempt") }, { value: "licensed", label: t("vat.licensed", { rate: VAT_PCT }) }]}
                 />
                 <p className="mt-1 text-sm text-fg-muted">{t("vat.helper", { rate: VAT_PCT })}</p>
+                <SourceLink href={EXEMPT_DEALER_URL} className="mt-1 inline-block" testId="pricing-vat-source">
+                  {t("vat.source")}
+                </SourceLink>
               </div>
             )}
           </PricingStep>

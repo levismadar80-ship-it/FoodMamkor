@@ -35,6 +35,7 @@ import { AdminDashboardProvider, useAdminDashboard } from "./dashboard-data";
 import { QUEUES, queueCount, visibleQueues } from "./queues";
 import BrandLoader from "@/components/BrandLoader";
 import BackLink from "@/components/ui/BackLink";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-3818: the longest the phone strip waits for the counts before it shows
 // its tabs anyway (the same 2.5 s cap as the settings page).
@@ -169,7 +170,10 @@ function AdminShell({ children }) {
   // start, so on a queue further along (חוויות, מתכונים) the highlighted tab
   // sat off-screen or half-cut. Bring the current tab into view — by scrolling
   // the STRIP only (scrollIntoView would also scroll the page vertically).
-  // Re-runs when the counts land, because they decide which queues exist.
+  // Re-runs when the counts land, because they decide which queues exist, and
+  // when the tabs first appear (countsKnown): on a slow read the COUNTS_WAIT_MS
+  // timer shows the tabs before the counts land, and without countsKnown here
+  // nothing re-ran, so the strip sat at its start until they did (staging run 48362357901).
   // MEH-3870: a LAYOUT effect, so the strip is scrolled before the browser
   // paints the tabs. In a plain effect the tabs were painted at the strip's
   // start for a frame and then jumped ~1100px sideways (CLS 0.107 on a phone).
@@ -182,7 +186,7 @@ function AdminShell({ children }) {
     const c = current.getBoundingClientRect();
     if (c.left >= s.left && c.right <= s.right) return;
     strip.scrollBy({ left: c.left - s.left - (s.width - c.width) / 2 });
-  }, [pathname, stats, countsError, user]);
+  }, [pathname, stats, countsError, user, countsKnown]);
 
   // 403 — rendered in place. The two admin pages that repeat this guard
   // (producers/new/page.js:16, producers/[id]/edit/page.js:20) never mount,
@@ -391,7 +395,7 @@ function AdminShell({ children }) {
             as the owner dashboard (DashboardLayoutClient.jsx). */}
         {pathname === "/admin" && countsKnown && (
           <div className="md:hidden flex justify-center px-4 pt-6 pb-2">
-            <button
+            <Pressable
               type="button"
               data-testid="admin-mobile-logout"
               onClick={logout}
@@ -399,7 +403,7 @@ function AdminShell({ children }) {
             >
               <SignOut size={18} aria-hidden="true" />
               {tAccount("logout")}
-            </button>
+            </Pressable>
           </div>
         )}
       </div>

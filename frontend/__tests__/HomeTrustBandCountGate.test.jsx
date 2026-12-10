@@ -68,6 +68,9 @@ vi.mock("@/app/[locale]/home/HomeProducersGrid", () => ({
 // ("Cannot find module .../next/navigation"). The suite then fails to LOAD —
 // zero tests run, and the red says nothing about the trust band.
 vi.mock("@/app/[locale]/home/HomeSeasonalNow", () => ({ default: () => null }));
+// MEH-4447: «מתכונים מהעונה» is stubbed for the same reason: it imports the
+// threshold from the HomeSeasonalNow module mocked above.
+vi.mock("@/app/[locale]/home/HomeSeasonalRecipes", () => ({ default: () => null }));
 vi.mock("@/lib/seo", () => ({ buildHomeJsonLd: () => ({}), serializeJsonLd: () => "{}" }));
 
 // HomeHero is NOT mocked to null — it renders home.hero.subtitle, which the

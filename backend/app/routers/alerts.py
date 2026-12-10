@@ -398,7 +398,7 @@ def _opted_in_alerts(
     )
 
 
-def _whatsapp_reachable(alert: FavoriteAlert) -> bool:
+def _alert_whatsapp_reachable(alert: FavoriteAlert) -> bool:
     """A WhatsApp alert can go to this row: opted in, a phone, and consent."""
     return bool(
         alert.whatsapp_opt_in
@@ -422,7 +422,7 @@ def alert_reach(db: Session, producer_id: UUID, alert_type: str) -> int:
     return sum(
         1
         for alert in _opted_in_alerts(db, producer_id, col_name)
-        if alert.push_subscription or _whatsapp_reachable(alert)
+        if alert.push_subscription or _alert_whatsapp_reachable(alert)
     )
 
 
@@ -479,7 +479,7 @@ def _send_to_each(  # noqa: PLR0913 — the fan-out's own arguments, split out u
             except Exception as exc:
                 log.warning("push failed for user %s: %s", alert.user_id, exc)
 
-        if _whatsapp_reachable(alert) and not _recently_sent(
+        if _alert_whatsapp_reachable(alert) and not _recently_sent(
             db,
             alert.user_id,  # type: ignore[arg-type]
             producer_id,

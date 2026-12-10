@@ -75,7 +75,7 @@
  *           above it and is gone. Rendering inside each set is unchanged.
  */
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { CalendarCheck, CaretDown, Storefront } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import HoursText from "@/components/HoursText";
@@ -91,6 +91,8 @@ import {
 } from "@/lib/order-window-status";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { formatDate } from "@/lib/format-date";
+import { useMountMoment } from "@/lib/use-client-store";
+import Pressable from "@/components/ui/Pressable";
 
 
 /**
@@ -159,6 +161,18 @@ function openDaysOf(orderWindow) {
 }
 
 /**
+ * Special dates still ahead, by the browser's clock read on mount: empty on
+ * the server and while hydrating (MEH-2264 after-mount rule; MEH-4467 a
+ * store read instead of an effect that sets state).
+ *
+ * @param {Record<string, unknown> | null} specialHours
+ */
+function useUpcomingSpecialDates(specialHours) {
+  const moment = useMountMoment();
+  return useMemo(() => (moment ? getUpcomingSpecialDates(specialHours, moment) : []), [specialHours, moment]);
+}
+
+/**
  * MEH-1875 — the weekly order schedule, as a headed Info block.
  *
  * WHAT IT IS NOT: a status. There is no open/closed verdict and no status
@@ -195,15 +209,15 @@ export function OrderWindowScheduleBlock({
   // MEH-2264: "which overrides are still ahead" is clock-derived — same
   // after-mount rule as todayIndex below. The server pass renders no special
   // list, and an override-only producer's block is therefore client-only.
-  const [upcoming, setUpcoming] = useState([]);
-  useEffect(() => setUpcoming(getUpcomingSpecialDates(specialHours)), [specialHours]);
+  const upcoming = useUpcomingSpecialDates(specialHours);
   // MEH-1917: "which day is today" is clock-derived, so it must not run on the
   // server pass — the same reason ProducerHeader.jsx:118-120 gates its status.
   // Deliberately NOT a guard around the whole block: the schedule itself stays
   // SSR-rendered (it is clock-free) and only the highlight arrives after mount,
   // so the server string is unchanged and there is nothing to mismatch.
-  const [todayIndex, setTodayIndex] = useState(-1);
-  useEffect(() => setTodayIndex(israelNowParts().dayIndex), []);
+  // MEH-4467: from the mount moment (null on the server), not an effect.
+  const mountMoment = useMountMoment();
+  const todayIndex = mountMoment ? israelNowParts(mountMoment).dayIndex : -1;
 
   const rows = getOrderWindowRanges(orderWindow);
   const openDays = openDaysOf(orderWindow);
@@ -266,7 +280,7 @@ export function OrderWindowScheduleBlock({
             stays as the fast answer; this is the precise one. */}
         {hasMergedRows && (
           <>
-            <button
+            <Pressable
               type="button"
               onClick={() => setExpanded((v) => !v)}
               aria-expanded={expanded}
@@ -284,7 +298,7 @@ export function OrderWindowScheduleBlock({
                 aria-hidden="true"
                 className={`transition-transform ${expanded ? "rotate-180" : ""}`}
               />
-            </button>
+            </Pressable>
 
             {expanded && (
               <div
@@ -428,8 +442,7 @@ export function ProducerHoursSection({ producer }) {
   const t = useTranslations("producer.detail.hours");
   const orderWindow = producer?.order_window;
   const specialHours = producer?.special_hours ?? null;
-  const [upcoming, setUpcoming] = useState([]);
-  useEffect(() => setUpcoming(getUpcomingSpecialDates(specialHours)), [specialHours]);
+  const upcoming = useUpcomingSpecialDates(specialHours);
 
   const storeHours = resolveStoreHours(producer);
   // A map whose every range is malformed (the English grammar does not check

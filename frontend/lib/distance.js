@@ -42,30 +42,23 @@ export function haversineKm(lat1, lng1, lat2, lng2) {
 }
 
 /**
- * Distance formatter. Two presentations via the `unit` option, both whole
- * kilometres, minimum 1, marked approximate (MEH-3219 / B17, approved string 16):
- *
- *   unit:"latin" (DEFAULT, the English locale): "⁦about {n} km⁩" inside an
- *   LRI…PDI isolate so it stays intact in an RTL line.
- *
- *   unit:"he": "כ-{n} ק\"מ". No isolate chars — MapProducerCard wraps the
- *   token in <bdi>, ProducerCard relies on bare-RTL digit isolation. Which unit
- *   a card renders is chosen by the active locale at the call site.
+ * Distance for a label: whole kilometres, minimum 1 (MEH-3219 / B17, approved
+ * string 16). The label itself is copy and lives in messages/{he,en}.json as
+ * `producers.distance_approx` (he «כ-{n} ק״מ», en «about {n} km» inside an
+ * LRI…PDI isolate so it stays intact in an RTL line), MEH-3158. Callers pick
+ * the locale through next-intl; this module stays pure.
  *
  * Before MEH-3219 this printed metres below 1 km and one decimal below 10 km
  * (MEH-1035, MEH-1298). The stored location is now rounded to ~1 km, so that
- * precision would be invented.
+ * precision would be invented. MEH-1307 dropped the «ממך» tail.
  *
- * MEH-1307: the trailing Hebrew " ממך" suffix was dropped from BOTH forms — the
- * label now reads as a bare magnitude with no "from you" tail. Returns null for
- * non-finite/negative inputs so callers can render conditionally.
- * REUSES: BadgeRow.jsx:79 (latin form).
+ * Returns null for non-finite/negative inputs so callers can render
+ * conditionally.
+ *
+ * @param {number} km
+ * @returns {number | null}
  */
-export function formatDistance(km, { unit = "latin" } = {}) {
+export function approxKm(km) {
   if (!Number.isFinite(km) || km < 0) return null;
-  // MEH-3219 (B17): the visitor's point is rounded to ~1 km before it is
-  // stored, so metres or a tenth of a km would be false precision. Whole km,
-  // never below 1, marked as approximate (approved string 16).
-  const n = Math.max(1, Math.round(km));
-  return unit === "he" ? `כ-${n} ק״מ` : `⁦about ${n} km⁩`;
+  return Math.max(1, Math.round(km));
 }

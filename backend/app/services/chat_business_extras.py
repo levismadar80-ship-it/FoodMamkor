@@ -33,7 +33,9 @@ from app.services.group_buy_pricing import (
     group_buy_unit_price,
 )  # MEH-4416
 from app.services.own_page_link import is_mehamakor_link  # MEH-4147
+from app.market import MARKET  # MEH-4465
 from app.utils.clock import ISRAEL_TZ, israel_now, israel_today
+from app.utils.phone import split_number  # MEH-4465
 
 # frontend/lib/delivery-days.js DELIVERY_DAYS (Sunday = 0).
 DAYS_HE = ("ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת")
@@ -316,7 +318,23 @@ CONTACT_CHANNELS: tuple[tuple[str, str], ...] = (
 _FIELD = dict(CONTACT_CHANNELS)
 
 
-_MOBILE = re.compile(r"972[5-9]\d{8}")
+# MEH-4465: the frontend's «whatsapp» rule (MARKET.phone.whatsapp in
+# frontend/lib/site-region.js), on a national number. Held equal to the
+# page's normalizePhone by the «whatsapp» column of
+# tests/fixtures/phone-notations.json.
+_WHATSAPP_NATIONAL = re.compile(r"[5-9]\d{8}")
+
+
+def _whatsapp_reachable(value: str) -> bool:
+    """Whether the page's normalizePhone builds a wa.me number from `value`."""
+    # «+050…» is a stray «+» before a local number: the page reads it as
+    # local (frontend/lib/phone.js), libphonenumber says None.
+    parts = split_number(value) or split_number(value.strip().removeprefix("+"))
+    return bool(
+        parts
+        and parts[0] == MARKET.phone_country_code
+        and _WHATSAPP_NATIONAL.fullmatch(parts[1])
+    )
 
 
 def _text(producer: Any, channel: str) -> str:
@@ -332,8 +350,7 @@ def _has(producer: Any, channel: str) -> bool:
         digits = re.sub(r"\D", "", value)
         if channel == "phone":
             return bool(digits)
-        local = "972" + digits[1:] if digits.startswith("0") else digits
-        return bool(_MOBILE.fullmatch(local))
+        return _whatsapp_reachable(value)
     if channel == "instagram":
         return bool(value.lstrip("@"))
     # MEH-4147: a link back to Mehamakor is a loop, and the page drops it
