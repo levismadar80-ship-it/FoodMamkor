@@ -38,6 +38,16 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.40 (10/12): merge trains 2 and 3: «הנחת כמות» on group buys
+  // (MEH-4446, the one pending line, written and checked in its PR), the
+  // questions customers ask per category (MEH-4463), the agent discovery
+  // page (MEH-2109), staged migrations, flake fixes, and more. The group-buy
+  // tiers line left in the pending list already shipped as 1.5.38 i0.
+  { version: "1.5.40", key: "v1_5_40", date: "2026-12-10", items: 1 },
+  // 1.5.39 (09/12): hotfix — /join/pricing leads with the free page and says
+  // orders through the site are optional (MEH-4505, copy of #6196). Nothing
+  // new for businesses to learn, so no lines.
+  { version: "1.5.39", key: "v1_5_39", date: "2026-12-09", items: 0 },
   // 1.5.38 (09/12): group-buy price tiers form and public block (MEH-4430),
   // six more price units and «מחיר בפנייה» on workshops and events (MEH-4423),
   // custom requests reach the business on WhatsApp, the Sentry bundle diet,
