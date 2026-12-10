@@ -33,3 +33,5 @@ class OrdersMonthOut(BaseModel):
     left_agorot: int | None
     without_cost: int
     payments: list[MonthPaymentOut]
+    # MEH-4575: the month's site orders by way in (qr, wa, ig, fb, other).
+    channels: dict[str, int]

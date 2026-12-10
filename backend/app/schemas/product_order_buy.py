@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.limits import cap_list
 from app.models.product_orders import (
+    PRODUCT_ORDER_CHANNELS,
     PRODUCT_ORDER_MAX_LINES,
     LINE_NOTE_MAX,
     PRODUCT_ORDER_MAX_QTY_PER_ITEM,
@@ -122,6 +123,18 @@ class OrderCreateIn(BaseModel):
     # form from before it: the slot is then matched by time and kind.
     pickup_location_id: UUID | None = None
     delivery_zone_name: str | None = Field(default=None, max_length=40)
+    # MEH-4575: where the buyer came from (`?src=` on the link, or the page
+    # that sent her). A value the site does not know is dropped, never
+    # refused: a stale or hand-typed link must not cost the business an order.
+    channel: str | None = Field(default=None, max_length=20)
+
+    @field_validator("channel", mode="before")
+    @classmethod
+    def _known_channel(cls, value: Any) -> str | None:
+        if not isinstance(value, str):
+            return None
+        cleaned = value.strip().lower()
+        return cleaned if cleaned in PRODUCT_ORDER_CHANNELS else None
 
     @field_validator("items", mode="before")
     @classmethod
