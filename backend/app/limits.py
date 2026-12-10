@@ -170,6 +170,7 @@ OWNED_TABLE_EXEMPT = {
     "delivery_areas": "written as the delivery_areas list on ProducerUpdate and as zone cities (services/delivery_zones.py), both capped by MAX_DELIVERY_CITIES",
     "producer_categories": "written only from category_ids, capped at MAX_PRODUCER_CATEGORIES (5, MEH-2925) by _cap_categories_validator",
     "rescue_typical_items": "one row per business (PUT replaces it)",
+    "holiday_hours_reminders": "one row per business: the business id is the primary key (MEH-4568)",
     "producer_offers": "history rows: each save deactivates the old offer and inserts one (producer_me.py ~190), so growth is bounded by the PUT /producers/me rate limit",
     "producer_name_change_requests": "409 while one is pending (producer_name_requests.py)",
     "kashrut_badge_requests": "409 while one is pending per badge (producer_me_review.py)",

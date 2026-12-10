@@ -285,6 +285,8 @@ graph LR
     WeeklyOneClick[POST /weekly-summary/unsubscribe/one-click<br/>🌐 300/hour · List-Unsubscribe header, MEH-3212<br/>GET → 303 to the page, changes nothing] -->|weekly_summary_opt_out = true| ProducersTable
     WeeklyToggle[GET·PATCH /producers/me/weekly-summary<br/>👤 owner switch on «תובנות», MEH-3212] -->|weekly_summary_opt_out = !enabled| ProducersTable
     FreshConfirm[POST /page-freshness/confirm<br/>🌐 20/hour · signed token, 404 on any dead link] -->|last_confirmed_at = now| ProducersTable
+    HolidayConfirm[POST /holiday-hours/confirm<br/>🌐 20/hour · signed token, MEH-4568] -->|special_hours / opt-out| ProducersTable
+    HolidayOwner[GET·POST /producers/me/holiday-hours<br/>👤 owner, MEH-4568] -->|special_hours| ProducersTable
 
     ContactForm[/contact page form] --> Contact[POST /contact<br/>🌐 5/hour per IP<br/>persists to contact_messages +<br/>SMTP email to CONTACT_EMAIL,<br/>fail-open on SMTP errors]
     RecommendForm[/recommend page form] --> BizSuggestion[POST /business-suggestions<br/>🌐 5/hour per IP<br/>MEH-2633 · outreach_leads row, source=community<br/>response is ALWAYS ok:true — no id, no echo<br/>honeypot filled → 201, nothing stored<br/>duplicate → note appended, no second row<br/>own_business=true (?mine=1) → source=self_request, phone required,<br/>email + Facebook + extra links into notes]

@@ -222,6 +222,7 @@ export function getUpcomingSpecialDates(specialHours, now = new Date()) {
       const ranges = normalizeDayEntries(entry.ranges).map((r) => ({ open: r.open, close: r.close }));
       const out = { date, ranges, closed: ranges.length === 0 };
       if (typeof entry.note === "string" && entry.note.trim()) out.note = entry.note.trim();
+      if (entry.as_usual === true) out.asUsual = true; // MEH-4568 «שעות רגילות בחג»
       return out;
     });
 }

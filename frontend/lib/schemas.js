@@ -432,6 +432,7 @@ export const ProducerListSchema = z.object({
         .object({
           ranges: z.array(OrderWindowRange),
           note: z.string().nullable().optional(),
+          as_usual: z.boolean().optional(), // MEH-4568
         })
         .nullable(),
     )

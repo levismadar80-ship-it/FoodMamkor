@@ -1,0 +1,472 @@
+"""
+Module:   holiday_hours
+Purpose:  The pre-holiday hours reminder (MEH-4568, Google's «confirm your
+          holiday hours»): which festival days of the coming season a business
+          has not set yet, the one-click answers «פתוחים כרגיל» / «סגורים
+          בחג» that fill them in producers.special_hours, the signed link in
+          the email, and the daily job that sends that email once per season.
+Touches:  reads producers + users; writes producers.special_hours (apply_choice)
+          and holiday_hours_reminders (claim, opt-out); sends through
+          app.services.email.send_email (Resend, fail-open).
+Does NOT: hold the scheduler (app.startup's daily tick calls
+          send_holiday_hours_emails) or the
+          HTTP routes (routers/holiday_hours.py, routers/producer_me.py). Does
+          NOT ask about the eve of a festival: the «שעות אחרות» link is where
+          an owner sets it.
+Related:  app/services/hebrew_calendar.py (the festival days; SEASONS must
+          cover exactly its _FESTIVAL_DAYS, tests/test_meh4568_holiday_hours.py),
+          app/services/page_freshness.py (the claim / token / send shape this
+          copies), app/schemas/schemas.py _special_hours_validator.
+History:  MEH-4568 (creation, 11/12/2026)
+"""
+
+from __future__ import annotations
+
+import importlib
+import logging
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import or_
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.models import HolidayHoursReminder, Producer
+from app.schemas.schemas import _special_hours_validator
+from app.services.email import send_email
+
+# REUSES: services/page_freshness.py _owner — the earliest verified owner.
+from app.services.page_freshness import _owner as first_verified_owner
+from app.services.producer_link_token import make_producer_token, read_producer_token
+from app.services.hebrew_calendar import (
+    NISAN,
+    SIVAN,
+    TISHRI,
+    hebrew_to_gregorian,
+    is_rest_day,
+)
+from app.utils.clock import ISRAEL_TZ, israel_today
+
+logger = logging.getLogger(__name__)
+
+# The festival days, grouped into the three seasons an owner is asked about.
+# Tishrei is one email, not four: its festivals fall within three weeks.
+# (season, ((Hebrew month, day, name key), ...)). Must cover exactly
+# hebrew_calendar._FESTIVAL_DAYS (a test holds it).
+SEASONS: tuple[tuple[str, tuple[tuple[int, int, str], ...]], ...] = (
+    (
+        "tishrei",
+        (
+            (TISHRI, 1, "rosh_hashana"),
+            (TISHRI, 2, "rosh_hashana"),
+            (TISHRI, 10, "yom_kippur"),
+            (TISHRI, 15, "sukkot"),
+            (TISHRI, 22, "simchat_torah"),
+        ),
+    ),
+    ("pesach", ((NISAN, 15, "pesach"), (NISAN, 21, "shvii_pesach"))),
+    ("shavuot", ((SIVAN, 6, "shavuot"),)),
+)
+
+# The question opens this many days before the season's first festival day
+# (the card: «about 10 days before»), on the dashboard and by email, and stays
+# on the dashboard until the last day. The email goes only in the first
+# SEND_DAYS of that, so a run missed for a week never emails three days
+# before the holiday.
+ASK_BEFORE = timedelta(days=10)
+SEND_DAYS = 7
+# Friday and Saturday (date.weekday()) and festival days: no email.
+NO_SEND_WEEKDAYS = (4, 5)
+LINK_TTL = timedelta(days=30)
+LINK_SCOPE = "holiday_hours"
+CHOICES = ("as_usual", "closed")
+CONFIRM_PATH = "/holiday-hours/confirm"
+EDIT_PATH = "/producer/dashboard/edit?group=location"
+
+_DAY_KEYS = (
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+)  # date.weekday() order
+
+# ---------------------------------------------------------------------------
+# Copy — approved word for word by Sapir on 11/12/2026 (workflow rule 22).
+# ---------------------------------------------------------------------------
+HOLIDAY_NAMES = {
+    "rosh_hashana": "ראש השנה",
+    "yom_kippur": "יום כיפור",
+    "sukkot": "סוכות",
+    "simchat_torah": "שמחת תורה",
+    "pesach": "פסח",
+    "shvii_pesach": "שביעי של פסח",
+    "shavuot": "שבועות",
+}
+SEASON_NAMES = {
+    "tishrei": "ראש השנה, יום כיפור וסוכות",
+    "pesach": "פסח",
+    "shavuot": "שבועות",
+}
+_WEEKDAYS_HE = ("שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון")
+_MONTHS_HE = (
+    "בינואר",
+    "בפברואר",
+    "במרץ",
+    "באפריל",
+    "במאי",
+    "ביוני",
+    "ביולי",
+    "באוגוסט",
+    "בספטמבר",
+    "באוקטובר",
+    "בנובמבר",
+    "בדצמבר",
+)
+SUBJECT = "{season}: מה שעות הפעילות שלכם בחג?"
+BODY = """\
+שעות הפעילות בחג
+
+לקוחות בודקים בעמוד אם אתם פתוחים בחג. אלה הימים שעוד לא עודכנו:
+{days}
+
+פתוחים כרגיל:
+{as_usual_url}
+
+סגורים בחג:
+{closed_url}
+
+שעות אחרות:
+{edit_url}
+
+צוות מהמקור
+
+לא לשלוח לי תזכורות לפני חג:
+{stop_url}
+"""
+
+
+@dataclass(frozen=True)
+class HolidayDay:
+    day: date
+    name: str  # a HOLIDAY_NAMES key
+
+
+@dataclass(frozen=True)
+class Season:
+    key: str  # «5787-pesach»
+    name: str  # a SEASON_NAMES key
+    days: tuple[HolidayDay, ...]
+
+    @property
+    def first(self) -> date:
+        return self.days[0].day
+
+    @property
+    def last(self) -> date:
+        return self.days[-1].day
+
+    def asks_on(self, today: date) -> bool:
+        return self.first - ASK_BEFORE <= today <= self.last
+
+
+def seasons_around(today: date) -> list[Season]:
+    """Every season of the Hebrew years that touch `today`, in date order."""
+    found = []
+    for hebrew_year in (today.year + 3760, today.year + 3761):
+        for name, days in SEASONS:
+            found.append(
+                Season(
+                    key=f"{hebrew_year}-{name}",
+                    name=name,
+                    days=tuple(
+                        HolidayDay(hebrew_to_gregorian(hebrew_year, m, d), holiday)
+                        for m, d, holiday in days
+                    ),
+                )
+            )
+    return sorted(found, key=lambda s: s.first)
+
+
+def current_season(today: date) -> Season | None:
+    """The season whose question is open today, or None."""
+    return next((s for s in seasons_around(today) if s.asks_on(today)), None)
+
+
+def _weekday_ranges(order_window: Any, day: date) -> list[dict[str, str]]:
+    """The weekly ranges of that weekday, in the canonical list shape (a
+    legacy single-dict row is read as one range)."""
+    if not isinstance(order_window, dict):
+        return []
+    hours = order_window.get(_DAY_KEYS[day.weekday()])
+    if isinstance(hours, dict):
+        hours = [hours]
+    if not isinstance(hours, list):
+        return []
+    return [
+        {"open": str(r["open"]), "close": str(r["close"])}
+        for r in hours
+        if isinstance(r, dict) and r.get("open") and r.get("close")
+    ]
+
+
+def _on_vacation(producer: Any, day: date) -> bool:
+    if getattr(producer, "availability_state", None) != "on_vacation":
+        return False
+    until = getattr(producer, "vacation_until", None)
+    return until is None or day <= until
+
+
+def missing_days(producer: Any, season: Season, today: date) -> list[HolidayDay]:
+    """The season's days from today on that the business has not set: it
+    is normally open that weekday, has no special_hours entry for the date
+    and is not on vacation then. A day it is closed on anyway needs no
+    answer."""
+    special = producer.special_hours if isinstance(producer.special_hours, dict) else {}
+    return [
+        h
+        for h in season.days
+        if h.day >= today
+        and h.day.isoformat() not in special
+        and _weekday_ranges(producer.order_window, h.day)
+        and not _on_vacation(producer, h.day)
+    ]
+
+
+def question_for(producer: Any, today: date | None = None) -> dict[str, Any] | None:
+    """The dashboard's holiday-hours row: None when there is nothing to ask."""
+    today = today or israel_today()
+    season = current_season(today)
+    if season is None:
+        return None
+    days = missing_days(producer, season, today)
+    if not days:
+        return None
+    return {
+        "season": season.name,
+        "days": [{"date": h.day.isoformat(), "holiday": h.name} for h in days],
+    }
+
+
+def apply_choice(
+    db: Session, producer: Any, choice: str, today: date | None = None
+) -> int:
+    """Fill every missing day of the open season: «as_usual» copies the
+    weekday's weekly ranges and marks the date `as_usual` (the page says
+    «שעות רגילות בחג»), «closed» writes the CLOSED marker. Dates already set
+    are never touched. Returns how many dates were written; 0 when the
+    season is closed or nothing is missing. Commits."""
+    if choice not in CHOICES:
+        raise ValueError(choice)
+    today = today or israel_today()
+    season = current_season(today)
+    days = missing_days(producer, season, today) if season else []
+    if not days:
+        return 0
+    special = dict(producer.special_hours or {})
+    # Past dates are dropped first: the validator refuses a date older than
+    # 30 days, and readers ignore past dates anyway.
+    special = {k: v for k, v in special.items() if k >= today.isoformat()}
+    for h in days:
+        if choice == "closed":
+            special[h.day.isoformat()] = {"ranges": []}
+        else:
+            special[h.day.isoformat()] = {
+                "ranges": _weekday_ranges(producer.order_window, h.day),
+                "as_usual": True,
+            }
+    producer.special_hours = _special_hours_validator(special)
+    db.commit()
+    return len(days)
+
+
+# ---------------------------------------------------------------------------
+# The signed link. Its own scope: it cannot confirm a page, claim or log in.
+# ---------------------------------------------------------------------------
+
+
+def create_token(producer_id: UUID, now: datetime | None = None) -> str:
+    return make_producer_token(producer_id, LINK_SCOPE, LINK_TTL, now)
+
+
+def decode_token(token: str) -> UUID | None:
+    """The producer id, or None on ANY failure. Never raises."""
+    return read_producer_token(token, LINK_SCOPE)
+
+
+def _live_clause() -> Any:
+    return importlib.import_module("app.services.producer_listing").is_business()
+
+
+def live_business(db: Session, producer_id: UUID) -> Any:
+    row: Any = (
+        db.query(Producer)
+        .filter(Producer.id == producer_id, _live_clause())
+        .with_for_update()
+        .first()
+    )
+    return row
+
+
+def opt_out(db: Session, producer_id: UUID, now: datetime | None = None) -> None:
+    """«לא לשלוח לי תזכורות לפני חג». Idempotent."""
+    stamp = (
+        (now or datetime.now(timezone.utc))
+        .astimezone(timezone.utc)
+        .replace(tzinfo=None)
+    )
+    stmt = insert(HolidayHoursReminder).values(
+        producer_id=producer_id, opted_out_at=stamp
+    )
+    db.execute(
+        stmt.on_conflict_do_update(
+            index_elements=["producer_id"],
+            set_={"opted_out_at": stamp},
+            where=HolidayHoursReminder.opted_out_at.is_(None),
+        )
+    )
+    db.commit()
+
+
+# ---------------------------------------------------------------------------
+# The daily job.
+# ---------------------------------------------------------------------------
+
+
+def format_day(h: HolidayDay) -> str:
+    d = h.day
+    return f"יום {_WEEKDAYS_HE[d.weekday()]}, {d.day} {_MONTHS_HE[d.month - 1]}: {HOLIDAY_NAMES[h.name]}"
+
+
+def build_holiday_email(
+    season: Season, days: list[HolidayDay], urls: dict[str, str]
+) -> tuple[str, str]:
+    """(subject, plain body). str.replace, never .format: nothing here comes
+    from the owner, but the shape is the same as page_freshness."""
+    subject = SUBJECT.replace("{season}", SEASON_NAMES[season.name])
+    body = BODY.replace("{days}", "\n".join(format_day(h) for h in days))
+    for key, url in urls.items():
+        body = body.replace("{" + key + "}", url)
+    return subject, body
+
+
+def _claim_season(db: Session, producer_id: Any, season: str, now: datetime) -> bool:
+    """One row per business; True only for the run that moves it to this
+    season. An opted-out row never moves."""
+    stamp = now.astimezone(timezone.utc).replace(tzinfo=None)
+    stmt = (
+        insert(HolidayHoursReminder)
+        .values(producer_id=producer_id, season=season, sent_at=stamp)
+        .on_conflict_do_update(
+            index_elements=["producer_id"],
+            set_={"season": season, "sent_at": stamp},
+            where=(
+                HolidayHoursReminder.opted_out_at.is_(None)
+                & or_(
+                    HolidayHoursReminder.season.is_(None),
+                    HolidayHoursReminder.season != season,
+                )
+            ),
+        )
+        .returning(HolidayHoursReminder.producer_id)
+    )
+    won = db.execute(stmt).first() is not None
+    db.commit()
+    return won
+
+
+def _askable(db: Session) -> list[Any]:
+    """Live businesses with weekly hours, not opted out of the weekly email
+    (the card: respect that opt-out too) nor of this reminder."""
+    rows: list[Any] = (
+        db.query(Producer)
+        .outerjoin(
+            HolidayHoursReminder, HolidayHoursReminder.producer_id == Producer.id
+        )
+        .filter(
+            _live_clause(),
+            Producer.order_window.isnot(None),
+            Producer.weekly_summary_opt_out.is_(False),
+            HolidayHoursReminder.opted_out_at.is_(None),
+        )
+        .order_by(Producer.id)
+        .all()
+    )
+    return rows
+
+
+def sends_today(today: date) -> Season | None:
+    """The season whose email may go today, or None."""
+    if today.weekday() in NO_SEND_WEEKDAYS or is_rest_day(today):
+        return None
+    season = current_season(today)
+    if season is None:
+        return None
+    opens = season.first - ASK_BEFORE
+    return season if today < opens + timedelta(days=SEND_DAYS) else None
+
+
+def send_holiday_hours_emails(
+    db: Session, now: datetime | None = None
+) -> dict[str, int]:
+    """Send today's emails. Fail-isolated per business; never raises for one
+    business. A business with no verified owner is not claimed."""
+    counters = {
+        "scanned": 0,
+        "sent": 0,
+        "nothing_missing": 0,
+        "no_owner": 0,
+        "already": 0,
+        "failed": 0,
+    }
+    now = now or datetime.now(timezone.utc)
+    today = now.astimezone(ISRAEL_TZ).date()
+    season = sends_today(today)
+    if season is None:
+        return counters
+    base = settings.frontend_url.rstrip("/")
+    for producer in _askable(db):
+        counters["scanned"] += 1
+        pid = producer.id
+        try:
+            days = missing_days(producer, season, today)
+            if not days:
+                counters["nothing_missing"] += 1
+                continue
+            owner = first_verified_owner(db, pid)
+            if owner is None:
+                counters["no_owner"] += 1
+                continue
+            if not _claim_season(db, pid, season.key, now):
+                counters["already"] += 1
+                continue
+            token = create_token(pid, now)
+            link = f"{base}{CONFIRM_PATH}?token={token}"
+            subject, body = build_holiday_email(
+                season,
+                days,
+                {
+                    "as_usual_url": f"{link}&choice=as_usual",
+                    "closed_url": f"{link}&choice=closed",
+                    "edit_url": f"{base}{EDIT_PATH}",
+                    "stop_url": f"{link}&choice=stop",
+                },
+            )
+            send_email(
+                owner.email,
+                subject,
+                body,
+                test_cause=bool(producer.is_test) or bool(owner.is_test),
+                kind="holiday_hours",
+            )
+            counters["sent"] += 1
+        except Exception:  # noqa: BLE001 — one business never stops the run
+            db.rollback()
+            counters["failed"] += 1
+            logger.warning("[HOLIDAY-HOURS] producer_id=%s failed", pid, exc_info=True)
+    return counters

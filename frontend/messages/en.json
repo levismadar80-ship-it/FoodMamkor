@@ -607,7 +607,8 @@
       "catalog_bad_file": "We couldn't read the file. In Excel choose «Save As», then «CSV UTF-8», and upload it again.",
       "catalog_no_name_column": "We didn't find a product name column. The first row needs the heading «name». You can also add «price», «unit», «in stock», «description» and «sku».",
       "catalog_no_items": "We didn't find any products. Under the heading row there should be one row per product.",
-      "catalog_sheet_too_big": "The sheet is too big. Keep only the product list in the tab."
+      "catalog_sheet_too_big": "The sheet is too big. Keep only the product list in the tab.",
+      "holiday_hours_dead_link": "This link is no longer active. You can update your holiday hours from the dashboard."
     }
   },
   "home": {
@@ -1187,6 +1188,7 @@
         "today": "Today",
         "special_heading": "Special hours",
         "special_closed": "Not accepting orders",
+        "special_as_usual": "Regular hours on the holiday",
         "days": {
           "sun": "Sunday",
           "mon": "Monday",
@@ -1398,6 +1400,21 @@
       "save_error": "Save failed. Please try again.",
       "card_free_above": "free over {amount}",
       "card_delivery_sr": "Delivery"
+    },
+    "holiday_hours": {
+      "meta_title": "Holiday hours",
+      "season_tishrei": "Rosh Hashana, Yom Kippur and Sukkot",
+      "row_title": "{season}: open as usual?",
+      "as_usual_cta": "Open as usual",
+      "closed_cta": "Closed for the holiday",
+      "other_hours": "Other hours",
+      "ask_as_usual": "Open as usual on the holiday days?",
+      "ask_closed": "Closed on the holiday days?",
+      "ask_stop": "Don't send me reminders before holidays",
+      "confirm": "Confirm",
+      "done_as_usual": "Updated. Your page will show «Regular hours on the holiday» on these days.",
+      "done_closed": "Updated. Your page will show «Not accepting orders» on these days.",
+      "done_stop": "Updated."
     }
   },
   "recipes": {

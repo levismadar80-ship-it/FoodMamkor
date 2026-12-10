@@ -6,6 +6,7 @@
 * `frontend/app/[locale]/newsletter/unsubscribe/` · `frontend/app/[locale]/unsubscribe/weekly/`
 * `frontend/app/[locale]/delivery-waitlist/unsubscribe/` · `frontend/app/[locale]/delivery-waitlist/host-confirm/`
 * `frontend/app/[locale]/freshness/confirm/` — הבדיקה החודשית «הכול עדיין נכון?» ([page-freshness.md](./page-freshness.md))
+* `frontend/app/[locale]/holiday-hours/confirm/` — תזכורת שעות החג ([holiday-hours.md](./holiday-hours.md))
 
 **קבצים מרכזיים**
 * `backend/app/services/email.py` — ‏`send_email()`. נכשל פתוח בלי `RESEND_API_KEY`. מייל שנשלח בלי html מקבל אוטומטית את המסגרת הממותגת (MEH-3587).

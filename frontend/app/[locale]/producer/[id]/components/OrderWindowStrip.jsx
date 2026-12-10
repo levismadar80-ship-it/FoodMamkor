@@ -369,6 +369,7 @@ export function OrderWindowScheduleBlock({
                 <span className="flex shrink-0 flex-col">
                   <span>{formatSpecialDate(d.date, locale)}</span>
                   {d.note && <span className="text-xs">{d.note}</span>}
+                  {d.asUsual && <span className="text-xs">{t("special_as_usual")}</span>}
                 </span>
                 {d.closed ? (
                   <span className="text-end">{t("special_closed")}</span>

@@ -1,0 +1,64 @@
+// @ts-check
+"use client";
+
+import { LinkBreak } from "@phosphor-icons/react";
+import { useTranslations } from "next-intl";
+import StatusPage from "@/components/StatusPage";
+import api from "@/lib/api";
+import useEmailLinkAction from "@/hooks/useEmailLinkAction";
+const EDIT_HREF = "/producer/dashboard/edit?group=location";
+
+/**
+ * MEH-4568: the owner answers the pre-holiday hours email.
+ *
+ * REUSES: hooks/useEmailLinkAction.js, with freshness/confirm — nothing is
+ * posted on mount; she presses «אישור».
+ *
+ * @param {{ token: string, choice: "as_usual" | "closed" | "stop" }} props
+ */
+export default function HolidayHoursConfirmClient({ token, choice }) {
+  const t = useTranslations("producer.holiday_hours");
+  const tFresh = useTranslations("page_freshness");
+  const tErr = useTranslations("error");
+  const { status, send } = useEmailLinkAction(
+    () => api.post("/holiday-hours/confirm", { token, choice }),
+    Boolean(token),
+  );
+
+  const other = { href: EDIT_HREF, label: t("other_hours"), testid: "holiday-hours-other" };
+  const texts = {
+    as_usual: { ask: t("ask_as_usual"), done: t("done_as_usual") },
+    closed: { ask: t("ask_closed"), done: t("done_closed") },
+    stop: { ask: t("ask_stop"), done: t("done_stop") },
+  }[choice];
+
+  if (status === "done") {
+    return <StatusPage icon="seed" title={texts.done} testid="holiday-hours-done" />;
+  }
+  if (status === "dead") {
+    return <StatusPage icon={LinkBreak} title={tErr("api.holiday_hours_dead_link")} primary={other} testid="holiday-hours-dead" />;
+  }
+  if (status === "retry") {
+    return (
+      <StatusPage
+        icon={LinkBreak}
+        title={tErr("generic")}
+        primary={{ label: tErr("retry"), onClick: send, testid: "holiday-hours-retry" }}
+        secondary={other}
+      />
+    );
+  }
+  return (
+    <StatusPage
+      icon="seed"
+      title={texts.ask}
+      primary={{
+        label: status === "sending" ? tFresh("sending") : t("confirm"),
+        onClick: status === "sending" ? undefined : send,
+        testid: "holiday-hours-yes",
+      }}
+      secondary={choice === "stop" ? undefined : other}
+      testid="holiday-hours-ask"
+    />
+  );
+}

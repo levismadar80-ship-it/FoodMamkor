@@ -276,6 +276,10 @@ def _validate_special_date(key: Any, entry: Any) -> dict[str, Any]:
         cleaned = sanitize_text(note, max_length=SPECIAL_NOTE_MAX_LENGTH)
         if cleaned:
             day["note"] = cleaned
+    # MEH-4568: «פתוחים כרגיל» from the holiday reminder — the page says
+    # «שעות רגילות בחג». Only a literal true is kept; anything else drops it.
+    if entry.get("as_usual") is True:
+        day["as_usual"] = True
     return day
 
 

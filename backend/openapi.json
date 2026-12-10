@@ -9929,6 +9929,112 @@
         "title": "HolidayCampaignOut",
         "type": "object"
       },
+      "HolidayHoursChoiceIn": {
+        "properties": {
+          "choice": {
+            "enum": [
+              "as_usual",
+              "closed"
+            ],
+            "title": "Choice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "choice"
+        ],
+        "title": "HolidayHoursChoiceIn",
+        "type": "object"
+      },
+      "HolidayHoursConfirmIn": {
+        "properties": {
+          "choice": {
+            "enum": [
+              "as_usual",
+              "closed",
+              "stop"
+            ],
+            "title": "Choice",
+            "type": "string"
+          },
+          "token": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "choice"
+        ],
+        "title": "HolidayHoursConfirmIn",
+        "type": "object"
+      },
+      "HolidayHoursDay": {
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "holiday": {
+            "title": "Holiday",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "holiday"
+        ],
+        "title": "HolidayHoursDay",
+        "type": "object"
+      },
+      "HolidayHoursQuestionOut": {
+        "description": "The dashboard row. `season` is tishrei / pesach / shavuot.",
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/HolidayHoursDay"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "season": {
+            "title": "Season",
+            "type": "string"
+          }
+        },
+        "required": [
+          "season",
+          "days"
+        ],
+        "title": "HolidayHoursQuestionOut",
+        "type": "object"
+      },
+      "HolidayHoursResultOut": {
+        "description": "`written` = how many dates were set (0 for «stop», or when the dates\nwere already set).",
+        "properties": {
+          "business_name": {
+            "title": "Business Name",
+            "type": "string"
+          },
+          "choice": {
+            "title": "Choice",
+            "type": "string"
+          },
+          "written": {
+            "title": "Written",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "business_name",
+          "choice",
+          "written"
+        ],
+        "title": "HolidayHoursResultOut",
+        "type": "object"
+      },
       "IdentityCheckIn": {
         "description": "What the form has typed so far. A signed-in user's own account email\nand phone are added by the server; nothing else is read from the body.",
         "properties": {
@@ -43026,6 +43132,47 @@
         "summary": "Whatsapp Health"
       }
     },
+    "/holiday-hours/confirm": {
+      "post": {
+        "operationId": "confirm_holiday_hours_holiday_hours_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HolidayHoursConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayHoursResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Holiday Hours",
+        "tags": [
+          "holiday-hours"
+        ]
+      }
+    },
     "/holiday-mode": {
       "get": {
         "description": "Return holiday-mode state for the frontend banner.\n\nMEH-247 — reads the same admin_settings keys the /admin/settings page\nwrites (`holiday_override_enabled`, `holiday_override_key`), and returns\nthe `{enabled, key}` shape the `HolidayBanner` component consumes.\nPrior to this fix the endpoint read different keys and returned a\n`{active, banner_text}` shape, so the banner never lit up.",
@@ -46070,6 +46217,85 @@
         "summary": "List Pickups",
         "tags": [
           "group-buys"
+        ]
+      }
+    },
+    "/producers/me/holiday-hours": {
+      "get": {
+        "description": "The open season's days this business has not set, or null.",
+        "operationId": "holiday_hours_question_producers_me_holiday_hours_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/HolidayHoursQuestionOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Holiday Hours Question Producers Me Holiday Hours Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Holiday Hours Question",
+        "tags": [
+          "holiday-hours"
+        ]
+      },
+      "post": {
+        "operationId": "answer_holiday_hours_producers_me_holiday_hours_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HolidayHoursChoiceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayHoursResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Answer Holiday Hours",
+        "tags": [
+          "holiday-hours"
         ]
       }
     },

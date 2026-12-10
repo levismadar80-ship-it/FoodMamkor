@@ -582,6 +582,11 @@ files = [
     "app/routers/newsletter_one_click.py",
     "app/services/holiday_campaigns.py",
     "app/services/holiday_campaigns_job.py",
+    "app/models/holiday_hours.py",  # MEH-4568
+    "app/schemas/holiday_hours.py",
+    "app/routers/holiday_hours.py",
+    "app/services/holiday_hours.py",
+    "app/services/producer_link_token.py",
     "app/models/product_order_notes.py",
     "app/routers/product_order_notes.py",
     "app/schemas/product_order_notes.py",
