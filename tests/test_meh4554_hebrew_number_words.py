@@ -98,6 +98,10 @@ NOT_BACKED = [
     ("experience", "duration_minutes", "מתחילים בשעה שלוש", 180),
     ("event", "max_participants", "סעודת שבע ברכות ל-80 איש", 7),
     ("group_buy", "min_participants", "אחד המשתתפים מביא 5 משפחות", 1),
+    # the fresh reviewer's cases (10/12)
+    ("recipe", "servings", "שש ושבע מנות", 13),  # «6 or 7», not a sum
+    ("recipe", "servings", "שנים עשר מנות", 10),
+    ("experience", "duration_minutes", "ביום שני שעות הפתיחה", 120),
 ]
 
 
@@ -130,6 +134,23 @@ def test_an_evening_hour_needs_the_evening_word() -> None:
 
 
 @pytest.mark.parametrize(
+    ("text", "hhmm"),
+    [
+        ("1 בלילה", "13:00"),
+        ("2 בלילה", "14:00"),
+        ("10 בצהריים", "22:00"),
+        ("3 וחצי מנות", "03:30"),
+    ],
+)
+def test_a_period_word_backs_only_its_own_hours(text: str, hhmm: str) -> None:
+    assert ff._time(hhmm, text) is None
+
+
+def test_two_in_the_afternoon_is_fourteen() -> None:
+    assert ff._time("14:00", "פתוחים עד 2 בצהריים") == "14:00"
+
+
+@pytest.mark.parametrize(
     ("text", "hours"),
     [
         ("פתוח ראשון עד חמישי משמונה בבוקר עד ארבע אחה״צ", "Sun-Thu 08:00-16:00"),
@@ -152,6 +173,9 @@ def test_page_hours_written_in_words_are_kept(text: str, hours: str) -> None:
         ("שתים עשרה", "12"),
         ("שבוע מראש", "7 ימים מראש"),
         ("ביום שני", "ביום שני"),  # ambiguous words stay in strict mode
+        ("שנים עשר", "12"),
+        ("חמש ושש", "5 ו6"),  # two numbers, never their sum
+        ("שלושים ושש", "36"),
     ],
 )
 def test_digitize(text: str, out: str) -> None:

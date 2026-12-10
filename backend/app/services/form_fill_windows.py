@@ -103,8 +103,14 @@ def _parts_by(weekday: int, source: str) -> set[str]:
     return found
 
 
-# An afternoon or evening hour written on the 12-hour clock: «8 בערב» is 20:00.
-_PM = r"\s*(?:בערב|אחה[״\"]צ|אחר הצהריים|אחרי הצהריים|בצהריים|בלילה)"
+# An afternoon or evening hour written on the 12-hour clock: «8 בערב» is
+# 20:00. Each word covers only its own hours: «2 בצהריים» is 14:00 but
+# «10 בצהריים» is not 22:00, and «1 בלילה» is not 13:00.
+_PM = (
+    (r"בערב|אחה[״\"]צ|אחר הצהריים|אחרי הצהריים", range(13, 24)),
+    (r"בצהריים", range(13, 16)),
+    (r"בלילה", range(21, 24)),
+)
 
 
 def hour_stated(hhmm: str, source: str) -> bool:
@@ -119,10 +125,10 @@ def hour_stated(hhmm: str, source: str) -> bool:
 
 def _hour_in(hhmm: str, source: str) -> bool:
     hour, minutes = int(hhmm[:2]), hhmm[3:]
-    if hour > 12 and re.search(
-        rf"(?<![\d:.]){hour - 12}{'' if minutes == '00' else ':' + minutes}"
-        rf"(?![\d.]|:\d){_PM}",
-        source,
+    clock = rf"(?<![\d:.]){hour - 12}{'' if minutes == '00' else ':' + minutes}(?![\d.]|:\d)"
+    if any(
+        hour in hours and re.search(rf"{clock}\s*(?:{words})", source)
+        for words, hours in _PM
     ):
         return True
     if hhmm in source or f"{hour}:{minutes}" in source:

@@ -34,6 +34,7 @@ UNITS = {
     "שניים": 2,
     "שתי": 2,
     "שני": 2,
+    "שנים": 2,
     "שלוש": 3,
     "שלושה": 3,
     "ארבע": 4,
@@ -69,10 +70,33 @@ WORDS: dict[str, int] = {**UNITS, **TENS, **HUNDREDS, **THOUSANDS, **OTHER}
 # «שני»/«שתי»/«אחד»/«אחת» also mean Monday, «the second», «one of», «once»,
 # so on their own (strict) they back nothing: only beside a unit
 # («שתי מנות») or inside a longer number («עשרים ואחת»).
-AMBIGUOUS = frozenset({"שני", "שתי", "אחד", "אחת"})
+AMBIGUOUS = frozenset({"שני", "שנים", "שתי", "אחד", "אחת"})
 _MULT = {"מאות": 100, "אלפים": 1000}
 
 _TOKEN = re.compile(r"[א-ת]+")
+_DAY = re.compile(r"^[ובלה]?יום$")  # «ביום שני» is Monday, whatever follows
+
+
+def _size(word: str) -> int:
+    """The place a word fills: 1 for a unit, 10, 100 or 1000."""
+    if word in THOUSANDS:
+        return 1000
+    if word in HUNDREDS:
+        return 100
+    if word in TENS or word in OTHER:
+        return 10
+    return 1
+
+
+def _joins(prev: list[str], word: str) -> bool:
+    """«ו» + `word` continues the number only into a smaller place:
+    «עשרים ואחת», «מאה וחמישים», «אלף ומאתיים»; never «חמש ושש» (5 or 6)."""
+    last = (
+        1000
+        if prev[-1] == "אלף" or prev[-1] == "אלפים"
+        else (100 if prev[-1] == "מאות" else _size(prev[-1]))
+    )
+    return _size(word) < last
 
 
 def _split(word: str) -> tuple[str, str] | None:
@@ -129,12 +153,14 @@ def _runs(text: str, strict: bool) -> list[tuple[int, int, str, int]]:
                 words.append(t)  # «שלוש מאות», «חמש עשרה»
             elif t in ("אלף",) and words[-1] in UNITS | TENS:
                 words.append(t)  # «חמישה אלף»
-            elif t.startswith("ו") and t[1:] in WORDS:
+            elif t.startswith("ו") and t[1:] in WORDS and _joins(words, t[1:]):
                 words.append(t[1:])  # «מאה וחמישים», «עשרים ואחת»
             else:
                 break
             j += 1
-        if not (strict and len(words) == 1 and word in AMBIGUOUS):
+        alone = len(words) == 1 and word in AMBIGUOUS
+        after_day = i > 0 and _DAY.match(tokens[i - 1].group())
+        if not (alone and (strict or after_day)):
             out.append((tokens[i].start(), tokens[j - 1].end(), prefix, _value(words)))
         i = j
     return out
@@ -159,7 +185,11 @@ _DURATIONS = (
         r"\g<1>1 ימים",
     ),
 )
-_CLOCK_FRACTION = re.compile(r"(?<![\d:])(\d{1,2})\s+ו(חצי|רבע)(?![א-ת])")
+# «שש וחצי» is 6:30, but not «3 וחצי ק״ג» or «שלוש וחצי שעות».
+_CLOCK_FRACTION = re.compile(
+    r"(?<![\d:])(\d{1,2})\s+ו(חצי|רבע)(?![א-ת])"
+    r"(?!\s*(?:שעות|שעה|ק[״\"]?ג|קילו|גרם|ליטר|מנות|יח|ש[״\"]?ח|שקל))"
+)
 
 
 def digitize(text: str, *, strict: bool = False, clock: bool = False) -> str:
@@ -173,9 +203,10 @@ def digitize(text: str, *, strict: bool = False, clock: bool = False) -> str:
         pos = end
     out.append(text[pos:])
     result = "".join(out)
-    for pattern, repl in _DURATIONS:
-        result = pattern.sub(repl, result)
-    if clock:
+    if not clock:  # a clock reading wants hours of the day, not durations
+        for pattern, repl in _DURATIONS:
+            result = pattern.sub(repl, result)
+    else:
         result = _CLOCK_FRACTION.sub(
             lambda m: f"{m.group(1)}:{'30' if m.group(2) == 'חצי' else '15'}", result
         )
