@@ -7379,7 +7379,7 @@
           "points_lead": "The hours above apply to every pickup point. A point open at other hours? Tick it and give it its own hours.",
           "point_own_hours": "Other hours for this point",
           "zones_title": "Hours by delivery zone",
-          "zones_lead": "The delivery hours above apply to every delivery zone. A zone that gets deliveries at other hours? Tick it and give it its own hours.",
+          "zones_lead": "What you set above applies to every zone. A zone that gets deliveries at other hours? Tick it and give it its own hours.",
           "zone_own_hours": "Other hours for this zone"
         },
         "tabs": {
