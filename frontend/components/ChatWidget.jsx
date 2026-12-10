@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatCircleDots, X, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { useMediaQuery, useStoredValue } from "@/lib/use-client-store";
@@ -105,6 +105,13 @@ const ANSWERED_PROMPT_IDS = new Set(["register", "find_nearby"]);
 // above the BottomNav pill.
 const CHAT_FAB_CLEARANCE_VAR = "--chat-fab-clearance";
 const CHAT_FAB_CLEARANCE = "64px";
+// MEH-4300: from md up the launcher (24px from the bottom, 48px tall) covered
+// the footer's last row at the end of every page. That reserve is NOT published
+// from here: globals.css gives the footer a fixed 72px from md up. This widget
+// is loaded lazily and mounted again on a route change (Back from a business
+// page mounts a new instance), so a reserve set from here came a frame or more
+// after the page was shown, and the page grew 72px after Back (spec 58, staging
+// 10/12). Static CSS is there in the first frame of every page.
 
 const canObservePage = () => typeof window !== "undefined" && typeof window.IntersectionObserver !== "undefined";
 
@@ -164,7 +171,10 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   // MEH-2499: `viewportKnown` is false until the media query has been read.
   // Without it a desktop load painted one frame of the MOBILE launcher
   // before jumping to the desktop pill. MEH-4467: read as a store (null on
-  // the server and while hydrating), not set from an effect.
+  // the server and while hydrating), not set from an effect. MEH-4300: the
+  // widget mounts after hydration (ChatWidgetLazy, ssr:false), so the store
+  // has the real value on its first render, and the clearance below lands in
+  // the same commit as the page (on Back it came ~65 ms late, spec 58).
   const desktopQuery = useMediaQuery("(min-width: 768px)");
   const viewportKnown = desktopQuery !== null;
   const isDesktop = desktopQuery === true;
@@ -263,18 +273,21 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   const steppedAside = hiddenByPage !== false && !isDesktop && !open && canObservePage();
 
   const launcherOnMobile = viewportKnown && !isDesktop && !hideOnMobile && !open && !steppedAside;
-  useEffect(() => {
+  const clearance = launcherOnMobile ? CHAT_FAB_CLEARANCE : null;
+  // A layout effect, so the reserve is on <html> before the browser paints the
+  // commit that shows the launcher (an effect runs after that paint).
+  useLayoutEffect(() => {
     if (typeof document === "undefined") return;
     const root = document.documentElement;
-    if (!launcherOnMobile) {
+    if (!clearance) {
       root.style.removeProperty(CHAT_FAB_CLEARANCE_VAR);
       return;
     }
-    root.style.setProperty(CHAT_FAB_CLEARANCE_VAR, CHAT_FAB_CLEARANCE);
+    root.style.setProperty(CHAT_FAB_CLEARANCE_VAR, clearance);
     return () => {
       root.style.removeProperty(CHAT_FAB_CLEARANCE_VAR);
     };
-  }, [launcherOnMobile]);
+  }, [clearance]);
 
   // ── "chatWasOpened" — shrink desktop pill to icon after first use ──
   // Icon-only on the server and while hydrating (the default until checked);

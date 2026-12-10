@@ -14,7 +14,9 @@
  *           above the board as a week, OrderPrepList.jsx); MEH-3962 (the
  *           «לא שולמו» filter, shown only while an order is owed for);
  *           MEH-4200 (right after the owner adds an order, the list that
- *           holds it is open); MEH-4464 («היום» and «הסתיימו» also hold the
+ *           holds it is open); MEH-4518 (a search by name or phone above
+ *           the lists; while it is on, its results replace them);
+ *           MEH-4464 («היום» and «הסתיימו» also hold the
  *           business's group buys and surprise bags, with a type filter when
  *           a list has more than one kind)
  */
@@ -30,7 +32,9 @@ import { owedOrders } from "@/lib/order-paid";  // MEH-3962
 import { useAddedOrder } from "@/lib/added-order";  // MEH-4200
 import PillChoice from "@/components/ui/PillChoice";  // MEH-4464
 import { ITEM_KINDS } from "@/lib/owner-tool-items";  // MEH-4464
+import { useOrderSearch } from "@/lib/order-search";  // MEH-4518
 import OrderCard from "./OrderCard";
+import { OrderSearchField, OrderSearchResults } from "./OrderSearch";
 import ToolItemCard from "./ToolItemCard";  // MEH-4464
 
 const Empty = /** @type {any} */ (EmptyState);
@@ -169,6 +173,7 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   const owed = owedOrders(orders);
   const [current, setCurrent] = useState(lists.waiting.length || !lists.confirmed.length ? "waiting" : "confirmed");
   const [owedOnly, setOwedOnly] = useState(false);
+  const search = useOrderSearch();
   const [kind, setKind] = useState("all");
   useOpenAddedOrder(lists, setCurrent);
   const toolsOf = (/** @type {string} */ key) => /** @type {any[]} */ (/** @type {any} */ (tools)[key] ?? []);
@@ -189,7 +194,33 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
   const shownKind = kinds.includes(/** @type {any} */ (kind)) ? kind : "all";
   return (
     <section className="space-y-3" data-testid="orders-board">
-      <OwedFilter count={owed.length} on={filtering} onToggle={() => setOwedOnly(!filtering)} />
+      <OrderSearchField search={search} />
+      {search.active ? (
+        <OrderSearchResults search={search} onChanged={onChanged} payLink={payLink} />
+      ) : (
+        <BoardLists
+          {...{ counted, owed, filtering, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink }}
+          onToggleOwed={() => setOwedOnly(!filtering)}
+        />
+      )}
+    </section>
+  );
+}
+
+/**
+ * The owed filter, the tab row and the open list (the board without a search).
+ * @param {{
+ *   counted: Record<string, any[]>, owed: any[], filtering: boolean, current: string,
+ *   pick: (key: string) => void, shown: any[], shownTools: any[], kinds: string[],
+ *   shownKind: string, setKind: (kind: string) => void, onChanged: (order: any) => void,
+ *   payLink: string | null, onToggleOwed: () => void,
+ * }} props
+ */
+function BoardLists({ counted, owed, filtering, current, pick, shown, shownTools, kinds, shownKind, setKind, onChanged, payLink, onToggleOwed }) {
+  const t = useTranslations("dashboard.producer.orders");
+  return (
+    <>
+      <OwedFilter count={owed.length} on={filtering} onToggle={onToggleOwed} />
       {filtering ? (
         <div data-testid="orders-owed-list">
           <OrderList orders={owed} onChanged={onChanged} payLink={payLink} />
@@ -207,6 +238,6 @@ export default function OrdersBoard({ orders, onChanged, payLink = null, tools =
           </div>
         </>
       )}
-    </section>
+    </>
   );
 }
