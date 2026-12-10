@@ -7,6 +7,8 @@ import { useTranslations } from "next-intl";
 import { CaretDown, Lifebuoy, MagnifyingGlass } from "@phosphor-icons/react";
 import { HELP_GROUPS, HELP_TOPICS, topicMatches } from "./topics";
 import Input from "@/components/ui/Input";
+import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * /admin/help — «איך עושים…» (MEH-2591; replaces the MEH-21 handbook).
@@ -74,7 +76,7 @@ export default function AdminHelpPage() {
     <div className="max-w-3xl mx-auto">
       <div className="flex items-center gap-3 mb-2">
         <Lifebuoy size={24} weight="fill" className="text-primary shrink-0" aria-hidden="true" />
-        <h1 className="text-2xl font-bold">{t("layout.nav.help")}</h1>
+        <PageTitle kind="tool">{t("layout.nav.help")}</PageTitle>
       </div>
       <p className="text-sm text-muted mb-4">{t("help.intro")}</p>
 
@@ -127,7 +129,7 @@ function Topic({ topic, open, onToggle, openScreenLabel }) {
   const List = topic.list === "ol" ? "ol" : "ul";
   return (
     <li id={topic.id} className="scroll-mt-36">
-      <button
+      <Pressable
         type="button"
         onClick={onToggle}
         aria-expanded={open}
@@ -141,7 +143,7 @@ function Topic({ topic, open, onToggle, openScreenLabel }) {
           className={`shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}
           aria-hidden="true"
         />
-      </button>
+      </Pressable>
       {open && (
         <div id={panelId} className="px-4 pb-4 text-sm leading-relaxed">
           <List className={`${List === "ol" ? "list-decimal" : "list-disc"} ps-5 space-y-1.5`}>

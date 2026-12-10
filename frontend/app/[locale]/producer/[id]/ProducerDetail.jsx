@@ -2,7 +2,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
@@ -112,9 +112,6 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
     initial: initialActivities,
   });
   const events = activities.events;
-  // MEH-1207: ProducerSections still registers its section elements here (its
-  // sectionRefs prop is unchanged); the anchor-nav addresses sections by id.
-  const sectionRefs = useRef({});
   // MEH-3819: the client route shows the loading line until its activities
   // answer, so the sections (and the inline contact card) mount one render
   // AFTER `producer` is set. Effects that look up DOM in the sections key on
@@ -372,7 +369,6 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
             experiences={activities.experiences}
             groupBuys={activities.groupBuys}
             recipes={activities.recipes}
-            sectionRefs={sectionRefs}
             isOwner={isOwner}
             onReviewsTotalChange={setReviewsCount}
             orderCart={noCart ? null : orderCart}

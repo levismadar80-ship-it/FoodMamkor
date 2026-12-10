@@ -39,6 +39,7 @@ import WhatsThis from "@/components/WhatsThis";
 import LocationHoursField from "./LocationHoursField";
 import OrderWindowEditor from "./OrderWindowEditor";
 import SpecialHoursEditor from "./SpecialHoursEditor";
+import Pressable from "@/components/ui/Pressable";
 
 const LOCATIONS_PATH = "/producers/me/locations";
 
@@ -203,13 +204,13 @@ export default function HoursCard({
           {locations.length === 0 ? (
             <div className="space-y-2" data-testid="hours-no-locations">
               <p className="text-sm text-fg-muted">{tLoc("empty_title")}</p>
-              <button
+              <Pressable
                 type="button"
                 onClick={onGoToLocations}
                 className="text-sm font-medium text-primary underline underline-offset-2"
               >
                 {tLoc("empty_cta")}
-              </button>
+              </Pressable>
             </div>
           ) : (
             locations.map((loc) => (

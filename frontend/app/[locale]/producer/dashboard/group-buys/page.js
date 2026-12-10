@@ -1,7 +1,9 @@
 // @ts-check
 "use client";
 
-import { Link, useRouter } from "@/i18n/navigation";
+import { distinctFrom } from "@/lib/distinct-text";
+import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
+import { Link } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Sentry from "@/lib/sentry-capture";
 import { useTranslations, useLocale } from "next-intl";
@@ -34,9 +36,12 @@ import Button from "@/components/ui/Button";
 import GroupBuyProductPicker from "@/components/GroupBuyProductPicker";
 import GroupBuyOwnerSettings from "@/components/group-buy/GroupBuyOwnerSettings"; // MEH-3592
 import GroupBuyPickupList from "@/components/group-buy/GroupBuyPickupList"; // MEH-3735
+import useLinkedCard from "@/lib/use-linked-card"; // MEH-4462
+import { loginHrefBackHere } from "@/lib/safe-redirect"; // MEH-4466
 import GroupBuySafetyFields from "@/components/group-buy/GroupBuySafetyFields"; // MEH-3610
 import GroupBuyPickupWindowFields, { pickupWindowPayload } from "@/components/group-buy/GroupBuyPickupWindowFields"; // MEH-3597
 import GroupBuyPriceTiersFields, { priceTiersPayload } from "@/components/group-buy/GroupBuyPriceTiersFields"; // slk item 2 stage C
+import GroupBuyBulkPriceFields, { bulkPricePayload } from "@/components/group-buy/GroupBuyBulkPriceFields"; // MEH-4446
 import InlineMessage from "@/components/ui/InlineMessage";
 import { israelWallClockToIso, parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
@@ -99,6 +104,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
   // slk item 2 stage C: optional lower prices by the group's total units.
   const [tierRows, setTierRows] = useState(/** @type {{ id: number, units: string, price: string }[]} */ ([]));
   const [tiersOpen, setTiersOpen] = useState(false);
+  const [bulk, setBulk] = useState(/** @type {{ units: string, price: string } | null} */ (null)); // MEH-4446
 
   const set = (field) => (e) => setForm({ ...form, [field]: e.target.value });
   const tEventForm = useTranslations("events.form"); // the approved fill intro, one key
@@ -158,6 +164,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
         allergens: allergens.length ? allergens : null,
         pickup_location_id: locationId || null,
         price_tiers: priceTiersPayload(tierRows),
+        ...bulkPricePayload(bulk), // MEH-4446 «הנחת כמות»
         // MEH-3219 B13: the field says «לפי שעון ישראל» — read it in Israel,
         // not in the device's zone.
         deadline: israelWallClockToIso(form.deadline),
@@ -246,7 +253,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           value={form.price_per_unit_regular}
           onChange={set("price_per_unit_regular")}
           required
-          startAdornment="₪"
+          startAdornment={MARKET.currencySymbol}
           className="text-end"
           dir="ltr"
         />
@@ -259,7 +266,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
             value={form.price_per_unit_group}
             onChange={set("price_per_unit_group")}
             required
-            startAdornment="₪"
+            startAdornment={MARKET.currencySymbol}
             className="text-end"
             dir="ltr"
           />
@@ -299,6 +306,7 @@ function NewGroupBuyForm({ producerCity, onCreated, emailUnverified = false }) {
           dir="ltr"
         />
         <GroupBuyPriceTiersFields rows={tierRows} onChange={setTierRows} open={tiersOpen} onOpen={() => setTiersOpen(true)} />
+        <GroupBuyBulkPriceFields value={bulk} onChange={setBulk} />
 
         {/* MEH-992 deadline helper (what the date means + Israel time) rides the
             Input helperText slot. */}
@@ -498,7 +506,6 @@ export default function ProducerGroupBuysPage() {
   const tWhat = useTranslations("whats_this");
   const tJoin = useTranslations("join");
   const locale = useLocale();
-  const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [items, setItems] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -516,15 +523,18 @@ export default function ProducerGroupBuysPage() {
   const [actionStale, setActionStale] = useState(false);
   const tActions = useTranslations("group_buys.dashboard.actions");
   const tError = useTranslations("error");
+  // MEH-4462: «מה להכין» opens one group buy (?gb=<id>) — its codes are here.
+  const linked = useLinkedCard("gb", items ? items.length : null);
 
   useEffect(() => {
     if (authLoading) return;
     if (!user || user.role !== "producer") {
-      router.push("/login");
+      // MEH-4466: an owner arriving from an email link (?gb=<id>) signed out
+      // comes back to the same card after signing in.
+      globalThis.location.assign(loginHrefBackHere());
       return;
     }
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, authLoading]);
 
   const load = async () => {
@@ -749,12 +759,15 @@ export default function ProducerGroupBuysPage() {
                 // whose action buttons are gone (useDialogFocus fallback).
                 data-group-buy-card={gb.id}
                 tabIndex={-1}
-                className="bg-surface rounded-lg border border-border p-5 focus:outline-none"
+                className={`bg-surface rounded-lg border p-5 focus:outline-none scroll-mt-40 ${linked === gb.id ? "border-primary ring-2 ring-primary/30" : "border-border"}`}
               >
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div>
                     <h2 className="font-semibold text-text">{gb.title}</h2>
-                    <p className="text-xs text-fg-muted mt-0.5">{gb.product_name}</p>
+                    {/* MEH-4451: hidden when it only repeats the title. */}
+                    {distinctFrom(gb.product_name, gb.title) && (
+                      <p className="text-xs text-fg-muted mt-0.5">{gb.product_name}</p>
+                    )}
                   </div>
                   <span className={`text-xs border px-2 py-0.5 rounded-full whitespace-nowrap ${cls}`}>
                     {deadlinePassed ? t("status_deadline_passed") : statusLabel(gb.status)}

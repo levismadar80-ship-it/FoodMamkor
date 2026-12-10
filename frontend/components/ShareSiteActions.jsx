@@ -8,6 +8,8 @@ import { SITE_URL } from "@/lib/env";
 import { BRAND_NAME } from "@/lib/constants";
 import { tryNativeShare } from "@/lib/share-link";
 import { copyText } from "@/lib/clipboard";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   ShareSiteActions
@@ -113,7 +115,7 @@ export default function ShareSiteActions({
   };
 
   const shareButton = (
-    <button
+    <Pressable
       type="button"
       onClick={share}
       data-testid="share-native"
@@ -121,7 +123,7 @@ export default function ShareSiteActions({
     >
       <ShareNetwork size={18} aria-hidden="true" />
       {tShare("trigger")}
-    </button>
+    </Pressable>
   );
 
   if (layout === "compact") {
@@ -134,14 +136,14 @@ export default function ShareSiteActions({
     <div className={className} data-testid="share-site-actions">
       {shareButton}
       <div className="mt-3 grid grid-cols-2 gap-2.5">
-        <button type="button" onClick={copyLink} className={CARD_CLASSES} data-testid="share-copy">
+        <Pressable type="button" onClick={copyLink} className={CARD_CLASSES} data-testid="share-copy">
           <LinkSimple size={18} aria-hidden="true" />
           {t("copy")}
-        </button>
-        <a href={mailHref} onClick={handleEmailClick} className={CARD_CLASSES} data-testid="share-email">
+        </Pressable>
+        <ExternalLink href={mailHref} onClick={handleEmailClick} className={CARD_CLASSES} data-testid="share-email">
           <EnvelopeSimple size={18} aria-hidden="true" />
           {t("email")}
-        </a>
+        </ExternalLink>
       </div>
     </div>
   );

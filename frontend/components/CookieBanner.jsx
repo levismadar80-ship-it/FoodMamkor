@@ -21,6 +21,7 @@ import {
   setCookieConsent,
 } from "@/lib/cookie-consent";
 import { COOKIE_BANNER_HEIGHT_SCRIPT } from "@/lib/cookie-banner-height-inline";
+import { useHydrated, useStoredValue } from "@/lib/use-client-store";
 
 /**
  * Cookie consent — compact bottom bar.
@@ -47,13 +48,16 @@ export default function CookieBanner() {
   // hydration, where it was the /map LCP at 6.4s. A visitor who already
   // answered never sees it: lib/prehydration-flags-inline.js marks <html>
   // before the first paint and app/globals.css hides the pre-mount copy.
-  const [visible, setVisible] = useState(true);
-  const [mounted, setMounted] = useState(false);
+  // MEH-4467: the stored answer and "mounted" are store reads (server and
+  // hydration: no answer, not mounted). `shown` is the visitor's own action
+  // on this page (answered → false, footer link → true); null follows storage.
+  const answered = useStoredValue(hasCookieConsent, false);
+  const mounted = useHydrated();
+  const [shown, setVisible] = useState(/** @type {boolean | null} */ (null));
+  const visible = shown ?? !answered;
   const bannerRef = useRef(null);
 
   useEffect(() => {
-    setVisible(!hasCookieConsent());
-    setMounted(true);
     // MEH-3196: the footer's «הגדרות עוגיות» re-opens the banner.
     const reopen = () => setVisible(true);
     window.addEventListener(COOKIE_SETTINGS_EVENT, reopen);

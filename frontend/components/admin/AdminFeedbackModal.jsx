@@ -14,6 +14,8 @@
  *           dialog; clone-baseline listed the pair at 14 windows).
  */
 import Dialog from "@/components/ui/Dialog";
+import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * @param {{
@@ -49,23 +51,23 @@ export default function AdminFeedbackModal({
         <label className="block text-sm font-medium text-text mb-1">
           {changes ? t(`${ns}.modal.changes_label`) : t(`${ns}.modal.reject_label`)}
         </label>
-        <textarea
+        <Textarea inline size="sm"
           value={feedback}
           onChange={(e) => onFeedback(e.target.value)}
           rows={5}
-          className="w-full border border-border rounded-sm px-3 py-2 text-sm bg-surface focus-ring"
+          className="w-full"
           placeholder={
             changes ? t(`${ns}.modal.changes_placeholder`) : t(`${ns}.modal.reject_placeholder`)
           }
         />
         <div className="flex gap-2 justify-end mt-4">
-          <button
+          <Pressable
             onClick={onClose}
             disabled={busy}
             className="px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50"
           >
             {t("common.cancel")}
-          </button>
+          </Pressable>
           <button
             onClick={onSubmit}
             disabled={busy}

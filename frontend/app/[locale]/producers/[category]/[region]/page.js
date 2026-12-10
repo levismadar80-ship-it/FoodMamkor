@@ -32,6 +32,7 @@ import BackLink from "@/components/ui/BackLink";
 import { cardImagePriority } from "@/lib/card-image-priority";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
+import PageTitle from "@/components/ui/PageTitle";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -157,7 +158,7 @@ export default async function RegionLandingPage({ params }) {
         items={[{ href: "/producers", label: t("breadcrumb_producers") }, { label: heading }]}
       />
 
-      <h1 className="text-2xl font-bold text-fg md:text-3xl">{heading}</h1>
+      <PageTitle kind="page">{heading}</PageTitle>
       <p className="mt-3 text-base text-fg-muted" data-testid="region-count-line">
         {t("count_line", { count: total })}
       </p>

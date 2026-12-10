@@ -96,3 +96,22 @@ def allow(tier: Tier) -> bool:
         # Info: the ERROR already went out at the last allowed call.
         logger.info("[ai-budget] %s tier refused, ceiling %d", tier, limit)
     return allowed
+
+
+def allow_share(name: str, per_day: int) -> bool:
+    """Spend one call of one open route's own daily share (MEH-4457).
+
+    A route anyone may call checks this BEFORE `allow`, so a flood of it
+    stops at `per_day` and cannot drain the tier the chat and the owner
+    tools share. Same Israel-day key and the same fail-OPEN as `allow`.
+    """
+    item = parse_limit(f"{per_day}/day")
+    key = f"share:{name}:{israel_today().isoformat()}"
+    try:
+        allowed = bool(limiter._limiter.hit(item, NAMESPACE, key))
+    except Exception as e:  # noqa: BLE001 — the share is best-effort, logged
+        logger.warning("[ai-budget] share counter unavailable: %s", e)
+        return True
+    if not allowed:
+        logger.info("[ai-budget] %s share refused, %d a day", name, per_day)
+    return allowed
