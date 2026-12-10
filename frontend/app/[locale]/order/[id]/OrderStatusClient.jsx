@@ -23,7 +23,7 @@
  *           MEH-4199 (the business's prepay link, PrepayButton)
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { notFound } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -383,6 +383,16 @@ export default function OrderStatusClient({ orderId }) {
   const [order, setOrder] = useState(/** @type {any} */ (null));
   const [missing, setMissing] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  // MEH-4543: Next scrolls to a hash's element and, when there is none (the
+  // `#t=` token is not one), leaves the scroll where the last page had it
+  // (layout-router.js: «A missing hash target is still a handled scroll
+  // intent»). From the order sheet that was the business page's footer. A
+  // child's layout effect runs before Next's scroll handler, which then has
+  // nothing to do.
+  useLayoutEffect(() => {
+    if (tokenFromHash(window.location.hash)) window.scrollTo(0, 0);
+  }, []);
 
   useEffect(() => {
     const body = buyerRef(orderId, tokenFromHash(window.location.hash));

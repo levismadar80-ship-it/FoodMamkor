@@ -267,6 +267,16 @@ describe("the page around it", () => {
     expect(screen.getByTestId("order-headline")).toBeTruthy();
   });
 
+  // MEH-4543 (pilot 10/12): `#t=` is no element, so Next keeps the order
+  // sheet's scroll and the page opened at its footer.
+  it("a link with the token opens at the top of the page", async () => {
+    api.post.mockResolvedValue({ data: order() });
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    await act(async () => mount(`#t=${TOKEN}`));
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    scrollTo.mockRestore();
+  });
+
   it("with no token it asks by id, with the login", async () => {
     api.post.mockResolvedValue({ data: order() });
     await act(async () => mount(""));
