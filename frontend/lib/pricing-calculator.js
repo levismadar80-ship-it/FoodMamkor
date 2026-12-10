@@ -146,6 +146,18 @@ function priceFrom(input, units, quantity) {
   };
 }
 
+/**
+ * A price that fits a price tag, rounded UP so the margin never shrinks:
+ * to a whole shekel under 50, to 5 under 200, to 10 above (Shopify's market
+ * rounding also rounds up to a fixed step). 53.13 → 55.
+ * @param {number} price
+ */
+export function roundUpPrice(price) {
+  const step = price < 50 ? 1 : price < 200 ? 5 : 10;
+  // The epsilon keeps 55 at 55 when float math gives 55.0000000001.
+  return Math.ceil(price / step - 1e-9) * step;
+}
+
 /** The largest pack: the text reader's cap too (pricing_reader COUNTS). */
 const MAX_PACK = 1000;
 

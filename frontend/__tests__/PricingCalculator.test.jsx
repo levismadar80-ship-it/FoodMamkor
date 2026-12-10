@@ -9,8 +9,34 @@ import he from "../messages/he.json";
 import en from "../messages/en.json";
 import PricingCalculator from "@/components/PricingCalculator";
 import { GuideBlocks } from "@/components/GuideArticle";
-import { computeUnitPrice, parseCostInput, PRICING_EXAMPLE } from "@/lib/pricing-calculator";
+import { computeUnitPrice, parseCostInput, PRICING_EXAMPLE, roundUpPrice } from "@/lib/pricing-calculator";
 import { quoteText } from "@/components/pricing/PricingSummary";
+
+describe("roundUpPrice — a price that fits a price tag (10/12)", () => {
+  // Real prices from the site: Fischgrund bread 25.21 (sells at 25),
+  // Yamit muffins 53.13 (sells at 50), Lior rolls 82.5.
+  it.each([[25.21, 26], [53.13, 55], [82.5, 85], [130.4, 135], [212.3, 220], [12, 12], [55, 55], [0.4, 1]])("%s → %s", (p, r) => {
+    expect(roundUpPrice(p)).toBe(r);
+  });
+  it("never goes below the price, and moves it by less than one step", () => {
+    // Prices come out of round2, so walk them in agorot.
+    for (let c = 1; c < 60000; c += 37) {
+      const p = c / 100;
+      const r = roundUpPrice(p);
+      const step = p < 50 ? 1 : p < 200 ? 5 : 10;
+      expect(r).toBeGreaterThanOrEqual(p);
+      expect(r - p).toBeLessThan(step);
+    }
+  });
+});
+
+describe("selling by weight (10/12)", () => {
+  it("2.5 kilos from a batch gives a price per kilo", () => {
+    const r = computeUnitPrice({ ingredients: "60", units: "2.5", minutes: "120", hourlyRate: "60", packaging: "0", overheadPct: "10", profitPct: "25" });
+    expect(r?.parts.materials).toBe(24);
+    expect(r?.price).toBe(97.2);
+  });
+});
 
 describe("computeUnitPrice", () => {
   it("the guide's jam jar: 9 + 4 + 15 min at 60/h = 28, +10% fixed +15% profit = 35", () => {
@@ -212,6 +238,7 @@ describe("PricingCalculator", () => {
     fireEvent.change(screen.getByLabelText(c.fields.delivery.label), { target: { value: "100" } });
     // 28 × 1.25 + 100/250 = 35.4 (delivery is not marked up)
     expect(screen.getByTestId("pricing-result").textContent).toBe("35.4₪");
+    expect(screen.getByTestId("pricing-profit-share").textContent).toContain("אפשר לעגל למעלה ל-36₪");
     fireEvent.change(screen.getByLabelText(c.fields.quantity.label), { target: { value: "1" } });
     expect(screen.getByText("סה״כ ליחידה אחת")).toBeTruthy();
     // back to a price per unit: no quantity, no delivery field, no total
@@ -219,6 +246,8 @@ describe("PricingCalculator", () => {
     expect(screen.queryByLabelText(c.fields.delivery.label)).toBeNull();
     expect(screen.queryByTestId("pricing-total")).toBeNull();
     expect(screen.getByTestId("pricing-result").textContent).toBe("35₪");
+    // a whole price needs no rounding hint
+    expect(screen.getByTestId("pricing-profit-share").textContent).not.toContain("לעגל");
   });
 
   it("a field that is not a number hides the price and asks for the fix, with its step open", () => {

@@ -16084,7 +16084,7 @@
           "units": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "number"
               },
               {
                 "type": "null"

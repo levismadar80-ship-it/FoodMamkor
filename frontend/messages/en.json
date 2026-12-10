@@ -5699,7 +5699,7 @@
         },
         "units": {
           "label": "How many units for sale it makes",
-          "helper": "Count what you sell: 20 cookies, 40 packs of cheese, 12 dozen eggs."
+          "helper": "Count what you sell: 20 cookies, 40 packs of cheese, 12 dozen eggs. Selling by weight? Write how many kilos a batch makes, and the price is per kilo."
         },
         "wastePct": {
           "label": "Waste and breakage, percent",
@@ -5764,7 +5764,7 @@
         "packaging_pack": "Packaging and delivery per pack"
       },
       "profit_share": "Profit is {pct}% of the price.",
-      "round_hint": "Feel free to round to a convenient price.",
+      "round_hint": "You can round it up to {price}.",
       "copy": "Copy price quote",
       "copied": "Copied",
       "copy_failed": "Couldn't copy. Select the price and copy it by hand.",

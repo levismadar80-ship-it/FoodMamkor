@@ -13,6 +13,7 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { copyText } from "@/lib/clipboard";
 import { formatPrice } from "@/lib/utils";
+import { roundUpPrice } from "@/lib/pricing-calculator";
 
 /** @typedef {import("@/lib/pricing-calculator").PricingResult} PricingResult */
 
@@ -57,7 +58,8 @@ export default function PricingSummary({ result, vat, onReset, t }) {
         ))}
       </dl>
       <p className="mt-2 text-sm text-text/90" data-testid="pricing-profit-share">
-        {t("profit_share", { pct: result.profitSharePct })} {t("round_hint")}
+        {t("profit_share", { pct: result.profitSharePct })}{" "}
+        {roundUpPrice(result.price) > result.price && t("round_hint", { price: formatPrice(roundUpPrice(result.price)) ?? "" })}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button type="button" size="sm" onClick={onCopy} data-testid="pricing-copy" aria-live="polite">
