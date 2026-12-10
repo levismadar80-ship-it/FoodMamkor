@@ -19,6 +19,6 @@ clarity	named	Clarity	usage analytics, only after cookie consent
 posthog	named	PostHog	product analytics, only after cookie consent
 infra	named	Vercel|Railway	hosting and the database
 apple	off:MEH-4214	Apple	Sign in with Apple: Apple learns the user signed in to Mehamakor. Not offered in production (Sapir 08/12/2026); name it on /privacy before switching it on
-push	pending:MEH-4214	Web Push	browser push notifications pass through the browser maker's push service (Google, Apple, Mozilla) with the device's subscription
-youtube	pending:MEH-4214	YouTube	a business video, loaded only after a tap (youtube-nocookie): YouTube sees the visitor's IP
-hibp	pending:MEH-4214	Have I Been Pwned	a new password's first 5 SHA-1 characters (k-anonymity), to refuse leaked passwords
+push	named	Web Push	browser push notifications pass through the browser maker's push service (Google, Apple, Mozilla) with the device's subscription
+youtube	named	YouTube	a business video, loaded only after a tap (youtube-nocookie): YouTube sees the visitor's IP
+hibp	named	Have I Been Pwned	a new password's first 5 SHA-1 characters (k-anonymity), to refuse leaked passwords
