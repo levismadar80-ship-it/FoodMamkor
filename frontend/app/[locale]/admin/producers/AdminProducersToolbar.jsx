@@ -147,17 +147,24 @@ export default function AdminProducersToolbar({
     // MEH-3917: md:flex-wrap — with the admin sidebar open, the one-line row
     // was 1437 px wide at 1280 and pushed «ייצוא» and «+ בית עסק חדש» off the
     // page; now the chips and actions drop to a second line instead.
-    <div className="flex flex-col md:flex-row md:flex-wrap gap-3">
+    // Design pass 10/12, item 3: on a phone the search field and «חפש» share
+    // one row and the status select takes the next, one bar less above the
+    // list. A grid below md, the same flex row from md (DOM order unchanged,
+    // so on a phone Tab goes field, select, «חפש» while «חפש» sits beside the
+    // field: accepted, the desktop order would change otherwise).
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 md:flex md:flex-row md:flex-wrap">
       <SearchInput value={producerSearch} onChange={setProducerSearch} onSearch={onSearch} />
-      <StatusSelect value={producerStatus} onChange={setProducerStatus} />
-      <Button onClick={() => onSearch()} variant="primary" size="sm">
+      <div className="max-md:col-span-2 max-md:row-start-2 max-md:[&>select]:w-full md:contents">
+        <StatusSelect value={producerStatus} onChange={setProducerStatus} />
+      </div>
+      <Button onClick={() => onSearch()} variant="primary" size="sm" className="max-md:col-start-2 max-md:row-start-1">
         {t("common.search")}
       </Button>
       {/* MEH-3076: on a phone the three filters and the two actions wrap in
           rows of chips instead of stacking five full-width bars above the
           table. `md:contents` drops the wrapper from md up, so the desktop
           row is unchanged. */}
-      <div className="flex flex-wrap gap-2 md:contents" data-testid="admin-producers-toolbar-chips">
+      <div className="flex flex-wrap gap-2 max-md:col-span-2 md:contents" data-testid="admin-producers-toolbar-chips">
         <IncompleteToggle active={incompleteOnly} count={incompleteCount} onToggle={setIncompleteOnly} />
         <ReviewDueToggle active={reviewDueOnly} onToggle={setReviewDueOnly} />
         <StaleToggle active={staleOnly} onToggle={setStaleOnly} />
