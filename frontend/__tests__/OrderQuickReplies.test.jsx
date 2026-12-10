@@ -84,4 +84,20 @@ describe("OrderQuickReplies", () => {
     expect(replyName("רותי")).toBe("רותי");
     expect(replyName(null)).toBe("");
   });
+
+  // MEH-4233: «ההזמנה מוכנה» told a delivery customer to come and collect.
+  it("a delivery order's «ready» says it is on its way, a pickup's says to collect", () => {
+    renderIt({ ...ORDER, fulfilment: "delivery" });
+    fireEvent.click(screen.getByRole("button", { name: Q.title }));
+    const delivery = decodedText(screen.getByTestId("order-quick-reply-ready").getAttribute("href"));
+    expect(delivery).toBe(Q.texts.ready_delivery.replace("{name}", "דנה"));
+    expect(delivery).not.toContain("לאיסוף");
+  });
+
+  it("a pickup order keeps the pickup «ready» text", () => {
+    renderIt({ ...ORDER, fulfilment: "pickup" });
+    fireEvent.click(screen.getByRole("button", { name: Q.title }));
+    const pickup = decodedText(screen.getByTestId("order-quick-reply-ready").getAttribute("href"));
+    expect(pickup).toBe(Q.texts.ready.replace("{name}", "דנה"));
+  });
 });
