@@ -18,11 +18,12 @@
 
 import { israelToday } from "@/lib/israel-date";
 import { splitKey } from "@/lib/product-variants";
+import { MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { dateTimeFormat } from "@/lib/intl-cache";
 
 export const DAYS_IN_WEEK = 7;
 const ALL_DAYS_MASK = (1 << DAYS_IN_WEEK) - 1; // 127
-const TZ = "Asia/Jerusalem";
+const TZ = MARKET_TIME_ZONE;
 const EN_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /** @param {number | null | undefined} mask @returns {number[]} 0 = Sunday … 6 = Saturday */

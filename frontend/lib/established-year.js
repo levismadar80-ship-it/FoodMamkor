@@ -16,6 +16,7 @@
  *           on MEH-1541: browser-local new Date().getFullYear() diverges ±1
  *           from the server's Israel-tz year at the New-Year boundary).
  */
+import { MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 
 import { dateTimeFormat } from "@/lib/intl-cache";
 
@@ -33,7 +34,7 @@ export function currentIsraelYear() {
   try {
     return Number(
       dateTimeFormat("en-US", {
-        timeZone: "Asia/Jerusalem",
+        timeZone: MARKET_TIME_ZONE,
         year: "numeric",
       }).format(new Date()),
     );

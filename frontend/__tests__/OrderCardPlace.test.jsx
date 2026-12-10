@@ -63,3 +63,20 @@ describe("OrderCard: the order's place (MEH-4205)", () => {
     expect(screen.queryByTestId("order-place")).toBeNull();
   });
 });
+
+describe("OrderCard: a returning customer (Refs MEH-3962)", () => {
+  it("one order: no tag", () => {
+    show({ customer_orders: 1 });
+    expect(screen.queryByTestId("order-repeat-customer")).toBeNull();
+  });
+
+  it("two orders: the tag in the dual form", () => {
+    show({ customer_orders: 2 });
+    expect(screen.getByTestId("order-repeat-customer").textContent).toBe("לקוח חוזר · שתי הזמנות");
+  });
+
+  it("many orders: the number", () => {
+    show({ customer_orders: 7 });
+    expect(screen.getByTestId("order-repeat-customer").textContent).toBe("לקוח חוזר · 7 הזמנות");
+  });
+});

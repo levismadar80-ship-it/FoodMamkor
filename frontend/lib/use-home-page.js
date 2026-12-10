@@ -40,7 +40,7 @@ import { CATEGORY_CARDS, matchCategoryId } from "@/lib/home-categories";
 import { selectFeaturedProducer } from "@/lib/featured-producer";
 import { consumeHistoryReturn } from "@/lib/route-memory";
 import { findRegionForCity } from "@/data/regions";
-import { ProducerSchema, ProducersFeedSchema } from "@/lib/schemas";
+import { ProducerDetailSchema, ProducersFeedSchema } from "@/lib/schemas";
 import { CategoriesResponseSchema, StatsSchema, RandomProducerSchema } from "@/lib/api-responses";
 import { producerPath } from "@/lib/producer-path";
 import { useHomeFilterGate } from "@/lib/use-home-filter-gate";
@@ -366,7 +366,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
             // Rule-19: a malformed producer is dropped (null), then
             // filtered out by `.filter(Boolean)` below — never rendered.
             .then((r) => {
-              const parsed = ProducerSchema.safeParse(r.data);
+              const parsed = ProducerDetailSchema.safeParse(r.data);
               return parsed.success ? parsed.data : null;
             })
             .catch(() => null),

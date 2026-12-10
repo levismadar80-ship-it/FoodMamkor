@@ -4,6 +4,9 @@
 # '<line>: updated — <where>' or '<line>: n/a — <reason>' (scripts/checks/text-map-guard.sh).
 # The rule-5a reviewer reads the answer against the diff; no machine can judge prose.
 # New text that describes the site = new surface here, not a new guard.
+backend/app/routers/menu_import.py	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (products from a menu photo or PDF)
+frontend/components/MenuImport.jsx	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (products from a menu photo or PDF)
+backend/app/services/catalog_*	faq	FAQ	frontend/messages/he.json → join.faq.a_integrations (Google Sheet sync: connect once, price and stock update by themselves)
 backend/app/models/*	privacy	Privacy	frontend/messages/he.json → privacy
 backend/alembic/versions/*	privacy	Privacy	frontend/messages/he.json → privacy
 backend/pyproject.toml	privacy	Privacy	frontend/messages/he.json → privacy
@@ -64,3 +67,20 @@ backend/app/pricing.py	outreach	Outreach	.agents/skills/mehamakor-daily-outreach
 frontend/lib/business-features.js	outreach	Outreach	.agents/skills/mehamakor-daily-outreach/references/messages.md (facts sheet)
 backend/app/services/producer_approval.py	outreach	Outreach	.agents/skills/mehamakor-daily-outreach/references/messages.md (facts sheet)
 frontend/app/*/producer/dashboard/*	guides	Guides	frontend/messages/he.json → guides, *_guide; frontend/app/[locale]/guides/
+frontend/lib/contact-method.js	faq	FAQ	frontend/messages/he.json → about_business.faq, join.faq (the contact button)
+frontend/components/PrimaryContactButton.jsx	faq	FAQ	frontend/messages/he.json → about_business.faq, join.faq (the contact button)
+frontend/components/ContactChannelFields.jsx	faq	FAQ	frontend/messages/he.json → about_business.faq, join.faq (the contact button)
+frontend/lib/contact-tracking.js	faq	FAQ	frontend/messages/he.json → about_business.faq.analytics
+frontend/app/*/producer/dashboard/insights/*	faq	FAQ	frontend/messages/he.json → about_business.faq.analytics, new_site
+frontend/lib/business-features.js	faq	FAQ	frontend/messages/he.json → about_business.faq.new_site, time; join.faq
+backend/app/routers/chat.py	faq	FAQ	frontend/messages/he.json → about_business.faq.new_site, time (the AI assistant)
+backend/app/services/mcp_customer*	faq	FAQ	frontend/messages/he.json → about_business.faq.new_site (ordering from ChatGPT and Claude)
+backend/app/services/owner_assistant.py	faq	FAQ	frontend/messages/he.json → about_business.faq.visibility, time (the writing tool)
+frontend/app/sitemap.js	faq	FAQ	frontend/messages/he.json → join.faq.a_google, about_business.faq.google_how
+frontend/app/*/producers/*	faq	FAQ	frontend/messages/he.json → join.faq.a_google, about_business.faq.google_how (town and food-type pages)
+backend/app/routers/reviews.py	faq	FAQ	frontend/messages/he.json → about_business.faq.reviews
+backend/app/routers/favorites.py	faq	FAQ	frontend/messages/he.json → about_business.faq.repeat_customers
+backend/app/routers/producer_me_locations.py	faq	FAQ	frontend/messages/he.json → join.faq.a_home, a_branches
+backend/app/services/vacation_state.py	faq	FAQ	frontend/messages/he.json → about_business.faq.time
+backend/app/services/submission_confirmation.py	faq	FAQ	frontend/messages/he.json → about_business.faq.time, join.how (the review promise)
+backend/app/services/trust_tier.py	faq	FAQ	frontend/messages/he.json → about_business.faq.reviews, about.consumer

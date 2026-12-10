@@ -108,7 +108,7 @@ async function fetchFirstPaint() {
       return null;
     }
   };
-  const [producers, categories, inSeason, friday, stats, whatsOn, holidayShelf] = await Promise.all([
+  const [producers, categories, inSeason, friday, stats, whatsOn, holidayShelf, seasonalRecipes] = await Promise.all([
     get("/producers"),
     get("/categories"),
     get("/producers?in_season=true"),
@@ -119,6 +119,8 @@ async function fetchFirstPaint() {
     // 05/12 (MEH-4110 pattern): the holiday shelf's businesses, so it is in the first HTML
     // and never pushes «מה קורה» down after the page painted.
     fetchHolidayShelfSeed(),
+    // MEH-4447: «מתכונים מהעונה», in the first HTML like the strip above it.
+    get("/recipes/in-season"),
   ]);
   // MEH-3891: the cards need only the distinct delivery fees, not every city
   // (one business with 191 cities put this page over the byte budget).
@@ -126,6 +128,7 @@ async function fetchFirstPaint() {
     producers: slimCardList(producers),
     categories,
     inSeason: slimCardList(inSeason),
+    seasonalRecipes,
     friday: slimCardList(friday),
     stats,
     whatsOn,
@@ -139,7 +142,8 @@ async function fetchFirstPaint() {
 
 export default async function HomePage({ params }) {
   const { locale } = await params;
-  const { producers, categories, inSeason, friday, stats, chipGate, whatsOn, holidayShelf } = await fetchFirstPaint();
+  const { producers, categories, inSeason, friday, stats, chipGate, whatsOn, holidayShelf, seasonalRecipes } =
+    await fetchFirstPaint();
 
   return (
     <>
@@ -161,6 +165,7 @@ export default async function HomePage({ params }) {
           initialProducers={producers}
           initialCategories={categories}
           initialInSeason={inSeason}
+          initialSeasonalRecipes={seasonalRecipes}
           initialFriday={friday}
           initialStats={stats}
           initialChipGate={chipGate}

@@ -4,6 +4,7 @@
 import { useId } from "react";
 import { useTranslations } from "next-intl";
 import { COLOR } from "@/lib/color-tokens";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 // MEH-2588: moved out of MiniMap.jsx so the event / experience detail pages
 // show the same Waze + Google Maps marks as the business page.
@@ -65,14 +66,14 @@ export function AddressNavLinks({ links, testId }) {
     "flex-1 inline-flex items-center justify-center gap-2 min-h-touch rounded-full bg-green-50 text-sm font-semibold text-primary hover:bg-green-100 transition focus-ring";
   return (
     <div className="flex gap-2 px-4 pb-3" data-testid={testId}>
-      <a href={links.waze} target="_blank" rel="noopener noreferrer" aria-label={t("open_in_waze_aria")} className={btn}>
+      <ExternalLink href={links.waze} newTab aria-label={t("open_in_waze_aria")} className={btn}>
         <WazeGlyph />
         {t("open_in_waze")}
-      </a>
-      <a href={links.google} target="_blank" rel="noopener noreferrer" className={btn}>
+      </ExternalLink>
+      <ExternalLink href={links.google} newTab className={btn}>
         <GoogleMapsGlyph />
         {t("open_in_google")}
-      </a>
+      </ExternalLink>
     </div>
   );
 }
@@ -88,16 +89,16 @@ export function MiniMapNavRow({ links }) {
     "flex-1 flex items-center justify-center gap-2 border border-border bg-surface text-text px-4 py-2 min-h-touch rounded-full text-sm font-medium hover:bg-green-50 transition focus-visible:ring-2 focus-visible:ring-primary";
   return (
     <div className="flex gap-3 mt-3">
-      <a href={links.waze} target="_blank" rel="noopener noreferrer" aria-label={t("open_in_waze_aria")} className={btn}>
+      <ExternalLink href={links.waze} newTab aria-label={t("open_in_waze_aria")} className={btn}>
         <WazeGlyph />
         {t("open_in_waze")}
-      </a>
+      </ExternalLink>
       {/* MEH-2308: no aria-label — the visible "מפות Google" is the name
           (axe label-content-name-mismatch, WCAG 2.5.3). */}
-      <a href={links.google} target="_blank" rel="noopener noreferrer" className={btn}>
+      <ExternalLink href={links.google} newTab className={btn}>
         <GoogleMapsGlyph />
         {t("open_in_google")}
-      </a>
+      </ExternalLink>
     </div>
   );
 }

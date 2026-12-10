@@ -6,6 +6,8 @@ import { CONTACT_EMAIL } from "@/lib/env.client";
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
+import { pageUpdated } from "@/lib/page-dates";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -38,18 +40,28 @@ const SECTION_IDS = [
   "law",
   "privacy",
   "pricing",
+  "orders",
+  "reviews",
+  "ai_orders",
   "contact",
 ];
 
+// MEH-4437: paragraph keys of the numbered sections 12–14 (Sapir approved 08/12/2026).
+const PARAGRAPHS = {
+  orders: ["p1", "p2", "p3", "p4", "p5", "p6", "p7"],
+  reviews: ["p1", "p2", "p3"],
+  ai_orders: ["p1", "p2", "p3", "p4"],
+};
+
 function MailLink({ email }) {
   return (
-    <a
+    <ExternalLink
       href={`mailto:${email}`}
       className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current break-all"
       dir="ltr"
     >
       {email}
-    </a>
+    </ExternalLink>
   );
 }
 
@@ -200,6 +212,18 @@ function renderBody(id, t) {
         </>
       );
     }
+    case "orders":
+    case "reviews":
+    case "ai_orders":
+      return (
+        <>
+          {PARAGRAPHS[id].map((key, i) => (
+            <p key={key} className={i < PARAGRAPHS[id].length - 1 ? "mb-3" : undefined}>
+              {t(`sections.${id}.${key}`)}
+            </p>
+          ))}
+        </>
+      );
     case "contact":
       return (
         <>
@@ -222,9 +246,10 @@ export default async function TermsPage({ params }) {
     <LegalPage
       testId="terms-page"
       heading={t("heading")}
-      dateLines={[t("date_label")]}
+      dateLines={[t("date_label", { date: pageUpdated("terms", locale) })]}
       sections={SECTION_IDS.map((x) => ({
-        id: x,
+        // DOM ids use dashes, like /privacy («third-parties»); the copy key keeps the underscore.
+        id: x.replace(/_/g, "-"),
         title: t(`sections.${x}.title`),
         body: renderBody(x, t),
       }))}

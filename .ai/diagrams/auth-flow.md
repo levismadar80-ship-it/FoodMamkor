@@ -70,7 +70,7 @@ sequenceDiagram
     U->>FE: email + password
     FE->>BE: POST /auth/login<br/>{email, password}
     Note over BE: slowapi: 5/minute per IP
-    BE->>DB: SELECT User WHERE email=?
+    BE->>DB: SELECT User WHERE lower(email)=lower(?) (exact first, Refs MEH-4259)
     alt User not found
         BE-->>FE: 401 Invalid credentials
     else is_blocked=true

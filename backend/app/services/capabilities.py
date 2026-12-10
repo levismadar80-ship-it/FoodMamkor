@@ -26,10 +26,11 @@ from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app import pricing
+from app.api_errors import api_error_detail
 from app.auth import require_verified_producer
 from app.database import get_db
 from app.models.billing import BILLING_STATES, BusinessBilling
-from app.models.models import User
+from app.models.models import Producer, User
 from app.utils.clock import israel_today
 
 # ---------- Billing states and paid tools (MEH-3180) ----------
@@ -158,9 +159,24 @@ def require_paid_tool(db: Session, producer_id: Any, tool: str) -> None:
         raise HTTPException(status_code=403, detail=PAID_TOOL_CLOSED_DETAIL)
 
 
+# MEH-4503: the refusal an organizer gets on every bag-publishing route.
+# api_error_detail, not a bare sentence (MEH-1943): the copy lives in
+# frontend/messages/*.json under error.api.rescue_organizer_no_bags.
+ORGANIZER_NO_BAGS_DETAIL: Final = api_error_detail(
+    "rescue_organizer_no_bags", "מארגן שווקים ואירועים לא יכול לפרסם סל הפתעה"
+)
+
+
 def bags_open(
     current_user: User = Depends(require_verified_producer),
     db: Session = Depends(get_db),
 ) -> None:
     """Route dependency for publishing a rescue bag."""
-    require_paid_tool(db, cast("UUID | None", current_user.producer_id), "rescue_bags")
+    producer_id = cast("UUID | None", current_user.producer_id)
+    # MEH-4503: a bag is selling, and an organizer sells nothing (ADR-036).
+    # The dashboard hides the tile; this is the server half, as in
+    # group_buys.py (MEH-2459).
+    kind = db.query(Producer.kind).filter(Producer.id == producer_id).scalar()
+    if kind is not None and kind != "producer":
+        raise HTTPException(status_code=403, detail=ORGANIZER_NO_BAGS_DETAIL)
+    require_paid_tool(db, producer_id, "rescue_bags")

@@ -30,7 +30,7 @@ from app.schemas.leads_sync import LeadsSyncBusiness
 from app.services.admin_draft_missing import attach_draft_missing
 from app.services.admin_producer_reads import attach_has_owner
 from app.services.indexnow import producer_urls
-from app.utils.phone import canonical_il_msisdn
+from app.utils.phone import international_digits, local_digits
 from app.utils.clock import utc_now
 
 ClaimLink = Literal["owner", "active", "expired", "none"]
@@ -45,16 +45,18 @@ CLAIM_NONE: ClaimLink = "none"  # no link was ever sent
 def _local_digits(phone: str | None) -> str | None:
     """«+972 50-123-4567» → «0501234567»: the form the sheet compares on.
 
-    # REUSES: backend/app/utils/phone.py:29 canonical_il_msisdn for a mobile;
-    it returns None for a landline or a foreign number, which then goes out
-    as its bare digits so the sheet can still match it.
+    # REUSES: backend/app/utils/phone.py local_digits (MEH-4449) — mobile or
+    landline. A foreign number goes out as calling code + national digits,
+    and input that is not a phone number as its bare digits.
     """
     if not phone:
         return None
-    msisdn = canonical_il_msisdn(phone)
-    if msisdn:
-        return "0" + msisdn[3:]
-    digits = "".join(ch for ch in phone if ch.isdigit())
+    # MEH-4449: any number of the market, mobile or landline, in its home
+    # form; a foreign one as calling code + national digits.
+    local = local_digits(phone)
+    if local:
+        return local
+    digits = international_digits(phone) or "".join(ch for ch in phone if ch.isdigit())
     return digits or None
 
 

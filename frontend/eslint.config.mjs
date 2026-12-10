@@ -179,7 +179,9 @@ export default [
       "max-depth": ["warn", 4],
       "max-statements": ["warn", 20],
       "id-length": ["warn", { min: 2, exceptions: ["i", "j", "x", "y", "_"] }],
-      "eqeqeq": ["warn", "always"],
+      // `x == null` (null or undefined) stays allowed, as in Airbnb and
+      // Standard; every other loose comparison is still flagged (Sapir 9/12).
+      "eqeqeq": ["warn", "always", { null: "ignore" }],
       "unicorn/prevent-abbreviations": "off",
       "unicorn/filename-case": "off",
       "unicorn/no-null": "off",

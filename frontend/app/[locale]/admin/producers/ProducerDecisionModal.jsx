@@ -31,6 +31,8 @@ import Dialog from "@/components/ui/Dialog";
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 
 // The completion group. EVERY other preset key — `not_eligible` and any key
 // the backend grows later — falls to the terminal group. Fail-closed on
@@ -122,14 +124,14 @@ function ConfirmStep({ onCancelConfirm, onSubmit, submitting }) {
         {t("producers.reject.confirm")}
       </p>
       <div className="flex gap-2 justify-end">
-        <button
+        <Pressable
           type="button"
           onClick={onCancelConfirm}
           disabled={submitting}
           className="px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50 disabled:opacity-50"
         >
           {t("common.cancel")}
-        </button>
+        </Pressable>
         <Button
           type="button"
           onClick={onSubmit}
@@ -178,9 +180,9 @@ function DecisionForm({ presets, presetsError, value, setValue, freeText, setFre
           {t("producers.reject.presets_error")}
         </InlineMessage>
         <div className="flex gap-2 justify-end">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50">
+          <Pressable type="button" onClick={onClose} className="px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50">
             {t("common.cancel")}
-          </button>
+          </Pressable>
         </div>
       </>
     );
@@ -217,20 +219,20 @@ function DecisionForm({ presets, presetsError, value, setValue, freeText, setFre
           ? t("producers.decision.free_text_label_required")
           : t("producers.decision.free_text_label_optional")}
       </label>
-      <textarea
+      <Textarea inline size="sm"
         id="decision-free-text"
         value={freeText}
         onChange={(e) => setFreeText(e.target.value)}
         rows={4}
         aria-required={isOther}
-        className="w-full border border-border rounded-sm px-3 py-2 text-sm bg-surface focus-ring"
+        className="w-full"
         placeholder={t("producers.decision.free_text_placeholder")}
       />
 
       <div className="flex gap-2 justify-end mt-4">
-        <button type="button" onClick={onClose} className="px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50">
+        <Pressable type="button" onClick={onClose} className="px-4 py-2 rounded-sm border border-border text-text hover:bg-green-50">
           {t("common.cancel")}
-        </button>
+        </Pressable>
         {/* Label AND tone are derived from the chosen group, so the button can
             never advertise an outcome different from the one it performs. */}
         <button

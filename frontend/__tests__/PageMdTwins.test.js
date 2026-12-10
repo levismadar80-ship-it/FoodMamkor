@@ -17,6 +17,9 @@ vi.mock("next-intl/server", () => ({
     createTranslator({ locale: o.locale, messages: o.locale === "en" ? en : he, namespace: o.namespace }),
 }));
 
+// MEH-2109: the route reads the catalog for business twins; none here.
+vi.mock("@/lib/catalog-for-cache", () => ({ catalogForCache: async () => [] }));
+
 import { GET } from "@/app/agent-md/[...path]/route";
 
 /** @param {string} path e.g. "en/about" */

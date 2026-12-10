@@ -13,11 +13,12 @@
  * History:  MEH-1983 (creation — extracted from components/OfferBadge.jsx so
  *           the two vacation-date pickers stop using the UTC date).
  */
+import { MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 
 import { dateTimeFormat } from "@/lib/intl-cache";
 
 const ISO_DATE_LEN = 10;
-const ISRAEL_TZ = "Asia/Jerusalem";
+const ISRAEL_TZ = MARKET_TIME_ZONE;
 
 /**
  * Today's date in Asia/Jerusalem as `YYYY-MM-DD`.
