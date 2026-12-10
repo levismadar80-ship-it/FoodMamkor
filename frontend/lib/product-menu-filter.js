@@ -39,7 +39,7 @@ export function popularProducts(grid, ids) {
  * @param {{ name?: string | null, description?: string | null }} product
  * @param {string} query
  */
-export function productMatches(product, query) {
+function productMatches(product, query) {
   if (query.trim() === "") return true;
   return nameMatches(product.name, query) || (!!product.description && nameMatches(product.description, query));
 }

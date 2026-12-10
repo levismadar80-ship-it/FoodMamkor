@@ -13,7 +13,7 @@ declined, cancelled, expired or a no-show, says nothing about what sells.
 from __future__ import annotations
 
 from datetime import timedelta
-from uuid import UUID
+from typing import Any
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -28,7 +28,7 @@ POPULAR_WINDOW_DAYS = 60
 TAKEN_STATUSES = ("confirmed", "ready", "handed")
 
 
-def popular_product_ids(db: Session, producer_id: UUID) -> list[str]:
+def popular_product_ids(db: Session, producer_id: Any) -> list[str]:
     """Up to POPULAR_LIMIT product ids, most ordered first."""
     since = _utc_naive(israel_now() - timedelta(days=POPULAR_WINDOW_DAYS))
     orders = func.count(func.distinct(ProductOrderItem.order_id))
