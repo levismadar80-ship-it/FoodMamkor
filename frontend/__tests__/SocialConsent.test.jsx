@@ -126,7 +126,7 @@ describe("AdminSocialConsentToggle", () => {
     wrap(<AdminSocialConsentToggle producerId={ID} />);
     fireEvent.click(screen.getByRole("switch", { name: he.admin.producers.social_consent.label }));
     await waitFor(() => expect(api.put).toHaveBeenCalledWith(`/admin/producers/${ID}/social-consent`, { on: true }));
-    expect(await screen.findByText(/בוואטסאפ/)).toBeInTheDocument();
+    expect(await screen.findByText(/בהודעת וואטסאפ/)).toBeInTheDocument();
     expect(showToast.success).toHaveBeenCalled();
   });
 
