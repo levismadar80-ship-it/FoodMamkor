@@ -34,7 +34,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 **כלי ידני** (רץ רק כשמישהי לוחצת).
 
 <!-- BEGIN GENERATED: ci-catalog (scripts/ci/ci_catalog.py) -->
-23 workflows · 21 פעילים · 2 כבויים ב-GitHub · 9 רצים על PR · 8 מתוזמנים · 3 ידניים בלבד.
+24 workflows · 22 פעילים · 2 כבויים ב-GitHub · 9 רצים על PR · 9 מתוזמנים · 3 ידניים בלבד.
 
 ### שער מיזוג
 
@@ -69,8 +69,9 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | קובץ | שם | מה זה בודק | מתי רץ | jobs | ריצה חדשה מבטלת ישנה | חוסם מיזוג | מי מטפלת באדום | מצב |
 |---|---|---|---|---|---|---|---|---|
 | `backup-restore-verify.yml` | Backup restore drill | תרגיל שחזור גיבוי שבועי: dump, שחזור למסד ריק, אימות. | תזמון `0 4 * * 1` UTC<br>ידני | 2 | לא | לא | thread תחזוקה | פעיל |
+| `golden-path.yml` | Golden path | שבעת חשבונות ה-golden path עוברים על staging: פעם בשבוע (שני 04:00 UTC) וידנית לפני גרסה. ריצה מתוזמנת שנכשלת פותחת ci-alert שמגיע ל-Linear. | ידני<br>תזמון `0 4 * * 1` UTC | 1 | לא | לא | ה-thread התורן (issue עם תווית ci-alert) | פעיל |
 | `placeholder-search-cron.yml` | Placeholder search rot | חיפוש שבועי של טקסטים זמניים שנשכחו באתר. | תזמון `0 5 * * 0` UTC<br>ידני | 1 | — | לא | thread תחזוקה | פעיל |
-| `scheduled-failure-alert.yml` | Scheduled failure alert | כשריצה מתוזמנת או ריצה על main נכשלת, פותח issue אחד לכל workflow עם תווית ci-alert ומשייך אותו לספיר, ומוסיף תגובה כשהוא כבר פתוח. | אחרי workflow אחר (completed) אחרי Backup restore drill, Dependency Audit, Deploy, Post-deploy checks, iOS Safari check (simulator), Placeholder search rot, E2E Tests | 1 | לא | לא | ה-thread התורן (issue עם תווית ci-alert) | פעיל |
+| `scheduled-failure-alert.yml` | Scheduled failure alert | כשריצה מתוזמנת או ריצה על main נכשלת, פותח issue אחד לכל workflow עם תווית ci-alert ומשייך אותו לספיר, ומוסיף תגובה כשהוא כבר פתוח. | אחרי workflow אחר (completed) אחרי Backup restore drill, Dependency Audit, Deploy, Post-deploy checks, iOS Safari check (simulator), Placeholder search rot, E2E Tests, Golden path | 1 | לא | לא | ה-thread התורן (issue עם תווית ci-alert) | פעיל |
 | `uptime.yml` | Uptime probe | האתר והשרת עונים (חי + מוכן), כל 30 דקות. שני כישלונות ברצף פותחים issue. | תזמון `*/30 * * * *` UTC<br>ידני | 1 | לא | לא | ה-thread התורן (issue עם תווית uptime) | פעיל |
 
 ### תחזוקה

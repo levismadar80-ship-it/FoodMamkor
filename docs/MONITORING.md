@@ -133,7 +133,8 @@ workflow closes it.
 
 - **Watched:** Backup restore drill, Dependency Audit, Deploy (push to
   `main` only), Post-deploy checks, iOS Safari check, Placeholder search rot,
-  E2E Tests (the nightly and the weekly WebKit shadow run). Only `schedule`
+  E2E Tests (the nightly and the weekly WebKit shadow run), Golden path
+  (weekly on staging, MEH-2892). Only `schedule`
   runs and pushes to `main` open an issue: a PR's red is already on the PR,
   and a manual run has someone watching it. A green manual re-run does close
   the issue, so after a fix run the workflow by hand.

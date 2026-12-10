@@ -1,6 +1,8 @@
 # Patch — new workflow `golden-path.yml`: the golden path runs on staging, and its red reaches Linear (MEH-2892)
 
-> **Status: pending.** Prepared 09/12/2026 in the thread «להשלים את גרסת העוגן»
+> **Applied 10/12/2026.** Committed through the GitHub web editor by the Chrome keeper thread (2fea44567, a6fd84d65); sha256 of `golden-path.yml` checked against the value below.
+>
+> Prepared 09/12/2026 in the thread «להשלים את גרסת העוגן»
 > (Sapir: «תעשה גם את … 2892»). Two changes, both pasted through the GitHub web
 > editor by the Chrome keeper thread (the sandbox cannot write
 > `.github/workflows/**`):
