@@ -45,14 +45,18 @@ function withoutNullFields(location) {
 
 /**
  * MEH-4088: a card row without the fields no card reads (see slimCardList).
- * @param {Record<string, any>} row
+ * The same row type comes back: only optional fields are dropped or shortened.
+ * @template {Record<string, any>} R
+ * @param {R} row
+ * @returns {R}
  */
 function dropUnreadCardFields(row) {
+  /** @type {Record<string, any>} */
   const out = { ...row };
   delete out.description;
-  if (Array.isArray(row.images) && row.images.length > 1) out.images = row.images.slice(0, 1);
-  if (Array.isArray(row.locations)) out.locations = row.locations.map(withoutNullFields);
-  return out;
+  if (Array.isArray(out.images) && out.images.length > 1) out.images = out.images.slice(0, 1);
+  if (Array.isArray(out.locations)) out.locations = out.locations.map(withoutNullFields);
+  return /** @type {R} */ (out);
 }
 
 /**
