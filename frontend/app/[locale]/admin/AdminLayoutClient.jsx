@@ -144,9 +144,10 @@ function AdminShell({ children }) {
   const [countsKnown, setCountsKnown] = useState(false);
   if (!countsKnown && (stats !== null || countsError)) setCountsKnown(true);
   // The same latch without the timer: the counts themselves have answered.
-  // Until then the phone strip draws no queue tabs (which queues exist is
-  // what the counts say) and keeps a hidden badge's width on the approvals
-  // tabs, so a late answer adds tabs at the strip's end and moves none.
+  // When the timer drew the strip first, every tab that can carry a count
+  // keeps a hidden badge's width until they do, so a late answer of 1–9
+  // moves no tab. A late 0 still drops that width (and a queue at 0 leaves
+  // the strip): the slow path only, where the tabs had no number to show.
   const [countsAnswered, setCountsAnswered] = useState(false);
   if (!countsAnswered && (stats !== null || countsError)) setCountsAnswered(true);
   useEffect(() => {
@@ -187,6 +188,9 @@ function AdminShell({ children }) {
   // The phone «עוד» panel: holds the path it was opened on, so it is closed
   // again on the next page (a pick from it navigates) with no effect.
   const [moreOpenOn, setMoreOpenOn] = useState(null);
+  // Cleared on the next page, so going back to the page it was opened on
+  // does not find it open again.
+  if (moreOpenOn !== null && moreOpenOn !== pathname) setMoreOpenOn(null);
   const moreOpen = moreOpenOn === pathname;
   useLayoutEffect(() => {
     const strip = stripRef.current;
@@ -246,17 +250,19 @@ function AdminShell({ children }) {
   // queues stay in the strip; the «עוד» section folds behind one «עוד» tab
   // that opens its items below the strip, like the sidebar's <details>. The
   // strip was ~1700px wide with every item inline. The current page always
-  // has a tab in the strip: a «עוד» page shows its own tab FIRST, at the
-  // strip's start, where it is in view with no scroll, and the queue badges
+  // has a tab in the strip: a «עוד» page or a queue shows its own tab FIRST,
+  // at the strip's start, where it is in view with no scroll, and badges
   // that land after the counts grow tabs after it, not before it (MEH-3870:
   // as the last tab it moved 0.002 CLS when the counts answered late).
   const moreSection = NAV_SECTIONS.find((section) => section.collapsible);
   const activeMore = moreSection.items.find((item) => isActive(item.href)) || null;
+  const activeQueue = QUEUES.find((item) => isActive(item.href)) || null;
+  const lead = activeMore || activeQueue;
   const stripItems = [
-    ...(activeMore ? [activeMore] : []),
-    ...NAV_SECTIONS.filter((section) => !section.collapsible && (countsAnswered || section.key !== "queues")).flatMap(
-      (section) => itemsOf(section),
-    ),
+    ...(lead ? [lead] : []),
+    ...NAV_SECTIONS.filter((section) => !section.collapsible)
+      .flatMap((section) => itemsOf(section))
+      .filter((item) => item !== lead),
   ];
   const moreRest = moreSection.items.filter((item) => item !== activeMore);
 

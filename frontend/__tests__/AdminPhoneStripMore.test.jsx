@@ -91,9 +91,49 @@ describe("admin phone strip: «עוד» folds behind a toggle", () => {
     expect(hrefsIn(screen.getByTestId("admin-more-panel"))).toEqual(MORE_HREFS.filter((h) => h !== "/admin/outreach"));
   });
 
-  it("nothing leaves the nav: every «עוד» item is still a link on the page with the panel closed", async () => {
-    await renderAt("/admin", ZERO);
-    const all = hrefsIn(document.body);
-    for (const href of MORE_HREFS) expect(all).toContain(href);
+  it("nothing leaves the phone nav: strip + open panel hold every «עוד» item, on a «עוד» page too", async () => {
+    for (const path of ["/admin", "/admin/settings"]) {
+      document.body.innerHTML = "";
+      const strip = await renderAt(path, ZERO);
+      await act(async () => fireEvent.click(screen.getByTestId("admin-more-toggle")));
+      const reach = [...hrefsIn(strip), ...hrefsIn(screen.getByTestId("admin-more-panel"))];
+      for (const href of MORE_HREFS) expect(reach, `${path}: ${href}`).toContain(href);
+    }
+  });
+
+  it("on a queue page: the queue's tab leads the strip, once", async () => {
+    const strip = await renderAt("/admin/kashrut", { ...ZERO, pending_kashrut_requests: 2 });
+    const hrefs = hrefsIn(strip);
+    expect(hrefs[0]).toBe("/admin/kashrut");
+    expect(hrefs.filter((h) => h === "/admin/kashrut")).toHaveLength(1);
+  });
+
+  it("the panel closes on the next page and stays closed back on the first", async () => {
+    const { default: AdminLayout } = await import("@/app/[locale]/admin/AdminLayoutClient");
+    nav.pathname = "/admin";
+    apiMock.get.mockImplementation(() => Promise.resolve({ data: { stats: ZERO, pending_producers: [] } }));
+    const { rerender } = render(<AdminLayout><div>page</div></AdminLayout>);
+    await screen.findByTestId("admin-tab-strip");
+    await act(async () => fireEvent.click(screen.getByTestId("admin-more-toggle")));
+    expect(screen.getByTestId("admin-more-panel")).toBeInTheDocument();
+    for (const path of ["/admin/users", "/admin"]) {
+      nav.pathname = path;
+      await act(async () => rerender(<AdminLayout><div>page</div></AdminLayout>));
+      expect(screen.queryByTestId("admin-more-panel"), path).toBeNull();
+    }
+  });
+
+  it("counts never answer: after the wait the strip still has the queues (reports included)", async () => {
+    vi.useFakeTimers();
+    try {
+      nav.pathname = "/admin";
+      apiMock.get.mockImplementation(() => new Promise(() => {}));
+      const { default: AdminLayout } = await import("@/app/[locale]/admin/AdminLayoutClient");
+      render(<AdminLayout><div>page</div></AdminLayout>);
+      await act(async () => { vi.advanceTimersByTime(2500); });
+      expect(hrefsIn(screen.getByTestId("admin-tab-strip"))).toEqual(["/admin", "/admin/producers", ...queueHrefs]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
