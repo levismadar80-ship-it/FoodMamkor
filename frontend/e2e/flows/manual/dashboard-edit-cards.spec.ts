@@ -461,11 +461,11 @@ test.describe("overview — completeness card", () => {
     await openOverview(page, profile({ products: [] }));
     await expect(cardRoot(page).getByTestId("completeness-open-products")).toBeVisible();
 
-    await page.unrouteAll({ behavior: "ignoreErrors" });
-    // MEH-3448: unrouteAll drops the beforeEach order-settings stub (MEH-3446); re-add it.
-    await page.route("**/producers/me/order-settings", (r) =>
-      r.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ detail: "Not Found" }) }),
-    );
+    // No unrouteAll: Playwright runs the newest matching route first, so the
+    // second stubEdit's profile wins. unrouteAll also dropped the fixture's
+    // email-status stub and the billing-summary stub; the 401 those reads then
+    // drew ended the fake session at random (flaky on train PR #6232, 10/12;
+    // reproduced 2 of 20 against a backend that answers /users/me/* with 401).
     await openOverview(page, profile({ products: [{ id: 1, name: "חלה" }] }));
     await expect(cardRoot(page)).toContainText("העמוד מלא");
   });
@@ -483,8 +483,10 @@ test.describe("overview — completeness card", () => {
 
   // MT:MEH-1106:6 — delivery-only satisfies the location step without coordinates.
   test("a delivery-only business completes the location step through its delivery areas", async ({ page }) => {
-    await openOverview(page, profile({ has_physical_location: false, offers_delivery: true, delivery_nationwide: true, locations: [] }));
-    // Only `hours` can be missing now (it reads the primary location), so 6/7.
+    // MEH-4467: no place for visitors → no hours row to miss, so a full
+    // delivery-only profile is 7/7 and the card collapses. One other step is
+    // left out (images) to keep the list on screen and read the location row.
+    await openOverview(page, profile({ has_physical_location: false, offers_delivery: true, delivery_nationwide: true, locations: [], images: [] }));
     await expect(cardRoot(page).getByTestId("completeness-counter")).toHaveText("6 מתוך 7");
     const locationRow = cardRoot(page).getByTestId("completeness-row-location");
     await expect(locationRow).toHaveAttribute("data-done", "true");

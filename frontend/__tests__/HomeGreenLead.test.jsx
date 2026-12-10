@@ -15,12 +15,17 @@ import { render, screen, fireEvent } from "@testing-library/react";
  * Featured cells (5-state rule): null → nothing · photo → <img> · no photo or failed photo
  * → tonal plate · no city/category → no place line.
  */
-vi.mock("next-intl", () => ({
-  useTranslations: (ns) => Object.assign((k, v) => {
-    const key = ns ? `${ns}.${k}` : k;
-    return v?.name ? `${key}:${v.name}` : key;
-  }, { has: () => false }),
-}));
+// MEH-4467: a category's shown name is the real he.json category_names.<slug>.
+vi.mock("next-intl", async () => {
+  const he = (await import("@/messages/he.json")).default;
+  const name = (key) => (key.startsWith("category_names.") ? he.category_names[key.slice(15)] : undefined);
+  return {
+    useTranslations: (ns) => Object.assign((k, v) => {
+      const key = ns ? `${ns}.${k}` : k;
+      return name(key) ?? (v?.name ? `${key}:${v.name}` : key);
+    }, { has: (k) => name(k) !== undefined }),
+  };
+});
 vi.mock("next/link", () => ({
   default: ({ children, href, ...p }) => (
     <a href={href} {...p}>
@@ -51,6 +56,7 @@ vi.mock("@/hooks/useScrollAffordance", () => ({
 import * as Blocks from "@/app/[locale]/home/HomeStaticBlocks";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { CATEGORY_CARDS } from "@/lib/home-categories";
+import he from "@/messages/he.json";
 
 const { HomeFeaturedProducer } = Blocks;
 
@@ -162,7 +168,7 @@ describe("MEH-2441 — blocks that left home", () => {
 
 describe("MEH-2441 — category grid", () => {
   it("leads with ירקות and לחמים ואפייה as the two large tiles", () => {
-    expect(CATEGORY_CARDS.slice(0, 2).map((c) => c.name)).toEqual(["ירקות", "לחמים ואפייה"]);
+    expect(CATEGORY_CARDS.slice(0, 2).map((c) => he.category_names[c.slug])).toEqual(["ירקות", "לחמים ואפייה"]);
     expect(CATEGORY_CARDS).toHaveLength(10);
   });
 
@@ -171,7 +177,7 @@ describe("MEH-2441 — category grid", () => {
     const captions = screen.getAllByTestId("home-category-caption");
     expect(captions).toHaveLength(10);
     captions.forEach((c, i) => {
-      expect(c.textContent).toBe(CATEGORY_CARDS[i].name);
+      expect(c.textContent).toBe(he.category_names[CATEGORY_CARDS[i].slug]);
     });
   });
 });

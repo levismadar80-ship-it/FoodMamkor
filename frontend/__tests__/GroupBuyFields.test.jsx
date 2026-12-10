@@ -96,3 +96,23 @@ describe("MEH-2472 — group buy card", () => {
     expect(names[0]).toHaveTextContent("ארגז ירקות אורגני");
   });
 });
+
+// MEH-4451: a product name that only repeats the title is not shown twice.
+describe("MEH-4451 — product name equal to the title", () => {
+  it("detail: same words as the title → no product line", async () => {
+    api.get.mockResolvedValue({ data: { ...GB, title: "ארגז אבוקדו, 5 ק\"ג", product_name: "ארגז  אבוקדו 5 ק״ג" } });
+    render(<GroupBuyDetailClient id="gb-1" />);
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByTestId("group-buy-product-name")).not.toBeInTheDocument();
+  });
+
+  it("card: the repeating one is hidden, a different one stays", async () => {
+    api.get.mockResolvedValue({
+      data: [GB, { ...GB, id: "gb-2", title: "שמן זית כתית", product_name: "שמן זית כתית" }],
+    });
+    render(<GroupBuysClient />);
+    const names = await screen.findAllByTestId("group-buy-product-name");
+    expect(names).toHaveLength(1);
+    expect(names[0]).toHaveTextContent("ארגז ירקות אורגני");
+  });
+});

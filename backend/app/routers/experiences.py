@@ -47,6 +47,7 @@ from app.schemas.schemas import (
 from app.services import billing_ledger  # MEH-3179
 from app.services import capabilities  # MEH-3180
 from app.services import price_on_request  # MEH-4423
+from app.services import ai_budget  # MEH-4457
 from app.services import indexnow  # MEH-2852
 from app.services import course_meetings as course_svc  # MEH-3898
 from app.services import experience_sessions as sessions_svc  # MEH-3441
@@ -204,6 +205,10 @@ def _serialize_detail(ex: Experience, registered: int | None = None) -> dict[str
 # ---------- Real-time validate (no auth, no persistence) ----------
 
 
+# MEH-4457: this route's share of the daily "fast" ceiling (3,000).
+VALIDATE_DAILY_SHARE = 500
+
+
 @router.post("/validate", response_model=ExperienceValidateResult)
 @limiter.limit("30/hour")
 def validate_endpoint(
@@ -215,6 +220,17 @@ def validate_endpoint(
     user is still typing. No DB write, no auth — callers are rate-
     limited to 30/hour per IP to cap Anthropic spend.
     """
+    # MEH-4457: every call also spends the site-wide daily "fast" AI ceiling.
+    # This is not a save, so the save moderation's exemption (MEH-3498) does
+    # not cover it. Its own share is checked first, so a flood stops at
+    # VALIDATE_DAILY_SHARE and leaves the rest of the tier to the chat and
+    # the owner tools. Over either, the form gets no hint, the same answer as
+    # a missing API key; the save still runs its own moderation and an admin
+    # reviews every experience.
+    if not ai_budget.allow_share(
+        "experiences_validate", VALIDATE_DAILY_SHARE
+    ) or not ai_budget.allow("fast"):
+        return ExperienceValidateResult(status="APPROVED")
     result = validate_experience(data.model_dump(mode="json"))
     return ExperienceValidateResult(**result)
 

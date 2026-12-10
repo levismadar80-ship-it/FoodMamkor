@@ -25,6 +25,11 @@ If any answer is new, `/privacy` gets a line in the same PR (Hebrew copy through
 22), and the line reads `Privacy: /privacy updated — <where>`. Otherwise
 `Privacy: n/a — <reason>`.
 
+For question 3, how long each table is kept is in
+[`docs/data/retention.tsv`](../data/retention.tsv); a new table without a row
+there fails `tests/test_table_rules.py` (MEH-4460). A window `/privacy` promises
+must match its row.
+
 ## Known gaps
 
 Rows marked `pending:<card>` in `recipients.tsv` are recipients the page does not

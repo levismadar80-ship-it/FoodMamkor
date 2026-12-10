@@ -46,6 +46,8 @@ import { rescueBagsEnabled } from "@/lib/rescue";
 import { Link } from "@/i18n/navigation";
 import FeatureTip from "./FeatureTip";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { useMediaQuery } from "@/lib/use-client-store";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   JoinFeatures
@@ -134,19 +136,6 @@ const GROUP_ICONS = {
   insights: ChartLineUp,
 };
 
-function useMediaQuery(query) {
-  const [matches, setMatches] = useState(null);
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return undefined;
-    const mql = window.matchMedia(query);
-    setMatches(mql.matches);
-    const onChange = (event) => setMatches(event.matches);
-    mql.addEventListener?.("change", onChange);
-    return () => mql.removeEventListener?.("change", onChange);
-  }, [query]);
-  return matches;
-}
-
 function SampleLabel({ text }) {
   return (
     <span
@@ -217,7 +206,7 @@ function GroupClip({ group, alt, labels, paused, setPaused }) {
         playsInline
         preload="none"
       />
-      <button
+      <Pressable
         type="button"
         data-testid="join-clip-toggle"
         aria-label={paused ? labels.play : labels.pause}
@@ -229,7 +218,7 @@ function GroupClip({ group, alt, labels, paused, setPaused }) {
         className="absolute bottom-2 end-2 inline-flex h-11 w-11 items-center justify-center rounded-full bg-background/90 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         {paused ? <Play size={20} aria-hidden="true" /> : <Pause size={20} aria-hidden="true" />}
-      </button>
+      </Pressable>
     </>
   );
 }
@@ -267,6 +256,7 @@ function GroupCard({ group, selected, active, index, onSelect, copy, media }) {
     // The whole card is a tap target on phone; the header <button> is the
     // accessible control (role, name, aria-pressed), so the div click is a
     // mouse/touch convenience only.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- mouse/touch convenience: the header <button> inside is the keyboard control
     <div
       data-testid="join-group-card"
       data-group={group}
@@ -275,7 +265,7 @@ function GroupCard({ group, selected, active, index, onSelect, copy, media }) {
       onClick={() => onSelect(group, index)}
       className="w-[78%] shrink-0 snap-center overflow-hidden rounded-md border border-border bg-surface-card min-[700px]:w-auto"
     >
-      <button
+      <Pressable
         type="button"
         aria-pressed={selected}
         aria-controls="join-panel"
@@ -295,7 +285,7 @@ function GroupCard({ group, selected, active, index, onSelect, copy, media }) {
           <Icon size={20} aria-hidden="true" />
         </span>
         <span className="font-semibold leading-tight">{copy.title}</span>
-      </button>
+      </Pressable>
       {/* Phone only: media + caption + "more" line. Desktop keeps the list compact. */}
       <div className="min-[700px]:hidden">
         {media}
@@ -410,12 +400,16 @@ export default function JoinFeatures({ headingAs = "h2" } = {}) {
   const [preview, setPreview] = useState(null);
   const [clipPreview, setClipPreview] = useState(null);
   const tapScrollingRef = useRef(false);
-  const [clipPaused, setClipPaused] = useState(false);
-  // Reduced motion → clips start paused. The query resolves after mount
-  // (useMediaQuery is null on the server), so this follows it once.
-  useEffect(() => {
-    if (reducedMotion) setClipPaused(true);
-  }, [reducedMotion]);
+  // Reduced motion → clips start paused, until the visitor presses play.
+  // MEH-4467: derived from the query (null on the server), not copied into
+  // state by an effect.
+  const [pausedChoice, setPausedChoice] = useState(/** @type {boolean | null} */ (null));
+  const clipPaused = pausedChoice ?? reducedMotion;
+  const setClipPaused = useCallback(
+    /** @param {boolean | ((was: boolean) => boolean)} next */
+    (next) => setPausedChoice((prev) => (typeof next === "function" ? next(prev ?? reducedMotion) : next)),
+    [reducedMotion]
+  );
   const selectedRef = useRef(BUSINESS_FEATURE_GROUPS[0]);
   const shelfRef = useRef(null);
   const stageRef = useRef(null);

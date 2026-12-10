@@ -1,9 +1,10 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { useOptionalAuth } from "@/lib/auth-context";
+import { useLatestRef } from "@/lib/use-latest-ref";
 import { isUnverifiedEmailError } from "@/lib/errors";
 import {
   bagDay,
@@ -54,8 +55,7 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
   const [businessCancelled, setBusinessCancelled] = useState(false);
   // MEH-3702: «היום» or «מחר» in that notice — the cancelled bag's own day.
   const [businessCancelledDay, setBusinessCancelledDay] = useState(/** @type {"today"|"tomorrow"} */ ("today"));
-  const onCancelledRef = useRef(onCancelled);
-  onCancelledRef.current = onCancelled;
+  const onCancelledRef = useLatestRef(onCancelled);
 
   // MEH-2680: a reload must not lose the code. Read the buyer's own order on
   // this business's bag back from the server — matched on the producer, not
@@ -147,7 +147,7 @@ export default function useRescueReservation({ producerId, offerId = null, onCan
     // The bag went back on the list: the caller re-reads it, so the stock is
     // right — and it reappears if hers was the last one.
     onCancelledRef.current?.();
-  }, []);
+  }, [onCancelledRef]);
 
   /** True when the server's own state explains the 409 and is now shown. */
   async function settleAfterConflict(orderId) {

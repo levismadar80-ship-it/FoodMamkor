@@ -30,6 +30,7 @@
  */
 
 import { israelToday } from "@/lib/israel-date";
+import { MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 
 // Index-aligned with lib/hours.js DAY_KEYS (sun…sat) and with the backend's
 // _ORDER_WINDOW_DAYS, so index 0 means Sunday on every axis.
@@ -65,7 +66,7 @@ export function toMinutes(hhmm) {
  */
 export function israelNowParts(now = new Date()) {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Jerusalem",
+    timeZone: MARKET_TIME_ZONE,
     weekday: "short",
     hour: "2-digit",
     minute: "2-digit",
@@ -140,9 +141,9 @@ function hasAnyOverride(specialHours) {
  * MEH-4052: does this business have an order window at all (a weekly window
  * or a per-date override)? Clock-free, so it is safe during SSR — it is the
  * exact condition under which getOrderWindowStatus returns a non-null status.
- * The producer header uses it to reserve the status line before mount.
+ * Module-private since MEH-4452: the header no longer reserves a slot.
  */
-export function hasOrderWindow(orderWindow, specialHours = null) {
+function hasOrderWindow(orderWindow, specialHours = null) {
   return !isEmptyWindow(orderWindow) || hasAnyOverride(specialHours);
 }
 

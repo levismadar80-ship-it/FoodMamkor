@@ -184,16 +184,22 @@ def _real(rel):
     return {k for k, _ in th.scan_python(ROOT / rel, rel)}
 
 
-def test_real_file_module_and_imperative_skips_are_seen():
-    # pytestmark = pytest.mark.skipif(not RUN_FUZZ) and a pytest.skip() in a
-    # class method: both real, both without a card (in the baseline).
-    assert "skip-no-card tests/test_fuzz_schemathesis.py::pytestmark" in _real(
-        "tests/test_fuzz_schemathesis.py"
-    )
-    assert (
-        "skip-no-card tests/test_analytics_chokepoint.py::TestChokePointIsEnforced."
-        "test_no_analytics_write_outside_the_choke_point"
-    ) in _real("tests/test_analytics_chokepoint.py")
+def _real_edited(tmp_path, rel, old, new):
+    """The real file's text with one known fix undone, scanned under its own
+    name. The real files are clean now (MEH-4467 emptied the baseline), so
+    the positive cases are anchored on their real text, minus the fix."""
+    src = (ROOT / rel).read_text(encoding="utf-8")
+    assert src.count(old) == 1, f"{rel} no longer carries the anchor text"
+    p = tmp_path / Path(rel).name
+    p.write_text(src.replace(old, new), encoding="utf-8")
+    return {k for k, _ in th.scan_python(p, rel)}
+
+
+def test_real_file_module_skip_is_seen_without_its_card(tmp_path):
+    rel = "tests/test_fuzz_schemathesis.py"
+    key = f"skip-no-card {rel}::pytestmark"
+    assert key not in _real(rel)
+    assert key in _real_edited(tmp_path, rel, '"MEH-780: opt-in', '"opt-in')
 
 
 def test_real_file_helper_assert_is_followed():
@@ -201,17 +207,34 @@ def test_real_file_helper_assert_is_followed():
     assert _real("tests/test_meh2669_city_centroid_bundled.py") == set()
 
 
-def test_real_file_call_only_test_is_seen():
-    keys = _real("tests/test_meh3010_chat_global_cap.py")
-    assert (
-        "no-verify tests/test_meh3010_chat_global_cap.py::test_assistant_message_keeps_the_wider_limit"
-        in keys
+def test_real_file_call_only_test_is_seen(tmp_path):
+    rel = "tests/test_meh3010_chat_global_cap.py"
+    key = f"no-verify {rel}::test_assistant_message_keeps_the_wider_limit"
+    assert key not in _real(rel)
+    fixed = (
+        '    msg = ChatMessage(role="assistant", content="א" * 1500)\n'
+        "    assert len(msg.content) == 1500\n"
+        "    with pytest.raises(ValidationError):\n"
+        '        ChatMessage(role="assistant", content="א" * 2001)\n'
     )
+    bare = '    ChatMessage(role="assistant", content="א" * 1500)\n'
+    assert key in _real_edited(tmp_path, rel, fixed, bare)
 
 
-def test_the_whole_repo_scan_sees_thousands_of_tests():
+def test_the_whole_repo_scan_sees_thousands_of_tests(tmp_path):
     # Control: a scanner pointed at the wrong root finds nothing and "passes".
+    # The repo is clean now, so the control is the real tests/ tree copied
+    # with one call-only test added: exactly that one must be found.
+    import shutil
+
     py = sorted((ROOT / "tests").rglob("test_*.py"))
     assert len(py) > 300
-    found = th.scan(ROOT)
-    assert len(found) >= 10
+    assert th.scan(ROOT) == []
+    shutil.copytree(
+        ROOT / "tests", tmp_path / "tests", ignore=shutil.ignore_patterns("__pycache__")
+    )
+    (tmp_path / "tests" / "test_zz_probe.py").write_text(
+        "def test_a():\n    f()\n", encoding="utf-8"
+    )
+    found = th.scan(tmp_path)
+    assert [k for k, _, _ in found] == ["no-verify tests/test_zz_probe.py::test_a"]

@@ -157,6 +157,17 @@ class ProducerRecipeOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class SeasonalRecipeOut(BaseModel):
+    """MEH-4447 — one card of the home page «מתכונים מהעונה» block: a published,
+    approved recipe of a live business whose season mark has not expired."""
+
+    id: UUID
+    title: str
+    image_url: str | None = None
+    producer_slug: str
+    producer_name: str
+
+
 class ProducerRecipeModerationAction(BaseModel):
     """Admin action payload for /admin/recipes/{id}/{action}.
 

@@ -118,7 +118,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "" }) {
     if (p.left < r.left) delta = p.left - r.left;
     else if (p.right > r.right) delta = p.right - r.right;
     if (delta !== 0) row.scrollBy({ left: delta, behavior: prefersReducedMotion() ? "auto" : "smooth" });
-  }, [effectiveActive]);
+  }, [effectiveActive, rowRef]);
 
   if (visible.length === 0) return null;
 
