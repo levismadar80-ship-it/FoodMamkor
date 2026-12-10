@@ -119,11 +119,17 @@ describe("ChatWidget publishes --chat-fab-clearance", () => {
 });
 
 describe("--bottom-inset carries the launcher's room (globals.css)", () => {
-  it("the mobile --bottom-inset adds var(--chat-fab-clearance, 0px); the md 72px is checked in footer-nav-clearance.spec", () => {
+  it("the mobile --bottom-inset adds the launcher's var; from md up the site footer alone adds a fixed 72px", () => {
     const css = fs.readFileSync(path.resolve(__dirname, "../app/globals.css"), "utf8");
     const decls = [...css.matchAll(/--bottom-inset:\s*([^;]+);/g)].map((m) => m[1]);
     expect(decls).toHaveLength(2);
     expect(decls[0]).toContain("var(--chat-fab-clearance, 0px)");
+    // MEH-4300: from md up the inset is the cookie banner only (it also pads
+    // <body> on routes without the site footer: dashboard, /admin); the
+    // launcher's fixed 72px is the site footer's own, below. A CSS shape, read
+    // as text because jsdom applies no media queries.
+    expect(decls[1].trim()).toBe("var(--cookie-banner-h, 0px)");
+    expect(css).toMatch(/@media \(min-width: 768px\)\s*\{\s*footer\[data-site-footer\]\s*\{\s*padding-bottom:\s*calc\(var\(--bottom-inset\) \+ 72px\);/);
     // The footer still owns the reserve (MEH-2824) — so the extra room is
     // inside the green footer, not a cream strip under it.
     expect(css).toMatch(/footer\[data-site-footer\]\s*\{\s*padding-bottom:\s*var\(--bottom-inset\)/);
