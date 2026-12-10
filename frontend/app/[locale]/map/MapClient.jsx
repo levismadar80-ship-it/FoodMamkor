@@ -526,9 +526,12 @@ export default function MapPage({ initialChipGate = null }) {
   // MEH-4547: one sort control for both shells (frontend.md «One control, one
   // element»): the desktop list header and, since Sapir 10/12, the phone's
   // bottom-sheet count row. The two mounts differ only in their test id.
-  const renderSortSelect = (testId) => (
+  // The sheet's peek row is 20px of text: its select takes -my-3 so the 44px
+  // tap target adds no height there (a taller row slid the first card under
+  // the bottom nav, map-back-restore on #6295).
+  const renderSortSelect = (testId, marginClass = "-my-2.5") => (
       <SortSelect
-        label={t("map.client.sort.label")} className="-my-2.5" textClassName="text-sm"
+        label={t("map.client.sort.label")} className={marginClass} textClassName="text-sm"
           value={effectiveSort}
           data-testid={testId}
           onChange={(e) => handleSortChange(e.target.value)}
@@ -1198,7 +1201,7 @@ export default function MapPage({ initialChipGate = null }) {
           nearMeEmpty={nearMeEmpty}
           hasOrigin={!!userLoc || filters.cityFilter.trim() !== ""}
           rideExtraPx={showPickCard ? pickCardHeight : 0}
-          sortControl={renderSortSelect("map-sort-select-sheet")}
+          sortControl={renderSortSelect("map-sort-select-sheet", "-my-3")}
           loadError={feed.loadError}
           onRetry={feed.retry}
         >
