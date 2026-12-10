@@ -391,6 +391,7 @@
       "Write(.claude/settings.json)",
       "Edit(.env*)",
       "Write(.env*)",
+      "MultiEdit(.env*)",
       "Write(backend/app/main.py)",
       "Write(backend/app/config.py)",
       "Write(.claude/hooks/**)",
