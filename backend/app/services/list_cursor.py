@@ -16,15 +16,26 @@ from __future__ import annotations
 import base64
 import binascii
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
 
 _BAD_CURSOR = "הסמן לדף הבא לא תקין. התחילו מהדף הראשון, בלי cursor."
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+# Far past any real walk (100 rows a page), and inside Postgres' bigint: a
+# hand-made offset of 10**30 was a 500 before this cap (reviewer probe).
+OFFSET_MAX = 100_000
+
+
+def _micros(moment: datetime) -> int:
+    """Microseconds since the epoch. Whole seconds would drop a business
+    created in the same second just before page 1: listed on page 1, left out
+    of the next pages, so the offset would skip a row."""
+    return (moment - _EPOCH) // timedelta(microseconds=1)
 
 
 def encode(offset: int, as_of: datetime) -> str:
-    raw = json.dumps({"o": offset, "t": int(as_of.timestamp())}, separators=(",", ":"))
+    raw = json.dumps({"o": offset, "t": _micros(as_of)}, separators=(",", ":"))
     return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
 
 
@@ -34,8 +45,11 @@ def decode(cursor: str) -> tuple[int, datetime]:
         padded = cursor + "=" * (-len(cursor) % 4)
         data = json.loads(base64.urlsafe_b64decode(padded.encode()))
         offset, stamp = data["o"], data["t"]
-        if not isinstance(offset, int) or not isinstance(stamp, int) or offset < 0:
+        # `type(...) is int`: a JSON true is an int to isinstance.
+        if type(offset) is not int or type(stamp) is not int:
             raise ValueError
-        return offset, datetime.fromtimestamp(stamp, tz=timezone.utc)
+        if not 0 <= offset <= OFFSET_MAX:
+            raise ValueError
+        return offset, _EPOCH + timedelta(microseconds=stamp)
     except (binascii.Error, ValueError, KeyError, TypeError, OverflowError, OSError):
         raise HTTPException(status_code=422, detail=_BAD_CURSOR) from None

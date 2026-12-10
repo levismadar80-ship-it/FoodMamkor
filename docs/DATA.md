@@ -1922,7 +1922,9 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                carries X-Next-Cursor and Link: <https://<site>/api/producers?…&cursor=…>; rel="next".
                                                The cursor holds the next offset and the moment page 1 was read; every later page
                                                leaves out businesses created after it, so a walk never repeats a row when one joins.
-                                               A broken cursor → 422 Hebrew. Code: services/list_cursor.py.
+                                               A broken cursor, or an offset above 100,000, → 422 Hebrew. Code: services/list_cursor.py.
+                                               Pinned is only who EXISTS (created_at, to the microsecond): a business removed or hidden
+                                               mid-walk, or a rating/distance change under those sorts, can still move a row across pages.
                                                MEH-1465: ?category is REPEATABLE (list[int]) — ?category=1&category=2 ORs over the
                                                ids (a producer in any selected category matches). A single ?category=5 still works
                                                (parses to [5]). Filtered via EXISTS on producer_categories (Producer.categories.any),

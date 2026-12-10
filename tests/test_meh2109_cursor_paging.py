@@ -6,8 +6,13 @@ pins the list to the moment the first page was read, so a reader walking the
 pages sees every business once.
 """
 
+import base64
+import json
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
+from app.services import list_cursor
 from tests.conftest import make_producer
 
 
@@ -71,6 +76,58 @@ def test_control_offset_paging_repeats_a_row_when_one_is_added(client, db):
     db.commit()
     page2 = _names(client.get("/producers?limit=2&offset=2"))
     assert set(page1) & set(page2)
+
+
+def test_a_business_created_in_the_same_second_before_page_one_is_not_skipped(
+    client, db, monkeypatch
+):
+    """Page 1 is read 0.3 s after a business is created, in the same second.
+    With a whole-second snapshot the next pages left it out, so the offset
+    skipped a row."""
+    _seed(db, 3)
+    second = datetime.now(timezone.utc).replace(microsecond=100_000)
+    late = make_producer(db, name="עסק שנוסף באותה שנייה")
+    late.created_at = second.replace(tzinfo=None)
+    db.commit()
+
+    class _Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return second + timedelta(milliseconds=300)
+
+    monkeypatch.setattr("app.routers.producers.datetime", _Clock)
+    seen = []
+    reply = client.get("/producers?limit=2")
+    seen += _names(reply)
+    while "X-Next-Cursor" in reply.headers:
+        reply = client.get(
+            f"/producers?limit=2&cursor={reply.headers['X-Next-Cursor']}"
+        )
+        seen += _names(reply)
+    assert sorted(seen) == sorted(
+        [f"עסק מספר {i:02d}" for i in range(3)] + ["עסק שנוסף באותה שנייה"]
+    )
+
+
+def _raw_cursor(payload):
+    raw = json.dumps(payload).encode()
+    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"o": 10**30, "t": 1},  # was a 500: bigint out of range
+        {"o": list_cursor.OFFSET_MAX + 1, "t": 1},
+        {"o": True, "t": True},  # a JSON true is an int to isinstance
+        {"o": -1, "t": 1},
+        [1, 2],
+    ],
+)
+def test_a_hand_made_cursor_out_of_bounds_is_a_hebrew_422(client, payload):
+    reply = client.get(f"/producers?cursor={_raw_cursor(payload)}")
+    assert reply.status_code == 422
+    assert "הסמן" in reply.json()["detail"]
 
 
 def test_a_broken_cursor_is_a_hebrew_422(client):
