@@ -126,7 +126,7 @@ every tool (`tools[]`), held equal to the server by `tests/test_meh2109_agent_si
 
 | Directory | State | How |
 |---|---|---|
-| Official MCP Registry | **renamed 09/12/2026 to `il.co.mehamakor/mehamakor`** (domain namespace, HTTP auth: the public key is `frontend/public/.well-known/mcp-registry-auth`, the private key stays on Sapir's PC in `~/.mehamakor-registry/`; Ora's «Listed in MCP registries» counts only a domain-verified entry, and the GitHub name no longer shows). Before that: published 03/12/2026 as `io.github.levismadar80-ship-it/mehamakor` 1.1.0, which stays in the registry under the old name; source now at 1.2.0 (the two order tools), to publish after the release that ships them ([entry](https://registry.modelcontextprotocol.io/v0.1/servers?search=mehamakor)); source `docs/mcp/server.json` (#5769). The server card (`frontend/public/.well-known/mcp/server-card.json`) and the server's `initialize` answer carry the same name and version (`tests/test_meh2109_agent_site.py`). | `mcp-publisher login github` as the repo owner, then, from `docs/mcp/`, `mcp-publisher publish` (it reads `server.json` in the current folder). An update = a new `version` (a published version is never edited or deleted). |
+| Official MCP Registry | **renamed 09/12/2026 to `il.co.mehamakor/mehamakor`** (domain namespace, HTTP auth: the public key is `frontend/public/.well-known/mcp-registry-auth`, the private key stays on Sapir's PC in `~/.mehamakor-registry/`; Ora's «Listed in MCP registries» counts only a domain-verified entry, and the GitHub name no longer shows). Before that: published 03/12/2026 as `io.github.levismadar80-ship-it/mehamakor` 1.1.0, which stays in the registry under the old name; source now at 1.3.0 (1.2.0: the two order tools; 1.3.0: `cursor` on `search_businesses`, MEH-4548), to publish after the release that ships them ([entry](https://registry.modelcontextprotocol.io/v0.1/servers?search=mehamakor)); source `docs/mcp/server.json` (#5769). The server card (`frontend/public/.well-known/mcp/server-card.json`) and the server's `initialize` answer carry the same name and version (`tests/test_meh2109_agent_site.py`). | `mcp-publisher login github` as the repo owner, then, from `docs/mcp/`, `mcp-publisher publish` (it reads `server.json` in the current folder). An update = a new `version` (a published version is never edited or deleted). |
 | Claude Connectors Directory | form, by Sapir | claude.ai/directory/manage → Submit new → MCP connector (needs a paid claude.ai plan). Auth: none. Documentation URL: `https://mehamakor.co.il/he/mcp` (the public docs page, #5770). |
 | ChatGPT apps / plugins | form, by Sapir | platform.openai.com, after individual verification of the OpenAI organization. Needs a domain token at `/.well-known/openai-apps-challenge` (a frontend route, added once OpenAI issues the token). |
 
@@ -146,7 +146,7 @@ the result returns that has no description there; a new field is described in
 the same PR.
 
 Every list tool pages the same way (`backend/app/services/mcp_paging.py`): it
-takes `offset` and answers `next_offset` (null on the last page). Added 08/12:
+takes `offset` and answers `next_offset` (null on the last page); `search_businesses` also takes the `GET /producers` `cursor` and answers `next_cursor` (MEH-4548). Added 08/12:
 search returned 20 of 29 businesses with no next page, so an agent never saw
 nine a visitor sees. A tool with a `limit` and no `offset` fails
 `tests/test_meh2109_mcp_output_docs.py`.

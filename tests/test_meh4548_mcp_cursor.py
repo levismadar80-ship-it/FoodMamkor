@@ -3,6 +3,10 @@ GET /producers (#6270). A cursor pins the walk to the moment of page 1, so a
 business that joins mid-walk does not push a row from one page onto the next.
 `offset` keeps working as before."""
 
+from datetime import datetime, timezone
+
+from app.services import list_cursor
+from app.services.mcp_paging import OFFSET_MAX
 from tests.test_meh2109_cursor_paging import _seed
 from tests.conftest import make_producer
 
@@ -80,3 +84,31 @@ def test_the_tool_schema_offers_the_cursor(client):
     search = next(t for t in tools if t["name"] == "search_businesses")
     assert "cursor" in search["inputSchema"]["properties"]
     assert "next_cursor" in search["outputSchema"]["properties"]
+
+
+def test_a_rest_cursor_is_accepted_and_pinned(client, db):
+    """The interop claim: a GET /producers X-Next-Cursor works as the MCP cursor."""
+    _seed(db, 4)
+    rest = client.get("/producers?limit=2")
+    make_producer(db, name="עסק חדש שהצטרף")
+    db.commit()
+    page = _call(client, {"limit": 2, "cursor": rest.headers["X-Next-Cursor"]})
+    assert page["isError"] is False
+    assert not set(_names(page)) & {p["name"] for p in rest.json()}
+    assert "עסק חדש שהצטרף" not in _names(page)
+
+
+def test_a_cursor_past_the_tool_limit_is_refused_not_clamped(client, db):
+    cursor = list_cursor.encode(OFFSET_MAX + 10, datetime.now(timezone.utc))
+    page = _call(client, {"cursor": cursor})
+    assert page["isError"] is True
+    assert "GET /api/producers" in page["content"][0]["text"]
+
+
+def test_a_cursor_at_the_tool_limit_still_works(client, db):
+    cursor = list_cursor.encode(OFFSET_MAX, datetime.now(timezone.utc))
+    assert _call(client, {"cursor": cursor})["isError"] is False
+
+
+def test_a_non_string_cursor_is_a_tool_error(client, db):
+    assert _call(client, {"cursor": 5})["isError"] is True

@@ -82,7 +82,14 @@ def cursor_of(arguments: dict[str, Any]) -> tuple[int, datetime] | None:
         raise ToolInputError(
             "This cursor is not valid. Start again from the first page (no cursor)."
         ) from None
-    return min(offset, OFFSET_MAX), as_of
+    if offset > OFFSET_MAX:
+        # A GET /producers cursor may point past what this tool pages; clamping
+        # would repeat rows (and loop at the edge), so it is refused.
+        raise ToolInputError(
+            f"This cursor points past result {OFFSET_MAX}, the most this tool pages. "
+            "Narrow the search, or page the rest at GET /api/producers with the same cursor."
+        )
+    return offset, as_of
 
 
 def next_cursor(offset: int, returned: int, total: int, as_of: datetime) -> str | None:
