@@ -151,7 +151,11 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
 
 
 def _views(
-    db: Session, orders: list[ProductOrder], access: OrderAccess
+    # Any, as the list route's query result was: the models are untyped Column
+    # attributes, and customer_order_counts takes the phones as plain str.
+    db: Session,
+    orders: list[Any],
+    access: OrderAccess,
 ) -> list[dict[str, Any]]:
     # MEH-4205: each business's single places, read once, not once per order.
     only: dict[Any, dict[str, str]] = {}
