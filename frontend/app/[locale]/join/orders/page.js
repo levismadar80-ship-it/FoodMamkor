@@ -62,7 +62,8 @@ const SHOTS = {
   setup_4: { src: "/join/orders/setup-4-enable.webp", width: 716, height: 110 },
   setup_5: { src: "/join/orders/setup-5-preview.webp", width: 780, height: 720 },
 };
-const FAQ = ["no_show", "cancel", "delivery", "shabbat", "friday", "receipts", "staff"];
+// MEH-4574: the objections first (WhatsApp, Wolt, effort, a missed order), then the how-to.
+const FAQ = ["whatsapp", "wolt", "hard", "missed", "no_show", "cancel", "delivery", "shabbat", "friday", "receipts", "staff"];
 const ACTIONS = ["confirm", "propose", "decline"];
 const AFTER_STEPS = ["approved", "day_before", "ready", "handed", "review"];
 // Steps that happen only for some orders: the reminder (approved at least 26 h
