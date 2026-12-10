@@ -22,6 +22,7 @@ import { Link } from "@/i18n/navigation";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import ExternalLink from "@/components/ui/ExternalLink";
+import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import PageTitle from "@/components/ui/PageTitle";
 import PillTabs from "@/components/ui/PillTabs";
@@ -188,9 +189,7 @@ export default function AdminSocialPostsPage() {
 
       {loading && <SkeletonList count={3} label={t("common.loading_f")} />}
       {!loading && loadFailed && (
-        <p role="alert" className="text-sm text-danger-700">
-          {t("social_posts.load_error")}
-        </p>
+        <InlineMessage>{t("social_posts.load_error")}</InlineMessage>
       )}
       {!loading && !loadFailed && rows.length === 0 && (
         <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted">
