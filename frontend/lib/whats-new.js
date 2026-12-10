@@ -38,6 +38,13 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.41 (10/12): merge trains 4 and 5: the order card, order search,
+  // product photos on order lines and free items in a manual order
+  // (MEH-4518), one /board read for the orders tab, Intl formatter caching
+  // (#6246), the 500 ms progress-bar delay (MEH-4167), privacy text,
+  // design passes and flake fixes. The pending list was empty (each tool PR
+  // carried its own Whats-new line), so items: 0.
+  { version: "1.5.41", key: "v1_5_41", date: "2026-12-10", items: 0 },
   // 1.5.40 (10/12): merge trains 2 and 3: «הנחת כמות» on group buys
   // (MEH-4446, the one pending line, written and checked in its PR), the
   // questions customers ask per category (MEH-4463), the agent discovery
