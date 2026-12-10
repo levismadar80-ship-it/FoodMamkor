@@ -71,7 +71,9 @@ class SocialPost(Base):
         # One a day: the Israel calendar day of the slot, not the exact time.
         Index(
             "uq_social_posts_one_per_day",
-            text("((scheduled_for AT TIME ZONE 'Asia/Jerusalem')::date)"),
+            text(
+                "((scheduled_for AT TIME ZONE 'Asia/Jerusalem')::date)"  # guard-ok: fixed by the migration
+            ),
             unique=True,
             postgresql_where=text("status IN ('queued', 'published')"),
         ),
