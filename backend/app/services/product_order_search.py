@@ -4,7 +4,7 @@ Purpose:  Narrow the business's order list to the orders whose customer name or
           phone matches what the owner typed, closed orders included.
 Does NOT: decide who sees which order (services/order_access.visible_orders
           runs first) or page the result (routers/product_order_business.py).
-Related:  backend/app/utils/phone.py (the stored phone is "972" + 9 digits,
+Related:  backend/app/utils/phone.py (the stored phone is the calling code + 9 digits,
           services/product_order_phone.canonical_phone).
 History:  MEH-4518 (creation: order search, Sapir 09/12, from the
           mysweetorders.app comparison).
@@ -17,6 +17,7 @@ from typing import Any
 
 from sqlalchemy import false
 
+from app.market import MARKET
 from app.models.product_orders import ProductOrder
 from app.utils.sql import LIKE_ESCAPE, escape_like
 
@@ -32,18 +33,20 @@ _SPACES = re.compile(r"\s+")
 def _phone_digits(raw: str) -> str | None:
     """The digits to look for in the stored phone, or None for a name search.
 
-    A local number ("054…") is stored without its trunk 0, after "972".
+    A local number ("054…") is stored without its trunk 0, after the
+    market's calling code (MEH-4444: `app.market`).
     """
+    code = MARKET.phone_country_code
     if re.search(r"[^\d\s+()\-]", raw):
         return None
     digits = _NON_DIGIT.sub("", raw)
     if len(digits) < PHONE_MIN_DIGITS:
         return None
     if digits.startswith("0"):
-        return "972" + digits[1:]
-    if digits.startswith("9720"):
-        # "+972 054…": the country code and the trunk 0 together.
-        return "972" + digits[4:]
+        return code + digits[1:]
+    if digits.startswith(code + "0"):
+        # "+<code> 054…": the country code and the trunk 0 together.
+        return code + digits[len(code) + 1 :]
     return digits
 
 
