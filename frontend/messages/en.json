@@ -5697,11 +5697,11 @@
       },
       "fields": {
         "ingredients": {
-          "label": "Ingredients for what you make in one go",
-          "helper": "For example a tray of cookies, a pot of jam or a crate of vegetables."
+          "label": "What the ingredients cost for one batch",
+          "helper": "For example for a tray of cookies, a pot of jam or a crate of vegetables."
         },
         "units": {
-          "label": "How many units for sale it makes",
+          "label": "How many units one batch makes",
           "helper": "Count what you sell: 20 cookies, 40 packs of cheese, 12 dozen eggs."
         },
         "wastePct": {
@@ -5709,7 +5709,7 @@
           "helper": "Units that break, get tasted or don't sell. 5% means one in every 20 doesn't sell."
         },
         "minutes": {
-          "label": "Minutes of work on that amount"
+          "label": "Minutes of work for one batch"
         },
         "hourlyRate": {
           "label": "Hourly wage",
@@ -5725,7 +5725,7 @@
         },
         "delivery": {
           "label": "Delivery for this order",
-          "helper": "Fuel or a courier to the event. Split across all units."
+          "helper": "Fuel or a courier to the event. The amount is split across all units."
         },
         "quantity": {
           "label": "How many units in the order",
@@ -5755,7 +5755,7 @@
       },
       "result_label": "Suggested price per unit",
       "total_label": "Total for {qty, plural, one {one unit} other {# units}}",
-      "summary_title": "Where the price goes, per unit",
+      "summary_title": "Price breakdown, per unit",
       "parts": {
         "materials": "Ingredients (incl. waste)",
         "labour": "Your wage",
@@ -5782,13 +5782,13 @@
         "kg_event": "Quote: {qty} kilos, {price} per kilo. Total {total}."
       },
       "invalid": "Numbers only, for example 12 or 2.5.",
-      "empty": "To see a price, fill in how many units for sale it makes.",
-      "empty_event": "To see a price, fill in how many units it makes and how many are in the order.",
-      "fix_fields": "One field has something that is not a number. Fix the field marked in red and the price comes back.",
+      "empty": "To see a price, fill in how many units one batch makes.",
+      "empty_event": "To see a price, fill in how many units one batch makes and how many are in the order.",
+      "fix_fields": "One field has something that is not a number. Fix the field marked in red to see a price.",
       "ai_fill": {
         "title": "Describe it in words, or paste the message",
         "intro": "Write what your ingredients cost, how much one batch makes and what was ordered. You can also paste the order message. We put the numbers into the calculator and ask about anything missing.",
-        "fill_label": "Your costs and order in your words",
+        "fill_label": "The details, in your words",
         "fill_placeholder": "For example: I was asked for 200 desserts for an event. One batch costs me 115 ILS and makes 40 desserts, takes two and a half hours. Box 1.5 ILS, delivery 80.",
         "fill_send": "Fill the calculator",
         "reading": "Reading the text…",
@@ -5796,7 +5796,7 @@
         "empty": "We found no numbers for the calculator in the text. Add a few more details and try again.",
         "filled": "{count, plural, one {We filled one detail from the text} other {We filled # details from the text}}. Worth checking the numbers.",
         "missing": "For an accurate price, we still need:",
-        "missing_hint": "Those steps are open below. Percentages the text did not give stay as they were.",
+        "missing_hint": "We opened those steps below. Percentages the text did not mention did not change.",
         "photo": "Or upload a photo of the message",
         "photo_reading": "Reading the photo…",
         "photo_failed": "We could not read the photo. You can paste or type the text instead.",
@@ -5817,7 +5817,7 @@
       "result_label_pack": "Suggested price for a pack of {pack}",
       "per_unit": "{price} per unit",
       "total_label_pack": "Total for {qty, plural, one {one pack} other {# packs}}",
-      "summary_title_pack": "Where the price goes, per pack",
+      "summary_title_pack": "Price breakdown, per pack",
       "sell": {
         "label": "How you sell",
         "unit": "By the unit",
@@ -5825,7 +5825,7 @@
       },
       "fields_kg": {
         "units": {
-          "label": "How many kilos to sell it makes",
+          "label": "How many kilos one batch makes",
           "helper": "Weigh what you sell: 2.5 kilos of jam, 4 kilos of cheese."
         },
         "wastePct": {
@@ -5842,7 +5842,7 @@
         }
       },
       "result_label_kg": "Suggested price per kilo",
-      "summary_title_kg": "Where the price goes, per kilo",
+      "summary_title_kg": "Price breakdown, per kilo",
       "total_label_kg": "Total for {qty} kilos"
     },
     "index": {
