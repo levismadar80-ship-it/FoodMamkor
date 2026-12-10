@@ -35,6 +35,12 @@ vi.mock("next-intl", () => ({
     if (key === "producer.detail.header.status.orders_closed") {
       return `ההזמנות סגורות עכשיו · נפתחות ${values.day} ב־${values.time}`;
     }
+    if (key === "producer.detail.header.status.orders_closed_short") {
+      return `ההזמנות נפתחות ${values.day} ב־${values.time}`;
+    }
+    if (key === "producer.detail.header.status.preorder_no_time") {
+      return "הזמנה מראש";
+    }
     if (key === "producer.detail.header.status.preorder") {
       return `הזמנה מראש · שעות ההזמנות מ${values.day} ב־${values.time}`;
     }
@@ -152,8 +158,9 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
     expect(LINE()).toBeNull();
     const el = CLOSED();
     expect(el).toBeTruthy();
-    // Next opening is next Sunday 09:00, from the real derivation.
-    expect(el.textContent).toBe("ההזמנות סגורות עכשיו · נפתחות opening_hours.weekdays.sun ב־9:00");
+    // Next opening is next Sunday 09:00, from the real derivation. 10/12: the
+    // card says it in the compact form (2 lines at 390, the header's was 3).
+    expect(el.textContent).toBe("ההזמנות נפתחות opening_hours.weekdays.sun ב־9:00");
   });
 
   it("closed is muted and open is primary, the page header's tones", () => {
@@ -175,7 +182,9 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
   it("a closed card of a business that takes site orders says pre-order, as the page does", () => {
     vi.setSystemTime(SUNDAY_2200_ISRAEL);
     render(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW, takes_site_orders: true }} />);
-    expect(CLOSED().textContent).toContain("הזמנה מראש");
+    // 10/12: the card says only «הזמנה מראש» (1 line at 390, was 3); the
+    // order hours stay in the business page header.
+    expect(CLOSED().textContent).toBe("הזמנה מראש");
   });
 
   it("renders NOTHING when the producer has no window at all", () => {

@@ -400,7 +400,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   const orderLineLabel =
     orderLineStatus?.branch === "vacation" || (orderLineOpen && orderLineStatus.nextChange == null)
       ? null
-      : orderStatusLabel(orderLineStatus, t);
+      : orderStatusLabel(orderLineStatus, t, { compact: true });
 
   // 10/12 card-states review: a business on vacation stays in the list, and
   // until now its card said nothing about it (the order line is suppressed
