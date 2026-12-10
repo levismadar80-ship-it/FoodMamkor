@@ -12,13 +12,13 @@
  */
 
 /** Where an order came from, read by MEH-4575; harmless before it ships. */
-export const GREETING_SOURCE = "wa";
+const GREETING_SOURCE = "wa";
 
 /**
  * @param {string} pageUrl the business page, absolute, no query
  * @returns {string}
  */
-export function greetingLink(pageUrl) {
+function greetingLink(pageUrl) {
   return `${pageUrl}?src=${GREETING_SOURCE}`;
 }
 
