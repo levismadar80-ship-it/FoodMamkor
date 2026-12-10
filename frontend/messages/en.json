@@ -7787,6 +7787,15 @@
           "bags_done": "{handed} handed over · {no_show} no-show",
           "codes_link": "Pickup codes",
           "details_link": "Details"
+        },
+        "wa_greeting": {
+          "title": "WhatsApp auto-reply",
+          "intro": "A customer who writes to you on WhatsApp Business gets a message with your order link on the site right away, so a message that arrives while you are busy is not lost.",
+          "message": "Hello, you have reached {name}.\nYou can order from us here and pick the products and a time that suits you:\n{url}\nFor anything else, we will answer here soon.",
+          "step_open": "In WhatsApp Business, open Settings, then Business tools, then «Greeting message».",
+          "step_paste": "Turn the greeting on, paste the message and save.",
+          "step_away": "Want people who write while you are closed to get the link too? Paste it into «Away message» as well.",
+          "when_sent": "WhatsApp sends the greeting to a customer who writes to you for the first time, or after a long break in the chat."
         }
       },
       "weekly_summary": {
