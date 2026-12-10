@@ -95,7 +95,6 @@ POST	/producers/me/option-groups	pending-ui	MEH-4572
 PUT	/producers/me/option-groups/{_}	pending-ui	MEH-4572
 PUT	/producers/me/option-groups/{_}/options/{_}/stock	pending-ui	MEH-4572
 PUT	/producers/me/option-groups/{_}/products	pending-ui	MEH-4572
-PUT	/products/{_}/option-groups	pending-ui	MEH-4572
 #
 # --- old spellings kept through a release, each with the card that removes it
 POST	/rescue/orders/{_}/no_show	unused	MEH-3711
