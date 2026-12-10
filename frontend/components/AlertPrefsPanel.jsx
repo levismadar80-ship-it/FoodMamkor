@@ -19,6 +19,7 @@ import Switch from "@/components/ui/Switch";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { rescueBagsEnabled } from "@/lib/rescue";
 import Input from "@/components/ui/Input";
+import Pressable from "@/components/ui/Pressable";
 
 const DEFAULT_PREFS = {
   notify_new_event: true,
@@ -223,13 +224,13 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
         {/* MEH-1359: exactly one dismissal affordance at a time — while the phone
             sub-field is open its own × is the active one, so hide the header ×. */}
         {onClose && !showPhoneField && (
-          <button
+          <Pressable
             onClick={onClose}
             className="text-fg-muted hover:text-text text-lg leading-none shrink-0"
             aria-label={t("close_aria")}
           >
             ×
-          </button>
+          </Pressable>
         )}
       </div>
 
@@ -282,13 +283,13 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
                 >
                   {phoneSaving ? t("saving") : t("phone_save_cta")}
                 </Button>
-                <button
+                <Pressable
                   onClick={cancelPhone}
                   className="text-fg-muted hover:text-text text-lg leading-none px-2 py-2"
                   aria-label={t("close_aria")}
                 >
                   ×
-                </button>
+                </Pressable>
               </div>
             </div>
           )}
@@ -308,7 +309,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
           )}
 
           {(pushStatus === "prompt" || pushStatus === "denied") && (
-            <button
+            <Pressable
               onClick={enablePush}
               disabled={pushStatus === "denied"}
               className="w-full text-xs border border-primary/30 text-primary px-3 py-2 rounded-sm hover:bg-primary/5 transition disabled:opacity-50 flex items-center justify-center gap-1.5"
@@ -324,7 +325,7 @@ export default function AlertPrefsPanel({ producerId, producerName, onClose }) {
                   {t("push_enable")}
                 </>
               )}
-            </button>
+            </Pressable>
           )}
 
           {pushStatus === "granted" && (

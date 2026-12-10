@@ -198,6 +198,8 @@ erDiagram
         smallint available_weekdays "MEH-3618: Sun=1..Sat=64, NULL = every day, CHECK 1..127"
         smallint daily_limit "daily stock 27/11: units per pickup day across variants, NULL = no limit, CHECK 1..999"
         smallint lead_days "MEH-3932: pickup Israel day >= today + N, NULL = no product rule, CHECK 1..30 (MEH-4012)"
+        int cost_materials_agorot "MEH-3962: unit cost, materials + packaging, owner-only, CHECK 0..1M (agorot)"
+        int cost_labour_agorot "MEH-3962: unit cost, her own work, owner-only, CHECK 0..1M (agorot)"
         uuid connection_id FK "MEH-4422: catalog_connections, SET NULL; nullable"
         string external_id "MEH-4422: id in the source; unique with connection_id"
         string source_hash "MEH-4422: hash of the last synced values"
@@ -324,6 +326,16 @@ erDiagram
         timestamp created_at
     }
 
+    product_order_payments {
+        uuid id PK
+        uuid order_id FK "CASCADE, indexed"
+        int amount_agorot "1..10,000,000"
+        string method "bit | paybox | bank_transfer | cash | credit_card"
+        date paid_on "Israel day"
+        datetime created_at
+        uuid created_by FK "users, SET NULL"
+    }
+
     producer_customer_notes {
         uuid id PK
         uuid producer_id FK "CASCADE"
@@ -418,6 +430,8 @@ erDiagram
         uuid variant_id FK "nullable, SET NULL (MEH-3617)"
         string variant_name "copied at order time (MEH-3617)"
         string note "nullable, 140; the buyer's note on this dish (MEH-4073)"
+        int unit_materials_agorot "nullable, cost copied at order time (MEH-3962)"
+        int unit_labour_agorot "nullable, cost copied at order time (MEH-3962)"
     }
 
     catalog_connections {
@@ -958,6 +972,7 @@ erDiagram
     products ||--o{ product_restock_requests : "«לעדכן אותי», CASCADE (MEH-4000 follow-up)"
     users ||--o{ product_restock_requests : "CASCADE"
     producers ||--o{ producer_customer_notes : "CASCADE (MEH-4038)"
+    product_orders ||--o{ product_order_payments : "the business's payment log, CASCADE (MEH-3962)"
     product_orders ||--o{ product_order_notifications : "messages owed, once per kind+channel (MEH-3296)"
     products |o--o{ product_order_items : "SET NULL on delete"
     products ||--o{ product_variants : "sizes or flavours, max 10 (MEH-3617)"
@@ -1062,6 +1077,12 @@ erDiagram
 > NULL). `EXPECTED_TABLES` unchanged. Migration `46f93af4b4ae`. Stage B
 > (MEH-4416): tiers are written on `POST /group-buys` only; the daily
 > group-buy job (or marking fulfilled) stamps `final_price_per_unit` once.
+
+> **slk item 2b — big-buyer price (MEH-4439, 08/12/2026):** `group_buys` gains
+> `bulk_min_units` (INTEGER, NULL) and `bulk_price_per_unit` (NUMERIC(10,2),
+> NULL), CHECK `group_buys_bulk_price_check` (both NULL, or both set, min ≥ 2,
+> price > 0 and below `price_per_unit_group`). `EXPECTED_TABLES` unchanged.
+> Migration `b3d5f7a9c1e4`.
 
 > **MEH-3735 — group-buy no-show (24/11/2026):** `group_buy_commits` gains
 > `pickup_code` (4 digits, UNIQUE per group, backfilled for existing commits),

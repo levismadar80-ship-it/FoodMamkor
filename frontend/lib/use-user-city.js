@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 
 const STORAGE_KEY = "user_city";
 const EVENT_NAME = "mehamakor:city-changed";
@@ -45,26 +45,28 @@ export function seedCityFromProfile(profileCity) {
   window.dispatchEvent(new CustomEvent(EVENT_NAME));
 }
 
-export function useUserCity() {
-  const [city, setCityState] = useState(null);
+/** @param {() => void} onChange */
+function subscribeCity(onChange) {
+  // MEH-1269: named handlers, so the cleanup removes what it added.
+  /** @param {StorageEvent} e */
+  const onStorage = (e) => {
+    if (e.key === STORAGE_KEY) onChange();
+  };
+  window.addEventListener(EVENT_NAME, onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(EVENT_NAME, onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
 
-  useEffect(() => {
-    setCityState(read());
-    const onChanged = () => setCityState(read());
-    // MEH-1269: the "storage" listener was previously an anonymous inline
-    // handler, so cleanup below could not remove it — a listener leak on every
-    // unmount/remount of any useUserCity consumer. Named handler + matching
-    // removeEventListener closes the leak.
-    const onStorage = (e) => {
-      if (e.key === STORAGE_KEY) onChanged();
-    };
-    window.addEventListener(EVENT_NAME, onChanged);
-    window.addEventListener("storage", onStorage);
-    return () => {
-      window.removeEventListener(EVENT_NAME, onChanged);
-      window.removeEventListener("storage", onStorage);
-    };
-  }, []);
+export function useUserCity() {
+  // MEH-4467: a store (null on the server and while hydrating), not state
+  // copied in by an effect. `override` keeps a choice made here when storage
+  // is blocked (private mode), as the state version did.
+  const stored = useSyncExternalStore(subscribeCity, read, () => null);
+  const [override, setCityState] = useState(/** @type {{ city: string | null } | null} */ (null));
+  const city = override ? override.city : stored;
 
   const setCity = useCallback((newCity) => {
     try {
@@ -74,7 +76,8 @@ export function useUserCity() {
         localStorage.removeItem(STORAGE_KEY);
       }
     } catch {}
-    setCityState(newCity || null);
+    // Storage took it → follow storage; blocked → hold the choice locally.
+    setCityState(read() === (newCity || null) ? null : { city: newCity || null });
     window.dispatchEvent(new CustomEvent(EVENT_NAME));
   }, []);
 

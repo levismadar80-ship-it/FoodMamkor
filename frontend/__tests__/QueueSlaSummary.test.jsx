@@ -118,8 +118,8 @@ describe("QueueSlaSummary (MEH-2138 chunk E)", () => {
     };
 
     it("0 and 1 are neutral", () => {
-      expect(toneOf(0)).toContain("bg-gray-100");
-      expect(toneOf(1)).toContain("bg-gray-100");
+      expect(toneOf(0)).toContain("bg-background-alt");
+      expect(toneOf(1)).toContain("bg-background-alt");
     });
 
     it("2 is amber — the day before the promise is broken", () => {

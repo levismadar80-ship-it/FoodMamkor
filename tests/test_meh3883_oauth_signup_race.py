@@ -45,7 +45,9 @@ def _rival_hook(rival_kwargs, extra_rows=()):
             return None
         # Only the route's lookup BY EMAIL (the provider-id lookup also selects
         # the email column, so the WHERE clause is what tells them apart).
-        if "WHERE users.email" not in str(state.statement):
+        # The letter-case PR (MEH-4259) made it lower(users.email).
+        sql = str(state.statement)
+        if "WHERE users.email" not in sql and "WHERE lower(users.email)" not in sql:
             return None
         fired["done"] = True
         result = state.invoke_statement()  # the route sees "email is free"

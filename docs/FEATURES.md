@@ -153,6 +153,7 @@ left in v1" vs "what's planned for v2".
 | `/about/for-businesses/guides/whatsapp-replies` | Guide: WhatsApp Business greeting, away message and quick replies, with ready texts (MEH-4405) |
 | `/about/for-businesses/guides/events-workshops` | Guide: publishing a workshop or an event (event vs experience, fields, schedule shapes, review, cancelling a date) (MEH-4423) |
 | `/about/for-businesses/guides/getting-paid` | Guide: how customers pay the business directly (payment card, pay-ahead link, marking paid, fees) (MEH-4423) |
+| `/about/for-businesses/guides/self-check` | Guide: seven free checks of where a business shows up (Google, same details everywhere, reviews, AI answers, links) (Refs MEH-3429) |
 | `/about/for-businesses/guides/seasonal-calendar` | Guide: holiday calendar for businesses |
 | `/stories/[slug]` | A story about one business, ending on its card (MEH-3994); only published stories are built |
 | `/contact` | Contact form |

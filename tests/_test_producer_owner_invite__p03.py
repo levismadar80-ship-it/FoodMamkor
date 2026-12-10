@@ -373,13 +373,19 @@ class TestTokenNeverReachesSentry:
         arrive in, including the ones that are not dicts at all."""
         from app.sentry import _scrub_event_urls
 
+        import copy
+
         for event in (
             {},
             {"request": None},
             {"request": {"url": 7}},
             {"transaction": []},
         ):
+            before = copy.deepcopy(event)
             _scrub_event_urls(event)  # must not raise
+            # …and must not "fix" a malformed event by dropping fields:
+            # nothing in these shapes is a string URL, so nothing changes.
+            assert event == before
 
     def test_the_middleware_binds_the_redacted_form(self, client, db):
         """The unit above proves the function; this proves it is WIRED. A

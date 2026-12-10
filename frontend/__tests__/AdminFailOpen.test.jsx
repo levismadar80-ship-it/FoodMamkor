@@ -39,6 +39,12 @@ vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn(), i
 
 import AdminLoadError from "@/components/admin/AdminLoadError";
 import { useAdminProducers } from "@/app/[locale]/admin/producers/use-admin-producers";
+import { FreshSwr } from "./helpers/fresh-swr";
+
+// MEH-4467: the list reads through useUserApi, which waits for a signed-in user.
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
+}));
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -64,14 +70,14 @@ describe("pending-producers queue — the four branches (MEH-2096)", () => {
 
   it("success with data — rows land, no error", async () => {
     get.mockResolvedValue({ data: rows });
-    const { result } = renderHook(() => useAdminProducers());
+    const { result } = renderHook(() => useAdminProducers(), { wrapper: FreshSwr });
     await waitFor(() => expect(result.current.producers).toHaveLength(1));
     expect(result.current.loadError).toBe(false);
   });
 
   it("success but empty — an empty queue is NOT an error", async () => {
     get.mockResolvedValue({ data: [] });
-    const { result } = renderHook(() => useAdminProducers());
+    const { result } = renderHook(() => useAdminProducers(), { wrapper: FreshSwr });
     await waitFor(() => expect(result.current.loadError).toBe(false));
     expect(result.current.producers).toEqual([]);
   });
@@ -81,13 +87,29 @@ describe("pending-producers queue — the four branches (MEH-2096)", () => {
     // setProducers([]), so `producers` was [] and there was no error flag at
     // all — identical state to the empty-success case directly above.
     get.mockRejectedValue(new Error("network down"));
-    const { result } = renderHook(() => useAdminProducers());
+    const { result } = renderHook(() => useAdminProducers(), { wrapper: FreshSwr });
     await waitFor(() => expect(result.current.loadError).toBe(true));
+  });
+
+  it("a filter change after a failed first read keeps the page, not the skeleton (MEH-3818)", async () => {
+    get.mockRejectedValueOnce(new Error("network down"));
+    const pending = [];
+    get.mockImplementation(() => new Promise((res) => { pending.push(() => res({ data: rows })); }));
+    const { result } = renderHook(() => useAdminProducers(), { wrapper: FreshSwr });
+    await waitFor(() => expect(result.current.loadError).toBe(true));
+    expect(result.current.firstLoadDone).toBe(true);
+
+    // A new key with no answer yet: the page must not fall back to its
+    // skeleton (that would replace the toolbar the admin just clicked).
+    act(() => { result.current.setProducerStatus("approved"); });
+    expect(result.current.firstLoadDone).toBe(true);
+    await act(async () => { pending.forEach((release) => release()); });
+    await waitFor(() => expect(result.current.producers).toHaveLength(1));
   });
 
   it("retry after a failure clears the error and loads the rows", async () => {
     get.mockRejectedValueOnce(new Error("network down"));
-    const { result } = renderHook(() => useAdminProducers());
+    const { result } = renderHook(() => useAdminProducers(), { wrapper: FreshSwr });
     await waitFor(() => expect(result.current.loadError).toBe(true));
 
     get.mockResolvedValue({ data: rows });

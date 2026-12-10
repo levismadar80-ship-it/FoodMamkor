@@ -14,6 +14,7 @@
  * History:  MEH-2109 (creation).
  */
 import { SITE_URL } from "@/lib/env";
+import { pageUpdated } from "./page-dates";
 
 /** @typedef {(key: string, values?: Record<string, string>) => string} T */
 
@@ -24,12 +25,12 @@ const VALUES = ["transparency", "proximity", "quality", "safety"];
  * @param {"he" | "en"} locale
  * @param {string} path a page path without locale or leading slash
  */
-function pageUrl(locale, path) {
+export function pageUrl(locale, path) {
   return `${SITE_URL}${locale === "he" ? "" : `/${locale}`}/${path}`;
 }
 
 /** @param {string[]} lines */
-const join = (lines) => `${lines.join("\n").trim()}\n`;
+export const join = (lines) => `${lines.join("\n").trim()}\n`;
 
 /**
  * /about.md: the page's story and criteria, in the page's order (not its
@@ -93,7 +94,7 @@ export function buildAboutMd(t, tAbout, locale) {
     "",
     `${t("contact.subtitle")} ${pageUrl(locale, "contact")}`,
     "",
-    tAbout("updated_at"),
+    tAbout("updated_at", { date: pageUpdated("about", locale) }),
   ]);
 }
 

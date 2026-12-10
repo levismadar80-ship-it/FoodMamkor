@@ -264,11 +264,16 @@ export const I18N_KEY_PATH = /group_buys\.friday_delivery/;
 // Categories carry the FIRST TWO names lib/home-categories.js declares, so the
 // category grid resolves real ids for its two hero cards (MEH-1080: a card whose
 // id does not resolve renders inert, with no link) and the MT:1174 heading rows
-// have a category to select. Names come from CATEGORY_CARDS, not from literals.
-export type CategoryCard = { key: string; name: string; image?: string };
-export const CARDS = CATEGORY_CARDS as CategoryCard[];
-export const CAT_A = { id: 101, name: CARDS[0].name, requires_license: false };
-const CAT_B = { id: 102, name: CARDS[1].name, requires_license: false };
+// have a category to select. Slugs come from CATEGORY_CARDS, not from literals;
+// a card's shown name is he.json category_names.<slug> (MEH-4467: the cards
+// carry no Hebrew name of their own).
+export type CategoryCard = { key: string; slug: string; name: string; image?: string };
+export const CARDS: CategoryCard[] = (CATEGORY_CARDS as Omit<CategoryCard, "name">[]).map((c) => ({
+  ...c,
+  name: (he.category_names as Record<string, string>)[c.slug],
+}));
+export const CAT_A = { id: 101, name: CARDS[0].name, slug: CARDS[0].slug, requires_license: false };
+const CAT_B = { id: 102, name: CARDS[1].name, slug: CARDS[1].slug, requires_license: false };
 /** A category id no fixture business carries — the MT:1085 zero-result branch. */
 export const CAT_EMPTY = { id: 199, name: "קטגוריה ריקה", requires_license: false };
 export const CATEGORIES = [CAT_A, CAT_B, CAT_EMPTY];
@@ -334,6 +339,9 @@ export function producer(
     // loaded business takes orders on the site (gateMin 1), so every row takes
     // them and the promoted row and the sheet carry it.
     takes_site_orders: true,
+    // MEH-4475: `open_saturday` («פתוח בשבת») shows once one loaded business
+    // is open on Saturday (gateMin 1), so every row is; censused in beforeAll.
+    open_saturday: true,
     // MEH-4368: each «סגנון מטבח» axis shows once one loaded business declares
     // that style (gateMin 1). Rows take a third of the closed list each (at most
     // 3, the server cap), so P1–P3 already cover every style; censused in
@@ -401,12 +409,15 @@ const SCOPE_ALL_DECLARED = { vegan_scope: "all", vegetarian_scope: "all" };
 // certificate (filter-taxonomy.js gateMin 1, the server's ?kosher filter), so
 // one row carries one, or the sheet has no kosher row to assert on.
 const KASHRUT_CHECKED = { kashrut_verified_at: "2026-01-01T00:00:00Z" };
+// MEH-4476: «בלי תעודת כשרות» is gated at one business whose owner declared
+// no certificate (filter-taxonomy.js gateMin 1), so one other row carries it.
+const NO_KASHRUT_CERTIFICATE = { no_kashrut_certificate: true };
 const REST = [6, 7, 8, 9, 10].map((n) =>
   producer(
     n,
     `עסק לדוגמה ${n}`,
     CAT_B,
-    n === 6 ? SCOPE_ALL_DECLARED : n === 7 ? KASHRUT_CHECKED : {},
+    n === 6 ? SCOPE_ALL_DECLARED : n === 7 ? KASHRUT_CHECKED : n === 8 ? NO_KASHRUT_CERTIFICATE : {},
   ),
 );
 export const PRODUCERS: Producer[] = [P1, P2, P3, P4, P5, ...REST];
@@ -447,6 +458,8 @@ export const feedForCategory =
     return cat === id ? CAT_A_MEMBERS : [];
   };
 
+// Above STATS_DISPLAY_THRESHOLD (5) and below TRUST_COUNT_THRESHOLD (25,
+// use-home-page.js): the trust band shows its sentence with no count line.
 export const STATS_ABOVE = { producers_count: PRODUCERS.length, categories_count: CATEGORIES.length };
 // MEH-2804 follow-up: at/above TRUST_COUNT_THRESHOLD (25, use-home-page.js) so the
 // band's count line renders. /stats is mocked on its own — it does not have to
@@ -503,7 +516,19 @@ export async function mockApi(
     // in flight).
     seen.stats += 1;
     if (opts.statsDelayMs) await new Promise((r) => setTimeout(r, opts.statsDelayMs));
-    return route.fulfill({ json: opts.stats ?? STATS_ABOVE });
+    if (opts.stats !== undefined) return route.fulfill({ json: opts.stats });
+    // MEH-4427: with no `stats` asked for, answer what the backend answers. The
+    // server shell reads /stats too (MEH-4063), so a fixed default disagreed
+    // with it: the shell drew the count line (32 on staging, 35 in the CI seed,
+    // both over 25) and this route's old default of 10 took it away, a 32px
+    // collapse of the trust band. When it landed after the test scrolled the
+    // grid into view it was CLS 0.39-0.43 on /?category=2 (staging run
+    // 48362357901), and the load guard failed the test. A runner with no
+    // backend still gets a valid answer; its server shell then had no count
+    // either (it reads the same missing backend), so 10 matches it.
+    const real = await route.fetch().catch(() => null);
+    if (real?.ok()) return route.fulfill({ response: real });
+    return route.fulfill({ json: STATS_ABOVE });
   });
   await page.route("**/api/search/trending**", (route: Route) => route.fulfill({ json: opts.trending ?? [] }));
   await page.route("**/api/search?**", (route: Route) => {

@@ -45,6 +45,20 @@ target_metadata = Base.metadata
 # across all runners for the mutual exclusion to hold.
 MIGRATION_ADVISORY_LOCK_KEY = 273273273
 
+# MEH-4275: the longest a migration statement waits for a lock before it gives
+# up. Without it, an ALTER queued behind a long query holds every later read
+# and write on that table until the query ends. 5 s fails the boot instead
+# (Railway keeps the old deployment serving); a retry usually lands. It is the
+# connection's startup value, so a revision's `SET LOCAL lock_timeout TO
+# DEFAULT` returns to 5 s, not to "wait forever". It holds for every
+# statement, row locks of a backfill included. A revision that must wait
+# longer sets its own (`SET LOCAL lock_timeout = '30s'` in the transaction; in
+# an autocommit_block, `SET lock_timeout = 0` … `RESET lock_timeout`, the
+# CREATE INDEX CONCURRENTLY recipe in docs/MIGRATIONS.md).
+# The migration URL must be a direct connection with no `options` of its own:
+# connect_args["options"] replaces any in the URL.
+MIGRATION_LOCK_TIMEOUT = "5s"
+
 
 def run_migrations_offline() -> None:
     """Emit migration SQL without an active connection (--sql flag)."""
@@ -57,6 +71,11 @@ def run_migrations_offline() -> None:
         compare_type=True,
     )
     with context.begin_transaction():
+        # MEH-4275: this line is for the linter (squawk,
+        # scripts/ci/squawk-new-revisions.sh). It is not the online setup: a
+        # revision's `SET LOCAL lock_timeout TO DEFAULT` would drop it to 0 for
+        # the rest of an emitted script, which is never meant to be run.
+        context.execute(f"SET lock_timeout = '{MIGRATION_LOCK_TIMEOUT}'")
         context.run_migrations()
 
 
@@ -66,31 +85,44 @@ def run_migrations_online() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args={"options": f"-c lock_timeout={MIGRATION_LOCK_TIMEOUT}"},
     )
     with connectable.connect() as connection:
-        context.configure(
-            connection=connection,
-            target_metadata=target_metadata,
-            compare_type=True,
+        # MEH-273: serialize concurrent `alembic upgrade` runs. Two runners
+        # (e.g. overlapping Railway deploys, both booting the Dockerfile
+        # migrate step) would otherwise race on `upgrade head` — the loser can
+        # observe a half-applied head and partially re-apply a revision. The
+        # second runner BLOCKS here until the first is done, then re-reads the
+        # now-current head and no-ops. Single-runner acquires it uncontended.
+        # MEH-4275: a SESSION lock, not a transaction one, so it also covers a
+        # revision that leaves the transaction for an `autocommit_block` (the
+        # CREATE INDEX CONCURRENTLY recipe in docs/MIGRATIONS.md); released by
+        # the unlock below or, on a crash, when the connection closes. Waiting
+        # for the other runner is meant to block, so the lock limit is lifted
+        # for this statement only (RESET returns to the startup value).
+        # Offline mode (--sql) is untouched: there is no session to lock.
+        connection.execute(text("SET lock_timeout = 0"))
+        connection.execute(
+            text("SELECT pg_advisory_lock(:lock_key)"),
+            {"lock_key": MIGRATION_ADVISORY_LOCK_KEY},
         )
-        with context.begin_transaction():
-            # MEH-273: serialize concurrent `alembic upgrade` runs. Two runners
-            # (e.g. overlapping Railway deploys, both booting the Dockerfile
-            # migrate step) would otherwise race on `upgrade head` — the loser
-            # can observe a half-applied head and partially re-apply a revision.
-            # A transaction-scoped Postgres advisory lock makes the second
-            # invocation BLOCK here until the first commits; it then re-reads the
-            # now-current head and no-ops. Auto-released on commit/rollback (no
-            # leak, no explicit unlock). Single-runner acquires it uncontended —
-            # no behavior change. Relies on the single-transaction default (this
-            # env.py does NOT set transaction_per_migration, so every revision
-            # shares this one transaction). Offline mode (--sql) is untouched: it
-            # emits SQL with no live session to lock.
+        connection.execute(text("RESET lock_timeout"))
+        connection.commit()
+        try:
+            context.configure(
+                connection=connection,
+                target_metadata=target_metadata,
+                compare_type=True,
+            )
+            with context.begin_transaction():
+                context.run_migrations()
+        finally:
+            connection.rollback()
             connection.execute(
-                text("SELECT pg_advisory_xact_lock(:lock_key)"),
+                text("SELECT pg_advisory_unlock(:lock_key)"),
                 {"lock_key": MIGRATION_ADVISORY_LOCK_KEY},
             )
-            context.run_migrations()
+            connection.commit()
 
 
 if context.is_offline_mode():
