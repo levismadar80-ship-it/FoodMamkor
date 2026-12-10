@@ -286,6 +286,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // MEH-1943 chunk 3: the delivery 422s resolve to the owner DeliveryCard's
   // copy (dashboard.producer.delivery.errors.<code>) — one home per sentence.
   const tDelivery = useTranslations("dashboard.producer.delivery");
+  const tAvail = useTranslations("dashboard.producer.availability");
   const router = useRouter();
   const { run, isBusy } = useAdminAction();
   // MEH-4208: start from the business, not an empty form.
@@ -1255,7 +1256,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         <div className="mt-3">
           <Input
             type="date"
-            label={t("producers.form.fields.opening_date")}
+            label={tAvail("opening_date_label")}
             helperText={t("producers.form.fields.opening_date_hint")}
             value={form.opening_date}
             onChange={(e) => update("opening_date", e.target.value)}

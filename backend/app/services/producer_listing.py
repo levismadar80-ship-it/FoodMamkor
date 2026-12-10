@@ -688,11 +688,9 @@ def site_orders_condition() -> ColumnElement[bool]:
         )
         .exists()
     )
-    # MEH-4571: «נפתח בקרוב» takes no orders before its opening day (the
-    # day itself is open) — product_order_menu.opening_soon.
-    opened = or_(
-        Producer.opening_date.is_(None), Producer.opening_date <= israel_today()
-    )
+    # MEH-4571: no orders before the opening day (availability_validation.opening_soon)
+    od = Producer.opening_date
+    opened = or_(od.is_(None), od <= israel_today())
     return and_(is_business(), opened, takes)
 
 

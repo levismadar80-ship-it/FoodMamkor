@@ -16527,6 +16527,18 @@
             "title": "Offers Delivery",
             "type": "boolean"
           },
+          "opening_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Date"
+          },
           "organic_certified": {
             "default": false,
             "title": "Organic Certified",
@@ -17429,6 +17441,18 @@
             "default": false,
             "title": "Open Saturday",
             "type": "boolean"
+          },
+          "opening_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Date"
           },
           "opening_hours": {
             "anyOf": [
@@ -18588,6 +18612,18 @@
             ],
             "title": "Offers Delivery"
           },
+          "opening_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Date"
+          },
           "opening_hours": {
             "anyOf": [
               {
@@ -19645,6 +19681,18 @@
             "title": "Open Saturday",
             "type": "boolean"
           },
+          "opening_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Date"
+          },
           "opening_hours": {
             "anyOf": [
               {
@@ -20577,6 +20625,18 @@
             "default": false,
             "title": "Open Saturday",
             "type": "boolean"
+          },
+          "opening_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Date"
           },
           "opening_hours": {
             "anyOf": [
@@ -22704,6 +22764,18 @@
             "title": "Open Saturday",
             "type": "boolean"
           },
+          "opening_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Date"
+          },
           "opening_hours": {
             "anyOf": [
               {
@@ -24534,6 +24606,18 @@
               }
             ],
             "title": "Offers Delivery"
+          },
+          "opening_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Date"
           },
           "opening_hours": {
             "anyOf": [

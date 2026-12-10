@@ -2432,7 +2432,6 @@
           "owner_photo_remove": "Remove photo",
           "secondary_phone": "Second phone (optional)",
           "secondary_phone_label": "What is this number for? (e.g. orders)",
-          "opening_date": "Opening date",
           "opening_date_hint": "Until this date the page shows “Opens …” and takes no orders. Empty = already open"
         },
         "duplicate": {
@@ -6522,7 +6521,6 @@
         "opening_date_reveal": "Not open yet? Add an opening date",
         "opening_date_label": "Opening date",
         "opening_date_hint": "Until this date the page shows “Opens …” and takes no orders",
-        "opening_date_save": "Save",
         "opening_date_remove": "Remove the opening date",
         "opening_date_required": "Pick an opening date",
         "opening_date_saved": "Saved. Until opening day the page shows “Opens …”",

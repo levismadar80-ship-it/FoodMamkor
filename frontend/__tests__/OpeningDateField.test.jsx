@@ -38,7 +38,7 @@ describe("OpeningDateField", () => {
     const input = screen.getByLabelText(/opening_date_label/);
     expect(input).toHaveAttribute("min", "2027-01-10");
     fireEvent.change(input, { target: { value: "2027-02-01" } });
-    fireEvent.click(screen.getByRole("button", { name: /opening_date_save/ }));
+    fireEvent.click(screen.getByRole("button", { name: /vacation_confirm/ }));
     await waitFor(() => expect(put).toHaveBeenCalledWith("/producers/me", { opening_date: "2027-02-01" }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith("2027-02-01"));
   });
@@ -55,7 +55,7 @@ describe("OpeningDateField", () => {
   it("saving with an empty date asks for one and sends nothing", () => {
     render(<OpeningDateField openingDate={null} />);
     fireEvent.click(screen.getByRole("button", { name: /opening_date_reveal/ }));
-    fireEvent.click(screen.getByRole("button", { name: /opening_date_save/ }));
+    fireEvent.click(screen.getByRole("button", { name: /vacation_confirm/ }));
     expect(put).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent(/opening_date_required/);
   });

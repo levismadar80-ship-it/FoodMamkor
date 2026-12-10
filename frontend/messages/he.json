@@ -2432,7 +2432,6 @@
           "owner_photo_remove": "הסרת תמונה",
           "secondary_phone": "טלפון נוסף (לא חובה)",
           "secondary_phone_label": "למה המספר הזה? (למשל: להזמנות)",
-          "opening_date": "תאריך פתיחה",
           "opening_date_hint": "עד התאריך הזה הדף יציג «נפתח ב…», ואי אפשר יהיה להזמין. ריק = העסק כבר פתוח"
         },
         "duplicate": {
@@ -6515,7 +6514,6 @@
         "opening_date_reveal": "העסק עוד לא נפתח? הוסיפו תאריך פתיחה",
         "opening_date_label": "תאריך פתיחה",
         "opening_date_hint": "עד התאריך הזה הדף יציג «נפתח ב…», ואי אפשר יהיה להזמין",
-        "opening_date_save": "שמרו",
         "opening_date_remove": "הסירו את תאריך הפתיחה",
         "opening_date_required": "בחרו תאריך פתיחה",
         "opening_date_saved": "נשמר. עד יום הפתיחה הדף יציג «נפתח ב…»",

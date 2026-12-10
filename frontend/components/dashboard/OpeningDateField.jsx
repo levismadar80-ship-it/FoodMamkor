@@ -102,7 +102,7 @@ export default function OpeningDateField({ openingDate = null, onSaved }) {
           </IconButton>
         )}
         <Button type="button" onClick={() => save(value)} disabled={busy} variant="primary" size="sm">
-          {t("opening_date_save")}
+          {t("vacation_confirm")}
         </Button>
       </div>
       <p id="opening-date-hint" className="mt-2 text-xs text-fg-muted">
