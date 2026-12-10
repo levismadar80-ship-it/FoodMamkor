@@ -625,7 +625,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     of work mid-way — a draft of Hebrew copy in a doc or a card counts as copy
     (18/11). A PR that adds Hebrew to
     `frontend/messages/he.json` fails `scripts/checks/hebrew-copy-skills-guard.sh` unless its `Skills:` line names
-    `hebrew-content-writer` and `clarify`.
+    `hebrew-content-writer` and `clarify`, and from 17/12 a `Cold read:` line
+    (a non-author read of the whole screen, testing.md «Rule 5a»).
     A PR that adds a component, hook or helper module also carries `Reuse:`
     (what existing code it checked first, MEH-3612); `reuse-line-guard.sh` warns.
     A new primitive (overlay, positioning, form handling, date or calendar,

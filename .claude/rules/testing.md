@@ -355,6 +355,23 @@ its comment. `auth.py` / `upload.py` / permissions / `backend/app/routers/**` al
 the built-in `/security-review`, and `auth.py` / `upload.py` / permissions a
 web-search CVE check ([security.md](./security.md)).
 
+**The cold read: Hebrew copy is read by someone who did not write it (MEH-4124, Sapir 10/12).**
+A PR that adds or changes Hebrew in `frontend/messages/he.json` gets a reader that
+did not write the copy: a fresh subagent, given only the strings of each screen the
+diff touches (every string on that screen, the old ones next to the new, never the
+code). As a business owner or a customer, it says in its own words what each string
+asks or tells. A string it explains wrongly, or one whose «ממנה» / «הזאת» / «זה»
+points at nothing on the screen, is rewritten and read again. The PR body records it:
+`Cold read: <who read, which screens, N strings, M fixed>`
+(`hebrew-copy-skills-guard.sh`, blocking from 17/12). Why a second reader: the
+author knows what she meant, so her own words always read as clear to her; the
+skills (`hebrew-content-writer`, `clarify`) let the author check herself, and on
+10/12 the pricing calculator passed both and still shipped «כמה יחידות יוצאות
+ממנה» and «לאן הולך המחיר». Industry: GOV.UK «2i», no content goes live before a
+second person who did not write it reads it; GOV.UK and 18F test words by asking a
+reader what a sentence means. The persona pass chosen on 04/12 (MEH-4320) lived
+only in project memory and never ran again; this is that pass, written down.
+
 **RED-tier PRs: the fresh reviewer runs on Fable (Sapir 15/11, MEH-3271).** For a
 RED-tier PR (auth, schema/Alembic, security, central components, prod — ADR-016)
 the rule-5a reviewer subagent is started with `model: "fable"`. If Fable is
