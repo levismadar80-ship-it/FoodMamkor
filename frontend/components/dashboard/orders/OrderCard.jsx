@@ -361,7 +361,7 @@ export default function OrderCard({ order, onChanged, payLink = null }) {
   const locale = useLocale();
   return (
     <li
-      className="rounded-xl border border-border bg-surface p-4 space-y-3 overflow-hidden"
+      className="rounded-lg border border-border bg-surface p-4 space-y-3 overflow-hidden"
       data-testid="order-card"
       data-status={order.status}
     >
