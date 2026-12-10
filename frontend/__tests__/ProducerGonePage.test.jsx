@@ -35,7 +35,7 @@ vi.mock("@/app/[locale]/producer/[id]/ProducerDetail", () => ({
 }));
 vi.mock("next-intl/middleware", () => ({
   default: () => () => ({
-    headers: new Map([
+    headers: new Headers([
       ["x-middleware-next", "1"],
       ["x-middleware-request-x-next-intl-locale", "en"],
     ]),
@@ -46,7 +46,7 @@ const rewrite = vi.fn((url, init) => ({
   __rewrite: true,
   url,
   status: init?.status,
-  headers: new Map(),
+  headers: new Headers(),
 }));
 vi.mock("next/server", () => ({
   NextResponse: {
@@ -107,7 +107,7 @@ describe("MEH-2534 — middleware", () => {
         return { ...nextUrl, clone: nextUrl.clone };
       },
     };
-    return { nextUrl, url: `https://staging.mehamakor.online${pathname}`, headers: new Map() };
+    return { nextUrl, url: `https://staging.mehamakor.online${pathname}`, headers: new Headers() };
   };
   const backendReturns = (status) => {
     global.fetch = vi.fn(async () => ({ ok: status >= 200 && status < 300, status }));
@@ -180,7 +180,7 @@ describe("MEH-2534 — Hebrew slugs arrive percent-encoded", () => {
   it("middleware checks the backend for an encoded Hebrew slug instead of hard-404ing", async () => {
     global.fetch = vi.fn(async () => ({ ok: true, status: 200 }));
     const nextUrl = { pathname: `/he/${ENC}`, clone() { return { ...nextUrl }; } };
-    const res = await middleware({ nextUrl, url: `https://x${nextUrl.pathname}`, headers: new Map() });
+    const res = await middleware({ nextUrl, url: `https://x${nextUrl.pathname}`, headers: new Headers() });
     expect(res?.__rewrite).toBeFalsy();
     expect(global.fetch).toHaveBeenCalled();
   });

@@ -10,11 +10,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("next-intl/middleware", () => ({
-  default: () => () => ({ headers: new Map(), __intl: true }),
+  default: () => () => ({ headers: new Headers(), __intl: true }),
 }));
 
-const rewrite = vi.fn((url, init) => ({ __rewrite: true, url, status: init?.status }));
-const redirect = vi.fn((url, status) => ({ __redirect: true, url, status, headers: new Map() }));
+const rewrite = vi.fn((url, init) => ({ __rewrite: true, url, status: init?.status, headers: new Headers() }));
+const redirect = vi.fn((url, status) => ({ __redirect: true, url, status, headers: new Headers() }));
 vi.mock("next/server", () => ({
   NextResponse: {
     rewrite: (url, init) => rewrite(url, init),
@@ -35,7 +35,7 @@ const requestFor = (pathname, search = "") => {
       return { ...nextUrl, clone: nextUrl.clone };
     },
   };
-  return { nextUrl, url: `https://staging.mehamakor.online${pathname}${search}`, headers: new Map() };
+  return { nextUrl, url: `https://staging.mehamakor.online${pathname}${search}`, headers: new Headers() };
 };
 
 const backend404 = (body) => {
