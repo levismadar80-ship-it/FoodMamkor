@@ -16,6 +16,7 @@ business page already shows. Card: MEH-2109.
 | Auth | none |
 | Protocol versions | `2026-07-28` (per-request era, no handshake), `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05`: every version the official SDK (`mcp` 2.x) speaks, one list (`SUPPORTED_VERSIONS` in `mcp_sdk.py`) for initialize, the header check and the server card |
 | Limit | 60 requests a minute per IP (one tool call = one request) |
+| Logo | `serverInfo.icons` + `websiteUrl` on all three servers (`SERVER_ICONS` in `mcp_protocol.py`, files in `frontend/public/`). claude.ai does not read them for a custom connector yet: it shows the domain's favicon as Google's favicon service has it, else the first letter of the name (anthropics/claude-ai-mcp#152) |
 
 - **Claude (claude.ai / Claude Desktop):** Settings → Connectors → Add custom
   connector → the URL above.
