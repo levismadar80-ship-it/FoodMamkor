@@ -810,7 +810,7 @@ ADMIN_DOCS: dict[str, Docs] = {
         "admin_notes": "The admin's private notes.",
         "owner_invite_email": "Where the owner invite went, for a page the admin built.",
         "owner_invite_consent_note": "The admin's record of the owner's written consent to publish; null = no consent recorded.",
-        "consent_screenshot_url": "A screenshot of that written consent, if saved.",
+        "has_consent_screenshot": "Whether a screenshot of that written consent is saved.",
         "claim_link_sent_at": "When the claim link was last sent.",
         "last_confirmed_at": "When the owner last confirmed the page is up to date.",
         "products_count": "How many products the page has.",

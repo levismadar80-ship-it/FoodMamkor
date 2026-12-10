@@ -16,7 +16,7 @@ import logging
 from html import escape as html_escape
 
 from app.config import settings
-from app.services.email import send_email
+from app.services.email import send_email, send_email_result
 from app.services.email_layout import button, frame, note_row
 from app.services.share_links import looks_like_share_code  # MEH-3975
 
@@ -400,18 +400,22 @@ def send_admin_connection_notice(
     body = (
         "שלום,\n\n"
         f"{app_name} חובר עכשיו לחשבון המנהלת במהמקור, "
-        "ויכול לקרוא ולפעול בממשק הניהול בשמך.\n\n"
+        "ויכול לקרוא את נתוני הניהול בשמך.\n\n"
         "אם את חיברת אותו, אין צורך לעשות דבר.\n"
         "אם לא, כדאי לנתק אותו מיד ולהחליף סיסמה.\n\n"
         f"לניתוק: {base}/settings\n\n"
         "בברכה,\nמהמקור"
     )
-    send_email(
+    result = send_email_result(
         email,
         "מהמקור - עוזרת AI חוברה לחשבון המנהלת",
         body,
         test_cause=test_cause,
     )
+    if result in ("failed", "unconfigured"):
+        # Fable review 10/12, finding 8: this mail is her only sign of a
+        # connection she did not make, so a lost one is an error, not noise.
+        logger.error("[admin-mcp] connection notice not sent: %s", result)
 
 
 # ---------------------------------------------------------------------------

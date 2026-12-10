@@ -28,6 +28,7 @@ import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { errorMessage } from "@/lib/errors";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
+import { getPasskeyAssertion } from "@/lib/webauthn";
 import { OAuthCheckSchema, OAuthDecisionSchema } from "@/lib/api-responses";
 import StatusPage from "@/components/StatusPage";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -112,7 +113,18 @@ function useCheck(params) {
   return check;
 }
 
-function useDecision(params) {
+/**
+ * An admin approves with a fresh passkey assertion: the server refuses the
+ * session alone (admin MCP, 10/12/2026). Same ceremony as the passkey
+ * settings page (admin/settings/PasskeySettings.jsx stepUp).
+ */
+async function adminPasskeyProof() {
+  const { data } = await api.post("/auth/passkey/step-up/options");
+  return { ticket: data.ticket, credential: await getPasskeyAssertion(data.options) };
+}
+
+/** @param {Record<string, string>} params @param {boolean} admin */
+function useDecision(params, admin) {
   const t = useTranslations("oauth_authorize");
   const tErr = useTranslations("error");
   const [busy, setBusy] = useState(false);
@@ -121,7 +133,9 @@ function useDecision(params) {
     setBusy(true);
     setError("");
     try {
-      const res = await api.post(path, params);
+      const approving = path === "/oauth/authorize/approve";
+      const body = admin && approving ? { ...params, passkey: await adminPasskeyProof() } : params;
+      const res = await api.post(path, body);
       const parsed = OAuthDecisionSchema.safeParse(res.data);
       if (!parsed.success) throw new Error("bad answer");
       window.location.assign(parsed.data.redirect_to);
@@ -137,7 +151,7 @@ function useDecision(params) {
 function Consent({ check, params }) {
   const t = useTranslations("oauth_authorize");
   const { user } = useAuth();
-  const { busy, error, decide } = useDecision(params);
+  const { busy, error, decide } = useDecision(params, check.audience === "admin");
   const customer = isCustomer(check);
   return (
     <StatusPage

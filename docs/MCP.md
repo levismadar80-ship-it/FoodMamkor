@@ -421,11 +421,11 @@ and her confirmation.
 | | |
 |---|---|
 | URL | `https://mehamakor.co.il/api/mcp/admin` |
-| Switch | env `MCP_ADMIN_ENABLED`; off: every admin route 404, an admin `resource` is `invalid_target`, every admin token refused and its grant deleted |
-| Who may connect | an account with `role = 'admin'` that has a passkey enrolled (`services/admin_passkey.requires_passkey`), so the sign-in that approves showed the passkey |
+| Switch | env `MCP_ADMIN_ENABLED`; off: every admin route 404, an admin `resource` is `invalid_target`, and every admin grant is deleted (at boot, `startup.py`, and on any admin request), so switching it on again never revives an old connection |
+| Who may connect | an account with `role = 'admin'` that has a passkey enrolled (`services/admin_passkey.requires_passkey`), and only with a fresh assertion of that passkey made on the consent page (`passkey: {ticket, credential}` in the approve body, from `/auth/passkey/step-up/options`): the session, a password or a recovery code alone never connects |
 | Tokens | access 15 min; refresh rotated but never past 7 days from the approval: she approves again with the passkey every week |
 | Connections | at most 2 (one per app); a mail to the account on every approval |
-| Scopes | `admin:read`, `admin:write` (write tools not built yet) |
+| Scopes | `admin:read` only; `admin:write` joins with the write tools (chunk 3) |
 | Tools | `list_pending_businesses`, `admin_search_businesses`, `admin_get_business`, `search_leads`, `list_audit_log`, `get_admin_stats` (`services/mcp_admin_tools.py`) |
 
 - **Claude:** Settings → Connectors → Add custom connector →

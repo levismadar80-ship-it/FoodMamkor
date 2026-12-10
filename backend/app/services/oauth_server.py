@@ -75,7 +75,9 @@ MAX_CUSTOMER_CONNECTIONS = 10
 # Admin server (10/12/2026): Sapir's admin account. Shorter tokens than the
 # owner's: an admin connection is worth more to a thief.
 ADMIN = "admin"
-ADMIN_SCOPES = ("admin:read", "admin:write")
+# admin:write joins in chunk 3, with the confirm-on-the-site step; until then
+# an admin connection can only read (Fable review 10/12, finding 6).
+ADMIN_SCOPES = ("admin:read",)
 MCP_ADMIN_PATH = "/api/mcp/admin"
 MAX_ADMIN_CONNECTIONS = 2
 ADMIN_ACCESS_TTL = timedelta(minutes=15)
@@ -101,6 +103,23 @@ def admin_enabled() -> bool:
     Off: no admin connection can start, existing admin tokens answer 401 and
     refresh fails, so turning it off ends every admin connection at once."""
     return os.getenv("MCP_ADMIN_ENABLED", "").strip().lower() in _TRUTHY
+
+
+def end_admin_connections_if_off(db: Session) -> int:
+    """While the switch is off, delete every admin grant, so turning it on
+    again never brings an old connection back (Fable review 10/12, finding
+    1). Called at boot (startup.py: a change of MCP_ADMIN_ENABLED redeploys)
+    and by every refused admin request. Returns how many it ended."""
+    if admin_enabled():
+        return 0
+    ended = (
+        db.query(OAuthGrant)
+        .filter(OAuthGrant.audience == ADMIN)
+        .delete(synchronize_session=False)
+    )
+    if ended:
+        db.commit()
+    return int(ended)
 
 
 def scopes_for(audience: str) -> tuple[str, ...]:
@@ -694,7 +713,10 @@ def admin_session_for_token(db: Session, token: str | None) -> AdminSession | No
     """The admin session behind a bearer token, or None (→ 401). Only an
     admin grant: an owner's or a customer's token never opens it, even on an
     admin's own account."""
-    if not admin_enabled() or not token or not token.startswith(ACCESS_PREFIX):
+    if not admin_enabled():
+        end_admin_connections_if_off(db)
+        return None
+    if not token or not token.startswith(ACCESS_PREFIX):
         return None
     grant = (
         db.query(OAuthGrant)
@@ -727,6 +749,7 @@ def admin_session_for_token(db: Session, token: str | None) -> AdminSession | No
 __all__ = [
     "ADMIN",
     "ADMIN_SCOPES",
+    "end_admin_connections_if_off",
     "AdminSession",
     "admin_enabled",
     "admin_session_for_token",

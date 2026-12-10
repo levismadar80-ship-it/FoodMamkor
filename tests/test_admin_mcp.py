@@ -22,6 +22,7 @@ from app.models.oauth import OAuthGrant
 from app.services import oauth_server
 from app.utils.clock import utc_now
 from tests.conftest import auth_header, make_producer, make_user
+from tests.test_meh3305_admin_passkeys_routes import SoftAuthenticator
 from tests.test_owner_mcp_oauth import (
     FORM,
     REDIRECT,
@@ -56,18 +57,34 @@ def _no_mail():
         yield sent
 
 
+# Each test admin's passkey device, by user id: approving an admin connection
+# needs a real assertion of it (Fable review 10/12, finding 4).
+DEVICES: dict = {}
+
+
 def _admin(db, passkey=True, role="admin"):
     user = make_user(db, role=role, email=f"a{uuid.uuid4().hex[:8]}@example.com")
     if passkey:
+        device = SoftAuthenticator(origin="http://localhost", rp_id="localhost")
         db.add(
             AdminPasskey(
                 user_id=user.id,
-                credential_id=uuid.uuid4().bytes,
-                public_key=b"pk",
+                credential_id=device.cred_id,
+                public_key=device._cose(),
             )
         )
         db.commit()
+        DEVICES[user.id] = device
     return user
+
+
+def _proof(client, user, device=None):
+    """A fresh step-up assertion, as the consent page makes it."""
+    opts = client.post("/auth/passkey/step-up/options", headers=auth_header(user))
+    assert opts.status_code == 200, opts.text
+    device = device or DEVICES[user.id]
+    body = opts.json()
+    return {"ticket": body["ticket"], "credential": device.get(body["options"])}
 
 
 def _params(client_id, challenge, **extra):
@@ -78,19 +95,24 @@ def _params(client_id, challenge, **extra):
         "state": "st-a",
         "code_challenge": challenge,
         "code_challenge_method": "S256",
-        "scope": "admin:read admin:write",
+        "scope": "admin:read",
         "resource": oauth_server.resource_url(oauth_server.ADMIN),
     }
     params.update(extra)
     return params
 
 
-def _approve(client, user, client_id=None):
+def _approve(client, user, client_id=None, proof="fresh"):
     client_id = client_id or _register(client).json()["client_id"]
     verifier, challenge = _pkce()
+    body = _params(client_id, challenge)
+    if proof == "fresh":
+        proof = _proof(client, user) if user.id in DEVICES else None
+    if proof is not None:
+        body["passkey"] = proof
     r = client.post(
         "/oauth/authorize/approve",
-        json=_params(client_id, challenge),
+        json=body,
         headers=auth_header(user),
     )
     return client_id, verifier, r
@@ -175,6 +197,44 @@ def test_an_admin_without_a_passkey_cannot_connect(client, db, admin_on):
     assert db.query(OAuthGrant).filter(OAuthGrant.user_id == user.id).count() == 0
 
 
+def test_the_session_alone_cannot_approve_an_admin_connection(
+    client, db, admin_on, _no_mail
+):
+    # A signed-in session (stolen, or signed in by a recovery code) without a
+    # fresh passkey assertion connects nothing (Fable review 10/12, finding 4).
+    user = _admin(db)
+    _, _, r = _approve(client, user, proof=None)
+    assert r.status_code == 403
+    assert r.json()["detail"]["code"] == "oauth_admin_passkey_failed"
+    assert db.query(OAuthGrant).filter(OAuthGrant.user_id == user.id).count() == 0
+    _no_mail.assert_not_called()
+
+
+def test_another_admins_passkey_does_not_approve(client, db, admin_on):
+    user, other = _admin(db), _admin(db)
+    _, _, r = _approve(client, user, proof=_proof(client, other))
+    assert r.status_code == 403
+    assert db.query(OAuthGrant).filter(OAuthGrant.user_id == user.id).count() == 0
+
+
+def test_a_passkey_assertion_approves_once(client, db, admin_on):
+    user = _admin(db)
+    proof = _proof(client, user)
+    _, _, first = _approve(client, user, proof=proof)
+    assert first.status_code == 200
+    _, _, again = _approve(client, user, proof=proof)
+    assert again.status_code == 403
+
+
+def test_a_passkey_of_the_wrong_site_does_not_approve(client, db, admin_on):
+    user = _admin(db)
+    elsewhere = SoftAuthenticator(origin="https://evil.example", rp_id="localhost")
+    elsewhere.key = DEVICES[user.id].key
+    elsewhere.cred_id = DEVICES[user.id].cred_id
+    _, _, r = _approve(client, user, proof=_proof(client, user, elsewhere))
+    assert r.status_code == 403
+
+
 def test_passkeys_not_configured_means_no_admin_connection(
     client, db, admin_on, monkeypatch
 ):
@@ -182,7 +242,7 @@ def test_passkeys_not_configured_means_no_admin_connection(
     # sign-in never asked for it.
     monkeypatch.setattr(settings, "webauthn_rp_id", "", raising=False)
     user = _admin(db)
-    _, _, r = _approve(client, user)
+    _, _, r = _approve(client, user, proof=None)
     assert r.status_code == 403
 
 
@@ -206,7 +266,8 @@ def test_the_check_tells_the_page_it_is_an_admin_connection(client, admin_on):
     resp = client.post("/oauth/authorize/check", json=_params(client_id, _pkce()[1]))
     assert resp.json()["ok"] is True
     assert resp.json()["audience"] == "admin"
-    assert resp.json()["scopes"] == ["admin:read", "admin:write"]
+    # admin:write joins with the write tools (chunk 3).
+    assert resp.json()["scopes"] == ["admin:read"]
 
 
 def test_no_token_gets_a_401_naming_the_admin_metadata(client, admin_on):
@@ -214,7 +275,7 @@ def test_no_token_gets_a_401_naming_the_admin_metadata(client, admin_on):
     assert resp.status_code == 401
     header = resp.headers["www-authenticate"]
     assert "/.well-known/oauth-protected-resource/api/mcp/admin" in header
-    assert 'scope="admin:read admin:write"' in header
+    assert 'scope="admin:read"' in header
     prm = client.get("/.well-known/oauth-protected-resource/api/mcp/admin").json()
     assert prm["resource"] == oauth_server.resource_url(oauth_server.ADMIN)
 
@@ -232,6 +293,25 @@ def test_an_admin_token_does_not_open_the_owner_server(client, db, admin_on):
     user = _admin(db)
     _, tokens = _connect_admin(client, user)
     assert _mcp(client, tokens["access_token"], path="/mcp/owner").status_code == 401
+
+
+def test_a_customer_token_does_not_open_the_admin_server(
+    client, db, admin_on, monkeypatch
+):
+    from tests.test_meh2109_customer_server import _connect_customer, _customer
+
+    monkeypatch.setenv("MCP_CUSTOMER_ENABLED", "1")
+    _, tokens = _connect_customer(client, _customer(db))
+    assert _mcp(client, tokens["access_token"]).status_code == 401
+
+
+def test_an_admin_token_does_not_open_the_customer_server(
+    client, db, admin_on, monkeypatch
+):
+    monkeypatch.setenv("MCP_CUSTOMER_ENABLED", "1")
+    _, tokens = _connect_admin(client, _admin(db))
+    resp = _mcp(client, tokens["access_token"], path="/mcp/customer")
+    assert resp.status_code == 401
 
 
 def test_owner_scopes_are_refused_for_the_admin_server(client, admin_on):
@@ -258,11 +338,39 @@ def test_turning_the_switch_off_ends_every_admin_connection(
     _, tokens = _connect_admin(client, user)
     monkeypatch.delenv("MCP_ADMIN_ENABLED")
     assert _mcp(client, tokens["access_token"]).status_code == 404
+    # On again: the connection made before the switch went off stays dead.
     monkeypatch.setenv("MCP_ADMIN_ENABLED", "1")
-    # The refused call found the switch off only at the route; the grant
-    # itself still has to be ended by the next check while it is off.
+    assert _mcp(client, tokens["access_token"]).status_code == 401
+    assert db.query(OAuthGrant).filter(OAuthGrant.audience == "admin").count() == 0
+
+
+def test_a_deploy_with_the_switch_off_ends_every_admin_connection(
+    client, db, admin_on, monkeypatch
+):
+    # No request reaches the server while it is off: the boot sweep alone
+    # has to end the connection (startup.py runs it after every deploy).
+    user = _admin(db)
+    client_id, tokens = _connect_admin(client, user)
     monkeypatch.delenv("MCP_ADMIN_ENABLED")
-    assert oauth_server.admin_session_for_token(db, tokens["access_token"]) is None
+    assert oauth_server.end_admin_connections_if_off(db) == 1
+    monkeypatch.setenv("MCP_ADMIN_ENABLED", "1")
+    assert _mcp(client, tokens["access_token"]).status_code == 401
+    r = client.post(
+        "/oauth/token",
+        data={
+            "grant_type": "refresh_token",
+            "refresh_token": tokens["refresh_token"],
+            "client_id": client_id,
+        },
+        headers=FORM,
+    )
+    assert r.status_code == 400
+
+
+def test_the_sweep_does_nothing_while_the_switch_is_on(client, db, admin_on):
+    _connect_admin(client, _admin(db))
+    assert oauth_server.end_admin_connections_if_off(db) == 0
+    assert db.query(OAuthGrant).filter(OAuthGrant.audience == "admin").count() == 1
 
 
 def test_removing_her_passkeys_ends_the_connection(client, db, admin_on):
@@ -280,6 +388,52 @@ def test_demotion_ends_the_connection(client, db, admin_on):
     user.role = "consumer"
     db.commit()
     assert not _alive(client, tokens)
+
+
+def _refresh(client, client_id, tokens):
+    return client.post(
+        "/oauth/token",
+        data={
+            "grant_type": "refresh_token",
+            "refresh_token": tokens["refresh_token"],
+            "client_id": client_id,
+        },
+        headers=FORM,
+    )
+
+
+def test_a_demoted_account_cannot_refresh(client, db, admin_on):
+    user = _admin(db)
+    client_id, tokens = _connect_admin(client, user)
+    user.role = "consumer"
+    db.commit()
+    assert _refresh(client, client_id, tokens).status_code == 400
+    assert db.query(OAuthGrant).filter(OAuthGrant.user_id == user.id).count() == 0
+
+
+def test_without_a_passkey_the_connection_cannot_refresh(client, db, admin_on):
+    user = _admin(db)
+    client_id, tokens = _connect_admin(client, user)
+    db.query(AdminPasskey).filter(AdminPasskey.user_id == user.id).delete()
+    db.commit()
+    assert _refresh(client, client_id, tokens).status_code == 400
+
+
+def test_a_blocked_admin_loses_the_connection(client, db, admin_on):
+    user = _admin(db)
+    _, tokens = _connect_admin(client, user)
+    user.is_blocked = True
+    db.commit()
+    assert not _alive(client, tokens)
+
+
+def test_refresh_fails_after_the_week(client, db, admin_on):
+    user = _admin(db)
+    client_id, tokens = _connect_admin(client, user)
+    grant = db.query(OAuthGrant).filter(OAuthGrant.user_id == user.id).one()
+    grant.refresh_expires_at = utc_now() - timedelta(minutes=1)
+    db.commit()
+    assert _refresh(client, client_id, tokens).status_code == 400
 
 
 def test_signing_out_everywhere_ends_the_connection(client, db, admin_on):
@@ -311,16 +465,22 @@ def test_refresh_never_stretches_the_admin_connection_past_a_week(client, db, ad
 
 
 def test_at_most_two_admin_connections(client, db, admin_on):
+    # Three different apps (a different name is a different client id): the
+    # least recently used connection is the one that ends.
     user = _admin(db)
-    for name in ("Claude", "ChatGPT", "Claude"):
+    ids = []
+    for name in ("Claude", "ChatGPT", "Perplexity"):
         client_id = _register(client, name=name).json()["client_id"]
         _connect_admin(client, user, client_id)
-    rows = (
-        db.query(OAuthGrant)
-        .filter(OAuthGrant.user_id == user.id, OAuthGrant.audience == "admin")
-        .count()
-    )
-    assert rows == oauth_server.MAX_ADMIN_CONNECTIONS
+        ids.append(client_id)
+    assert len(set(ids)) == 3
+    left = {
+        g.client_id
+        for g in db.query(OAuthGrant).filter(
+            OAuthGrant.user_id == user.id, OAuthGrant.audience == "admin"
+        )
+    }
+    assert left == set(ids[1:])
 
 
 # --- the read tools -------------------------------------------------------------

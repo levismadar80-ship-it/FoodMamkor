@@ -639,9 +639,12 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
 - The admin server (admin MCP, 10/12/2026, refs MEH-2109): an `admin`
   audience on the same table. Approve demands `role = 'admin'` AND a passkey
   enrolled (`admin_passkey.requires_passkey`, which is true only where
-  WebAuthn is configured), so the session that approves signed in with the
-  passkey; a password alone can never connect an assistant to the admin
-  account. Access tokens live 15 minutes and the refresh token is capped at 7
+  WebAuthn is configured) AND a fresh step-up assertion of that passkey sent
+  with the approval (single-use ticket, same account, user verification), so
+  neither a session (stolen, stale, or signed in by a recovery code) nor a
+  password can connect an assistant to the admin account. Turning
+  `MCP_ADMIN_ENABLED` off deletes every admin grant (boot sweep and any admin
+  request), so turning it on again revives nothing. Access tokens live 15 minutes and the refresh token is capped at 7
   days from the approval (rotation never extends it), so she re-approves with
   the passkey weekly. Every call re-checks the switch (`MCP_ADMIN_ENABLED`),
   the role and the passkey, besides block / password / sign-out-everywhere;

@@ -10,8 +10,9 @@ The token, register and revoke endpoints take the RFC wire formats
 """
 
 import uuid
+from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.rescue import UtcDatetimeOut
 
@@ -28,6 +29,30 @@ class AuthorizeParams(BaseModel):
     code_challenge_method: str | None = Field(default=None, max_length=10)
     scope: str | None = Field(default=None, max_length=200)
     resource: str | None = Field(default=None, max_length=512)
+
+
+class PasskeyProof(BaseModel):
+    """A fresh passkey assertion (ticket + credential from
+    /auth/passkey/step-up/options), asked when an admin approves a connection:
+    the session alone, or a password or a recovery code, never connects one
+    (admin MCP, Fable review 10/12, finding 4)."""
+
+    ticket: str = Field(max_length=2048)
+    credential: dict[str, Any]
+
+    @field_validator("credential")
+    @classmethod
+    def _small(cls, v: dict[str, Any]) -> dict[str, Any]:
+        if len(v) > 12:
+            raise ValueError("credential too large")
+        return v
+
+
+class AuthorizeApproveIn(AuthorizeParams):
+    """The approve body: the authorize request, plus the passkey proof that an
+    admin connection needs (ignored for owner and customer connections)."""
+
+    passkey: PasskeyProof | None = None
 
 
 class AuthorizeCheckOut(BaseModel):

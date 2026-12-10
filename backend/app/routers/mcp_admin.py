@@ -48,6 +48,8 @@ def _admin_unauthorized(invalid: bool) -> Response:
 @limiter.limit("120/minute", key_func=connection_key("mcp-admin"))
 async def mcp_admin_post(request: Request, db: Session = Depends(get_db)) -> Response:
     if not oauth_server.admin_enabled():
+        # Off ends every admin connection, not just this request.
+        await run_in_threadpool(oauth_server.end_admin_connections_if_off, db)
         return Response(status_code=404)
     refusal = transport_refusal(request)
     if refusal is not None:

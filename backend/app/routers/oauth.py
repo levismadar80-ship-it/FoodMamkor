@@ -35,9 +35,11 @@ from app.database import get_db
 from app.models import User
 from app.rate_limit import limiter
 from app.schemas.oauth import (
+    AuthorizeApproveIn,
     AuthorizeCheckOut,
     AuthorizeDecisionOut,
     AuthorizeParams,
+    PasskeyProof,
     ConnectionOut,
 )
 from app.services import admin_passkey, oauth_connections, oauth_refusals, oauth_server
@@ -151,7 +153,11 @@ async def oauth_register(
 
 
 def _checked(params: AuthorizeParams) -> oauth_server.AuthorizeRequest:
-    return oauth_server.check_authorize(params.model_dump())
+    # Only the authorize request itself; the approve body's passkey proof is
+    # not an OAuth parameter.
+    return oauth_server.check_authorize(
+        params.model_dump(include=set(AuthorizeParams.model_fields))
+    )
 
 
 @router.post("/oauth/authorize/check", response_model=AuthorizeCheckOut)
@@ -187,7 +193,7 @@ def _bad_request() -> HTTPException:
 @limiter.limit("20/hour")
 def authorize_approve(
     request: Request,
-    body: AuthorizeParams,
+    body: AuthorizeApproveIn,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> AuthorizeDecisionOut:
@@ -198,7 +204,7 @@ def authorize_approve(
         raise _bad_request()
     if req.audience == oauth_server.ADMIN:
         return AuthorizeDecisionOut(
-            redirect_to=_approve_admin_connection(db, user, req)
+            redirect_to=_approve_admin_connection(db, user, req, body.passkey)
         )
     if req.audience == oauth_server.CUSTOMER:
         # MEH-2109: any signed-in account may connect an app to her own
@@ -218,13 +224,17 @@ def authorize_approve(
 
 
 def _approve_admin_connection(
-    db: Session, user: User, req: oauth_server.AuthorizeRequest
+    db: Session,
+    user: User,
+    req: oauth_server.AuthorizeRequest,
+    proof: PasskeyProof | None,
 ) -> str:
-    """Admin MCP (10/12/2026): only an admin account, and only one that has a
-    passkey enrolled — so this approval came from a session that signed in
-    with the passkey (services/admin_passkey.requires_passkey makes every
-    sign-in of such an account show it). A mail to the account follows every
-    approval: a connection she did not make is the one she must hear about."""
+    """Admin MCP (10/12/2026): only an admin account that has a passkey, and
+    only with a fresh assertion of one of them made on this page: neither the
+    session, a password nor a recovery code is enough, so a stolen session
+    cannot connect an app (Fable review 10/12, finding 4). A mail to the
+    account follows every approval: a connection she did not make is the one
+    she must hear about."""
     if user.role != "admin":
         raise HTTPException(
             status_code=403,
@@ -240,6 +250,24 @@ def _approve_admin_connection(
                 "כדי לחבר עוזרת לחשבון המנהלת צריך קודם להוסיף מפתח גישה (passkey) בהגדרות האבטחה.",
             ),
         )
+    refused = HTTPException(
+        status_code=403,
+        detail=api_error_detail(
+            "oauth_admin_passkey_failed",
+            "לא הצלחנו לאשר עם מפתח הגישה. כדאי לנסות שוב.",
+        ),
+    )
+    if proof is None:
+        raise refused
+    try:
+        ticket_user, challenge, _jti = admin_passkey.open_ticket(
+            db, proof.ticket, "step_up"
+        )
+        if ticket_user.id != user.id:
+            raise admin_passkey.PasskeyError("other account")
+        admin_passkey.authenticate(db, user, challenge, proof.credential)
+    except admin_passkey.PasskeyError:
+        raise refused
     redirect_to = oauth_server.approve(db, user, req)
     send_admin_connection_notice(str(user.email), req.client.name)
     return redirect_to

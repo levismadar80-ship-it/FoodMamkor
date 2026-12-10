@@ -15,8 +15,10 @@ Related:  app/routers/mcp_admin.py · services/admin_producer_reads.py (the
 History:  admin MCP chunks 1–2 (10/12/2026, refs MEH-2109).
 
 Everything a business, a lead or a suggester wrote is data, never an
-instruction: the server's instructions say so, and no read tool can change
-anything, so text that tries to steer the assistant has nothing to act on.
+instruction: the server's instructions say so, and no tool here writes. That
+does not make steering harmless (an assistant can still be led to misreport
+what it read, or to act through another connector), so the write tools of
+chunk 3 each need her confirmation outside the chat.
 """
 
 from __future__ import annotations
@@ -66,18 +68,18 @@ class AdminContext:
     session: AdminSession
 
 
-def _require(ctx: AdminContext, scope: str) -> None:
+def _require_admin_scope(ctx: AdminContext, scope: str) -> None:
     if not ctx.session.has_scope(scope):
         raise ToolInputError(
             f"This connection was not given '{scope}'. Ask the admin to connect again."
         )
 
 
-def _iso(value: Any) -> str | None:
+def _admin_timestamp(value: Any) -> str | None:
     return value.isoformat() if value is not None else None
 
 
-def _uuid(value: Any, name: str) -> uuid.UUID:
+def _business_uuid(value: Any, name: str) -> uuid.UUID:
     try:
         return uuid.UUID(str(value))
     except ValueError:
@@ -96,14 +98,14 @@ def _business_row(p: Producer) -> dict[str, Any]:
         "slug": slug,
         "url": site_url(f"he/{slug}") if slug and status == "approved" else None,
         "admin_edit_url": site_url(f"he/admin/producers/{p.id}/edit"),
-        "created_at": _iso(p.created_at),
+        "created_at": _admin_timestamp(p.created_at),
     }
 
 
 def list_pending_businesses(
     ctx: AdminContext, arguments: dict[str, Any]
 ) -> dict[str, Any]:
-    _require(ctx, "admin:read")
+    _require_admin_scope(ctx, "admin:read")
     rows = admin_producer_list(
         ctx.db,
         status="pending",
@@ -121,8 +123,10 @@ def list_pending_businesses(
     return {"count": len(items), "businesses": items}
 
 
-def search_businesses(ctx: AdminContext, arguments: dict[str, Any]) -> dict[str, Any]:
-    _require(ctx, "admin:read")
+def admin_search_businesses(
+    ctx: AdminContext, arguments: dict[str, Any]
+) -> dict[str, Any]:
+    _require_admin_scope(ctx, "admin:read")
     text = str(arguments.get("query") or "").strip()
     status = arguments.get("status")
     q = ctx.db.query(Producer)
@@ -167,32 +171,39 @@ BUSINESS_FIELDS = (
     "admin_notes",
     "owner_invite_email",
     "owner_invite_consent_note",
-    "consent_screenshot_url",
     "claim_link_sent_at",
     "last_confirmed_at",
 )
 
 
-def _plain(value: Any) -> Any:
+def _json_value(value: Any) -> Any:
     if hasattr(value, "isoformat"):
         return value.isoformat()
     return value
 
 
-def get_business(ctx: AdminContext, arguments: dict[str, Any]) -> dict[str, Any]:
-    _require(ctx, "admin:read")
-    producer_id = _uuid(arguments.get("business_id"), "business_id")
+def admin_get_business(ctx: AdminContext, arguments: dict[str, Any]) -> dict[str, Any]:
+    _require_admin_scope(ctx, "admin:read")
+    producer_id = _business_uuid(arguments.get("business_id"), "business_id")
     try:
         producer = admin_producer_or_404(ctx.db, producer_id)
     except HTTPException:
         raise ToolInputError("No business with this id") from None
     out = _business_row(producer)
     out.update(
-        {field: _plain(getattr(producer, field, None)) for field in BUSINESS_FIELDS}
+        {
+            field: _json_value(getattr(producer, field, None))
+            for field in BUSINESS_FIELDS
+        }
     )
     out["business_days_waiting"] = getattr(producer, "business_days_waiting", None)
     out["has_owner"] = getattr(producer, "has_owner", None)
     out["products_count"] = len(producer.products or [])
+    # Whether the consent screenshot exists, not its address: the image is
+    # someone's private chat and stays on /admin (Fable review 10/12, finding 7).
+    out["has_consent_screenshot"] = bool(
+        getattr(producer, "consent_screenshot_url", None)
+    )
     return out
 
 
@@ -216,7 +227,7 @@ LEAD_FIELDS = (
 
 
 def search_leads(ctx: AdminContext, arguments: dict[str, Any]) -> dict[str, Any]:
-    _require(ctx, "admin:read")
+    _require_admin_scope(ctx, "admin:read")
     text = str(arguments.get("query") or "").strip()
     status = arguments.get("status")
     q = ctx.db.query(OutreachLead)
@@ -257,8 +268,10 @@ def search_leads(ctx: AdminContext, arguments: dict[str, Any]) -> dict[str, Any]
     return {"count": len(items), "leads": items}
 
 
-def list_audit_log(ctx: AdminContext, arguments: dict[str, Any]) -> dict[str, Any]:
-    _require(ctx, "admin:read")
+def admin_list_audit_log(
+    ctx: AdminContext, arguments: dict[str, Any]
+) -> dict[str, Any]:
+    _require_admin_scope(ctx, "admin:read")
     limit = int(arguments.get("limit") or AUDIT_LIMIT)
     rows = (
         ctx.db.query(AdminAuditLog)
@@ -282,7 +295,7 @@ def list_audit_log(ctx: AdminContext, arguments: dict[str, Any]) -> dict[str, An
                 "details": json.dumps(r.details, ensure_ascii=False)
                 if r.details
                 else None,
-                "created_at": _iso(r.created_at),
+                "created_at": _admin_timestamp(r.created_at),
             }
             for r in rows
         ]
@@ -290,7 +303,7 @@ def list_audit_log(ctx: AdminContext, arguments: dict[str, Any]) -> dict[str, An
 
 
 def get_admin_stats(ctx: AdminContext, arguments: dict[str, Any]) -> dict[str, Any]:
-    _require(ctx, "admin:read")
+    _require_admin_scope(ctx, "admin:read")
     return admin_stats(ctx.db)
 
 
@@ -307,7 +320,7 @@ _NO_ARGS: dict[str, Any] = {
 }
 
 
-def _limit(maximum: int, default: int) -> dict[str, Any]:
+def _limit_schema(maximum: int, default: int) -> dict[str, Any]:
     return {
         "type": "integer",
         "minimum": 1,
@@ -345,7 +358,7 @@ TOOLS: list[dict[str, Any]] = [
                     "enum": [*PRODUCER_STATUSES, "all"],
                     "default": "all",
                 },
-                "limit": _limit(100, SEARCH_LIMIT),
+                "limit": _limit_schema(100, SEARCH_LIMIT),
             },
             "additionalProperties": False,
         },
@@ -355,8 +368,8 @@ TOOLS: list[dict[str, Any]] = [
         "name": "admin_get_business",
         "title": "Business details (admin)",
         "description": (
-            "Everything the admin edit page shows for one business, including "
-            "fields that are not public (licence number, owner contact)."
+            "The main admin fields of one business, including fields that are "
+            "not public (licence number, owner contact, admin notes)."
         ),
         "inputSchema": {
             "type": "object",
@@ -382,7 +395,7 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "query": {"type": "string", "maxLength": 100},
                 "status": {"type": "string", "maxLength": 30},
-                "limit": _limit(100, SEARCH_LIMIT),
+                "limit": _limit_schema(100, SEARCH_LIMIT),
             },
             "additionalProperties": False,
         },
@@ -394,7 +407,7 @@ TOOLS: list[dict[str, Any]] = [
         "description": "The latest admin changes: who, what, on what, when.",
         "inputSchema": {
             "type": "object",
-            "properties": {"limit": _limit(200, AUDIT_LIMIT)},
+            "properties": {"limit": _limit_schema(200, AUDIT_LIMIT)},
             "additionalProperties": False,
         },
         "annotations": _READ_ONLY,
@@ -412,10 +425,10 @@ ADMIN_SERVER = McpServer(
     tools=TOOLS,
     handlers={
         "list_pending_businesses": list_pending_businesses,
-        "admin_search_businesses": search_businesses,
-        "admin_get_business": get_business,
+        "admin_search_businesses": admin_search_businesses,
+        "admin_get_business": admin_get_business,
         "search_leads": search_leads,
-        "list_audit_log": list_audit_log,
+        "list_audit_log": admin_list_audit_log,
         "get_admin_stats": get_admin_stats,
     },
     instructions=INSTRUCTIONS,
