@@ -8,12 +8,13 @@
  *           Until then they filled most of the tools tab: 5,174px at 390.
  * Touches:  GET /producers/me (slug, images, categories, completeness for the
  *           QR card and the kit); GET /producers/me/dashboard (status).
- * Does NOT: build either card — BusinessQrCard and ShareKitSection are
- *           unchanged; this page only places them and gates them.
+ * Does NOT: build any card — it places them in three tabs and gates them
+ *           (MEH-4467: «קישור ו־QR» · «פוסטים מוכנים» · «ביקורות»).
  * Related:  app/[locale]/producer/dashboard/tools/page.js (the «שיתוף» tile);
  *           qr-card/page.js (its back link returns here).
  * History:  MEH-2882 PR 1 (the section on the tools tab); MEH-3749 (moved here);
- *           MEH-3767 («הלינק שלי» moved here from the dashboard home, first).
+ *           MEH-3767 («הלינק שלי» moved here from the dashboard home, first);
+ *           MEH-4467 (three tabs: one 4,483px column at 390 before).
  *
  * RTL: logical properties only — see .claude/rules/rtl.md.
  */
@@ -26,6 +27,9 @@ import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
 import BusinessQrCard from "@/components/producer/BusinessQrCard";
 import ShareKitSection from "@/components/producer/ShareKitSection";
+import LinkEverywhere from "@/components/producer/LinkEverywhere";
+import ReviewCardCanvas from "@/components/ReviewCardCanvas";
+import PillTabs, { pillPanelId, pillTabId } from "@/components/ui/PillTabs";
 import HandoverWeekShareCard from "@/components/producer/HandoverWeekShareCard";
 import VanityLinkCard from "@/components/producer/VanityLinkCard";
 import { LockSimple } from "@phosphor-icons/react";
@@ -82,6 +86,56 @@ function MyLink({ profile }) {
   );
 }
 
+const TABS = /** @type {const} */ (["link", "posts", "reviews"]);
+const PREFIX = "share-tabs";
+
+/**
+ * One tab's panel. Every panel stays mounted and the others are `hidden`, as
+ * on the orders page: a canvas that already drew is not drawn again.
+ * @param {{ value: string, current: string, children: import("react").ReactNode }} props
+ */
+function SharePanel({ value, current, children }) {
+  return (
+    <div
+      role="tabpanel"
+      id={pillPanelId(PREFIX, value)}
+      aria-labelledby={pillTabId(PREFIX, value)}
+      data-testid={`share-panel-${value}`}
+      hidden={value !== current}
+      className="space-y-6"
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * The tab a link asked for (`?tab=posts`), else the first. A guide or a
+ * message can open «ביקורות» directly, and a reload keeps the tab she was on,
+ * because a pick replaces the URL's ?tab (the orders page's pattern; it adds
+ * no history entry, so Back still leaves the page).
+ * Reads the URL, so call it on the client only.
+ */
+function askedTab() {
+  const asked = new URLSearchParams(window.location.search).get("tab");
+  return asked && /** @type {readonly string[]} */ (TABS).includes(asked) ? asked : "link";
+}
+
+/** @param {boolean} ready the panels exist */
+function useShareTab(ready) {
+  const [picked, setPicked] = useState(/** @type {string | null} */ (null));
+  // Chosen once, when the data arrives (set during render, so no frame shows
+  // the wrong tab).
+  if (ready && picked === null) setPicked(askedTab());
+  const select = (/** @type {string} */ next) => {
+    setPicked(next);
+    const qp = new URLSearchParams(window.location.search);
+    qp.set("tab", next);
+    window.history.replaceState(null, "", `${window.location.pathname}?${qp}${window.location.hash}`);
+  };
+  return [picked ?? "link", select];
+}
+
 export default function ProducerDashboardSharePage() {
   const router = useRouter();
   const t = useTranslations("dashboard.producer");
@@ -89,6 +143,7 @@ export default function ProducerDashboardSharePage() {
   const tEvents = useTranslations("dashboard.producer.manage_events");
   const { user, loading: authLoading } = useAuth();
   const { profile, status, error, retry } = useShareData({ user, authLoading });
+  const [tab, setTab] = useShareTab(Boolean(profile));
 
   // An organizer has nothing to share here (the section never showed for one).
   useEffect(() => {
@@ -116,16 +171,40 @@ export default function ProducerDashboardSharePage() {
         </p>
       )}
       {profile && status === "approved" && profile.kind !== "organizer" && (
-        <div className="space-y-8" data-testid="share-page-content">
-          <MyLink profile={profile} />
-          <BusinessQrCard
-            producer={profile}
-            isComplete={producerCompleteness(profile).missing.length === 0}
-            isApproved
-            isOrganizer={false}
+        <div className="space-y-4" data-testid="share-page-content">
+          <PillTabs
+            label={t("share_tabs.aria")}
+            idPrefix={PREFIX}
+            value={tab}
+            onChange={setTab}
+            // «ביקורות» reuses the quick-link's label (one key per string).
+            tabs={TABS.map((value) => ({
+              value,
+              label: value === "reviews" ? t("quick_links.reviews.title") : t(`share_tabs.${value}`),
+            }))}
           />
-          <HandoverWeekShareCard business={profile} />
-          <ShareKitSection profile={profile} />
+          <SharePanel value="link" current={tab}>
+            <MyLink profile={profile} />
+            <BusinessQrCard
+              producer={profile}
+              isComplete={producerCompleteness(profile).missing.length === 0}
+              isApproved
+              isOrganizer={false}
+            />
+            {/* LinkEverywhere sat inside the kit's card until MEH-4467: same card here. */}
+            <div className="bg-surface border border-border rounded-lg p-5 [&>*:first-child]:mt-0 [&>*:first-child]:pb-0 [&>*:first-child]:border-b-0">
+              <LinkEverywhere producer={profile} />
+            </div>
+          </SharePanel>
+          <SharePanel value="posts" current={tab}>
+            <HandoverWeekShareCard business={profile} />
+            <ShareKitSection profile={profile} />
+          </SharePanel>
+          <SharePanel value="reviews" current={tab}>
+            <div className="bg-surface border border-border rounded-lg px-5 pb-5 [&>*:first-child]:mt-0 [&>*:first-child]:border-t-0">
+              <ReviewCardCanvas producer={profile} />
+            </div>
+          </SharePanel>
         </div>
       )}
     </div>
