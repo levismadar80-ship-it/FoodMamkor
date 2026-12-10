@@ -17,7 +17,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.market import MARKET  # MEH-4444
 from app.services.mcp_paging import NEXT_OFFSET_DOC
+
+# MEH-4444: the currency sign of the market, not a literal.
+_CUR = MARKET.currency_symbol
 
 # A path is "field", "field.sub" or "list[].field".
 Docs = dict[str, str]
@@ -47,7 +51,13 @@ _BUSINESS_CARD: Docs = {
     "description": "What it says about itself, in Hebrew.",
     "categories": "Its categories on the site (Hebrew).",
     "kosher_certificates": (
-        "Kashrut certificates on file. Empty means none on file, not 'not kosher'."
+        "Current kashrut certificates on file. Empty means none on file, not 'not kosher'."
+    ),
+    "kashrut_certificate": (
+        "yes: a kashrut certificate we checked. no: the owner said the business "
+        "has no kashrut certificate; this does not say the food is not kosher. "
+        "unknown: the owner never said. Never call a business kosher from "
+        "anything but yes."
     ),
     "delivers": (
         "The business says it delivers. Arranged with the business; not an "
@@ -56,6 +66,11 @@ _BUSINESS_CARD: Docs = {
     "offers_pickup": (
         "The business has a place to collect from. Arranged with the "
         "business; not an order on Mehamakor (see takes_orders)."
+    ),
+    "open_saturday": (
+        "True when its opening hours, a location's hours or its order hours "
+        "include Saturday. False also when it gave no hours: say 'not listed', "
+        "not 'closed on Saturday'."
     ),
     "walk_in_store": (
         "A physical store with opening hours: you can walk in and buy. Says "
@@ -107,7 +122,7 @@ _BUSINESS_CARD: Docs = {
     ),
     "grass_fed": "True when the business declares grass-fed animals (its declaration).",
     "reservist_owned": "True when the business declares it is owned by a reservist (a site badge).",
-    "price_range": "Its starting price as free text (Hebrew, e.g. «מ-₪65/ק״ג»); null when not set.",
+    "price_range": "Its starting price as free text (Hebrew, e.g. «מ-₪65/ק״ג»); null when not set.",  # guard-ok: an example of the stored text, read by AI clients
 }
 
 _PRODUCT: Docs = {
@@ -165,20 +180,20 @@ _BUYER_ORDER_FIELDS: Docs = {
     "items[].name": "The product.",
     "items[].variant": "The size or flavour; null when none.",
     "items[].qty": "How many.",
-    "items[].unit_price": 'Price of one, as text with a ₪ sign (e.g. "12.50 ₪").',
+    "items[].unit_price": f'Price of one, as text with a {_CUR} sign (e.g. "12.50 {_CUR}").',
     "items[].price_is_estimate": (
         "True when the price depends on weight; the business sets the final price."
     ),
     "items[].note": "Her note on this item.",
-    "total": "The total, as text with a ₪ sign: the final one once set, else the estimate.",
-    "delivery_fee": 'The delivery fee, as text with a ₪ sign; null or "0 ₪" for a pickup.',
+    "total": f"The total, as text with a {_CUR} sign: the final one once set, else the estimate.",
+    "delivery_fee": f'The delivery fee, as text with a {_CUR} sign; null or "0 {_CUR}" for a pickup.',
     "can_cancel": "True while she can still cancel (before the business's cutoff).",
     "pickup_code": "The code she shows at pickup; null until confirmed.",
     "business_note": "A note the business wrote to her.",
     "proposal": "The change the business offers; null unless change_proposed.",
     "proposal.slot_start": "The new time it offers, start (ISO 8601 with a UTC offset; say it in Israel time).",
     "proposal.slot_end": "The new time it offers, end (ISO 8601 with a UTC offset; say it in Israel time).",
-    "proposal.total": "The new total it offers, as text with a ₪ sign.",
+    "proposal.total": f"The new total it offers, as text with a {_CUR} sign.",
     "proposal.note": "Why, in the business's words.",
     "orders_url": "Her orders page on Mehamakor.",
 }
@@ -194,25 +209,25 @@ _OWNER_ORDER_FIELDS: Docs = {
     "slot_start": "When the window starts (ISO 8601 with a UTC offset; say it in Israel time).",
     "slot_end": "When it ends (ISO 8601 with a UTC offset; say it in Israel time).",
     "customer_name": "The customer's name.",
-    "total": "Total, as text with a ₪ sign: final once set, else the estimate.",
+    "total": f"Total, as text with a {_CUR} sign: final once set, else the estimate.",
     "items": "What was ordered.",
     "items[]": "One line: quantity × product.",
     "items[].name": "The product.",
     "items[].variant": "The size or flavour; null when none.",
     "items[].qty": "How many.",
-    "items[].unit_price": 'Price of one, as text with a ₪ sign (e.g. "12.50 ₪").',
+    "items[].unit_price": f'Price of one, as text with a {_CUR} sign (e.g. "12.50 {_CUR}").',
     "items[].price_is_estimate": "True when the price depends on weight.",
     "items[].note": "The customer's note on this item.",
-    "estimated_total": "The total at ordering time, as text with a ₪ sign.",
-    "final_total": "The total you set, as text with a ₪ sign; null until set.",
-    "delivery_fee": "Delivery fee, as text with a ₪ sign; null for a pickup.",
+    "estimated_total": f"The total at ordering time, as text with a {_CUR} sign.",
+    "final_total": f"The total you set, as text with a {_CUR} sign; null until set.",
+    "delivery_fee": f"Delivery fee, as text with a {_CUR} sign; null for a pickup.",
     "delivery_city": "Delivery town; null for a pickup.",
     "customer_note": "The customer's note on the order.",
     "owner_note": "Your note to the customer.",
     "proposal": "The change you offered; null unless change_proposed.",
     "proposal.slot_start": "Offered time, start (ISO 8601 with a UTC offset; say it in Israel time).",
     "proposal.slot_end": "Offered time, end (ISO 8601 with a UTC offset; say it in Israel time).",
-    "proposal.total": "Offered total, as text with a ₪ sign.",
+    "proposal.total": f"Offered total, as text with a {_CUR} sign.",
     "proposal.note": "Your reason.",
     "contact_details": "How to reach the customer, once the order is confirmed.",
     "created_at": "When it was ordered (ISO 8601 with a UTC offset; say it in Israel time).",
@@ -431,6 +446,12 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].price_per_unit.regular": "The business's usual price.",
         "results[].price_per_unit.group": "The group price now.",
         "results[].price_per_unit.currency": "Always ILS.",
+        "results[].bulk_price": (
+            "Quantity discount: a lower price for one order of at least"
+            " min_units; null when the business set none."
+        ),
+        "results[].bulk_price.min_units": "Units one order needs for this price.",
+        "results[].bulk_price.per_unit": "Price per unit for such an order, in shekels.",
         "results[].participants": "Who joined.",
         "results[].participants.joined": "How many joined so far.",
         "results[].participants.needed": "How many it needs to happen.",

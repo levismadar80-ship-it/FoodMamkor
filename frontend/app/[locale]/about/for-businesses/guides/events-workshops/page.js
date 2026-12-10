@@ -31,18 +31,11 @@ export async function generateMetadata({ params }) {
 }
 
 const BLOCKS_STRUCTURE = [
-  { type: "h3", key: "b0" },
-  { type: "ul", key: "b1", count: 2 },
-  { type: "p", key: "b2" },
-  { type: "h3", key: "b3" },
-  { type: "ol", key: "b4", count: 6 },
-  { type: "p", key: "b11" },
-  { type: "h3", key: "b5" },
-  { type: "ul", key: "b6", count: 3 },
-  { type: "h3", key: "b7" },
-  { type: "p", key: "b8" },
-  { type: "h3", key: "b9" },
-  { type: "p", key: "b10" },
+  // 9/12/2026: steps first, depth in closed sections (Google / Mozilla / Zendesk help-article shape).
+  { type: "ol", key: "s0", count: 5 },
+  { type: "details", key: "s1", list: { type: "ul", key: "s2", count: 3 } },
+  { type: "details", key: "s3", list: { type: "ul", key: "s4", count: 3 } },
+  { type: "details", key: "s5", list: { type: "ul", key: "s6", count: 4 } },
 ];
 
 const READ_MINUTES = BUSINESS_GUIDES.find((g) => g.slug === "events-workshops")?.readMinutes;

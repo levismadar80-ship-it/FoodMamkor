@@ -22,7 +22,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
-import { ProducerSchema } from "@/lib/schemas";
+import { ProducerDetailSchema } from "@/lib/schemas";
 import { producerPath } from "@/lib/producer-path";
 import { pickReviewNudge, dismissReviewNudge } from "@/lib/contact-history";
 import Button, { buttonLook } from "@/components/ui/Button";
@@ -41,7 +41,7 @@ export default function HomeReviewNudge() {
     api
       .get(`/producers/${id}`)
       .then((res) => {
-        const parsed = ProducerSchema.safeParse(res.data);
+        const parsed = ProducerDetailSchema.safeParse(res.data);
         if (!alive || !parsed.success) return;
         const producer = parsed.data;
         const href = producerPath(producer, "reviews");

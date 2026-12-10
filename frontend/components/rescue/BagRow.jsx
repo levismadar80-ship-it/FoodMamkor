@@ -12,6 +12,8 @@ import useImageLoads from "@/lib/use-image-loads";
 import Avatar from "@/components/ui/Avatar";
 import { israelTime, shekels, walkingMinutes, worthAgorot } from "@/lib/rescue";
 import StruckPrice from "@/components/ui/StruckPrice";
+import RatingCompact from "@/components/ui/RatingCompact";
+import { hasCardRating } from "@/lib/rating-gate";
 import { useNow } from "@/lib/use-israel-today";
 
 // "עוד שעה" lights up when the pickup window opens within this many ms.
@@ -135,6 +137,11 @@ export default function BagRow({ offer, headingTag = "h3" }) {
           <span className="text-xs font-bold text-gold-deep" data-testid="rescue-row-stock">
             {t("row.left_short", { count: offer.qty_left })}
           </span>
+          {/* Sapir 05/12: the rating on the card, as Too Good To Go shows it.
+              The listing cards' one format and rule (from 3 reviews). */}
+          {hasCardRating(producer) && (
+            <RatingCompact avg={producer.avg_rating} count={producer.reviews_count} size="xs" data-testid="rescue-row-rating" />
+          )}
           {price !== null && (
             <span className="ms-auto flex items-baseline gap-1.5">
               {worth !== null && (
@@ -147,7 +154,7 @@ export default function BagRow({ offer, headingTag = "h3" }) {
               <span
                 dir="ltr"
                 aria-hidden={worth !== null ? "true" : undefined}
-                className="font-english italic font-semibold text-primary numeric"
+                className="font-headline-display font-bold text-primary numeric"
                 data-testid="rescue-row-price"
               >
                 {t("row.price", { price })}

@@ -50,6 +50,8 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import BackLink from "@/components/ui/BackLink";
 import ReportButton from "@/components/ReportButton"; // MEH-4182
 import IconButton from "@/components/ui/IconButton";
+import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
 
 const LINK_FOCUS =
   "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
@@ -115,6 +117,7 @@ function ServingsStepper({ value, onChange, t }) {
 
 export default function RecipeDetail({ recipe, producer, relatedProducts }) {
   const t = useTranslations("recipes.detail");
+  const tCrumb = useTranslations("common.breadcrumb"); // one breadcrumb label site-wide
   const ingredients = splitRecipeLines(recipe.ingredients);
   const steps = splitRecipeLines(recipe.instructions);
 
@@ -225,7 +228,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
         {/* MEH-2857: «→ חזרה» to the page the visitor came from, when there is
             one inside the site; the business › recipes trail stays as is. */}
         <HistoryBackLink className="mt-2" />
-        <nav className="text-sm text-fg-muted mt-4" aria-label={t("breadcrumb_aria")}>
+        <nav className="text-sm text-fg-muted mt-4" aria-label={tCrumb("aria")}>
           <Link href={`/${producer.slug}`} className={`hover:underline ${LINK_FOCUS}`}>
             {producer.name}
           </Link>
@@ -239,9 +242,9 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
 
         <header className="max-w-3xl">
           <p className="mt-4 text-sm font-medium text-accent">{t("eyebrow")}</p>
-          <h1 className="font-headline-lg text-3xl md:text-5xl md:leading-tight font-black text-text mt-1">
+          <PageTitle kind="page" className="mt-1">
             {recipe.title}
-          </h1>
+          </PageTitle>
           {recipe.description && (
             <p className="mt-3 text-lg text-text/85 leading-relaxed whitespace-pre-line">
               {recipe.description}
@@ -279,7 +282,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                   const on = checked.has(i);
                   return (
                     <li key={i}>
-                      <button
+                      <Pressable
                         type="button"
                         aria-pressed={on}
                         onClick={() => toggleIngredient(i)}
@@ -296,7 +299,7 @@ export default function RecipeDetail({ recipe, producer, relatedProducts }) {
                         <span className={on ? "text-fg-muted line-through" : "text-text"}>
                           {line}
                         </span>
-                      </button>
+                      </Pressable>
                     </li>
                   );
                 })}

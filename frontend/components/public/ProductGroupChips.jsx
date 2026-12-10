@@ -11,6 +11,7 @@
  * History:  MEH-3055 (creation)
  */
 import { useTranslations } from "next-intl";
+import Pressable from "@/components/ui/Pressable";
 
 /** Sentinel for «עוד מוצרים» — never a real group id (those are UUIDs). */
 export const UNGROUPED = "__ungrouped";
@@ -44,7 +45,7 @@ export default function ProductGroupChips({ groups, withUngrouped, active, onCha
       {chips.map((chip) => {
         const on = active === chip.id;
         return (
-          <button
+          <Pressable
             key={chip.id ?? "all"}
             type="button"
             aria-pressed={on}
@@ -57,7 +58,7 @@ export default function ProductGroupChips({ groups, withUngrouped, active, onCha
             }`}
           >
             {chip.label}
-          </button>
+          </Pressable>
         );
       })}
     </div>

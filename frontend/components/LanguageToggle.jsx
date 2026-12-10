@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Globe } from "@phosphor-icons/react";
 import { useRouter, usePathname } from "@/i18n/navigation";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   LanguageToggle
@@ -88,7 +89,7 @@ function LanguageToggleInner({ variant = "default", className = "", children, ro
     : "flex items-center justify-center w-9 h-9 rounded-full hover:bg-black/10 transition focus-visible:ring-2 focus-visible:ring-primary";
 
   return (
-    <button
+    <Pressable
       type="button"
       role={role}
       tabIndex={tabIndex}
@@ -108,7 +109,7 @@ function LanguageToggleInner({ variant = "default", className = "", children, ro
         <Globe size={20} weight="regular" aria-hidden="true" />
       )}
       {children}
-    </button>
+    </Pressable>
   );
 }
 

@@ -42,6 +42,7 @@ import HostAddCta from "@/components/HostAddCta";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-134: S10 "The Almanac" visual port. Events API + filter logic +
 // date formatting (lib/format-date.js) untouched — layout layer only.
@@ -372,7 +373,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
 
   // Group rows into consecutive month buckets (same logic as before —
   // restyled into the month-divider). Stores month + year labels split so
-  // the year can render in Cormorant italic per the FINAL.
+  // the year renders as an upright Frank Ruhl numeral (MEH-4487).
   const groupedByMonth = useMemo(() => {
     const groups = [];
     const index = {};
@@ -521,13 +522,14 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 placeholder={t("filter_city_placeholder")}
                 className="flex-1 md:max-w-xs"
               />
+              {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
               <div
                 role="tablist"
                 aria-label={t("view_mode_label")}
                 className="inline-flex shrink-0 rounded-full border border-border bg-surface-card overflow-hidden"
                 onKeyDown={onViewTabsKeyDown}
               >
-                <button
+                <Pressable
                   role="tab"
                   data-tab-value="list"
                   aria-selected={view === "list"}
@@ -542,8 +544,8 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 >
                   <Rows size={18} weight={view === "list" ? "fill" : "regular"} />
                   <span className="hidden sm:inline">{t("view_list")}</span>
-                </button>
-                <button
+                </Pressable>
+                <Pressable
                   role="tab"
                   data-tab-value="calendar"
                   aria-selected={view === "calendar"}
@@ -556,7 +558,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                 >
                   <CalendarBlank size={18} weight={view === "calendar" ? "fill" : "regular"} />
                   <span className="hidden sm:inline">{t("view_calendar")}</span>
-                </button>
+                </Pressable>
               </div>
             </div>
           </div>
@@ -603,7 +605,7 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
                   <SectionHeading size="content" className="leading-none">
                     {group.monthLabel}
                   </SectionHeading>
-                  <span dir="ltr" className="font-english italic text-base font-medium text-accent numeric">
+                  <span dir="ltr" className="font-headline-display text-base font-semibold text-accent numeric">
                     {group.yearLabel}
                   </span>
                   <span className="flex-1 h-px bg-border" />

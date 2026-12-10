@@ -33,6 +33,7 @@ import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Pressable from "@/components/ui/Pressable";
 
 // Mirrors constants.MAX_PRODUCER_RESUBMISSIONS. The server is the authority
 // (409 past it); this only decides whether to draw the button at all, so a
@@ -154,14 +155,14 @@ export default function RejectedBanner({
         </InlineMessage>
       )}
 
-      <button
+      <Pressable
         type="button"
         onClick={onSupport}
         className="text-primary hover:underline font-medium"
         data-testid="status-rejected-support"
       >
         {t("support_cta")}
-      </button>
+      </Pressable>
     </div>
   );
 }

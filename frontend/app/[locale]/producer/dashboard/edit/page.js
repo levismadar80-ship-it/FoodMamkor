@@ -1,3 +1,4 @@
+// @ts-check
 "use client";
 
 /**
@@ -71,6 +72,7 @@ import EditAccordionCard, {
   PreviewEmpty,
 } from "@/components/EditAccordionCard";
 import EditHubCard from "@/components/EditHubCard";
+import PageTitle from "@/components/ui/PageTitle";
 import ProductsSection from "@/components/ProductsSection";
 import PageFillPanel from "@/components/PageFillPanel"; // MEH-3483
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
@@ -111,7 +113,9 @@ import {
 import { CustomQuestionsCard } from "./cards/CustomQuestionsCard";
 import { autoOpenKeyFor } from "@/lib/edit-auto-open"; // MEH-3762
 import { ContactChannelsCard, METHOD_FIELD } from "./cards/ContactChannelsCard";
+import Pressable from "@/components/ui/Pressable";
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
+import { useLatestRef } from "@/lib/use-latest-ref";
 
 // MEH-1158: Phosphor glyph per primary contact channel — feeds the contact
 // card's header preview (icon + existing channel_* label, no new i18n).
@@ -279,8 +283,7 @@ function EditPageInner() {
   // MEH-1408: fresh `group` for the hash resolver, whose effect deliberately
   // does NOT depend on `group` (so a group change never re-reads a stale hash
   // and bounces back into the group — the "back to hub" trap).
-  const groupRef = useRef(group);
-  groupRef.current = group;
+  const groupRef = useLatestRef(group);
   // Live product count for the products summary: seeded from the page profile
   // (/producers/me joins products), then kept live by ProductsSection's
   // onCountChange as the owner adds/removes inside the card.
@@ -410,7 +413,7 @@ function EditPageInner() {
     applyHash();
     window.addEventListener("hashchange", applyHash);
     return () => window.removeEventListener("hashchange", applyHash);
-  }, [profile, router, pathname]);
+  }, [profile, router, pathname, groupRef]);
 
   // MEH-1408: drain a pending anchor once its group has become active — the
   // second half of a cross-group deep link / banner jump. Only fires when the
@@ -685,7 +688,7 @@ function EditPageInner() {
   // mounted, so returning to the hub never risks unsaved work. Reused across
   // every group wrapper.
   const backLink = (
-    <button
+    <Pressable
       type="button"
       onClick={backToHub}
       data-testid="hub-back"
@@ -693,7 +696,7 @@ function EditPageInner() {
     >
       <CaretLeft size={16} aria-hidden="true" className="rtl:rotate-180" />
       {tAcc("hub_back")}
-    </button>
+    </Pressable>
   );
 
   return (
@@ -721,14 +724,14 @@ function EditPageInner() {
                 {i > 0 && (
                   <span aria-hidden="true" className="text-fg-muted">·</span>
                 )}
-                <button
+                <Pressable
                   type="button"
                   onClick={() => jumpToCard(key)}
                   data-testid={`unsaved-jump-${key}`}
                   className="underline underline-offset-2 font-medium hover:text-primary transition-colors"
                 >
                   {DIRTY_CARD_NAMES[key]}
-                </button>
+                </Pressable>
               </span>
             ))}
           </span>
@@ -744,9 +747,7 @@ function EditPageInner() {
 
       {/* ===== HUB (default — no ?group) ===== */}
       <div hidden={effectiveGroup !== null} className="space-y-6" data-testid="edit-hub">
-        <h1 className="font-headline-lg text-xl font-bold text-text">
-          {tAcc("hub_title")}
-        </h1>
+        <PageTitle kind="tool">{tAcc("hub_title")}</PageTitle>
         {/* Locations as the page shows them (an edit this session wins over the loaded profile). */}
         {showFill && (<PageFillPanel profile={{ ...profile, locations: currentLocations }} readUrl="/producers/me/page-fill/read" saveUrl="/producers/me" blocked={anyDirty}
           onSaved={() => api.get("/producers/me").then((r) => { setProfile(r.data); setLiveLocations(null); if (!anyDirty) setFillKey((k) => k + 1); })} />)}

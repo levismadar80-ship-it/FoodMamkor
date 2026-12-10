@@ -20,6 +20,7 @@ import { useId, useState } from "react";
 import { CaretDown } from "@phosphor-icons/react";
 import { Link } from "@/i18n/navigation";
 import NewToolPill from "@/components/producer/NewToolPill";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * @typedef {{ href: string, title: string, sub: string }} ToolItem
@@ -75,7 +76,7 @@ export default function ToolGroupCard({ testId, Icon, title, sub, items, footer 
 
   return (
     <div data-testid={testId} className={CARD}>
-      <button
+      <Pressable
         type="button"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
@@ -90,7 +91,7 @@ export default function ToolGroupCard({ testId, Icon, title, sub, items, footer 
           aria-hidden="true"
           className={`text-primary shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
         />
-      </button>
+      </Pressable>
       {footer}
       {open && <Rows items={items} id={panelId} />}
     </div>

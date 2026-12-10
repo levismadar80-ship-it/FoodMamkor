@@ -256,6 +256,19 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             MENU_READER,
         ),
     ),
+    # ── catalog sync (ADR-044) ──────────────────────────────────────────
+    "POST /producers/me/catalog-connections/sheet": (
+        d("not_content", "url", CITY_ETC),
+    ),
+    "POST /producers/me/catalog-connections/csv": (
+        d(
+            "admin_review",
+            "<file>",
+            "rows become draft products that an admin approves before they are "
+            "public; on an approved product only price and stock change, and a "
+            "rename is skipped (services/catalog_ingest.py)",
+        ),
+    ),
     "PUT /products/{product_id}/variants": (
         d("ai_text", "variants.name", "a size or flavour name, public", LIST_CHECK),
     ),

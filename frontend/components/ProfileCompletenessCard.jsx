@@ -8,6 +8,7 @@ import { producerCompleteness, COMPLETENESS_FIELDS } from "@/lib/producer-comple
 import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import { useResendVerification } from "@/lib/use-resend-verification";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Heading from "@/components/ui/Heading";
 import CustomerQuestions from "@/components/CustomerQuestions";
 import DismissHintMenu from "@/components/DismissHintMenu";
 import useDismissedHints from "@/hooks/useDismissedHints";
@@ -18,10 +19,12 @@ import {
   MISSING_LOCATION,
   MISSING_PHONE_VERIFIED,
   MISSING_PRODUCT,
+  hasWorkshops,
   isDeliveryOnly as gateDeliveryOnly,
   submissionMissingItems,
 } from "@/lib/submission-gate";
 import { licenseMissingForProfile } from "@/lib/license-required-categories";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * ProfileCompletenessCard — MEH-288.
@@ -161,7 +164,7 @@ function buildSteps(producer, missingLabels) {
       key: "products",
       required: true,
       // MEH-4423: a workshop counts as the offering, as in the submit gate.
-      done: productsCount >= CHECKLIST_PRODUCTS_MIN || (Number(producer.owner_experiences_count) || 0) > 0,
+      done: productsCount >= CHECKLIST_PRODUCTS_MIN || hasWorkshops(producer),
       href: `${EDIT_HUB}#profile-products`,
     },
     { key: "contact", done: has("contact"), required: true, href: `${EDIT_HUB}#profile-contact` },
@@ -280,7 +283,7 @@ function EmailResend({ t }) {
       {resendError && (
         <InlineMessage data-testid="completeness-email-error">{resendError}</InlineMessage>
       )}
-      <button
+      <Pressable
         type="button"
         onClick={handleResend}
         disabled={resendSending}
@@ -288,7 +291,7 @@ function EmailResend({ t }) {
         className={`${PRIMARY_BTN} disabled:opacity-50`}
       >
         {t("email_resend")}
-      </button>
+      </Pressable>
     </div>
   );
 }
@@ -394,12 +397,20 @@ function Checklist({ rows, label, labelOf, t, openContent = undefined, onDismiss
 }
 
 /** Title + «N מתוך M» — the one heading both modes share. */
-function CardHead({ title, done, total, t }) {
+function CardHead({ title, done, total, t, embedded = false }) {
+  // MEH-4467: inside the welcome card the checklist is a sub-section (h3).
+  // The stand-alone h2 stays literal so the MEH-3020 heading ratchet sees it.
   return (
     <>
-      <h2 className="font-headline-lg text-xl md:text-2xl font-bold text-primary" aria-live="polite">
-        {title}
-      </h2>
+      {embedded ? (
+        <Heading level={3} variant="sans" aria-live="polite">
+          {title}
+        </Heading>
+      ) : (
+        <h2 className="font-headline-lg text-xl md:text-2xl font-bold text-primary" aria-live="polite">
+          {title}
+        </h2>
+      )}
       <p className="text-sm text-fg-muted mt-1" data-testid="completeness-counter">
         {t("counter", { done, total })}
       </p>
@@ -410,7 +421,11 @@ function CardHead({ title, done, total, t }) {
 // MEH-2883: `footer` — for a business in `draft`, the dashboard passes the
 // submit action (DraftSubmitBanner variant="actions"). MEH-3659: it renders
 // only once every row is done, under «הכול מוכן».
-export default function ProfileCompletenessCard({ producer, footer = null, onPhoneVerified }) {
+// MEH-4467: `embedded` — the welcome card hosts the checklist (Sapir 9/12,
+// «כרטיס אחד»), so it drops its own card shell and its heading becomes an h3.
+/** @param {{ producer: any, footer?: import("react").ReactNode, onPhoneVerified?: () => void, embedded?: boolean }} props */
+export default function ProfileCompletenessCard({ producer, footer = null, onPhoneVerified, embedded = false }) {
+  const shell = (/** @type {string} */ own) => (embedded ? "mt-4 border-t border-border pt-4" : own);
   const t = useTranslations("dashboard.producer.completeness");
   // Rows that are also gate codes read the banner's label, so one string has
   // one key (messages-hygiene guard, MEH-3657).
@@ -432,13 +447,14 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
       <div
         data-testid="profile-completeness-card"
         data-mode="draft"
-        className="bg-background border border-border rounded-lg p-6 md:p-8 mb-8"
+        className={shell("bg-background border border-border rounded-lg p-6 md:p-8 mb-8")}
       >
         <CardHead
           title={ready ? t("draft_ready") : t("draft_headline", { count: remaining })}
           done={doneCount}
           total={rows.length}
           t={t}
+          embedded={embedded}
         />
         <Checklist
           rows={rows}
@@ -516,7 +532,7 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
     return (
       <div
         data-testid="profile-completeness-card"
-        className="bg-background border border-border rounded-lg px-6 py-4 mb-8"
+        className={shell("bg-background border border-border rounded-lg px-6 py-4 mb-8")}
         role="status"
       >
         <div className="flex items-center gap-3">
@@ -538,9 +554,9 @@ export default function ProfileCompletenessCard({ producer, footer = null, onPho
     <div
       data-testid="profile-completeness-card"
       data-mode="improve"
-      className="bg-background border border-border rounded-lg p-6 md:p-8 mb-8"
+      className={shell("bg-background border border-border rounded-lg p-6 md:p-8 mb-8")}
     >
-      <CardHead title={t("improve_headline")} done={doneCount} total={steps.length} t={t} />
+      <CardHead title={t("improve_headline")} done={doneCount} total={steps.length} t={t} embedded={embedded} />
       <Checklist
         rows={steps}
         label={t("checklist_aria")}

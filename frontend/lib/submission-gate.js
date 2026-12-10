@@ -67,6 +67,15 @@ export function isOrganizer(producer) {
   return producer?.kind === "organizer";
 }
 
+/**
+ * MEH-4423 / MEH-4503: a workshop host's offering is her workshops; one that
+ * is not rejected counts like a product (server: owner_experiences_count).
+ * One predicate for the submit gate and the dashboard home's «menu» row.
+ */
+export function hasWorkshops(producer) {
+  return (Number(producer?.owner_experiences_count) || 0) > 0;
+}
+
 function organizerMissingItems(producer) {
   const missing = [];
   if ((producer.images || []).length === 0) missing.push(MISSING_IMAGE);
@@ -151,10 +160,8 @@ export function submissionMissingItems(producer) {
   const productCount = Array.isArray(producer.products)
     ? producer.products.length
     : (producer.products_count ?? 0);
-  // MEH-4423: a workshop host's offering is her workshops; one that is not
-  // rejected counts like a product (server: owner_experiences_count).
-  const workshopCount = Number(producer.owner_experiences_count) || 0;
-  if (productCount < 1 && workshopCount < 1) missing.push(MISSING_PRODUCT);
+  // MEH-4423: a workshop host's offering is her workshops (hasWorkshops).
+  if (productCount < 1 && !hasWorkshops(producer)) missing.push(MISSING_PRODUCT);
 
   if ((producer.categories || []).length === 0) missing.push(MISSING_CATEGORY);
 

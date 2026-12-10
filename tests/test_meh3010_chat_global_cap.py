@@ -64,7 +64,12 @@ def test_user_message_500_ok_501_rejected():
 
 
 def test_assistant_message_keeps_the_wider_limit():
-    ChatMessage(role="assistant", content="א" * 1500)
+    # Kept whole, not cut to the user limit: a validator that truncated the
+    # assistant turn to 500 would not raise, so the length is the check.
+    msg = ChatMessage(role="assistant", content="א" * 1500)
+    assert len(msg.content) == 1500
+    with pytest.raises(ValidationError):
+        ChatMessage(role="assistant", content="א" * 2001)
 
 
 def test_chat_endpoint_rejects_long_user_message(client):

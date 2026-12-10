@@ -72,7 +72,7 @@ export default function QueueSlaSummary({ rows }) {
   // >=3 is a breach of the stated promise, 2 is the day before. Same
   // thresholds as WaitingBadge, deliberately — two different answers to
   // "is this late" on one screen would be worse than none.
-  let tone = "bg-gray-100 text-gray-700";
+  let tone = "bg-background-alt text-fg-muted";
   if (oldest >= 3) tone = "bg-danger-100 text-danger-800";
   else if (oldest === 2) tone = "bg-warning-100 text-warning-800";
 

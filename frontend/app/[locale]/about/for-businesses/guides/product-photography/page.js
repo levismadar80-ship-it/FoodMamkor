@@ -39,23 +39,12 @@ export async function generateMetadata({ params }) {
 // 29/11/2026: the short version Sapir approved word for word (was 65
 // blocks, ~1,900 words). b12-b14 keep the free photo-review offer as it was.
 const BLOCKS_STRUCTURE = [
-  { type: "h3", key: "b0" },
-  { type: "ul", key: "b1", count: 2 },
-  { type: "h3", key: "b2" },
-  { type: "ol", key: "b3", count: 6 },
-  { type: "h3", key: "b4" },
-  { type: "ul", key: "b5", count: 4 },
-  { type: "hr" },
-  { type: "h3", key: "b6" },
-  { type: "ul", key: "b7", count: 3 },
-  { type: "h3", key: "b8" },
-  { type: "p", key: "b9" },
-  { type: "h3", key: "b10" },
-  { type: "ul", key: "b11", count: 4 },
-  { type: "hr" },
-  { type: "h3", key: "b12" },
-  { type: "p", key: "b13" },
-  { type: "p", key: "b14" },
+  // 9/12/2026: steps first, depth in closed sections (Google / Mozilla / Zendesk help-article shape).
+  { type: "ol", key: "s0", count: 6 },
+  { type: "details", key: "s1", list: { type: "ul", key: "s2", count: 4 } },
+  { type: "details", key: "s3", list: { type: "p", key: "s4" } },
+  { type: "h3", key: "s5" },
+  { type: "p", key: "s6" },
 ];
 
 // MEH-476 PR 3b2: async + setRequestLocale + getTranslations enables ● SSG.

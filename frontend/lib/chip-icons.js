@@ -40,6 +40,7 @@ import {
   CalendarBlank,
   CookingPot,
   ShoppingBag,
+  CalendarCheck,
 } from "@phosphor-icons/react";
 import { Hive, OliveOil } from "@/components/icons/FoodGlyphs";
 
@@ -51,6 +52,7 @@ const CHIP_ICON_COMPONENTS = {
   has_delivery: Truck,
   pickup_points: Package,  // MEH-2046
   site_orders: ShoppingBag,  // MEH-4000
+  open_saturday: CalendarCheck,  // MEH-4475
   // MEH-3824: the offer switches — the glyphs the site already uses for each
   // kind (Basket on the bag row, the rest as in the mocks Sapir picked).
   rescue_today: Basket,

@@ -47,7 +47,7 @@ describe("GuideArticle shell copy", () => {
     await renderGuide(locale, messages);
     expect(screen.getByTestId("guide-help").textContent).toContain(messages.guides.article.help_text);
     const link = screen.getByTestId("guide-help-whatsapp");
-    expect(link.textContent).toBe(`${messages.guides.article.help_link} (${messages.guides.article.new_window})`);
+    expect(link.textContent).toBe(`${messages.guides.article.help_link} (${messages.a11y.new_window})`);
     expect(link.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/\d{10,15}$/);
     expect(link.getAttribute("target")).toBe("_blank");
   });
@@ -58,6 +58,6 @@ describe("GuideArticle shell copy", () => {
     const a = screen.getByText("עמוד העזרה").closest("a");
     expect(a.getAttribute("href")).toBe("https://faq.whatsapp.com/1");
     expect(a.getAttribute("target")).toBe("_blank");
-    expect(a.textContent).toContain(he.guides.article.new_window);
+    expect(a.textContent).toContain(he.a11y.new_window);
   });
 });
