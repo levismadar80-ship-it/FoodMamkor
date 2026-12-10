@@ -1335,6 +1335,17 @@ All endpoints served from `backend/app/main.py`. Auth via JWT in the
 via `slowapi` — see `backend/app/rate_limit.py` and
 [SECURITY.md](./SECURITY.md) §2.
 
+> **MEH-2109 — headers on every response** (`apply_rate_limit_headers` in
+> `backend/app/rate_limit.py`, called from `backend/app/middleware.py`). Every
+> response carries `API-Version: 1`. A rate-limited route also states its policy
+> (`X-RateLimit-Limit`, `RateLimit-Policy: "default";q=<n>;w=<seconds>`). Only a
+> response without a public `Cache-Control` adds the caller's own window
+> (`X-RateLimit-Remaining`, `X-RateLimit-Reset`, `RateLimit`), because an edge
+> cache would serve one caller's count to everyone after them. A 429 from the
+> limiter adds `Retry-After`; a 429 a handler raises keeps its own answer. The public OpenAPI (`/openapi.json`) documents an optional
+> `API-Version` header (only `1`) and the deprecation policy in
+> `info.x-api-lifecycle`.
+
 > **MEH-2955 · MEH-3297 — answers any endpoint can give before the route
 > runs** (`backend/app/db_bulkhead.py`). **503** «האתר עמוס כרגע…» +
 > `Retry-After: 2` when the server is full for 10 s, or when buffered request

@@ -54,6 +54,15 @@ REFRESH_TOKEN_EXPIRE_DAYS = 14               # MEH-326: 14d HttpOnly refresh coo
 
 ### ✅ 2. Rate Limiting — SHIPPED (SECURITY FIX #2, corrected in MEH-256)
 
+**Response headers (MEH-2109, 10/12/2026):** a rate-limited response states its
+limit (`X-RateLimit-Limit`, `RateLimit-Policy`). The caller's own window
+(`X-RateLimit-Remaining`, `X-RateLimit-Reset`, `RateLimit`, and `Retry-After`
+on a 429) appears only on a response that is not publicly cached, and only on a
+429 that the limiter itself refused (`limiter_refusal` in
+`backend/app/middleware.py`). A 429 a handler raises (the MEH-3372 login
+lockout) keeps its own answer. See `apply_rate_limit_headers` in
+`backend/app/rate_limit.py`.
+
 **Status:** slowapi decorators in place on all sensitive endpoints
 with the limits below. MEH-256 closed the proxy-IP bypass: the limiter
 now keys on the real client IP via `X-Real-IP` (set by Railway's edge,
