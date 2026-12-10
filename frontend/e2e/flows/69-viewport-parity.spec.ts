@@ -18,7 +18,8 @@ import { stableCatalog } from "./_stable-catalog";
  * 1280×800, real backend, signed out. After the page is quiet the page is
  * scrolled to the bottom (lazy parts mount on scroll) and every painted
  * a[href], h1–h3, button and select in <main> is read as a key:
- * `link <path#hash>`, `h2 <text>`, `button <name>`, `select <name>`. The two key sets must be equal, minus KNOWN.
+ * `link <path#hash>`, `h2 <text>`, `button <name>`, `select <name>`. The two
+ * key sets must be equal, minus KNOWN.
  * A list inside [data-parity-trim] is skipped: it is a rail on the phone and
  * its first three items on desktop, with a «see all» link both widths share.
  *
@@ -200,6 +201,7 @@ async function expectSamePage(browser: Browser, path: string, knownAs = path) {
 test.describe("MEH-4547 the phone and the desktop show the same page", () => {
   // The test opens both widths itself, so one project is enough.
   test.beforeEach(({ browserName: _ }, info) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move
     test.skip(info.project.name !== "desktop", "opens both widths itself; runs in the desktop project only");
   });
 
