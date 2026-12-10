@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-80 tables, 1020 columns.
+80 tables, 1022 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -75,7 +75,7 @@
 | `producer_whatsapp_clicks` | 5 | producers, users |
 | `producers` | 140 | products, users |
 | `product_order_events` | 8 | product_orders, users |
-| `product_order_items` | 14 | product_orders, product_variants, products |
+| `product_order_items` | 15 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
 | `product_order_payments` | 8 | product_orders, users |
 | `product_order_phone_codes` | 7 | — |
@@ -84,7 +84,7 @@
 | `product_restock_requests` | 4 | products, users |
 | `product_tags` | 7 | products, users |
 | `product_variants` | 8 | products |
-| `products` | 43 | catalog_connections, producers |
+| `products` | 44 | catalog_connections, producers |
 | `registrations` | 17 | events, experiences |
 | `reports` | 14 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 4 | — |
@@ -1496,6 +1496,7 @@
 | `contains_alcohol` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | orders |
 | `variant_id` | `UUID` | yes |  | FK → `product_variants.id` ON DELETE SET NULL | orders |
 | `variant_name` | `VARCHAR(40)` | yes |  |  | orders |
+| `options` | `JSONB` | yes |  |  | orders |
 | `note` | `VARCHAR(140)` | yes |  |  | orders |
 | `unit_materials_agorot` | `INTEGER` | yes |  |  | business |
 | `unit_labour_agorot` | `INTEGER` | yes |  |  | business |
@@ -1803,6 +1804,7 @@
 | `source_hash` | `VARCHAR(64)` | yes |  |  | business |
 | `owner_edited_fields` | `TEXT[]` | yes |  |  | business |
 | `source_seen_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `option_groups` | `JSONB` | yes |  |  | business |
 
 **CHECK**
 

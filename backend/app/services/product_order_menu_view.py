@@ -46,6 +46,7 @@ def menu_product(product: Product) -> dict[str, Any]:
         "available_weekdays": product.available_weekdays,  # MEH-3618
         "lead_days": product.lead_days,  # MEH-3932
         "variants": product_variants.menu_variants(product, low, high, weighed),
+        "option_groups": product.option_groups or [],  # MEH-4572
     }
 
 

@@ -19,6 +19,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.schemas.product_options import ProductOptionGroupOut  # MEH-4572
 from app.limits import MAX_PRODUCTS, MAX_VARIANTS_PER_PRODUCT, cap_list
 from app.models.product_orders import (
     PRODUCT_LEAD_DAYS_MAX,
@@ -280,6 +281,9 @@ class OrderMenuProductOut(BaseModel):
     # MEH-3617: empty = no choice. One = applied without a choice. Many = the
     # buyer must pick one; `in_stock` above is false when all are out.
     variants: list[OrderMenuVariantOut] = []
+    # MEH-4572: add-on and removal groups; the price of each is added to one
+    # unit. Empty = the dish has none.
+    option_groups: list[ProductOptionGroupOut] = []
 
 
 class OrderMenuStockOut(BaseModel):

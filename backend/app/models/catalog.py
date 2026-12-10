@@ -229,6 +229,10 @@ class Product(Base):
     # MEH-3617: sizes or flavours, each with its own optional price. Empty =
     # the product as before. selectin: the business page reads every
     # product's variants, so one IN query, not one query per product.
+    # MEH-4572: add-ons and removals a buyer picks per order line («בלי
+    # בצל», «תוספת גבינה»). A list of groups as services/product_options.py
+    # reads it; NULL = none. Written whole by routers/product_options.py.
+    option_groups = Column(JSONB(none_as_null=True), nullable=True)
     variants = relationship(
         "ProductVariant",
         back_populates="product",

@@ -110,6 +110,7 @@ def _common(order: ProductOrder) -> dict[str, Any]:
                 "variant_id": line.variant_id,
                 "name": line.name,
                 "variant_name": line.variant_name,  # MEH-3617
+                "options": line.options or [],  # MEH-4572
                 "note": line.note,  # MEH-4073
                 "qty": line.qty,
                 "unit_price_agorot": line.unit_price_agorot,

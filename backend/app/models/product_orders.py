@@ -43,7 +43,7 @@ from sqlalchemy import (
     Time,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import declared_attr, relationship
 
 from app.database import Base
@@ -666,6 +666,10 @@ class ProductOrderItem(Base):
         nullable=True,
     )
     variant_name = Column(String(40), nullable=True)
+    # MEH-4572: the options the buyer picked, copied at order time:
+    # [{"group": str, "name": str, "price_agorot": int}]. NULL = none.
+    # unit_price_agorot already includes their prices.
+    options = Column(JSONB(none_as_null=True), nullable=True)
     # MEH-4073: the buyer's note on this dish («בלי כוסברה»). Cleared with
     # the order's own note when the buyer deletes her account.
     note = Column(String(LINE_NOTE_MAX), nullable=True)

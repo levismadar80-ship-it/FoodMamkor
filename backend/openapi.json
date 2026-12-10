@@ -12170,6 +12170,15 @@
             ],
             "title": "Note"
           },
+          "option_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 40,
+            "title": "Option Ids",
+            "type": "array"
+          },
           "product_id": {
             "format": "uuid",
             "title": "Product Id",
@@ -12199,6 +12208,30 @@
           "qty"
         ],
         "title": "OrderLineIn",
+        "type": "object"
+      },
+      "OrderLineOptionOut": {
+        "description": "One option on an order line, as copied when the order was sent.",
+        "properties": {
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_agorot": {
+            "title": "Price Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group",
+          "name",
+          "price_agorot"
+        ],
+        "title": "OrderLineOptionOut",
         "type": "object"
       },
       "OrderLineOut": {
@@ -12232,6 +12265,14 @@
               }
             ],
             "title": "Note"
+          },
+          "options": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OrderLineOptionOut"
+            },
+            "title": "Options",
+            "type": "array"
           },
           "price_is_estimate": {
             "title": "Price Is Estimate",
@@ -12497,6 +12538,14 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "option_groups": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProductOptionGroupOut"
+            },
+            "title": "Option Groups",
+            "type": "array"
           },
           "price_is_estimate": {
             "title": "Price Is Estimate",
@@ -15136,6 +15185,14 @@
               }
             ],
             "title": "Nuts Detail"
+          },
+          "option_groups": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProductOptionGroupOut"
+            },
+            "title": "Option Groups",
+            "type": "array"
           },
           "packaging_stamp": {
             "anyOf": [
@@ -25631,6 +25688,194 @@
         "title": "ProductImportRow",
         "type": "object"
       },
+      "ProductOptionGroupIn": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "max_select": {
+            "default": 1,
+            "maximum": 15.0,
+            "minimum": 1.0,
+            "title": "Max Select",
+            "type": "integer"
+          },
+          "min_select": {
+            "default": 0,
+            "maximum": 15.0,
+            "minimum": 0.0,
+            "title": "Min Select",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 40,
+            "title": "Name",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/ProductOptionIn"
+            },
+            "maxItems": 15,
+            "minItems": 1,
+            "title": "Options",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "options"
+        ],
+        "title": "ProductOptionGroupIn",
+        "type": "object"
+      },
+      "ProductOptionGroupOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "max_select": {
+            "title": "Max Select",
+            "type": "integer"
+          },
+          "min_select": {
+            "title": "Min Select",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/ProductOptionOut"
+            },
+            "title": "Options",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "min_select",
+          "max_select",
+          "options"
+        ],
+        "title": "ProductOptionGroupOut",
+        "type": "object"
+      },
+      "ProductOptionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "in_stock": {
+            "default": true,
+            "title": "In Stock",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 40,
+            "title": "Name",
+            "type": "string"
+          },
+          "price_agorot": {
+            "default": 0,
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Price Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ProductOptionIn",
+        "type": "object"
+      },
+      "ProductOptionOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "in_stock": {
+            "title": "In Stock",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "price_agorot": {
+            "title": "Price Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "price_agorot",
+          "in_stock"
+        ],
+        "title": "ProductOptionOut",
+        "type": "object"
+      },
+      "ProductOptionsIn": {
+        "additionalProperties": false,
+        "description": "The whole list, in the order the buyer sees it. Empty = no options.",
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/ProductOptionGroupIn"
+            },
+            "maxItems": 8,
+            "title": "Groups",
+            "type": "array"
+          }
+        },
+        "title": "ProductOptionsIn",
+        "type": "object"
+      },
+      "ProductOptionsOut": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/ProductOptionGroupOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          }
+        },
+        "required": [
+          "groups"
+        ],
+        "title": "ProductOptionsOut",
+        "type": "object"
+      },
       "ProductOrderIn": {
         "description": "Every product of the business, in the order the owner wants.",
         "properties": {
@@ -25980,6 +26225,14 @@
               }
             ],
             "title": "Nuts Detail"
+          },
+          "option_groups": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProductOptionGroupOut"
+            },
+            "title": "Option Groups",
+            "type": "array"
           },
           "packaging_stamp": {
             "anyOf": [
@@ -50899,6 +51152,65 @@
         "summary": "Stop Own Repeat",
         "tags": [
           "product-orders"
+        ]
+      }
+    },
+    "/products/{product_id}/options": {
+      "put": {
+        "description": "Replace the dish's whole list. Order lines already sent keep their\nown copy of the names and prices (product_order_items.options).",
+        "operationId": "put_product_options_products__product_id__options_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Product Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductOptionsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOptionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Product Options",
+        "tags": [
+          "product-options"
         ]
       }
     },

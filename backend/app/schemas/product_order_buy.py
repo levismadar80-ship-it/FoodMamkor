@@ -25,6 +25,7 @@ from app.models.product_orders import (
     LINE_NOTE_MAX,
     PRODUCT_ORDER_MAX_QTY_PER_ITEM,
 )
+from app.schemas.product_options import OrderLineOptionOut  # MEH-4572
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
 from app.schemas.product_order_payments import OrderPaymentOut  # MEH-3962
 
@@ -62,6 +63,9 @@ def _clean(value: str | None) -> str | None:
 ORDER_NOTE_MAX = 500
 
 
+# MEH-4572: one dish cannot carry more picks than its groups could hold.
+MAX_LINE_OPTIONS = 40
+
 class PhoneCodeIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -76,6 +80,8 @@ class OrderLineIn(BaseModel):
     # MEH-3617: the chosen size or flavour. None for a product with no
     # variants, or with one (the server applies it). Never a price.
     variant_id: UUID | None = None
+    # MEH-4572: the picked add-ons / removals, by id. Never a price.
+    option_ids: list[UUID] = Field(default_factory=list, max_length=MAX_LINE_OPTIONS)
     qty: int = Field(..., ge=1, le=PRODUCT_ORDER_MAX_QTY_PER_ITEM)
     # MEH-4073: «בלי כוסברה». Optional; blank → None.
     note: str | None = Field(default=None, max_length=LINE_NOTE_MAX)
@@ -89,7 +95,11 @@ class OrderLineIn(BaseModel):
 def _no_twin_lines(items: list[OrderLineIn]) -> None:
     """One line per product and variant: two sizes of one cake are two lines
     (MEH-3617), the same size twice is a mistake."""
-    keys = [(line.product_id, line.variant_id) for line in items]
+    # MEH-4572: the same dish with other options is another line.
+    keys = [
+        (line.product_id, line.variant_id, frozenset(line.option_ids))
+        for line in items
+    ]
     if len(set(keys)) != len(keys):
         raise ValueError(DUPLICATE_PRODUCT_DETAIL)
 
@@ -218,6 +228,8 @@ class OrderLineOut(BaseModel):
     variant_id: UUID | None = None
     name: str
     variant_name: str | None = None  # MEH-3617: «{name} · {variant_name}»
+    # MEH-4572: the options picked, as copied when the order was sent.
+    options: list[OrderLineOptionOut] = []
     note: str | None = None  # MEH-4073: the buyer's note on this dish
     qty: int
     unit_price_agorot: int

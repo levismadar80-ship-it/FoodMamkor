@@ -652,6 +652,7 @@ product_order_items.contains_alcohol	orders	a line in an order
 product_order_items.id	orders	a line in an order
 product_order_items.name	orders	a line in an order
 product_order_items.note	orders	the buyer's note on one dish (e.g. no cilantro); cleared when she deletes her account
+product_order_items.options	orders	a line in an order
 product_order_items.order_id	orders	a line in an order
 product_order_items.price_is_estimate	orders	a line in an order
 product_order_items.price_unit	orders	a line in an order
@@ -752,6 +753,7 @@ products.is_vegetarian	business	a product a business lists
 products.may_contain	business	a product a business lists
 products.name	business	a product a business lists
 products.no_allergens	business	a product a business lists
+products.option_groups	business	a product a business lists
 products.packaging_stamp_status	business	a product a business lists: the kashrut stamp printed on its package (MEH-4254)
 products.packaging_stamp_url	business	a product a business lists: the kashrut stamp printed on its package (MEH-4254)
 products.packaging_supervisor	business	a product a business lists: the kashrut stamp printed on its package (MEH-4254)
