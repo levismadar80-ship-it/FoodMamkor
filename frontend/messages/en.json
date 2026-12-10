@@ -6237,6 +6237,9 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_40": {
+            "i0": "You can now add a quantity discount to a group buy: anyone who orders at least the quantity you set in one order pays a lower price on all of their units."
+          },
           "v1_5_38": {
             "i0": "You can now add up to 3 price tiers to a group buy: once the total ordered reaches the quantity you set, the price drops for every participant.",
             "i1": "Products have new price units: per jar, per liter, per tray, per pan, per loaf and per person. Workshops and events can show «Price on request» when the price is set with each customer."
