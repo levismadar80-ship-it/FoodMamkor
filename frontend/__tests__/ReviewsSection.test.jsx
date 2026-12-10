@@ -1187,6 +1187,16 @@ describe("ReviewsSection — the first frame (MEH-4452)", () => {
     authState.user = null;
   });
 
+  it("a row removed since the server read goes, a new one comes first", async () => {
+    const newer = { ...noReply, id: "rev-9", body: "חדשה מהיום" };
+    apiMock.get.mockResolvedValue({ data: { ...page1, reviews: [newer, noReply] } });
+    render(<ReviewsSection producerId="p-1" avgRating={4.3} reviewCount={6} initialPage={page1} />);
+    await screen.findByText("חדשה מהיום");
+    await waitFor(() => expect(screen.queryByText("מוצרים מעולים")).toBeNull());
+    const bodies = [screen.getByText("חדשה מהיום"), screen.getByText("טעים")];
+    expect(bodies[0].compareDocumentPosition(bodies[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("without it, 5+ reviews hold the bars' place unseen while page 1 is read", () => {
     apiMock.get.mockReturnValue(new Promise(() => {}));
     render(<ReviewsSection producerId="p-1" avgRating={4.3} reviewCount={6} />);

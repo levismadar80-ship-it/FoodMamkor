@@ -346,6 +346,9 @@ export default function ReviewsSection({
   const { user, loading: authLoading } = useAuth();
   const seeded = Array.isArray(initialPage?.reviews) ? initialPage : null;
   const [reviews, setReviews] = useState(() => (seeded ? seeded.reviews : []));
+  // The rows that came with the page, so page 1's read can tell them from a
+  // review posted on this page meanwhile.
+  const seededIdsRef = useRef(new Set(seeded ? seeded.reviews.map((x) => x.id) : []));
   const [total, setTotal] = useState(() => seeded?.total ?? reviewCount);
   const [pages, setPages] = useState(() => seeded?.pages ?? 1);
   // MEH-1337: per-star counts from the server; null until it answers.
@@ -459,12 +462,16 @@ export default function ReviewsSection({
         // Append (was replace) so "הצג עוד" accumulates pages. id-dedupe guards
         // a double page-1 fetch (StrictMode / IO re-observe) from producing
         // duplicate React keys; an error keeps what's already loaded.
-        // MEH-4452: a row already shown (the server's page 1) takes the
-        // fresh copy in place, so the browser's `is_mine` reaches it.
+        // MEH-4452: page 1 replaces what the server sent with the page (up
+        // to 60 s old: a row removed since then goes, a new one comes first,
+        // and the browser's `is_mine` is on them). A row posted on this page
+        // before the read ended stays. Later pages append.
         setReviews((prev) => {
-          const byId = new Map(fresh.map((x) => [x.id, x]));
           const seen = new Set(prev.map((x) => x.id));
-          return [...prev.map((x) => byId.get(x.id) ?? x), ...fresh.filter((x) => !seen.has(x.id))];
+          if (p !== 1) return [...prev, ...fresh.filter((x) => !seen.has(x.id))];
+          const freshIds = new Set(fresh.map((x) => x.id));
+          const postedHere = prev.filter((x) => !freshIds.has(x.id) && !seededIdsRef.current.has(x.id));
+          return [...postedHere, ...fresh];
         });
         setTotal(r.data?.total ?? 0);
         setPages(r.data?.pages ?? 1);

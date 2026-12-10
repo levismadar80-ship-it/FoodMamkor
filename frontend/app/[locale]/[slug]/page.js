@@ -130,7 +130,8 @@ async function getFirstReviewsPage(producer) {
     );
     if (!res.ok) throw Object.assign(new Error(`reviews: ${res.status}`), { status: res.status });
     const body = await res.json();
-    return body && Array.isArray(body.reviews) ? body : undefined;
+    if (!Array.isArray(body?.reviews)) throw new Error("reviews: no reviews array");
+    return body;
   } catch (err) {
     // Reported like the activities above (a 429 is the per-IP limit under a
     // crawl, SYSTEM_MAP «What gives first» 3): a broken read would bring the

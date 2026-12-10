@@ -142,6 +142,8 @@ describe("GoogleRatingLine — the card's place while the request is out (MEH-44
     const slot = screen.getByTestId("google-rating-card-slot");
     expect(slot.className).toContain("invisible");
     expect(slot.getAttribute("aria-hidden")).toBe("true");
+    // no made-up rating in the held box
+    expect(slot.textContent.trim()).toBe("");
     expect(screen.queryByTestId("google-rating-card")).toBeNull();
     answer(ELIGIBLE);
     expect(await screen.findByTestId("google-rating-card")).toBeInTheDocument();

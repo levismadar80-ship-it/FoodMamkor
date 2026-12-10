@@ -154,10 +154,23 @@ export function GoogleRatingChip({ producerId, className = "" }) {
 }
 
 /**
- * MEH-4452: what the card holds while the request is out. A count of the
- * usual width, so the held card is the size the real one will be.
+ * MEH-4452: the card's box while the request is out: the same lines at the
+ * same heights, with no rating in them (no made-up number in the HTML).
  */
-const CARD_PLACEHOLDER = { rating: 5, user_rating_count: 100, google_maps_uri: "#" };
+function GoogleRatingCardSlot() {
+  return (
+    <div
+      className="mb-6 rounded-lg border border-transparent px-4 py-3.5 invisible"
+      aria-hidden="true"
+      inert={INERT_PRESENT}
+      data-testid="google-rating-card-slot"
+    >
+      <p className="text-sm">{"\u00a0"}</p>
+      <p className="mt-1 h-[30px]" />
+      <p className="mt-1.5 text-sm">{"\u00a0"}</p>
+    </div>
+  );
+}
 
 /** Reviews-area card — at the top of #reviews, above our own review block. */
 export default function GoogleRatingLine({ producerId }) {
@@ -167,25 +180,22 @@ export default function GoogleRatingLine({ producerId }) {
   // the header holds the chip's line; read after the paint, the card pushed
   // the reviews and everything under them down (~110px on a phone). A 204 or
   // an error closes the held place, as the chip's slot closes.
-  if (!data && !pending) return null;
-  const shown = data ?? CARD_PLACEHOLDER;
+  if (!data) return pending ? <GoogleRatingCardSlot /> : null;
   return (
     <section
-      className={`mb-6 rounded-lg border border-border bg-surface px-4 py-3.5${data ? "" : " invisible"}`}
-      data-testid={data ? "google-rating-card" : "google-rating-card-slot"}
-      aria-label={data ? t("card_label") : undefined}
-      aria-hidden={data ? undefined : true}
-      inert={data ? undefined : INERT_PRESENT}
+      className="mb-6 rounded-lg border border-border bg-surface px-4 py-3.5"
+      data-testid="google-rating-card"
+      aria-label={t("card_label")}
     >
       <p className="text-sm text-fg-muted">{t.rich("card_title", { google: () => <GoogleMapsWord /> })}</p>
       <p className="mt-1 flex items-center gap-2.5">
-        <RatingNumber rating={shown.rating} className="text-3xl font-bold leading-none text-text" />
-        <Stars rating={shown.rating} size={20} />
+        <RatingNumber rating={data.rating} className="text-3xl font-bold leading-none text-text" />
+        <Stars rating={data.rating} size={20} />
       </p>
       <p className="mt-1.5 text-sm text-fg-muted">
-        {t("card_count", { count: shown.user_rating_count })}{" "}·{" "}
+        {t("card_count", { count: data.user_rating_count })}{" "}·{" "}
         <Link
-          href={shown.google_maps_uri}
+          href={data.google_maps_uri}
           target="_blank"
           rel="noopener noreferrer nofollow"
           className="font-semibold"

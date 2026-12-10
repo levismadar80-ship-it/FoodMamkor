@@ -236,13 +236,7 @@ export default function DeliveryChecker({
           </Button>
         ) : (
           <div className="invisible" aria-hidden="true" inert={INERT_PRESENT} data-testid="delivery-checker-locate-slot">
-            <Button
-              variant="text"
-              size="sm"
-              leadingIcon={<Crosshair size={16} weight="bold" />}
-              className="mt-1 -ms-3"
-              tabIndex={-1}
-            >
+            <Button variant="text" size="sm" className="mt-1 -ms-3" tabIndex={-1}>
               {t("checker.my_location")}
             </Button>
           </div>
