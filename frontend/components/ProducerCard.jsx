@@ -3,7 +3,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
 import { Link } from "@/i18n/navigation";
@@ -22,6 +22,8 @@ import { resolveDeliveryFee } from "@/lib/delivery-fee";
 // would be two owners for one status, and they would drift on the first change.
 // Nothing is mutated there; this is a read-only reuse of pure helpers.
 import { orderStatusLabel, resolveHeaderStatus } from "@/app/[locale]/producer/[id]/lib/order-status";
+// 10/12: the vacation line uses the header's return-date format (same reuse).
+import { getVacationReturnDate } from "@/app/[locale]/producer/[id]/lib/producer-format";
 import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, approxKm } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
@@ -242,6 +244,7 @@ function useBadgesThatFit(lineRef, earned) {
 export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined }) {
   const t = useTranslations();
   const tMap = useTranslations("map.producer_card");
+  const locale = useLocale();
   // MEH-3968: a nationwide business's rows are zones on other terms; the
   // page's top line leaves them out (MEH-3511), so the card does too.
   const cardFee = resolveDeliveryFee(
@@ -398,6 +401,20 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
     orderLineStatus?.branch === "vacation" || (orderLineOpen && orderLineStatus.nextChange == null)
       ? null
       : orderStatusLabel(orderLineStatus, t);
+
+  // 10/12 card-states review: a business on vacation stays in the list, and
+  // until now its card said nothing about it (the order line is suppressed
+  // and the old pill left with MEH-2759). The header's words and tone:
+  // «בחופשה · חוזרים ב־{date}» or «בחופשה», gold-deep.
+  const vacationLabel =
+    orderLineStatus?.branch === "vacation"
+      ? (() => {
+          const date = getVacationReturnDate(producer, locale);
+          return date
+            ? t("producer.detail.header.status.vacation", { date })
+            : t("producer.detail.header.status.vacation_no_date");
+        })()
+      : null;
 
   const handleRootClick = (e) => {
     if (e.target.closest("a, button")) return;
@@ -693,7 +710,15 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         )}
       </div>
 
-      <div ref={cardBodyRef} className="p-4 flex flex-col gap-2" data-testid="card-body">
+      {/* 10/12 (Sapir: «כרטיס בכל המצבים... ממש מבולגן»): two groups, not
+          nine equal rows. WHO (place, name, rating, category, description)
+          sits tight at the top; HOW (fulfillment, order line, offer, saves)
+          sits tight at the bottom (mt-auto). In a grid row a sparse card next
+          to a full one used to end in 100-190px of blank white under three
+          lines (measured 390/1280); now both cards' logistics share one
+          bottom edge and the space falls between the groups. */}
+      <div ref={cardBodyRef} className="p-4 flex flex-col flex-1 gap-3" data-testid="card-body">
+        <div className="flex flex-col gap-1" data-testid="card-identity">
         {/* Eyebrow = PLACE (MEH-2440, Sapir 27/10): the city leads, in gold,
             with the distance beside it — a directory of where food comes from
             names the place first. The category moved to the line under the
@@ -785,7 +810,9 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             {descriptionText}
           </p>
         )}
+        </div>
 
+        <div className="mt-auto flex flex-col gap-2" data-testid="card-logistics">
         {/* MEH-4222 (Sapir 03/12): one «איך מקבלים» line with the map
             card's facts (the fee kept on the delivery word, MEH-1678/2602/
             2744), and «הזמנה במהמקור» in green when she can order here.
@@ -797,6 +824,16 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           fee={cardFee}
           freeAbove={freeAbove}
         />
+
+        {vacationLabel && (
+          <p
+            className={`flex items-start gap-1 text-xs ${orderLineStatus.tone}`}
+            data-testid="card-vacation"
+          >
+            <Clock size={14} className="shrink-0 mt-[1px]" aria-hidden="true" />
+            <span className="min-w-0">{vacationLabel}</span>
+          </p>
+        )}
 
         {/* MEH-1880 + 09/12: one line whenever the business declares order
             hours, open or closed; no window, or vacation → no node. Decided
@@ -844,6 +881,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             {t("producer.card.favorites_count_short", { count: localFavCount })}
           </p>
         )}
+        </div>
 
         {/* MEH-1210: price removed from discovery cards ("מגזין, לא marketplace")
             — exact prices are a marketplace signal; they stay at product level

@@ -199,6 +199,32 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
     expect(CLOSED()).toBeNull();
   });
 
+  // 10/12 card-states review: a business on vacation stayed in the list with
+  // NOTHING on its card that said so (no order line, no pill). The card now
+  // says it, in the business page header's words and tone.
+  it("says the business is on vacation, with the return date when there is one", () => {
+    vi.setSystemTime(SUNDAY_1000_ISRAEL);
+    const { unmount } = render(
+      <ProducerCard producer={{ ...base, availability_state: "on_vacation" }} />
+    );
+    const line = screen.getByTestId("card-vacation");
+    expect(line.textContent).toBe("producer.detail.header.status.vacation_no_date");
+    expect(line.className).toContain("text-gold-deep");
+    unmount();
+    render(
+      <ProducerCard
+        producer={{ ...base, availability_state: "on_vacation", vacation_until: "2026-08-20" }}
+      />
+    );
+    expect(screen.getByTestId("card-vacation").textContent).toBe("producer.detail.header.status.vacation");
+  });
+
+  it("draws no vacation line for a business that takes orders", () => {
+    vi.setSystemTime(SUNDAY_1000_ISRAEL);
+    render(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW }} />);
+    expect(screen.queryByTestId("card-vacation")).toBeNull();
+  });
+
   // MEH-2264: today's special_hours override wins over the weekly map. Both
   // cases are DISAGREEMENT cases — against a card that ignores special_hours
   // each renders the weekly answer, which is exactly the drift they guard.
