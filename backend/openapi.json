@@ -12837,6 +12837,14 @@
             "title": "Delivery Priced",
             "type": "boolean"
           },
+          "delivery_zones": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Delivery Zones",
+            "type": "array"
+          },
           "pickup_points": {
             "default": [],
             "items": {
@@ -46794,7 +46802,7 @@
     },
     "/producers/me/product-orders": {
       "get": {
-        "description": "The business's orders, the soonest slot first. `from` / `to` (Israel\ndates, both ends included) keep the orders whose slot starts on those days:\nthe day / week / month view of the board.",
+        "description": "The business's orders, the soonest slot first (`newest`: the latest).\n`from` / `to` (Israel dates, both ends included) keep the orders whose slot\nstarts on those days: the day / week / month view of the board.",
         "operationId": "list_business_orders_producers_me_product_orders_get",
         "parameters": [
           {
@@ -46804,18 +46812,22 @@
             "schema": {
               "anyOf": [
                 {
-                  "enum": [
-                    "pending",
-                    "confirmed",
-                    "change_proposed",
-                    "ready",
-                    "handed",
-                    "declined",
-                    "cancelled",
-                    "expired",
-                    "no_show"
-                  ],
-                  "type": "string"
+                  "items": {
+                    "enum": [
+                      "pending",
+                      "confirmed",
+                      "change_proposed",
+                      "ready",
+                      "handed",
+                      "declined",
+                      "cancelled",
+                      "expired",
+                      "no_show"
+                    ],
+                    "type": "string"
+                  },
+                  "maxItems": 9,
+                  "type": "array"
                 },
                 {
                   "type": "null"
@@ -46839,6 +46851,16 @@
                 }
               ],
               "title": "Payment"
+            }
+          },
+          {
+            "in": "query",
+            "name": "newest",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Newest",
+              "type": "boolean"
             }
           },
           {
