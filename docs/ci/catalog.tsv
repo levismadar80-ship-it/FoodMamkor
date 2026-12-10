@@ -16,7 +16,7 @@ uptime.yml	ניטור מתוזמן	האתר והשרת עונים (חי + מוכ
 scheduled-failure-alert.yml	ניטור מתוזמן	כשריצה מתוזמנת או ריצה על main נכשלת, פותח issue אחד לכל workflow עם תווית ci-alert ומשייך אותו לספיר, ומוסיף תגובה כשהוא כבר פתוח.	ה-thread התורן (issue עם תווית ci-alert)	לא	active
 backup-restore-verify.yml	ניטור מתוזמן	תרגיל שחזור גיבוי שבועי: dump, שחזור למסד ריק, אימות.	thread תחזוקה	לא	active
 placeholder-search-cron.yml	ניטור מתוזמן	חיפוש שבועי של טקסטים זמניים שנשכחו באתר.	thread תחזוקה	לא	active
-ios-safari-check.yml	ניטור מתוזמן	הבהוב בחזרה אחורה ב-Safari של iPhone (סימולטור), כולל Back בהחלקה דרך אפליקציית WKWebView קטנה ותזמון מהלוג של WebKit.	ה-thread שהפעיל אותו; לפני שחרור, קפטן המיזוג	לא	disabled_manually
+ios-safari-check.yml	שער מיזוג	שער האייפון ב-PR לשחרור (base main): החלקת Back ב-staging באפליקציית WKWebView קטנה בסימולטור, ותזמון מהלוג של WebKit. ידנית מריץ גם את סבבי ה-Safari.	ה-thread שפתח את ה-PR לשחרור; קפטן המיזוג	לא עדיין (יהיה חובה ב-main אחרי ש-#6256 על staging)	active
 iphone-real-device.yml	כלי ידני	Back בהחלקה על iPhone אמיתי ב-BrowserStack, וחיפוש פריים שחור בווידאו. לא עושה כלום בלי הסודות BROWSERSTACK_USERNAME ו-BROWSERSTACK_ACCESS_KEY.	ה-thread שהפעיל אותו	לא	active
 stale.yml	תחזוקה	מסמן PR שלא זז 7 ימים, וסוגר אחרי 7 נוספים.	—	לא	active
 pr-reconcile.yml	תחזוקה	השוואה שבועית בין PRs לכרטיסי Linear (dry-run).	thread תחזוקה	לא	active

@@ -34,13 +34,14 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 **כלי ידני** (רץ רק כשמישהי לוחצת).
 
 <!-- BEGIN GENERATED: ci-catalog (scripts/ci/ci_catalog.py) -->
-23 workflows · 20 פעילים · 3 כבויים ב-GitHub · 8 רצים על PR · 8 מתוזמנים · 3 ידניים בלבד.
+23 workflows · 21 פעילים · 2 כבויים ב-GitHub · 9 רצים על PR · 8 מתוזמנים · 3 ידניים בלבד.
 
 ### שער מיזוג
 
 | קובץ | שם | מה זה בודק | מתי רץ | jobs | ריצה חדשה מבטלת ישנה | חוסם מיזוג | מי מטפלת באדום | מצב |
 |---|---|---|---|---|---|---|---|---|
 | `deploy.yml` | Deploy | ב-PR: בדיקת חוזה ה-API ומוכנות הפריסה, מסוכמת ב-«Deploy gate». אחרי מיזוג: פריסה מחדש של ה-backend ב-Railway. | push → main/staging<br>PR → main/staging (opened, synchronize, reopened, ready_for_review)<br>ידני | 7 | ברמת job | כן (Deploy gate, ב-staging וב-main) | ה-thread שפתח את ה-PR; אחרי מיזוג, קפטן המיזוג | פעיל |
+| `ios-safari-check.yml` | iOS Safari check (simulator) | שער האייפון ב-PR לשחרור (base main): החלקת Back ב-staging באפליקציית WKWebView קטנה בסימולטור, ותזמון מהלוג של WebKit. ידנית מריץ גם את סבבי ה-Safari. | PR → main (opened, synchronize, reopened, ready_for_review)<br>ידני | 1 | רק ב-PR | לא עדיין (יהיה חובה ב-main אחרי ש-#6256 על staging) | ה-thread שפתח את ה-PR לשחרור; קפטן המיזוג | פעיל |
 | `pr-checks.yml` | PR Checks | כל הבדיקות של הקוד ב-PR: build, pytest, vitest, ruff, mypy, knip, tsc, guards של הריפו, pip-audit. מסוכמות ב-«CI gate». | ידני<br>PR → staging/main (opened, synchronize, reopened, ready_for_review, labeled, unlabeled, edited) | 20 | רק ריצת קוד | כן (CI gate, ב-staging וב-main) | ה-thread שפתח את ה-PR | פעיל |
 | `staging-health.yml` | Staging health | האם staging אדום לפי ריצת ה-E2E האחרונה שבאמת רצה (כלל 41). מפרסם status על כל PR. | PR → staging (opened, synchronize, reopened, labeled, unlabeled)<br>אחרי workflow אחר → staging (completed) אחרי E2E Tests | 1 | כן | כן (Staging health, ב-staging) | קפטן המיזוג | פעיל |
 
@@ -68,7 +69,6 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | קובץ | שם | מה זה בודק | מתי רץ | jobs | ריצה חדשה מבטלת ישנה | חוסם מיזוג | מי מטפלת באדום | מצב |
 |---|---|---|---|---|---|---|---|---|
 | `backup-restore-verify.yml` | Backup restore drill | תרגיל שחזור גיבוי שבועי: dump, שחזור למסד ריק, אימות. | תזמון `0 4 * * 1` UTC<br>ידני | 2 | לא | לא | thread תחזוקה | פעיל |
-| `ios-safari-check.yml` | iOS Safari check (simulator) | הבהוב בחזרה אחורה ב-Safari של iPhone (סימולטור), כולל Back בהחלקה דרך אפליקציית WKWebView קטנה ותזמון מהלוג של WebKit. | תזמון `40 3 * * 1` UTC<br>ידני | 1 | לא | לא | ה-thread שהפעיל אותו; לפני שחרור, קפטן המיזוג | כבוי ב-GitHub |
 | `placeholder-search-cron.yml` | Placeholder search rot | חיפוש שבועי של טקסטים זמניים שנשכחו באתר. | תזמון `0 5 * * 0` UTC<br>ידני | 1 | — | לא | thread תחזוקה | פעיל |
 | `scheduled-failure-alert.yml` | Scheduled failure alert | כשריצה מתוזמנת או ריצה על main נכשלת, פותח issue אחד לכל workflow עם תווית ci-alert ומשייך אותו לספיר, ומוסיף תגובה כשהוא כבר פתוח. | אחרי workflow אחר (completed) אחרי Backup restore drill, Dependency Audit, Deploy, Post-deploy checks, iOS Safari check (simulator), Placeholder search rot, E2E Tests | 1 | לא | לא | ה-thread התורן (issue עם תווית ci-alert) | פעיל |
 | `uptime.yml` | Uptime probe | האתר והשרת עונים (חי + מוכן), כל 30 דקות. שני כישלונות ברצף פותחים issue. | תזמון `*/30 * * * *` UTC<br>ידני | 1 | לא | לא | ה-thread התורן (issue עם תווית uptime) | פעיל |

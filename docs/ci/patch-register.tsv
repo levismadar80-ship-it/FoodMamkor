@@ -113,4 +113,4 @@ meh-4428-derived-table-count	applied	.github/workflows/pr-checks.yml	MEH-4428: t
 migration-timing	pending	.github/workflows/migration-timing.yml	name: Migrations on a copy of staging	2026-12-08	new workflow; paste docs/ci/migration-timing.yml via the web editor (Claude in Chrome)
 squawk	pending	.github/workflows/squawk.yml	name: squawk on new migrations	2026-12-08	new workflow; paste docs/ci/squawk.yml via the web editor (Claude in Chrome)
 meh-4467-token-guard-settings	pending	.claude/settings.json	scripts/hooks/token_guard.py	2026-12-09	Sapir approved 09/12 (card 1+2+3); commit via web editor (Claude in Chrome) after the token_guard PR merges
-ios-safari-release-gate	pending	.github/workflows/ios-safari-check.yml	IOS_GATE:	2026-12-10	release-PR trigger + gate mode (Sapir 10/12); paste docs/ci/ios-safari-check.yml via the web editor (Claude in Chrome)
+ios-safari-release-gate	applied	.github/workflows/ios-safari-check.yml	IOS_GATE:	2026-12-10	release-PR trigger + gate mode (Sapir 10/12); paste docs/ci/ios-safari-check.yml via the web editor (Claude in Chrome)

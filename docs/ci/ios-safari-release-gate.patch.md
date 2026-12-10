@@ -1,6 +1,6 @@
 # Patch — `ios-safari-check.yml` becomes the iPhone gate on release PRs (MEH-4167)
 
-> **Status: pending.** Prepared 10/12/2026. Sapir approved a required iPhone
+> **Status: applied** 10/12/2026 (commit b9005b9, sha256 matched). Prepared 10/12/2026. Sapir approved a required iPhone
 > check on every release PR, free (thread «לעצור את ההבהוב באייפון», 10/12
 > 10:41 IL, after she set the Actions budget to $0 with «Stop usage»).
 
