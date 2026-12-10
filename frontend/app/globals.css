@@ -1279,21 +1279,26 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
 }
 
 /* MEH-2109: the top bar while the next page loads (components/NavigationProgress.jsx).
-   Nothing shows for the first 150 ms, so a prefetched page arrives with no bar;
-   then it grows from the inline start toward 85% and waits there for the page.
-   Reduced motion: a still bar at 40%, shown at once. */
+   Nothing shows for the first 500 ms (Turbo's default progressBarDelay), so a
+   fast navigation never paints a bar; then it grows from the inline start
+   toward 85% and waits there for the page. MEH-4167: at 150 ms the bar was
+   often on screen when iPhone Safari took the snapshot it shows during a swipe
+   Back, so the old page came back with a stale bar across its top.
+   Reduced motion: a still bar at 40%, after the same delay. */
 .nav-progress {
   width: 0;
-  animation: nav-progress-grow 6s cubic-bezier(0.1, 0.6, 0.3, 1) 150ms forwards;
+  animation: nav-progress-grow 6s cubic-bezier(0.1, 0.6, 0.3, 1) 500ms forwards;
 }
 @keyframes nav-progress-grow {
   from { width: 8%; }
   to { width: 85%; }
 }
+@keyframes nav-progress-still {
+  from, to { width: 40%; }
+}
 @media (prefers-reduced-motion: reduce) {
   .nav-progress {
-    animation: none;
-    width: 40%;
+    animation: nav-progress-still 1ms linear 500ms forwards;
   }
 }
 
