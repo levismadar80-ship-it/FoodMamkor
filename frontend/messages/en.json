@@ -5286,7 +5286,7 @@
         "q": "Organizing a market, an event or a group buy?",
         "a": "Market and event organizers have their own sign-up. On the site only businesses open group buys, and you can join a business's group from its page."
       },
-      "chatgpt_how": "We give the search tools of ChatGPT, Claude and Perplexity permission to read every business page on the site. Gemini finds pages through Google, and Google reads them all too. That is how your page can show up in their answers. An order placed from the chat goes through a direct connection to the site (MCP), so the customer sees your current products and prices.",
+      "chatgpt_how": "We give the search tools of ChatGPT, Claude and Perplexity permission to read every business page on the site. Gemini finds pages through Google, and Google reads them all too. That is how your page can show up in their answers. An order placed from the chat goes through a direct connection to the site, so the customer sees your current products and prices.",
       "chatgpt_how_link": "Everything we do so you get found",
       "chatgpt_tip_after": "chat assistants like ChatGPT",
       "google_how": "Every page is linked from its town page and its food-type page. It is also sent to Google in the list of all the site's pages, and that list is updated with every change. Google takes time to find a new page, from a few days to a few weeks. A link to the page from your Instagram bio or your own site helps it find the page sooner.",
