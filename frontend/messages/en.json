@@ -2082,6 +2082,7 @@
         "analytics": "Analytics",
         "billing": "Billing",
         "audit_log": "Audit log",
+        "social_posts": "Social posts",
         "settings": "Settings",
         "help": "Help",
         "name_change_requests": "Name changes",
@@ -3412,6 +3413,53 @@
         "OTHER": "Action"
       }
     },
+    "social_posts": {
+      "title": "Social posts",
+      "subtitle": "A post on Mehamakor's Instagram and Facebook for every approved business that agreed. One a day, at 12:00. Claude publishes only after your approval and records here what happened.",
+      "tabs": {
+        "open": "Waiting",
+        "done": "History"
+      },
+      "empty_open": "No posts waiting to go out.",
+      "empty_done": "No posts in the history yet.",
+      "load_error": "Could not load the posts",
+      "save_error": "Saving failed, please try again",
+      "saved": "Saved",
+      "deleted_business": "Deleted business",
+      "no_collab": "No tag",
+      "view_post": "View post",
+      "columns": {
+        "photo": "Photo",
+        "business": "Business",
+        "when": "When",
+        "caption": "Text",
+        "collab": "Tag",
+        "status": "Status"
+      },
+      "status": {
+        "queued": "Waiting",
+        "published": "Published",
+        "failed": "Failed",
+        "skipped": "Not published",
+        "cancelled": "Cancelled"
+      },
+      "via": {
+        "metricool": "Metricool",
+        "meta": "Meta"
+      },
+      "actions": {
+        "published": "Published",
+        "failed": "Failed",
+        "skipped": "Don't publish",
+        "save": "Save",
+        "cancel": "Cancel"
+      },
+      "fields": {
+        "via": "Via",
+        "post_url": "Link to the post (optional)",
+        "error": "What went wrong"
+      }
+    },
     "group_buys": {
       "title": "Group buys",
       "status": {
@@ -3688,6 +3736,14 @@
             "On the «Audit log» screen: one row for every change made from an admin account, newest first.",
             "Each row shows when, which account, which action, on what, and what changed (for example a role or a status).",
             "Names, phone numbers and free text are not stored in the log, and its rows cannot be edited or deleted."
+          ]
+        },
+        "social_posts": {
+          "q": "How do the social posts work?",
+          "steps": [
+            "When a business that agreed to be posted is approved, a post with its main photo and the fixed text joins the list. One post a day, at 12:00, from the day after approval.",
+            "If the business withdraws its consent, is hidden or is rejected before the post goes out, the post is cancelled on its own.",
+            "Claude publishes through Metricool, or through Meta when Metricool's monthly quota is spent, only after your approval. It then marks the post here as published, failed or not published."
           ]
         },
         "copy": {

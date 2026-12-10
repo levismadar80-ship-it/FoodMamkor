@@ -1,0 +1,124 @@
+"""
+Module:   routers/admin_social_posts
+Purpose:  The admin list «פוסטים לרשתות»: the posts queued for Mehamakor's
+          Instagram and Facebook, one per newly approved business that agreed
+          (MEH-3327), and the record of how each went. Claude publishes a
+          queued post through Metricool, or the Meta Graph API when
+          Metricool's monthly quota is spent, after Sapir's «כן», then records
+          the outcome here.
+Touches:  social_posts (queued → published|failed|skipped).
+Does NOT: publish, call Metricool or Meta, or queue posts
+          (services/social_post_queue.py does, on approval and consent).
+Related:  backend/app/models/social_posts.py · docs/STATE_MACHINES.md
+          «Social post» · frontend/app/[locale]/admin/social-posts/page.jsx.
+History:  MEH-3327 (creation, 10/12/2026).
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from sqlalchemy.orm import Session
+
+from app.auth import require_admin
+from app.database import get_db
+from app.models import Producer, User
+from app.models.social_posts import SocialPost
+from app.rate_limit import limiter
+from app.schemas.social_posts import SocialPostOut, SocialPostOutcomeIn
+from app.utils.clock import utc_now
+
+log = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/admin/social-posts", tags=["admin"])
+
+# Only a queued post takes an outcome. Claude tries both channels in the same
+# run before it records «failed», so failed, like published, skipped and
+# cancelled, is history (and a failed row has released its day in the
+# one-a-day index, so turning it into published later could collide).
+_OPEN_STATUSES = ("queued",)
+LIST_LIMIT = 200
+
+
+def _out(row: SocialPost, producer: Producer | None) -> SocialPostOut:
+    return SocialPostOut(
+        id=row.id,
+        status=row.status,
+        scheduled_for=row.scheduled_for,
+        image_url=row.image_url,
+        caption=row.caption,
+        consent_at=row.consent_at,
+        collaborator=row.collaborator,
+        published_via=row.published_via,
+        external_post_id=row.external_post_id,
+        post_url=row.post_url,
+        published_at=row.published_at,
+        error=row.error,
+        producer_id=row.producer_id,
+        producer_name=producer.name if producer else None,
+        producer_slug=producer.slug if producer else None,
+        producer_status=producer.status if producer else None,
+    )
+
+
+@router.get("", response_model=list[SocialPostOut])
+@limiter.limit("60/minute")
+def list_social_posts(
+    request: Request,
+    view: Literal["open", "done"] = Query(default="open"),
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> list[SocialPostOut]:
+    """open: queued, soonest first. done: the rest, newest first."""
+    q = db.query(SocialPost, Producer).outerjoin(
+        Producer, Producer.id == SocialPost.producer_id
+    )
+    if view == "open":
+        q = q.filter(SocialPost.status.in_(_OPEN_STATUSES)).order_by(
+            SocialPost.scheduled_for.asc()
+        )
+    else:
+        q = q.filter(SocialPost.status.notin_(_OPEN_STATUSES)).order_by(
+            SocialPost.updated_at.desc()
+        )
+    return [_out(row, p) for row, p in q.limit(LIST_LIMIT).all()]
+
+
+@router.post("/{post_id}/outcome", response_model=SocialPostOut)
+@limiter.limit("60/minute")
+def record_social_post_outcome(
+    request: Request,
+    post_id: UUID,
+    body: SocialPostOutcomeIn,
+    user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> SocialPostOut:
+    row = (
+        db.query(SocialPost).filter(SocialPost.id == post_id).with_for_update().first()
+    )
+    if row is None:
+        raise HTTPException(status_code=404, detail="הפוסט לא נמצא")
+    if row.status not in _OPEN_STATUSES:
+        raise HTTPException(
+            status_code=409, detail="הפוסט כבר לא ממתין — רעננו את הרשימה"
+        )
+    row.status = body.status  # type: ignore[assignment]
+    if body.status == "published":
+        row.published_via = body.via  # type: ignore[assignment]
+        row.published_at = utc_now()  # type: ignore[assignment]
+        row.external_post_id = body.external_post_id  # type: ignore[assignment]
+        row.post_url = body.post_url  # type: ignore[assignment]
+        row.error = None  # type: ignore[assignment]
+    elif body.status == "failed":
+        row.error = body.error.strip()  # type: ignore[assignment,union-attr]
+    db.commit()
+    log.info("[SOCIAL] post %s → %s by %s", row.id, row.status, user.id)
+    producer = (
+        db.query(Producer).filter(Producer.id == row.producer_id).first()
+        if row.producer_id
+        else None
+    )
+    return _out(row, producer)

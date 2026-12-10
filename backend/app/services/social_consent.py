@@ -6,11 +6,12 @@ Purpose:  Turn a business's consent to a post on Mehamakor's own Instagram
           (a «כן» that came over WhatsApp).
 Touches:  producers.social_consent_at / social_consent_source; social_posts
           (a queued post is cancelled when consent goes off).
-Does NOT: make or publish a post (MEH-3327), or commit — the caller does.
+Does NOT: publish a post, or commit — the caller does. Turning consent on
+          for a business already on the site queues its post (MEH-3327).
 Related:  backend/app/models/social_posts.py (SOCIAL_CONSENT_SOURCES) ·
           backend/app/routers/producer_social.py · docs/STATE_MACHINES.md
           «Social post».
-History:  MEH-3326 (creation, 09/12/2026).
+History:  MEH-3326 (creation, 09/12/2026) · MEH-3327 (queue on consent).
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Producer
 from app.models.social_posts import SOCIAL_CONSENT_SOURCES, SocialPost
+from app.services.social_post_queue import cancel_queued, queue_for_producer
 from app.utils.clock import utc_now
 
 
@@ -32,14 +34,14 @@ def set_consent(db: Session, producer: Producer, *, on: bool, source: str) -> No
         if producer.social_consent_at is None:
             producer.social_consent_at = utc_now()
             producer.social_consent_source = source
+        # MEH-3327: a business already on the site gets its post now; one
+        # still in review gets it at approval. No-op for a new row (no id).
+        if producer.id is not None:
+            queue_for_producer(db, producer)
         return
     producer.social_consent_at = None  # type: ignore[assignment]
     producer.social_consent_source = None  # type: ignore[assignment]
-    if producer.id is None:
-        return
-    db.query(SocialPost).filter(
-        SocialPost.producer_id == producer.id, SocialPost.status == "queued"
-    ).update({SocialPost.status: "cancelled"}, synchronize_session=False)
+    cancel_queued(db, producer.id)
 
 
 def consent_if_ticked(

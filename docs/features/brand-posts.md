@@ -4,18 +4,21 @@
 
 **ניתוק בעלים.** ‏`backend/app/routers/producer_owner_detach.py` מכבה את ההסכמה ומבטל את הפוסט שבתור: ההסכמה שייכת לבעלים שנתנו אותה, ולא עוברת לבאים אחריהם.
 
-**לחלק ג.** הכנסת פוסט לתור חייבת לנעול את שורת בית העסק (`with_for_update`), כמו הכיבוי, אחרת פוסט יכול להיכנס לתור רגע אחרי שבוטל.
+**התור (MEH-3327).** פוסט נכנס לתור באישור בית העסק, בחזרה מהשהיה, ובהדלקת הסכמה לבית עסק שכבר באתר. רק עם הסכמה, עמוד מאושר עם כתובת, תמונה, לא עסק בדיקה, ובלי פוסט אחר שלו בתור או שפורסם. המועד: 12:00 שעון ישראל ביום הפנוי הראשון החל ממחר; יום שנתפס ברגע האחרון (האינדקס «אחד ביום») מעביר ליום הבא. הכנסה לתור נועלת את שורת בית העסק (`with_for_update`), כמו הכיבוי, כך שפוסט לא נכנס רגע אחרי שבוטל. כל יציאה מהאתר (הסתרה, דחייה, מחיקה) עוברת ב-`delist_business` ומבטלת את הפוסט שבתור. התמונה היא הראשונה בעמוד, חתוכה ב-Cloudinary ל-1080×1350 JPEG.
 
-**מצב.** חלק א (טבלה, MEH-3325) וחלק ב (הסכמה, MEH-3326). התור והפרסום (MEH-3327) עוד לא נבנו.
+**מצב.** חלקים א (טבלה, MEH-3325), ב (הסכמה, MEH-3326) וג (תור ומסך אדמין, MEH-3327). הפרסום עצמו נעשה בידי Claude אחרי «כן» של ספיר, ומסומן במסך האדמין.
 
 **Routes**
 * `GET` / `PUT /producers/me/social-consent` — הבעלים (`backend/app/routers/producer_social.py`).
 * `PUT /admin/producers/{producer_id}/social-consent` — אדמין, מקור «whatsapp_admin».
 * `POST /auth/register/producer` ו-`POST /producer-claim` מקבלים `social_consent`.
+* `GET /admin/social-posts` ו-`POST /admin/social-posts/{post_id}/outcome` — המסך «פוסטים לרשתות» (`backend/app/routers/admin_social_posts.py`).
 
 **קבצים מרכזיים**
 * `backend/app/models/social_posts.py` — הטבלה `social_posts` והאילוצים שלה.
 * `backend/app/services/social_consent.py` — הדלקה, כיבוי וביטול הפוסט שבתור. המקום היחיד שכותב את עמודות ההסכמה.
+* `backend/app/services/social_post_queue.py` — הכנסה לתור (מועד, נוסח, תמונה, תיוג) וביטול. נקרא מ-`backend/app/routers/admin_decisions.py`, `backend/app/routers/admin.py` ו-`backend/app/services/booking_cancellations.py`.
+* `frontend/app/[locale]/admin/social-posts/page.jsx` — מסך האדמין.
 * `frontend/components/SocialConsentCheckbox.jsx` — התיבה בהרשמה (`frontend/app/[locale]/register/producer/steps/ConsentSubmit.jsx`) ובשיוך (`frontend/app/[locale]/claim/ClaimClient.jsx`).
 * `frontend/components/SocialConsentToggle.jsx` — המתג בעריכת העמוד (`frontend/app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx`).
 * `frontend/components/admin/AdminSocialConsentToggle.jsx` — המתג במסך העריכה של האדמין.
@@ -27,5 +30,7 @@
 * `tests/test_meh3325_social_posts_schema.py` — **השומר** של הטבלה: אילוצים, פוסט אחד ביום, פוסט אחד בתור לעסק.
 * `tests/test_meh3326_social_consent.py` — **השומר** של ההסכמה: הרשמה, שיוך, הבעלים, אדמין, וכיבוי שמבטל את התור.
 * `frontend/__tests__/SocialConsent.test.jsx` — התיבה, המתג והמתג באדמין, עם הנוסח המאושר.
+* `tests/test_meh3327_social_post_queue.py` — **השומר** של התור: מועד ואחד ביום (שעון ישראל מוקפא), מי לא מקבל פוסט, אישור, השהיה, דחייה, הסכמה, ומסך האדמין.
+* `frontend/__tests__/AdminSocialPostsPage.test.jsx` — מסך האדמין.
 
 **מזהי רישום שזה מכסה.** אין. זה שירות של מהמקור לבית העסק, לא כלי בתוך העמוד.

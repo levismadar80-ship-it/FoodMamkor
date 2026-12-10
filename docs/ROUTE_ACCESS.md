@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-467 routes. admin: 156 · verified business owner: 7 · business owner: 87 · signed in: 92 · anyone (sign-in optional): 20 · anyone: 105
+469 routes. admin: 158 · verified business owner: 7 · business owner: 87 · signed in: 92 · anyone (sign-in optional): 20 · anyone: 105
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -169,6 +169,8 @@
 | POST | `/admin/settings/test/{service}` | admin | — |
 | GET | `/admin/settings/vacation` | admin | — |
 | POST | `/admin/settings/vacation` | admin | — |
+| GET | `/admin/social-posts` | admin | 60 per 1 minute |
+| POST | `/admin/social-posts/{post_id}/outcome` | admin | 60 per 1 minute |
 | GET | `/admin/stats` | admin | — |
 | GET | `/admin/test-businesses` | admin | — |
 | PUT | `/admin/test-businesses/{producer_id}` | admin | — |
