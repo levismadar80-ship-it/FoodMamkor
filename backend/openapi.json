@@ -11046,6 +11046,14 @@
               }
             ],
             "title": "Storage Info"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/MenuSize-Input"
+            },
+            "maxItems": 10,
+            "title": "Variants",
+            "type": "array"
           }
         },
         "required": [
@@ -11192,12 +11200,78 @@
             },
             "title": "Uncertain",
             "type": "array"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/MenuSize-Output"
+            },
+            "title": "Variants",
+            "type": "array"
           }
         },
         "required": [
           "name"
         ],
         "title": "MenuRow",
+        "type": "object"
+      },
+      "MenuSize-Input": {
+        "description": "MEH-4554: one size or pack of a product, with its own price when the\nmenu gives one (None = the product's price). Becomes a ProductVariant.",
+        "properties": {
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "MenuSize",
+        "type": "object"
+      },
+      "MenuSize-Output": {
+        "description": "MEH-4554: one size or pack of a product, with its own price when the\nmenu gives one (None = the product's price). Becomes a ProductVariant.",
+        "properties": {
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "MenuSize",
         "type": "object"
       },
       "MonthPaymentOut": {
