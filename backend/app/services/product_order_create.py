@@ -255,7 +255,11 @@ def order_lines(
             ) from refused
         # MEH-4572: the picked add-ons / removals and what they add.
         try:
-            options = product_options.choose(product, line.option_ids)
+            options = product_options.choose_options(
+                product,
+                str(variant.name) if variant is not None else None,
+                line.option_ids,
+            )
         except product_options.OptionRefused as refused:
             raise HTTPException(
                 status_code=refused.status_code, detail=refused.detail
@@ -266,7 +270,7 @@ def order_lines(
         resolved = (
             product.id,
             variant.id if variant is not None else None,
-            frozenset(str(i) for i in line.option_ids),
+            product_options.line_key(line.option_ids),
         )
         if resolved in seen:
             raise HTTPException(

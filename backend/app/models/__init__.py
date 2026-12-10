@@ -1,3 +1,4 @@
+from app.models.catalog import ProductOptionGroup, ProductOptionLink  # MEH-4572
 from app.models.models import (
     AdminSetting,
     AlertLog,
@@ -88,6 +89,8 @@ __all__ = [
     "Category",
     "ProducerCategory",
     "Product",
+    "ProductOptionGroup",
+    "ProductOptionLink",
     "ProductTag",
     "ProductVariant",
     "DeliveryArea",

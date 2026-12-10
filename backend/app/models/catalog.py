@@ -229,10 +229,23 @@ class Product(Base):
     # MEH-3617: sizes or flavours, each with its own optional price. Empty =
     # the product as before. selectin: the business page reads every
     # product's variants, so one IN query, not one query per product.
-    # MEH-4572: add-ons and removals a buyer picks per order line («בלי
-    # בצל», «תוספת גבינה»). A list of groups as services/product_options.py
-    # reads it; NULL = none. Written whole by routers/product_options.py.
-    option_groups = Column(JSONB(none_as_null=True), nullable=True)
+    # MEH-4572: the business's add-on groups this dish uses («רטבים», «בלי…»),
+    # in the order the buyer sees them. A group belongs to the business and
+    # is shared by every dish that links it (services/product_options.py).
+    option_links = relationship(
+        "ProductOptionLink",
+        order_by="ProductOptionLink.position",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+
+    @property
+    def option_groups(self) -> list[dict[str, Any]]:
+        """The groups as a dish shows them (ProductOut reads this)."""
+        from app.services.product_options import dish_groups  # cycle: it imports models
+
+        return dish_groups(self)
+
     variants = relationship(
         "ProductVariant",
         back_populates="product",
@@ -381,6 +394,83 @@ class ProductVariant(Base):
     external_id = Column(String(200), nullable=True)
 
     product = relationship("Product", back_populates="variants")
+
+
+# MEH-4572: the caps are in app/limits.py (MAX_OPTION_GROUPS_PER_BUSINESS)
+# and app/schemas/product_options.py (options per group, groups per dish).
+OPTION_NAME_MAX = 40
+
+
+class ProductOptionGroup(Base):
+    """One group of add-ons or removals a business offers («רטבים», «בלי…»).
+
+    It belongs to the business, not to a dish: every dish that links it
+    (ProductOptionLink) shows the same options, so «אזל» on one option is
+    marked once. `options` is the ordered list services/product_options.py
+    reads: each {id, name, price_agorot, in_stock, is_default, size_prices},
+    where size_prices maps a variant name to that size's price.
+    """
+
+    __tablename__ = "product_option_groups"
+    __table_args__ = (
+        CheckConstraint(
+            "min_select >= 0 AND max_select >= 1 AND min_select <= max_select",
+            name="product_option_groups_range_check",
+        ),
+        CheckConstraint(
+            "max_per_option >= 1", name="product_option_groups_per_option_check"
+        ),
+        Index("ix_product_option_groups_producer_id", "producer_id"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    producer_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producers.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    name = Column(String(OPTION_NAME_MAX), nullable=False)
+    min_select = Column(
+        SmallInteger, nullable=False, default=0, server_default=text("0")
+    )
+    max_select = Column(
+        SmallInteger, nullable=False, default=1, server_default=text("1")
+    )
+    # How many of ONE option a buyer may take («פעמיים גבינה»); 1 = once.
+    max_per_option = Column(
+        SmallInteger, nullable=False, default=1, server_default=text("1")
+    )
+    options = Column(JSONB, nullable=False)
+    position = Column(Integer, nullable=False, default=0, server_default=text("0"))
+    created_at = Column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at = Column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+    links = relationship(
+        "ProductOptionLink", back_populates="group", cascade="all, delete-orphan"
+    )
+
+
+class ProductOptionLink(Base):
+    """A dish uses a group, at a place in its list."""
+
+    __tablename__ = "product_option_links"
+    __table_args__ = (Index("ix_product_option_links_group_id", "group_id"),)
+
+    product_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("products.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    group_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("product_option_groups.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    position = Column(Integer, nullable=False, default=0, server_default=text("0"))
+
+    group = relationship("ProductOptionGroup", back_populates="links", lazy="selectin")
 
 
 class ProductTag(Base):

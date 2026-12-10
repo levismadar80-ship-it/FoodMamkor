@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-80 tables, 1022 columns.
+82 tables, 1034 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -74,6 +74,8 @@
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
 | `producers` | 140 | products, users |
+| `product_option_groups` | 10 | producers |
+| `product_option_links` | 3 | product_option_groups, products |
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 15 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
@@ -84,7 +86,7 @@
 | `product_restock_requests` | 4 | products, users |
 | `product_tags` | 7 | products, users |
 | `product_variants` | 8 | products |
-| `products` | 44 | catalog_connections, producers |
+| `products` | 43 | catalog_connections, producers |
 | `registrations` | 17 | events, experiences |
 | `reports` | 14 | events, experiences, group_buys, producer_recipes, producers, users |
 | `rescue_no_show_tombstones` | 4 | — |
@@ -1459,6 +1461,42 @@
 - `ix_producers_name_trgm` USING `gin` OPS `{'name': 'gin_trgm_ops'}` (name)
 - `ix_producers_owner_invite_token_hash` (owner_invite_token_hash)
 
+### `product_option_groups`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | NOT NULL |  | FK → `producers.id` ON DELETE CASCADE | business |
+| `name` | `VARCHAR(40)` | NOT NULL |  |  | business |
+| `min_select` | `SMALLINT` | NOT NULL | server: `0`<br>app: `0` |  | business |
+| `max_select` | `SMALLINT` | NOT NULL | server: `1`<br>app: `1` |  | business |
+| `max_per_option` | `SMALLINT` | NOT NULL | server: `1`<br>app: `1` |  | business |
+| `options` | `JSONB` | NOT NULL |  |  | business |
+| `position` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
+
+**CHECK**
+
+- `product_option_groups_per_option_check`: `max_per_option >= 1`
+- `product_option_groups_range_check`: `min_select >= 0 AND max_select >= 1 AND min_select <= max_select`
+
+**Indexes**
+
+- `ix_product_option_groups_producer_id` (producer_id)
+
+### `product_option_links`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `product_id` | `UUID` | NOT NULL |  | PK<br>FK → `products.id` ON DELETE CASCADE | business |
+| `group_id` | `UUID` | NOT NULL |  | PK<br>FK → `product_option_groups.id` ON DELETE CASCADE | business |
+| `position` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
+
+**Indexes**
+
+- `ix_product_option_links_group_id` (group_id)
+
 ### `product_order_events`
 
 | column | type | null | default | key | privacy |
@@ -1804,7 +1842,6 @@
 | `source_hash` | `VARCHAR(64)` | yes |  |  | business |
 | `owner_edited_fields` | `TEXT[]` | yes |  |  | business |
 | `source_seen_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
-| `option_groups` | `JSONB` | yes |  |  | business |
 
 **CHECK**
 

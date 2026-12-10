@@ -11639,6 +11639,38 @@
         "title": "NoteIn",
         "type": "object"
       },
+      "OptionGroupProductsIn": {
+        "additionalProperties": false,
+        "description": "Every dish that uses the group, from the group's side («להחיל על…»).",
+        "properties": {
+          "product_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Product Ids",
+            "type": "array"
+          }
+        },
+        "title": "OptionGroupProductsIn",
+        "type": "object"
+      },
+      "OptionStockIn": {
+        "additionalProperties": false,
+        "description": "«אזל» or back in stock, for one option in every dish at once.",
+        "properties": {
+          "in_stock": {
+            "title": "In Stock",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "in_stock"
+        ],
+        "title": "OptionStockIn",
+        "type": "object"
+      },
       "OrderCreateIn": {
         "additionalProperties": false,
         "properties": {
@@ -12223,6 +12255,11 @@
           },
           "price_agorot": {
             "title": "Price Agorot",
+            "type": "integer"
+          },
+          "qty": {
+            "default": 1,
+            "title": "Qty",
             "type": "integer"
           }
         },
@@ -14407,6 +14444,58 @@
           }
         },
         "title": "OwnerNoteIn",
+        "type": "object"
+      },
+      "OwnerOptionGroupOut": {
+        "description": "A group as its owner manages it: which dishes use it.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "max_per_option": {
+            "default": 1,
+            "title": "Max Per Option",
+            "type": "integer"
+          },
+          "max_select": {
+            "title": "Max Select",
+            "type": "integer"
+          },
+          "min_select": {
+            "title": "Min Select",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/ProductOptionOut"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "product_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Product Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "min_select",
+          "max_select",
+          "options",
+          "product_ids"
+        ],
+        "title": "OwnerOptionGroupOut",
         "type": "object"
       },
       "OwnerOrderCreateIn": {
@@ -25690,29 +25779,25 @@
       },
       "ProductOptionGroupIn": {
         "additionalProperties": false,
+        "description": "One group as the owner saves it, whole.",
         "properties": {
-          "id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Id"
+          "max_per_option": {
+            "default": 1,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Max Per Option",
+            "type": "integer"
           },
           "max_select": {
             "default": 1,
-            "maximum": 15.0,
+            "maximum": 150.0,
             "minimum": 1.0,
             "title": "Max Select",
             "type": "integer"
           },
           "min_select": {
             "default": 0,
-            "maximum": 15.0,
+            "maximum": 150.0,
             "minimum": 0.0,
             "title": "Min Select",
             "type": "integer"
@@ -25740,11 +25825,17 @@
         "type": "object"
       },
       "ProductOptionGroupOut": {
+        "description": "A group as a dish shows it (public: the page, the order menu).",
         "properties": {
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "max_per_option": {
+            "default": 1,
+            "title": "Max Per Option",
+            "type": "integer"
           },
           "max_select": {
             "title": "Max Select",
@@ -25796,6 +25887,11 @@
             "title": "In Stock",
             "type": "boolean"
           },
+          "is_default": {
+            "default": false,
+            "title": "Is Default",
+            "type": "boolean"
+          },
           "name": {
             "maxLength": 40,
             "title": "Name",
@@ -25807,12 +25903,36 @@
             "minimum": 0.0,
             "title": "Price Agorot",
             "type": "integer"
+          },
+          "size_prices": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Size Prices",
+            "type": "object"
           }
         },
         "required": [
           "name"
         ],
         "title": "ProductOptionIn",
+        "type": "object"
+      },
+      "ProductOptionLinksIn": {
+        "additionalProperties": false,
+        "description": "The groups one dish uses, in the order the buyer sees them.",
+        "properties": {
+          "group_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Group Ids",
+            "type": "array"
+          }
+        },
+        "title": "ProductOptionLinksIn",
         "type": "object"
       },
       "ProductOptionOut": {
@@ -25826,6 +25946,11 @@
             "title": "In Stock",
             "type": "boolean"
           },
+          "is_default": {
+            "default": false,
+            "title": "Is Default",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -25833,6 +25958,13 @@
           "price_agorot": {
             "title": "Price Agorot",
             "type": "integer"
+          },
+          "size_prices": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Size Prices",
+            "type": "object"
           }
         },
         "required": [
@@ -25842,38 +25974,6 @@
           "in_stock"
         ],
         "title": "ProductOptionOut",
-        "type": "object"
-      },
-      "ProductOptionsIn": {
-        "additionalProperties": false,
-        "description": "The whole list, in the order the buyer sees it. Empty = no options.",
-        "properties": {
-          "groups": {
-            "items": {
-              "$ref": "#/components/schemas/ProductOptionGroupIn"
-            },
-            "maxItems": 8,
-            "title": "Groups",
-            "type": "array"
-          }
-        },
-        "title": "ProductOptionsIn",
-        "type": "object"
-      },
-      "ProductOptionsOut": {
-        "properties": {
-          "groups": {
-            "items": {
-              "$ref": "#/components/schemas/ProductOptionGroupOut"
-            },
-            "title": "Groups",
-            "type": "array"
-          }
-        },
-        "required": [
-          "groups"
-        ],
-        "title": "ProductOptionsOut",
         "type": "object"
       },
       "ProductOrderIn": {
@@ -46789,6 +46889,306 @@
         ]
       }
     },
+    "/producers/me/option-groups": {
+      "get": {
+        "operationId": "list_option_groups_producers_me_option_groups_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OwnerOptionGroupOut"
+                  },
+                  "title": "Response List Option Groups Producers Me Option Groups Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Option Groups",
+        "tags": [
+          "product-options"
+        ]
+      },
+      "post": {
+        "operationId": "create_option_group_producers_me_option_groups_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductOptionGroupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerOptionGroupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Create Option Group",
+        "tags": [
+          "product-options"
+        ]
+      }
+    },
+    "/producers/me/option-groups/{group_id}": {
+      "delete": {
+        "description": "The group leaves every dish that used it. Orders already sent keep\ntheir own copy of what was picked.",
+        "operationId": "delete_option_group_producers_me_option_groups__group_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete Option Group",
+        "tags": [
+          "product-options"
+        ]
+      },
+      "put": {
+        "operationId": "update_option_group_producers_me_option_groups__group_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductOptionGroupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerOptionGroupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Update Option Group",
+        "tags": [
+          "product-options"
+        ]
+      }
+    },
+    "/producers/me/option-groups/{group_id}/options/{option_id}/stock": {
+      "put": {
+        "description": "«אזל» (or back) for one option, in every dish that uses the group.",
+        "operationId": "put_option_stock_producers_me_option_groups__group_id__options__option_id__stock_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Group Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "option_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Option Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptionStockIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerOptionGroupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Put Option Stock",
+        "tags": [
+          "product-options"
+        ]
+      }
+    },
+    "/producers/me/option-groups/{group_id}/products": {
+      "put": {
+        "description": "Every dish that uses the group («להחיל על…»), from the group's side.",
+        "operationId": "set_option_group_products_producers_me_option_groups__group_id__products_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OptionGroupProductsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerOptionGroupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Set Option Group Products",
+        "tags": [
+          "product-options"
+        ]
+      }
+    },
     "/producers/me/order-menu/preview": {
       "get": {
         "description": "MEH-3746: the caller's own order menu, exactly as a buyer would get it,\nBEFORE ordering is switched on — the public route 404s until then, so the\nowner could not see what her settings do. No `takes_orders()` gate here:\nonly her own business is read (no id is taken from the request), and a\nbusiness that never saved settings gets the defaults, unsaved. Read only:\nthe preview cannot place an order (MEH-3691 refuses an owner's order).",
@@ -51155,10 +51555,10 @@
         ]
       }
     },
-    "/products/{product_id}/options": {
+    "/products/{product_id}/option-groups": {
       "put": {
-        "description": "Replace the dish's whole list. Order lines already sent keep their\nown copy of the names and prices (product_order_items.options).",
-        "operationId": "put_product_options_products__product_id__options_put",
+        "description": "The groups one dish uses, in the order the buyer sees them. The owner\nor an admin (the same gate as the dish's sizes).",
+        "operationId": "set_product_option_groups_products__product_id__option_groups_put",
         "parameters": [
           {
             "in": "path",
@@ -51175,7 +51575,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProductOptionsIn"
+                "$ref": "#/components/schemas/ProductOptionLinksIn"
               }
             }
           },
@@ -51186,7 +51586,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProductOptionsOut"
+                  "items": {
+                    "$ref": "#/components/schemas/ProductOptionGroupOut"
+                  },
+                  "title": "Response Set Product Option Groups Products  Product Id  Option Groups Put",
+                  "type": "array"
                 }
               }
             },
@@ -51208,7 +51612,7 @@
             "OAuth2PasswordBearer": []
           }
         ],
-        "summary": "Put Product Options",
+        "summary": "Set Product Option Groups",
         "tags": [
           "product-options"
         ]

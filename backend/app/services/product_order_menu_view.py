@@ -21,7 +21,12 @@ from sqlalchemy.orm import Session
 
 from app.models.models import Producer, Product
 from app.models.product_orders import WEIGHED_PRICE_UNITS, ProducerOrderSettings
-from app.services import order_places, product_daily_stock, product_variants
+from app.services import (
+    order_places,
+    product_daily_stock,
+    product_options,
+    product_variants,
+)
 from app.services.product_order_menu import menu_product_clause, offered_slots
 from app.utils.money import agorot_from_shekels as _agorot
 
@@ -46,7 +51,7 @@ def menu_product(product: Product) -> dict[str, Any]:
         "available_weekdays": product.available_weekdays,  # MEH-3618
         "lead_days": product.lead_days,  # MEH-3932
         "variants": product_variants.menu_variants(product, low, high, weighed),
-        "option_groups": product.option_groups or [],  # MEH-4572
+        "option_groups": product_options.dish_groups(product),  # MEH-4572
     }
 
 

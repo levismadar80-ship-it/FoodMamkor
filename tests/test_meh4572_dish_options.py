@@ -1,11 +1,13 @@
-"""MEH-4572 — dish options: add-ons and removals a buyer picks per line.
+"""MEH-4572 — dish options: a business's add-on groups, shared by its dishes.
 
-The owner writes a dish's groups (PUT /products/{id}/options); the order menu
-and the product carry them; an order line names options by id, the server
-checks each group's min / max and adds the owner's prices to one unit, and
-the line keeps a copy of what was picked.
+The owner creates a group once («רטבים») and links it to dishes, from the
+group's side or the dish's. The order menu and the product carry a dish's
+groups; an order line names options by id (an id may repeat up to the
+group's max_per_option), the server checks each group's min / max, prices
+each option for the line's size, and keeps a copy of what was picked.
 """
 
+from app import limits
 from app.models.product_orders import ProductOrder
 from tests import test_meh3263_order_route as route
 from tests._test_meh3263_order_route__common import Shop, send
@@ -13,41 +15,52 @@ from tests._test_meh3263_order_route__common import Shop, send
 flag_on = route.flag_on
 sent = route.sent
 
-GROUPS = {
-    "groups": [
-        {
-            "name": "תוספות",
-            "min_select": 0,
-            "max_select": 2,
-            "options": [
-                {"name": "גבינה", "price_agorot": 500},
-                {"name": "זיתים", "price_agorot": 300},
-                {"name": "פטריות", "price_agorot": 400},
-            ],
-        },
-        {
-            "name": "לחם",
-            "min_select": 1,
-            "max_select": 1,
-            "options": [{"name": "לבן"}, {"name": "מלא", "price_agorot": 200}],
-        },
-    ]
+EXTRAS = {
+    "name": "תוספות",
+    "min_select": 0,
+    "max_select": 2,
+    "options": [
+        {"name": "גבינה", "price_agorot": 500},
+        {"name": "זיתים", "price_agorot": 300},
+        {"name": "פטריות", "price_agorot": 400},
+    ],
 }
+BREAD = {
+    "name": "לחם",
+    "min_select": 1,
+    "max_select": 1,
+    "options": [{"name": "לבן", "is_default": True}, {"name": "מלא", "price_agorot": 200}],
+}
+GROUPS_URL = "/producers/me/option-groups"
 
 
-def _put(client, shop, body=GROUPS, headers=None):
+def _create(client, shop, body, headers=None):
+    return client.post(GROUPS_URL, json=body, headers=headers or shop.headers)
+
+
+def _link(client, shop, product, group_ids, headers=None):
     return client.put(
-        f"/products/{shop.bread.id}/options", json=body, headers=headers or shop.headers
+        f"/products/{product.id}/option-groups",
+        json={"group_ids": group_ids},
+        headers=headers or shop.headers,
     )
 
 
-def _ids(client, shop) -> dict[str, str]:
-    groups = _put(client, shop).json()["groups"]
-    return {o["name"]: o["id"] for g in groups for o in g["options"]}
+def _setup(client, shop) -> dict[str, str]:
+    """Both groups on the bread; the option ids by name."""
+    groups = [_create(client, shop, EXTRAS).json(), _create(client, shop, BREAD).json()]
+    assert _link(client, shop, shop.bread, [g["id"] for g in groups]).status_code == 200
+    return {o["name"]: o["id"] for g in groups for o in g["options"]} | {
+        "_extras": groups[0]["id"],
+        "_bread": groups[1]["id"],
+    }
 
 
-def _line(ids, *names, qty=1):
-    return {"product_id": None, "qty": qty, "option_ids": [ids[n] for n in names]}
+def _line(ids, *names, qty=1, variant_id=None):
+    line = {"qty": qty, "option_ids": [ids[n] for n in names]}
+    if variant_id:
+        line["variant_id"] = variant_id
+    return line
 
 
 def _order(client, shop, sent, *lines):
@@ -55,91 +68,221 @@ def _order(client, shop, sent, *lines):
     return send(client, shop, sent, items=items)
 
 
-def test_the_owner_saves_groups_and_ids_survive_a_second_save(client, db):
+# --- The owner's library ------------------------------------------------------
+
+
+def test_the_owner_creates_a_group_and_ids_survive_an_edit(client, db):
     shop = Shop(db)
-    first = _put(client, shop).json()["groups"]
-    assert [g["name"] for g in first] == ["תוספות", "לחם"]
-    assert first[0]["options"][0] == {
-        "id": first[0]["options"][0]["id"], "name": "גבינה", "price_agorot": 500, "in_stock": True
+    first = _create(client, shop, EXTRAS)
+    assert first.status_code == 201, first.text
+    group = first.json()
+    assert group["product_ids"] == []
+    assert group["options"][0] == {
+        "id": group["options"][0]["id"],
+        "name": "גבינה",
+        "price_agorot": 500,
+        "in_stock": True,
+        "is_default": False,
+        "size_prices": {},
     }
-    again = {"groups": [{**GROUPS["groups"][0], "id": first[0]["id"], "options": [
-        {**o, "id": first[0]["options"][i]["id"]} for i, o in enumerate(GROUPS["groups"][0]["options"])
-    ]}]}
-    second = _put(client, shop, again).json()["groups"]
-    assert second[0]["id"] == first[0]["id"]
-    assert second[0]["options"][0]["id"] == first[0]["options"][0]["id"]
+    edit = {**EXTRAS, "options": [{**o, "id": group["options"][i]["id"]} for i, o in enumerate(EXTRAS["options"])]}
+    second = client.put(f"{GROUPS_URL}/{group['id']}", json=edit, headers=shop.headers).json()
+    assert [o["id"] for o in second["options"]] == [o["id"] for o in group["options"]]
+    listed = client.get(GROUPS_URL, headers=shop.headers).json()
+    assert [g["name"] for g in listed] == ["תוספות"]
 
 
-def test_an_empty_list_clears_them(client, db):
+def test_one_group_on_many_dishes_from_the_groups_side(client, db, flag_on):
     shop = Shop(db)
-    _put(client, shop)
-    assert _put(client, shop, {"groups": []}).json() == {"groups": []}
-    db.refresh(shop.bread)
-    assert shop.bread.option_groups is None
+    group = _create(client, shop, BREAD).json()
+    both = [str(shop.bread.id), str(shop.cheese.id)]
+    res = client.put(f"{GROUPS_URL}/{group['id']}/products", json={"product_ids": both}, headers=shop.headers)
+    assert res.status_code == 200, res.text
+    assert sorted(res.json()["product_ids"]) == sorted(both)
+    menu = client.get(f"/producers/{shop.id}/order-menu").json()
+    named = {p["id"]: [g["name"] for g in p["option_groups"]] for p in menu["products"]}
+    assert named[str(shop.bread.id)] == named[str(shop.cheese.id)] == ["לחם"]
+    only_bread = client.put(
+        f"{GROUPS_URL}/{group['id']}/products", json={"product_ids": [str(shop.bread.id)]}, headers=shop.headers
+    ).json()
+    assert only_bread["product_ids"] == [str(shop.bread.id)]
 
 
-def test_someone_elses_dish_is_404(client, db):
+def test_a_dish_shows_its_groups_in_its_order_and_can_drop_them(client, db, flag_on):
+    shop = Shop(db)
+    ids = _setup(client, shop)
+    flipped = _link(client, shop, shop.bread, [ids["_bread"], ids["_extras"]]).json()
+    assert [g["name"] for g in flipped] == ["לחם", "תוספות"]
+    assert _link(client, shop, shop.bread, []).json() == []
+    db.expire_all()
+    assert shop.bread.option_groups == []
+
+
+def test_one_out_of_stock_mark_reaches_every_dish(client, db, flag_on, sent):
+    shop = Shop(db)
+    ids = _setup(client, shop)
+    _link(client, shop, shop.cheese, [ids["_bread"]])
+    res = client.put(
+        f"{GROUPS_URL}/{ids['_bread']}/options/{ids['לבן']}/stock", json={"in_stock": False}, headers=shop.headers
+    )
+    assert res.status_code == 200, res.text
+    menu = client.get(f"/producers/{shop.id}/order-menu").json()
+    for product in menu["products"]:
+        for group in product["option_groups"]:
+            if group["name"] == "לחם":
+                assert group["options"][0]["in_stock"] is False
+    assert _order(client, shop, sent, _line(ids, "לבן")).status_code == 409
+
+
+def test_another_business_cannot_reach_a_group_or_dish(client, db):
     shop, other = Shop(db), Shop(db)
-    assert _put(client, shop, headers=other.headers).status_code == 404
+    ids = _setup(client, shop)
+    mine = ids["_extras"]
+    assert client.put(f"{GROUPS_URL}/{mine}", json=EXTRAS, headers=other.headers).status_code == 404
+    assert client.delete(f"{GROUPS_URL}/{mine}", headers=other.headers).status_code == 404
+    # Their own dish, my group: the group is not theirs.
+    assert _link(client, other, other.bread, [mine]).status_code == 404
+    # Their group, my dish: the dish is not theirs.
+    theirs = _create(client, other, EXTRAS).json()["id"]
+    assert _link(client, other, shop.bread, [theirs]).status_code == 404
+    res = client.put(
+        f"{GROUPS_URL}/{theirs}/products", json={"product_ids": [str(shop.bread.id)]}, headers=other.headers
+    )
+    assert res.status_code == 404
 
 
 def test_a_group_that_asks_more_than_it_holds_is_refused(client, db):
     shop = Shop(db)
-    bad = {"groups": [{"name": "רוטב", "min_select": 2, "max_select": 2, "options": [{"name": "טחינה"}]}]}
-    assert _put(client, shop, bad).status_code == 422
+    bad = {"name": "רוטב", "min_select": 2, "max_select": 2, "options": [{"name": "טחינה"}]}
+    assert _create(client, shop, bad).status_code == 422
+    # Twice of one option fills a min of two.
+    twice = {**bad, "max_per_option": 2}
+    assert _create(client, shop, twice).status_code == 201
 
 
-def test_the_menu_carries_the_groups(client, db, flag_on):
+def test_more_defaults_than_the_group_allows_is_refused(client, db):
     shop = Shop(db)
-    _put(client, shop)
-    menu = client.get(f"/producers/{shop.id}/order-menu").json()
-    bread = next(p for p in menu["products"] if p["id"] == str(shop.bread.id))
-    assert [g["name"] for g in bread["option_groups"]] == ["תוספות", "לחם"]
+    bad = {**BREAD, "options": [{"name": "לבן", "is_default": True}, {"name": "מלא", "is_default": True}]}
+    assert _create(client, shop, bad).status_code == 422
+
+
+def test_deleting_a_group_takes_it_off_every_dish_and_orders_keep_their_copy(client, db, flag_on, sent):
+    shop = Shop(db)
+    ids = _setup(client, shop)
+    assert _order(client, shop, sent, _line(ids, "מלא")).status_code in (200, 201)
+    assert client.delete(f"{GROUPS_URL}/{ids['_bread']}", headers=shop.headers).status_code == 204
+    db.expire_all()
+    assert [g["name"] for g in shop.bread.option_groups] == ["תוספות"]
+    assert db.query(ProductOrder).one().items[0].options[0]["name"] == "מלא"
+
+
+def test_the_business_cap_refuses_the_next_group_in_hebrew(client, db, monkeypatch):
+    shop = Shop(db)
+    monkeypatch.setitem(limits.CAPS, "option_groups", 1)
+    assert _create(client, shop, EXTRAS).status_code == 201
+    res = _create(client, shop, BREAD)
+    assert res.status_code == 409
+    assert "קבוצות תוספות" in res.json()["detail"]
+
+
+def test_one_id_sent_twice_in_a_save_is_stored_once(client, db):
+    shop = Shop(db)
+    group = _create(client, shop, EXTRAS).json()
+    cheese = group["options"][0]["id"]
+    twice = {"name": "תוספות", "max_select": 2, "options": [
+        {"id": cheese, "name": "גבינה", "price_agorot": 500},
+        {"id": cheese, "name": "זיתים", "price_agorot": 300},
+    ]}
+    ids = [o["id"] for o in client.put(f"{GROUPS_URL}/{group['id']}", json=twice, headers=shop.headers).json()["options"]]
+    assert ids[0] == cheese and ids[1] != cheese
+
+
+def test_an_id_from_another_group_is_not_borrowed(client, db):
+    shop = Shop(db)
+    foreign = _create(client, shop, EXTRAS).json()["options"][0]["id"]
+    body = {"name": "רוטב", "options": [{"id": foreign, "name": "טחינה"}]}
+    stored = _create(client, shop, body).json()["options"][0]["id"]
+    assert stored != foreign
+
+
+# --- Ordering -----------------------------------------------------------------
 
 
 def test_an_order_line_adds_the_option_prices_and_keeps_a_copy(client, db, flag_on, sent):
     shop = Shop(db)
-    ids = _ids(client, shop)
+    ids = _setup(client, shop)
     res = _order(client, shop, sent, _line(ids, "גבינה", "זיתים", "מלא", qty=2))
     assert res.status_code in (200, 201), res.text
     item = db.query(ProductOrder).one().items[0]
     assert item.unit_price_agorot == 2800 + 500 + 300 + 200
     assert item.options == [
-        {"group": "תוספות", "name": "גבינה", "price_agorot": 500},
-        {"group": "תוספות", "name": "זיתים", "price_agorot": 300},
-        {"group": "לחם", "name": "מלא", "price_agorot": 200},
+        {"group": "תוספות", "name": "גבינה", "price_agorot": 500, "qty": 1},
+        {"group": "תוספות", "name": "זיתים", "price_agorot": 300, "qty": 1},
+        {"group": "לחם", "name": "מלא", "price_agorot": 200, "qty": 1},
     ]
+
+
+def test_twice_of_one_option_counts_twice_up_to_its_limit(client, db, flag_on, sent):
+    shop = Shop(db)
+    ids = _setup(client, shop)
+    client.put(f"{GROUPS_URL}/{ids['_extras']}", json={**EXTRAS, "max_select": 3, "max_per_option": 2, "options": [
+        {**o, "id": ids[o["name"]]} for o in EXTRAS["options"]
+    ]}, headers=shop.headers)
+    res = _order(client, shop, sent, _line(ids, "גבינה", "גבינה", "לבן"))
+    assert res.status_code in (200, 201), res.text
+    item = db.query(ProductOrder).one().items[0]
+    assert item.unit_price_agorot == 2800 + 2 * 500
+    assert item.options[0] == {"group": "תוספות", "name": "גבינה", "price_agorot": 500, "qty": 2}
+    three = _order(client, shop, sent, _line(ids, "גבינה", "גבינה", "גבינה", "לבן"))
+    assert three.status_code == 422, three.text
+
+
+def test_a_size_pays_its_own_option_price(client, db, flag_on, sent):
+    shop = Shop(db)
+    ids = _setup(client, shop)
+    sizes = client.put(f"/products/{shop.bread.id}/variants", json={"variants": [
+        {"name": "אישית"}, {"name": "משפחתית", "price_agorot": 5000},
+    ]}, headers=shop.headers).json()["variants"]
+    by_name = {v["name"]: v["id"] for v in sizes}
+    client.put(f"{GROUPS_URL}/{ids['_extras']}", json={**EXTRAS, "options": [
+        {**EXTRAS["options"][0], "id": ids["גבינה"], "size_prices": {"משפחתית": 800}},
+        *[{**o, "id": ids[o["name"]]} for o in EXTRAS["options"][1:]],
+    ]}, headers=shop.headers)
+    res = _order(
+        client, shop, sent,
+        _line(ids, "גבינה", "לבן", variant_id=by_name["משפחתית"]),
+        _line(ids, "גבינה", "לבן", variant_id=by_name["אישית"]),
+    )
+    assert res.status_code in (200, 201), res.text
+    family, personal = db.query(ProductOrder).one().items
+    assert family.unit_price_agorot == 5000 + 800
+    assert personal.unit_price_agorot == 2800 + 500
 
 
 def test_a_required_group_left_empty_is_refused(client, db, flag_on, sent):
     shop = Shop(db)
-    ids = _ids(client, shop)
-    res = _order(client, shop, sent, _line(ids, "גבינה"))
-    assert res.status_code == 422, res.text
+    ids = _setup(client, shop)
+    assert _order(client, shop, sent, _line(ids, "גבינה")).status_code == 422
 
 
 def test_more_than_the_group_allows_is_refused(client, db, flag_on, sent):
     shop = Shop(db)
-    ids = _ids(client, shop)
+    ids = _setup(client, shop)
     res = _order(client, shop, sent, _line(ids, "גבינה", "זיתים", "פטריות", "לבן"))
     assert res.status_code == 422, res.text
 
 
-def test_an_option_of_another_dish_or_out_of_stock_is_refused(client, db, flag_on, sent):
+def test_an_option_of_a_group_this_dish_does_not_use_is_refused(client, db, flag_on, sent):
     shop = Shop(db)
-    ids = _ids(client, shop)
-    other = Shop(db)
-    other_ids = {o["name"]: o["id"] for g in _put(client, other).json()["groups"] for o in g["options"]}
-    assert _order(client, shop, sent, _line({**ids, "x": other_ids["לבן"]}, "לבן", "x")).status_code == 409
-    out = {"groups": [{**GROUPS["groups"][1], "options": [{"name": "לבן", "in_stock": False}, {"name": "מלא"}]}]}
-    groups = _put(client, shop, out).json()["groups"]
-    white = groups[0]["options"][0]["id"]
-    assert _order(client, shop, sent, {"qty": 1, "option_ids": [white]}).status_code == 409
+    ids = _setup(client, shop)
+    loose = _create(client, shop, {"name": "רוטב", "options": [{"name": "טחינה"}]}).json()
+    ids["טחינה"] = loose["options"][0]["id"]
+    assert _order(client, shop, sent, _line(ids, "לבן", "טחינה")).status_code == 409
 
 
 def test_the_same_dish_with_other_options_is_another_line(client, db, flag_on, sent):
     shop = Shop(db)
-    ids = _ids(client, shop)
+    ids = _setup(client, shop)
     res = _order(client, shop, sent, _line(ids, "לבן"), _line(ids, "מלא", "גבינה"))
     assert res.status_code in (200, 201), res.text
     twice = _order(client, shop, sent, _line(ids, "לבן"), _line(ids, "לבן"))
@@ -155,36 +298,15 @@ def test_a_dish_with_no_options_orders_as_before(client, db, flag_on, sent):
 
 def test_the_buyer_sees_her_options_on_the_order(client, db, flag_on, sent):
     shop = Shop(db)
-    ids = _ids(client, shop)
+    ids = _setup(client, shop)
     out = _order(client, shop, sent, _line(ids, "מלא")).json()
     lines = out.get("items") or out["order"]["items"]
-    assert lines[0]["options"] == [{"group": "לחם", "name": "מלא", "price_agorot": 200}]
-
-
-
-def test_one_id_sent_twice_in_a_save_is_stored_once(client, db):
-    shop = Shop(db)
-    first = _put(client, shop).json()["groups"]
-    cheese = first[0]["options"][0]["id"]
-    twice = {"groups": [{"name": "תוספות", "max_select": 2, "options": [
-        {"id": cheese, "name": "גבינה", "price_agorot": 500},
-        {"id": cheese, "name": "זיתים", "price_agorot": 300},
-    ]}]}
-    ids = [o["id"] for o in _put(client, shop, twice).json()["groups"][0]["options"]]
-    assert ids[0] == cheese and ids[1] != cheese
-
-
-def test_an_id_from_another_dish_is_not_borrowed(client, db):
-    shop, other = Shop(db), Shop(db)
-    foreign = _put(client, other).json()["groups"][0]["options"][0]["id"]
-    body = {"groups": [{"name": "תוספות", "options": [{"id": foreign, "name": "גבינה"}]}]}
-    stored = _put(client, shop, body).json()["groups"][0]["options"][0]["id"]
-    assert stored != foreign
+    assert lines[0]["options"] == [{"group": "לחם", "name": "מלא", "price_agorot": 200, "qty": 1}]
 
 
 def test_the_quote_prices_the_options_like_the_order(client, db, flag_on):
     shop = Shop(db)
-    ids = _ids(client, shop)
+    ids = _setup(client, shop)
     res = client.post("/product-orders/quote", json={
         "producer_id": shop.id,
         "items": [{"product_id": str(shop.bread.id), "qty": 1, "option_ids": [ids["גבינה"], ids["לבן"]]}],
@@ -194,10 +316,13 @@ def test_the_quote_prices_the_options_like_the_order(client, db, flag_on):
     assert res.json()["subtotal_agorot"] == 2800 + 500 + 0
 
 
-def test_the_business_message_names_the_picks(client, db, flag_on, sent):
+def test_the_business_message_names_the_picks_with_their_counts(client, db, flag_on, sent):
     from app.services.product_order_outbox import items_block
 
     shop = Shop(db)
-    ids = _ids(client, shop)
-    _order(client, shop, sent, _line(ids, "גבינה", "מלא"))
-    assert "גבינה, מלא" in items_block(db.query(ProductOrder).one())
+    ids = _setup(client, shop)
+    client.put(f"{GROUPS_URL}/{ids['_extras']}", json={**EXTRAS, "max_per_option": 2, "options": [
+        {**o, "id": ids[o["name"]]} for o in EXTRAS["options"]
+    ]}, headers=shop.headers)
+    _order(client, shop, sent, _line(ids, "גבינה", "גבינה", "מלא"))
+    assert "2 × גבינה, מלא" in items_block(db.query(ProductOrder).one())

@@ -66,6 +66,7 @@ ORDER_NOTE_MAX = 500
 # MEH-4572: one dish cannot carry more picks than its groups could hold.
 MAX_LINE_OPTIONS = 40
 
+
 class PhoneCodeIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -95,9 +96,10 @@ class OrderLineIn(BaseModel):
 def _no_twin_lines(items: list[OrderLineIn]) -> None:
     """One line per product and variant: two sizes of one cake are two lines
     (MEH-3617), the same size twice is a mistake."""
-    # MEH-4572: the same dish with other options is another line.
+    # MEH-4572: the same dish with other options (or other counts of one,
+    # «פעמיים גבינה») is another line.
     keys = [
-        (line.product_id, line.variant_id, frozenset(line.option_ids))
+        (line.product_id, line.variant_id, tuple(sorted(map(str, line.option_ids))))
         for line in items
     ]
     if len(set(keys)) != len(keys):
