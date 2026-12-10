@@ -94,3 +94,27 @@ def test_on_a_host_that_is_not_local_it_writes_nothing(db, monkeypatch, capsys, 
     seed.main()
     assert "skipped" in capsys.readouterr().out
     assert db.query(Producer).filter(Producer.slug == seed.MANY_SLUG).count() == 0
+
+
+def test_the_two_orders_flows_61_reads_are_seeded_once(db, category, monkeypatch):
+    """flows/61 adds two orders a run and reads these two, so its burn-in stays
+    under the add route's 60 an hour per IP."""
+    from datetime import timedelta
+
+    from app.models.product_orders import ProductOrder
+    from app.utils.clock import ISRAEL_TZ, israel_today
+
+    monkeypatch.setattr(product_order_menu.settings, "product_orders_enabled", True)
+    seed = _load()
+    many, _ = seed.seed_delivery_days(db, "pw-4186-x")
+    seed.seed_delivery_days(db, "pw-4186-y")
+    day = israel_today() + timedelta(days=seed.SEEDED_ORDERS_AHEAD)
+    rows = db.query(ProductOrder).filter_by(producer_id=many.id).all()
+    by_name = {r.customer_name: r for r in rows}
+    assert len(rows) == 2
+    pickup = by_name[seed.SEEDED_PICKUP.format(day=day)]
+    delivery = by_name[seed.SEEDED_DELIVERY.format(day=day)]
+    assert (pickup.status, delivery.status) == ("confirmed", "confirmed")
+    assert (pickup.fulfilment, delivery.fulfilment) == ("pickup", "delivery")
+    assert pickup.slot_start.astimezone(ISRAEL_TZ).date() == day
+    assert delivery.slot_start.astimezone(ISRAEL_TZ).date() == day

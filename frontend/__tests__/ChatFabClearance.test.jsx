@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { useLayoutEffect } from "react";
 import { render, screen, cleanup, fireEvent, act } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -69,10 +70,48 @@ describe("ChatWidget publishes --chat-fab-clearance", () => {
     expect(root()).toBe("64px");
   });
 
-  it("desktop → never published", () => {
+  // MEH-4300: from md up the launcher (24px from the bottom, 48px tall)
+  // covered the footer's last row at the end of every page. It reserves its
+  // room there too; open panel → removed, as on the phone.
+  it("desktop, launcher shown → 72px (24px bottom + 48px pill); panel open → removed", () => {
     mockMatchMedia(true);
     render(withIntl(<ChatWidget />));
     expect(screen.getByTestId("chat-launcher")).toBeInTheDocument();
+    expect(root()).toBe("72px");
+    fireEvent.click(screen.getByTestId("chat-launcher"));
+    expect(root()).toBe("");
+  });
+
+  // MEH-4300 (spec 58): on Back to a kept page the reserve came in an effect
+  // after the page was painted, so one frame was 72px shorter. The reserve
+  // must already be on <html> in the layout phase of the commit that mounts
+  // the widget, which a component placed after it reads before any paint.
+  // Desktop only: on a phone the launcher waits for the step-aside observer
+  // (MEH-2835), so its reserve follows that answer by design.
+  it("desktop: the 72px reserve is set in the same commit, before paint", () => {
+    mockMatchMedia(true);
+    let seen = "unread";
+    function ReadsBeforePaint() {
+      useLayoutEffect(() => {
+        seen = root();
+      }, []);
+      return null;
+    }
+    render(
+      withIntl(
+        <>
+          <ChatWidget />
+          <ReadsBeforePaint />
+        </>,
+      ),
+    );
+    expect(seen).toBe("72px");
+  });
+
+  it("desktop business page (businessOnly, no launcher) → not published", () => {
+    mockMatchMedia(true);
+    render(withIntl(<ChatWidget businessOnly />));
+    expect(screen.queryByTestId("chat-launcher")).toBeNull();
     expect(root()).toBe("");
   });
 
@@ -108,12 +147,12 @@ describe("ChatWidget publishes --chat-fab-clearance", () => {
 });
 
 describe("--bottom-inset carries the launcher's room (globals.css)", () => {
-  it("the mobile --bottom-inset adds var(--chat-fab-clearance, 0px); the md override stays the cookie banner only", () => {
+  it("both --bottom-inset declarations add var(--chat-fab-clearance, 0px) (the md one since MEH-4300)", () => {
     const css = fs.readFileSync(path.resolve(__dirname, "../app/globals.css"), "utf8");
     const decls = [...css.matchAll(/--bottom-inset:\s*([^;]+);/g)].map((m) => m[1]);
     expect(decls).toHaveLength(2);
     expect(decls[0]).toContain("var(--chat-fab-clearance, 0px)");
-    expect(decls[1].trim()).toBe("var(--cookie-banner-h, 0px)");
+    expect(decls[1].trim()).toBe("calc(var(--cookie-banner-h, 0px) + var(--chat-fab-clearance, 0px))");
     // The footer still owns the reserve (MEH-2824) — so the extra room is
     // inside the green footer, not a cream strip under it.
     expect(css).toMatch(/footer\[data-site-footer\]\s*\{\s*padding-bottom:\s*var\(--bottom-inset\)/);

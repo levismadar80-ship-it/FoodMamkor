@@ -26,6 +26,7 @@ import { PREHYDRATION_CAPTURE_SCRIPT } from "@/lib/prehydration-capture-inline";
 import { REVEAL_GATE_SCRIPT } from "@/lib/reveal-gate-inline";
 import PrehydrationInputReplay from "@/components/PrehydrationInputReplay";
 import RevealReady from "@/components/RevealReady";
+import BackFirstFrameMetric from "@/components/BackFirstFrameMetric";
 import WebMcpTools from "@/components/WebMcpTools";
 import ClarityScript from "@/components/ClarityScript";
 import SpeedInsightsRedacted from "@/components/SpeedInsightsRedacted";
@@ -372,6 +373,8 @@ export default async function LocaleLayout({ children, params }) {
                 <IosViewportPin />
                 {/* MEH-4135: the app hydrated, so the head gate keeps data-reveal. */}
                 <RevealReady />
+                {/* MEH-4167: «Back to first frame» field metric (PostHog back_first_frame). */}
+                <BackFirstFrameMetric />
                 {/* MEH-2602: last on purpose — sibling effects run in tree order, so every field above has hydrated when this one runs. Replays text typed before hydration. */}
                 <PrehydrationInputReplay />
                 </MotionConfig>
