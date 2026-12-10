@@ -1152,7 +1152,8 @@
           "facebook": "Facebook",
           "external_order": "Order form",
           "whatsapp_channel": "WhatsApp channel",
-          "whatsapp_group_chat": "WhatsApp group"
+          "whatsapp_group_chat": "WhatsApp group",
+          "reservation": "Table booking"
         },
         "single": {
           "whatsapp": "WhatsApp",
@@ -1163,7 +1164,8 @@
           "facebook": "Facebook",
           "external_order": "Order form",
           "whatsapp_channel": "The business's WhatsApp channel",
-          "whatsapp_group_chat": "The business's WhatsApp group"
+          "whatsapp_group_chat": "The business's WhatsApp group",
+          "reservation": "Table booking"
         },
         "email_fallback_toast": "We couldn't open your email app — the address was copied",
         "email_copy_failed_toast": "We couldn't open your email app or copy — please try again",
@@ -2430,7 +2432,9 @@
           "owner_photo": "Owner photo",
           "owner_photo_remove": "Remove photo",
           "secondary_phone": "Second phone (optional)",
-          "secondary_phone_label": "What is this number for? (e.g. orders)"
+          "secondary_phone_label": "What is this number for? (e.g. orders)",
+          "primary_contact_reservation": "Table booking",
+          "reservation_url": "Table booking (link)"
         },
         "duplicate": {
           "title": "This business may already have a page",
@@ -6809,7 +6813,9 @@
         "primary_email_desc": "Opens a new email to you",
         "primary_website_desc": "Customers leave Mehamakor for your website",
         "primary_facebook_desc": "Opens your Facebook page",
-        "primary_external_order_desc": "Customers place an order in your form or shop"
+        "primary_external_order_desc": "Customers place an order in your form or shop",
+        "primary_reservation": "Table booking",
+        "primary_reservation_desc": "Customers book in your reservation system"
       },
       "categories": {
         "heading": "Categories",
@@ -7099,7 +7105,8 @@
           "email": "email",
           "instagram": "Instagram",
           "facebook": "Facebook",
-          "external_order": "your order form"
+          "external_order": "your order form",
+          "reservation": "Table booking"
         }
       },
       "view_on_page": "View this section on your page",
@@ -9444,7 +9451,10 @@
     "email_placeholder": "hello@example.co.il",
     "field_facebook": "Facebook (link)",
     "facebook_placeholder": "https://facebook.com/hasade",
-    "field_external_order": "Your online shop or order form (link)"
+    "field_external_order": "Your online shop or order form (link)",
+    "field_reservation": "Table booking (link)",
+    "reservation_placeholder": "https://ontopo.com/...",
+    "reservation_helper": "Your booking page on Ontopo, Tabit or another system"
   },
   "contact_cta": {
     "whatsapp": "Message on WhatsApp",
@@ -9455,7 +9465,8 @@
     "facebook": "Message on Facebook",
     "external_order": "Order on the business's site",
     "external_order_form": "Order on the business's form",
-    "wa_greeting": "Hi! I found you on Mehamakor — {name}"
+    "wa_greeting": "Hi! I found you on Mehamakor — {name}",
+    "reservation": "Book a table"
   },
   "registration": {
     "form": {

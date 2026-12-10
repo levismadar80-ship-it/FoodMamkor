@@ -16595,6 +16595,18 @@
             ],
             "title": "Producer License Number"
           },
+          "reservation_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reservation Url"
+          },
           "secondary_phone": {
             "anyOf": [
               {
@@ -17741,6 +17753,17 @@
             "title": "Rescued Recently",
             "type": "boolean"
           },
+          "reservation_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reservation Url"
+          },
           "reservist_owned": {
             "default": false,
             "title": "Reservist Owned",
@@ -18739,6 +18762,18 @@
               }
             ],
             "title": "Recommended Note"
+          },
+          "reservation_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reservation Url"
           },
           "reservist_owned": {
             "anyOf": [
@@ -19797,6 +19832,17 @@
             "default": false,
             "title": "Rescued Recently",
             "type": "boolean"
+          },
+          "reservation_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reservation Url"
           },
           "reservist_owned": {
             "default": false,
@@ -22900,6 +22946,17 @@
             "title": "Rescued Recently",
             "type": "boolean"
           },
+          "reservation_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reservation Url"
+          },
           "reservist_owned": {
             "default": false,
             "title": "Reservist Owned",
@@ -24686,6 +24743,18 @@
               }
             ],
             "title": "Recommended Note"
+          },
+          "reservation_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reservation Url"
           },
           "reservist_owned": {
             "anyOf": [

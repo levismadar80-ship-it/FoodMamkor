@@ -347,6 +347,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         "contact_email",
         "facebook",
         "external_order_form",
+        "reservation_url",  # MEH-4564
         "top_product_name",
         # MEH-2137 switch: the vote by identity. Ownership is enforced by
         # _resolve_top_product (defined above) BEFORE this loop runs — a product

@@ -314,6 +314,7 @@ CONTACT_CHANNELS: tuple[tuple[str, str], ...] = (
     ("instagram", "instagram"),
     ("facebook", "facebook"),
     ("external_order", "external_order_form"),
+    ("reservation", "reservation_url"),  # MEH-4564
 )
 _FIELD = dict(CONTACT_CHANNELS)
 
@@ -355,7 +356,7 @@ def _has(producer: Any, channel: str) -> bool:
         return bool(value.lstrip("@"))
     # MEH-4147: a link back to Mehamakor is a loop, and the page drops it
     # (contactHref → isMehamakorLink); so does the chat.
-    if channel in ("website", "external_order"):
+    if channel in ("website", "external_order", "reservation"):
         return bool(value) and not is_mehamakor_link(value)
     return bool(value)
 

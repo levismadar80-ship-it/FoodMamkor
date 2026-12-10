@@ -194,6 +194,7 @@
     "report_count",
     "rescue_today",
     "rescued_recently",
+    "reservation_url",
     "reservist_owned",
     "reviews_count",
     "secondary_phone",

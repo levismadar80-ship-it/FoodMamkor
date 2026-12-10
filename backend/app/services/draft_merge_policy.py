@@ -53,6 +53,7 @@ OWNER_WINS = (
     "contact_email",
     "facebook",
     "external_order_form",
+    "reservation_url",
     "established_year",
     "price_range",
     "plan",

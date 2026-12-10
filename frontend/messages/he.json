@@ -1152,7 +1152,8 @@
           "facebook": "פייסבוק",
           "external_order": "טופס הזמנות",
           "whatsapp_channel": "ערוץ וואטסאפ",
-          "whatsapp_group_chat": "קבוצת וואטסאפ"
+          "whatsapp_group_chat": "קבוצת וואטסאפ",
+          "reservation": "הזמנת מקום"
         },
         "single": {
           "whatsapp": "וואטסאפ",
@@ -1163,7 +1164,8 @@
           "facebook": "פייסבוק",
           "external_order": "טופס הזמנה",
           "whatsapp_channel": "ערוץ הוואטסאפ של בית העסק",
-          "whatsapp_group_chat": "קבוצת הוואטסאפ של בית העסק"
+          "whatsapp_group_chat": "קבוצת הוואטסאפ של בית העסק",
+          "reservation": "הזמנת מקום"
         },
         "email_fallback_toast": "לא הצלחנו לפתוח אפליקציית מייל — הכתובת הועתקה",
         "email_copy_failed_toast": "לא הצלחנו לפתוח אפליקציית מייל ולא להעתיק — נסו שוב",
@@ -2430,7 +2432,9 @@
           "owner_photo": "תמונת בעלת העסק",
           "owner_photo_remove": "הסרת תמונה",
           "secondary_phone": "טלפון נוסף (לא חובה)",
-          "secondary_phone_label": "למה המספר הזה? (למשל: להזמנות)"
+          "secondary_phone_label": "למה המספר הזה? (למשל: להזמנות)",
+          "primary_contact_reservation": "הזמנת מקום",
+          "reservation_url": "הזמנת מקום (קישור)"
         },
         "duplicate": {
           "title": "נראה שכבר יש באתר עמוד לבית העסק הזה",
@@ -6802,7 +6806,9 @@
         "primary_email_desc": "נפתח מייל חדש אליכם",
         "primary_website_desc": "הלקוחות יוצאים מהמקור לאתר שלכם",
         "primary_facebook_desc": "נפתח העמוד שלכם בפייסבוק",
-        "primary_external_order_desc": "הלקוחות ממלאים הזמנה בטופס או בחנות שלכם"
+        "primary_external_order_desc": "הלקוחות ממלאים הזמנה בטופס או בחנות שלכם",
+        "primary_reservation": "הזמנת מקום",
+        "primary_reservation_desc": "הלקוחות מזמינים מקום במערכת ההזמנות שלכם"
       },
       "categories": {
         "heading": "קטגוריות",
@@ -7092,7 +7098,8 @@
           "email": "מייל",
           "instagram": "אינסטגרם",
           "facebook": "פייסבוק",
-          "external_order": "טופס הזמנות"
+          "external_order": "טופס הזמנות",
+          "reservation": "הזמנת מקום"
         }
       },
       "view_on_page": "צפייה בסקשן בדף העסק",
@@ -9433,7 +9440,10 @@
     "email_placeholder": "hello@example.co.il",
     "field_facebook": "פייסבוק (קישור)",
     "facebook_placeholder": "https://facebook.com/hasade",
-    "field_external_order": "חנות או טופס הזמנות באתר שלכם (קישור)"
+    "field_external_order": "חנות או טופס הזמנות באתר שלכם (קישור)",
+    "field_reservation": "הזמנת מקום (קישור)",
+    "reservation_placeholder": "https://ontopo.com/...",
+    "reservation_helper": "הקישור לדף ההזמנות שלכם ב-Ontopo, ב-Tabit או במערכת אחרת"
   },
   "contact_cta": {
     "whatsapp": "שליחת הודעה בוואטסאפ",
@@ -9444,7 +9454,8 @@
     "facebook": "שליחת הודעה בפייסבוק",
     "external_order": "להזמנה באתר של העסק",
     "external_order_form": "להזמנה בטופס העסק",
-    "wa_greeting": "היי! הגעתי דרך מהמקור — {name}"
+    "wa_greeting": "היי! הגעתי דרך מהמקור — {name}",
+    "reservation": "להזמנת מקום"
   },
   "registration": {
     "form": {

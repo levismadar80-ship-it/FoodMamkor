@@ -53,6 +53,7 @@ vi.mock("@phosphor-icons/react", () => {
     Megaphone: make("Megaphone"),
     Phone: make("Phone"),
     Receipt: make("Receipt"),
+    CalendarCheck: make("CalendarCheck"),
     UsersThree: make("UsersThree"),
     WhatsappLogo: make("WhatsappLogo"),
   };

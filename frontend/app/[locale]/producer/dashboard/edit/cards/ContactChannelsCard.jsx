@@ -37,6 +37,7 @@ export const METHOD_FIELD = {
   website: "website",
   facebook: "facebook",
   external_order: "external_order_form",
+  reservation: "reservation_url", // MEH-4564
 };
 
 // ============================================================
@@ -51,7 +52,7 @@ export const METHOD_FIELD = {
 const SHARED_NAME = { whatsapp: "channel_whatsapp", phone: "channel_phone" };
 
 // MEH-3999: fields whose link leads OUT of the business page.
-const OWN_LINK_FIELDS = ["website", "external_order_form"];
+const OWN_LINK_FIELDS = ["website", "external_order_form", "reservation_url"];
 
 const PRIMARY_METHODS = [
   "whatsapp",
@@ -61,6 +62,7 @@ const PRIMARY_METHODS = [
   "website",
   "facebook",
   "external_order",
+  "reservation", // MEH-4564
 ];
 
 /**
@@ -100,6 +102,7 @@ export function ContactChannelsCard({
     contact_email: profile?.contact_email || "",
     facebook: profile?.facebook || "",
     external_order_form: profile?.external_order_form || "",
+    reservation_url: profile?.reservation_url || "",
     primary_contact_method: profile?.primary_contact_method || "whatsapp",
   };
   const [form, setForm] = useState(seed);
@@ -158,6 +161,7 @@ export function ContactChannelsCard({
         contact_email: form.contact_email.trim() || null,
         facebook: form.facebook.trim() || null,
         external_order_form: form.external_order_form.trim() || null,
+        reservation_url: form.reservation_url.trim() || null,
         primary_contact_method: form.primary_contact_method,
       };
       const res = await api.put("/producers/me", payload);

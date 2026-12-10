@@ -90,6 +90,7 @@ duplicate	2	ההזמנה שלכם
 duplicate	2	הוסיפו למועדפים
 duplicate	2	הוספה ליומן
 duplicate	2	הוראות הכנה
+duplicate	2	הזמנת מקום (קישור)
 duplicate	2	החוויות שלי
 duplicate	2	החזון שלנו — על מהמקור
 duplicate	2	החיוב פעיל
@@ -503,6 +504,7 @@ duplicate	4	שומרת…
 duplicate	4	תנאי שימוש
 duplicate	5	אודות
 duplicate	5	גראס פד
+duplicate	5	הזמנת מקום
 duplicate	5	חזרה לדף הבית
 duplicate	5	חזרה לכלים
 duplicate	5	חינם

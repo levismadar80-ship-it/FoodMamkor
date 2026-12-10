@@ -441,6 +441,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       contact_email: form.contact_email?.trim() || null,
       facebook: form.facebook,
       external_order_form: form.external_order_form,
+      reservation_url: form.reservation_url, // MEH-4564
       city: form.city,
       lat: form.lat === "" ? null : parseFloat(form.lat),
       lng: form.lng === "" ? null : parseFloat(form.lng),
@@ -629,6 +630,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               <option value="instagram">{t("producers.form.fields.primary_contact_instagram")}</option>
               <option value="facebook">{t("producers.form.fields.primary_contact_facebook")}</option>
               <option value="external_order">{t("producers.form.fields.primary_contact_external_order")}</option>
+              <option value="reservation">{t("producers.form.fields.primary_contact_reservation")}</option>
             </Select>
           </Field>
           <Input
@@ -651,6 +653,14 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             label={t("producers.form.fields.external_order_form")}
             value={form.external_order_form}
             onChange={(e) => update("external_order_form", e.target.value)}
+            placeholder={t("producers.form.fields.external_order_form_placeholder")}
+            dir="ltr"
+          />
+          {/* MEH-4564: the table-booking link. */}
+          <Input
+            label={t("producers.form.fields.reservation_url")}
+            value={form.reservation_url}
+            onChange={(e) => update("reservation_url", e.target.value)}
             placeholder={t("producers.form.fields.external_order_form_placeholder")}
             dir="ltr"
           />

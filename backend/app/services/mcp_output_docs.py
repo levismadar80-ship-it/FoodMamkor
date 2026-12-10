@@ -319,6 +319,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "places[].note": "A pickup note (Hebrew); null when none.",
         "sold_in_stores": "Stores that sell its products (Hebrew names).",
         "external_order_form": "Its own order form URL, outside Mehamakor; null when none.",
+        "reservation_url": "Its table-booking page (Ontopo, Tabit…), outside Mehamakor; null when none.",
         "story": "The owner's story, shortened (Hebrew); null when none.",
         "established_year": "Year it was founded; null when not stated.",
         "video": "A video link about it; null when none.",

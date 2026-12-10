@@ -54,6 +54,7 @@ FILL_FROM_OTHER = (
     "facebook",
     "whatsapp_group",
     "external_order_form",
+    "reservation_url",
     "description",
     "short_description",
     "owner_bio",

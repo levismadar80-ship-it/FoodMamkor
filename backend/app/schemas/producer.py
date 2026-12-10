@@ -107,6 +107,8 @@ class ProducerAdminCreate(BaseModel):
     # MEH-296 3d: admin parity with ProducerUpdate's contact channels.
     facebook: str | None = None
     external_order_form: str | None = None
+    # MEH-4564: table-booking link (Ontopo, Tabit…).
+    reservation_url: str | None = Field(default=None, max_length=500)
     slug: str | None = None
     top_product_name: SanitizedLabelField | None = None
     price_range: str | None = None
@@ -188,7 +190,7 @@ class ProducerAdminCreate(BaseModel):
     def _validate_primary_contact_method(cls, v: str) -> str | str | None:
         return _contact_method_validator(v)
 
-    @field_validator("website", "facebook", "external_order_form")
+    @field_validator("website", "facebook", "external_order_form", "reservation_url")
     @classmethod
     def _validate_contact_urls(cls, v: str | None) -> str | None:
         return _url_scheme_validator(v)
@@ -359,6 +361,8 @@ class ProducerUpdate(BaseModel):
     # MEH-296: extra contact channels (http(s) URL-guarded below).
     facebook: str | None = None
     external_order_form: str | None = None
+    # MEH-4564: table-booking link (Ontopo, Tabit…).
+    reservation_url: str | None = Field(default=None, max_length=500)
     slug: str | None = None
     # MEH-1490: admin-only Google Maps Place ID mapping. Present on the shared
     # ProducerUpdate schema but withheld from _PRODUCER_WRITABLE_FIELDS in
@@ -674,7 +678,7 @@ class ProducerUpdate(BaseModel):
     def _validate_primary_contact_method(cls, v: str | None) -> str | None:
         return _contact_method_validator(v)
 
-    @field_validator("website", "facebook", "external_order_form")
+    @field_validator("website", "facebook", "external_order_form", "reservation_url")
     @classmethod
     def _validate_contact_urls(cls, v: str | None) -> str | None:
         return _url_scheme_validator(v)
