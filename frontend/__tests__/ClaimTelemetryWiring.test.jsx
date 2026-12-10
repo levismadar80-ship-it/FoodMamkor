@@ -125,7 +125,10 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
     window.history.replaceState({}, "", path);
     if (consent) localStorage.setItem("cookieConsent", consent);
     await import("../instrumentation-client.js");
-    await settle();
+    // A positive count waits for the import (MEH-4537: a fixed 20 ms went red
+    // under load); a 0 count cannot pass early, so the short settle stays.
+    if (count) await vi.waitFor(() => expect(addIntegration).toHaveBeenCalledTimes(count));
+    else await settle();
     expect(init.mock.calls[0][0].integrations).toHaveLength(0);
     expect(addIntegration).toHaveBeenCalledTimes(count);
   });
@@ -136,9 +139,11 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
     expect(addIntegration).not.toHaveBeenCalled();
     const { setCookieConsent } = await import("../lib/cookie-consent.js");
     setCookieConsent("all");
+    await vi.waitFor(() => expect(addIntegration).toHaveBeenCalledTimes(1));
     await settle();
     expect(addIntegration).toHaveBeenCalledTimes(1);
     setCookieConsent("all");
+    await vi.waitFor(() => expect(addIntegration).toHaveBeenCalledTimes(1));
     await settle();
     expect(addIntegration).toHaveBeenCalledTimes(1);
   });
@@ -149,6 +154,7 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
     const { setCookieConsent } = await import("../lib/cookie-consent.js");
     setCookieConsent("all");
     setCookieConsent("all");
+    await vi.waitFor(() => expect(addIntegration).toHaveBeenCalledTimes(1));
     await settle();
     expect(addIntegration).toHaveBeenCalledTimes(1);
   });
@@ -157,7 +163,7 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
     window.history.replaceState({}, "", "/producers");
     localStorage.setItem("cookieConsent", "all");
     await import("../instrumentation-client.js");
-    await settle();
+    await vi.waitFor(() => expect(addIntegration).toHaveBeenCalled());
     expect(addIntegration.mock.calls[0][0].options).toEqual({
       maskAllText: true,
       maskAllInputs: true,
@@ -176,6 +182,7 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
     expect(addIntegration).not.toHaveBeenCalled();
     const { setCookieConsent } = await import("../lib/cookie-consent.js");
     setCookieConsent("all");
+    await vi.waitFor(() => expect(addIntegration).toHaveBeenCalledTimes(1));
     await settle();
     expect(addIntegration).toHaveBeenCalledTimes(1);
   });
