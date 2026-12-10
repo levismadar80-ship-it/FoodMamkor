@@ -309,9 +309,9 @@ def test_too_short_a_text_is_422_before_any_model_call(client, monkeypatch):
 
 def test_the_hourly_limit_holds_before_any_model_call(client, monkeypatch):
     calls = _patch(monkeypatch, _answer())
-    codes = [client.post(URL, json={"text": POST}).status_code for _ in range(6)]
-    assert codes == [200] * 5 + [429]
-    assert len(calls) == 5
+    codes = [client.post(URL, json={"text": POST}).status_code for _ in range(21)]
+    assert codes == [200] * 20 + [429]
+    assert len(calls) == 20
 
 
 # --- the photo (7/12) ----------------------------------------------------
