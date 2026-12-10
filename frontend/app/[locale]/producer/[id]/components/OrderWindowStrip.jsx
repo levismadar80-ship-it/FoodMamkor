@@ -413,8 +413,10 @@ function SetHeader({ label, setKey }) {
 function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel, tableLabel }) {
   const tDays = useTranslations("producer.detail.order_window.days");
   const tWindow = useTranslations("producer.detail.order_window");
-  const [todayIndex, setTodayIndex] = useState(-1);
-  useEffect(() => setTodayIndex(israelNowParts().dayIndex), []);
+  // Same as the ordinary hours card above: the day is read on the client
+  // after hydration (useMountMoment), so server HTML marks no day.
+  const mountMoment = useMountMoment();
+  const todayIndex = mountMoment ? israelNowParts(mountMoment).dayIndex : -1;
   const days = [0, 1, 2, 3, 4, 5, 6].filter(
     (d) => (ordersMap?.[d]?.length ?? 0) > 0 || (visitMap?.[d]?.length ?? 0) > 0,
   );
