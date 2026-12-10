@@ -136,6 +136,13 @@ export default function MapPage({ initialChipGate = null }) {
   // it stays true until the visitor does something that could change it, so
   // the sheet can keep explaining the zoomed-out map it produced.
   const [nearMeEmpty, setNearMeEmpty] = useState(false);
+  // MEH-4540: a near-me fix whose "anyone near you?" check has not run yet.
+  // The check waits for the list of businesses (the check after
+  // handleGoToMyLocation): run over a list that has not arrived, it told a
+  // visitor standing next to businesses that there are none and flew the map
+  // away from her.
+  const [pendingNearMe, setPendingNearMe] = useState(null);
+  const [nearMeFlyHome, setNearMeFlyHome] = useState(0);
   // MEH-1864: the auto default is now read from two places (here and the
   // rating-data fallback below), so it is named once instead of spelled twice.
   const autoSort = userLoc ? "nearest" : "newest";
@@ -381,6 +388,7 @@ export default function MapPage({ initialChipGate = null }) {
       // Asking about a city answers the near-me question differently; the
       // old notice must not outlive it.
       setNearMeEmpty(false);
+      setPendingNearMe(null);
       const token = ++cityOriginRequestRef.current;
       setCityOriginPending(true);
       geocodeCity(city)
@@ -530,6 +538,7 @@ export default function MapPage({ initialChipGate = null }) {
     clearUserLocation();
     // MEH-2639: the notice described a location that no longer exists.
     setNearMeEmpty(false);
+    setPendingNearMe(null);
     // Drop an explicit "nearest" too. Leaving it would sort by a location that
     // no longer exists, which sortProducers renders as the unchanged input
     // order — a list that silently stops meaning what its label says. `null`
@@ -547,30 +556,51 @@ export default function MapPage({ initialChipGate = null }) {
   const handleGoToMyLocation = useCallback(() => {
     mapApiRef.current?.goToMyLocation(
       () => setLocationModalOpen(true),
-      ({ lat, lng }) => {
-        // MEH-1938 chunk 3: read through producerPoints() instead of
-        // Producer.lat/lng directly — was Producer.lat/lng-only, whose 07/08
-        // citation (MapClient.jsx:348-350) had already drifted to this site
-        // by the time this chunk landed; re-verified live via grep.
-        // MEH-3054: the pins the map DRAWS (one per business unless the
-        // «איסוף עצמי» chip is on), so "nothing near you" matches the screen.
-        const hasNearby = feed.allProducers.some((p) =>
-          mapPinPoints(p, { expanded: filters.showAllPickupPoints }).some(
-            (pt) => haversineKm(lat, lng, pt.lat, pt.lng) <= NEAR_ME_RADIUS_KM
-          )
-        );
-        // MEH-2639: was `showToast.info(...)`. A toast is gone in four seconds
-        // and the visitor is left looking at a zoomed-out map with no idea why
-        // it moved; the explanation has to persist as long as the state does.
-        setNearMeEmpty(!hasNearby);
-        if (!hasNearby) {
-          mapApiRef.current
-            ?.getMap()
-            ?.flyTo(NEAR_ME_DEFAULT_CENTER, NEAR_ME_DEFAULT_ZOOM, { duration: 1.2 });
-        }
-      }
+      // MEH-4540: only record the fix here. This callback holds the list as it
+      // was at the tap, which is empty when the tap came before the first load
+      // answered; the check below reads the current one, once it is loaded.
+      ({ lat, lng }) => setPendingNearMe({ lat, lng })
     );
-  }, [mapApiRef, feed.allProducers, filters.showAllPickupPoints]);
+  }, [mapApiRef]);
+
+  // MEH-4540: the empty-near-me check, run once the list is loaded. While a
+  // load is in flight (the first one, or a chip reload) it waits. A failed
+  // load drops it: the list shows its own error, and «no businesses near you»
+  // would be a claim about a list we do not have. Run during render, React's
+  // pattern for state that follows other state (react.dev «You Might Not Need
+  // an Effect», adjusting state when a prop changes); only the camera move,
+  // which touches Leaflet, is an effect.
+  if (pendingNearMe && !feed.loading) {
+    setPendingNearMe(null);
+    if (!feed.loadError) {
+      const { lat, lng } = pendingNearMe;
+      // MEH-1938 chunk 3: read through producerPoints() instead of
+      // Producer.lat/lng directly — was Producer.lat/lng-only, whose 07/08
+      // citation (MapClient.jsx:348-350) had already drifted to this site
+      // by the time this chunk landed; re-verified live via grep.
+      // MEH-3054: the pins the map DRAWS (one per business unless the
+      // «איסוף עצמי» chip is on), so "nothing near you" matches the screen.
+      const hasNearby = feed.allProducers.some((p) =>
+        mapPinPoints(p, { expanded: filters.showAllPickupPoints }).some(
+          (pt) => haversineKm(lat, lng, pt.lat, pt.lng) <= NEAR_ME_RADIUS_KM
+        )
+      );
+      // MEH-2639: was `showToast.info(...)`. A toast is gone in four seconds
+      // and the visitor is left looking at a zoomed-out map with no idea why
+      // it moved; the explanation has to persist as long as the state does.
+      setNearMeEmpty(!hasNearby);
+      if (!hasNearby) setNearMeFlyHome((n) => n + 1);
+    }
+  }
+
+  // MEH-4540: nobody within 25 km — back to the default view, where every
+  // business shows. One flight per empty result (the counter above).
+  useEffect(() => {
+    if (!nearMeFlyHome) return;
+    mapApiRef.current
+      ?.getMap()
+      ?.flyTo(NEAR_ME_DEFAULT_CENTER, NEAR_ME_DEFAULT_ZOOM, { duration: 1.2 });
+  }, [nearMeFlyHome, mapApiRef]);
 
   // MEH-970: the 800ms first-visit auto-open of LocationModal was removed
   // here — /map now renders immediately on the MEH-932 producer-band default
