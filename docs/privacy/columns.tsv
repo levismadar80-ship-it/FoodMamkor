@@ -632,6 +632,7 @@ producers.top_product_id	business	a business page
 producers.top_product_name	business	a business page
 producers.updated_at	business	a business page
 producers.vacation_until	business	a business page
+producers.opening_date	business	a business page
 producers.vegan_scope	business	a business page
 producers.vegetarian_scope	business	a business page
 producers.verification_doc_type	business	a business page

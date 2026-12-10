@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-80 tables, 1020 columns.
+80 tables, 1021 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -73,7 +73,7 @@
 | `producer_reviews` | 13 | producers, users |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 140 | products, users |
+| `producers` | 141 | products, users |
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 14 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
@@ -1370,6 +1370,7 @@
 | `availability_status` | `VARCHAR(20)` | yes | app: `'available'` |  | business |
 | `availability_state` | `VARCHAR(32)` | NOT NULL | server: `'accepting_orders'` |  | business |
 | `vacation_until` | `DATE` | yes |  |  | business |
+| `opening_date` | `DATE` | yes |  |  | business |
 | `availability_confirmed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `opening_hours` | `VARCHAR` | yes |  |  | business |
 | `order_window` | `JSONB` | yes |  |  | business |
