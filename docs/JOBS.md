@@ -33,7 +33,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 הרישום שלה, בקובץ שבעמודה «נרשמת ב».
 
 <!-- BEGIN GENERATED: jobs-map (tests/test_meh3599_jobs_map.py) -->
-26 server jobs · 10 GitHub Actions schedules.
+26 server jobs · 11 GitHub Actions schedules.
 
 ### משימות בשרת (APScheduler)
 
@@ -74,6 +74,7 @@ UPDATE_JOBS_MAP=1 pytest tests/test_meh3599_jobs_map.py
 | `dependency-audit.yml` | Dependency Audit | `0 3 * * 1` | — |
 | `e2e.yml` | E2E Tests | `30 1 * * *` | nightly Chromium suite on staging (both modes); WebKit too when public |
 | `e2e.yml` | E2E Tests | `30 2 * * 0` | PRIVATE MODE only: WebKit shadow run, weekly (Sunday) |
+| `golden-path.yml` | Golden path | `0 4 * * 1` | — |
 | `ios-safari-check.yml` | iOS Safari check (simulator) | `40 3 * * 1` | Monday 03:40 UTC |
 | `placeholder-search-cron.yml` | Placeholder search rot | `0 5 * * 0` | — |
 | `post-deploy-checks.yml` | Post-deploy checks | `17 3 * * 0` | — |
