@@ -35,12 +35,14 @@ export default function ReviewPhotoRow({ photos, authorName }) {
             key={url}
             onClick={() => setOpen(i)}
             className="overflow-hidden rounded-lg"
-            aria-label={alt}
+            // One name per button (its number when there are several); the
+            // image inside is decorative, so the name is not read twice.
+            aria-label={photos.length > 1 ? `${alt} ${i + 1}` : alt}
             data-testid="review-photo"
           >
             <ImageWithFallback
               src={url}
-              alt={alt}
+              alt=""
               width={THUMB_PX}
               height={THUMB_PX}
               optimizeWidth={THUMB_PX * 2}

@@ -102,12 +102,17 @@ def _reencode(contents: bytes) -> bytes:
         # A JPEG decodes straight at 1/2, 1/4 or 1/8 scale (no-op otherwise).
         opened.draft("RGB", (MAX_SIDE, MAX_SIDE))
         opened.seek(0)  # a GIF: its first frame
-        img = ImageOps.exif_transpose(opened)
+        try:
+            img = ImageOps.exif_transpose(opened)
+        except Exception:  # a corrupt EXIF block: keep the photo, untransposed
+            img = opened.copy()
     img.thumbnail((MAX_SIDE, MAX_SIDE))
-    img = img.convert("RGB")
+    # Pixels only, into a fresh image: no info dict rides along, so nothing
+    # Pillow would write by default (a JPEG or GIF comment) reaches the file.
+    clean = Image.new("RGB", img.size)
+    clean.paste(img.convert("RGB"))
     out = io.BytesIO()
-    # No exif=, no icc_profile=: Pillow writes none of them unless asked.
-    img.save(out, format="JPEG", quality=JPEG_QUALITY, optimize=True)
+    clean.save(out, format="JPEG", quality=JPEG_QUALITY, optimize=True)
     return out.getvalue()
 
 
@@ -284,6 +289,31 @@ def sync_photos(
         review.edited_after_hidden_at = utc_now()  # type: ignore[assignment]
     kept = {_public_id(u) for u in wanted}
     return [u for u in before if _public_id(u) not in kept]
+
+
+def hide_everywhere(db: Session, photo: ReviewPhoto, hidden: bool) -> None:
+    """Set the hide on this photo and on every other row of the same author
+    with the same Cloudinary asset: one picture attached to two of her
+    reviews is hidden (or shown) on both. Not committed."""
+    author_id = (
+        db.query(ProducerReview.user_id)
+        .filter(ProducerReview.id == photo.review_id)
+        .scalar()
+    )
+    pid = _public_id(str(photo.url))
+    rows = (
+        db.query(ReviewPhoto)
+        .join(ProducerReview, ReviewPhoto.review_id == ProducerReview.id)
+        .filter(ProducerReview.user_id == author_id)
+        .all()
+    )
+    for row in rows:
+        if row.id == photo.id or _public_id(str(row.url)) == pid:
+            row.is_hidden = hidden  # type: ignore[assignment]
+
+
+def visible_count(review: ProducerReview) -> int:
+    return sum(1 for p in review.photos if not p.is_hidden)
 
 
 def all_urls(review: ProducerReview) -> list[str]:

@@ -14,7 +14,7 @@
  * History:  MEH-3034 (creation).
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, X } from "@phosphor-icons/react";
 
@@ -44,6 +44,14 @@ export default function ReviewPhotoPicker({ value, onChange, onBusy }) {
   const tReq = useTranslations("producer.detail.custom_request");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
+  // The form can close (cancel) while a photo uploads; its URL is then dropped.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const setUploading = (/** @type {boolean} */ on) => {
     setBusy(on);
@@ -60,8 +68,10 @@ export default function ReviewPhotoPicker({ value, onChange, onBusy }) {
       const fd = new FormData();
       fd.append("file", file);
       const res = await api.post("/upload/review-photo", fd);
+      if (!mounted.current) return;
       onChange((prev) => [...prev, res.data.url].slice(0, MAX_REVIEW_PHOTOS));
     } catch (err) {
+      if (!mounted.current) return;
       // The server's own words for «too large», «only images» and the AI
       // refusal; anything else is the generic «didn't upload».
       setError(
@@ -69,7 +79,8 @@ export default function ReviewPhotoPicker({ value, onChange, onBusy }) {
           tReq("photo_failed"),
       );
     } finally {
-      setUploading(false);
+      if (mounted.current) setUploading(false);
+      else onBusy?.(false);
     }
   };
 

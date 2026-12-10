@@ -173,7 +173,9 @@ def test_rejected_heic_is_destroyed_and_never_mirrored(client, db, monkeypatch):
     monkeypatch.setattr(upload, "_store_review_photo", _store)
     monkeypatch.setattr(upload, "schedule_mirror", mirrored.append)
     monkeypatch.setattr(
-        cloudinary_utils, "destroy_image", lambda url, **k: destroyed.append(url) or True
+        cloudinary_utils,
+        "destroy_image",
+        lambda url, **k: destroyed.append(url) or True,
     )
     monkeypatch.setattr(review_photos, "moderate_photo", lambda *a: "REJECTED")
     r = _heic_upload(client, make_user(db, email="heic1@example.com"))
@@ -386,3 +388,159 @@ def test_account_deletion_frees_her_review_photos(client, db):
     _post(client, producer, author, photo_urls=[url])
     captured, _ = _capture_image_urls(db, author, None)
     assert url in captured
+
+
+# --- round 2 ----------------------------------------------------------------
+
+
+def test_jpeg_and_gif_comments_do_not_survive():
+    secret = b"Owner: Dana 052-0000000"
+    for fmt in ("JPEG", "GIF"):
+        out = io.BytesIO()
+        Image.new("RGB", (20, 20), (1, 2, 3)).save(out, format=fmt, comment=secret)
+        raw = out.getvalue()
+        assert secret in raw  # control: the fixture carries it
+        cleaned = review_photos.strip_metadata(raw, fmt.lower())
+        assert cleaned is not None and secret not in cleaned, fmt
+
+
+def test_a_corrupt_exif_block_keeps_the_photo():
+    from PIL import ImageOps
+
+    raw = _jpeg_with_gps_and_rotation()
+    real = ImageOps.exif_transpose
+
+    def broken(img, **k):
+        raise SyntaxError("bad exif")
+
+    ImageOps.exif_transpose = broken
+    try:
+        assert review_photos.strip_metadata(raw, "jpeg") is not None
+    finally:
+        ImageOps.exif_transpose = real
+
+
+class _Msg:
+    def __init__(self, text="", stop="end_turn"):
+        self.stop_reason = stop
+        self.content = [type("B", (), {"type": "text", "text": text})()] if text else []
+
+
+class _Client:
+    def __init__(self, msg=None, exc=None):
+        self.sent = []
+        self._msg, self._exc = msg, exc
+        self.messages = self
+
+    def create(self, **kw):
+        self.sent.append(kw)
+        if self._exc:
+            raise self._exc
+        return self._msg
+
+
+def test_moderate_photo_reads_every_answer_shape():
+    jpeg = b"\xff\xd8\xff" + b"0" * 10
+    ok = _Client(_Msg('```json\n{"status": "rejected", "reason": "x"}\n```'))
+    assert review_photos.moderate_photo(ok, jpeg, None) == "REJECTED"
+    image = ok.sent[0]["messages"][0]["content"][0]
+    assert image["source"]["type"] == "base64"
+    assert (
+        review_photos.moderate_photo(_Client(_Msg(stop="refusal")), jpeg, None)
+        == "REJECTED"
+    )
+    assert (
+        review_photos.moderate_photo(_Client(_Msg('{"status": "maybe"}')), jpeg, None)
+        is None
+    )
+    assert (
+        review_photos.moderate_photo(_Client(exc=RuntimeError("down")), jpeg, None)
+        is None
+    )
+    assert review_photos.moderate_photo(None, jpeg, None) is None
+    by_url = _Client(_Msg('{"status": "APPROVED"}'))
+    assert (
+        review_photos.moderate_photo(by_url, None, "https://res.cloudinary.com/x.jpg")
+        == "APPROVED"
+    )
+    assert by_url.sent[0]["messages"][0]["content"][0]["source"] == {
+        "type": "url",
+        "url": "https://res.cloudinary.com/x.jpg",
+    }
+
+
+def test_store_goes_to_her_reviews_folder_as_jpeg(db, monkeypatch):
+    import asyncio
+
+    import cloudinary.uploader
+
+    from app.routers import upload
+
+    calls = []
+
+    def fake_upload(contents, **kw):
+        calls.append(kw)
+        return {"secure_url": "https://res.cloudinary.com/demo/image/upload/v1/x.jpg"}
+
+    monkeypatch.setattr(upload.settings, "cloudinary_cloud_name", "demo")
+    monkeypatch.setattr(cloudinary.uploader, "upload", fake_upload)
+    user = make_user(db, email="store@example.com")
+    asyncio.run(upload._store_review_photo(b"x", user))
+    assert calls[0]["folder"] == review_photos.folder_for(user)
+    assert calls[0]["folder"].endswith("/reviews")
+    assert calls[0]["format"] == "jpg"
+
+
+def test_hiding_a_photo_hides_it_on_her_other_review_too(client, db):
+    author, producer = _reviewer(db, email="both@example.com")
+    other = make_producer(db)
+    db.add(ProducerWhatsAppClick(producer_id=other.id, user_id=author.id))
+    db.commit()
+    url = _photo_url(author)
+    _post(client, producer, author, photo_urls=[url])
+    _post(client, other, author, photo_urls=[url])
+    first = (
+        db.query(ReviewPhoto)
+        .join(ProducerReview)
+        .filter(ProducerReview.producer_id == producer.id)
+        .one()
+    )
+    admin = make_user(db, role="admin", email="adm-both@example.com")
+    r = client.put(f"/admin/review-photos/{first.id}/hide", headers=auth_header(admin))
+    assert r.status_code == 200, r.text
+    public = client.get(f"/producers/{other.id}/reviews").json()["reviews"]
+    assert public[0]["photos"] == []
+
+
+def test_unhide_refuses_a_fourth_visible_photo(client, db):
+    author, producer = _reviewer(db, email="full@example.com")
+    urls = [_photo_url(author) for _ in range(3)]
+    _post(client, producer, author, photo_urls=urls)
+    admin = _hide(client, db, urls[0])
+    _post(client, producer, author, photo_urls=[urls[1], urls[2], _photo_url(author)])
+    hidden = db.query(ReviewPhoto).filter_by(url=urls[0]).one()
+    r = client.put(
+        f"/admin/review-photos/{hidden.id}/unhide", headers=auth_header(admin)
+    )
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"]["code"] == "review_photo_unhide_full"
+    public = client.get(f"/producers/{producer.id}/reviews").json()["reviews"]
+    assert len(public[0]["photos"]) == 3
+
+
+def test_deleting_the_business_frees_its_customers_review_photos(
+    client, db, monkeypatch
+):
+    from app import cloudinary_utils
+
+    freed = []
+    monkeypatch.setattr(
+        cloudinary_utils, "destroy_image", lambda url, **k: freed.append(url) or True
+    )
+    author, producer = _reviewer(db, email="biz-gone@example.com")
+    url = _photo_url(author)
+    _post(client, producer, author, photo_urls=[url])
+    admin = make_user(db, role="admin", email="adm-biz@example.com")
+    r = client.delete(f"/admin/producers/{producer.id}", headers=auth_header(admin))
+    assert r.status_code == 200, r.text
+    assert url in freed

@@ -610,6 +610,7 @@
       "catalog_sheet_too_big": "The sheet is too big. Keep only the product list in the tab.",
       "review_photo_rejected": "This photo can't be published. Choose another one.",
       "review_photo_not_found": "Photo not found",
+      "review_photo_unhide_full": "This review already shows 3 photos. Hide one of them first, then show this one.",
       "upload_image_format": "Only JPG/PNG/WebP/GIF/HEIC images are allowed",
       "upload_failed": "The upload failed. Try again in a moment"
     }

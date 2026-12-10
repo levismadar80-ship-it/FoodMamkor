@@ -83,6 +83,21 @@ describe("ReviewPhotoPicker", () => {
   });
 });
 
+describe("ReviewPhotoPicker closed mid-upload", () => {
+  it("an upload that ends after the form closed adds nothing", async () => {
+    let finish = (/** @type {any} */ _v) => {};
+    apiMock.post.mockReturnValue(new Promise((res) => { finish = res; }));
+    const onChange = vi.fn();
+    const onBusy = vi.fn();
+    const { unmount } = render(<ReviewPhotoPicker value={[]} onChange={onChange} onBusy={onBusy} />);
+    fireEvent.change(screen.getByTestId("review-photo-input"), { target: { files: [file()] } });
+    unmount();
+    finish({ data: { url: URL_A } });
+    await waitFor(() => expect(onBusy).toHaveBeenLastCalledWith(false));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
 describe("ReviewPhotoRow", () => {
   it("no photos: renders nothing", () => {
     const { container } = render(<ReviewPhotoRow photos={[]} authorName="רונית" />);
@@ -96,7 +111,10 @@ describe("ReviewPhotoRow", () => {
     expect(screen.queryByTestId("lightbox")).toBeNull();
     fireEvent.click(tiles[1]);
     expect(screen.getByTestId("lightbox").textContent).toBe("1/2");
-    expect(tiles[0].getAttribute("aria-label")).toBe("photo_alt:רונית");
+    // Each button has its own name; the image inside is decorative.
+    expect(tiles[0].getAttribute("aria-label")).toBe("photo_alt:רונית 1");
+    expect(tiles[1].getAttribute("aria-label")).toBe("photo_alt:רונית 2");
+    expect(tiles[0].querySelector("img")?.getAttribute("alt")).toBe("");
   });
 });
 

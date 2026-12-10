@@ -1129,7 +1129,18 @@ def _set_photo_hidden(db: Session, photo_id: UUID, hidden: bool) -> dict[str, An
     )
     if photo is None:
         raise not_found
-    photo.is_hidden = hidden  # type: ignore[assignment]
+    if not hidden and photo.is_hidden:
+        # Unhide would show a 4th photo: the author added one after the hide,
+        # and her next save (max 3) would then be a 422.
+        if review_photos.visible_count(review) >= review_photos.MAX_REVIEW_PHOTOS:
+            raise HTTPException(
+                status_code=409,
+                detail=api_error_detail(
+                    "review_photo_unhide_full",
+                    "בביקורת כבר יש 3 תמונות מוצגות. אפשר להסתיר אחת מהן ואז להחזיר את זו.",
+                ),
+            )
+    review_photos.hide_everywhere(db, photo, hidden)
     db.commit()
     return {"id": str(photo_id), "is_hidden": hidden}
 

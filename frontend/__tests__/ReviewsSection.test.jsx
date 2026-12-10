@@ -1207,3 +1207,16 @@ describe("ReviewsSection — the first frame (MEH-4452)", () => {
     expect(within(dist).getAllByRole("listitem", { hidden: true })).toHaveLength(5);
   });
 });
+
+describe("ReviewsSection — review photos (MEH-3034)", () => {
+  it("a review with photos shows one tile per photo; one without shows none", async () => {
+    mockReviews([
+      { ...withReply, photos: ["https://res.cloudinary.com/demo/image/upload/v1/a.jpg", "https://res.cloudinary.com/demo/image/upload/v1/b.jpg"] },
+      { ...noReply, photos: [] },
+    ]);
+    render(<ReviewsSection producerId="p-1" isOwner={false} />);
+    await screen.findByText("מוצרים מעולים");
+    expect(screen.getAllByTestId("review-photo")).toHaveLength(2);
+    expect(screen.getAllByTestId("review-photos")).toHaveLength(1);
+  });
+});
