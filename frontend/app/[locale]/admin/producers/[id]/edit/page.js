@@ -321,7 +321,7 @@ export default function EditProducerPage() {
           service, drafts in scope). It renders nothing below 2 products —
           the same rule as on the owner's dashboard. */}
       {organizeProducts.length >= 2 && (
-        <section className="bg-surface rounded-md border border-border p-6 my-6" data-testid="admin-product-organizer">
+        <section className="bg-surface rounded-md border border-border p-4 md:p-6 my-6" data-testid="admin-product-organizer">
           <ProductOrganizer
             products={organizeProducts}
             onProductsChange={recordOrganizeEdits}
