@@ -34,7 +34,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 **כלי ידני** (רץ רק כשמישהי לוחצת).
 
 <!-- BEGIN GENERATED: ci-catalog (scripts/ci/ci_catalog.py) -->
-22 workflows · 19 פעילים · 3 כבויים ב-GitHub · 8 רצים על PR · 8 מתוזמנים · 3 ידניים בלבד.
+23 workflows · 20 פעילים · 3 כבויים ב-GitHub · 8 רצים על PR · 8 מתוזמנים · 3 ידניים בלבד.
 
 ### שער מיזוג
 
@@ -68,7 +68,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | קובץ | שם | מה זה בודק | מתי רץ | jobs | ריצה חדשה מבטלת ישנה | חוסם מיזוג | מי מטפלת באדום | מצב |
 |---|---|---|---|---|---|---|---|---|
 | `backup-restore-verify.yml` | Backup restore drill | תרגיל שחזור גיבוי שבועי: dump, שחזור למסד ריק, אימות. | תזמון `0 4 * * 1` UTC<br>ידני | 2 | לא | לא | thread תחזוקה | פעיל |
-| `ios-safari-check.yml` | iOS Safari check (simulator) | הבהוב בחזרה אחורה ב-Safari של iPhone (סימולטור). כבוי ב-GitHub. | תזמון `40 3 * * 1` UTC<br>ידני | 1 | לא | לא | — | כבוי ב-GitHub |
+| `ios-safari-check.yml` | iOS Safari check (simulator) | הבהוב בחזרה אחורה ב-Safari של iPhone (סימולטור), כולל Back בהחלקה דרך אפליקציית WKWebView קטנה ותזמון מהלוג של WebKit. | תזמון `40 3 * * 1` UTC<br>ידני | 1 | לא | לא | ה-thread שהפעיל אותו; לפני שחרור, קפטן המיזוג | כבוי ב-GitHub |
 | `placeholder-search-cron.yml` | Placeholder search rot | חיפוש שבועי של טקסטים זמניים שנשכחו באתר. | תזמון `0 5 * * 0` UTC<br>ידני | 1 | — | לא | thread תחזוקה | פעיל |
 | `scheduled-failure-alert.yml` | Scheduled failure alert | כשריצה מתוזמנת או ריצה על main נכשלת, פותח issue אחד לכל workflow עם תווית ci-alert ומשייך אותו לספיר, ומוסיף תגובה כשהוא כבר פתוח. | אחרי workflow אחר (completed) אחרי Backup restore drill, Dependency Audit, Deploy, Post-deploy checks, iOS Safari check (simulator), Placeholder search rot, E2E Tests | 1 | לא | לא | ה-thread התורן (issue עם תווית ci-alert) | פעיל |
 | `uptime.yml` | Uptime probe | האתר והשרת עונים (חי + מוכן), כל 30 דקות. שני כישלונות ברצף פותחים issue. | תזמון `*/30 * * * *` UTC<br>ידני | 1 | לא | לא | ה-thread התורן (issue עם תווית uptime) | פעיל |
@@ -85,6 +85,7 @@ job בנפרד; **לא** = ריצה חדשה מחכה שהקודמת תסתיי�
 | קובץ | שם | מה זה בודק | מתי רץ | jobs | ריצה חדשה מבטלת ישנה | חוסם מיזוג | מי מטפלת באדום | מצב |
 |---|---|---|---|---|---|---|---|---|
 | `cls-measure.yml` | CLS measurement (manual) | מדידת קפיצות פריסה (CLS) של דף אחד. | ידני | 1 | — | לא | מי שהריצה | פעיל |
+| `iphone-real-device.yml` | Real iPhone check (BrowserStack) | Back בהחלקה על iPhone אמיתי ב-BrowserStack, וחיפוש פריים שחור בווידאו. לא עושה כלום בלי הסודות BROWSERSTACK_USERNAME ו-BROWSERSTACK_ACCESS_KEY. | push → feature/meh-4167-** רק כשקבצים מסוימים השתנו<br>ידני | 1 | לא | לא | ה-thread שהפעיל אותו | פעיל |
 | `load-test.yml` | Load test (manual) | בדיקת עומס מול staging. | ידני | 1 | לא | לא | מי שהריצה | פעיל |
 | `staging-smoke.yml` | Staging smoke | הרשמת בית עסק מקצה לקצה מול staging. ידני בלבד. | ידני | 1 | לא | לא | מי שהריצה | פעיל |
 <!-- END GENERATED -->

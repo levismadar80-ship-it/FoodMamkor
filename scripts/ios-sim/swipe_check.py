@@ -33,7 +33,8 @@ ROUNDS = 4
 
 
 def sh(cmd, check=True, timeout=600):
-    print("swipe_check: $ " + " ".join(cmd), file=sys.stderr)
+    # A _vercel_share link is a credential: never into a public log.
+    print("swipe_check: $ " + re.sub(r"_vercel_share=[^&\s]+", "_vercel_share=***", " ".join(cmd)), file=sys.stderr)
     r = subprocess.run(cmd, check=False, timeout=timeout, capture_output=True, text=True)
     if r.returncode != 0:  # the log is the only place a CI failure can be read
         print(f"swipe_check: exit {r.returncode}\n{r.stdout[-1500:]}\n{r.stderr[-1500:]}", file=sys.stderr)

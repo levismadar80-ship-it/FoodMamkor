@@ -120,3 +120,29 @@ def test_webkit_log_no_gap_when_the_commit_comes_first():
     order = [WK_BASELINE[0], WK_BASELINE[1], WK_BASELINE[4].replace("48.726", "48.700"), WK_BASELINE[2], WK_BASELINE[3]]
     [sw] = host.wk_swipes(order)
     assert sw["gap_ms"] == 0
+
+
+# --- exit codes (rule-5a review of PR #6256) ---------------------------------
+def _rep(name, gaps, after=False, missing=False):
+    return {"name": name, "after_swipe": after, "missing": missing,
+            "webkit": [{"gap_ms": g} if g is not None else {} for g in gaps]}
+
+
+def test_verdict_gap_wins_over_an_inconclusive_session():
+    import swipe_host
+    reps = [_rep("default-site", [0, 12, 0, 0]), _rep("ios26-site", [])]
+    assert swipe_host.verdict(reps) == 1
+
+
+def test_verdict_a_session_short_of_swipes_proves_nothing():
+    import swipe_host
+    full = [0] * swipe_host.ROUNDS
+    assert swipe_host.verdict([_rep("default-site", full), _rep("default-site-cache", [0])]) == 2
+    assert swipe_host.verdict([_rep("default-site", full), _rep("default-site-cache", full)]) == 0
+
+
+def test_back_check_combine_keeps_a_found_flash():
+    import back_check
+    assert back_check.combine(2, 1) == 1
+    assert back_check.combine(0, 2) == 2
+    assert back_check.combine(0, 0) == 0

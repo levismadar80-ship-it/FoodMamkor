@@ -35,9 +35,10 @@ iPhone's own is Safari in Apple's iOS Simulator, which needs macOS.
 
 ## 3 · What it does not do
 
-- **No swipe.** Back is `history.back()`, the path Next's kept page takes.
-  Safari's swipe snapshot (the white frame at 9.12 s in the recording) is not
-  exercised.
+- **The Safari rounds do not swipe.** Their Back is `history.back()`. The
+  native swipe Back is measured separately, before them, by
+  `scripts/ios-sim/swipe_host.py` in a WKWebView host app (MEH-4167, 10/12),
+  not in Safari itself.
 - **Public URLs only.** The address bar is in the video, so a Vercel bypass
   secret in a URL would be published in the artifact. Staging and previews are
   out until there is a way in without a URL secret.

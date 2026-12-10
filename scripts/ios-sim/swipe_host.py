@@ -29,7 +29,7 @@ BUNDLE = "com.mehamakor.swipehost"
 ROUNDS = 4
 # Seconds of simulator sessions before the rest are skipped: the job has 30
 # minutes, ~3 go to setup and the Safari rounds of back_check run after this.
-BUDGET_S = 18 * 60
+BUDGET_S = 14 * 60
 # A page with no framework: if the gap shows here too, it is WebKit's own and
 # not something the site does.
 BASELINE = ("https://example.com/", "a")
@@ -266,6 +266,9 @@ def run(udid, base, out):
             break
         dev, env = udid, None
         if label == "ios26":
+            if time.monotonic() + 600 > deadline:  # creating + booting it can take 10 minutes
+                print("swipe_host [ios26]: skipped — not enough budget left to boot it", file=sys.stderr)
+                break
             try:
                 extra = ios26(out)
             except Exception as exc:  # noqa: BLE001 — iOS 26 is extra evidence
@@ -284,14 +287,24 @@ def run(udid, base, out):
     # WebKit's log is the instrument (the screen recorder misses short gaps:
     # 09/12 it never showed the control). A swipe the log does not cover
     # proves nothing.
+    return verdict(reports)
+
+
+def verdict(reports):
+    """1 = a gap or a blank frame after a swipe; 2 = the run proves nothing;
+    0 = every swipe of every site session was timed and none had a gap."""
     sites = [r for r in reports if "-site" in r["name"]]
     timed = [sw for r in sites for sw in r["webkit"] if "gap_ms" in sw]
-    if not timed or any(r["missing"] for r in reports) or any("gap_ms" not in sw for r in sites for sw in r["webkit"]):
-        print("swipe_host: a testing selector is missing or a swipe has no WebKit timing — this run proves nothing",
+    if any(r["after_swipe"] for r in sites) or any(sw["gap_ms"] > 0 for sw in timed):
+        return 1
+    # A session that timed out or lost swipes must not hide behind another
+    # session's timings: each one needs all ROUNDS swipes timed.
+    short = [r["name"] for r in sites if sum("gap_ms" in sw for sw in r["webkit"]) < ROUNDS]
+    if not sites or short or any(r["missing"] for r in reports):
+        print(f"swipe_host: sessions without every swipe timed {short or '(no site session)'} — this run proves nothing",
               file=sys.stderr)
         return 2
-    return 1 if any(r["after_swipe"] for r in sites) or any(sw["gap_ms"] > 0 for sw in timed) else 0
-
+    return 0
 
 if __name__ == "__main__":
     import argparse

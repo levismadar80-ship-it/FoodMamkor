@@ -12,12 +12,13 @@ Does NOT: prove a clean run when the video's frame rate is under 60: a
           and a run under 50 fps exits 2 («proves nothing») when it finds
           nothing.
 Related:  scripts/ios-sim/swipe_check.py (simulator, same detector),
-          docs/ci/browserstack-iphone.patch.md (the workflow).
+          .github/workflows/iphone-real-device.yml (the workflow).
 History:  MEH-4167 (09/12: Sapir opened the free plan, 100 Automate minutes).
 """
 import argparse
 import json
 import os
+import re
 import sys
 import time
 import urllib.request
@@ -120,15 +121,21 @@ def main():
     args = p.parse_args()
     os.makedirs(args.out, exist_ok=True)
     origin, share = swipe_check.split_base(args.base)
-    driver = open_driver(args.device, args.os_version, f"swipe back {time.strftime('%H:%M')}")
-    sid = driver.session_id
     backs = []
+    try:
+        driver = open_driver(args.device, args.os_version, f"swipe back {time.strftime('%H:%M')}")
+    except Exception as exc:  # noqa: BLE001 — no session is "proves nothing", not a flash
+        print(f"browserstack_swipe: no session — {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
+    sid = driver.session_id
     try:
         if share:
             driver.get(share)
             time.sleep(4)
         for i in range(ROUNDS):
             backs.append(one_round(driver, origin, i))
+    except Exception as exc:  # noqa: BLE001 — the video still shows the swipes that ran
+        print(f"browserstack_swipe: round {len(backs)} stopped — {type(exc).__name__}: {exc}", file=sys.stderr)
     finally:
         driver.quit()
     print(f"browserstack_swipe: {sum(backs)} of {len(backs)} swipes went Back")
@@ -142,6 +149,8 @@ def main():
                 break
             except Exception as exc:  # noqa: BLE001 — not ready yet is a 403/404 here
                 print(f"browserstack_swipe: video not ready ({exc})", file=sys.stderr)
+                if os.path.exists(video):  # never analyse a half-downloaded file
+                    os.remove(video)
         time.sleep(10)
     if not os.path.exists(video):
         print("browserstack_swipe: no video — this run proves nothing", file=sys.stderr)
@@ -150,7 +159,13 @@ def main():
     err = subprocess.run([flash_detect.ffmpeg_exe(), "-i", video], capture_output=True, text=True).stderr
     fps_line = next((ln for ln in err.splitlines() if "Video:" in ln), "")
     print(f"browserstack_swipe: video {fps_line.strip()}")
-    a = flash_detect.frames(video, swipe_check.FPS)
+    m = re.search(r"([0-9.]+) fps", fps_line)
+    fps = float(m.group(1)) if m else 0.0
+    try:
+        a = flash_detect.frames(video, swipe_check.FPS)
+    except Exception as exc:  # noqa: BLE001 — an unreadable video proves nothing
+        print(f"browserstack_swipe: video unreadable — {exc}", file=sys.stderr)
+        return 2
     found, _ = swipe_check.dark_frames(a)
     print(f"browserstack_swipe: {len(found)} dark frame(s) in {len(a)} frames")
     for f in found:
@@ -160,7 +175,11 @@ def main():
                    "dark": found, "video_line": fps_line.strip()}, fh, indent=1)
     if found:
         return 1
-    if not all(backs):
+    if fps < 50:
+        print(f"browserstack_swipe: video is {fps or 'unknown'} fps — a one-frame flash can fall between frames, "
+              "so no flash here proves nothing", file=sys.stderr)
+        return 2
+    if len(backs) < ROUNDS or not all(backs):
         print("browserstack_swipe: a swipe did not go Back — this run proves nothing", file=sys.stderr)
         return 2
     return 0
