@@ -15,13 +15,13 @@
 * `frontend/public/.well-known/ard.json` ו-`frontend/public/.well-known/ai-catalog.json` — קטלוג משאבים לסוכנים (ARD): השרת, `llms.txt` ודף הבית.
 * `frontend/app/pricing.md/route.js` — ‏/pricing.md, המחירון בטקסט Markdown, מאותם טקסטים ומספרים של `/join/pricing`.
 * `frontend/app/index.md/route.js` ו-`frontend/app/llms.md/route.js` — אותו טקסט של `llms.txt` כ-Markdown.
-* `frontend/app/agent-md/[...path]/route.js` — תאום Markdown לדף תוכן: ‏/about.md, ‏/en/about.md, ‏/map.md, ‏/join/pricing.md, ומ-09/12 גם ‏/mcp.md, כל דף ש-`llms.txt` מונה (‏/events.md, ‏/producers.md עם רשימת בתי העסק) ובית עסק לפי ה-slug (‏/honey-farm.md לדוגמה) (כלל rewrite ב-`frontend/next.config.js`). נתיב `.md` אחר עונה 404 עם גוף Markdown.
+* `frontend/app/agent-md/[...path]/route.js` — תאום Markdown לדף תוכן: ‏/about.md, ‏/en/about.md, ‏/map.md, ‏/join/pricing.md, ומ-09/12 גם ‏/mcp.md, כל דף ש-`llms.txt` מונה (‏/events.md, ‏/producers.md עם רשימת בתי העסק) ובית עסק לפי ה-slug (‏/honey-farm.md לדוגמה) (כלל rewrite ב-`frontend/next.config.js`). נתיב `.md` אחר עונה 404 עם גוף Markdown. מ-10/12 כל תשובת Markdown (התאומים, ה-404, ‏/llms.md, ‏/index.md ו-‏/pricing.md) נושאת `X-Robots-Tag: noindex`, כדי שדף ה-HTML הוא שיופיע בחיפוש; ‏/llms.txt נשאר בר-אינדוקס.
 * `frontend/middleware.js` (`markdownTwin`) — מ-09/12: סוכן שמבקש `Accept: text/markdown`, או עוזר שגולש בשביל אדם (ChatGPT-User, Claude-User, Perplexity-User) בלי לבקש HTML, מקבל את תאום ה-Markdown באותה כתובת, עם `Vary: Accept`. מי מבקש ואיזה דף יש לו תאום: `frontend/lib/md-twins.js`. השומר: `frontend/__tests__/AgentMarkdownNegotiation.test.js`.
 * `frontend/public/.well-known/agent-skills/index.json` · `frontend/public/.well-known/agent-skills/mehamakor/SKILL.md` — skill לסוכנים (Agent Skills discovery 0.2.0): איך משתמשים בשרת הציבורי. ה-digest באינדקס הוא sha256 של הקובץ; שינוי ב-SKILL.md דורש לחשב אותו מחדש. השומר: `frontend/__tests__/AgentReadyFiles.test.js`.
 * `frontend/app/auth.md/route.js` — ‏/auth.md, איך סוכן מקבל גישה: קריאה בלי התחברות, ו-OAuth 2.1 לשרתי בעלת העסק והלקוחה (09/12).
 * `frontend/app/schema-feed.jsonl/route.js` · `frontend/app/schemamap.xml/route.js` — Schema Feed: ‏FoodEstablishment אחד לכל בית עסק מאושר, מאותו `buildJsonLd` של דף העסק, ו-schemamap ששורת `Schemamap:` ב-robots.txt מפנה אליו (09/12). בנייה: `frontend/lib/schema-feed.js`.
 * `frontend/public/.well-known/api-catalog` — קטלוג API (‏RFC 9727) שמפנה לכרטיס השרת.
-* `frontend/public/robots.txt` — סורקי חיפוש של AI מותרים, סורקי אימון חסומים (MEH-1045, MEH-2786).
+* `frontend/public/robots.txt` — סורקי חיפוש של AI מותרים, סורקי אימון חסומים (MEH-1045, MEH-2786). מ-10/12 כל קבוצה שמתירה סריקה נושאת `Content-Signal: search=yes, ai-input=yes, ai-train=no` (חיפוש ותשובות של עוזרים כן, אימון מודלים לא). השומר: `frontend/__tests__/AgentReadyFiles.test.js`.
 
 **קבצים מרכזיים**
 * `backend/app/routers/mcp.py` — הנתיב וה-rate limit.
