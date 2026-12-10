@@ -113,3 +113,4 @@ meh-4428-derived-table-count	applied	.github/workflows/pr-checks.yml	MEH-4428: t
 migration-timing	pending	.github/workflows/migration-timing.yml	name: Migrations on a copy of staging	2026-12-08	new workflow; paste docs/ci/migration-timing.yml via the web editor (Claude in Chrome)
 squawk	pending	.github/workflows/squawk.yml	name: squawk on new migrations	2026-12-08	new workflow; paste docs/ci/squawk.yml via the web editor (Claude in Chrome)
 meh-4467-token-guard-settings	pending	.claude/settings.json	scripts/hooks/token_guard.py	2026-12-09	Sapir approved 09/12 (card 1+2+3); commit via web editor (Claude in Chrome) after the token_guard PR merges
+golden-path	applied	.github/workflows/golden-path.yml	name: Golden path	2026-12-10	two web-editor commits (Claude in Chrome), 2fea44567 + a6fd84d65; sha256 checked

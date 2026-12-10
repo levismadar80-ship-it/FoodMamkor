@@ -142,6 +142,10 @@ workflow closes it.
   production push closes a red weekly crawl of Post-deploy checks. Read the
   comment trail before trusting a close. Uptime has its own issue (label
   `uptime`, §1–§6 above and `uptime.yml`).
+- **Linear:** the GitHub → Linear sync copies every `ci-alert` issue into the
+  Mehamakor team (Triage), and closing the issue moves the card to Done.
+  Measured 09/12/2026 with a deliberate drill: #6206 → MEH-4512 in the same
+  second (anchor plan §D, MEH-2892).
 - **Where:** `.github/workflows/scheduled-failure-alert.yml` (the list) and
   `scripts/ci/scheduled-failure-alert.sh` (the logic, with `--self-test`,
   run first on every alert).
