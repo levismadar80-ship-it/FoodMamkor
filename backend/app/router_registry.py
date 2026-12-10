@@ -59,6 +59,7 @@ from app.routers import (
     producer_me_locations,
     producer_me_review,
     producer_me_weekly_summary,
+    owner_email_unsubscribe,
     producer_name_check,
     producer_access_request,
     producer_identity_check,
@@ -149,6 +150,8 @@ def _include_owner_links(app: FastAPI) -> None:
     app.include_router(producer_owner_detach.router)  # MEH-3256 (D9)
     # MEH-3212: the List-Unsubscribe one-click target of the weekly summary.
     app.include_router(producer_me_weekly_summary.one_click_router)
+    # 10/12 notifications audit: the «להפסקת…» link of every owner email category.
+    app.include_router(owner_email_unsubscribe.router)
     # Page freshness: the «כן, הכול נכון» link in the monthly owner email.
     app.include_router(page_freshness.router)
 

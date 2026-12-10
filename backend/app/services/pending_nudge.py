@@ -37,6 +37,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.models import Producer, User
 from app.services.email import send_email
+from app.services import owner_email_prefs as prefs
 
 # MEH-1242 established SITE_DOMAIN as the SINGLE canonical site-domain
 # constant. Imported rather than re-declared — a second literal here is
@@ -463,6 +464,10 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
     counts = {"sent": 0, "stamped_nothing_missing": 0}
     now = datetime.now(timezone.utc)
     cutoff = now - _NUDGE_AFTER
+    # Notifications audit 10/12: no reminder on Shabbat or a festival. The
+    # marks are «due at least N days», so the next weekday's run sends it.
+    if prefs.rest_day_today():
+        return counts
 
     # The SQL filter is deliberately COARSE and `_due_mark` is precise. Encoding
     # `sent_at < created_at + N days` in SQL would need dialect-specific
@@ -492,6 +497,10 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
         try:
             mark = _due_mark(p, now)
             if mark is None:
+                continue
+            # Stopped «tips», or another reminder already went out today:
+            # left unstamped, so a later run (or nothing, if stopped) decides.
+            if prefs.skip_reason(p, prefs.TIPS, now) is not None:
                 continue
 
             items = _missing_items(p)
@@ -523,12 +532,14 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
                 mark,
                 organizer=p.kind == "organizer",  # type: ignore[arg-type]
             )
+            stop_line, stop_headers = prefs.stop_footer(p.id, prefs.TIPS)  # type: ignore[arg-type]
             # MEH-2952: a test business / test owner → dropped and logged.
             send_email(
                 user.email,  # type: ignore[arg-type]
                 subject,
-                body,
+                f"{body.rstrip()}\n\n{stop_line}\n",
                 test_cause=bool(p.is_test or user.is_test),
+                headers=stop_headers,
                 kind="pending_nudge",
             )
             p.email_pending_nudge_sent_at = datetime.now(timezone.utc)  # type: ignore[assignment]

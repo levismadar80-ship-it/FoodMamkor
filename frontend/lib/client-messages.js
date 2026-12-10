@@ -248,6 +248,7 @@ export const ROUTE_NAMESPACES = {
   "staff-invite": ["staff_invite"],
   "stories/[slug]": ["badges", "category_names", "common", "cuisine", "filter_axes", "google_profile", "group_buys", "kashrut", "map", "opening_hours", "rescue", "settings", "stories", "trust", "whats_this"],
   "unsubscribe/weekly": ["weekly_summary_unsubscribe"],
+  "unsubscribe/owner": ["owner_email_unsubscribe", "weekly_summary_unsubscribe"],
   "v/[token]": [
     "badges",
     "category_names",

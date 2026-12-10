@@ -4706,6 +4706,14 @@
     "cta_insights": "לעמוד התובנות",
     "cta_home": "חזרה לדף הבית"
   },
+  "owner_email_unsubscribe": {
+    "meta_title": "הפסקת מיילים ממהמקור",
+    "success_title": "המיילים מהסוג הזה הופסקו",
+    "title_tips": "הטיפים והתזכורות הופסקו",
+    "title_info_reminders": "התזכורות לעדכון פרטי העסק הופסקו",
+    "title_customer_activity": "ההתראות על ביקורות חדשות הופסקו",
+    "success_body": "לא נשלח עוד מיילים מהסוג הזה לבית העסק. הודעות על הזמנות, הרשמות ואישורים ימשיכו להגיע כרגיל."
+  },
   "delivery_waitlist_host_confirm": {
     "meta_title": "אישור נקודת מסירה",
     "loading": "מאשרים…",

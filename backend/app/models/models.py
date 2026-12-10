@@ -43,6 +43,7 @@ from app.data.cities import canonical_city
 # MEH-339: pure functions, no app imports — no cycle.
 from app.services.producer_video import video_dict
 from app.database import Base
+from app.models.producer_notifications import ProducerNotificationColumns
 
 # MEH-1823: Producer.active_offer applies the expiry rule in Israel time, the
 # same tz basis as the vacation_until validator. clock.py imports only
@@ -65,7 +66,7 @@ class City(Base):
     created_at = Column(DateTime, default=utc_now)
 
 
-class Producer(Base):
+class Producer(ProducerNotificationColumns, Base):
     __tablename__ = "producers"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -807,13 +808,6 @@ class Producer(Base):
     # migration a8d41c2e7f90. Sender: services/page_freshness.
     last_confirmed_at = Column(DateTime(timezone=True), nullable=True)
     freshness_email_sent_at = Column(DateTime(timezone=True), nullable=True)
-    # MEH-3079: weekly summary email. opt_out is set by the signed unsubscribe
-    # link; sent_at is the idempotency stamp (skip if < 6 days old). Expand-only
-    # (ADR-007), migration 0cfa83f0f53e. Sender: services/weekly_owner_summary.
-    weekly_summary_opt_out = Column(
-        Boolean, nullable=False, default=False, server_default=text("false")
-    )
-    weekly_summary_sent_at = Column(DateTime(timezone=True), nullable=True)
 
     # MEH-1297: order_by position so categories[0] is deterministic (the
     # producer's primary/first-selected category), not an arbitrary row.
