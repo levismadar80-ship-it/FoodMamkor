@@ -5787,7 +5787,7 @@
       "fix_fields": "One field has something that is not a number. Fix the field marked in red and the price comes back.",
       "ai_fill": {
         "title": "Describe it in words, or paste the message",
-        "intro": "Write what things cost you and what was ordered, or paste the message you got. We put the numbers written in the text into the calculator and ask about what is missing.",
+        "intro": "Write what your ingredients cost, how much one batch makes and what was ordered. You can also paste the order message. We put the numbers into the calculator and ask about anything missing.",
         "fill_label": "Your costs and order in your words",
         "fill_placeholder": "For example: I was asked for 200 desserts for an event. One batch costs me 115 ILS and makes 40 desserts, takes two and a half hours. Box 1.5 ILS, delivery 80.",
         "fill_send": "Fill the calculator",
