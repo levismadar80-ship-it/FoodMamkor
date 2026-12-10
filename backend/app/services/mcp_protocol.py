@@ -28,6 +28,7 @@ from typing import Any
 
 import jsonschema_rs
 
+from app.market import MARKET
 from app.services.mcp_paging import OFFSET_SCHEMA
 from app.services.mcp_search_args import ARG_SCHEMAS as SEARCH_ARG_SCHEMAS
 from app.schemas.schemas import DELIVERY_DAYS
@@ -46,7 +47,7 @@ SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.2.0"}
 # reads them shows the logo instead of a letter. Files: frontend/public/.
 # The server card (frontend/public/.well-known/mcp/server-card.json) lists
 # the same icons; tests/test_meh2109_mcp_icons.py holds the two equal.
-SERVER_WEBSITE = "https://mehamakor.co.il"
+SERVER_WEBSITE = f"https://{MARKET.site_domain}"
 SERVER_ICONS: list[dict[str, Any]] = [
     {
         "src": f"{SERVER_WEBSITE}/icon-512.png",
