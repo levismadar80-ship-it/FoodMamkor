@@ -201,6 +201,13 @@ files = [
     "app/services/catalog_sources.py",  # ADR-044 phase 2
     "app/routers/catalog_connections.py",  # ADR-044 phase 2
     "app/schemas/catalog_sync.py",  # ADR-044 phase 2
+    "app/models/social_posts.py",  # MEH-3325
+    "app/routers/producer_social.py",  # MEH-3326
+    "app/schemas/social_consent.py",  # MEH-3326
+    "app/services/social_consent.py",  # MEH-3326
+    "app/services/social_post_queue.py",  # MEH-3327
+    "app/routers/admin_social_posts.py",  # MEH-3327
+    "app/schemas/social_posts.py",  # MEH-3327
     "app/schemas/product_order_owner_add.py",  # MEH-4518
     "app/services/product_order_free_lines.py",  # MEH-4518
     "app/services/group_buy_pricing.py",  # MEH-4416

@@ -608,7 +608,10 @@
       "catalog_bad_file": "We couldn't read the file. In Excel choose «Save As», then «CSV UTF-8», and upload it again.",
       "catalog_no_name_column": "We didn't find a product name column. The first row needs the heading «name». You can also add «price», «unit», «in stock», «description» and «sku».",
       "catalog_no_items": "We didn't find any products. Under the heading row there should be one row per product.",
-      "catalog_sheet_too_big": "The sheet is too big. Keep only the product list in the tab."
+      "catalog_sheet_too_big": "The sheet is too big. Keep only the product list in the tab.",
+      "social_post_not_found": "Post not found",
+      "social_post_not_queued": "This post is no longer queued — refresh the list",
+      "social_post_day_taken": "Another post already holds that day — tell Claude"
     }
   },
   "home": {
@@ -2097,6 +2100,7 @@
         "analytics": "Analytics",
         "billing": "Billing",
         "audit_log": "Audit log",
+        "social_posts": "Social posts",
         "settings": "Settings",
         "help": "Help",
         "name_change_requests": "Name changes",
@@ -2133,6 +2137,17 @@
       }
     },
     "producers": {
+      "social_consent": {
+        "label": "Consent to a post on Mehamakor's Instagram and Facebook",
+        "hint": "Tick only after the business wrote that it agrees.",
+        "given": "Consent from {date}, {source}",
+        "source": {
+          "register": "at registration",
+          "claim": "when claiming the page",
+          "dashboard": "in page settings",
+          "whatsapp_admin": "on WhatsApp"
+        }
+      },
       "list": {
         "title": "Businesses",
         "records_count": "{count} records"
@@ -3416,6 +3431,48 @@
         "OTHER": "Action"
       }
     },
+    "social_posts": {
+      "subtitle": "A post on Mehamakor's Instagram and Facebook for every approved business that agreed. One a day, at 12:00. Claude publishes only after approval and records here what happened.",
+      "tabs": {
+        "open": "Queued",
+        "done": "History"
+      },
+      "empty_open": "No posts waiting to go out.",
+      "empty_done": "No posts in the history yet.",
+      "load_error": "Could not load the posts",
+      "deleted_business": "Deleted business",
+      "no_collab": "No tag",
+      "view_post": "View post",
+      "columns": {
+        "photo": "Post photo",
+        "business": "Business",
+        "when": "When",
+        "caption": "Text",
+        "collab": "Tag",
+        "status": "Outcome"
+      },
+      "status": {
+        "queued": "Queued",
+        "published": "Published",
+        "failed": "Failed",
+        "skipped": "Not to be published",
+        "cancelled": "Cancelled: the business left the site or withdrew consent"
+      },
+      "via": {
+        "metricool": "Metricool",
+        "meta": "Meta"
+      },
+      "actions": {
+        "published": "Mark published",
+        "failed": "Mark failed",
+        "skipped": "Don't publish"
+      },
+      "fields": {
+        "via": "Via",
+        "post_url": "Link to the post (optional)",
+        "error": "What went wrong"
+      }
+    },
     "group_buys": {
       "title": "Group buys",
       "status": {
@@ -3692,6 +3749,14 @@
             "On the «Audit log» screen: one row for every change made from an admin account, newest first.",
             "Each row shows when, which account, which action, on what, and what changed (for example a role or a status).",
             "Names, phone numbers and free text are not stored in the log, and its rows cannot be edited or deleted."
+          ]
+        },
+        "social_posts": {
+          "q": "How do the social posts work?",
+          "steps": [
+            "When a business that agreed to be posted is approved, a post with its main photo and the fixed text joins the list. One post a day, at 12:00, from the day after approval.",
+            "If the business withdraws its consent, is hidden or is rejected before the post goes out, the post is cancelled on its own.",
+            "Claude publishes through Metricool, or through Meta when Metricool's monthly quota is spent, only after approval. It then marks here whether the post went out, failed or is not to be published."
           ]
         },
         "copy": {
@@ -10905,5 +10970,10 @@
       "share_text": "My score in Mehamakor's presence check: {score} out of 100. The check:",
       "note": "The score comes only from your answers. We did not look your business up online and did not save your answers."
     }
+  },
+  "social_consent": {
+    "checkbox": "Mehamakor may post about my business on its Instagram and Facebook, tagging me",
+    "helper": "We use photos from your page only to promote your business. By ticking you confirm the photos are yours or that you may publish them. You can cancel any time in your page settings.",
+    "toggle": "Post on Mehamakor's Instagram"
   }
 }

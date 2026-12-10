@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-465 routes. admin: 155 · verified business owner: 7 · business owner: 85 · signed in: 93 · anyone (sign-in optional): 20 · anyone: 105
+470 routes. admin: 158 · verified business owner: 7 · business owner: 87 · signed in: 93 · anyone (sign-in optional): 20 · anyone: 105
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -139,6 +139,7 @@
 | PUT | `/admin/producers/{producer_id}/review-checks` | admin | 60 per 1 minute |
 | POST | `/admin/producers/{producer_id}/review-link` | admin | 30 per 1 hour |
 | POST | `/admin/producers/{producer_id}/revoke-verified` | admin | — |
+| PUT | `/admin/producers/{producer_id}/social-consent` | admin | 60 per 1 minute |
 | POST | `/admin/producers/{producer_id}/story-card` | admin | — |
 | POST | `/admin/producers/{producer_id}/toggle-status` | admin | — |
 | DELETE | `/admin/producers/{producer_id}/video` | admin | 60 per 1 minute |
@@ -168,6 +169,8 @@
 | POST | `/admin/settings/test/{service}` | admin | — |
 | GET | `/admin/settings/vacation` | admin | — |
 | POST | `/admin/settings/vacation` | admin | — |
+| GET | `/admin/social-posts` | admin | 60 per 1 minute |
+| POST | `/admin/social-posts/{post_id}/outcome` | admin | 60 per 1 minute |
 | GET | `/admin/stats` | admin | — |
 | GET | `/admin/test-businesses` | admin | — |
 | PUT | `/admin/test-businesses/{producer_id}` | admin | — |
@@ -396,6 +399,8 @@
 | GET | `/producers/me/rescue/typical-items` | business owner | 60 per 1 minute |
 | PUT | `/producers/me/rescue/typical-items` | business owner | 30 per 1 minute |
 | GET | `/producers/me/review-link` | business owner | 30 per 1 minute |
+| GET | `/producers/me/social-consent` | business owner | 60 per 1 minute |
+| PUT | `/producers/me/social-consent` | business owner | 10 per 1 minute |
 | GET | `/producers/me/staff` | business owner | 60 per 1 minute |
 | POST | `/producers/me/staff` | business owner | 10 per 1 hour |
 | DELETE | `/producers/me/staff/{staff_id}` | business owner | 30 per 1 hour |
