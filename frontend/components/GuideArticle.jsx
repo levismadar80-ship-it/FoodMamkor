@@ -43,10 +43,12 @@ import PageTitle from "@/components/ui/PageTitle";
 // Design pass 3 (10/12): «סעיף 3» and «סעיפים 1, 2 ו-4» in a guide's text link
 // to those sections when the guide gave its numbered headings anchors
 // (`refs`: "3" → id). A single reference links whole; in a list, each number.
+// eslint-disable-next-line security/detect-unsafe-regex -- linear: each repeat starts with a separator («, » / « ו-» / « and ») and \d+ cannot match one, so there is no overlap to backtrack over; the input is our own guide text
 const SECTION_REF = /((?:סעיפים|סעיף|sections|section) \d+(?:(?:, | ו-|,? and )\d+)*)/i;
 
 function RefLink({ id, children }) {
   return (
+    // eslint-disable-next-line design-system/no-html-anchor -- a same-page #fragment jump, like SectionAnchorNav; ui/Link is the locale router's Link
     <a
       href={`#${id}`}
       data-testid={`guide-section-ref-${id}`}
