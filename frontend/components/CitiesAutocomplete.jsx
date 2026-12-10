@@ -1,12 +1,13 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
 import { REGIONS } from "@/data/regions";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { useCitiesPaste } from "@/components/cities-paste";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * MEH-213: Multi-select city autocomplete backed by GET /cities?q=.
@@ -58,7 +59,7 @@ export default function CitiesAutocomplete({
   const debounceRef = useRef(null);
   const inputRef = useRef(null);
   const listRef = useRef(null);
-  const listboxId = useRef(`cities-listbox-${Math.random().toString(36).slice(2)}`).current;
+  const listboxId = `cities-listbox-${useId()}`;
   const { pasteResult, onPaste, clearPasteResult } = useCitiesPaste({ value, onChange });
 
   const fetchSuggestions = useCallback((q) => {
@@ -193,7 +194,7 @@ export default function CitiesAutocomplete({
           {REGIONS.map((region) => {
             const done = regionDone(region);
             return (
-              <button
+              <Pressable
                 key={region.key}
                 type="button"
                 aria-pressed={done}
@@ -206,13 +207,14 @@ export default function CitiesAutocomplete({
                 }`}
               >
                 {done ? `${region.name} · ✓ ${t("region_added")}` : region.name}
-              </button>
+              </Pressable>
             );
           })}
         </div>
       )}
 
       {/* Selected chips + input */}
+      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- mouse convenience: a click on the box focuses the input, which is itself in the tab order */}
       <div
         className="min-h-[42px] flex flex-wrap gap-1.5 items-center border border-border rounded-sm px-3 py-2 bg-surface focus-within:border-primary focus-within:ring-2 focus-within:ring-primary cursor-text"
         onClick={() => inputRef.current?.focus()}
@@ -223,14 +225,14 @@ export default function CitiesAutocomplete({
             className="inline-flex items-center gap-1 bg-green-50 text-text border border-border rounded-full text-xs px-2.5 py-0.5"
           >
             {city}
-            <button
+            <Pressable
               type="button"
               onClick={(e) => { e.stopPropagation(); removeCity(city); }}
               aria-label={t("remove_aria", { city })}
               className="text-fg-muted hover:text-error transition leading-none"
             >
               ×
-            </button>
+            </Pressable>
           </span>
         ))}
         <input

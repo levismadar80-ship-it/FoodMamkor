@@ -8,7 +8,7 @@ import { render, screen } from "@testing-library/react";
 
 vi.mock("next-intl/server", () => ({
   setRequestLocale: () => {},
-  getTranslations: async () => (key) => key,
+  getTranslations: async () => Object.assign((key) => key, { rich: (key) => key }),
 }));
 // MEH-2824: the closing band is now the shared ClosingCtaBand, which reads its
 // «שאלה לפני? כתבו לנו» pair with useTranslations (it renders from server and

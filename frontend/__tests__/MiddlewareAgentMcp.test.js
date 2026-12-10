@@ -12,7 +12,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("next-intl/middleware", () => ({
-  default: () => () => ({ headers: new Map(), __intl: true }),
+  default: () => () => ({ headers: new Headers(), __intl: true }),
 }));
 
 const rewrite = vi.fn((url, init) => ({ __rewrite: true, url: String(url), init }));
