@@ -51,7 +51,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3598_env_map.py -->
 
-56 Settings fields · 24 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling) · 33 ops scripts · 18 GitHub Actions.
+56 Settings fields · 24 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling) · 37 ops scripts · 20 GitHub Actions.
 
 ### שרת: שדות `Settings` (`backend/app/config.py`)
 
@@ -213,6 +213,8 @@
 |---|---|
 | `AGENT_GUARD_DIR` | `scripts/hooks/token_guard.py`, `scripts/usage/thread_usage_report.py` |
 | `ANTHROPIC_API_KEY` | `scripts/oneoff/eval_meh2335_moderation.py` |
+| `BROWSERSTACK_ACCESS_KEY` | `scripts/ios-sim/browserstack_swipe.py` |
+| `BROWSERSTACK_USERNAME` | `scripts/ios-sim/browserstack_swipe.py` |
 | `CLOUDINARY_API_KEY` | `scripts/ops/cloudinary-export.py` |
 | `CLOUDINARY_API_SECRET` | `scripts/ops/cloudinary-export.py` |
 | `CLOUDINARY_CLOUD_NAME` | `scripts/ops/cloudinary-export.py` |
@@ -225,8 +227,10 @@
 | `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py` |
 | `GITHUB_RUN_ID` | `.github/scripts/staging_smoke.py` |
 | `GITHUB_TOKEN` | `scripts/ci/staging_health.py` |
+| `IOS_SAFARI_SWIPE` | `scripts/ios-sim/back_check.py` |
 | `KNOWLEDGE_TODAY` | `scripts/docs/knowledge_freshness.py` |
 | `MEH_EVAL_ANTHROPIC_API_KEY` | `scripts/oneoff/eval_meh2335_moderation.py` |
+| `PATH` | `scripts/ios-sim/swipe_check.py` |
 | `PENDING_PRODUCER_UUID` | `scripts/smoke_test.py` |
 | `PLACEHOLDER_CHECK_BASE` | `scripts/check_placeholder_search.py` |
 | `R2_ACCESS_KEY_ID` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
@@ -249,6 +253,8 @@
 
 | משתנה | workflows |
 |---|---|
+| `secrets.BROWSERSTACK_ACCESS_KEY` | `iphone-real-device.yml` |
+| `secrets.BROWSERSTACK_USERNAME` | `iphone-real-device.yml` |
 | `secrets.CLAUDE_CODE_OAUTH_TOKEN` | `claude-review.yml` |
 | `secrets.DEMO_ADMIN_PASSWORD` | `e2e.yml` |
 | `secrets.DEMO_CONSUMER_PASSWORD` | `e2e.yml` |
