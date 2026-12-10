@@ -318,3 +318,76 @@ def test_sentry_event_drops_the_secret_header():
     assert headers["X-Leads-Sync-Token"] == "[Filtered]"
     assert headers["X-Edge-Secret"] == "[Filtered]"
     assert headers["Accept"] == "application/json"
+
+
+# ── MEH-4536: leads that came in through the site ──────────────────────────
+
+
+def _lead(db, **kw):
+    from app.models.admin_ops import OutreachLead
+
+    lead = OutreachLead(**{"name": "ליד", "status": "new", **kw})
+    db.add(lead)
+    db.commit()
+    return lead
+
+
+def test_zero_leads_is_an_empty_list(client, monkeypatch):
+    _on(monkeypatch)
+    body = _get(client).json()
+    assert body["leads"] == []
+    assert body["leads_count"] == 0
+
+
+def test_community_suggestion_goes_out_without_the_suggester(client, db, monkeypatch):
+    _on(monkeypatch)
+    _lead(
+        db,
+        name="מאפיית הדגמה",
+        city="תל אביב-יפו",
+        phone="050-111-2222",
+        instagram="bakery_demo",
+        source="community",
+        suggested_by_name="רונית ממליצה",
+        suggested_by_email="ronit@example.com",
+        suggester_wants_update=True,
+        suggestion_reason="לחם מחמצת מעולה",
+    )
+    r = _get(client)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["leads_count"] == 1
+    lead = body["leads"][0]
+    assert lead["name"] == "מאפיית הדגמה"
+    assert lead["city"] == "תל אביב-יפו"
+    assert lead["phones"] == ["0501112222"]
+    assert lead["instagram"] == "bakery_demo"
+    assert lead["source"] == "community"
+    assert lead["reason"] == "לחם מחמצת מעולה"
+    # The suggester is a private person, not a lead: nothing of hers leaves.
+    assert "ronit@example.com" not in r.text
+    assert "רונית ממליצה" not in r.text
+    # A business count that the script checks must not move with leads.
+    assert body["count"] == len(body["businesses"]) == 0
+
+
+def test_self_request_lead_and_manual_lead_both_go_out_oldest_first(
+    client, db, monkeypatch
+):
+    _on(monkeypatch)
+    first = _lead(db, name="ידני", source="manual")
+    first.created_at = utc_now() - timedelta(days=2)
+    _lead(db, name="ביקשו עמוד", source="self_request", notes="אינסטגרם: x")
+    db.commit()
+    leads = _get(client).json()["leads"]
+    assert [x["name"] for x in leads] == ["ידני", "ביקשו עמוד"]
+    assert leads[1]["source"] == "self_request"
+    assert leads[1]["notes"] == "אינסטגרם: x"
+
+
+def test_lead_prefill_token_never_goes_out(client, db, monkeypatch):
+    _on(monkeypatch)
+    _lead(db, name="עם קישור", prefill_token="t" * 40)
+    r = _get(client)
+    assert "t" * 40 not in r.text
+    assert r.json()["leads"][0]["phones"] == []

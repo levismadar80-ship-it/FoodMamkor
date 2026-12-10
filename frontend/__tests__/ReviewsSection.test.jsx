@@ -1152,3 +1152,57 @@ describe("ReviewsSection — report menu mount (MEH-3260)", () => {
     expect(screen.queryAllByLabelText("menu_aria")).toHaveLength(expected);
   });
 });
+
+// MEH-4452: what the section shows in its first frame. Read in the browser,
+// page 1 arrived after the paint: the one-line summary turned into the 96px
+// block with the bars, and the loading rows were swapped for the real ones,
+// moving everything below (spec 68, footer 1px after scroll anchoring).
+describe("ReviewsSection — the first frame (MEH-4452)", () => {
+  const counts = { 1: 0, 2: 0, 3: 1, 4: 2, 5: 3 };
+  const page1 = { reviews: [withReply, noReply], total: 6, page: 1, pages: 1, rating_counts: counts };
+
+  it("with the server's page 1: rows and bars are there before any read answers", () => {
+    apiMock.get.mockReturnValue(new Promise(() => {})); // the browser's read never answers
+    render(<ReviewsSection producerId="p-1" avgRating={4.3} reviewCount={6} initialPage={page1} />);
+    expect(screen.getByText("מוצרים מעולים")).toBeInTheDocument();
+    expect(screen.getByText("טעים")).toBeInTheDocument();
+    const dist = screen.getByTestId("rating-distribution");
+    expect(dist.className).not.toContain("invisible");
+    expect(within(dist).getAllByTestId("rating-bar-count").map((n) => n.textContent)).toEqual(["3", "2", "1", "0", "0"]);
+  });
+
+  it("the browser's read of page 1 updates the rows in place (is_mine reaches them)", async () => {
+    authState.user = { id: "u-1", producer_id: null };
+    apiMock.get.mockResolvedValue({
+      data: { ...page1, reviews: [{ ...withReply, is_mine: true }, noReply] },
+    });
+    render(<ReviewsSection producerId="p-1" avgRating={4.3} reviewCount={6} initialPage={page1} />);
+    await waitFor(() => expect(apiMock.get).toHaveBeenCalled());
+    // The server's row took the browser's copy: her own review is known, so
+    // the row under the list is the write row with her 5 stars, not «contact».
+    await waitFor(() => expect(screen.getByTestId("reviews-star-5").getAttribute("aria-pressed")).toBe("true"));
+    // one copy of each row, not the server's and the browser's side by side
+    expect(screen.getAllByText("מוצרים מעולים")).toHaveLength(1);
+    expect(screen.getAllByText("טעים")).toHaveLength(1);
+    authState.user = null;
+  });
+
+  it("a row removed since the server read goes, a new one comes first", async () => {
+    const newer = { ...noReply, id: "rev-9", body: "חדשה מהיום" };
+    apiMock.get.mockResolvedValue({ data: { ...page1, reviews: [newer, noReply] } });
+    render(<ReviewsSection producerId="p-1" avgRating={4.3} reviewCount={6} initialPage={page1} />);
+    await screen.findByText("חדשה מהיום");
+    await waitFor(() => expect(screen.queryByText("מוצרים מעולים")).toBeNull());
+    const bodies = [screen.getByText("חדשה מהיום"), screen.getByText("טעים")];
+    expect(bodies[0].compareDocumentPosition(bodies[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("without it, 5+ reviews hold the bars' place unseen while page 1 is read", () => {
+    apiMock.get.mockReturnValue(new Promise(() => {}));
+    render(<ReviewsSection producerId="p-1" avgRating={4.3} reviewCount={6} />);
+    const dist = screen.getByTestId("rating-distribution");
+    expect(dist.className).toContain("invisible");
+    expect(dist.getAttribute("aria-hidden")).toBe("true");
+    expect(within(dist).getAllByRole("listitem", { hidden: true })).toHaveLength(5);
+  });
+});

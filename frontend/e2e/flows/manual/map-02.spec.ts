@@ -426,7 +426,8 @@ test.describe("manual › /map list heading + subhead (MEH-826 Gap 3)", () => {
       await mockCatalog(page, list);
       await gotoMap(page);
       await expect(shell.getByTestId("map-list-count")).toHaveText(icu(MC.business_count, list.length));
-      await page.unrouteAll({ behavior: "ignoreErrors" });
+      // No unrouteAll: the next mockCatalog is the newest route and wins.
+      // unrouteAll also dropped the fixture's stubs (email-status, Cloudinary).
     }
     await expect(shell.getByTestId("map-list-subhead")).toHaveCount(0);
     await expect(shell.getByRole("heading", { level: 1 })).toHaveCount(1);

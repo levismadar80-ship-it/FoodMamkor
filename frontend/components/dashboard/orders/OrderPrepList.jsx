@@ -98,7 +98,7 @@ export default function OrderPrepList({ orders }) {
       </summary>
       {/* MEH-4462 (Sapir 8/12): what the list sums up, for an owner who
           doesn't know the words «קבוצת רכישה» / «סל הפתעה». */}
-      <WhatsThis content={tWhat("prep_list")} testId="whats-this-prep-list" />
+      <WhatsThis content={tWhat("prep_list")} testId="whats-this-prep-list" className="!-mt-2" />
       {days.length > 1 && (
         <div role="group" aria-label={t("days")} className="flex flex-wrap gap-2">
           {days.map((d) => (
@@ -116,7 +116,7 @@ export default function OrderPrepList({ orders }) {
         </div>
       )}
       {days.length === 1 && <p className="text-sm text-fg-muted">{prepDayName(day.day, locale, tOrders)}</p>}
-      <ul className="text-sm space-y-1" aria-labelledby="orders-prep-title">
+      <ul className="max-w-xl text-sm space-y-1" aria-labelledby="orders-prep-title">
         {prepRows(day.lines).map((/** @type {any} */ line) => (
           <PrepLine key={`${line.product_id}-${line.variant_id}-${line.name}`} line={line} />
         ))}
