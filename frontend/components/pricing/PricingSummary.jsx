@@ -28,6 +28,10 @@ export function quoteText(r, vat, t) {
   const price = formatPrice(r.price) ?? "";
   const total = formatPrice(r.total) ?? "";
   const pack = r.perUnit !== null;
+  if (r.byWeight) {
+    const kg = r.total === null ? t("quote.kg", { price }) : t("quote.kg_event", { qty: r.quantity, price, total });
+    return vat ? `${kg} ${t("quote.vat_included")}` : kg;
+  }
   const base = r.total === null
     ? (pack ? t("quote.pack", { price, pack: r.packSize }) : t("quote.unit", { price }))
     : (pack ? t("quote.pack_event", { qty: r.quantity, pack: r.packSize, price, total }) : t("quote.event", { qty: r.quantity, price, total }));
@@ -40,6 +44,8 @@ export default function PricingSummary({ result, vat, onReset, t }) {
   // quote on screen is still the one that was copied.
   const [copy, setCopy] = useState(/** @type {{ text: string, ok: boolean } | null} */ (null));
   const quote = quoteText(result, vat, t);
+  // Rounded up so the margin never shrinks (lib/pricing-calculator.js).
+  const rounded = roundUpPrice(result.price);
   const copied = copy && copy.text === quote ? copy.ok : null;
   const onCopy = () => {
     // No await before copyText: Safari counts the write as part of the tap only in this tick.
@@ -48,7 +54,7 @@ export default function PricingSummary({ result, vat, onReset, t }) {
   const rows = PART_KEYS.filter((k) => k === "profit" || result.parts[k] > 0);
   return (
     <div className="mt-4 rounded-lg border border-border bg-surface p-3" data-testid="pricing-summary">
-      <p className="mb-2 font-semibold text-text">{t(result.perUnit === null ? "summary_title" : "summary_title_pack")}</p>
+      <p className="mb-2 font-semibold text-text">{t(result.byWeight ? "summary_title_kg" : result.perUnit === null ? "summary_title" : "summary_title_pack")}</p>
       <dl className="space-y-1 text-sm">
         {rows.map((k) => (
           <div key={k} className="flex justify-between gap-3">
@@ -58,8 +64,8 @@ export default function PricingSummary({ result, vat, onReset, t }) {
         ))}
       </dl>
       <p className="mt-2 text-sm text-text/90" data-testid="pricing-profit-share">
-        {t("profit_share", { pct: result.profitSharePct })}{" "}
-        {roundUpPrice(result.price) > result.price && t("round_hint", { price: formatPrice(roundUpPrice(result.price)) ?? "" })}
+        {t("profit_share", { pct: result.profitSharePct })}
+        {rounded > result.price && ` ${t("round_hint", { price: formatPrice(rounded) })}`}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button type="button" size="sm" onClick={onCopy} data-testid="pricing-copy" aria-live="polite">

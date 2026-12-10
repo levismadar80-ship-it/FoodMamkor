@@ -5683,7 +5683,10 @@
         "waste": "פחת {pct}%",
         "fee": "סליקה {pct}%",
         "packaging_pack": "מארז של {pack} · {packaging}₪ למארז",
-        "packaging_pack_event": "מארז של {pack} · {packaging}₪ למארז + {delivery}₪ משלוח"
+        "packaging_pack_event": "מארז של {pack} · {packaging}₪ למארז + {delivery}₪ משלוח",
+        "materials_kg": "{ingredients}₪ · {units} ק״ג",
+        "packaging_kg": "{packaging}₪ לק״ג",
+        "packaging_kg_event": "{packaging}₪ לק״ג + {delivery}₪ משלוח"
       },
       "fields": {
         "ingredients": {
@@ -5692,7 +5695,7 @@
         },
         "units": {
           "label": "כמה יחידות למכירה יוצאות ממנה",
-          "helper": "ספרו את מה שמוכרים: 20 עוגיות, 40 חבילות גבינה, 12 תריסרי ביצים. מוכרים לפי משקל? כתבו כמה קילו יוצא, והמחיר יהיה לקילו."
+          "helper": "ספרו את מה שמוכרים: 20 עוגיות, 40 חבילות גבינה, 12 תריסרי ביצים."
         },
         "wastePct": {
           "label": "פחת ושבירה, באחוזים",
@@ -5767,7 +5770,9 @@
         "event": "הצעת מחיר: {qty, plural, one {יחידה אחת} two {שתי יחידות} other {# יחידות}}, {price} ליחידה. סה״כ {total}.",
         "vat_included": "המחיר כולל מע״מ.",
         "pack": "הצעת מחיר: {price} למארז של {pack}.",
-        "pack_event": "הצעת מחיר: {qty, plural, one {מארז אחד} two {שני מארזים} other {# מארזים}} של {pack}, {price} למארז. סה״כ {total}."
+        "pack_event": "הצעת מחיר: {qty, plural, one {מארז אחד} two {שני מארזים} other {# מארזים}} של {pack}, {price} למארז. סה״כ {total}.",
+        "kg": "הצעת מחיר: {price} לקילו.",
+        "kg_event": "הצעת מחיר: {qty} קילו, {price} לקילו. סה״כ {total}."
       },
       "invalid": "כתבו מספר בלבד, למשל 12 או 2.5.",
       "empty": "כדי לראות מחיר, מלאו כמה יחידות למכירה יוצאות מהכמות.",
@@ -5805,7 +5810,33 @@
       "result_label_pack": "מחיר מומלץ למארז של {pack}",
       "per_unit": "{price} ליחידה",
       "total_label_pack": "סה״כ ל{qty, plural, one {מארז אחד} two {שני מארזים} other {-# מארזים}}",
-      "summary_title_pack": "לאן הולך המחיר, למארז"
+      "summary_title_pack": "לאן הולך המחיר, למארז",
+      "sell": {
+        "label": "איך מוכרים",
+        "unit": "ביחידות",
+        "kg": "לפי משקל (קילו)"
+      },
+      "fields_kg": {
+        "units": {
+          "label": "כמה קילו למכירה יוצאים ממנה",
+          "helper": "שוקלים את מה שמוכרים: 2.5 קילו ריבה, 4 קילו גבינה."
+        },
+        "wastePct": {
+          "label": "פחת, באחוזים",
+          "helper": "מה שנשפך, נטעם או לא נמכר. 5% אומר שמכל 20 קילו, קילו אחד לא נמכר."
+        },
+        "packaging": {
+          "label": "אריזה לכל קילו",
+          "helper": "הצנצנות, השקיות והמדבקות של קילו אחד."
+        },
+        "quantity": {
+          "label": "כמה קילו בהזמנה",
+          "helper": "למשל 12 קילו לאירוע."
+        }
+      },
+      "result_label_kg": "מחיר מומלץ לקילו",
+      "summary_title_kg": "לאן הולך המחיר, לקילו",
+      "total_label_kg": "סה״כ ל-{qty} קילו"
     },
     "index": {
       "meta_title": "מדריכים לבתי עסק",

@@ -84,8 +84,8 @@ function fixedFields(draft, now) {
   return Object.fromEntries(Object.entries(draft).filter(([k, v]) => k === "vat" || (typeof v === "number" && v !== now[k])));
 }
 
-/** What was filled and what is still a question. @param {{ outcome: Outcome, t: T, packed: boolean }} props */
-function FillOutcome({ outcome, t, packed }) {
+/** What was filled and what is still a question. @param {{ outcome: Outcome, t: T, packed: boolean, byWeight: boolean }} props */
+function FillOutcome({ outcome, t, packed, byWeight }) {
   return (
     <div data-testid="pricing-ai-outcome" className="space-y-1 text-sm">
       {outcome.answer && <p data-testid="pricing-ai-answer" className="whitespace-pre-line rounded-md border border-border bg-surface p-2.5 text-text">{outcome.answer}</p>}
@@ -94,7 +94,7 @@ function FillOutcome({ outcome, t, packed }) {
         <>
           <p className="font-semibold text-text">{t("ai_fill.missing")}</p>
           <ul className="list-disc ps-5 text-text" data-testid="pricing-ai-missing">
-            {outcome.missing.map((f) => <li key={f}>{t(`${fieldKey(f, packed)}.label`)}</li>)}
+            {outcome.missing.map((f) => <li key={f}>{t(`${fieldKey(f, packed, byWeight)}.label`)}</li>)}
           </ul>
           <p className="text-fg-muted">{t("ai_fill.missing_hint")}</p>
         </>
@@ -110,7 +110,7 @@ function FillOutcome({ outcome, t, packed }) {
  *   now: the calculator's numbers, sent so an answer can use them
  *   packed: a pack is sold, so a missing packaging or quantity is asked per pack
  */
-export default function PricingAiFill({ t, onDraft, now, packed = false }) {
+export default function PricingAiFill({ t, onDraft, now, packed = false, byWeight = false }) {
   const [text, setText] = useState("");
   const [reading, setReading] = useState(false);
   const [error, setError] = useState("");
@@ -187,7 +187,7 @@ export default function PricingAiFill({ t, onDraft, now, packed = false }) {
           {reading ? t("ai_fill.reading") : t(`ai_fill.${mode}_send`)}
         </Button>
         {/* always mounted, so a screen reader announces what arrives in it */}
-        <div role="status">{outcome && <FillOutcome outcome={outcome} t={t} packed={packed} />}</div>
+        <div role="status">{outcome && <FillOutcome outcome={outcome} t={t} packed={packed} byWeight={byWeight} />}</div>
       </div>
     </details>
   );

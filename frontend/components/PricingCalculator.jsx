@@ -67,10 +67,10 @@ const STEPS = [
   { key: "profit", fields: ["profitPct", "feePct"] },
 ];
 
-/** @param {{ name: keyof typeof FIELD, values: Record<string, string>, set: (n: string, v: string) => void, t: T }} props */
-function PricingField({ name, values, set, t }) {
+/** @param {{ name: keyof typeof FIELD, values: Record<string, string>, set: (n: string, v: string) => void, t: T, byWeight?: boolean }} props */
+function PricingField({ name, values, set, t, byWeight = false }) {
   const f = FIELD[name];
-  const base = fieldKey(name, packSizeOf(values.packSize) > 1);
+  const base = fieldKey(name, packSizeOf(values.packSize) > 1, byWeight);
   return (
     <Input
       name={name}
@@ -95,12 +95,17 @@ function withShare(base, raw, key, t) {
   return parseCostInput(raw) > 0 ? `${base} · ${t(key, { pct: raw })}` : base;
 }
 
-/** One-line summary of a closed step. @param {string} key @param {Record<string, string>} v @param {{ event: boolean, vat: boolean }} o @param {T} t */
+/** One-line summary of a closed step. @param {string} key @param {Record<string, string>} v @param {{ event: boolean, vat: boolean, byWeight: boolean }} o @param {T} t */
 function stepSummary(key, v, o, t) {
   const n = (/** @type {string} */ s) => v[s] || "0";
-  if (key === "materials") return withShare(t("summaries.materials", { ingredients: n("ingredients"), units: n("units") }), v.wastePct, "summaries.waste", t);
+  if (key === "materials") return withShare(t(o.byWeight ? "summaries.materials_kg" : "summaries.materials", { ingredients: n("ingredients"), units: n("units") }), v.wastePct, "summaries.waste", t);
   if (key === "labour") return t("summaries.labour", { minutes: n("minutes"), rate: n("hourlyRate") });
   if (key === "packaging") {
+    if (o.byWeight) {
+      return o.event
+        ? t("summaries.packaging_kg_event", { packaging: n("packaging"), delivery: n("delivery") })
+        : t("summaries.packaging_kg", { packaging: n("packaging") });
+    }
     const pack = packSizeOf(v.packSize);
     if (pack > 1) {
       return o.event
@@ -123,6 +128,8 @@ export default function PricingCalculator({ copy }) {
   const [values, setValues] = useState(/** @type {Record<string, string>} */ ({ ...PRICING_EXAMPLE }));
   const [event, setEvent] = useState(false);
   const [vat, setVat] = useState(false);
+  // 10/12: a batch sold by the kilo. The price, the order and the quote are per kilo.
+  const [byWeight, setByWeight] = useState(false);
   // Fields the owner's text left out (PricingAiFill): their steps stay open.
   const [asked, setAsked] = useState(/** @type {string[]} */ ([]));
   // Fields she typed or a fill gave; the rest still hold the example, which
@@ -132,13 +139,13 @@ export default function PricingCalculator({ copy }) {
   const set = (/** @type {string} */ name, /** @type {string} */ value) => { setValues((v) => ({ ...v, [name]: value })); addOwn([name]); };
   // A field that is not a number would count as 0 and show a price that is
   // silently too low, so the bar asks for the fix instead (MEH-4124 review).
-  const visible = Object.keys(FIELD).filter((name) => (name !== "delivery" && name !== "quantity") || event);
+  const visible = Object.keys(FIELD).filter((name) => ((name !== "delivery" && name !== "quantity") || event) && (name !== "packSize" || !byWeight));
   const invalid = visible.some((name) => isBad(values[name]));
-  const result = invalid ? null : computeUnitPrice({ ...values, event, vat });
+  const result = invalid ? null : computeUnitPrice({ ...values, event, vat, byWeight });
   const emptyKey = invalid ? "fix_fields" : event ? "empty_event" : "empty";
   // Bumped on reset, so the fill box drops its «מילאנו / חסר לנו» lines too.
   const [round, setRound] = useState(0);
-  const reset = () => { setValues({ ...PRICING_EXAMPLE }); setOwn(new Set()); setEvent(false); setVat(false); setAsked([]); setRound((r) => r + 1); };
+  const reset = () => { setValues({ ...PRICING_EXAMPLE }); setOwn(new Set()); setEvent(false); setVat(false); setByWeight(false); setAsked([]); setRound((r) => r + 1); };
   const fillFromText = (/** @type {Record<string, unknown>} */ draft) => {
     const next = applyDraft(values, draft, PRICING_EXAMPLE);
     if (next.filled === 0) return null;
@@ -148,6 +155,8 @@ export default function PricingCalculator({ copy }) {
     addOwn(draftFields(draft));
     if (next.event !== null) setEvent(next.event);
     if (next.vat !== null) setVat(next.vat);
+    // A batch that makes 2.5 is kilos, not units: sell it by weight.
+    if (typeof draft.units === "number" && !Number.isInteger(draft.units)) setByWeight(true);
     setAsked(next.missing);
     return { filled: next.filled, missing: next.missing };
   };
@@ -164,15 +173,26 @@ export default function PricingCalculator({ copy }) {
         onChange={(m) => setEvent(m === "event")}
         options={[{ value: "unit", label: t("mode.unit") }, { value: "event", label: t("mode.event") }]}
       />
-      <PricingAiFill key={round} t={t} onDraft={fillFromText} now={nowFrom(values, own)} packed={packSizeOf(values.packSize) > 1} />
-      {event && <div className="mt-3"><PricingField name="quantity" values={values} set={set} t={t} /></div>}
+      <PricingAiFill key={round} t={t} onDraft={fillFromText} now={nowFrom(values, own)} packed={!byWeight && packSizeOf(values.packSize) > 1} byWeight={byWeight} />
+      {event && <div className="mt-3"><PricingField name="quantity" values={values} set={set} t={t} byWeight={byWeight} /></div>}
       {/* A focused field scrolls clear of the bar below it and the BottomNav. */}
       <div className="mt-4 space-y-2.5 [&_input]:scroll-mb-48">
         {STEPS.map((s, i) => (
-          <PricingStep key={s.key} n={i + 1} open={i === 0 || s.fields.some((name) => isBad(values[name]) || asked.includes(name))} testId={`pricing-step-${s.key}`} title={t(`steps.${s.key}`)} summary={stepSummary(s.key, values, { event, vat }, t)}>
+          <PricingStep key={s.key} n={i + 1} open={i === 0 || s.fields.some((name) => isBad(values[name]) || asked.includes(name))} testId={`pricing-step-${s.key}`} title={t(`steps.${s.key}`)} summary={stepSummary(s.key, values, { event, vat, byWeight }, t)}>
+            {s.key === "materials" && (
+              <div className="sm:col-span-2">
+                <PillChoice
+                  label={t("sell.label")}
+                  testId="pricing-sell"
+                  value={byWeight ? "kg" : "unit"}
+                  onChange={(m) => setByWeight(m === "kg")}
+                  options={[{ value: "unit", label: t("sell.unit") }, { value: "kg", label: t("sell.kg") }]}
+                />
+              </div>
+            )}
             {s.fields
-              .filter((name) => name !== "delivery" || event)
-              .map((name) => <PricingField key={name} name={/** @type {keyof typeof FIELD} */ (name)} values={values} set={set} t={t} />)}
+              .filter((name) => (name !== "delivery" || event) && (name !== "packSize" || !byWeight))
+              .map((name) => <PricingField key={name} name={/** @type {keyof typeof FIELD} */ (name)} values={values} set={set} t={t} byWeight={byWeight} />)}
             {s.key === "profit" && (
               <div className="sm:col-span-2">
                 <PillChoice

@@ -5690,7 +5690,10 @@
         "waste": "waste {pct}%",
         "fee": "card {pct}%",
         "packaging_pack": "Pack of {pack} · ₪{packaging} per pack",
-        "packaging_pack_event": "Pack of {pack} · ₪{packaging} per pack + ₪{delivery} delivery"
+        "packaging_pack_event": "Pack of {pack} · ₪{packaging} per pack + ₪{delivery} delivery",
+        "materials_kg": "{ingredients}₪ · {units} kg",
+        "packaging_kg": "{packaging}₪ per kg",
+        "packaging_kg_event": "{packaging}₪ per kg + {delivery}₪ delivery"
       },
       "fields": {
         "ingredients": {
@@ -5699,7 +5702,7 @@
         },
         "units": {
           "label": "How many units for sale it makes",
-          "helper": "Count what you sell: 20 cookies, 40 packs of cheese, 12 dozen eggs. Selling by weight? Write how many kilos a batch makes, and the price is per kilo."
+          "helper": "Count what you sell: 20 cookies, 40 packs of cheese, 12 dozen eggs."
         },
         "wastePct": {
           "label": "Waste and breakage, percent",
@@ -5774,7 +5777,9 @@
         "event": "Price quote: {qty, plural, one {one unit} other {# units}}, {price} per unit. Total {total}.",
         "vat_included": "Price includes VAT.",
         "pack": "Quote: {price} for a pack of {pack}.",
-        "pack_event": "Quote: {qty, plural, one {one pack} other {# packs}} of {pack}, {price} per pack. Total {total}."
+        "pack_event": "Quote: {qty, plural, one {one pack} other {# packs}} of {pack}, {price} per pack. Total {total}.",
+        "kg": "Quote: {price} per kilo.",
+        "kg_event": "Quote: {qty} kilos, {price} per kilo. Total {total}."
       },
       "invalid": "Numbers only, for example 12 or 2.5.",
       "empty": "To see a price, fill in how many units for sale it makes.",
@@ -5812,7 +5817,33 @@
       "result_label_pack": "Suggested price for a pack of {pack}",
       "per_unit": "{price} per unit",
       "total_label_pack": "Total for {qty, plural, one {one pack} other {# packs}}",
-      "summary_title_pack": "Where the price goes, per pack"
+      "summary_title_pack": "Where the price goes, per pack",
+      "sell": {
+        "label": "How you sell",
+        "unit": "By the unit",
+        "kg": "By weight (kilo)"
+      },
+      "fields_kg": {
+        "units": {
+          "label": "How many kilos to sell it makes",
+          "helper": "Weigh what you sell: 2.5 kilos of jam, 4 kilos of cheese."
+        },
+        "wastePct": {
+          "label": "Waste, in percent",
+          "helper": "What spills, is tasted or does not sell. 5% means one kilo in 20 does not sell."
+        },
+        "packaging": {
+          "label": "Packaging per kilo",
+          "helper": "The jars, bags and labels for one kilo."
+        },
+        "quantity": {
+          "label": "How many kilos in the order",
+          "helper": "For example 12 kilos for an event."
+        }
+      },
+      "result_label_kg": "Suggested price per kilo",
+      "summary_title_kg": "Where the price goes, per kilo",
+      "total_label_kg": "Total for {qty} kilos"
     },
     "index": {
       "meta_title": "Guides for businesses",

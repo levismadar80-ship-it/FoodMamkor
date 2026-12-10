@@ -72,6 +72,14 @@ describe("applyDraft", () => {
 });
 
 describe("PricingAiFill on the calculator", () => {
+  it("a batch of 2.5 read from the text is kilos: the calculator switches to selling by weight", async () => {
+    renderCalc();
+    await fill({ ...NONE, ingredients: 60, units: 2.5 });
+    await screen.findByTestId("pricing-ai-outcome");
+    expect(screen.getByRole("radio", { name: he.guides.pricing_calculator.sell.kg })).toBeChecked();
+    expect(screen.getByLabelText(he.guides.pricing_calculator.fields_kg.units.label)).toHaveValue("2.5");
+  });
+
   it("the button waits for 3 characters", () => {
     renderCalc();
     fireEvent.change(screen.getByTestId("pricing-ai-text"), { target: { value: "אב" } });

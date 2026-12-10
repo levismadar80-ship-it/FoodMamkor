@@ -31,10 +31,29 @@ describe("roundUpPrice — a price that fits a price tag (10/12)", () => {
 });
 
 describe("selling by weight (10/12)", () => {
+  // Real case: jam by the kilo, 2.5 kg from 60 ₪ of fruit and sugar.
+  const c = /** @type {any} */ (he.guides.pricing_calculator);
+  const jam = { ingredients: "60", units: "2.5", minutes: "120", hourlyRate: "60", packaging: "0", overheadPct: "10", profitPct: "25" };
   it("2.5 kilos from a batch gives a price per kilo", () => {
-    const r = computeUnitPrice({ ingredients: "60", units: "2.5", minutes: "120", hourlyRate: "60", packaging: "0", overheadPct: "10", profitPct: "25" });
+    const r = computeUnitPrice({ ...jam, byWeight: true });
     expect(r?.parts.materials).toBe(24);
     expect(r?.price).toBe(97.2);
+    expect(r?.byWeight).toBe(true);
+  });
+  it("by weight ignores a pack size, and an order of 1.5 kilos is not cut to 1", () => {
+    const r = computeUnitPrice({ ...jam, byWeight: true, packSize: "6", event: true, quantity: "1.5" });
+    expect(r?.price).toBe(97.2);
+    expect(r?.perUnit).toBeNull();
+    expect(r?.total).toBe(145.8);
+  });
+  it("the screen says kilo everywhere once «לפי משקל» is picked", () => {
+    renderCalc();
+    fireEvent.click(screen.getByRole("radio", { name: c.sell.kg }));
+    expect(screen.getByLabelText(c.fields_kg.units.label)).toBeTruthy();
+    expect(screen.queryByLabelText(c.fields.packSize.label)).toBeNull();
+    expect(screen.getByText(c.result_label_kg)).toBeTruthy();
+    expect(screen.getByText(c.summary_title_kg)).toBeTruthy();
+    expect(quoteText(/** @type {any} */ ({ price: 97.2, total: null, perUnit: null, byWeight: true }), false, (k, v) => `${k}:${v?.price}`)).toBe("quote.kg:97.2₪");
   });
 });
 

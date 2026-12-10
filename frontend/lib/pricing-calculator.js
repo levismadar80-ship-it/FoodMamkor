@@ -85,14 +85,14 @@ const round2 = (n) => Math.round(n * PERCENT) / PERCENT;
  * @typedef {{ ingredients?: unknown, units?: unknown, wastePct?: unknown,
  *   minutes?: unknown, hourlyRate?: unknown, packaging?: unknown,
  *   delivery?: unknown, quantity?: unknown, overheadPct?: unknown,
- *   profitPct?: unknown, feePct?: unknown, packSize?: unknown, vat?: boolean, event?: boolean }} PricingInput
+ *   profitPct?: unknown, feePct?: unknown, packSize?: unknown, vat?: boolean, event?: boolean, byWeight?: boolean }} PricingInput
  *
  * @typedef {{ materials: number, labour: number, packaging: number,
  *   overhead: number, profit: number, fee: number, vat: number }} PricingParts
  *
  * @typedef {{ price: number, costPerUnit: number, parts: PricingParts,
  *   profitSharePct: number, quantity: number, total: number | null,
- *   packSize: number, perUnit: number | null }} PricingResult
+ *   packSize: number, perUnit: number | null, byWeight: boolean }} PricingResult
  *   perUnit: the price of one unit inside a pack (null when packSize is 1)
  */
 
@@ -112,14 +112,17 @@ const round2 = (n) => Math.round(n * PERCENT) / PERCENT;
 export function computeUnitPrice(input) {
   const units = costValue(input.units);
   if (units === 0) return null;
-  const quantity = input.event ? Math.floor(costValue(input.quantity)) : 1;
+  // By weight an order is kilos, so 1.5 stays 1.5; units are counted whole.
+  const q = costValue(input.quantity);
+  const quantity = input.event ? (input.byWeight ? q : Math.floor(q)) : 1;
   if (quantity === 0) return null;
   return priceFrom(input, units, quantity);
 }
 
 /** @param {PricingInput} input @param {number} units @param {number} quantity @returns {PricingResult} */
 function priceFrom(input, units, quantity) {
-  const pack = packSizeOf(input.packSize);
+  // A pack of kilos is not a thing: by weight the price is per kilo.
+  const pack = input.byWeight ? 1 : packSizeOf(input.packSize);
   // Per sold item: a pack holds `pack` units' worth of batch cost.
   const sellable = (units * (1 - share(input.wastePct))) / pack;
   const materials = costValue(input.ingredients) / sellable;
@@ -143,6 +146,7 @@ function priceFrom(input, units, quantity) {
     total: input.event ? round2(price * quantity) : null,
     packSize: pack,
     perUnit: pack > 1 ? round2(price / pack) : null,
+    byWeight: Boolean(input.byWeight),
   };
 }
 
