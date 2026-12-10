@@ -25,6 +25,7 @@
 
 **קבצים מרכזיים**
 * `backend/app/routers/mcp.py` — הנתיב וה-rate limit.
+* `backend/app/services/list_cursor.py` — דפדוף ב-cursor ב-`GET /producers` (`X-Next-Cursor`, `Link`; טסט: `tests/test_meh2109_cursor_paging.py`).
 * `backend/app/services/mcp_protocol.py` — ההגדרות של הכלים, בדיקת הקלט מול הסכמה ורישום כל קריאה.
 * `backend/app/services/mcp_sdk.py` — הקובץ היחיד שמדבר עם ה-SDK הרשמי של MCP, שעונה על הפרוטוקול עצמו.
 * `backend/app/services/mcp_apps.py` — תצוגת MCP Apps: כרטיסי בתי עסק שמוצגים בצ'אט של Claude/ChatGPT במקום JSON. טסט: `tests/test_meh2109_mcp_apps.py`.

@@ -1412,7 +1412,7 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     present), has_delivery, verified, kosher, city, near_city (MEH-2602),
     grass_fed, gluten_free, vegan, vegetarian, lactose_free, no_added_sugar,
     low_carb (MEH-1934), allergen_free (MEH-4360), sort, search_q, limit,
-    offset, exclude, ids (MEH-4369).
+    offset, exclude, ids (MEH-4369), created_before (MEH-2109, cursor paging).
     (MEH-1259: `organic` removed — the public ?organic filter is gone.)
     (MEH-1282: `require_physical` — geo-only opt-in for the has_physical_location
     filter; default False so delivery-only producers appear in geo results.)
@@ -1466,6 +1466,11 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
         if exclude is not None:
             q = q.filter(Producer.id != exclude)
             count_q = count_q.filter(Producer.id != exclude)
+        # MEH-2109: a cursor pins the list to the moment its first page was read.
+        created_before = filters.get("created_before")
+        if created_before is not None:
+            q = q.filter(Producer.created_at <= created_before)
+            count_q = count_q.filter(Producer.created_at <= created_before)
         return q, count_q
 
     q, count_q = _queries(search_q)

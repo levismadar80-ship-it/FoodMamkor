@@ -38,7 +38,7 @@ from __future__ import annotations
 import logging
 
 from dataclasses import asdict, dataclass
-from datetime import date
+from datetime import date, datetime
 from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
@@ -116,6 +116,8 @@ class SearchFilters:
     limit: int = 100
     offset: int = 0
     exclude: UUID | str | None = None
+    # MEH-2109: cursor paging — leave out businesses created after this moment.
+    created_before: datetime | None = None
     # MEH-4369: internal — only these businesses. Set by the meaning-based
     # fallback, never read from a request.
     ids: list[UUID] | None = None
