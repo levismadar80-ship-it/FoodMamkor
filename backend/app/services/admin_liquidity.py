@@ -31,7 +31,7 @@ WINDOW_DAYS = 7
 CONTACT_METRICS: tuple[str, ...] = ("whatsapp_clicks", "contact_clicks")
 
 
-def _counts(db: Session, pid: Any, now: datetime) -> dict[str, int]:
+def _business_counts(db: Session, pid: Any, now: datetime) -> dict[str, int]:
     """This week and the week before, for views and contacts."""
     prev_span = (
         now - timedelta(days=2 * WINDOW_DAYS),
@@ -76,7 +76,7 @@ def build_liquidity(db: Session, now: datetime | None = None) -> dict[str, Any]:
                 "slug": slug,
                 "city": city or "",
                 "has_owner": pid in owned,
-                **_counts(db, pid, now),
+                **_business_counts(db, pid, now),
             }
         )
     rows.sort(key=lambda r: (r["contacts"], r["views"], r["name"] or ""))
