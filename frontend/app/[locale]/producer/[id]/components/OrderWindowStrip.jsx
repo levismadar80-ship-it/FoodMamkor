@@ -482,7 +482,7 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody id="hours-table-rows">
           {rows.map((row) => {
             const d = row.from;
             const isToday = todayIndex >= row.from && todayIndex <= row.to;
@@ -522,6 +522,7 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
+          aria-controls="hours-table-rows"
           data-testid="hours-table-week-toggle"
           className="flex min-h-touch w-full items-center justify-center gap-1 border-t border-border px-3.5 py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
         >

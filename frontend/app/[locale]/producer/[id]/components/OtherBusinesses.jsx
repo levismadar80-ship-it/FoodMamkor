@@ -20,7 +20,7 @@ const MIN_SIMILAR_BUSINESSES = 3;
 const RAIL_MAX = 6;
 
 /**
- * MEH-2592: the two rows of OTHER businesses — similar (MEH-102) and nearby
+ * MEH-2592: OTHER businesses — similar (MEH-102) and nearby, one row since 10/12 —
  * (MEH-1146 chunk C) — moved out of ProducerSections to the very end of the
  * page. Before, «בתי עסק דומים» sat between the reviews and the business's own
  * order schedule / location, so a reader left the business and came back

@@ -244,6 +244,17 @@ describe("«שעות» states × disclosure (MEH-2803)", () => {
     );
   });
 
+  // 5-state: no day merges (every row already its own day) → no «כל השבוע».
+  it("no two neighbouring days match: a row per day and no week toggle", () => {
+    renderPage({
+      order_window: { sunday: range("08:00", "12:00"), tuesday: range("08:00", "12:00") },
+      opening_hours: "א' 09:00-13:00, ג' 10:00-14:00",
+    });
+    const rows = within(screen.getByTestId("hours-table")).getAllByTestId("hours-table-row");
+    expect(rows.map((r) => r.dataset.day)).toEqual(["0", "2"]);
+    expect(screen.queryByTestId("hours-table-week-toggle")).toBeNull();
+  });
+
   it("a business with stored special dates keeps the two cards (no layout swap after mount)", () => {
     renderPage({
       order_window: SEED_ORDER_WINDOW,
