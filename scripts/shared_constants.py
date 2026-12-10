@@ -51,6 +51,7 @@ def build() -> dict[str, object]:
         partner_stores,
         payment_link,
         product_order_buy,
+        product_order_owner_add,
         recipes_outreach,
         site,
     )
@@ -130,6 +131,9 @@ def build() -> dict[str, object]:
         # Orders.
         "order_max_qty_per_item": product_orders.PRODUCT_ORDER_MAX_QTY_PER_ITEM,
         "order_max_lines": product_orders.PRODUCT_ORDER_MAX_LINES,
+        # MEH-4518: a line the owner adds that is not on her menu.
+        "order_free_name_max": product_order_owner_add.FREE_NAME_MAX,
+        "order_free_price_max_agorot": product_order_owner_add.MAX_MIN_ORDER_AGOROT,
         # MEH-4389: the custom request form's guests and day bounds.
         "custom_request_max_guests": product_orders.CUSTOM_REQUEST_MAX_GUESTS,
         "custom_request_max_days_ahead": product_order_custom.CUSTOM_MAX_DAYS_AHEAD,

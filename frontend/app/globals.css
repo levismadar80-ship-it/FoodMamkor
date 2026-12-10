@@ -320,9 +320,11 @@ html {
 @media (min-width: 768px) {
   /* md — BottomNav is `md:hidden`, so its 5rem drops out. The banner is still
      there (CookieBanner.jsx:72 `md:bottom-0`, flush to the viewport edge), so
-     its live height is the entire inset. */
+     its live height is the inset, plus the chat launcher's room while it is
+     shown (MEH-4300: ChatWidget publishes 72px from md up; without it the
+     launcher covered the footer's last row at the end of every page). */
   html {
-    --bottom-inset: var(--cookie-banner-h, 0px);
+    --bottom-inset: calc(var(--cookie-banner-h, 0px) + var(--chat-fab-clearance, 0px));
   }
 }
 
@@ -420,6 +422,22 @@ html[data-home-filtered] [data-home-filter-pending] {
 html[data-home-filtered] [data-home-filter-hide],
 html[data-home-filtered] #producers-grid ~ * {
   display: none;
+}
+
+/* A fixed bar is not drawn until its last child is parsed (10/12/2026).
+   Chrome paints a half-parsed document when the parser yields (a slow phone,
+   a loaded CI runner). The bottom nav and the cookie banner sit near the end
+   of the body, so a frame could show them half built: two of five tabs at
+   twice their width, or the banner's text without its buttons (37px tall,
+   then 129px). The next frame moved them: layout shift 0.004 and 0.017,
+   measured in e2e/flows/64-home-filtered-link-no-swap.spec.ts. The element
+   carries data-parse-whole and ends with an empty [data-parse-end]; until
+   that marker exists it is display:none, so it first appears whole, and a
+   new box is not a layout shift. It needs :has() (Chrome 105, Safari 15.4);
+   without it the rule is dropped and the bar paints as before.
+   ParseWholeGuard.test.jsx holds each marker last in its bar. */
+[data-parse-whole]:not(:has([data-parse-end])) {
+  display: none !important;
 }
 
 /* MEH-3944: the same for the phone's «→ חזרה» (components/HistoryBackLink.jsx).
@@ -1279,21 +1297,26 @@ html[data-has-token] [data-auth-pending] [data-auth-pending-note] {
 }
 
 /* MEH-2109: the top bar while the next page loads (components/NavigationProgress.jsx).
-   Nothing shows for the first 150 ms, so a prefetched page arrives with no bar;
-   then it grows from the inline start toward 85% and waits there for the page.
-   Reduced motion: a still bar at 40%, shown at once. */
+   Nothing shows for the first 500 ms (Turbo's default progressBarDelay), so a
+   fast navigation never paints a bar; then it grows from the inline start
+   toward 85% and waits there for the page. MEH-4167: at 150 ms the bar was
+   often on screen when iPhone Safari took the snapshot it shows during a swipe
+   Back, so the old page came back with a stale bar across its top.
+   Reduced motion: a still bar at 40%, after the same delay. */
 .nav-progress {
   width: 0;
-  animation: nav-progress-grow 6s cubic-bezier(0.1, 0.6, 0.3, 1) 150ms forwards;
+  animation: nav-progress-grow 6s cubic-bezier(0.1, 0.6, 0.3, 1) 500ms forwards;
 }
 @keyframes nav-progress-grow {
   from { width: 8%; }
   to { width: 85%; }
 }
+@keyframes nav-progress-still {
+  from, to { width: 40%; }
+}
 @media (prefers-reduced-motion: reduce) {
   .nav-progress {
-    animation: none;
-    width: 40%;
+    animation: nav-progress-still 1ms linear 500ms forwards;
   }
 }
 
