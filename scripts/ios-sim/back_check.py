@@ -143,7 +143,13 @@ def one_round(driver, base, path, grid, scroll_y, t0):
           f"{driver.execute_script('return history.length')}", file=sys.stderr)
     t_back = time.monotonic() - t0
     STEP["name"] = f"{path}: Back to the list"
-    driver.back()
+    # MEH-4167: not driver.back(). safaridriver goes Back through the WKWebView
+    # API, and WebKit skips history items a page added from JS without user
+    # interaction on that path (the Back-button intervention, WebKit bug
+    # 233876 / commit e7faecc4). The card was opened by a script click, so
+    # the home round's Back skipped "/" and landed on /producers (09/12). A
+    # person's tap has user interaction; history.back() is the page's own Back.
+    driver.execute_script("history.back()")
     wait.until(lambda d: d.current_url == start_url)
     time.sleep(AFTER_BACK_S + 0.5)
     return t_back
