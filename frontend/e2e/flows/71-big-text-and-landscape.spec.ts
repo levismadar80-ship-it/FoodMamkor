@@ -148,8 +148,8 @@ test.describe("big text and landscape (MEH-4300 E, F)", () => {
   });
 
   // The finding of F (09/12): the chat launcher covered the footer's last row
-  // at the end of every page from 768 up, not only sideways (MEH-4300 fix in
-  // ChatWidget: it reserves its 72px there too). Held at desktop width here.
+  // at the end of every page from 768 up, not only sideways (MEH-4300 fix: the
+  // site footer keeps a fixed 72px from md up, globals.css). Held at desktop width here.
   test("desktop 1280×800: at the end of the page nothing covers a control", async ({ page }, info) => {
     // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move
     test.skip(info.project.name !== "desktop", "the desktop project");
