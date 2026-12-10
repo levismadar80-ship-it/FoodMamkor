@@ -9,7 +9,11 @@ The token, register and revoke endpoints take the RFC wire formats
 (form-encoded or raw JSON) and are parsed in the router, not here.
 """
 
+import uuid
+
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.schemas.rescue import UtcDatetimeOut
 
 
 class AuthorizeParams(BaseModel):
@@ -42,3 +46,18 @@ class AuthorizeCheckOut(BaseModel):
 
 class AuthorizeDecisionOut(BaseModel):
     redirect_to: str
+
+
+class ConnectionOut(BaseModel):
+    """MEH-2109 (08/12): one AI app connected to her account, as her
+    settings page lists it. No token, hash, client id or redirect."""
+
+    id: uuid.UUID
+    app_name: str
+    # "owner" (manages her business) or "customer" (searches and orders).
+    audience: str
+    business_name: str | None = None
+    # The columns hold naive UTC; UtcDatetimeOut adds the zone so the
+    # browser does not read them as Israel time (MEH-2679, rescue.py).
+    created_at: UtcDatetimeOut
+    last_used_at: UtcDatetimeOut | None = None

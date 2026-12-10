@@ -145,8 +145,14 @@ def test_a_display_name_recipient_stores_only_the_domain(client, db, secret):
 def test_two_accounts_differing_only_in_case_do_not_break_the_hook(
     client, db, secret
 ):
+    from sqlalchemy import text
+
     make_user(db, email="twin@farm.example.co.il")
-    make_user(db, email="TWIN@farm.example.co.il")
+    # Refs MEH-4259: new addresses are stored lowercased, so the old pair can
+    # only be written raw.
+    old = make_user(db, email="twin-old@farm.example.co.il")
+    db.execute(text("UPDATE users SET email = 'TWIN@farm.example.co.il' WHERE id = :i"), {"i": old.id})
+    db.commit()
     r = _post(client, _event("email.delivered", to="twin@farm.example.co.il"))
     assert r.status_code == 200
     [row] = _rows(db)

@@ -22,27 +22,31 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
+import { useKeyedRead } from "@/lib/use-keyed-read";
 import { useAuth } from "@/lib/auth-context";
 import Button from "@/components/ui/Button";
-import BackLink from "@/components/ui/BackLink";
 import { OffersCard } from "../edit/cards/OffersCard";
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
+import PageHeader from "@/components/ui/PageHeader";
 
 /** The owner profile, with a retry. `null` while loading. */
 function useProfile() {
   const { user, loading: authLoading } = useAuth();
-  const [profile, setProfile] = useState(/** @type {any} */ (null));
-  const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (authLoading || !user || user.role !== "producer") return;
-    setError(false);
-    api
-      .get("/producers/me")
-      .then((r) => setProfile(r.data))
-      .catch(() => setError(true));
-  }, [user, authLoading, attempt]);
-  return { user, authLoading, profile, setProfile, error, retry: () => setAttempt((n) => n + 1) };
+  // Keyed on the attempt, so a retry starts without the old error
+  // (lib/use-keyed-read.js).
+  const read = useKeyedRead(
+    !authLoading && user?.role === "producer" ? `${user.id}|${attempt}` : null,
+    () => api.get("/producers/me").then((r) => r.data),
+  );
+  return {
+    user,
+    authLoading,
+    profile: /** @type {any} */ (read.data),
+    setProfile: read.setData,
+    error: Boolean(read.error),
+    retry: () => setAttempt((n) => n + 1),
+  };
 }
 
 export default function ProducerDashboardOfferPage() {
@@ -71,8 +75,7 @@ export default function ProducerDashboardOfferPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10" data-testid="offer-page">
-      <BackLink href="/producer/dashboard/tools" label={tEvents("back_to_tools")} />
-      <h1 className="font-headline-lg text-xl font-bold text-text mt-1 mb-6">{tOffer("card_title")}</h1>
+      <PageHeader back={{ href: "/producer/dashboard/tools", label: tEvents("back_to_tools") }} title={tOffer("card_title")} />
       {error && (
         <div role="alert" data-testid="offer-page-error" className="bg-surface border border-border rounded-lg p-5 text-center">
           <p className="text-fg-muted mb-3">{t("section_errors.profile")}</p>

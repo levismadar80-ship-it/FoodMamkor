@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { distinctFrom } from "@/lib/distinct-text";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
@@ -101,7 +102,8 @@ function GroupBuyCard({ gb }) {
           {gb.title}
         </h2>
         {/* MEH-2472: what is being bought. */}
-        {gb.product_name && (
+        {/* MEH-4451: hidden when it only repeats the title. */}
+        {distinctFrom(gb.product_name, gb.title) && (
           <p className="text-sm text-text" data-testid="group-buy-product-name">
             {gb.product_name}
           </p>

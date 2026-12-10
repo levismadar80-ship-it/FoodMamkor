@@ -3,7 +3,7 @@
 
 import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CaretDown, MapPin, MapPinLine, Rows, X } from "@phosphor-icons/react";
+import { MapPin, MapPinLine, Rows, X } from "@phosphor-icons/react";
 
 import CitySearch from "@/components/CitySearch";
 import LocationModal from "@/components/LocationModal";
@@ -35,6 +35,9 @@ import { useFirstVisitHints } from "./state/useFirstVisitHints";
 import { sortProducers, useMapFilters } from "./state/useMapFilters";
 import { useMapSync } from "./state/useMapSync";
 import { useProducersFeed } from "./state/useProducersFeed";
+import { MARKET } from "@/lib/site-region";
+import SortSelect from "@/components/ui/SortSelect";
+import IconButton from "@/components/ui/IconButton";
 
 // MEH-970 chunk 2-lite — "קרוב אליי" near-me pill tuning.
 // Distance filter runs CLIENT-SIDE over the already-loaded producer set:
@@ -43,8 +46,9 @@ import { useProducersFeed } from "./state/useProducersFeed";
 // producer-band default ([32.4, 34.95] zoom 8, MapComponent.jsx:297-306) so
 // a "no businesses near you" result still shows ALL producers, never a blank.
 const NEAR_ME_RADIUS_KM = 25;
-const NEAR_ME_DEFAULT_CENTER = [32.4, 34.95];
-const NEAR_ME_DEFAULT_ZOOM = 8;
+// MEH-4443: the market table's /map default (Israel: [32.4, 34.95], zoom 8).
+const NEAR_ME_DEFAULT_CENTER = MARKET.map.center;
+const NEAR_ME_DEFAULT_ZOOM = MARKET.map.zoom;
 // MEH-2843: wait for the bottom sheet (and, since MEH-3119, the picked card
 // riding its edge) to settle (--map-sheet-anim is 300ms) before measuring
 // whether the tapped marker sits under it.
@@ -334,6 +338,10 @@ export default function MapPage({ initialChipGate = null }) {
     loadArea: feed.loadArea,
     setSheetSnap: hints.setSheetSnap,
   });
+  // MEH-4467: the ref object itself, so the React Compiler can keep the
+  // callbacks below memoized (a `sync.mapApiRef` dependency is a property
+  // read it cannot prove stable). Also read by the sheet-pan effect below.
+  const { mapApiRef } = sync;
 
   // ============================================================
   // Cross-hook handlers / effects (lifted from useFirstVisitHints
@@ -385,7 +393,7 @@ export default function MapPage({ initialChipGate = null }) {
           // Replaces any GPS fix — one key, so mutual exclusion is structural.
           setUserLocation(coords.lat, coords.lng, { source: SOURCE_CITY, city });
           setSortBy("nearest");
-          sync.mapApiRef.current
+          mapApiRef.current
             ?.getMap()
             ?.flyTo([coords.lat, coords.lng], CITY_FLY_ZOOM, { duration: 1.2 });
         })
@@ -400,7 +408,7 @@ export default function MapPage({ initialChipGate = null }) {
           if (token === cityOriginRequestRef.current) setCityOriginPending(false);
         });
     },
-    [sync.mapApiRef, t]
+    [mapApiRef, t]
   );
 
   // Was MapClient.jsx:171-180 — handleMapCitySelected
@@ -442,7 +450,7 @@ export default function MapPage({ initialChipGate = null }) {
         // MEH-1230: persist the fix so "מרחק" sort unlocks + card distance labels
         // render live (useUserLocation subscribers re-render on the event).
         setUserLocation(lat, lng);
-        sync.mapApiRef.current?.getMap()?.flyTo([lat, lng], 13, { duration: 1.2 });
+        mapApiRef.current?.getMap()?.flyTo([lat, lng], 13, { duration: 1.2 });
       },
       (err) => {
         setGpsLoading(false);
@@ -461,7 +469,7 @@ export default function MapPage({ initialChipGate = null }) {
       },
       { timeout: 8000, enableHighAccuracy: true }
     );
-  }, [gpsLoading, sync.mapApiRef]);
+  }, [gpsLoading, mapApiRef, t]);
 
   // MEH-2014: "מרחק" used to be <option disabled> whenever no fix was cached,
   // and the ONLY writer of a fix was a button on another page — so landing
@@ -537,7 +545,7 @@ export default function MapPage({ initialChipGate = null }) {
   // MEH-932 default view so the map shows ALL producers instead of a blank
   // near-me result. It NEVER clears the producer set (allProducers untouched).
   const handleGoToMyLocation = useCallback(() => {
-    sync.mapApiRef.current?.goToMyLocation(
+    mapApiRef.current?.goToMyLocation(
       () => setLocationModalOpen(true),
       ({ lat, lng }) => {
         // MEH-1938 chunk 3: read through producerPoints() instead of
@@ -556,13 +564,13 @@ export default function MapPage({ initialChipGate = null }) {
         // it moved; the explanation has to persist as long as the state does.
         setNearMeEmpty(!hasNearby);
         if (!hasNearby) {
-          sync.mapApiRef.current
+          mapApiRef.current
             ?.getMap()
             ?.flyTo(NEAR_ME_DEFAULT_CENTER, NEAR_ME_DEFAULT_ZOOM, { duration: 1.2 });
         }
       }
     );
-  }, [sync.mapApiRef, feed.allProducers, filters.showAllPickupPoints]);
+  }, [mapApiRef, feed.allProducers, filters.showAllPickupPoints]);
 
   // MEH-970: the 800ms first-visit auto-open of LocationModal was removed
   // here — /map now renders immediately on the MEH-932 producer-band default
@@ -635,16 +643,16 @@ export default function MapPage({ initialChipGate = null }) {
             <span className="min-w-0 truncate" data-testid="sort-origin-label">
               {originLabel}
             </span>
-            <button
+            <IconButton
               type="button"
               onClick={handleClearLocation}
               data-testid="clear-user-location"
-              aria-label={t("map.client.sort.clear_location")}
+              label={t("map.client.sort.clear_location")}
               title={t("map.client.sort.clear_location")}
               className="inline-flex shrink-0 items-center justify-center w-11 h-11 -my-3 rounded-full hover:opacity-80 focus-ring"
             >
               <X size={12} weight="bold" aria-hidden="true" />
-            </button>
+            </IconButton>
           </span>
         )}
       </div>
@@ -756,7 +764,6 @@ export default function MapPage({ initialChipGate = null }) {
   // pan's moveend would consume the fly's programmatic flag so the fly's own
   // moveend raised the banner. So: if the map is moving when the sheet has
   // settled, measure and pan once that move has ended.
-  const { mapApiRef } = sync;
   const { sheetSnap } = hints;
   useEffect(() => {
     if (!selectedProducer || typeof window === "undefined") return undefined;
@@ -936,12 +943,12 @@ export default function MapPage({ initialChipGate = null }) {
           <div className="p-4 pb-2 flex items-center justify-between shrink-0">
             <h1 className="font-headline-md text-xl font-bold text-text">{t("map.client.title")}</h1>
             <div className="flex gap-1">
-              <button type="button" onClick={() => hints.setSplitRatio("50fr 50fr")} aria-label={t("map.client.aria.split_50_50")} className={`p-1.5 rounded-md transition ${hints.splitRatio.startsWith("50") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
+              <IconButton type="button" onClick={() => hints.setSplitRatio("50fr 50fr")} label={t("map.client.aria.split_50_50")} className={`p-1.5 rounded-md transition ${hints.splitRatio.startsWith("50") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
                 <Rows size={18} weight="bold" />
-              </button>
-              <button type="button" onClick={() => hints.setSplitRatio("25fr 75fr")} aria-label={t("map.client.aria.split_25_75")} className={`p-1.5 rounded-md transition ${hints.splitRatio.startsWith("25") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
+              </IconButton>
+              <IconButton type="button" onClick={() => hints.setSplitRatio("25fr 75fr")} label={t("map.client.aria.split_25_75")} className={`p-1.5 rounded-md transition ${hints.splitRatio.startsWith("25") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
                 <MapPinLine size={18} weight="bold" />
-              </button>
+              </IconButton>
             </div>
           </div>
           <div className="px-4 pb-3 shrink-0">
@@ -989,18 +996,14 @@ export default function MapPage({ initialChipGate = null }) {
                   is the AA tap floor and -my-2.5 keeps the count row compact
                   (MEH-825 pattern). Keyboard focus uses a ring (box-shadow),
                   NOT text-decoration — underline is unreliable on native <select>. */}
-              <div className="relative inline-flex items-center shrink-0 -my-2.5">
-                {/* Static label so the control reads as "מיון: <mode>" — the
-                    select's own value alone looked like a caption, not a control */}
-                <span className="text-sm text-fg-muted" aria-hidden="true">{t("map.client.sort.label")}</span>
-                <select
+              <SortSelect
+                label={t("map.client.sort.label")} className="-my-2.5" textClassName="text-sm"
                   value={effectiveSort}
                   data-testid="map-sort-select"
                   onChange={(e) => handleSortChange(e.target.value)}
                   disabled={geoSortPending}
                   aria-label={t("map.client.sort.aria_label")}
                   aria-busy={geoSortPending || undefined}
-                  className="appearance-none bg-transparent border-0 text-sm font-medium text-primary min-h-touch ps-1 pe-6 cursor-pointer rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-50"
                 >
                   {/* MEH-2014: never `disabled`. Choosing it without a known
                       location ASKS for one (handleSortChange) instead of
@@ -1013,14 +1016,7 @@ export default function MapPage({ initialChipGate = null }) {
                     <option value="rating">{t("map.client.sort.top_rated")}</option>
                   )}
                   <option value="newest">{t("map.client.sort.newest")}</option>
-                </select>
-                <CaretDown
-                  size={14}
-                  weight="bold"
-                  aria-hidden="true"
-                  className="pointer-events-none absolute end-1 text-primary"
-                />
-              </div>
+              </SortSelect>
             </div>
             {/* MEH-2014: announces the pending state for screen readers, which
                 cannot see the greyed <select>. The visible way out (the origin

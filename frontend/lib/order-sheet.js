@@ -23,6 +23,7 @@ import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { QuoteOrderRouteProductOrdersQuotePostResponse } from "@/lib/generated/api.zod";
 import { splitKey } from "@/lib/product-variants";
 import { rememberAddedOrder } from "@/lib/added-order";  // MEH-4200
+import { nationalFor } from "@/lib/phone";  // MEH-4465
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -193,13 +194,9 @@ export function orderBody(f) {
  * @param {string | null | undefined} a @param {string | null | undefined} b
  */
 export function sameIlPhone(a, b) {
-  const canon = (/** @type {string | null | undefined} */ v) => {
-    const d = String(v ?? "").replace(/\D/g, "");
-    const national = d.startsWith("972") ? d.slice(3) : d.startsWith("0") ? d.slice(1) : null;
-    return national && /^5\d{8}$/.test(national) ? national : null;
-  };
-  const x = canon(a);
-  return x !== null && x === canon(b);
+  // MEH-4465: the market's «mobile» rule, read through lib/phone.js.
+  const x = nationalFor(a, "mobile");
+  return x !== null && x === nationalFor(b, "mobile");
 }
 
 /** @param {string} producerId @param {string} phone */

@@ -36,6 +36,7 @@ import { detailToMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { Leaf } from "@phosphor-icons/react";
 import Input from "@/components/ui/Input";
+import Textarea from "@/components/ui/Textarea";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -43,11 +44,10 @@ import FieldHelpLabel from "@/components/FieldHelpLabel";
 import FormFillBox from "@/components/FormFillBox";
 import { applyRecipeDraft } from "@/lib/recipe-draft";
 import Checkbox from "@/components/ui/Checkbox";
+import Pressable from "@/components/ui/Pressable";
 
-// MEH-1128 Wave B: single-line fields render via ui/Input; baseInput remains
-// for the textareas only (no textarea primitive yet — epic Wave D+).
-const baseInput =
-  "w-full border border-border rounded-sm px-3 py-2 bg-surface text-start focus-visible:ring-2 focus-visible:ring-primary outline-none";
+// MEH-1128 Wave B: single-line fields render via ui/Input; the textareas via
+// ui/Textarea since MEH-4467.
 
 const EMPTY = {
   title: "",
@@ -224,39 +224,39 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
 
       <div>
         <FieldHelpLabel htmlFor={`${uid}recipe-description`} label={t("description_label")} help={help("description")} testId="recipe-help-description" />
-        <textarea
+        <Textarea
           id={`${uid}recipe-description`}
           rows={2}
           value={form.description}
           onChange={set("description")}
-          className={`${baseInput} resize-none`}
+          className="resize-none"
         />
       </div>
 
       <div>
         <FieldHelpLabel htmlFor={`${uid}recipe-ingredients`} label={t("ingredients_label")} help={help("ingredients")} required testId="recipe-help-ingredients" />
-        <textarea
+        <Textarea
           id={`${uid}recipe-ingredients`}
           required
           minLength={10}
           rows={6}
           value={form.ingredients}
           onChange={set("ingredients")}
-          className={`${baseInput} resize-y`}
+          className="resize-y"
           placeholder={t("ingredients_placeholder")}
         />
       </div>
 
       <div>
         <FieldHelpLabel htmlFor={`${uid}recipe-instructions`} label={t("instructions_label")} help={help("instructions")} required testId="recipe-help-instructions" />
-        <textarea
+        <Textarea
           id={`${uid}recipe-instructions`}
           required
           minLength={10}
           rows={8}
           value={form.instructions}
           onChange={set("instructions")}
-          className={`${baseInput} resize-y`}
+          className="resize-y"
           placeholder={t("instructions_placeholder")}
         />
       </div>
@@ -322,13 +322,13 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
               alt={t("image_label")}
               className="w-24 h-24 object-cover rounded-sm border border-border"
             />
-            <button
+            <Pressable
               type="button"
               onClick={() => setForm({ ...form, image_url: "" })}
               className="text-sm text-danger-600 underline decoration-[1.5px] underline-offset-[5px] decoration-danger-600/35 hover:decoration-current"
             >
               {t("image_remove")}
-            </button>
+            </Pressable>
           </div>
         ) : (
           <label className="inline-flex items-center text-sm border border-dashed border-border rounded-sm px-4 py-3 cursor-pointer hover:bg-green-50 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary">
@@ -390,13 +390,13 @@ export default function RecipeForm({ mode = "create", initial, onSaved, onCancel
           {submitting ? t("submit_saving") : t("submit")}
         </Button>
         {onCancel && (
-          <button
+          <Pressable
             type="button"
             onClick={onCancel}
             className="text-fg-muted hover:text-text"
           >
             {t("cancel")}
-          </button>
+          </Pressable>
         )}
       </div>
     </form>

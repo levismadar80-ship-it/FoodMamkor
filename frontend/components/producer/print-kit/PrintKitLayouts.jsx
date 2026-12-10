@@ -22,6 +22,7 @@
  */
 
 import SeedMark from "@/components/brand/SeedMark";
+import { MARKET } from "@/lib/site-region"; // MEH-4443
 
 export const PRINT_FORMATS = /** @type {const} */ (["a6", "poster", "table", "sticker"]);
 const STICKER_COUNT = 12;
@@ -51,7 +52,7 @@ function BrandLine({ className = "" }) {
   return (
     <p className={`flex items-center justify-center gap-[1.5mm] font-body-sm text-fg-muted ${className}`} dir="ltr">
       <SeedMark size={18} className="w-[1.4em] h-[1.4em]" />
-      <span>mehamakor.co.il</span>
+      <span>{MARKET.siteDomain}</span>
     </p>
   );
 }

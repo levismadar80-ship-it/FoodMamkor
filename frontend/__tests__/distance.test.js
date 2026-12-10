@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { haversineKm, formatDistance } from "@/lib/distance";
+import { createTranslator } from "next-intl";
+import he from "@/messages/he.json";
+import en from "@/messages/en.json";
+import { haversineKm, approxKm } from "@/lib/distance";
 
 describe("haversineKm", () => {
   it("returns 0 for identical points", () => {
@@ -39,7 +42,16 @@ describe("haversineKm", () => {
   });
 });
 
-describe("formatDistance — whole approximate km (MEH-3219 / B17, string 16)", () => {
+describe("approxKm + producers.distance_approx — whole approximate km (MEH-3219 / B17, string 16)", () => {
+  // The copy moved to messages (MEH-3158); the label is rendered the way the
+  // cards render it, through next-intl, so a changed message reds here.
+  const label = (km, locale) => {
+    const n = approxKm(km);
+    if (n == null) return null;
+    const t = createTranslator({ locale, messages: locale === "he" ? he : en });
+    return t("producers.distance_approx", { n });
+  };
+
   it.each([
     [0.02, 1],
     [0.3, 1],
@@ -50,26 +62,26 @@ describe("formatDistance — whole approximate km (MEH-3219 / B17, string 16)", 
     [12.6, 13],
     [53.9, 54],
   ])("%s km → %s", (km, n) => {
-    expect(formatDistance(km, { unit: "he" })).toBe(`כ-${n} ק״מ`);
-    expect(formatDistance(km)).toBe(`⁦about ${n} km⁩`);
+    expect(approxKm(km)).toBe(n);
+    expect(label(km, "he")).toBe(`כ-${n} ק״מ`);
+    expect(label(km, "en")).toBe(`⁦about ${n} km⁩`);
   });
 
   it("never prints metres or a decimal — the stored point is only ~1 km exact", () => {
     for (const km of [0.04, 0.5, 2.25, 9.95]) {
-      for (const unit of ["he", "latin"]) {
-        const out = formatDistance(km, { unit });
-        expect(out).not.toMatch(/[.,]\d|מ'|\bm\b/);
+      for (const locale of ["he", "en"]) {
+        expect(label(km, locale)).not.toMatch(/[.,]\d|מ'|\bm\b/);
       }
     }
   });
 
   it("keeps no «ממך» tail (MEH-1307)", () => {
-    expect(formatDistance(5, { unit: "he" })).not.toContain("ממך");
+    expect(label(5, "he")).not.toContain("ממך");
   });
 
   it("returns null for unusable input", () => {
-    expect(formatDistance(NaN)).toBeNull();
-    expect(formatDistance(-1)).toBeNull();
-    expect(formatDistance(Infinity, { unit: "he" })).toBeNull();
+    expect(approxKm(NaN)).toBeNull();
+    expect(approxKm(-1)).toBeNull();
+    expect(approxKm(Infinity)).toBeNull();
   });
 });

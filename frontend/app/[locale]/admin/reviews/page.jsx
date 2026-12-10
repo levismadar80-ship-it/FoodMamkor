@@ -10,10 +10,14 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import InfoTooltip from "@/components/InfoTooltip";
 import AdminLoadError from "@/components/admin/AdminLoadError";
+import { useAdminList } from "@/lib/use-admin-list";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import AdminReviewReply from "@/components/admin/AdminReviewReply";
 import Checkbox from "@/components/ui/Checkbox";
+import PageTitle from "@/components/ui/PageTitle";
+import Select from "@/components/ui/Select";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Admin moderation page for producer reviews (MEH-10).
@@ -80,7 +84,7 @@ function ReviewBody({ text, rowId, t }) {
         {text}
       </div>
       {overflows && (
-        <button
+        <Pressable
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
@@ -89,7 +93,7 @@ function ReviewBody({ text, rowId, t }) {
           className="mt-1 text-xs text-fg-muted underline underline-offset-2 hover:text-text transition-colors rounded focus-visible:ring-2 focus-visible:ring-primary"
         >
           {expanded ? t("reviews.collapse") : t("reviews.expand")}
-        </button>
+        </Pressable>
       )}
     </>
   );
@@ -100,8 +104,14 @@ export default function AdminReviewsPage() {
   // MEH-848: shared generic error copy (collapsed from admin.reviews.delete_error).
   const tError = useTranslations("error");
   const locale = useLocale();
-  const [reviews, setReviews] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // MEH-4467: the queue is a cached read (useAdminList), not a load() that an
+  // effect calls; `update` for a row a write changed, `reload` after a write
+  // whose answer is not the row. A retry after a failed read shows the
+  // loading row again, as before.
+  const list = useAdminList("/admin/reviews");
+  const reviews = list.rows;
+  const setReviews = list.update;
+  const loading = list.loading || (Boolean(list.error) && list.validating);
   const [search, setSearch] = useState("");
   const [starFilter, setStarFilter] = useState("all");
   // MEH-2349: a FLAGGED review publishes like an approved one, so this filter
@@ -115,23 +125,10 @@ export default function AdminReviewsPage() {
   // MEH-1040: full review row while a delete awaits confirmation; null otherwise.
   // Replaces the native browser confirm — the last admin surface with that pattern.
   const [confirmDelete, setConfirmDelete] = useState(null);
-  // MEH-2096: setReviews([]) on failure rendered the same "no reviews" row as a
+  // MEH-2096: an empty list on failure rendered the same "no reviews" row as a
   // genuinely empty moderation queue.
-  const [loadError, setLoadError] = useState(false);
-
-  useEffect(() => {
-    load();
-  }, []);
-
-  const load = () => {
-    setLoading(true);
-    setLoadError(false);
-    api
-      .get("/admin/reviews")
-      .then((r) => { setReviews(r.data); setLoadError(false); })
-      .catch(() => setLoadError(true))
-      .finally(() => setLoading(false));
-  };
+  const loadError = Boolean(list.error);
+  const load = list.reload;
 
   // MEH-1040: open the confirm dialog; the DELETE call only fires from
   // confirmRemove. REUSES: frontend/app/[locale]/admin/content/page.js:116
@@ -242,14 +239,14 @@ export default function AdminReviewsPage() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">
+        <PageTitle kind="tool">
           {t("reviews.title")}
           <InfoTooltip
             content={t("reviews.tooltip")}
             label={t("reviews.tooltip_label")}
             position="bottom"
           />
-        </h1>
+        </PageTitle>
         <span className="text-sm text-muted">
           {t("reviews.count", { filtered: filtered.length, total: reviews.length })}
         </span>
@@ -262,10 +259,9 @@ export default function AdminReviewsPage() {
           onChange={(e) => setSearch(e.target.value)}
           className="flex-1"
         />
-        <select
+        <Select inline size="sm"
           value={starFilter}
           onChange={(e) => setStarFilter(e.target.value)}
-          className="border border-border rounded-sm px-3 py-2 bg-surface focus-ring"
           aria-label={t("reviews.filter_aria")}
         >
           <option value="all">{t("reviews.all_ratings")}</option>
@@ -277,7 +273,7 @@ export default function AdminReviewsPage() {
           <option value="3">★ 3</option>
           <option value="4">★ 4</option>
           <option value="5">★ 5</option>
-        </select>
+        </Select>
         <Checkbox
           className="inline-flex items-center gap-2 text-sm text-muted whitespace-nowrap"
           checked={flaggedOnly}
@@ -405,42 +401,42 @@ export default function AdminReviewsPage() {
                     </td>
                     <td className="px-4 py-3" data-cell="actions">
                       <div className="flex flex-wrap md:flex-col items-start gap-2">
-                        <button
+                        <Pressable
                           type="button"
                           data-toggle-for={r.id}
                           onClick={() => setHidden(r, { hide: !r.is_hidden })}
                           aria-disabled={togglingIds.has(r.id)}
                           data-testid={r.is_hidden ? "review-unhide" : "review-hide"}
-                          className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-fg-muted hover:bg-surface aria-disabled:opacity-50 aria-disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary"
+                          className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-fg-muted hover:bg-surface aria-disabled:opacity-50 aria-disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary min-h-touch md:min-h-8"
                           aria-label={t(r.is_hidden ? "reviews.unhide_aria" : "reviews.hide_aria", {
                             user: r.user_name || t("reviews.default_user"),
                           })}
                         >
                           {r.is_hidden ? <Eye size={14} /> : <EyeSlash size={14} />}
                           {t(r.is_hidden ? "reviews.unhide" : "reviews.hide")}
-                        </button>
+                        </Pressable>
                         {r.is_hidden && r.edited_after_hidden_at && (
-                          <button
+                          <Pressable
                             type="button"
                             onClick={() => keepHidden(r)}
                             aria-disabled={togglingIds.has(r.id)}
                             data-testid="review-keep-hidden"
-                            className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-fg-muted hover:bg-surface aria-disabled:opacity-50 aria-disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary"
+                            className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-fg-muted hover:bg-surface aria-disabled:opacity-50 aria-disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-primary min-h-touch md:min-h-8"
                           >
                             <EyeSlash size={14} />
                             {t("reviews.keep_hidden")}
-                          </button>
+                          </Pressable>
                         )}
-                        <button
+                        <Pressable
                           type="button"
                           onClick={() => handleDelete(r)}
                           disabled={deletingId === r.id}
-                          className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-danger-400/40"
+                          className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg text-danger-600 hover:bg-danger-50 disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-danger-400/40 min-h-touch md:min-h-8"
                           aria-label={t("reviews.delete_aria", { user: r.user_name || t("reviews.default_user") })}
                         >
                           <Trash size={14} />
                           {deletingId === r.id ? t("reviews.deleting") : t("reviews.delete")}
-                        </button>
+                        </Pressable>
                       </div>
                     </td>
                   </tr>
@@ -473,13 +469,13 @@ export default function AdminReviewsPage() {
               >
                 {deleting ? t("reviews.deleting") : t("reviews.delete")}
               </Button>
-              <button data-autofocus
+              <Pressable data-autofocus
                 disabled={deleting}
                 onClick={() => setConfirmDelete(null)}
                 className="px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition disabled:opacity-50"
               >
                 {t("common.cancel")}
-              </button>
+              </Pressable>
             </div>
         </Dialog>
       )}

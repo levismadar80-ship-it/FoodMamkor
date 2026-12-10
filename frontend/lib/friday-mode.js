@@ -1,6 +1,8 @@
 // @ts-check
 // MEH-50: שוק שישי mode — Thu 18:00 → Fri 14:00 Israel time.
-// Pure function, no async, no deps. Uses Intl for correct DST handling.
+// Pure function, no async. Uses Intl for correct DST handling; the zone is the
+// market's (lib/site-region.js, MEH-4444).
+import { MARKET_TIME_ZONE } from "@/lib/site-region";
 
 export function isFridayMode() {
   try {
@@ -13,7 +15,7 @@ export function isFridayMode() {
   }
   try {
     const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: "Asia/Jerusalem",
+      timeZone: MARKET_TIME_ZONE,
       weekday: "short",
       hour: "2-digit",
       // h23, not hour12:false: some engines print midnight as "24" (MEH-3860).

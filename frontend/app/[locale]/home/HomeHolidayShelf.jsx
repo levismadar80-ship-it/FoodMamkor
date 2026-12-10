@@ -27,12 +27,13 @@
  */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-4088
 import { getActiveHoliday } from "@/lib/holidays";
+import { useMountMoment } from "@/lib/use-client-store";
 import { HOLIDAY_SHELF_MAX, loadHolidayShelfRows } from "@/lib/holiday-shelf-rows";
 import { HOLIDAY_PAGE_MIN, holidayPageHref } from "@/lib/holiday-pages";
 import ProducerCard from "@/components/ProducerCard";
@@ -70,7 +71,16 @@ export default function HomeHolidayShelf({ seed = null }) {
     const found = seed?.asOf ? getActiveHoliday(seed.key, new Date(seed.asOf)) : null;
     return found ? { ...found, upcoming: Boolean(seed?.upcoming) } : null;
   });
-  const [holiday, setHoliday] = useState(seeded);
+  // MEH-882: after hydration the date-based holiday stands (read on the
+  // mount moment, so the prerender never reads the clock); the admin override
+  // (/holiday-mode) only replaces it.
+  const mountMoment = useMountMoment();
+  const dateHoliday = useMemo(
+    () => (mountMoment ? getActiveHoliday(null, mountMoment) : seeded),
+    [mountMoment, seeded]
+  );
+  const [forcedHoliday, setForcedHoliday] = useState(/** @type {any} */ (null));
+  const holiday = forcedHoliday ?? dateHoliday;
   // The rows remember which query they answer, so an admin override that
   // swaps the holiday never shows the old holiday's businesses under the new
   // heading while the new request is in flight.
@@ -83,15 +93,12 @@ export default function HomeHolidayShelf({ seed = null }) {
   });
 
   useEffect(() => {
-    // MEH-882: the date-based holiday resolves without the network; the admin
-    // override (/holiday-mode) only replaces it.
-    setHoliday(getActiveHoliday());
     api
       .get("/holiday-mode")
       .then((r) => {
         if (r.data?.enabled && r.data?.key) {
           const forced = getActiveHoliday(r.data.key);
-          if (forced) setHoliday(forced);
+          if (forced) setForcedHoliday(forced);
         }
       })
       .catch(() => { /* fail-open — the date-based holiday stands */ });

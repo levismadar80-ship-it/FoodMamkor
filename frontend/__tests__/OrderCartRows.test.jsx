@@ -27,6 +27,7 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
+  CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
   CalendarBlank: () => null,
   CookingPot: () => null,
@@ -134,7 +135,7 @@ function Page({ withMenu = true }) {
     <ProducerSections
       producer={producer}
       events={[]}
-      sectionRefs={{ current: {} }}
+     
       reviewsContainerRef={{ current: null }}
       reviewsVisible={false}
       orderCart={orderCart}
@@ -192,7 +193,7 @@ describe("product rows with ordering (MEH-3216 stage 5b)", () => {
 describe("the business's own page (MEH-3691)", () => {
   it("no «הוספה», no open line, a link to add an order in the dashboard", () => {
     render(
-      <ProducerSections producer={producer} events={[]} sectionRefs={{ current: {} }} orderCart={null} ownerTakesOrders isOwner />,
+      <ProducerSections producer={producer} events={[]} orderCart={null} ownerTakesOrders isOwner />,
     );
     expect(screen.queryByTestId("order-add")).toBeNull();
     expect(screen.queryByTestId("order-open-line")).toBeNull();
@@ -202,7 +203,7 @@ describe("the business's own page (MEH-3691)", () => {
   });
 
   it("a business that takes no orders shows its owner no such line", () => {
-    render(<ProducerSections producer={producer} events={[]} sectionRefs={{ current: {} }} orderCart={null} isOwner />);
+    render(<ProducerSections producer={producer} events={[]} orderCart={null} isOwner />);
     expect(screen.queryByTestId("order-owner-line")).toBeNull();
   });
 });
@@ -241,7 +242,7 @@ describe("the days line on the business page (MEH-3618)", () => {
       <ProducerSections
         producer={limited}
         events={[]}
-        sectionRefs={{ current: {} }}
+       
         reviewsContainerRef={{ current: null }}
         reviewsVisible={false}
         orderCart={null}

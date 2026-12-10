@@ -13,6 +13,13 @@ import { approveConfirmMessage } from "@/lib/admin-review-checklist";
 import api from "@/lib/api";
 import he from "@/messages/he.json";
 import { renderHe as render } from "./helpers/render-with-he";
+import { FreshSwr } from "./helpers/fresh-swr";
+
+// MEH-4467: the items read goes through useUserApi, which waits for a
+// signed-in user; each hook gets its own SWR cache.
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
+}));
 
 // MEH-3170: the title + confirm copy moved to messages/he.json. Read from the
 // catalog the app ships, through a translator built the way next-intl's is.
@@ -275,13 +282,13 @@ describe("ReviewEvidence (chunk 4) — rendered inside the expanded checklist", 
 
 describe("useReviewChecklist — persistence + the soft approve gate", () => {
   it("loads the active items on mount", async () => {
-    const { result } = renderHook(() => useReviewChecklist(vi.fn()));
+    const { result } = renderHook(() => useReviewChecklist(vi.fn()), { wrapper: FreshSwr });
     await waitFor(() => expect(result.current.items).toHaveLength(ITEMS.length));
-    expect(api.get).toHaveBeenCalledWith("/admin/checklist-items");
+    expect(api.get.mock.calls.map((c) => c[0])).toEqual(["/admin/checklist-items"]);
   });
 
   it("persists a tick through the API", async () => {
-    const { result } = renderHook(() => useReviewChecklist(vi.fn()));
+    const { result } = renderHook(() => useReviewChecklist(vi.fn()), { wrapper: FreshSwr });
     await waitFor(() => expect(result.current.items).toHaveLength(3));
 
     await act(async () => result.current.toggleItem("p1", ITEMS[0].id));
@@ -298,7 +305,7 @@ describe("useReviewChecklist — persistence + the soft approve gate", () => {
     // The dangerous direction is leaving the tick on screen after a failed
     // save: the admin would believe a check was recorded when nothing was.
     api.put.mockRejectedValueOnce(new Error("boom"));
-    const { result } = renderHook(() => useReviewChecklist(vi.fn()));
+    const { result } = renderHook(() => useReviewChecklist(vi.fn()), { wrapper: FreshSwr });
     await waitFor(() => expect(result.current.items).toHaveLength(3));
 
     await act(async () => result.current.toggleItem("p1", ITEMS[0].id));
@@ -313,7 +320,7 @@ describe("useReviewChecklist — persistence + the soft approve gate", () => {
     // state now, so clearing would make a reopen look like the checks never
     // happened until the refetch landed. Asserting the new contract rather than
     // deleting the old test.
-    const { result } = renderHook(() => useReviewChecklist(vi.fn()));
+    const { result } = renderHook(() => useReviewChecklist(vi.fn()), { wrapper: FreshSwr });
     await waitFor(() => expect(result.current.items).toHaveLength(3));
 
     await act(async () => result.current.toggleItem("p1", ITEMS[0].id));
@@ -328,7 +335,7 @@ describe("useReviewChecklist — persistence + the soft approve gate", () => {
 
   it("opens the confirm dialog (does not approve) when items remain unticked", async () => {
     const approve = vi.fn();
-    const { result } = renderHook(() => useReviewChecklist(approve));
+    const { result } = renderHook(() => useReviewChecklist(approve), { wrapper: FreshSwr });
     await waitFor(() => expect(result.current.items).toHaveLength(3));
 
     act(() => result.current.attemptApprove({ id: "p1" }));
@@ -342,7 +349,7 @@ describe("useReviewChecklist — persistence + the soft approve gate", () => {
 
   it("approves straight through (no dialog) when all items are ticked", async () => {
     const approve = vi.fn();
-    const { result } = renderHook(() => useReviewChecklist(approve));
+    const { result } = renderHook(() => useReviewChecklist(approve), { wrapper: FreshSwr });
     await waitFor(() => expect(result.current.items).toHaveLength(3));
 
     for (const item of ITEMS) {
@@ -357,7 +364,7 @@ describe("useReviewChecklist — persistence + the soft approve gate", () => {
 
   it("confirmApprove fires the real approve and closes the dialog", async () => {
     const approve = vi.fn();
-    const { result } = renderHook(() => useReviewChecklist(approve));
+    const { result } = renderHook(() => useReviewChecklist(approve), { wrapper: FreshSwr });
     await waitFor(() => expect(result.current.items).toHaveLength(3));
 
     act(() => result.current.attemptApprove({ id: "p3" }));
@@ -378,7 +385,7 @@ describe("useReviewChecklist — persistence + the soft approve gate", () => {
     // old code called approve() here and approveConfirm stayed null.
     api.get.mockRejectedValueOnce(new Error("network"));
     const approve = vi.fn();
-    const { result } = renderHook(() => useReviewChecklist(approve));
+    const { result } = renderHook(() => useReviewChecklist(approve), { wrapper: FreshSwr });
     await waitFor(() => expect(result.current.itemsError).toBe(true));
 
     act(() => result.current.attemptApprove({ id: "p1" }));
@@ -399,7 +406,7 @@ describe("useReviewChecklist — persistence + the soft approve gate", () => {
       () => new Promise((resolve) => (settle = resolve)),
     );
     const approve = vi.fn();
-    const { result } = renderHook(() => useReviewChecklist(approve));
+    const { result } = renderHook(() => useReviewChecklist(approve), { wrapper: FreshSwr });
 
     act(() => result.current.attemptApprove({ id: "p1" }));
 
@@ -429,7 +436,7 @@ describe("useReviewChecklist — persistence + the soft approve gate", () => {
     //
     // Deterministic — it depends on React batching two calls in one act(),
     // not on how many times React chooses to invoke an updater.
-    const { result } = renderHook(() => useReviewChecklist(vi.fn()));
+    const { result } = renderHook(() => useReviewChecklist(vi.fn()), { wrapper: FreshSwr });
     await waitFor(() => expect(result.current.items).toHaveLength(3));
     api.get.mockClear();
 
@@ -451,7 +458,7 @@ describe("useReviewChecklist — persistence + the soft approve gate", () => {
     // setApproveConfirm updater, so a double-invoke sent two approve requests.
     const approve = vi.fn();
     const { result } = renderHook(() => useReviewChecklist(approve), {
-      wrapper: ({ children }) => <StrictMode>{children}</StrictMode>,
+      wrapper: ({ children }) => <StrictMode><FreshSwr>{children}</FreshSwr></StrictMode>,
     });
     await waitFor(() => expect(result.current.items).toHaveLength(3));
 
@@ -464,7 +471,7 @@ describe("useReviewChecklist — persistence + the soft approve gate", () => {
 
   it("cancelApprove closes the dialog WITHOUT approving", async () => {
     const approve = vi.fn();
-    const { result } = renderHook(() => useReviewChecklist(approve));
+    const { result } = renderHook(() => useReviewChecklist(approve), { wrapper: FreshSwr });
     await waitFor(() => expect(result.current.items).toHaveLength(3));
 
     act(() => result.current.attemptApprove({ id: "p4" }));

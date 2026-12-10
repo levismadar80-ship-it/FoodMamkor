@@ -25,6 +25,7 @@ from app.models.product_orders import (
     PRODUCT_ORDER_MAX_WINDOWS,
     PriceUnit,
 )
+from app.schemas.rescue import UtcDatetimeOut  # MEH-4462
 
 TOO_MANY_WINDOWS_DETAIL = f"אפשר להגדיר עד {PRODUCT_ORDER_MAX_WINDOWS} חלונות זמן"
 WINDOW_ENDS_BEFORE_START_DETAIL = "שעת הסיום צריכה להיות אחרי שעת ההתחלה"
@@ -337,9 +338,33 @@ class PrepLineOut(BaseModel):
     product_limit: int | None = None
 
 
+class PrepGroupBuyOut(BaseModel):
+    """MEH-4462: a group buy picked up that day — units, never who."""
+
+    id: UUID
+    title: str
+    product_name: str
+    unit: str | None = None
+    units: int
+    funded: bool
+
+
+class PrepBagsOut(BaseModel):
+    """MEH-4462: one surprise-bag offer of that day — counts, never codes."""
+
+    id: UUID
+    item_name: str | None = None
+    qty_total: int
+    reserved: int
+    pickup_start: UtcDatetimeOut
+    pickup_end: UtcDatetimeOut
+
+
 class PrepDayOut(BaseModel):
     day: date
     lines: list[PrepLineOut]
+    group_buys: list[PrepGroupBuyOut] = []
+    bags: list[PrepBagsOut] = []
 
 
 class PrepListOut(BaseModel):
