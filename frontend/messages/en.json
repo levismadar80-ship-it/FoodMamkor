@@ -9631,6 +9631,7 @@
       "cancelling": "Cancelling…",
       "done": "Your sign-up was cancelled.",
       "not_found": "This link isn't valid or has expired.",
+      "home": "Back to home",
       "generic": "Something went wrong. Try again.",
       "back_event": "To the event page",
       "back_experience": "To the workshop page",

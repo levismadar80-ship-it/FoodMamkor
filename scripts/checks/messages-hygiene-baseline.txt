@@ -505,7 +505,7 @@ duplicate	4	שומרת…
 duplicate	4	תנאי שימוש
 duplicate	5	אודות
 duplicate	5	גראס פד
-duplicate	5	חזרה לדף הבית
+duplicate	6	חזרה לדף הבית
 duplicate	5	חזרה לכלים
 duplicate	5	חינם
 duplicate	5	כותרת
