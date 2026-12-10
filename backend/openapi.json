@@ -10449,6 +10449,128 @@
         "title": "LeadsSyncBusiness",
         "type": "object"
       },
+      "LeadsSyncLead": {
+        "additionalProperties": false,
+        "description": "A prospect from outreach_leads (MEH-4536): a visitor's suggestion\n(«community»), a business asking for its own page («self_request») or one\ntyped in the admin («manual»). The suggester's name and email are a\nprivate person's, not the lead's, so they have no field here.",
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "instagram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instagram"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "phones": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Phones",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "city",
+          "phones",
+          "instagram",
+          "website",
+          "source",
+          "status",
+          "reason",
+          "notes",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "LeadsSyncLead",
+        "type": "object"
+      },
       "LeadsSyncOut": {
         "properties": {
           "businesses": {
@@ -10465,12 +10587,25 @@
           "generated_at": {
             "title": "Generated At",
             "type": "string"
+          },
+          "leads": {
+            "items": {
+              "$ref": "#/components/schemas/LeadsSyncLead"
+            },
+            "title": "Leads",
+            "type": "array"
+          },
+          "leads_count": {
+            "title": "Leads Count",
+            "type": "integer"
           }
         },
         "required": [
           "generated_at",
           "count",
-          "businesses"
+          "businesses",
+          "leads_count",
+          "leads"
         ],
         "title": "LeadsSyncOut",
         "type": "object"
@@ -42660,7 +42795,7 @@
     },
     "/internal/leads-sync": {
       "get": {
-        "description": "Every business on the site with its status, owner and claim-link state.\n\nHeader `X-Leads-Sync-Token` must equal `LEADS_SYNC_TOKEN`. No email and no\nowner name in the answer; phones are there because the sheet matches rows\nby phone.",
+        "description": "Every business on the site with its status, owner and claim-link state,\nand every outreach lead (MEH-4536) without its suggester.\n\nHeader `X-Leads-Sync-Token` must equal `LEADS_SYNC_TOKEN`. No email and no\nowner name in the answer; phones are there because the sheet matches rows\nby phone.",
         "operationId": "leads_sync_internal_leads_sync_get",
         "parameters": [
           {
