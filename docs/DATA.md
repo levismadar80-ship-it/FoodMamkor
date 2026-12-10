@@ -2107,6 +2107,8 @@ POST   /producers/me/availability-state            producer  — MEH-291 enum wr
                                                               a refused transition → 400 {code:"invalid_availability_transition",
                                                               params:{from, to}} (MEH-1943; unreachable while every state may move to both)
                                                               vacation_until optional: none = «סגור זמנית» (MEH-4571; was REQUIRED, 422)
+                                                              producers.opening_date (MEH-4571, alembic a4d8f2c6e913, nullable Date): «נפתח בקרוב» until that Israel day;
+                                                              written by PUT /producers/me, the admin PUT/POST; served on ProducerListOut; takes_orders() is false before it.
                                                               the ONLY availability write endpoint — the legacy POST /availability and
                                                               /availability-status are deleted (MEH-2758). PUT /admin/producers/{id} refuses
                                                               a CHANGE into a non-writable state (422, same code); an unchanged legacy value

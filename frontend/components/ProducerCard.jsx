@@ -3,7 +3,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
 import { Link } from "@/i18n/navigation";
@@ -22,6 +22,8 @@ import { resolveDeliveryFee } from "@/lib/delivery-fee";
 // would be two owners for one status, and they would drift on the first change.
 // Nothing is mutated there; this is a read-only reuse of pure helpers.
 import { orderStatusLabel, resolveHeaderStatus } from "@/app/[locale]/producer/[id]/lib/order-status";
+import { getOpeningSoonDate } from "@/app/[locale]/producer/[id]/lib/producer-format"; // MEH-4571
+import { israelToday } from "@/lib/israel-date";
 import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, approxKm } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
@@ -288,6 +290,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // MEH-3987: a dated badge (kashrut) is judged by the shared "now", never by
   // the clock read in render.
   const now = useNow();
+  const locale = useLocale(); // MEH-4571: the opening date is formatted per locale
   const earnedBadges = badgeCount(producer, now);
   const shownBadges = useBadgesThatFit(badgeLineRef, earnedBadges);
   const hiddenBadges = earnedBadges - shownBadges;
@@ -390,6 +393,8 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
     isVacation: isOnVacation,
     orderStatus,
     takesSiteOrders: Boolean(producer.takes_site_orders),
+    // MEH-4571: «נפתח ב־…» replaces the order-hours line until the opening day.
+    openingDate: getOpeningSoonDate(producer, locale, israelToday(now)),
   });
   // `nextChange` is checked on the open branch, not assumed (MEH-1546 found
   // a null one on the closed branch rendering the epoch).
@@ -815,7 +820,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           // MEH-3508: a fact line like delivery — 12px, 14px icon, same gap.
           <p
             className={`flex items-start gap-1 text-xs ${orderLineStatus.tone}`}
-            data-testid={orderLineOpen ? "card-order-window" : "card-order-window-closed"}
+            data-testid={orderLineStatus.branch === "opening_soon" ? "card-opening-soon" : orderLineOpen ? "card-order-window" : "card-order-window-closed"}
           >
             <Clock size={14} className="shrink-0 mt-[1px]" aria-hidden="true" />
             <span className="min-w-0">{orderLineLabel}</span>

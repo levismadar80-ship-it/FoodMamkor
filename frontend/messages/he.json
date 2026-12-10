@@ -1126,7 +1126,8 @@
           "orders_closed": "ההזמנות סגורות עכשיו · נפתחות {day} ב־{time}",
           "preorder": "הזמנה מראש · שעות ההזמנות מ{day} ב־{time}",
           "preorder_no_time": "הזמנה מראש",
-          "orders_open": "פתוח להזמנות · עד {time}"
+          "orders_open": "פתוח להזמנות · עד {time}",
+          "opening_soon": "נפתח ב־{date}"
         },
         "excerpt_footer": "מתוך הביקורות",
         "excerpt_all": "לכל הביקורות",
@@ -2430,7 +2431,9 @@
           "owner_photo": "תמונת בעלת העסק",
           "owner_photo_remove": "הסרת תמונה",
           "secondary_phone": "טלפון נוסף (לא חובה)",
-          "secondary_phone_label": "למה המספר הזה? (למשל: להזמנות)"
+          "secondary_phone_label": "למה המספר הזה? (למשל: להזמנות)",
+          "opening_date": "תאריך פתיחה",
+          "opening_date_hint": "עד התאריך הזה הדף יציג «נפתח ב…», ואי אפשר יהיה להזמין. ריק = העסק כבר פתוח"
         },
         "duplicate": {
           "title": "נראה שכבר יש באתר עמוד לבית העסק הזה",
@@ -6508,7 +6511,16 @@
         "still_right": "עדיין נכון",
         "still_right_thanks": "תודה, עודכן.",
         "no_return_date": "עוד אין תאריך חזרה",
-        "saved_temporarily_closed": "נשמר — הדף מציג «סגור זמנית»"
+        "saved_temporarily_closed": "נשמר — הדף מציג «סגור זמנית»",
+        "opening_date_reveal": "העסק עוד לא נפתח? הוסיפו תאריך פתיחה",
+        "opening_date_label": "תאריך פתיחה",
+        "opening_date_hint": "עד התאריך הזה הדף יציג «נפתח ב…», ואי אפשר יהיה להזמין",
+        "opening_date_save": "שמרו",
+        "opening_date_remove": "הסירו את תאריך הפתיחה",
+        "opening_date_required": "בחרו תאריך פתיחה",
+        "opening_date_saved": "נשמר. עד יום הפתיחה הדף יציג «נפתח ב…»",
+        "opening_date_removed": "תאריך הפתיחה הוסר",
+        "opening_date_error": "לא הצלחנו לשמור את תאריך הפתיחה. נסו שוב"
       },
       "quick_links": {
         "locked_until_approved": "ייפתח אחרי אישור העסק",

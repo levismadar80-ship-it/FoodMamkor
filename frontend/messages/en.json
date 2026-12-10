@@ -1126,7 +1126,8 @@
           "orders_closed": "Orders are closed now · reopening {day} at {time}",
           "preorder": "Pre-order · Order hours from {day} at {time}",
           "preorder_no_time": "Pre-order",
-          "orders_open": "Open for orders · until {time}"
+          "orders_open": "Open for orders · until {time}",
+          "opening_soon": "Opens {date}"
         },
         "excerpt_footer": "From the reviews",
         "excerpt_all": "All reviews",
@@ -2430,7 +2431,9 @@
           "owner_photo": "Owner photo",
           "owner_photo_remove": "Remove photo",
           "secondary_phone": "Second phone (optional)",
-          "secondary_phone_label": "What is this number for? (e.g. orders)"
+          "secondary_phone_label": "What is this number for? (e.g. orders)",
+          "opening_date": "Opening date",
+          "opening_date_hint": "Until this date the page shows “Opens …” and takes no orders. Empty = already open"
         },
         "duplicate": {
           "title": "This business may already have a page",
@@ -6515,7 +6518,16 @@
         "still_right": "Still right",
         "still_right_thanks": "Thanks, updated.",
         "no_return_date": "No return date yet",
-        "saved_temporarily_closed": "Saved — the page shows “Temporarily closed”"
+        "saved_temporarily_closed": "Saved — the page shows “Temporarily closed”",
+        "opening_date_reveal": "Not open yet? Add an opening date",
+        "opening_date_label": "Opening date",
+        "opening_date_hint": "Until this date the page shows “Opens …” and takes no orders",
+        "opening_date_save": "Save",
+        "opening_date_remove": "Remove the opening date",
+        "opening_date_required": "Pick an opening date",
+        "opening_date_saved": "Saved. Until opening day the page shows “Opens …”",
+        "opening_date_removed": "Opening date removed",
+        "opening_date_error": "Couldn't save the opening date. Try again"
       },
       "quick_links": {
         "locked_until_approved": "Opens once your business is approved",

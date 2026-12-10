@@ -47,6 +47,9 @@ export function israelDayKey(date) {
 /**
  * Resolve the single status element. First match wins (MEH-1546):
  *   1 vacation            → gold-deep, copy unchanged
+ *   1b opening soon       → gold-deep, «נפתח ב־{date}» (MEH-4571): the business
+ *                           has not opened, so its order hours say nothing yet.
+ *                           `openingDate` is the formatted date, or null.
  *   (2 full/full_this_week → muted — REMOVED, MEH-2759: pause-only states)
  *   3 order window closed → muted, "orders closed now · reopening {day} at {time}"
  *     3a …and the business takes orders on the site → muted, "pre-order ·
@@ -74,9 +77,12 @@ export function israelDayKey(date) {
  * it, and it maps to branch 4. The "until {time}" suffix carries the cutoff
  * honestly — no urgency styling, no countdown.
  */
-export function resolveHeaderStatus({ isVacation, orderStatus, takesSiteOrders = false }) {
+export function resolveHeaderStatus({ isVacation, orderStatus, takesSiteOrders = false, openingDate = null }) {
   if (isVacation) {
     return { branch: "vacation", tone: "text-gold-deep", testid: "status-vacation" };
+  }
+  if (openingDate) {
+    return { branch: "opening_soon", tone: "text-gold-deep", testid: "status-opening-soon", openingDate };
   }
   if (orderStatus?.state === "closed") {
     // A window object whose every day is unusable (close <= open on all of
@@ -142,6 +148,8 @@ export function orderStatusLabel(status, t) {
       : t(fallbackKey);
   };
   switch (status.branch) {
+    case "opening_soon": // MEH-4571
+      return t("producer.detail.header.status.opening_soon", { date: status.openingDate });
     case "closed":
       return t("producer.detail.header.status.closed");
     // The mapper guarantees nextChange is a Date on these two. The dayKey

@@ -373,6 +373,9 @@ export const ProducerListSchema = z.object({
   // UTC); null = never. Declared now so z.object does not strip it before the
   // «אושר ע״י בית העסק» tag that reads it ships.
   availability_confirmed_at: z.string().nullable().optional(),
+  // MEH-4571: «נפתח בקרוב» date (YYYY-MM-DD) → the card's status line.
+  // Declared so z.object does not strip it before ProducerCard reads it.
+  opening_date: z.string().nullable().optional(),
   has_physical_location: z.boolean().nullable().optional(),  // → "משלוחים בלבד" pill, ProducerCard.jsx:356
   // MEH-3968: the card reads it to leave a nationwide business's zones out of
   // its fee, as DeliveryBlock's top line does (MEH-3511). Undeclared, it was

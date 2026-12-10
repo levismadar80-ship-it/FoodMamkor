@@ -513,6 +513,8 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         form.availability_state === "on_vacation" && form.vacation_until
           ? form.vacation_until
           : null,
+      // MEH-4571: «נפתח בקרוב» until this day; empty = already open.
+      opening_date: form.opening_date || null,
     };
 
     run(
@@ -1248,6 +1250,18 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             dir="ltr"
           />
         )}
+        {/* MEH-4571: «נפתח בקרוב». No `min`: a past date is simply open, and
+            the form resubmits it on every save. */}
+        <div className="mt-3">
+          <Input
+            type="date"
+            label={t("producers.form.fields.opening_date")}
+            helperText={t("producers.form.fields.opening_date_hint")}
+            value={form.opening_date}
+            onChange={(e) => update("opening_date", e.target.value)}
+            dir="ltr"
+          />
+        </div>
       </Section>
 
       <Section title={t("producers.form.sections.admin_notes")}>

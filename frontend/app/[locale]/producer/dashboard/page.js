@@ -46,6 +46,7 @@ import { copyOrThrow } from "@/lib/clipboard";
 import { getWhatsAppChatHref } from "@/lib/utils";
 import Input from "@/components/ui/Input";
 import Checkbox from "@/components/ui/Checkbox"; // MEH-4571
+import OpeningDateField from "@/components/dashboard/OpeningDateField"; // MEH-4571
 import IconButton from "@/components/ui/IconButton";
 import AvailabilityStillRight from "@/components/dashboard/AvailabilityStillRight"; // MEH-2697
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
@@ -910,6 +911,13 @@ export default function ProducerDashboardPage() {
             )}
           </div>
         )}
+        {/* MEH-4571: «נפתח בקרוב» — one link until she needs it. */}
+        <OpeningDateField
+          openingDate={producer.opening_date}
+          onSaved={(value) =>
+            setData((prev) => (prev ? { ...prev, producer: { ...prev.producer, opening_date: value } } : prev))
+          }
+        />
         <AvailabilityStillRight
           confirmedAt={producer.availability_confirmed_at}
           state={producer.availability_state}
