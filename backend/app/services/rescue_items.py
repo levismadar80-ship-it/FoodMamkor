@@ -131,7 +131,7 @@ def check_point_day_room(
             status_code=status.HTTP_409_CONFLICT,
             detail=api_error_detail(
                 "rescue_items_cap",
-                "אפשר לפרסם עד {max} פריטים בנקודה ביום",
+                "אפשר לפרסם עד {max} פריטים ביום בכל נקודת איסוף",
                 max=RESCUE_MAX_ITEMS_PER_POINT_DAY,
             ),
         )
