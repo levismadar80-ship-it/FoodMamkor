@@ -202,6 +202,10 @@ def main():
         except Exception as exc:
             print(f"back_check: {phase.__module__} stopped — {type(exc).__name__}: {exc}", file=sys.stderr)
             swipe_rc = max(swipe_rc, 2)
+    if swipe_host.gate():
+        # The release gate checks the swipe only: the history.back() rounds
+        # never showed the swipe flash, and their video shows the address bar.
+        return swipe_rc
     rc = _backs(args, video)
     return swipe_host.combine(rc, swipe_rc)
 

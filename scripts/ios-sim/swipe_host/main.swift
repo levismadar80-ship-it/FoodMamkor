@@ -78,7 +78,18 @@ final class Host: UIResponder, UIApplicationDelegate {
         window!.rootViewController = vc
         window!.makeKeyAndVisible()
         log("LOAD \(url.absoluteString) rounds \(rounds) intl-cache \(cacheIntl)")
-        web.load(URLRequest(url: url))
+        var req = URLRequest(url: url)
+        // Release gate (MEH-4167): staging sits behind Vercel Deployment
+        // Protection. The secret comes in the environment, only for a launch
+        // on the site under test (never the baseline host), goes in a header
+        // of this first request only, and Vercel answers with a cookie that
+        // carries the rest of the session. It is never logged or put in a URL.
+        if let bypass = ProcessInfo.processInfo.environment["BYPASS"], !bypass.isEmpty {
+            req.setValue(bypass, forHTTPHeaderField: "x-vercel-protection-bypass")
+            req.setValue("true", forHTTPHeaderField: "x-vercel-set-bypass-cookie")
+            log("BYPASS header on the first request")
+        }
+        web.load(req)
         after(15) { self.control() }
         return true
     }

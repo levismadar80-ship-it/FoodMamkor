@@ -67,6 +67,28 @@ def build(out):
     return app
 
 
+def gate():
+    """The release gate (IOS_GATE=1, MEH-4167): one device, no site-cache
+    A/B, no Safari history.back() rounds, so a run fits the free macOS
+    minutes (about 12 minutes instead of 25)."""
+    return os.environ.get("IOS_GATE") == "1"
+
+
+def launch_env(env, url, source=None):
+    """The environment for `simctl launch`. When a Vercel bypass secret is set
+    and the URL is on the site under test (BYPASS_ORIGIN), the app gets it as
+    BYPASS (simctl passes SIMCTL_CHILD_* through). Any other host — the
+    example.com baseline — never sees it."""
+    source = os.environ if source is None else source
+    merged = dict(env if env is not None else source)
+    secret = source.get("VERCEL_AUTOMATION_BYPASS_SECRET", "")
+    origin = source.get("BYPASS_ORIGIN", "")
+    merged.pop("SIMCTL_CHILD_BYPASS", None)
+    if secret and origin and (url == origin or url.startswith(origin + "/")):
+        merged["SIMCTL_CHILD_BYPASS"] = secret
+    return merged
+
+
 def session(udid, out, name, url, rounds, selector, env=None, mode="plain"):
     """One launch: record, stream WebKit's swipe log, return (app log, frames)."""
     video = os.path.join(out, f"host-{name}.mp4")
@@ -85,7 +107,8 @@ def session(udid, out, name, url, rounds, selector, env=None, mode="plain"):
     try:
         res = subprocess.run(["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process",
                               udid, BUNDLE, url, str(rounds), selector, mode],
-                             capture_output=True, text=True, timeout=120 + rounds * 30, env=env)
+                             capture_output=True, text=True, timeout=120 + rounds * 30,
+                             env=launch_env(env, url))
         app_log = res.stdout + res.stderr
     except subprocess.TimeoutExpired as exc:
         app_log = (exc.stdout or b"").decode(errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
@@ -242,6 +265,8 @@ def one_device(label, udid, env, app, origin, share, out, deadline=None):
         ("page-rescue", origin + "/rescue", 2, 'main a[href*="/rescue/"]', "plain"),
         ("site-cache", site, ROUNDS, card, "cache"),
     ):
+        if gate() and name == "site-cache":
+            continue
         if deadline is not None and time.monotonic() > deadline:
             print(f"swipe_host [{label}-{name}]: skipped — over budget", file=sys.stderr)
             continue
@@ -267,7 +292,7 @@ def run(udid, base, out):
     # A budget keeps the job inside its 30-minute limit.
     deadline = time.monotonic() + BUDGET_S
     reports = []
-    for label in ("default", "ios26"):
+    for label in ("default",) if gate() else ("default", "ios26"):
         if time.monotonic() > deadline:
             print(f"swipe_host [{label}]: skipped — over the {BUDGET_S // 60}-minute budget", file=sys.stderr)
             break

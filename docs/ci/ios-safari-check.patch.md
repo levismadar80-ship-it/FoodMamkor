@@ -45,8 +45,8 @@ iPhone's own is Safari in Apple's iOS Simulator, which needs macOS.
 - **Public URLs only.** The address bar is in the video, so a Vercel bypass
   secret in a URL would be published in the artifact. Staging and previews are
   out until there is a way in without a URL secret.
-- **Not a gate.** It is not in any aggregator; a red run is read by the thread
-  that owns MEH-4059 and becomes a card.
+- **Not in an aggregator.** It is its own required check on release PRs
+  (§5b), not part of `CI gate`.
 
 ## 4 · Evidence for the detector
 
@@ -98,6 +98,35 @@ even when a later round stops, or drop or repair the `/` round.
 
 The first `workflow_dispatch` run after the paste is the check: its video is
 read before the card closes.
+
+## 5b · Release gate (Sapir 10/12, MEH-4167)
+
+Sapir approved a required iPhone check on every release PR, at no cost. She
+set the account's Actions budget to $0 with «Stop usage when budget limit is
+reached» (10/12 10:41 IL), so macOS minutes come only from the included
+usage: $12 a month on GitHub Free, macOS at $0.062/min, about 190 minutes
+(docs.github.com «GitHub Actions billing»). The workflow changes to fit:
+
+- **Trigger:** `pull_request` to `main` (opened, synchronize, reopened,
+  ready_for_review), plus `workflow_dispatch`. The Monday cron is removed
+  (100 minutes a month the gate needs more).
+- **Private mode:** no longer skipped. A GitHub-hosted Mac is the only way to
+  run it; the self-hosted runner is not a Mac.
+- **Gate mode** (`IOS_GATE=1`, PR runs only): the default device only (no
+  iOS 26), no `site-cache` A/B, no Safari `history.back()` rounds. About 12
+  minutes instead of 25, so about 15 releases a month fit.
+- **Target:** staging (`https://staging.mehamakor.co.il`), which carries the
+  release's code. Vercel protection is passed with
+  `VERCEL_AUTOMATION_BYPASS_SECRET` in a header of the host app's first
+  request, only for a launch on `BYPASS_ORIGIN` (never the example.com
+  baseline); Vercel's cookie carries the rest. Never in a URL, never logged.
+  `tests/test_meh4167_swipe_check.py` holds the host rule.
+- **Red** = a gap or a blank frame after a swipe (`swipe_host.verdict`), or a
+  run that proves nothing (2), or no minutes left that month (the job does not
+  start). The merge captain reads the run before the release merges.
+- **Required:** the check `ios-safari` goes into the `main` ruleset only after
+  this workflow is on `staging`; before that, a release PR would wait forever
+  for a check that never reports.
 
 ## 6 · How to apply
 

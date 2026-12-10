@@ -165,3 +165,34 @@ def test_verdict_a_page_with_no_card_today_does_not_make_the_run_void():
     full = [0] * swipe_host.ROUNDS
     reps = [_rep("default-site", full), _rep("default-page-rescue", [])]
     assert swipe_host.verdict(reps) == 0
+
+
+def test_release_gate_sends_the_bypass_secret_only_to_the_site_under_test():
+    import swipe_host
+    src = {"PATH": "/bin", "VERCEL_AUTOMATION_BYPASS_SECRET": "s3cret",
+           "BYPASS_ORIGIN": "https://staging.mehamakor.co.il"}
+    site = swipe_host.launch_env(None, "https://staging.mehamakor.co.il/producers", src)
+    assert site["SIMCTL_CHILD_BYPASS"] == "s3cret"
+    assert site["PATH"] == "/bin"
+    # the example.com baseline, and a look-alike host, never get it
+    assert "SIMCTL_CHILD_BYPASS" not in swipe_host.launch_env(None, "https://example.com/", src)
+    assert "SIMCTL_CHILD_BYPASS" not in swipe_host.launch_env(
+        None, "https://staging.mehamakor.co.il.evil.example/", src)
+    # a device env (the iOS 26 Xcode) is kept, and gets the secret too
+    dev = swipe_host.launch_env({"DEVELOPER_DIR": "/x"}, "https://staging.mehamakor.co.il/", src)
+    assert dev == {"DEVELOPER_DIR": "/x", "SIMCTL_CHILD_BYPASS": "s3cret"}
+
+
+def test_without_a_secret_or_an_origin_nothing_is_passed():
+    import swipe_host
+    url = "https://mehamakor.co.il/producers"
+    assert "SIMCTL_CHILD_BYPASS" not in swipe_host.launch_env(None, url, {"BYPASS_ORIGIN": "https://mehamakor.co.il"})
+    assert "SIMCTL_CHILD_BYPASS" not in swipe_host.launch_env(None, url, {"VERCEL_AUTOMATION_BYPASS_SECRET": "s"})
+
+
+def test_release_gate_flag(monkeypatch):
+    import swipe_host
+    monkeypatch.setenv("IOS_GATE", "1")
+    assert swipe_host.gate()
+    monkeypatch.setenv("IOS_GATE", "0")
+    assert not swipe_host.gate()
