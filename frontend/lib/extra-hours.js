@@ -82,27 +82,31 @@ function closedToday(specialHours, now) {
 }
 
 /**
- * One service: open at `now`? A 24/7 service is open unless today is marked
- * closed; a scheduled one uses the order-window clock, which already applies
- * today's special hours.
- * @param {{always_open: boolean, hours: any}} item
- * @param {any} specialHours
+ * One service: open at `now`? A date the owner marked closed in «שעות
+ * מיוחדות» closes every service. Other special hours are the BUSINESS's
+ * hours of that day, not the service's, so they are not applied: a kitchen
+ * open 18:00–22:00 keeps its own hours on a day the shop opens 10:00–12:00.
+ * Returns the test for one service, `(item) => boolean`.
+ * @param {any} producer
  * @param {Date} now
+ * @returns {(item: {always_open: boolean, hours: any}) => boolean}
  */
-function itemOpen(item, specialHours, now) {
-  if (item.always_open) return !closedToday(specialHours, now);
-  const status = getOrderWindowStatus(item.hours, now, specialHours);
-  return status?.state === "open" || status?.state === "closing_soon";
+export function extraOpenAt(producer, now) {
+  const shut = isOnVacation(producer) || closedToday(producer?.special_hours, now);
+  return (item) => {
+    if (shut) return false;
+    if (item.always_open) return true;
+    const status = getOrderWindowStatus(item.hours, now, null);
+    return status?.state === "open" || status?.state === "closing_soon";
+  };
 }
 
 /**
  * The first extra service open at `now`, or null. Vacation wins: a business on
- * vacation shows no open service (the same rule as the site chat,
- * services/chat_business_context.py).
+ * vacation shows no open service.
  * @param {any} producer
  * @param {Date} [now]
  */
 export function openExtraService(producer, now = new Date()) {
-  if (isOnVacation(producer)) return null;
-  return extraHoursOf(producer).find((item) => itemOpen(item, producer?.special_hours, now)) ?? null;
+  return extraHoursOf(producer).find(extraOpenAt(producer, now)) ?? null;
 }

@@ -1232,4 +1232,3 @@ from app.schemas.site import (  # noqa: E402
     WhatsAppClickIn as WhatsAppClickIn,
     _CITY_URLISH_REGEX as _CITY_URLISH_REGEX,
 )
-

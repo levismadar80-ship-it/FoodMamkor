@@ -5,10 +5,13 @@
  * The editor is walked through the 5-state matrix of CLAUDE.md: 0 / 1 / many
  * services, each with the form closed and open.
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import he from "@/messages/he.json";
+import en from "@/messages/en.json";
 import { render, screen, fireEvent, within, waitFor } from "@testing-library/react";
 
 import {
+  EXTRA_HOURS_KINDS,
   extraHoursToString,
   openExtraService,
   stringToExtraHours,
@@ -16,7 +19,7 @@ import {
 import ExtraHoursEditor, {
   extraHoursSummary,
 } from "@/app/[locale]/producer/dashboard/edit/ExtraHoursEditor";
-import ExtraHoursSets from "@/app/[locale]/producer/[id]/components/ExtraHoursSets";
+import { ExtraHoursSets } from "@/app/[locale]/producer/[id]/components/OrderWindowStrip";
 import api from "@/lib/api";
 
 vi.mock("next-intl", () => {
@@ -187,5 +190,66 @@ describe("ExtraHoursSets — the business page", () => {
     render(<ExtraHoursSets producer={{ availability_state: "on_vacation", extra_hours: [FRIDGE_24_7] }} />);
     expect(screen.getByTestId("hours-set")).toBeTruthy();
     expect(screen.queryByTestId("extra-hours-open-now")).toBeNull();
+  });
+});
+
+const KITCHEN_EVENING = {
+  kind: "kitchen",
+  always_open: false,
+  hours: { thursday: [{ open: "18:00", close: "22:00" }] },
+};
+
+describe("MEH-4563 review fixes", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("a scheduled service keeps its own hours on a day the business has special hours", () => {
+    const special = { "2026-12-10": { ranges: [{ open: "10:00", close: "12:00" }] } };
+    const p = { extra_hours: [KITCHEN_EVENING], special_hours: special };
+    expect(openExtraService(p, THU_2130)).toEqual(KITCHEN_EVENING);
+    expect(openExtraService(p, new Date("2026-12-10T09:00:00Z"))).toBeNull(); // 11:00, inside the shop's day
+  });
+
+  it("the business page marks every open service, not only the first", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(THU_2130);
+    render(<ExtraHoursSets producer={{ extra_hours: [FRIDGE_24_7, KITCHEN_EVENING] }} />);
+    expect(screen.getAllByTestId("extra-hours-open-now")).toHaveLength(2);
+    // The scheduled one lists its week in the same card as the order and visit sets.
+    expect(screen.getByTestId("extra-kitchen-schedule").textContent).toContain("18:00");
+  });
+
+  it("all nine kinds used: no add link", () => {
+    renderEditor(EXTRA_HOURS_KINDS.map((kind) => ({ kind, always_open: true, hours: null })));
+    expect(screen.getAllByTestId("extra-hours-row")).toHaveLength(EXTRA_HOURS_KINDS.length);
+    expect(screen.queryByTestId("extra-hours-add")).toBeNull();
+  });
+
+  it("a failed save shows the error and keeps the form open", async () => {
+    api.put.mockImplementationOnce(() => Promise.reject(new Error("network")));
+    renderEditor(null);
+    fireEvent.click(screen.getByTestId("extra-hours-add"));
+    fireEvent.click(screen.getByTestId("extra-hours-save"));
+    await waitFor(() => expect(screen.getByText("save_error")).toBeTruthy());
+    expect(screen.getByTestId("extra-hours-form")).toBeTruthy();
+  });
+
+  it("an open form is reported unsaved, and rows cannot be deleted meanwhile", () => {
+    const reportDirty = vi.fn();
+    render(<ExtraHoursEditor profile={{ extra_hours: [FRIDGE_24_7] }} onSave={() => {}} reportDirty={reportDirty} />);
+    expect(reportDirty).toHaveBeenLastCalledWith("extraHours", false);
+    fireEvent.click(screen.getByTestId("extra-hours-add"));
+    expect(reportDirty).toHaveBeenLastCalledWith("extraHours", true);
+    expect(screen.getByTestId("extra-hours-delete").disabled).toBe(true);
+  });
+
+  it("he and en name every kind in every place a kind is shown", () => {
+    for (const messages of [he, en]) {
+      const ns = messages.producer.extra_hours;
+      for (const k of EXTRA_HOURS_KINDS) {
+        expect(ns.kinds[k], `kinds.${k}`).toBeTruthy();
+        expect(ns.summary_always_open[k], `summary_always_open.${k}`).toBeTruthy();
+        expect(ns.open_now_card[k], `open_now_card.${k}`).toBeTruthy();
+      }
+    }
   });
 });

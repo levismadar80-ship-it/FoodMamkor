@@ -1442,7 +1442,7 @@
         "dinner": "Serving dinner now",
         "happy_hours": "Happy hour now"
       },
-      "business_opens": "The business opens {day} at {time}"
+      "orders_reopen": "Orders open {day} at {time}"
     }
   },
   "recipes": {

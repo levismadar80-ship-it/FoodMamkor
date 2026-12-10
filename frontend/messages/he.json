@@ -1442,7 +1442,7 @@
         "dinner": "מגישים ארוחת ערב עכשיו",
         "happy_hours": "הפי האוור עכשיו"
       },
-      "business_opens": "העסק נפתח {day} ב־{time}"
+      "orders_reopen": "ההזמנות נפתחות {day} ב־{time}"
     }
   },
   "recipes": {

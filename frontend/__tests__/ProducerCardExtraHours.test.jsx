@@ -10,7 +10,7 @@ import { ProducersResponseSchema } from "@/lib/schemas";
 
 vi.mock("next-intl", () => ({
   useTranslations: () => (key, values = {}) => {
-    if (key === "producer.extra_hours.business_opens") return `opens ${values.day} ${values.time}`;
+    if (key === "producer.extra_hours.orders_reopen") return `opens ${values.day} ${values.time}`;
     if (key === "producer.detail.header.status.orders_open") {
       // Mirrors the real he.json ICU string so the assertion below is about
       // the card interpolating the cutoff, not about copy text.
@@ -104,7 +104,7 @@ describe("ProducerCard — «שעות נוספות» line (MEH-4563)", () => {
   beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
   afterEach(() => vi.useRealTimers());
 
-  it("Thursday 21:30, business closed, 24/7 fridge: says the fridge is open, then when the business opens", () => {
+  it("Thursday 21:30, business closed, 24/7 fridge: says the fridge is open, then when orders open", () => {
     vi.setSystemTime(THU_2130_ISRAEL);
     render(<ProducerCard producer={{ ...base, order_window: NURSERY_WINDOW, extra_hours: FRIDGE }} />);
     expect(EXTRA().textContent).toBe(

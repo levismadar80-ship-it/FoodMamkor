@@ -232,7 +232,7 @@ export default function HoursCard({
         {/* MEH-4563: «שעות נוספות» right under the opening hours, as Google
             puts «More hours» under the regular hours. */}
         <HoursSection id="extra-hours" title={tExtra("heading")} testId="hours-section-extra">
-          <ExtraHoursEditor profile={profile} onSave={onSave} />
+          <ExtraHoursEditor profile={profile} onSave={onSave} reportDirty={/** @type {any} */ (reportDirty)} />
         </HoursSection>
 
         <HoursSection id="order-window" title={t("order_window.heading")} testId="hours-section-order-window">

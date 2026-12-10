@@ -126,6 +126,7 @@ def test_the_keys_are_the_whitelist(db):
         "next_opening",  # MEH-3504: derived from the public hours
         "special_hours",
         "extra_hours",
+        "extra_services_open_now",
         "order_window",
         "on_vacation_until",
         "taking_orders",

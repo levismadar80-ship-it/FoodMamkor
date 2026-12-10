@@ -7,16 +7,22 @@ Touches:  The test DB through the FastAPI client (PUT /producers/me,
           PUT /admin/producers/{id}, GET /producers, GET /producers/{id},
           POST /mcp).
 Does NOT: test the «המקרר פתוח עכשיו» status, which is computed in the
-          browser (frontend/__tests__/extra-hours.test.js).
+          browser (frontend/__tests__/ExtraHours.test.jsx).
 Related:  backend/app/schemas/schemas.py (_extra_hours_validator),
           backend/app/services/producer_owner_update.py (_PRODUCER_WRITABLE_FIELDS).
 """
 
 import uuid
+from datetime import datetime
+from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 import pytest
 
-from app.schemas.schemas import _extra_hours_validator
+from app.schemas.schemas import EXTRA_HOURS_KINDS, _extra_hours_validator
+from app.services import producer_listing
+from app.services.chat_business_context import extra_open_now
+from app.services.mcp_output_docs import OUTPUT_DOCS
 from tests.conftest import auth_header, make_producer, make_user
 
 FRIDGE_24_7 = [{"kind": "self_service", "always_open": True, "hours": None}]
@@ -174,3 +180,71 @@ def test_get_business_returns_more_hours(client, db, value):
     ).json()
     data = reply["result"]["structuredContent"]
     assert data["more_hours"] == value
+
+
+# ── Review fixes (rule 5a): the filters ignore extra hours; the chat knows ───
+
+FRIDGE_24_7 = [{"kind": "self_service", "always_open": True, "hours": None}]
+ISRAEL = ZoneInfo("Asia/Jerusalem")
+SUNDAY_1000 = datetime(2026, 6, 7, 10, 0, tzinfo=ISRAEL)
+
+
+def _closed_business_with_fridge(db, name):
+    p = make_producer(db, name=name)
+    p.status = "approved"
+    p.order_window = {"monday": [{"open": "09:00", "close": "13:00"}]}
+    p.extra_hours = FRIDGE_24_7
+    db.commit()
+    return p
+
+
+def test_a_247_fridge_does_not_make_a_closed_business_open_now(client, db, monkeypatch):
+    monkeypatch.setattr(producer_listing, "israel_now", lambda: SUNDAY_1000)
+    _closed_business_with_fridge(db, "סגור עם מקרר")
+    r = client.get("/producers", params={"open_for_orders_now": "true"})
+    assert r.status_code == 200, r.text
+    assert "סגור עם מקרר" not in {row["name"] for row in r.json()}
+
+
+def test_a_247_fridge_does_not_make_a_business_open_on_saturday(client, db):
+    _closed_business_with_fridge(db, "מקרר בלי שבת")
+    r = client.get("/producers", params={"open_saturday": "true"})
+    assert r.status_code == 200, r.text
+    assert "מקרר בלי שבת" not in {row["name"] for row in r.json()}
+
+
+@pytest.mark.parametrize(
+    ("state", "special", "when", "expected"),
+    [
+        (None, None, SUNDAY_1000, ["self_service", "kitchen"]),
+        (None, None, datetime(2026, 6, 7, 21, 0, tzinfo=ISRAEL), ["self_service"]),
+        ("on_vacation", None, SUNDAY_1000, []),
+        (None, {"2026-06-07": {"ranges": []}}, SUNDAY_1000, []),
+        # The business's special hours are not the kitchen's.
+        (
+            None,
+            {"2026-06-07": {"ranges": [{"open": "06:00", "close": "07:00"}]}},
+            SUNDAY_1000,
+            ["self_service", "kitchen"],
+        ),
+    ],
+)
+def test_chat_knows_which_service_is_open_now(state, special, when, expected):
+    p = SimpleNamespace(
+        extra_hours=[
+            *FRIDGE_24_7,
+            {
+                "kind": "kitchen",
+                "always_open": False,
+                "hours": {"sunday": [{"open": "09:00", "close": "13:00"}]},
+            },
+        ],
+        special_hours=special,
+    )
+    assert extra_open_now(p, state, when) == expected
+
+
+def test_mcp_doc_names_every_kind():
+    doc = OUTPUT_DOCS["get_business"]["more_hours[].kind"]
+    for kind in EXTRA_HOURS_KINDS:
+        assert kind in doc, kind

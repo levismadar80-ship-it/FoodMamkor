@@ -401,24 +401,27 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
       ? null
       : orderStatusLabel(orderLineStatus, t);
   // MEH-4563: the business is closed but a service of its «שעות נוספות» is
-  // open (a 24/7 fridge) → «המקרר פתוח עכשיו», then the business's next
-  // opening after a dot (the card spec), not its whole closed line: three
-  // clauses wrapped to four lines at 390. Vacation already wins inside
-  // openExtraService. Same render moment as the order line, so it is in the
-  // server HTML too.
+  // open (a 24/7 fridge) → «המקרר פתוח עכשיו», then after a dot when ORDERS
+  // open again («ההזמנות נפתחות …»): nextChange is the order window's, so the
+  // line says orders, not «העסק». The whole closed line was three clauses,
+  // four lines at 390. A pre-order business keeps its «הזמנה מראש» line, so
+  // the card still says site orders are possible. Vacation already wins
+  // inside openExtraService. Same render moment as the order line.
   const extraOpen = orderLineOpen ? null : openExtraService(producer, now);
-  const nextDay = extraOpen && orderLineStatus?.nextChange ? israelDayKey(orderLineStatus.nextChange) : null;
+  const reopenDay =
+    extraOpen && orderLineStatus?.branch === "orders_closed" && orderLineStatus.nextChange
+      ? israelDayKey(orderLineStatus.nextChange)
+      : null;
+  const extraSecond = reopenDay
+    ? t("producer.extra_hours.orders_reopen", {
+        day: t(`opening_hours.weekdays.${reopenDay}`),
+        time: humanTime(israelTime(orderLineStatus.nextChange)),
+      })
+    : orderLineStatus?.branch?.startsWith("preorder")
+      ? orderLineLabel
+      : null;
   const statusText = extraOpen
-    ? [
-        t(`producer.extra_hours.open_now_card.${extraOpen.kind}`),
-        nextDay &&
-          t("producer.extra_hours.business_opens", {
-            day: t(`opening_hours.weekdays.${nextDay}`),
-            time: humanTime(israelTime(orderLineStatus.nextChange)),
-          }),
-      ]
-        .filter(Boolean)
-        .join(" · ")
+    ? [t(`producer.extra_hours.open_now_card.${extraOpen.kind}`), extraSecond].filter(Boolean).join(" · ")
     : orderLineLabel;
   const statusTone = extraOpen ? "text-primary" : orderLineStatus?.tone;
 

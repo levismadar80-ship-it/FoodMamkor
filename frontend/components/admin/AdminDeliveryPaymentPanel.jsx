@@ -57,10 +57,13 @@ export function useUnsavedSections() {
   // The locations editor (inside ProducerForm, saves per location) reports
   // "locations" the same way; it comes first, as on the page.
   const tLoc = useTranslations("settings.locations");
+  const tExtra = useTranslations("producer.extra_hours");
   /** @type {[string, string][]} */
   const titles = [
     ["locations", tLoc("section_heading")],
     ...Object.entries(SECTION_TITLE_KEYS).map(([key, titleKey]) => /** @type {[string, string]} */ ([key, t(titleKey)])),
+    // MEH-4563: ExtraHoursEditor reports "extraHours" while its form is open.
+    ["extraHours", tExtra("heading")],
   ];
   const unsavedSections = titles.filter(([key]) => dirty[key]).map(([, title]) => title);
   return { reportDirty, unsavedSections };

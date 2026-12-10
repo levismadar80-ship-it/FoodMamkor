@@ -17,7 +17,7 @@
  * History:  MEH-4563 (creation).
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CheckCircle, Warning } from "@phosphor-icons/react";
 
@@ -73,7 +73,11 @@ function ExtraHoursForm({ initial, kinds, saving, onSubmit, onCancel }) {
       <Checkbox
         className="flex items-center gap-2 text-sm"
         checked={alwaysOpen}
-        onChange={(e) => setAlwaysOpen(e.target.checked)}
+        onChange={(e) => {
+          setAlwaysOpen(e.target.checked);
+          // The day rows remount when shown again and report afresh.
+          setValid(true);
+        }}
         data-testid="extra-hours-always-open"
       >
         <span>{t("always_open")}</span>
@@ -153,7 +157,7 @@ function ExtraHoursRow({ item, busy, onEdit, onDelete }) {
  * The closed card's summary part: «מקרר 24/7» for a 24/7 service, the
  * service's name otherwise. Empty list → null.
  * @param {any} profile
- * @param {(key: string) => string} t - the dashboard.producer.extra_hours translator
+ * @param {(key: string) => string} t - the producer.extra_hours translator
  */
 export function extraHoursSummary(profile, t) {
   const items = extraHoursOf(profile);
@@ -164,7 +168,7 @@ export function extraHoursSummary(profile, t) {
 }
 
 /** @param {{ profile: any, onSave: (patch: object) => void, saveUrl?: string, reportDirty?: (key: string, dirty: boolean) => void }} props */
-export default function ExtraHoursEditor({ profile, onSave, saveUrl = "/producers/me" }) {
+export default function ExtraHoursEditor({ profile, onSave, saveUrl = "/producers/me", reportDirty = () => {} }) {
   const t = useTranslations("producer.extra_hours");
   const tSave = useTranslations("dashboard.producer.order_window");
   const items = extraHoursOf(profile);
@@ -173,6 +177,13 @@ export default function ExtraHoursEditor({ profile, onSave, saveUrl = "/producer
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState(/** @type {string|null} */ (null));
+
+  // An open form is unsaved work: the owner's banner and the admin's list of
+  // unsaved sections name it (key "extraHours").
+  useEffect(() => {
+    reportDirty("extraHours", editing !== null);
+    return () => reportDirty("extraHours", false);
+  }, [editing, reportDirty]);
 
   const usedKinds = items.map((i) => i.kind);
   const freeKinds = EXTRA_HOURS_KINDS.filter((k) => !usedKinds.includes(k));
@@ -221,7 +232,7 @@ export default function ExtraHoursEditor({ profile, onSave, saveUrl = "/producer
           <ExtraHoursRow
             key={item.kind}
             item={item}
-            busy={saving}
+            busy={saving || editing !== null}
             onEdit={() => {
               setSaved(false);
               setEditing(i);
