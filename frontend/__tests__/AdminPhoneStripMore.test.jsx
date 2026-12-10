@@ -1,0 +1,98 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, within, act, fireEvent } from "@testing-library/react";
+import { QUEUES } from "@/app/[locale]/admin/queues";
+
+/**
+ * Design pass 10/12, item 3: the admin phone tab strip keeps the approvals and
+ * the live queues inline, and folds the «עוד» section behind one «עוד» toggle
+ * whose panel lists the rest. Cells: queues 0 / 1 / many × panel closed / open,
+ * plus a «עוד» page (its tab stays in the strip, and leaves the panel).
+ * Nothing leaves the nav: every «עוד» item is still a link in the sidebar.
+ */
+
+const ZERO = Object.fromEntries(QUEUES.map((q) => [q.stat, 0]));
+const MORE_HREFS = [
+  "/admin/users",
+  "/admin/content",
+  "/admin/copy",
+  "/admin/outreach",
+  "/admin/reviews",
+  "/admin/analytics",
+  "/admin/billing",
+  "/admin/audit-log",
+  "/admin/settings",
+  "/admin/help",
+];
+
+const apiMock = vi.hoisted(() => ({ get: vi.fn() }));
+vi.mock("@/lib/api", () => ({ default: apiMock }));
+const nav = vi.hoisted(() => ({ pathname: "/admin" }));
+vi.mock("@/i18n/navigation", () => ({
+  Link: ({ href, children, prefetch, ...p }) => <a href={typeof href === "string" ? href : href?.pathname} {...p}>{children}</a>,
+  usePathname: () => nav.pathname,
+}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "a1", role: "admin" }, loading: false }),
+}));
+vi.mock("next-intl", () => ({
+  useTranslations: (scope) => (key) => (scope ? `${scope}.${key}` : key),
+  useLocale: () => "he",
+}));
+
+async function renderAt(pathname, stats) {
+  nav.pathname = pathname;
+  apiMock.get.mockImplementation(() => Promise.resolve({ data: { stats, pending_producers: [] } }));
+  const { default: AdminLayout } = await import("@/app/[locale]/admin/AdminLayoutClient");
+  render(<AdminLayout><div>page</div></AdminLayout>);
+  const strip = await screen.findByTestId("admin-tab-strip");
+  await screen.findByTestId("admin-more-toggle");
+  return strip;
+}
+const hrefsIn = (el) => Array.from(el.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+const queueHrefs = QUEUES.map((q) => q.href);
+
+describe("admin phone strip: «עוד» folds behind a toggle", () => {
+  beforeEach(() => {
+    apiMock.get.mockReset();
+  });
+
+  it("queues all 0, closed: strip = home, businesses, reports; no «עוד» item inline; no panel", async () => {
+    const strip = await renderAt("/admin", ZERO);
+    expect(hrefsIn(strip)).toEqual(["/admin", "/admin/producers", "/admin/reports"]);
+    expect(screen.getByTestId("admin-more-toggle")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByTestId("admin-more-panel")).toBeNull();
+  });
+
+  it("one queue with items, open: that queue is inline, the panel lists all ten «עוד» items", async () => {
+    const strip = await renderAt("/admin", { ...ZERO, pending_kashrut_requests: 2 });
+    expect(hrefsIn(strip)).toEqual(["/admin", "/admin/producers", "/admin/reports", "/admin/kashrut"]);
+    await act(async () => fireEvent.click(screen.getByTestId("admin-more-toggle")));
+    expect(screen.getByTestId("admin-more-toggle")).toHaveAttribute("aria-expanded", "true");
+    expect(hrefsIn(screen.getByTestId("admin-more-panel"))).toEqual(MORE_HREFS);
+  });
+
+  it("every queue with items, closed then open then closed", async () => {
+    const all = Object.fromEntries(QUEUES.map((q) => [q.stat, 3]));
+    const strip = await renderAt("/admin", all);
+    expect(hrefsIn(strip)).toEqual(["/admin", "/admin/producers", ...queueHrefs]);
+    const toggle = screen.getByTestId("admin-more-toggle");
+    await act(async () => fireEvent.click(toggle));
+    expect(hrefsIn(screen.getByTestId("admin-more-panel"))).toHaveLength(MORE_HREFS.length);
+    await act(async () => fireEvent.click(toggle));
+    expect(screen.queryByTestId("admin-more-panel")).toBeNull();
+  });
+
+  it("on a «עוד» page: its tab is in the strip as the current one, and the panel lists the other nine", async () => {
+    const strip = await renderAt("/admin/outreach", ZERO);
+    expect(within(strip).getByRole("link", { current: "page" })).toHaveAttribute("href", "/admin/outreach");
+    await act(async () => fireEvent.click(screen.getByTestId("admin-more-toggle")));
+    expect(hrefsIn(screen.getByTestId("admin-more-panel"))).toEqual(MORE_HREFS.filter((h) => h !== "/admin/outreach"));
+  });
+
+  it("nothing leaves the nav: every «עוד» item is still a link on the page with the panel closed", async () => {
+    await renderAt("/admin", ZERO);
+    const all = hrefsIn(document.body);
+    for (const href of MORE_HREFS) expect(all).toContain(href);
+  });
+});

@@ -178,6 +178,10 @@ function AdminShell({ children }) {
   // paints the tabs. In a plain effect the tabs were painted at the strip's
   // start for a frame and then jumped ~1100px sideways (CLS 0.107 on a phone).
   const stripRef = useRef(null);
+  // The phone «עוד» panel: holds the path it was opened on, so it is closed
+  // again on the next page (a pick from it navigates) with no effect.
+  const [moreOpenOn, setMoreOpenOn] = useState(null);
+  const moreOpen = moreOpenOn === pathname;
   useLayoutEffect(() => {
     const strip = stripRef.current;
     const current = strip?.querySelector('[aria-current="page"]');
@@ -232,8 +236,19 @@ function AdminShell({ children }) {
   };
   const itemsOf = (section) =>
     section.key === "queues" ? visibleQueues(stats, countsError, isActive) : section.items;
-  // Flattened list for the mobile horizontal strip (order follows the sections).
-  const navHrefs = NAV_SECTIONS.flatMap(itemsOf);
+  // Phone strip (design pass 10/12, item 3): the approvals and the live
+  // queues stay in the strip; the «עוד» section folds behind one «עוד» tab
+  // that opens its items below the strip, like the sidebar's <details>. The
+  // strip was ~1700px wide with every item inline. The current page always
+  // has a tab in the strip: a «עוד» page shows its own tab before «עוד»
+  // (the MEH-3870 scroll-to-current needs an aria-current tab in the strip).
+  const moreSection = NAV_SECTIONS.find((section) => section.collapsible);
+  const activeMore = moreSection.items.find((item) => isActive(item.href)) || null;
+  const stripItems = [
+    ...NAV_SECTIONS.filter((section) => !section.collapsible).flatMap((section) => itemsOf(section)),
+    ...(activeMore ? [activeMore] : []),
+  ];
+  const moreRest = moreSection.items.filter((item) => item !== activeMore);
 
   const badgeProps = (badgeCount) => ({
     "aria-label":
@@ -245,6 +260,36 @@ function AdminShell({ children }) {
         ? t("common.error_loading")
         : t("common.items_pending_title", { count: badgeCount }),
   });
+
+  const renderStripTab = (n) => {
+    const active = isActive(n.href);
+    const Icon = n.Icon;
+    // MEH-1701: the same badge the desktop sidebar shows — an admin
+    // on a phone could not see anywhere in the nav that a queue is
+    // waiting. Same decision source (badgeCountFor), smaller pill.
+    const badgeCount = badgeCountFor(n);
+    return (
+      <Link
+        key={n.href}
+        href={n.href}
+        className={`flex items-center min-h-touch gap-1.5 px-3 py-1.5 rounded-sm text-xs transition ${
+          active ? "bg-primary text-white" : "text-fg-muted"
+        }`}
+        aria-current={active ? "page" : undefined}
+      >
+        <Icon size={14} />
+        {t(`layout.nav.${n.key}`)}
+        {badgeCount !== null && (
+          <span
+            className="bg-warning-400 text-warning-900 text-2xs font-bold px-1.5 py-0.5 rounded-full leading-none"
+            {...badgeProps(badgeCount)}
+          >
+            {badgeCount}
+          </span>
+        )}
+      </Link>
+    );
+  };
 
   const renderSidebarItem = (n) => {
     const active = isActive(n.href);
@@ -347,36 +392,28 @@ function AdminShell({ children }) {
               {t("layout.nav.dashboard")}
             </span>
           )}
-          {countsKnown && navHrefs.map((n) => {
-            const active = isActive(n.href);
-            const Icon = n.Icon;
-            // MEH-1701: the same badge the desktop sidebar shows — an admin
-            // on a phone could not see anywhere in the nav that a queue is
-            // waiting. Same decision source (badgeCountFor), smaller pill.
-            const badgeCount = badgeCountFor(n);
-            return (
-              <Link
-                key={n.href}
-                href={n.href}
-                className={`flex items-center min-h-touch gap-1.5 px-3 py-1.5 rounded-sm text-xs transition ${
-                  active ? "bg-primary text-white" : "text-fg-muted"
-                }`}
-                aria-current={active ? "page" : undefined}
-              >
-                <Icon size={14} />
-                {t(`layout.nav.${n.key}`)}
-                {badgeCount !== null && (
-                  <span
-                    className="bg-warning-400 text-warning-900 text-2xs font-bold px-1.5 py-0.5 rounded-full leading-none"
-                    {...badgeProps(badgeCount)}
-                  >
-                    {badgeCount}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
+          {countsKnown && stripItems.map((item) => renderStripTab(item))}
+          {countsKnown && (
+            <Pressable
+              type="button"
+              data-testid="admin-more-toggle"
+              aria-expanded={moreOpen}
+              aria-controls="admin-more-panel"
+              onClick={() => setMoreOpenOn(moreOpen ? null : pathname)}
+              className={`flex items-center min-h-touch gap-1.5 px-3 py-1.5 rounded-sm text-xs transition focus-ring ${
+                moreOpen ? "bg-surface-card text-text" : "text-fg-muted"
+              }`}
+            >
+              {t("layout.nav_sections.more")}
+              <CaretDown size={12} className={`transition ${moreOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+            </Pressable>
+          )}
         </nav>
+        {countsKnown && moreOpen && (
+          <div id="admin-more-panel" data-testid="admin-more-panel" className="flex flex-wrap gap-1 px-3 pb-2">
+            {moreRest.map((item) => renderStripTab(item))}
+          </div>
+        )}
       </div>
 
       {/* Content — offset by sidebar width on desktop. MEH-3026 (F3): a div,
