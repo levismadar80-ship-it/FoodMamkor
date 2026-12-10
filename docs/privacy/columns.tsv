@@ -230,6 +230,8 @@ group_buys.deadline	business	a group buy a business publishes
 group_buys.delivery_note	business	a group buy a business publishes
 group_buys.description	business	a group buy a business publishes
 group_buys.final_price_per_unit	business	a group buy a business publishes
+group_buys.bulk_min_units	business	a group buy a business publishes
+group_buys.bulk_price_per_unit	business	a group buy a business publishes
 group_buys.fulfillment_note	business	a group buy a business publishes
 group_buys.funded_notified_at	business	a group buy a business publishes
 group_buys.id	business	a group buy a business publishes
@@ -523,6 +525,7 @@ producers.coverage_cta_enabled	business	a business page
 producers.created_at	business	a business page
 producers.cuisine_styles	business	a business page (MEH-4368: «סגנון מטבח»)
 producers.custom_questions	business	a business page
+producers.dismissed_hints	business	dashboard tips the owner hid (MEH-4463), no personal data
 producers.declaration_version	business	a business page
 producers.declared_at	business	a business page
 producers.delivery_cities	business	a business page
@@ -561,6 +564,7 @@ producers.is_recommended	business	a business page
 producers.is_test	business	a business page
 producers.kashrut_badges	business	a business page
 producers.kashrut_dairy	business	a business page
+producers.kashrut_none_declared_at	business	the owner said: no kashrut certificate (filter, AI answers)
 producers.kashrut_expires_at	business	a business page
 producers.kashrut_verified_at	business	a business page
 producers.kind	business	a business page
@@ -653,6 +657,8 @@ product_order_items.price_unit	orders	a line in an order
 product_order_items.product_id	orders	a line in an order
 product_order_items.qty	orders	a line in an order
 product_order_items.unit_price_agorot	orders	a line in an order
+product_order_items.unit_labour_agorot	business	the business's own cost for one unit, copied at order time; shown only to the business owner, not to order staff
+product_order_items.unit_materials_agorot	business	the business's own cost for one unit, copied at order time; shown only to the business owner, not to order staff
 product_order_items.variant_id	orders	a line in an order
 product_order_items.variant_name	orders	a line in an order
 product_order_notifications.attempts	orders	a notification about an order
@@ -935,6 +941,14 @@ producer_customer_notes.producer_id	orders	the business that wrote the note
 producer_customer_notes.phone	orders	the customer's phone the note is about, as on her orders
 producer_customer_notes.note	orders	what the business wrote about the customer (e.g. an allergy); never shown to the buyer
 producer_customer_notes.updated_at	orders	when the business last changed the note
+product_order_payments.id	orders	a payment a business logged on an order (MEH-3962)
+product_order_payments.order_id	orders	the order the payment belongs to
+product_order_payments.amount_agorot	orders	how much the buyer paid the business on that order
+product_order_payments.method	orders	how the buyer paid (bit, cash, …), as the business logged it
+product_order_payments.paid_on	orders	the day the business says it got the money
+product_order_payments.created_at	orders	when the business logged the payment
+product_order_payments.updated_at	orders	when the payment row last changed
+product_order_payments.created_by	orders	the owner or staff member who logged it
 product_orders.paid_at	orders	an order from a business
 product_orders.source	not-personal	who wrote the order, the buyer on the site or the business itself (MEH-4200); a fixed value, nothing about a person
 producers.video_provider	business	a business page video link and its review state (MEH-339)
@@ -999,6 +1013,8 @@ catalog_sync_runs.truncated	not-personal	one run of a catalog sync: counts and o
 catalog_sync_runs.snapshot_hash	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
 catalog_sync_runs.error	not-personal	one run of a catalog sync: counts and outcome (MEH-4422)
 products.connection_id	business	a product a business lists: where it was synced from (MEH-4422)
+products.cost_materials_agorot	business	what one unit costs the business in materials and packaging; owner-only, never public
+products.cost_labour_agorot	business	what one unit of the owner's own work is worth to her; for a sole trader financial data about a person, so classed with the business's own data; owner-only, never public
 products.external_id	business	a product a business lists: where it was synced from (MEH-4422)
 products.source_hash	business	a product a business lists: where it was synced from (MEH-4422)
 products.owner_edited_fields	business	a product a business lists: where it was synced from (MEH-4422)

@@ -27,6 +27,7 @@ from app.routers import (
     auth_register_producer,
     auth_google_code,
     business_suggestions,
+    catalog_connections,  # ADR-044 phase 2
     category_requests,
     chat,
     chat_owner,
@@ -79,6 +80,8 @@ from app.routers import (
     product_order_business,
     product_order_owner_add,
     product_order_notes,
+    product_order_month_report,
+    product_order_payments,
     producer_staff,
     product_order_buyer,
     product_order_offer,
@@ -111,6 +114,7 @@ def _include_producer_me(app: FastAPI) -> None:
     app.include_router(producer_me_analytics.router)
     app.include_router(producer_me_review.router)
     app.include_router(producer_me_locations.router)
+    app.include_router(catalog_connections.router)
     app.include_router(producer_me_weekly_summary.router)  # MEH-3212
     app.include_router(menu_import.router)  # MEH-3430: /producers/me/menu-import
     # MEH-3479: owner + admin «הצעת תיאור» (no /producers/me prefix on the router)
@@ -228,6 +232,10 @@ def _register_flagged_features(app: FastAPI) -> None:
     app.include_router(product_order_owner_add.router)  # MEH-4200
     # MEH-4038: the business's private notes on an order and on a customer.
     app.include_router(product_order_notes.router)
+    # MEH-3962: the business's payment log on an order (deposit, balance).
+    app.include_router(product_order_payments.router)
+    # MEH-3962: «סיכום החודש», the owner's month and the accountant's file.
+    app.include_router(product_order_month_report.router)
     # MEH-3526: order staff — invite, accept, remove, leave.
     app.include_router(producer_staff.owner_router)
     app.include_router(producer_staff.invite_router)

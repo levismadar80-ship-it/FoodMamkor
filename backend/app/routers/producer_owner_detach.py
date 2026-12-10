@@ -125,6 +125,8 @@ def detach_owner(  # noqa: PLR0913 — six FastAPI-injected parameters, none dro
         raise HTTPException(status_code=409, detail=_LIVE_EXPERIENCES)
 
     owner.producer_id = None  # type: ignore[assignment]
+    # MEH-4476: «בלי תעודת כשרות» was her word; nobody stands behind it now.
+    producer.kashrut_none_declared_at = None  # type: ignore[assignment]
     owner.role = "consumer"  # type: ignore[assignment]
     owner.is_producer = False  # type: ignore[assignment]
     # Retires every access AND refresh token she holds (auth._check_token_version).

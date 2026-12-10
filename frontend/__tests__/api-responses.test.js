@@ -5,7 +5,7 @@
 // existing empty/error state on failure).
 import { describe, it, expect } from "vitest";
 import { CategoriesResponseSchema, StatsSchema, FavoritesResponseSchema } from "@/lib/api-responses";
-import { ProducerSchema, ProducersResponseSchema, ProducersFeedSchema } from "@/lib/schemas";
+import { ProducerDetailSchema, ProducersResponseSchema, ProducersFeedSchema } from "@/lib/schemas";
 
 describe("CategoriesResponseSchema", () => {
   it("accepts a valid category list", () => {
@@ -83,12 +83,12 @@ describe("FavoritesResponseSchema", () => {
 });
 
 describe("re-exported producer schemas", () => {
-  it("ProducerSchema accepts a minimal producer", () => {
-    expect(ProducerSchema.safeParse({ id: 1, name: "חווה" }).success).toBe(true);
+  it("ProducerDetailSchema accepts a minimal producer", () => {
+    expect(ProducerDetailSchema.safeParse({ id: 1, name: "חווה" }).success).toBe(true);
   });
 
-  it("ProducerSchema rejects a producer with no name", () => {
-    expect(ProducerSchema.safeParse({ id: 1 }).success).toBe(false);
+  it("ProducerDetailSchema rejects a producer with no name", () => {
+    expect(ProducerDetailSchema.safeParse({ id: 1 }).success).toBe(false);
   });
 
   it("ProducersResponseSchema validates a list", () => {
@@ -108,8 +108,8 @@ describe("re-exported producer schemas", () => {
   // a number, a contact-method routing field); the bug class is uniform
   // across all 12 MEH-901 fields, so 4 assertions vs 12 trades coverage for
   // signal density.
-  it("ProducerSchema preserves MEH-901 fields (strip regression)", () => {
-    const parsed = ProducerSchema.safeParse({
+  it("ProducerDetailSchema preserves MEH-901 fields (strip regression)", () => {
+    const parsed = ProducerDetailSchema.safeParse({
       id: 1,
       name: "תסס",
       categories: [{ id: 8, name: "מותססים וכבושים", emoji: "🥒" }],
@@ -167,8 +167,8 @@ describe("re-exported producer schemas", () => {
   // MEH-902 regression: the rich delivery relation reaches MapProducerCard.
   // Mirrors the MEH-901 strip pattern — Zod would silently drop the array
   // before the "delivers to your city" pill could read `city` / `delivery_day`.
-  it("ProducerSchema preserves delivery_areas (MEH-902 strip regression)", () => {
-    const parsed = ProducerSchema.safeParse({
+  it("ProducerDetailSchema preserves delivery_areas (MEH-902 strip regression)", () => {
+    const parsed = ProducerDetailSchema.safeParse({
       id: 1,
       name: "תסס",
       delivery_areas: [
@@ -180,11 +180,11 @@ describe("re-exported producer schemas", () => {
     expect(parsed.data?.delivery_areas?.[0]?.delivery_day).toBe("ראשון");
   });
 
-  it("ProducerSchema preserves locations[] (MEH-1412 chunk 3 strip regression)", () => {
+  it("ProducerDetailSchema preserves locations[] (MEH-1412 chunk 3 strip regression)", () => {
     // Before MEH-1412 the non-strict z.object stripped locations (undeclared),
     // so the map could never fan a producer into per-location markers. Assert
     // the full 7-field shape survives the parse.
-    const parsed = ProducerSchema.safeParse({
+    const parsed = ProducerDetailSchema.safeParse({
       id: 1,
       name: "הלחם של גל",
       locations: [
@@ -208,8 +208,8 @@ describe("re-exported producer schemas", () => {
     expect(parsed.data?.locations?.[1]?.precision).toBe("approximate");
   });
 
-  it("ProducerSchema defaults locations[] to [] when absent (no-crash guard)", () => {
-    const parsed = ProducerSchema.safeParse({ id: 1, name: "חווה" });
+  it("ProducerDetailSchema defaults locations[] to [] when absent (no-crash guard)", () => {
+    const parsed = ProducerDetailSchema.safeParse({ id: 1, name: "חווה" });
     expect(parsed.success).toBe(true);
     expect(parsed.data?.locations).toEqual([]);
   });

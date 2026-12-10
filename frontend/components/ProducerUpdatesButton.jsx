@@ -25,6 +25,7 @@ import {
   OVERLAY_ICON_SIZE,
   overlayIconInk,
 } from "@/components/ui/overlay-icon-button";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * MEH-2526 — the producer page's permanent "get updates" toggle.
@@ -226,7 +227,7 @@ export default function ProducerUpdatesButton({
 
   return (
     <>
-      <button
+      <Pressable
         type="button"
         onClick={toggle}
         disabled={busy || (Boolean(user) && (prefs === null || loadFailed))}
@@ -255,7 +256,7 @@ export default function ProducerUpdatesButton({
             {t("updates_button.label")}
           </>
         )}
-      </button>
+      </Pressable>
       <LoginPromptModal
         open={showLoginModal}
         reason="updates"

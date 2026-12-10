@@ -38,6 +38,7 @@ import {
 } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { goldenTargetAllowed } from "../golden-selection";
 import { withRateLimitRetry } from "../login-retry";
 import { PERSONAS, type Persona, type PersonaKey } from "./personas";
 
@@ -115,9 +116,9 @@ function makeApi(ctx: APIRequestContext, token: string): GoldenApi {
 async function login(key: PersonaKey, baseURL: string): Promise<Entry> {
   // The personas exist only on staging; their writes must never reach the
   // live site (anchor plan §C.2: no production smoke before `is_test`).
-  if (/(^|\.)mehamakor\.co\.il$/i.test(new URL(baseURL).hostname)) {
+  if (!goldenTargetAllowed(baseURL)) {
     throw new Error(
-      `[golden] refusing to run against production (${baseURL}).`,
+      `[golden] refusing to run against ${baseURL}: staging or a local stack only.`,
     );
   }
   const persona = PERSONAS[key];

@@ -122,11 +122,13 @@ export const GATED_AXIS_PREDICATES = {
   // (verified_current_condition) and kashrut_verified_at (_kosher_condition).
   verified: (p) => !!p.verified_at,
   kosher: (p) => !!p.kashrut_verified_at,
+  no_kashrut_certificate: (p) => !!p.no_kashrut_certificate, // MEH-4476
   gluten_free: (p) => !!p.has_gluten_free_products,
   lactose_free: (p) => !!p.has_lactose_free_products,
   grass_fed: (p) => !!p.grass_fed,
   no_added_sugar: (p) => !!p.has_no_added_sugar_products,
   site_orders: (p) => !!p.takes_site_orders, // MEH-4000
+  open_saturday: (p) => !!p.open_saturday, // MEH-4475
   // MEH-3824: the map's offer switches — the same fields the server sets
   // from each kind's public list (services/offer_supply.py).
   rescue_today: (p) => !!p.rescue_today,

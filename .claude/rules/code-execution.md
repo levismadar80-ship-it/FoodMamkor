@@ -114,8 +114,9 @@ Canonical exemplars, one per language style:
 
 New files mirror whichever style matches the language.
 
-**The header feeds the code index (MEH-3604).** `docs/CODE_INDEX.md` shows each
-module's `Purpose:` line (or first sentence), and `tests/test_meh3604_code_index.py`
+**The header feeds the code index (MEH-3604).** `python3 scripts/code_index.py
+<word>` lists each module's `Purpose:` line (or first sentence), computed from
+the code and not kept in git (MEH-4440; how to search: `docs/CODE_INDEX.md`), and `tests/test_meh3604_code_index.py`
 fails on a new module with no header at the top of the file (a tool pragma such
 as `// eslint-disable` is not a header). Before writing a helper or component,
 search the index.
@@ -199,8 +200,10 @@ An agent reads a big file in slices and misses what is outside the slice.
 ## §17 — New files are type-checked (13/11/2026)
 
 Types are the fastest feedback an agent gets. No TypeScript conversion — only
-new files opt in; legacy files are frozen in
-`scripts/checks/typed-new-modules-baseline.txt` (remove lines, never add).
+new files opt in. The legacy list in
+`scripts/checks/typed-new-modules-baseline.txt` was drained on 09/12/2026
+(628 files on 14/11, MEH-3158): it holds only its header, and nothing is
+ever added back to it.
 
 - **New `backend/app/**/*.py`** → add it to `[tool.mypy].files` in
   `backend/pyproject.toml` in the same PR. The `Backend mypy (ratchet)` job

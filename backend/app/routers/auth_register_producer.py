@@ -47,6 +47,7 @@ from app.services.signup_race import (  # MEH-4104
     commit_new_oauth_user,
     commit_new_signup,
     drop_orphan_avatar,
+    user_by_email,  # Refs MEH-4259: one address, any letter case
 )
 from app.services import one_time_secret  # stored tokens are hashes
 from app.services.verify_session import set_signup_marker
@@ -526,7 +527,7 @@ async def register_producer(
     # computed unconditionally — discarded on the collision branches.
     pwd_hash = await asyncio.to_thread(hash_password, data.password)
 
-    existing_user = db.query(User).filter(User.email == data.email).first()
+    existing_user = user_by_email(db, data.email)
     if existing_user is None:
         # New email — create producer + user. Producer-side rows (Producer,
         # ProducerCategory, DeliveryArea) and producer-specific notifications
@@ -786,7 +787,7 @@ def register_producer_oauth(
 
     # 2. Fall back to email lookup — MEH-166 takeover guard.
     if not user:
-        user = db.query(User).filter(User.email == email).first() if email else None
+        user = user_by_email(db, email)
         if not user:
             # MEH-375 (YF-4): re-host the Google avatar only on the
             # new-user creation path. Apple has no picture and the

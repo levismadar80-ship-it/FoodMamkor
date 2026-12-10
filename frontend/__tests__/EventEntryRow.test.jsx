@@ -221,6 +221,19 @@ describe("EventEntryRow", () => {
     paid.unmount();
   });
 
+  // MEH-4487 (Sapir 08/12): the time on the date rail is upright Frank Ruhl
+  // in the row's accent; Cormorant's thin italic «10:00» read as a fault.
+  it("the time is upright Frank Ruhl in the row's accent, never Cormorant italic", () => {
+    render(<EventEntryRow entry={toEventEntry(EVENT, "events", t)} freeLabel="חינם" />);
+    const time = screen.getByTestId("event-row-time");
+    expect(time.textContent).toBe("09:00");
+    const cls = time.className.split(/\s+/);
+    expect(cls).toContain("font-headline-display");
+    expect(cls).toContain("text-primary");
+    expect(cls).not.toContain("italic");
+    expect(cls).not.toContain("font-english");
+  });
+
   // MEH-2559: the heart rides every row, typed by the row's species, and sits
   // OUTSIDE the row link — a button inside an <a> would follow the link.
   it("an event row carries an event heart beside the link, not inside it", () => {

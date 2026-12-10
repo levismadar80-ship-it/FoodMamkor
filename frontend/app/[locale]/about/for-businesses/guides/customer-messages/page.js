@@ -17,11 +17,16 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import GuideArticle from "@/components/GuideArticle";
 import { buildGuideMetadata } from "@/lib/guide-metadata";
 import { buildGuideBlocks } from "@/lib/guide-blocks";
+import { BUSINESS_GUIDES } from "@/lib/owner-guides";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
 // See: https://nextjs.org/docs/app/guides/migrating-to-cache-components
 export const instant = false;
+
+// 9/12/2026: one source for the reading time, the guide list (it fed the
+// dashboard 2 while this page said 6).
+const READ_MINUTES = BUSINESS_GUIDES.find((g) => g.slug === "customer-messages")?.readMinutes;
 
 // MEH-476 PR 3b2: per-page hreflang via buildAlternates; og:locale per locale.
 export async function generateMetadata({ params }) {
@@ -33,75 +38,15 @@ export async function generateMetadata({ params }) {
 }
 
 const BLOCKS_STRUCTURE = [
-  { type: "p", key: "b0" },
-  { type: "p", key: "b1" },
-  { type: "p", key: "b2" },
-  { type: "hr" },
-  { type: "h3", key: "b4" },
-  { type: "p", key: "b5" },
-  { type: "p", key: "b6" },
-  { type: "p", key: "b7" },
-  { type: "hr" },
-  { type: "h3", key: "b9" },
-  { type: "p", key: "b10" },
-  { type: "p", key: "b11" },
-  { type: "p", key: "b12" },
-  { type: "ul", key: "b13", count: 3 },
-  { type: "p", key: "b14" },
-  { type: "hr" },
-  { type: "p", key: "b16" },
-  { type: "p", key: "b17" },
-  { type: "blockquote", key: "b18" },
-  { type: "p", key: "b19" },
-  { type: "p", key: "b20" },
-  { type: "blockquote", key: "b21" },
-  { type: "p", key: "b22" },
-  { type: "hr" },
-  { type: "p", key: "b24" },
-  { type: "p", key: "b25" },
-  { type: "p", key: "b26" },
-  { type: "p", key: "b27" },
-  { type: "p", key: "b28" },
-  { type: "p", key: "b29" },
-  { type: "p", key: "b30" },
-  { type: "ul", key: "b31", count: 3 },
-  { type: "hr" },
-  { type: "p", key: "b33" },
-  { type: "p", key: "b34" },
-  { type: "p", key: "b35" },
-  { type: "p", key: "b36" },
-  { type: "p", key: "b37" },
-  { type: "p", key: "b38" },
-  { type: "ol", key: "b39", count: 3 },
-  { type: "p", key: "b40" },
-  { type: "hr" },
-  { type: "p", key: "b42" },
-  { type: "p", key: "b43" },
-  { type: "p", key: "b44" },
-  { type: "p", key: "b45" },
-  { type: "p", key: "b46" },
-  { type: "ul", key: "b47", count: 2 },
-  { type: "p", key: "b48" },
-  { type: "hr" },
-  { type: "h3", key: "b50" },
-  { type: "p", key: "b51" },
-  { type: "p", key: "b52" },
-  { type: "blockquote", key: "b53" },
-  { type: "p", key: "b54" },
-  { type: "blockquote", key: "b55" },
-  { type: "p", key: "b56" },
-  { type: "blockquote", key: "b57" },
-  { type: "p", key: "b58" },
-  { type: "blockquote", key: "b59" },
-  { type: "p", key: "b60" },
-  { type: "blockquote", key: "b61" },
-  { type: "hr" },
-  { type: "h3", key: "b63" },
-  { type: "ul", key: "b64", count: 5 },
-  { type: "hr" },
-  { type: "h3", key: "b66" },
-  { type: "p", key: "b67" },
-  { type: "p", key: "b68" },
+  // 9/12/2026: steps first, depth in closed sections (Google / Mozilla / Zendesk help-article shape).
+  { type: "ol", key: "s0", count: 6 },
+  { type: "details", key: "s1", list: { type: "p", key: "s2" } },
+  { type: "details", key: "s3", list: { type: "p", key: "s4" } },
+  { type: "details", key: "s5", list: { type: "ul", key: "s6", count: 4 } },
+  { type: "h3", key: "s7" },
+  { type: "p", key: "s8" },
+  { type: "h3", key: "s9" },
+  { type: "p", key: "s10" },
 ];
 
 // MEH-476 PR 3b2: async + setRequestLocale + getTranslations enables ● SSG.
@@ -113,7 +58,7 @@ export default async function CustomerMessagesGuidePage({ params }) {
     <GuideArticle
       title={t("title")}
       subtitle={t("subtitle")}
-      readMinutes={6}
+      readMinutes={READ_MINUTES}
       blocks={buildGuideBlocks(BLOCKS_STRUCTURE, t)}
       slug="customer-messages"
     />
