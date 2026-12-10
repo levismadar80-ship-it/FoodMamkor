@@ -13,7 +13,7 @@
 import { parseCostInput } from "@/lib/pricing-calculator";
 
 /** Fields whose words change when a pack is sold (10/12): «אריזה לכל מארז». */
-export const PACK_WORDED = ["packaging", "quantity"];
+const PACK_WORDED = ["packaging", "quantity"];
 
 /**
  * The copy key of a field's label and helper: per pack when one is sold.
