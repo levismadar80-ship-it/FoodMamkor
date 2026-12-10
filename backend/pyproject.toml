@@ -298,6 +298,7 @@ files = [
     "app/data_ownership.py",
     "app/database.py",
     "app/db_bulkhead.py",
+    "app/etag.py",
     "app/limits.py",
     "app/logging_config.py",
     "app/main.py",

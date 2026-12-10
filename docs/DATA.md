@@ -1345,6 +1345,12 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > limiter adds `Retry-After`; a 429 a handler raises keeps its own answer. The public OpenAPI (`/openapi.json`) documents an optional
 > `API-Version` header (only `1`) and the deprecation policy in
 > `info.x-api-lifecycle`.
+> **MEH-2109 — ETag and 304 on anonymous reads** (`backend/app/etag.py`).
+> Every `GET` answered 200 without an `Authorization` header carries a
+> weak `ETag` (hash of the uncompressed body). Send it back in
+> `If-None-Match` and an unchanged answer is `304` with no body and the same
+> `Cache-Control`. A signed-in read, an answer that sets a cookie or says
+> `no-store`/`private`, an error, an event stream and a body past 2 MB get no tag. The handler still runs: it saves bytes, not server work.
 
 > **MEH-2955 · MEH-3297 — answers any endpoint can give before the route
 > runs** (`backend/app/db_bulkhead.py`). **503** «האתר עמוס כרגע…» +
