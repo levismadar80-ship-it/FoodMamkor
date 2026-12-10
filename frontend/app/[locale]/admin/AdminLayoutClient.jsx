@@ -143,6 +143,12 @@ function AdminShell({ children }) {
   // a slow or hanging read never holds the strip empty for the 15 s timeout.
   const [countsKnown, setCountsKnown] = useState(false);
   if (!countsKnown && (stats !== null || countsError)) setCountsKnown(true);
+  // The same latch without the timer: the counts themselves have answered.
+  // Until then the phone strip draws no queue tabs (which queues exist is
+  // what the counts say) and keeps a hidden badge's width on the approvals
+  // tabs, so a late answer adds tabs at the strip's end and moves none.
+  const [countsAnswered, setCountsAnswered] = useState(false);
+  if (!countsAnswered && (stats !== null || countsError)) setCountsAnswered(true);
   useEffect(() => {
     const timer = setTimeout(() => setCountsKnown(true), COUNTS_WAIT_MS);
     return () => clearTimeout(timer);
@@ -240,13 +246,17 @@ function AdminShell({ children }) {
   // queues stay in the strip; the «עוד» section folds behind one «עוד» tab
   // that opens its items below the strip, like the sidebar's <details>. The
   // strip was ~1700px wide with every item inline. The current page always
-  // has a tab in the strip: a «עוד» page shows its own tab before «עוד»
-  // (the MEH-3870 scroll-to-current needs an aria-current tab in the strip).
+  // has a tab in the strip: a «עוד» page shows its own tab FIRST, at the
+  // strip's start, where it is in view with no scroll, and the queue badges
+  // that land after the counts grow tabs after it, not before it (MEH-3870:
+  // as the last tab it moved 0.002 CLS when the counts answered late).
   const moreSection = NAV_SECTIONS.find((section) => section.collapsible);
   const activeMore = moreSection.items.find((item) => isActive(item.href)) || null;
   const stripItems = [
-    ...NAV_SECTIONS.filter((section) => !section.collapsible).flatMap((section) => itemsOf(section)),
     ...(activeMore ? [activeMore] : []),
+    ...NAV_SECTIONS.filter((section) => !section.collapsible && (countsAnswered || section.key !== "queues")).flatMap(
+      (section) => itemsOf(section),
+    ),
   ];
   const moreRest = moreSection.items.filter((item) => item !== activeMore);
 
@@ -268,6 +278,7 @@ function AdminShell({ children }) {
     // on a phone could not see anywhere in the nav that a queue is
     // waiting. Same decision source (badgeCountFor), smaller pill.
     const badgeCount = badgeCountFor(n);
+    const reserveBadge = !countsAnswered && Boolean(n.stat);
     return (
       <Link
         key={n.href}
@@ -285,6 +296,11 @@ function AdminShell({ children }) {
             {...badgeProps(badgeCount)}
           >
             {badgeCount}
+          </span>
+        )}
+        {reserveBadge && (
+          <span aria-hidden="true" className="invisible text-2xs font-bold px-1.5 py-0.5 leading-none">
+            1
           </span>
         )}
       </Link>
@@ -380,11 +396,15 @@ function AdminShell({ children }) {
           header height (`--chrome-top`, published by Header.jsx) — `top-16`
           (64px) parked it under the 82px header, hiding the top 18px of the
           tabs once the page scrolled (Sapir's iPhone screenshot, 29/10). */}
-      <div className="md:hidden w-full bg-background border-b border-border sticky top-[var(--chrome-top,82px)] z-40">
+      <div className="md:hidden w-full flex flex-wrap items-center bg-background border-b border-border sticky top-[var(--chrome-top,82px)] z-40">
         {/* MEH-3870: the nav itself is the scroller, so its own box never moves
             when the tabs replace the placeholder and the strip scrolls to the
             current one; only new tab nodes appear inside it. */}
-        <nav ref={stripRef} data-testid="admin-tab-strip" className="flex gap-1 px-3 py-2 whitespace-nowrap overflow-x-auto">
+        {/* The «עוד» toggle sits outside the scroller, pinned at the strip's
+            end (a flex sibling of the scroller), so it is in view however many
+            queues are live. It is drawn from the first frame (static copy, and
+            the «עוד» list needs no counts), so its box never moves the tabs. */}
+        <nav ref={stripRef} data-testid="admin-tab-strip" className="flex-1 min-w-0 flex gap-1 px-3 py-2 whitespace-nowrap overflow-x-auto">
           {!countsKnown && (
             // Same box as one tab, so the strip has its final height at once.
             <span aria-hidden="true" className="invisible flex items-center min-h-touch gap-1.5 px-3 py-1.5 text-xs">
@@ -393,24 +413,22 @@ function AdminShell({ children }) {
             </span>
           )}
           {countsKnown && stripItems.map((item) => renderStripTab(item))}
-          {countsKnown && (
-            <Pressable
-              type="button"
-              data-testid="admin-more-toggle"
-              aria-expanded={moreOpen}
-              aria-controls="admin-more-panel"
-              onClick={() => setMoreOpenOn(moreOpen ? null : pathname)}
-              className={`flex items-center min-h-touch gap-1.5 px-3 py-1.5 rounded-sm text-xs transition focus-ring ${
-                moreOpen ? "bg-surface-card text-text" : "text-fg-muted"
-              }`}
-            >
-              {t("layout.nav_sections.more")}
-              <CaretDown size={12} className={`transition ${moreOpen ? "rotate-180" : ""}`} aria-hidden="true" />
-            </Pressable>
-          )}
         </nav>
-        {countsKnown && moreOpen && (
-          <div id="admin-more-panel" data-testid="admin-more-panel" className="flex flex-wrap gap-1 px-3 pb-2">
+        <Pressable
+          type="button"
+          data-testid="admin-more-toggle"
+          aria-expanded={moreOpen}
+          aria-controls="admin-more-panel"
+          onClick={() => setMoreOpenOn(moreOpen ? null : pathname)}
+          className={`shrink-0 me-3 flex items-center min-h-touch gap-1.5 px-3 py-1.5 rounded-sm text-xs transition focus-ring ${
+            moreOpen ? "bg-surface-card text-text" : "text-fg-muted"
+          }`}
+        >
+          {t("layout.nav_sections.more")}
+          <CaretDown size={12} className={`transition ${moreOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+        </Pressable>
+        {moreOpen && (
+          <div id="admin-more-panel" data-testid="admin-more-panel" className="basis-full flex flex-wrap gap-1 px-3 pb-2">
             {moreRest.map((item) => renderStripTab(item))}
           </div>
         )}

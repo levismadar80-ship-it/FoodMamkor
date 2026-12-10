@@ -83,8 +83,9 @@ describe("admin phone strip: «עוד» folds behind a toggle", () => {
     expect(screen.queryByTestId("admin-more-panel")).toBeNull();
   });
 
-  it("on a «עוד» page: its tab is in the strip as the current one, and the panel lists the other nine", async () => {
+  it("on a «עוד» page: its tab is first in the strip as the current one, and the panel lists the other nine", async () => {
     const strip = await renderAt("/admin/outreach", ZERO);
+    expect(hrefsIn(strip)).toEqual(["/admin/outreach", "/admin", "/admin/producers", "/admin/reports"]);
     expect(within(strip).getByRole("link", { current: "page" })).toHaveAttribute("href", "/admin/outreach");
     await act(async () => fireEvent.click(screen.getByTestId("admin-more-toggle")));
     expect(hrefsIn(screen.getByTestId("admin-more-panel"))).toEqual(MORE_HREFS.filter((h) => h !== "/admin/outreach"));
