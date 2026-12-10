@@ -201,6 +201,7 @@ async function expectSamePage(browser: Browser, path: string, knownAs = path) {
 test.describe("MEH-4547 the phone and the desktop show the same page", () => {
   // The test opens both widths itself, so one project is enough.
   test.beforeEach(({ browserName: _ }, info) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the project name, which the product cannot move
     test.skip(info.project.name !== "desktop", "opens both widths itself; runs in the desktop project only");
   });
 
