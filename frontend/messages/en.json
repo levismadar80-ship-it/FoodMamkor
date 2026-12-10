@@ -1176,7 +1176,9 @@
         "email_copy_failed_toast": "We couldn't open your email app or copy — please try again",
         "reveal_phone": "Show phone number",
         "report_info_link": "Wrong info? Let us know",
-        "secondary_phone_default_label": "Second phone"
+        "secondary_phone_default_label": "Second phone",
+        "more": "More",
+        "more_aria": "More ways to get in touch"
       },
       "sticky_bar": {
         "vacation_msg": "Send a message"
