@@ -38,6 +38,10 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.39 (09/12): hotfix — /join/pricing leads with the free page and says
+  // orders through the site are optional (MEH-4505, copy of #6196). Nothing
+  // new for businesses to learn, so no lines.
+  { version: "1.5.39", key: "v1_5_39", date: "2026-12-09", items: 0 },
   // 1.5.38 (09/12): group-buy price tiers form and public block (MEH-4430),
   // six more price units and «מחיר בפנייה» on workshops and events (MEH-4423),
   // custom requests reach the business on WhatsApp, the Sentry bundle diet,
