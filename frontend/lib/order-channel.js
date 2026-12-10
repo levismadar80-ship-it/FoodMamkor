@@ -50,7 +50,7 @@ export function channelFromReferrer(referrer) {
 }
 
 /** @returns {Record<string, string>} */
-function readAll() {
+function readStoredChannels() {
   try {
     const parsed = JSON.parse(sessionStorage.getItem(KEY) || "{}");
     return parsed && typeof parsed === "object" ? parsed : {};
@@ -82,7 +82,7 @@ export function rememberChannel(producerId) {
     channelFromSearch(window.location.search) ?? (landedHere() ? channelFromReferrer(document.referrer) : null);
   if (!channel) return;
   try {
-    sessionStorage.setItem(KEY, JSON.stringify({ ...readAll(), [producerId]: channel }));
+    sessionStorage.setItem(KEY, JSON.stringify({ ...readStoredChannels(), [producerId]: channel }));
   } catch {
     // Private mode or storage off: the order goes without a channel.
   }
@@ -91,5 +91,5 @@ export function rememberChannel(producerId) {
 /** @param {string} producerId @returns {string | null} */
 export function orderChannel(producerId) {
   if (typeof window === "undefined" || !producerId) return null;
-  return readAll()[producerId] ?? null;
+  return readStoredChannels()[producerId] ?? null;
 }

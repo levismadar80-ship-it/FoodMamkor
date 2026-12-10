@@ -80,6 +80,7 @@ function TopProducts({ data }) {
 }
 
 const KNOWN_CHANNELS = ["qr", "wa", "ig", "fb"];
+const APP_KEYS = new Map([["wa", "whatsapp"], ["ig", "instagram"], ["fb", "facebook"]]);
 
 /** MEH-4575: the month's site orders by way in. Shown once at least one came
  * through a known way (else every order is «אחר», which says nothing); a way
@@ -87,6 +88,12 @@ const KNOWN_CHANNELS = ["qr", "wa", "ig", "fb"];
  * @param {{ data: import("@/lib/order-month").OrdersMonth }} props */
 function ChannelCounts({ data }) {
   const t = useTranslations("dashboard.producer.orders.month");
+  // The app names already in the messages (messages-hygiene: no copied strings).
+  const tApp = useTranslations("dashboard.producer.custom_questions.live_channel");
+  const label = (key) => {
+    const app = APP_KEYS.get(key);
+    return app ? tApp(app) : t(`channel_${key}`);
+  };
   const counts = data.channels ?? {};
   const rows = KNOWN_CHANNELS.filter((key) => (counts[key] ?? 0) > 0);
   if (rows.length === 0) return null;
@@ -97,7 +104,7 @@ function ChannelCounts({ data }) {
       <ul className="space-y-1 text-sm text-text">
         {rows.map((key) => (
           <li key={key} data-testid={`orders-month-channel-${key}`}>
-            {t("channel_count", { label: t(`channel_${key}`), count: counts[key] })}
+            {t("channel_count", { label: label(key), count: counts[key] })}
           </li>
         ))}
       </ul>
