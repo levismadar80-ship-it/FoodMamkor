@@ -228,7 +228,7 @@ describe("PricingCalculator", () => {
     expect(screen.getByText("מחיר מומלץ למארז של 6")).toBeInTheDocument();
     // 6 × (9 + 15) + 4 = 148, +25% = 185
     expect(screen.getByTestId("pricing-result").textContent).toBe("185₪");
-    expect(screen.getByTestId("pricing-per-unit").textContent).toBe("30.83₪ ליחידה");
+    expect(screen.getByTestId("pricing-per-unit").textContent).toBe("יחידה אחת: 30.83₪");
     expect(screen.getByLabelText(P.fields_pack.packaging.label)).toHaveValue("4");
     expect(screen.getByTestId("pricing-step-packaging")).toHaveTextContent("מארז של 6 · 4₪ למארז");
     expect(screen.getByText(P.summary_title_pack)).toBeInTheDocument();

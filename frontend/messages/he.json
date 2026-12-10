@@ -5808,7 +5808,7 @@
         }
       },
       "result_label_pack": "מחיר מומלץ למארז של {pack}",
-      "per_unit": "{price} ליחידה",
+      "per_unit": "יחידה אחת: {price}",
       "total_label_pack": "סה״כ ל{qty, plural, one {מארז אחד} two {שני מארזים} other {-# מארזים}}",
       "summary_title_pack": "לאן הולך המחיר, למארז",
       "sell": {
