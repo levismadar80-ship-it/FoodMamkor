@@ -5901,6 +5901,7 @@
       "back": "Back to guides",
       "dashboard_link": "Open in your dashboard: {place}",
       "related_heading": "More guides",
+      "jump_label": "Jump to a section",
       "help_text": "Stuck, or have a question about this guide?",
       "help_link": "Write to us on WhatsApp, and we'll help."
     },
