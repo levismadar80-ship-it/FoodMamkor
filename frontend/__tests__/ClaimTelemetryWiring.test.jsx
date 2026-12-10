@@ -58,6 +58,14 @@ afterEach(() => {
   for (const [type, fn] of added.splice(0)) window.removeEventListener(type, fn);
 });
 
+// Every recorder load the code started has landed and its add has run: the
+// chunk import settles (vi.dynamicImportSettled), then its .then callbacks run
+// before the next task. A count read after this is final, with no time budget.
+const drained = async () => {
+  await vi.dynamicImportSettled();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+};
+
 describe("Sentry configs redact the claim token", () => {
   const env = { ...process.env };
   beforeEach(() => {
@@ -130,6 +138,7 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
     expect(init.mock.calls[0][0].integrations).toHaveLength(0);
     // A 0 is final once init ran: the replay is refused in the same tick.
     if (count) await vi.waitFor(() => expect(addIntegration).toHaveBeenCalledTimes(count));
+    await drained();
     expect(addIntegration).toHaveBeenCalledTimes(count);
   });
 
@@ -147,6 +156,7 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
     setCookieConsent("all");
     await vi.waitFor(() => expect(addIntegration).toHaveBeenCalledTimes(1));
     setCookieConsent("all");
+    await drained();
     expect(replayIntegration).toHaveBeenCalledTimes(1);
     expect(addIntegration).toHaveBeenCalledTimes(1);
   });
@@ -159,7 +169,9 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
     setCookieConsent("all");
     setCookieConsent("all");
     await vi.waitFor(() => expect(addIntegration).toHaveBeenCalledTimes(1));
+    await drained();
     expect(replayIntegration).toHaveBeenCalledTimes(1);
+    expect(addIntegration).toHaveBeenCalledTimes(1);
   });
 
   it("the replay keeps every mask on (text, inputs, media)", async () => {
