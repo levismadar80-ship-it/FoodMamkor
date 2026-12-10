@@ -315,6 +315,12 @@ refactor and passes on most bugs; Google calls it a change-detector test.
 
 ## Tests that pass for the wrong reason (MEH-3295)
 
+**A test input is never edited so the test passes (Sapir 10/12).** When a
+realistic input fails, the code is fixed. Adding a digit next to a time
+written in words («שעתיים וחצי, שעה 2.5») hid the pricing reader's bug
+from every run. A fixture that stands for what users write is copied from
+what a user wrote (workflow rule 47).
+
 A green test is evidence only if it would go red when the code broke. Four
 mechanical checks, then one rule for the threads:
 
