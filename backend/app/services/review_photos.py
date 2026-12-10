@@ -226,14 +226,20 @@ def check_photos(
     """
     current = list(review.photos) if review is not None else []
     hidden = _hidden_ids(db, user)
-    already = {_public_id(str(p.url)) for p in current if not p.is_hidden}
+    # Her visible photos by asset, with the URL we stored for each: a photo
+    # she keeps is kept under OUR URL, never the text she sent. A foreign
+    # cloud or a transformation segment maps to the same asset id, and must
+    # not ride in on a photo that already passed the checks.
+    already = {_public_id(str(p.url)): str(p.url) for p in current if not p.is_hidden}
     wanted: list[str] = []
     seen: set[str] = set()
     for url in urls:
         pid = _public_id(url)
         if pid in seen or pid in hidden:
             continue
-        if pid not in already and not _is_review_upload(user, url):
+        if pid in already:
+            url = already[pid]
+        elif not _is_review_upload(user, url):
             # The site-wide words for «not your upload» (MEH-3247).
             raise HTTPException(
                 status_code=403, detail=image_ownership.OWN_IMAGE_DETAIL

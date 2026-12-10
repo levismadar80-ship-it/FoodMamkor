@@ -544,3 +544,19 @@ def test_deleting_the_business_frees_its_customers_review_photos(
     r = client.delete(f"/admin/producers/{producer.id}", headers=auth_header(admin))
     assert r.status_code == 200, r.text
     assert url in freed
+
+
+def test_a_kept_photo_is_stored_under_our_url_not_the_one_sent(client, db):
+    # Same asset id, but another cloud, or a transformation segment that
+    # could overlay any other asset: the stored URL must stay ours.
+    author, producer = _reviewer(db, email="swap@example.com")
+    url = _photo_url(author)
+    _post(client, producer, author, photo_urls=[url])
+    foreign = url.replace("/demo/", "/attacker-cloud/")
+    overlay = url.replace("/upload/", "/upload/l_mehamakor:other,w_1600/")
+    for sent in (foreign, overlay):
+        assert sent != url
+        r = _post(client, producer, author, photo_urls=[sent])
+        assert r.status_code == 201, r.text
+        assert r.json()["photos"] == [url]
+    assert db.query(ReviewPhoto).one().url == url
