@@ -6,6 +6,9 @@
  * no cost at all (no cost or «נשאר» line) / «החודש הקודם» reads the month
  * before and «החודש הבא» appears only then. Rendered with the real he.json.
  *
+ * MEH-4572: «מה נמכר הכי הרבה»: 0 rows → no list, 1 row, many rows in the
+ * server's order with an option named next to its product.
+ *
  * Also: another month's numbers never sit under a month's name while it
  * loads, and a failed read shows the error with a retry (review findings).
  *
@@ -34,6 +37,7 @@ const month = (over = {}) => ({
   left_agorot: null,
   without_cost: 0,
   payments: [],
+  top_products: [],
   ...over,
 });
 
@@ -160,5 +164,46 @@ describe("order-month helpers", () => {
     expect(lines[0]).toBe('"תאריך תשלום","לקוח","תאריך ההזמנה","אמצעי תשלום","סכום (₪)"');
     expect(lines[1]).toBe('"04.12.2026","שירן","05.12.2026","ביט","150"');
     expect(lines[2]).toContain(`"'=HYPERLINK()"`);
+  });
+});
+
+describe("OrderMonthCard: מה נמכר הכי הרבה (MEH-4572)", () => {
+  beforeEach(() => api.get.mockReset());
+
+  it("no product lines → no list", async () => {
+    api.get.mockResolvedValue({ data: month({ orders: 1, total_agorot: 5000 }) });
+    renderCard();
+    await screen.findByTestId("orders-month-orders");
+    expect(screen.queryByTestId("orders-month-top")).toBeNull();
+  });
+
+  it("one product is one row, with its quantity and sum", async () => {
+    api.get.mockResolvedValue({
+      data: month({ orders: 1, total_agorot: 5000, top_products: [{ name: "חלה", variant_name: null, qty: 2, total_agorot: 5000 }] }),
+    });
+    renderCard();
+    const top = await screen.findByTestId("orders-month-top");
+    expect(top).toHaveTextContent("מה נמכר הכי הרבה");
+    const rows = top.querySelectorAll("li");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent("חלה");
+    expect(rows[0]).toHaveTextContent("כמות 2 · 50 ₪");
+  });
+
+  it("many rows keep the server's order, and an option is named next to its product", async () => {
+    api.get.mockResolvedValue({
+      data: month({
+        orders: 2,
+        total_agorot: 31000,
+        top_products: [
+          { name: "עוגת גבינה", variant_name: null, qty: 1, total_agorot: 12000 },
+          { name: "חלה", variant_name: null, qty: 4, total_agorot: 10000 },
+          { name: "עוגת גבינה", variant_name: "קטנה", qty: 1, total_agorot: 9000 },
+        ],
+      }),
+    });
+    renderCard();
+    const rows = (await screen.findByTestId("orders-month-top")).querySelectorAll("li");
+    expect([...rows].map((r) => r.firstChild.textContent)).toEqual(["עוגת גבינה", "חלה", "עוגת גבינה (קטנה)"]);
   });
 });

@@ -11,7 +11,7 @@
  *           the route refuses staff: the cost is hers), or issue a receipt.
  * Related:  components/dashboard/orders/OrderCustomersCard.jsx (the same card
  *           shape and CSV), backend/app/services/product_order_month_report.py
- * History:  MEH-3962 (creation, 09/12/2026)
+ * History:  MEH-3962 (creation, 09/12/2026) · MEH-4572 (מה נמכר הכי הרבה, 10/12/2026)
  */
 
 import { useEffect, useState } from "react";
@@ -52,6 +52,29 @@ function MonthFacts({ data }) {
         </p>
       )}
     </>
+  );
+}
+
+/** MEH-4572: the month's best sellers, largest sum first (the server ranks
+ * and cuts to five). No lines → no list.
+ * @param {{ data: import("@/lib/order-month").OrdersMonth }} props */
+function TopProducts({ data }) {
+  const t = useTranslations("dashboard.producer.orders.month");
+  if (data.top_products.length === 0) return null;
+  return (
+    <div className="space-y-1" data-testid="orders-month-top">
+      <Heading level={3} size={4}>{t("top_title")}</Heading>
+      <ol className="space-y-1 text-sm text-text">
+        {data.top_products.map((row) => (
+          <li key={`${row.name}|${row.variant_name ?? ""}`} className="flex justify-between gap-3">
+            <span>{row.variant_name ? t("top_variant", { name: row.name, variant: row.variant_name }) : row.name}</span>
+            <span className="shrink-0 text-fg-muted">
+              {t("top_figures", { qty: row.qty, total: shekelsText(row.total_agorot) })}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -106,6 +129,7 @@ function MonthBody({ shown, failed, retry }) {
   return (
     <>
       <MonthFacts data={shown} />
+      <TopProducts data={shown} />
       <AccountantFile data={shown} />
     </>
   );

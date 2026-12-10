@@ -20,7 +20,8 @@ import { shekelsText } from "@/lib/product-orders";
 const MONTHS_IN_YEAR = 12;
 
 /** @typedef {{ paid_on: string, customer_name: string, order_day: string, method: string, amount_agorot: number }} MonthPayment */
-/** @typedef {{ month: string, orders: number, total_agorot: number, received_agorot: number, cost_agorot: number | null, left_agorot: number | null, without_cost: number, payments: MonthPayment[] }} OrdersMonth */
+/** @typedef {{ name: string, variant_name: string | null, qty: number, total_agorot: number }} TopProduct */
+/** @typedef {{ month: string, orders: number, total_agorot: number, received_agorot: number, cost_agorot: number | null, left_agorot: number | null, without_cost: number, payments: MonthPayment[], top_products: TopProduct[] }} OrdersMonth */
 
 /** @param {string} month YYYY-MM @returns {Promise<OrdersMonth>} */
 export async function loadMonth(month) {

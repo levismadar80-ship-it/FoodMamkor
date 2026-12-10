@@ -11242,6 +11242,41 @@
         "title": "MonthPaymentOut",
         "type": "object"
       },
+      "MonthTopProductOut": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "qty": {
+            "title": "Qty",
+            "type": "integer"
+          },
+          "total_agorot": {
+            "title": "Total Agorot",
+            "type": "integer"
+          },
+          "variant_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant Name"
+          }
+        },
+        "required": [
+          "name",
+          "variant_name",
+          "qty",
+          "total_agorot"
+        ],
+        "title": "MonthTopProductOut",
+        "type": "object"
+      },
       "MyGroupBuyOut": {
         "description": "A group buy the caller joined, and her own quantity in it.",
         "properties": {
@@ -13086,6 +13121,13 @@
             "title": "Received Agorot",
             "type": "integer"
           },
+          "top_products": {
+            "items": {
+              "$ref": "#/components/schemas/MonthTopProductOut"
+            },
+            "title": "Top Products",
+            "type": "array"
+          },
           "total_agorot": {
             "title": "Total Agorot",
             "type": "integer"
@@ -13103,7 +13145,8 @@
           "cost_agorot",
           "left_agorot",
           "without_cost",
-          "payments"
+          "payments",
+          "top_products"
         ],
         "title": "OrdersMonthOut",
         "type": "object"
