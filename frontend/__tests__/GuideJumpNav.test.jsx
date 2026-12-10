@@ -32,7 +32,7 @@ vi.mock("next-intl/server", () => ({
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, ...p }) => <a href={href} {...p}>{children}</a> }));
 vi.mock("next/image", () => ({ default: ({ src, alt, width, height, sizes: _s, ...p }) => <img src={src} alt={alt} width={width} height={height} {...p} /> }));
 
-import GuideArticle from "@/components/GuideArticle";
+import GuideArticle, { GuideBlocks } from "@/components/GuideArticle";
 import { BUSINESS_GUIDES } from "@/lib/owner-guides";
 import { RELATED_GUIDES } from "@/lib/guide-dashboard-links";
 
@@ -95,6 +95,50 @@ describe("long guides: jump row to the numbered sections", () => {
       expect(queryByTestId("section-anchor-nav")).toBeNull();
       cleanup();
     }
+  });
+});
+
+describe("the five-section threshold", () => {
+  const headings = (n) =>
+    Array.from({ length: n }, (_, i) => [
+      { type: "h3", text: `${i + 1}. part`, id: `section-${i + 1}` },
+      { type: "p", text: "see section 1" },
+    ]).flat();
+  async function article(blocks) {
+    h.locale = "en";
+    return render(
+      <NextIntlClientProvider locale="en" messages={en}>
+        {await GuideArticle({ title: "t", readMinutes: 1, blocks, slug: "none" })}
+      </NextIntlClientProvider>,
+    );
+  }
+
+  it("four numbered sections: no row, no section links", async () => {
+    const { queryByTestId } = await article(headings(4));
+    expect(queryByTestId("section-anchor-nav")).toBeNull();
+    expect(queryByTestId("guide-section-ref-section-1")).toBeNull();
+    cleanup();
+  });
+
+  it("five numbered sections: a row of five; «Section 1» and an Oxford-comma list link too", async () => {
+    const blocks = [...headings(5), { type: "p", text: "Section 2, and sections 3, 4, and 5." }];
+    const { getByTestId, getAllByTestId } = await article(blocks);
+    expect(getByTestId("section-anchor-nav").querySelectorAll("a")).toHaveLength(5);
+    expect(getAllByTestId("guide-section-ref-section-1")).toHaveLength(5);
+    for (const n of [2, 3, 4, 5]) expect(getAllByTestId(`guide-section-ref-section-${n}`)).toHaveLength(1);
+    cleanup();
+  });
+});
+
+describe("stories share GuideBlocks and are unchanged", () => {
+  it("blocks without an id render flat: no <section>, no anchor", () => {
+    const { container } = render(
+      <GuideBlocks blocks={[{ type: "h3", text: "1. a" }, { type: "p", text: "see section 1" }, { type: "hr" }, { type: "p", text: "b" }]} />,
+    );
+    const root = container.firstElementChild;
+    expect(root.querySelector("section")).toBeNull();
+    expect(root.querySelector("a")).toBeNull();
+    expect([...root.children].map((n) => n.tagName)).toEqual(["H3", "P", "DIV", "P"]);
   });
 });
 

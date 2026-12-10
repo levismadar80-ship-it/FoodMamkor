@@ -30,10 +30,9 @@ import BackLink from "@/components/ui/BackLink";
 import SectionAnchorNav from "@/components/SectionAnchorNav";
 import { CaretLeft } from "@phosphor-icons/react/ssr";
 import { Link as LocaleLink } from "@/i18n/navigation";
-import { guidePath } from "@/lib/owner-guides";
 import GuideDashboardLink from "@/components/GuideDashboardLink";
 import GuideHelpLine, { GuideExternalLink } from "@/components/GuideHelpLine";
-import { BUSINESS_GUIDES } from "@/lib/owner-guides";
+import { BUSINESS_GUIDES, guidePath } from "@/lib/owner-guides";
 import { DASHBOARD_PLACES, RELATED_GUIDES, withDashboardLinks } from "@/lib/guide-dashboard-links";
 import PageTitle from "@/components/ui/PageTitle";
 
@@ -44,7 +43,7 @@ import PageTitle from "@/components/ui/PageTitle";
 // Design pass 3 (10/12): «סעיף 3» and «סעיפים 1, 2 ו-4» in a guide's text link
 // to those sections when the guide gave its numbered headings anchors
 // (`refs`: "3" → id). A single reference links whole; in a list, each number.
-const SECTION_REF = /((?:סעיפים|סעיף|sections|section) \d+(?:(?:, | ו-| and )\d+)*)/;
+const SECTION_REF = /((?:סעיפים|סעיף|sections|section) \d+(?:(?:, | ו-|,? and )\d+)*)/i;
 
 function RefLink({ id, children }) {
   return (
@@ -201,7 +200,7 @@ function renderBlock(block, i) {
             </>
           }
         >
-          {renderBlock({ ...block.list, newWindow: block.newWindow, whatsThis: block.whatsThis }, `${i}-list`)}
+          {renderBlock({ ...block.list, newWindow: block.newWindow, whatsThis: block.whatsThis, refs: block.refs }, `${i}-list`)}
         </GuideDetails>
       );
     case "blockquote":
@@ -210,7 +209,7 @@ function renderBlock(block, i) {
           key={key}
           className="border-s-4 border-primary ps-4 py-2.5 my-5 text-base sm:text-lg leading-[1.8] italic text-text bg-primary/[0.04]"
         >
-          <InlineBold text={block.text} idBase={key} />
+          <InlineBold text={block.text} idBase={key} refs={block.refs} />
         </blockquote>
       );
     case "hr":
@@ -233,7 +232,7 @@ function renderBlock(block, i) {
           key={key}
           className="mb-4 text-base sm:text-lg leading-[1.8] italic text-primary-dark"
         >
-          <InlineBold text={block.text} idBase={key} />
+          <InlineBold text={block.text} idBase={key} refs={block.refs} />
         </p>
       );
     case "link":
@@ -360,14 +359,14 @@ export default async function GuideArticle({
                     data-testid={`guide-card-${g.slug}`}
                     className="flex items-center gap-3 min-h-[56px] px-4 py-3 focus-ring"
                   >
-                    <span className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1">
                       <h3 className="font-headline-md text-base font-bold text-primary-dark">
                         {tAll(`guides.${g.nsKey}.title`)}
                       </h3>
                       <span className="block text-xs text-accent mt-0.5">
                         {tAll("dashboard.producer.guides.minutes", { minutes: g.readMinutes })}
                       </span>
-                    </span>
+                    </div>
                     <CaretLeft size={18} aria-hidden="true" className="shrink-0 text-primary ltr:rotate-180" />
                   </LocaleLink>
                 </li>
