@@ -297,7 +297,9 @@ def _approve_admin_connection(
     except admin_passkey.PasskeyError:
         raise refused
     redirect_to = oauth_server.approve(db, user, req)
-    send_admin_connection_notice(str(user.email), req.client.name)
+    send_admin_connection_notice(
+        str(user.email), req.client.name, test_cause=bool(user.is_test)
+    )
     return redirect_to
 
 
