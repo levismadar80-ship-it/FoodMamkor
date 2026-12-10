@@ -332,6 +332,7 @@ NOT_EXPOSED: dict[str, str] = {
     "exclude": "Internal: the business page's «similar businesses».",
     "ids": "Internal: set by the meaning-based fallback, never by a request.",
     "created_before": "Internal: the cursor's snapshot time; an agent pages with the cursor.",
+    "updated_since": "For keeping a copy in sync through the API, not a question a person asks.",
 }
 
 
