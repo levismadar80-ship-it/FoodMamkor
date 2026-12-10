@@ -173,7 +173,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 98 | POST | `/admin/producers/{producer_id}/preview-link` | `producer_draft_preview.create_preview_link` | admin | `tests/test_meh3896_share_links.py:94` | `tests/test_producer_draft_preview.py:99` | — | 5 |
 | 99 | GET | `/producer-preview/{token}` | `producer_draft_preview.read_draft_preview` | anonymous (token in request) | `tests/test_meh3896_share_links.py:122` | n/a | — | 4 |
 | 100 | GET | `/producer-preview/{token}/events` | `producer_draft_preview.read_draft_preview_events` | anonymous (token in request) | `tests/test_meh4181_draft_events.py:73` | n/a | — | 4 |
-| 101 | POST | `/admin/producers/{producer_id}/publish-with-consent` | `producer_draft_preview.publish_draft_with_consent` | admin | `tests/test_meh3327_social_post_queue.py:619` | `tests/test_producer_draft_preview.py:238` | — | 7 |
+| 101 | POST | `/admin/producers/{producer_id}/publish-with-consent` | `producer_draft_preview.publish_draft_with_consent` | admin | `tests/test_meh3327_social_post_queue.py:640` | `tests/test_producer_draft_preview.py:238` | — | 7 |
 | 102 | POST | `/admin/producers/{producer_id}/owner-invite` | `producer_owner_invite.create_owner_invite` | admin | `tests/test_meh3945_claim_after_consent_publish.py:93` | GAP | — | 9 |
 | 103 | POST | `/admin/producers/{producer_id}/owner-invite/resend` | `producer_owner_invite.resend_owner_invite` | admin | GAP | GAP | — | 13 |
 | 104 | DELETE | `/admin/producers/{producer_id}/owner-invite` | `producer_owner_invite.cancel_owner_invite` | admin | GAP | GAP | — | 12 |
@@ -400,8 +400,8 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 325 | GET | `/producers/me/social-consent` | `producer_social.get_my_social_consent` | business/organizer | `tests/test_meh3326_social_consent.py:146` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-delivery.spec.ts:133` | 5 |
 | 326 | PUT | `/producers/me/social-consent` | `producer_social.set_my_social_consent` | business/organizer | `tests/test_meh3326_social_consent.py:142` | `tests/test_meh3326_social_consent.py:199` | e2e-mock `frontend/e2e/flows/manual/dashboard-delivery.spec.ts:133` | 5 |
 | 327 | PUT | `/admin/producers/{producer_id}/social-consent` | `producer_social.admin_set_social_consent` | admin | `tests/test_meh3326_social_consent.py:210` | `tests/test_meh3326_social_consent.py:227` | — | 5 |
-| 328 | GET | `/admin/social-posts` | `admin_social_posts.list_social_posts` | admin | `tests/test_meh3327_social_post_queue.py:392` | `tests/test_meh3327_social_post_queue.py:404` | — | 3 |
-| 329 | POST | `/admin/social-posts/{post_id}/outcome` | `admin_social_posts.record_social_post_outcome` | admin | `tests/test_meh3327_social_post_queue.py:421` | `tests/test_meh3327_social_post_queue.py:413` | — | 5 |
+| 328 | GET | `/admin/social-posts` | `admin_social_posts.list_social_posts` | admin | `tests/test_meh3327_social_post_queue.py:413` | `tests/test_meh3327_social_post_queue.py:425` | — | 3 |
+| 329 | POST | `/admin/social-posts/{post_id}/outcome` | `admin_social_posts.record_social_post_outcome` | admin | `tests/test_meh3327_social_post_queue.py:442` | `tests/test_meh3327_social_post_queue.py:434` | — | 7 |
 | 330 | GET | `/producers/me/video` | `producer_video.get_my_video` | business/organizer | weak `tests/test_meh339_producer_video.py:114` (path literal) | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-delivery.spec.ts:132` | 7 |
 | 331 | PUT | `/producers/me/video` | `producer_video.set_my_video` | business/organizer | `tests/test_meh339_producer_video.py:114` | `tests/test_meh339_producer_video.py:247` | e2e-mock `frontend/e2e/flows/manual/dashboard-delivery.spec.ts:132` | 7 |
 | 332 | DELETE | `/producers/me/video` | `producer_video.remove_my_video` | business/organizer | `tests/test_meh339_producer_video.py:201` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-delivery.spec.ts:132` | 8 |
