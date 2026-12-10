@@ -331,6 +331,7 @@ NOT_EXPOSED: dict[str, str] = {
     "low_carb": "Withdrawn as a claim (MEH-2047); not shown on the site either.",
     "exclude": "Internal: the business page's «similar businesses».",
     "ids": "Internal: set by the meaning-based fallback, never by a request.",
+    "created_before": "Internal: the cursor's snapshot time; an agent pages with the cursor.",
 }
 
 
