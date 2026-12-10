@@ -33,7 +33,9 @@ import FirstMomentCard from "@/components/producer/FirstMomentCard";
 import DraftSubmitBanner from "@/components/producer/DraftSubmitBanner";
 import ChangesRequestedBanner from "./ChangesRequestedBanner";
 import RejectedBanner from "./RejectedBanner";
+import EmailBouncedBanner from "@/components/producer/EmailBouncedBanner"; // Refs MEH-4259
 import { producerCompleteness } from "@/lib/producer-completeness";
+import { hasWorkshops } from "@/lib/submission-gate"; // MEH-4503: one predicate with the submit gate
 // MEH-1267: canonical public domain (MEH-1242 PR4) — mehamakor.online is the
 // staging alias, never public-facing. SITE_URL is the mehamakor.co.il origin.
 import { SITE_URL } from "@/lib/env";
@@ -47,6 +49,8 @@ import IconButton from "@/components/ui/IconButton";
 import AvailabilityStillRight from "@/components/dashboard/AvailabilityStillRight"; // MEH-2697
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
 import OwnerAssistantNudge from "@/components/owner-assistant/OwnerAssistantNudge";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   producer/dashboard/page (Overview / סקירה index)
@@ -78,13 +82,13 @@ function SectionFetchError({ message, retryLabel, onRetry, testid }) {
       className="bg-surface border border-border rounded-lg p-4 mb-6 flex items-center justify-between gap-3"
     >
       <p className="text-sm text-fg-muted">{message}</p>
-      <button
+      <Pressable
         type="button"
         onClick={onRetry}
         className="text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
       >
         {retryLabel}
-      </button>
+      </Pressable>
     </div>
   );
 }
@@ -432,7 +436,39 @@ export default function ProducerDashboardPage() {
     !isOrganizer && Boolean(profile || profileError) && welcome.ready && Boolean(analytics || analyticsError);
   if (slotOpen && slotOpenedWithAnalytics === null) setSlotOpenedWithAnalytics(Boolean(analytics));
   // `??` covers the render that sets the latch, before the new state is read.
+  // MEH-4467 (Sapir 9/12, «כרטיס אחד»): while the welcome card shows, the
+  // setup checklist lives inside it — one card, not a welcome above a list.
+  const welcomeShown = slotOpen && welcome.show;
+  const welcomeHostsChecklist = welcomeShown && completenessFirst && Boolean(profile);
+  // Changes requested: the changes banner speaks; the welcome claims no stage,
+  // so it never says «בבדיקה אצלנו» beside «צריך לתקן».
+  const welcomeStage = profile?.requested_changes
+    ? null
+    : ({ draft: "draft", pending: "pending", approved: "live" }[producer.status] ?? null);
   const slotMoment = (slotOpenedWithAnalytics ?? (slotOpen && Boolean(analytics))) ? firstMoment.moment : null;
+
+  /** The setup checklist; `embedded` inside the welcome card (MEH-4467). */
+  const checklist = (embedded) => (
+    <ProfileCompletenessCard
+      embedded={embedded}
+      producer={profile}
+      onPhoneVerified={() =>
+        setProfile((prev) => (prev ? { ...prev, phone_verified: true } : prev))
+      }
+      footer={
+        producer.status === "draft" ? (
+          <DraftSubmitBanner
+            variant="actions"
+            producer={profile}
+            onSubmitted={markSubmitted}
+            onPhoneVerified={() =>
+              setProfile((prev) => (prev ? { ...prev, phone_verified: true } : prev))
+            }
+          />
+        ) : null
+      }
+    />
+  );
 
   return (
     <div
@@ -498,18 +534,27 @@ export default function ProducerDashboardPage() {
       {/* Wait for /producers/me (created_at) and the analytics (the moment
           counts) so no card replaces another one already on screen. One card
           in the slot: welcome → first moment (part 2) → «חדש במהמקור». */}
-      {/* MEH-3659: a business (not an organizer) in draft sees one card — the checklist below is
-          her welcome; the slot opens once she has submitted. */}
-      {slotOpen && !(producer.status === "draft" && !isOrganizer) &&
+      {/* MEH-3659: a business (not an organizer) in draft sees one card. Since
+          MEH-4467 that card is the welcome, with the checklist inside, while
+          the welcome shows; after it is closed, the checklist alone. */}
+      {slotOpen && (welcome.show || producer.status !== "draft") &&
         (welcome.show ? (
-          <OwnerWelcomeCard onClose={welcome.dismiss} onSupport={() => setSupportOpen(true)} showCta={!(completenessFirst && profile && !isOrganizer)} />
+          <OwnerWelcomeCard
+            onClose={welcome.dismiss}
+            onSupport={() => setSupportOpen(true)}
+            stage={welcomeStage}
+            pageHref={isApproved ? `/producer/${producer.id}` : null}
+          >
+            {welcomeHostsChecklist ? checklist(true) : null}
+          </OwnerWelcomeCard>
         ) : slotMoment ? (
           <FirstMomentCard moment={slotMoment} onClose={firstMoment.dismiss} />
         ) : (
           // MEH-3216: on-site ordering, once, before «חדש במהמקור».
           <OrdersIntroCard fallback={<WhatsNewCard />} settings={ordersSettings} />
         ))}
-      <OwnerAttentionCard attention={data?.attention} isOrganizer={isOrganizer} />
+      <OwnerAttentionCard attention={data?.attention} isOrganizer={isOrganizer} hasWorkshops={hasWorkshops(profile)} />
+      <EmailBouncedBanner onSupport={() => setSupportOpen(true)} />
 
       {/* MEH-1025 Chunk B: admin completion-request banner. Renders only when
           requested_changes is set; the CTA routes to the edit tab. */}
@@ -554,7 +599,8 @@ export default function ProducerDashboardPage() {
         </div>
       )}
 
-      {producer.status === "pending" && !profile?.requested_changes && (
+      {/* MEH-4467: the welcome card's «בבדיקה אצלנו» stage says the same. */}
+      {producer.status === "pending" && !profile?.requested_changes && !(welcomeShown && welcomeStage === "pending") && (
         // data-testid added with the MEH-2100 E2E spec that reads it — the
         // draft→pending transition needs to assert WHICH banner won, and a
         // Hebrew-text locator is the anti-pattern docs/E2E-LOCATORS.md names.
@@ -636,14 +682,14 @@ export default function ProducerDashboardPage() {
             {t("status.inactive.title")}
           </p>
           <p className="text-warning-700">{t("status.inactive.body")}</p>
-          <button
+          <Pressable
             type="button"
             onClick={() => setSupportOpen(true)}
             className="text-primary hover:underline font-medium"
             data-testid="status-inactive-support"
           >
             {t("status.inactive.support_cta")}
-          </button>
+          </Pressable>
         </div>
       )}
 
@@ -654,26 +700,7 @@ export default function ProducerDashboardPage() {
           description, event, phone) — this card counts products / location. */}
       {/* MEH-3902: the assistant offers to help, above the checklist. */}
       {completenessFirst && profile && !isOrganizer && <OwnerAssistantNudge producer={profile} />}
-      {completenessFirst && profile && !isOrganizer && (
-        <ProfileCompletenessCard
-          producer={profile}
-          onPhoneVerified={() =>
-            setProfile((prev) => (prev ? { ...prev, phone_verified: true } : prev))
-          }
-          footer={
-            producer.status === "draft" ? (
-              <DraftSubmitBanner
-                variant="actions"
-                producer={profile}
-                onSubmitted={markSubmitted}
-                onPhoneVerified={() =>
-                  setProfile((prev) => (prev ? { ...prev, phone_verified: true } : prev))
-                }
-              />
-            ) : null
-          }
-        />
-      )}
+      {completenessFirst && profile && !isOrganizer && !welcomeHostsChecklist && checklist(false)}
       {/* MEH-1261 F2: profile fetch failed → say so where the completeness
           card would render (completenessFirst is true when profile is null). */}
       {completenessFirst && !profile && profileError && (
@@ -741,6 +768,7 @@ export default function ProducerDashboardPage() {
       )}
 
       {/* MEH-55: holiday hint — shown 28 days before (MEH-4283) and during a holiday.
+          MEH-4467: one brand-gold look for every holiday (was a colour per holiday, Chanuka in off-brand blue).
           MEH-2460: its CTA is the catalog — not for an organizer. */}
       {!isOrganizer && (() => {
         // eslint-disable-next-line no-restricted-syntax -- MEH-3861: the server renders null here (it returns null until auth is read in the browser)
@@ -748,8 +776,7 @@ export default function ProducerDashboardPage() {
         if (!h) return null;
         return (
           <div
-            className="rounded-lg p-4 mb-6 text-sm flex items-start gap-3"
-            style={{ backgroundColor: h.color + "15", border: `1.5px solid ${h.color}35` }}
+            className="rounded-lg p-4 mb-6 text-sm flex items-start gap-3 bg-gold-on-dark/20 border border-gold-on-dark"
           >
             {/* MEH-1687 D: Phosphor icon, not a colour emoji. */}
             <span className="text-xl shrink-0 flex" aria-hidden="true"><HolidayIcon name={h.icon} /></span>
@@ -760,8 +787,7 @@ export default function ProducerDashboardPage() {
                   card on the edit tab (KEY_TO_ANCHOR.products). */}
               <LocaleLink
                 href="/producer/dashboard/edit#products"
-                className="text-xs mt-1 inline-block hover:underline"
-                style={{ color: h.color }}
+                className="text-xs mt-1 inline-block hover:underline text-gold-deep"
               >
                 {t("holiday_catalog_cta")}
               </LocaleLink>
@@ -795,7 +821,7 @@ export default function ProducerDashboardPage() {
             removed states («עמוס השבוע … זמין היום»); with one switch left the
             intro line above already says it. Its order-window twin in
             edit/page.js stays. */}
-        <button
+        <Pressable
           type="button"
           role="switch"
           data-testid="availability-pause-switch"
@@ -808,7 +834,7 @@ export default function ProducerDashboardPage() {
         >
           <SwitchTrack on={pauseOn} />
           {t("availability.options.on_vacation")}
-        </button>
+        </Pressable>
         {/* MEH-999: reachable as soon as vacation is selected — not gated on the
             server already being on_vacation — so the return date can be picked
             and submitted together (combined mini-form). */}
@@ -905,14 +931,14 @@ export default function ProducerDashboardPage() {
         className="border-t border-border pt-2 mb-6 flex items-center justify-between gap-3"
       >
         <p className="text-sm text-fg-muted min-w-0">{t("help_row.title")}</p>
-        <button
+        <Pressable
           type="button"
           data-testid="dashboard-help-cta"
           onClick={() => setSupportOpen(true)}
           className="min-h-touch inline-flex items-center text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current shrink-0"
         >
           {t("help_row.cta")}
-        </button>
+        </Pressable>
       </div>
 
       {/* MEH-1355: shared support modal for the rejected + inactive banners
@@ -923,10 +949,11 @@ export default function ProducerDashboardPage() {
 }
 
 // ============================================================
-// MEH-964 1B: locked top-line 4-KPI strip (conversion line removed, MEH-2430).
-// RTL order (right->left): WhatsApp leads -> contact clicks -> rating ->
-// views. 2x2 grid, identical mobile + desktop. Uniform "last 7 days" window
-// label, NO per-KPI deltas/arrows — the analytics payload has no per-metric
+// MEH-964 1B: top-line KPI strip (conversion line removed, MEH-2430).
+// RTL order (right->left): WhatsApp leads -> contact clicks -> views, one row
+// under one "last 7 days" label; the all-time rating below them in its own
+// tile (MEH-4451, Sapir 08/12 «תחליט»). Identical mobile + desktop.
+// NO per-KPI deltas/arrows — the analytics payload has no per-metric
 // prior-period counts (only views had a categorical trend), so the AC's
 // "labeled deltas" is superseded by data reality and deferred to a backend
 // follow-up. The DEEP analytics (windowed cards + charts) live in the
@@ -950,14 +977,14 @@ function ZeroStateShareButton({ slug }) {
       .catch(() => showToast.error(tFollowers("share_error")));
   };
   return (
-    <button
+    <Pressable
       type="button"
       data-testid="overview-zero-share"
       onClick={() => shareOrCopy({ url, text: tVanity("wa_text_template", { url: "" }).trim(), copy })}
       className="mt-4 text-sm rounded-full px-4 py-1.5 bg-primary text-background hover:bg-primary-dark transition"
     >
       {tShare("trigger")}
-    </button>
+    </Pressable>
   );
 }
 
@@ -973,16 +1000,15 @@ function WeekWhatsappNudge({ count }) {
   return (
     <div data-testid="week-whatsapp-nudge" className="bg-surface border border-border rounded-lg p-4 space-y-3">
       <p className="font-semibold text-text">{t("hero", { count })}</p>
-      <a
+      <ExternalLink
         href={getWhatsAppChatHref()}
-        target="_blank"
-        rel="noopener noreferrer"
+        newTab
         data-testid="week-whatsapp-cta"
         className="btn-whatsapp inline-flex items-center justify-center gap-2 min-h-touch px-6 rounded-full text-sm font-medium"
       >
         <WhatsappLogo size={18} weight="fill" aria-hidden="true" />
         {t("cta")}
-      </a>
+      </ExternalLink>
     </div>
   );
 }
@@ -1000,26 +1026,44 @@ function OverviewStatsHero({ analytics, isOrganizer = false }) {
 
   // DOM order == locked RTL order; the dir="rtl" page lays the 2-col grid out
   // right->left, so kpis[0] renders top-right and reading flows as locked.
+  // MEH-4451: the 7-day window is said once, above the three counters it
+  // applies to. The rating covers every review ever, so it sits outside that
+  // label in its own tile — one heading over a mixed group read as «4.7 this
+  // week» (dashboards label each card's range or separate the all-time one).
   const kpis = [
-    { key: "whatsapp_leads", value: whatsapp_clicks?.last_7d ?? 0, sub: t("kpi.window_7d") },
-    { key: "contact_clicks", value: contact_clicks?.last_7d ?? 0, sub: t("kpi.window_7d") },
-    { key: "rating", value: average_rating ? average_rating.toFixed(1) : "—", sub: t("kpi.rating_sub", { count: total_reviews ?? 0 }) },
-    { key: "views", value: profile_views?.last_7d ?? 0, sub: t("kpi.window_7d") },
+    { key: "whatsapp_leads", value: whatsapp_clicks?.last_7d ?? 0 },
+    { key: "contact_clicks", value: contact_clicks?.last_7d ?? 0 },
+    { key: "views", value: profile_views?.last_7d ?? 0 },
   ];
 
   return (
     <div className="space-y-4 mb-10">
-      {/* 2x2 KPI strip — identical mobile + desktop, uniform window label,
-          no deltas/arrows (data reality; see header). */}
+      {/* KPI strip — identical mobile + desktop: three 7-day counters under
+          one window label, then the all-time rating. No deltas/arrows (data
+          reality; see header). */}
       <WeekWhatsappNudge count={whatsapp_clicks?.last_7d ?? 0} />
-      <div data-testid="overview-kpi-strip" className="grid grid-cols-2 gap-3">
-        {kpis.map((kpi) => (
-          <div key={kpi.key} className="bg-surface border border-border rounded-lg p-4 text-center">
-            <p className="text-xs text-fg-muted mb-1">{t(`kpi.${kpi.key}`)}</p>
-            <p className="font-headline-lg text-3xl font-bold text-primary">{kpi.value}</p>
-            <p className="text-xs text-fg-muted mt-1">{kpi.sub}</p>
-          </div>
-        ))}
+      <div data-testid="overview-kpi-strip" className="space-y-3">
+        <p data-testid="overview-kpi-window" className="text-xs text-fg-muted">{t("kpi.window_7d")}</p>
+        <div className="grid grid-cols-3 gap-2">
+          {kpis.map((kpi) => (
+            <div key={kpi.key} className="bg-surface border border-border rounded-lg p-3 text-center flex flex-col justify-between">
+              <p className="text-xs text-fg-muted mb-1">{t(`kpi.${kpi.key}`)}</p>
+              <p className="font-headline-lg text-3xl font-bold text-primary">{kpi.value}</p>
+            </div>
+          ))}
+        </div>
+        <div
+          data-testid="overview-kpi-rating"
+          className="bg-surface border border-border rounded-lg p-4 flex items-center justify-between gap-3"
+        >
+          <p className="text-xs text-fg-muted">{t("kpi.rating")}</p>
+          <p className="flex items-baseline gap-2">
+            <span className="font-headline-lg text-2xl font-bold text-primary">
+              {average_rating ? average_rating.toFixed(1) : "—"}
+            </span>
+            <span className="text-xs text-fg-muted">{t("kpi.rating_sub", { count: total_reviews ?? 0 })}</span>
+          </p>
+        </div>
       </div>
 
       {/* MEH-2430: two blocks removed here, both approved by Sapir 27/10.

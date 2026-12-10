@@ -23,6 +23,8 @@ import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import OwnerInviteConsents from "../owner-invite/OwnerInviteConsents";
 // MEH-4370: a /v/ preview code claims only with the WhatsApp code.
 import ClaimPhoneCode, { CLAIM_PHONE_CODE_LENGTH } from "./ClaimPhoneCode";
+import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   ClaimClient
@@ -347,14 +349,14 @@ export default function ClaimClient({ tokenFromPath = null }) {
               addr: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
             })}{" "}
             {t("eligible.not_you")}{" "}
-            <button
+            <Pressable
               type="button"
               onClick={logout}
               data-testid="claim-switch-account"
               className="text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
             >
               {t("eligible.switch_account")}
-            </button>
+            </Pressable>
           </p>
 
           <OwnerInviteConsents
@@ -430,9 +432,9 @@ function Preview({ preview, kicker }) {
           <Image src={src} alt={preview.name} fill sizes="(max-width: 640px) 100vw, 560px" className="object-cover" />
         </div>
       )}
-      <h1 className="font-headline-lg text-3xl font-black text-text" data-testid="claim-name">
+      <PageTitle kind="page" data-testid="claim-name">
         {preview.name}
-      </h1>
+      </PageTitle>
       {preview.city && <p className="text-fg-muted mt-1">{preview.city}</p>}
       {preview.short_description && <p className="text-text mt-3">{preview.short_description}</p>}
     </div>
@@ -454,13 +456,13 @@ function PrimaryLink({ href, children, testid }) {
 
 function SwitchAccount({ onClick, children }) {
   return (
-    <button
+    <Button variant="outlined" size="md"
       type="button"
       onClick={onClick}
       data-testid="claim-switch-account"
-      className="min-h-touch w-full sm:w-auto bg-surface border border-primary text-primary rounded-full px-6 py-2 font-medium hover:bg-background transition"
+      className="w-full sm:w-auto"
     >
       {children}
-    </button>
+    </Button>
   );
 }

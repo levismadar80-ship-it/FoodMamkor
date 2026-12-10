@@ -10,10 +10,9 @@
  * History:  MEH-3485 (creation); MEH-3512 (`cutoff` — a pickup point's own
  *           «מזמינים עד» — and `pickup`, which says «האיסוף הבא»).
  */
-import { useEffect, useState } from "react";
+import { useNow } from "@/lib/use-israel-today";
 import { useLocale, useTranslations } from "next-intl";
 import { nextDeliveryDate } from "@/lib/next-delivery";
-import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { isOnVacation } from "@/lib/availability";
 import { formatDate } from "@/lib/format-date";
 
@@ -57,16 +56,6 @@ export function useNextDateText() {
 }
 
 /**
- * Whether the line will most likely print a date, without reading the clock.
- * @param {string[] | null | undefined} days
- * @param {import("@/lib/next-delivery").UpcomingDate[] | null | undefined} upcoming
- */
-function mayHaveDate(days, upcoming) {
-  if (Array.isArray(upcoming)) return upcoming.length > 0;
-  return (days || []).some((d) => DELIVERY_DAYS.includes(d));
-}
-
-/**
  * @param {{ days?: string[] | null, producer?: any, city?: string | null,
  *   cutoff?: { dayIndex: number, close: string } | null, pickup?: boolean,
  *   upcoming?: import("@/lib/next-delivery").UpcomingDate[] | null,
@@ -87,24 +76,12 @@ export default function NextDeliveryLine({
 }) {
   const t = useTranslations("group_buys.delivery");
   const dateText = useNextDateText();
-  // Clock-derived, so nothing renders until mounted: the server and the
-  // browser would disagree on "now" (same idiom as ProducerCard.jsx:396).
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  if (!mounted) {
-    // MEH-4452: the line's place is held, unseen, from the first frame when a
-    // date is all but certain (the rows carry days or the server's dates), so
-    // the date arriving after mount moves nothing below it (it pushed the
-    // business page down 24px). Decided without the clock, so the server and
-    // the browser agree; the rare row with no date after all (a business on
-    // vacation, every upcoming date closed) closes the slot once.
-    return mayHaveDate(days, upcoming) ? (
-      <p className={`${textClass} ${className} invisible`} aria-hidden="true" data-testid="next-delivery-slot">
-        {"\u00a0"}
-      </p>
-    ) : null;
-  }
+  // Clock-derived: `now` is the page's render moment while hydrating and the
+  // visitor's clock after (useNow), so the line is in the server HTML instead
+  // of arriving after the paint (MEH-4452 follow-up).
+  const now = useNow();
   const next = nextDeliveryDate({
+    now,
     days,
     orderWindow: producer?.order_window,
     cutoff,

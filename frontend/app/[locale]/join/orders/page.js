@@ -5,12 +5,12 @@ import SeedMark from "@/components/brand/SeedMark";
 import { Link } from "@/i18n/navigation";
 import BackLink from "@/components/ui/BackLink";
 import { GUIDE_CARD as CARD, GUIDE_LINK as LINK, Shot as GuideShot, Step } from "@/components/join/ToolGuide";
-import Heading from "@/components/ui/Heading";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Timeline, { TimelineStep } from "@/components/ui/Timeline";
 import { ORDERS_GUIDE_NUMBERS, ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { PRICING_PATH, pricingCopyValues } from "@/lib/pricing";
 import { buildSeoPageMetadata } from "@/lib/seo-page-metadata";
+import PageTitle from "@/components/ui/PageTitle";
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
 // Remove this opt-out after verifying the segment passes validation without it.
@@ -124,9 +124,9 @@ export default async function OrdersGuidePage({ params }) {
         <header className="mb-8 text-center">
           <SeedMark size={48} className="mx-auto mb-4" />
           <p className="mb-3 text-sm font-medium text-accent">{tBusiness("eyebrow")}</p>
-          <Heading level={1} variant="hero" className="mb-4 text-balance">
+          <PageTitle kind="hero" className="mb-4 text-balance">
             {t("h1")}
-          </Heading>
+          </PageTitle>
           <p className="mx-auto max-w-xl leading-relaxed text-text/85">{t("lead")}</p>
           <ul className="mt-5 flex flex-wrap justify-center gap-2" data-testid="orders-guide-chips">
             {["chip_pay", "chip_approve", "chip_off"].map((key) => (

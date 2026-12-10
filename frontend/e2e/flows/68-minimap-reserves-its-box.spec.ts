@@ -1,5 +1,5 @@
 import { test, expect } from "./_cloudinary-stub";
-import { pickProducer, openDetail, watchPageErrors } from "./_producer-fixture";
+import { pickProducer, assertDetailRendered, detailPath, watchPageErrors } from "./_producer-fixture";
 
 /**
  * Spec:     68-minimap-reserves-its-box
@@ -13,24 +13,30 @@ import { pickProducer, openDetail, watchPageErrors } from "./_producer-fixture";
  *           now read on the server with the page (get-other-businesses.js).
  * Touches:  the REAL backend through the `/api` proxy (the feed + one
  *           business page). Read-only.
- * How:      the JS chunk that carries Leaflet is held 3 s, the page is
- *           scrolled so the fine print is on screen before it arrives, and the
- *           fine print's top is read before and after the map mounts, with
- *           scroll anchoring off (it would hide a shift above the reader). Holding
- *           the chunk makes the late arrival happen on every run instead of on
- *           a slow runner only.
+ * How:      the JS chunk that carries Leaflet is held behind a gate that the
+ *           test opens itself, only after it has read the fine print's and the
+ *           footer's top with the page scrolled to them. So the map is late on
+ *           every run, by exactly as long as the test needs, with no clock.
+ *           Only a script is held: the global stylesheet also contains the
+ *           text "leaflet-container", and holding it (the first version, a
+ *           3 s timer on every chunk that matched) blocked the whole page's
+ *           paint. Under CPU load the timer ran out before `before` was read
+ *           (4 of 40 local runs at 12 workers lost the placeholder), and the
+ *           first CI flake read a 1px footer move (run 48186651243).
  * Does NOT: run on WebKit's layout-shift API (it has none); the position check
  *           below runs on every project.
  * Shown failing: on staging before MEH-4452 the fine print moved 369 → 737,
  *           and with the map fixed alone the footer still moved (load guard
  *           CLS 0.172 desktop / 0.353 mobile, /ariel-power) (PR body).
- * History:  MEH-4452 (creation). 10/12: measured with scroll anchoring off and
- *           unrounded, after the 1px footer flake of run 48408439405 (four
- *           parts above the fine print moved the page after the paint; the
- *           anchoring hid them, and its rounding left the 1px).
+ *           Measured with scroll anchoring off and unrounded: anchoring
+ *           hides a shift above the reader, and its whole-pixel correction
+ *           left the 1px footer move of run 48408439405.
+ * History:  MEH-4452 (creation). The gate replaces the 3 s timer (run 48186651243 flaked).
+ *           10/12: anchoring off, unrounded tops, a scroll check, and a 200
+ *           Google rating, after run 48408439405 (parts above the fine print
+ *           moved the page after the paint; anchoring hid them).
  */
 
-const CHUNK_HOLD_MS = 3_000;
 const FINE_PRINT = '[data-testid="producer-fine-print"]';
 
 const hasMap = {
@@ -43,13 +49,16 @@ test("the business page's late parts fill reserved boxes: the fine print and the
   const producer = await pickProducer(page.request, hasMap);
 
   let held = 0;
+  let releaseMap!: () => void;
+  const mapGate = new Promise<void>((resolve) => { releaseMap = resolve; });
   await page.route("**/_next/static/chunks/**", async (route) => {
     const res = await route.fetch();
     const body = await res.text();
-    // "leaflet-container" is the class Leaflet itself adds; only its chunk has it.
-    if (body.includes("leaflet-container")) {
+    // "leaflet-container" is the class Leaflet itself adds. Scripts only: the
+    // global stylesheet carries the same text, and holding it holds the paint.
+    if (route.request().resourceType() === "script" && body.includes("leaflet-container")) {
       held += 1;
-      await new Promise((r) => setTimeout(r, CHUNK_HOLD_MS));
+      await mapGate;
     }
     await route.fulfill({ response: res, body });
   });
@@ -67,23 +76,24 @@ test("the business page's late parts fill reserved boxes: the fine print and the
     }),
   );
   // Chromium's scroll anchoring moves the scroll position to cancel a shift
-  // above the reader, so a late part ABOVE the fine print (the rating bars,
-  // the next delivery date) read as "nothing moved", except for the
-  // sub-pixel the integer scroll correction can leave, which rounding turned
-  // into a 1px footer move on some seeds (run 48408439405). Browsers without
-  // scroll anchoring correct nothing, so the check measures without it. On
-  // both elements: Chromium also reads the page scroller's setting from
-  // <body> (with <html> alone the scroll still jumped 71px, measured 10/12).
+  // above the reader, so a late part ABOVE the fine print read as "nothing
+  // moved", except for the sub-pixel the integer scroll correction can leave,
+  // which rounding turned into a 1px footer move on some seeds (run
+  // 48408439405). Browsers without scroll anchoring correct nothing, so the
+  // check measures without it. On both elements: Chromium also reads the page
+  // scroller's setting from <body> (with <html> alone the scroll still jumped
+  // 71px, measured 10/12).
   await page.addInitScript(() => {
     document.addEventListener("DOMContentLoaded", () => {
       document.documentElement.style.setProperty("overflow-anchor", "none");
       document.body.style.setProperty("overflow-anchor", "none");
     });
   });
-  await openDetail(page, producer, pageErrors);
-  const finePrint = page.locator(FINE_PRINT);
-  await finePrint.scrollIntoViewIfNeeded();
-  await finePrint.evaluate((el) => el.scrollIntoView({ block: "center" }));
+
+  // Not openDetail: its goto waits for `load`, and `load` waits for the held
+  // chunk when the page asks for it early. "commit" + the page's own render
+  // check, then the request for the chunk proves the page hydrated and the
+  // map is on its way.
   const tops = () =>
     page.evaluate((sel) => ({
       // Unrounded: a sub-pixel move must not round into (or out of) a pixel.
@@ -93,11 +103,27 @@ test("the business page's late parts fill reserved boxes: the fine print and the
       // The band below the fine print: present from the first frame or never.
       band: document.querySelectorAll('[data-testid="other-businesses"]').length,
     }), FINE_PRINT);
-  // The map must still be on its way when `before` is read, or the run proves
-  // nothing; and what holds its place must be the placeholder.
-  await expect(page.locator('[data-testid="minimap-placeholder"]'), "no placeholder holds the map's place").toBeAttached();
-  await expect(page.locator(".leaflet-container"), "the map arrived before `before` was read").toHaveCount(0);
-  const before = await tops();
+  // The gate opens in `finally`, so a failure before `before` never leaves
+  // the route handler parked.
+  let before: { finePrint: number; footer: number; scrollY: number; band: number };
+  try {
+    const path = detailPath(producer);
+    const res = await page.goto(path, { waitUntil: "commit" });
+    await assertDetailRendered(page, producer, path, pageErrors, res?.status());
+    // MiniMapLazy is `ssr: false`, so the chunk is asked for only after the page
+    // hydrated: a request means the client render is done and the map is late.
+    await expect.poll(() => held, { message: "the page never asked for the Leaflet chunk", timeout: 20_000 }).toBeGreaterThan(0);
+    const finePrint = page.locator(FINE_PRINT);
+    await finePrint.scrollIntoViewIfNeeded();
+    await finePrint.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    // The map must still be on its way when `before` is read, or the run proves
+    // nothing; and what holds its place must be the placeholder.
+    await expect(page.locator('[data-testid="minimap-placeholder"]'), "no placeholder holds the map's place").toBeAttached();
+    await expect(page.locator(".leaflet-container"), "the map arrived before `before` was read").toHaveCount(0);
+    before = await tops();
+  } finally {
+    releaseMap();
+  }
 
   await expect(page.locator(".leaflet-container").first(), "the map never mounted").toBeAttached({ timeout: 20_000 });
   // Two frames after the mount, so the layout the map caused is the one read.
@@ -108,7 +134,6 @@ test("the business page's late parts fill reserved boxes: the fine print and the
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   const after = await tops();
 
-  expect(held, "the Leaflet chunk was never held — this run did not test a late map").toBeGreaterThan(0);
   expect(after.scrollY, "the scroll position moved: scroll anchoring is not off, the run measures nothing").toBe(before.scrollY);
   expect(after.finePrint, `something that arrived after the paint moved the fine print ${after.finePrint - before.finePrint}px`).toBe(before.finePrint);
   expect(after.band, "the «other businesses» band arrived after the paint").toBe(before.band);

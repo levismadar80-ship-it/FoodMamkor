@@ -85,10 +85,11 @@ def test_a_delivery_names_no_address(db, monkeypatch):
     assert template.fulfilment == "משלוח"
 
 
-def test_the_day_before_reminder_keeps_the_bare_word(db, monkeypatch):
+def test_the_day_before_reminder_names_the_address_too(db, monkeypatch):
+    """MEH-4343: the v2 reminder, no cancel invitation, the address in {{2}}."""
     template = _whatsapp(db, monkeypatch, "day_before", "confirmed")
-    assert isinstance(template, wt.ProductOrderTomorrowV1)
-    assert template.fulfilment == "איסוף"
+    assert isinstance(template, wt.ProductOrderTomorrowV2)
+    assert template.fulfilment == "איסוף מהכתובת הרצל 12, רחובות"
 
 
 @pytest.mark.parametrize(
@@ -113,7 +114,8 @@ def test_the_business_preview_shows_her_address(db):
     rows = {m["kind"]: m["text"] for m in customer_messages(db, shop.producer)}
     assert "אופן קבלה: איסוף מהכתובת הרצל 12, רחובות" in rows["ready"]
     assert "אופן קבלה: איסוף מהכתובת הרצל 12, רחובות" in rows["confirmed"]
-    assert "מהכתובת" not in rows["day_before"]
+    assert "אופן קבלה: איסוף מהכתובת הרצל 12, רחובות" in rows["day_before"]  # MEH-4343 v2
+    assert "לבטל" not in rows["day_before"]
 
 
 def test_the_new_order_whatsapp_tells_the_business_which_place(db, monkeypatch):

@@ -6,12 +6,12 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
+import NextDeliveryLine from "@/components/NextDeliveryLine";
 import he from "../messages/he.json";
 import DeliveryBlock from "@/components/DeliveryBlock";
 import DeliveryChecker from "@/components/DeliveryChecker";
-import NextDeliveryLine from "@/components/NextDeliveryLine";
-import { renderToString } from "react-dom/server";
 
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(() => Promise.resolve({ data: [] })), post: vi.fn() },
@@ -128,38 +128,32 @@ describe("NextDeliveryLine in English (MEH-3485)", () => {
   });
 });
 
-// MEH-4452: the server HTML (what the first frame shows) holds the place of a
-// line that appears only after mount, so its arrival moves nothing below it.
-describe("the first frame holds the place (MEH-4452)", () => {
-  const serverHtml = (ui) => {
+// MEH-4452 follow-up: the date comes from the render moment (useNow), so it
+// is in the server HTML instead of arriving after the paint and pushing the
+// page down.
+describe("NextDeliveryLine in the server HTML", () => {
+  it("the line is rendered on the server, with the date", () => {
+    const html = renderToString(
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}} timeZone="Asia/Jerusalem">
+        <NextDeliveryLine days={["חמישי"]} producer={producer()} />
+      </NextIntlClientProvider>,
+    );
+    expect(html).toContain('data-testid="next-delivery"');
+    expect(html).toContain("26.11");
+  });
+});
+
+// MEH-4452: the delivery checker's «המיקום שלי» button appears only after
+// mount (geolocation is a browser fact), so the server HTML holds its place.
+describe("the delivery checker holds the locate button's place (MEH-4452)", () => {
+  it("an unseen, inert slot in the server HTML", () => {
     const host = document.createElement("div");
     host.innerHTML = renderToString(
       <NextIntlClientProvider locale="he" messages={he} onError={() => {}} timeZone="Asia/Jerusalem">
-        {ui}
+        <DeliveryChecker offersDelivery areas={[{ city: "חיפה", delivery_days: ["שני"] }]} producer={producer()} />
       </NextIntlClientProvider>,
     );
-    return host;
-  };
-
-  it("a delivery day: an unseen one-line slot where the date will be", () => {
-    const html = serverHtml(<NextDeliveryLine days={["שני"]} producer={producer()} />);
-    const slot = html.querySelector('[data-testid="next-delivery-slot"]');
-    expect(slot).not.toBeNull();
-    expect(slot.className).toContain("invisible");
-    expect(slot.getAttribute("aria-hidden")).toBe("true");
-    expect(html.querySelector('[data-testid="next-delivery"]')).toBeNull();
-  });
-
-  it("no day: no slot (nothing will come)", () => {
-    const html = serverHtml(<NextDeliveryLine days={[]} producer={producer()} />);
-    expect(html.querySelector('[data-testid="next-delivery-slot"]')).toBeNull();
-  });
-
-  it("the delivery checker holds the «המיקום שלי» button's place", () => {
-    const html = serverHtml(
-      <DeliveryChecker offersDelivery areas={[{ city: "חיפה", delivery_days: ["שני"] }]} producer={producer()} />,
-    );
-    const slot = html.querySelector('[data-testid="delivery-checker-locate-slot"]');
+    const slot = host.querySelector('[data-testid="delivery-checker-locate-slot"]');
     expect(slot).not.toBeNull();
     expect(slot.className).toContain("invisible");
     expect(slot.hasAttribute("inert")).toBe(true);
