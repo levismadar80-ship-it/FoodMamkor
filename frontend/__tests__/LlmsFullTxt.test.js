@@ -53,6 +53,13 @@ describe("/llms-full.txt", () => {
     expect(text).toContain(`# ${he.mcp_docs.heading}`);
   });
 
+  it("each page twin once: /about, /map and /mcp are also listed pages, never repeated", async () => {
+    const text = await body();
+    for (const heading of [he.about.consumer.hero.heading, he.mcp_docs.heading]) {
+      expect(text.split(`\n# ${heading}\n`)).toHaveLength(2);
+    }
+  });
+
   it("0 businesses: the pages are there, no business twin", async () => {
     const text = await body();
     expect(text).toContain(`# ${he.about.consumer.hero.heading}`);
