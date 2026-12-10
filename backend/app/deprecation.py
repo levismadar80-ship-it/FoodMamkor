@@ -2,12 +2,13 @@
 Module:   deprecation
 Purpose:  One helper that marks a public route as on its way out (MEH-4552):
           `Deprecation` (RFC 9745) and `Sunset` (RFC 8594) headers, plus a
-          `Link` to what replaces it, on every successful answer.
+          `Link` to what replaces it, on every successful answer built from the
+          route's return value (not on a returned Response or an error).
 Touches:  response headers only.
 Does NOT: remove the route or change its body. The route still answers in
           full until its sunset date; removing it is a later PR.
 Related:  docs/API_VERSIONING.md (the policy: what may change, how much
-          notice) · app/middleware.py (`API-Version`, MEH-2109).
+          notice) · app/middleware.py (`API-Version`, PR #6269, MEH-2109).
 History:  MEH-4552 (creation, 10/12/2026).
 
 Usage — on the route, so OpenAPI shows it too:

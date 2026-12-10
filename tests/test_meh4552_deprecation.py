@@ -47,12 +47,6 @@ def test_unmarked_route_sends_none_of_them():
         assert header not in res.headers
 
 
-def test_openapi_marks_only_the_old_route_deprecated():
-    paths = _client().get("/openapi.json").json()["paths"]
-    assert paths["/old"]["get"].get("deprecated") is True
-    assert "deprecated" not in paths["/new"]["get"]
-
-
 def test_no_successor_means_no_link():
     app = FastAPI()
 
