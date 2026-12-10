@@ -486,23 +486,6 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
         title={isExp ? t("h1_experiences") : t("title")}
         subtitle={isExp ? t("subtitle_experiences") : t("subtitle")}
         onSelect={switchTab}
-        action={
-          // MEH-3969: owner → the dashboard form; anyone else → a short
-          // dialog to business sign-up (was a straight link that sent a
-          // visitor to /login, then «אין גישה»).
-          <HostAddCta
-            href={isExp ? "/producer/dashboard/experiences/new" : "/producer/dashboard/events/new"}
-            kind={isExp ? "experiences" : "events"}
-            variant="text"
-            size="sm"
-            testId="events-add-cta"
-            className="min-w-0 hover:underline"
-            /* MEH-990: raw → dingbat → Phosphor ArrowRight; rtl:rotate-180 = reading-forward in he (MEH-938 pattern) */
-            trailingIcon={<ArrowRight size={16} weight="bold" aria-hidden="true" className="rtl:rotate-180" />}
-          >
-            {isExp ? t("submit_experience") : t("add_event")}
-          </HostAddCta>
-        }
       />
 
       {/* Toolbar + category chips — the tab's filter controls. MEH-1865: on an
@@ -620,6 +603,36 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           </div>
         )}
       </section>
+
+      {/* Design pass 09/12 (Sapir chose it): «הוסיפו אירוע / חוויה» is for
+          business owners, so it left the tab row at the top, where every
+          visitor read it before the first date, for the end of the list. The
+          empty experiences shelf already carries its own add button
+          (EmptyState), so the end line is left out there. An admin gets no
+          button (HostAddCta returns null), and empty:hidden drops the strip.
+          Not drawn while the list loads: under a skeleton taller than the
+          result it would sit below the fold and then jump up into view when
+          the rows land, a layout shift the load guard (MEH-3809) measured at
+          0.375 on /events?city=… at 390. Drawn with the rows, it is inserted,
+          not moved. */}
+      {!busy && !(datasetEmpty && isExp) && (
+        <div className="max-w-5xl mx-auto px-4 pt-8 pb-4 flex justify-center empty:hidden" data-testid="events-add-footer">
+          {/* MEH-3969: owner → the dashboard form; anyone else → a short
+              dialog to business sign-up. */}
+          <HostAddCta
+            href={isExp ? "/producer/dashboard/experiences/new" : "/producer/dashboard/events/new"}
+            kind={isExp ? "experiences" : "events"}
+            variant="text"
+            size="sm"
+            testId="events-add-cta"
+            className="min-w-0 hover:underline"
+            /* MEH-990: raw → dingbat → Phosphor ArrowRight; rtl:rotate-180 = reading-forward in he (MEH-938 pattern) */
+            trailingIcon={<ArrowRight size={16} weight="bold" aria-hidden="true" className="rtl:rotate-180" />}
+          >
+            {isExp ? t("submit_experience") : t("add_event")}
+          </HostAddCta>
+        </div>
+      )}
     </div>
   );
 }

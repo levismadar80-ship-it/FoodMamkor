@@ -208,6 +208,8 @@ files = [
     "app/services/social_post_queue.py",  # MEH-3327
     "app/routers/admin_social_posts.py",  # MEH-3327
     "app/schemas/social_posts.py",  # MEH-3327
+    "app/schemas/product_order_owner_add.py",  # MEH-4518
+    "app/services/product_order_free_lines.py",  # MEH-4518
     "app/services/group_buy_pricing.py",  # MEH-4416
     "app/services/claim_phone_code.py",  # MEH-4370
     "app/routers/leads_sync.py",  # MEH-4310
@@ -595,6 +597,7 @@ files = [
     "app/schemas/product_order_payments.py",
     "app/services/product_order_payments.py",
     "app/services/product_order_paid.py",  # MEH-3962
+    "app/services/product_order_search.py",  # MEH-4518
     "app/services/push.py",
     "app/services/registration_emails.py",
     "app/services/registration_waitlist.py",

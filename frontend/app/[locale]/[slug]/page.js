@@ -113,11 +113,14 @@ async function getProducerActivities(producerId, slug) {
 // MEH-3950 · MEH-4143: the review quote under the header, picked on the
 // server so it is in the first frame. Read in the browser, it landed ~1.5 s
 // after the page and pushed the contact card and everything under it down
-// 116px on a phone (CLS 0.06–0.10). A business with no reviews makes no read
-// (null = no quote). Any failure returns undefined and the browser reads it as
-// before — a missing quote must never cost the page. Same 60 s cache and the
-// same short timeout as the activities above.
-async function getReviewExcerpt(producer) {
+// 116px on a phone (CLS 0.06–0.10). MEH-4452 (10/12): the same page-1 body
+// also seeds the reviews list, so its rows and the rating bars are in the
+// first frame too (read in the browser they grew the section by up to 72px
+// after the paint). A business with no reviews makes no read (null). Any
+// failure returns undefined and the browser reads it as before — a missing
+// page must never cost the page. Same 60 s cache and the same short timeout
+// as the activities above.
+async function getFirstReviewsPage(producer) {
   if (!(producer?.reviews_count > 0)) return null;
   try {
     const res = await serverFetch(
@@ -126,7 +129,9 @@ async function getReviewExcerpt(producer) {
       { timeoutMs: ACTIVITIES_TIMEOUT_MS, retries: 0 },
     );
     if (!res.ok) throw Object.assign(new Error(`reviews: ${res.status}`), { status: res.status });
-    return excerptFromReviewsPage(await res.json());
+    const body = await res.json();
+    if (!Array.isArray(body?.reviews)) throw new Error("reviews: no reviews array");
+    return body;
   } catch (err) {
     // Reported like the activities above (a 429 is the per-IP limit under a
     // crawl, SYSTEM_MAP «What gives first» 3): a broken read would bring the
@@ -212,11 +217,13 @@ export default async function ProducerSlugPage(props) {
   const producer = await getProducerBySlug(slug);
   if (!producer) notFound();
   if (producer === GONE) return <ProducerGone />;
-  const [activities, reviewExcerpt, otherBusinesses] = await Promise.all([
+  const [activities, reviewsPage, otherBusinesses] = await Promise.all([
     getProducerActivities(producer.id, producer.slug),
-    getReviewExcerpt(producer),
+    getFirstReviewsPage(producer),
     getOtherBusinesses(producer),
   ]);
+  // null = no reviews (no quote), undefined = not read (the browser reads it).
+  const reviewExcerpt = reviewsPage ? excerptFromReviewsPage(reviewsPage) : reviewsPage;
 
   return (
     <>
@@ -237,6 +244,7 @@ export default async function ProducerSlugPage(props) {
           initialProducer={producer}
           initialActivities={activities}
           initialReviewExcerpt={reviewExcerpt}
+          initialReviewsPage={reviewsPage ?? null}
           initialOtherBusinesses={otherBusinesses}
           fetchPath={`/producers/by-slug/${encodeURIComponent(slug)}`}
         />
