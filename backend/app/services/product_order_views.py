@@ -30,6 +30,7 @@ from app.models.product_orders import (
     ProducerOrderSettings,
     ProductOrder,
     ProductOrderEvent,
+    ProductOrderItem,
 )
 from app.services.producer_images import first_image  # MEH-4066
 from app.services.producer_listing import is_business_row
@@ -75,8 +76,9 @@ def _line_image(line: Any) -> str | None:
 
     The photo is read live, not stored on the line: a product's picture is not
     part of what was agreed, so the owner and the buyer see the current one.
-    The owner's list loads the products with the lines (selectinload); a
-    single-order view reads each distinct product once (lazy many-to-one)."""
+    The owner's list and the buyer's list (BUYER_VIEW_LOADS) load the products
+    with the lines (selectinload); a single-order view reads each distinct
+    product once (lazy many-to-one)."""
     product = line.product if line.product_id is not None else None
     url = getattr(product, "image_url", None)
     return url if isinstance(url, str) and url.startswith("https://") else None
@@ -227,7 +229,9 @@ def order_prepay_link(producer: Any, order: ProductOrder) -> str | None:
 # MEH-4126: what a list of orders loads with them, so buyer_views reads no
 # relationship per order. A caller that lists orders passes these to its query.
 BUYER_VIEW_LOADS = (
-    selectinload(ProductOrder.items),
+    # MEH-4518: the lines' products too, for each line's live photo; without
+    # it a list reads every distinct product alone (MEH-4126 count test).
+    selectinload(ProductOrder.items).selectinload(ProductOrderItem.product),
     selectinload(ProductOrder.repeat),
 )
 
