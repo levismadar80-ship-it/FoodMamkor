@@ -103,7 +103,7 @@ async function recenterOnSeededProducer(
   }
 
   // Per-project near-me control: desktop GPS circle (MapPane, hidden lg:flex)
-  // or the mobile NearMePill — both route to the same goToMyLocation flyTo.
+  // or the mobile NearMePill — handleGpsClick and goToMyLocation, both a zoom-13 flyTo.
   // :visible scopes to the active shell (MapClient renders twice — 07 precedent).
   const nearMe = page
     .locator(
