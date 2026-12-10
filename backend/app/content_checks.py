@@ -272,6 +272,10 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "PUT /products/{product_id}/variants": (
         d("ai_text", "variants.name", "a size or flavour name, public", LIST_CHECK),
     ),
+    "PUT /products/{product_id}/options": (  # MEH-4572
+        d("ai_text", "groups.name", "an add-on group name, public", LIST_CHECK),
+        d("ai_text", "groups.options.name", "an add-on or removal name, public", LIST_CHECK),
+    ),
     "PUT /producers/me/product-groups": (
         d("ai_text", "groups.name", "a public chip on the business page", LIST_CHECK),
         d("not_content", "groups.id", "the id of an existing group"),

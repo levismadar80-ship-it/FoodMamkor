@@ -84,8 +84,15 @@ def stored_groups(groups_in: list[Any], before: list[dict[str, Any]]) -> list[di
         o["id"] for g in before for o in g.get("options", [])
     }
 
+    used: set[str] = set()
+
     def keep(value: UUID | None) -> str:
-        return str(value) if value is not None and str(value) in known else str(uuid.uuid4())
+        # A known id is kept once; a repeat in the same save (or an id from
+        # another product) gets a fresh one, so one pick never means two rows.
+        wanted = str(value) if value is not None else None
+        fresh = wanted if wanted in known and wanted not in used else str(uuid.uuid4())
+        used.add(fresh)
+        return fresh
 
     rows = [
         {

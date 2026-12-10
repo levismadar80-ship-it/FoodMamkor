@@ -160,3 +160,44 @@ def test_the_buyer_sees_her_options_on_the_order(client, db, flag_on, sent):
     lines = out.get("items") or out["order"]["items"]
     assert lines[0]["options"] == [{"group": "לחם", "name": "מלא", "price_agorot": 200}]
 
+
+
+def test_one_id_sent_twice_in_a_save_is_stored_once(client, db):
+    shop = Shop(db)
+    first = _put(client, shop).json()["groups"]
+    cheese = first[0]["options"][0]["id"]
+    twice = {"groups": [{"name": "תוספות", "max_select": 2, "options": [
+        {"id": cheese, "name": "גבינה", "price_agorot": 500},
+        {"id": cheese, "name": "זיתים", "price_agorot": 300},
+    ]}]}
+    ids = [o["id"] for o in _put(client, shop, twice).json()["groups"][0]["options"]]
+    assert ids[0] == cheese and ids[1] != cheese
+
+
+def test_an_id_from_another_dish_is_not_borrowed(client, db):
+    shop, other = Shop(db), Shop(db)
+    foreign = _put(client, other).json()["groups"][0]["options"][0]["id"]
+    body = {"groups": [{"name": "תוספות", "options": [{"id": foreign, "name": "גבינה"}]}]}
+    stored = _put(client, shop, body).json()["groups"][0]["options"][0]["id"]
+    assert stored != foreign
+
+
+def test_the_quote_prices_the_options_like_the_order(client, db, flag_on):
+    shop = Shop(db)
+    ids = _ids(client, shop)
+    res = client.post("/product-orders/quote", json={
+        "producer_id": shop.id,
+        "items": [{"product_id": str(shop.bread.id), "qty": 1, "option_ids": [ids["גבינה"], ids["לבן"]]}],
+        "fulfilment": "pickup",
+    })
+    assert res.status_code == 200, res.text
+    assert res.json()["subtotal_agorot"] == 2800 + 500 + 0
+
+
+def test_the_business_message_names_the_picks(client, db, flag_on, sent):
+    from app.services.product_order_outbox import items_block
+
+    shop = Shop(db)
+    ids = _ids(client, shop)
+    _order(client, shop, sent, _line(ids, "גבינה", "מלא"))
+    assert "גבינה, מלא" in items_block(db.query(ProductOrder).one())

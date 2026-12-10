@@ -147,6 +147,8 @@ CUSTOM_RECEIVED_BODY = (
 ITEMS_HEADING = "מה הזמנתם:"
 ITEM_LINE = "{qty} × {name}"
 ITEM_VARIANT = " · {variant}"
+# MEH-4572: «2 × פיצה · בלי בצל, גבינה» — the picks after the size.
+ITEM_OPTIONS = " · {options}"
 # Subject and opening line per way an order closes without a hand-over.
 CLOSED_EMAIL = {
     "declined": (
@@ -683,6 +685,9 @@ def items_block(order: ProductOrder) -> str:
         line = ITEM_LINE.format(qty=int(item.qty), name=_no_links(str(item.name)))
         if item.variant_name:
             line += ITEM_VARIANT.format(variant=_no_links(str(item.variant_name)))
+        if item.options:  # MEH-4572
+            names = ", ".join(_no_links(str(o.get("name", ""))) for o in item.options)
+            line += ITEM_OPTIONS.format(options=names)
         lines.append(line)
     return "\n".join([ITEMS_HEADING, *lines]) + "\n" if lines else ""
 
