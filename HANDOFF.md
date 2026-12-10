@@ -4,14 +4,6 @@
 > Standing procedures live in [`docs/runbooks/`](./docs/runbooks/) — e.g. the [uptime alert runbook](./docs/runbooks/UPTIME.md).
 > Decision capture is proactive — see [ADR-009](./docs/decisions/ADR-009-decision-capture-proactive.md) (MEH-678): Claude offers to write an ADR when a conversation produces an architectural decision.
 
-## 2026-12-09 — קטגוריות לפי slug: הצ'יפים בפרונט בלי שמות עבריים (PR #6215)
-
-**שורה אחת:** ‏`CATEGORY_CHIPS` ב-`frontend/lib/map-chips.js` מחזיק רק `slugs`. ‏`resolveCategoryIds` מחזיר את המזהים בסדר הטקסונומיה. ‏`is_system` וחסימת שינוי השם באדמין נחתו כבר בספטמבר (#3392, #3443).
-
-**מה צריך לדעת לפני עבודה:** ‏קטגוריה חדשה מקבלת שורה ב-`frontend/lib/category-taxonomy.js`, עם slug וקבוצה, ולא שם ברשימה של צ'יפ. שינוי שם של קטגוריית מערכת נעשה במיגרציה בלבד (`docs/MIGRATIONS.md`).
-
-**הצעד הבא:** ‏אם רוצים: להעביר את הגוון של צ'יפי מזווה וטיפוח מהשם לקבוצה (`CATEGORY_GROUP_STYLES`).
-
 ## 2026-12-08 — הודעות וואטסאפ על הזמנות: v2 לשינוי הזמנה, ונקודת האיסוף לבית העסק (PR #6008, #6018, #6038, #6004)
 
 **שורה אחת:** ‏`_buyer_template("change_proposed")` ב-`backend/app/services/product_order_outbox.py` בונה את `ProductOrderChangeV2` (UTILITY, ‏Meta אישרה ב-08/12). ההודעה לבית העסק על הזמנה חדשה מציינת את נקודת האיסוף מתוך `order.place_label`, דרך `business_pickup_place`.

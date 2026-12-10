@@ -50,17 +50,6 @@ psql -h localhost -U postgres -d mehamakor_dev -c "\d producers"
 
 ---
 
-## קטגוריות מערכת: `categories.is_system` (revision `b7d3e5a9c1f4`, PR #3392)
-
-18 הקטגוריות שה-seed זורע (`CATEGORIES` ב-`backend/seed_data.py`) מסומנות `is_system = true`. קטגוריה שנוצרה באדמין היא `false`, ערך ברירת המחדל של העמודה.
-
-- ה-backfill במיגרציה סימן את השורות לפי `name`, ולא לפי `slug`: השם הוא UNIQUE, והוא גם ה-conflict key של ה-seed (`CATEGORY_CONFLICT_KEY`).
-- ‏`seed_categories` כותב `is_system=True` בעצמו. ב-DB חדש המיגרציות רצות לפני ה-seed, ולכן ה-backfill לבדו היה משאיר את השורות `false`.
-- שינוי שם או מחיקה של קטגוריית מערכת נחסמים באדמין, עם 422 והודעה בעברית (`update_category` / `delete_category` ב-`backend/app/routers/admin_extra.py`, ‏PR #3443). **שינוי שם של קטגוריית מערכת נעשה במיגרציה**, אף פעם לא בפאנל.
-- הפרונט מזהה קטגוריה לפי `slug` בלבד (`frontend/lib/category-taxonomy.js`, ‏`frontend/lib/map-chips.js`, ‏PR #6215). שם בעברית הוא תצוגה בלבד.
-
----
-
 ## שער LEGACY-expiry — לכל overlap יש תאריך תפוגה (MEH-1857)
 
 **כשפותחים expand, קובעים מתי ה-contract קורה.** לא "ב-PR נפרד", לא "אחר כך" — תאריך.
