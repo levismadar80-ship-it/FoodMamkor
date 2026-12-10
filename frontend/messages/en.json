@@ -5490,7 +5490,7 @@
       },
       "retention": {
         "title": "7. Data retention and security",
-        "body": "We retain your data for as long as your account is active or as needed to provide the service, comply with the law, resolve disputes, and enforce our terms. Raw page-view data for business pages (which includes a hashed identifier of the network address) is kept for 90 days and then deleted automatically; after that only anonymous daily summaries are kept. Internal alert logs are deleted after 30 days. When an account is deleted, all identifiable data is deleted immediately. Billing records of the business, with no personal details, are kept after the account is deleted, as the law requires. One exception: if the account had no-shows for rescue-bag pickups in the last 30 days, only a hashed identifier of the email address and the no-show dates are kept, so that deleting and reopening the account does not lift the block. They are deleted automatically within 30 days. We apply reasonable security measures including encryption, secure storage, access control, and backups. If a serious security incident happens, we will report it to the Privacy Protection Authority as the law requires, and let the people whose data was affected know."
+        "body": "We retain your data for as long as your account is active or as needed to provide the service, comply with the law, resolve disputes, and enforce our terms. Raw page-view data for business pages (which includes a hashed identifier of the network address) is kept for 90 days and then deleted automatically; after that only anonymous daily summaries are kept. Internal alert logs are deleted after 30 days. The details of people who recommended a business to us (name, email and what they wrote) are deleted 180 days after the recommendation is closed: when the business joined, or when it turned out it is not joining. When an account is deleted, all identifiable data is deleted immediately. Billing records of the business, with no personal details, are kept after the account is deleted, as the law requires. One exception: if the account had no-shows for rescue-bag pickups in the last 30 days, only a hashed identifier of the email address and the no-show dates are kept, so that deleting and reopening the account does not lift the block. They are deleted automatically within 30 days. We apply reasonable security measures including encryption, secure storage, access control, and backups. If a serious security incident happens, we will report it to the Privacy Protection Authority as the law requires, and let the people whose data was affected know."
       },
       "minors": {
         "title": "8. Minors",
@@ -6237,6 +6237,9 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_40": {
+            "i0": "You can now add a quantity discount to a group buy: anyone who orders at least the quantity you set in one order pays a lower price on all of their units."
+          },
           "v1_5_38": {
             "i0": "You can now add up to 3 price tiers to a group buy: once the total ordered reaches the quantity you set, the price drops for every participant.",
             "i1": "Products have new price units: per jar, per liter, per tray, per pan, per loaf and per person. Workshops and events can show «Price on request» when the price is set with each customer."
