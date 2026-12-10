@@ -312,7 +312,8 @@ export async function loadOrdersBetween(from, to) {
 
 /** MEH-3770: every order the business already accepted (confirmed, ready). */
 export async function loadAcceptedOrders() {
-  return allOf(["confirmed", "ready"]);
+  const lists = await Promise.all(["confirmed", "ready"].map((status) => allOf(status)));
+  return lists.flat();
 }
 
 /** How many orders wait for an answer (the tab's counter). */
