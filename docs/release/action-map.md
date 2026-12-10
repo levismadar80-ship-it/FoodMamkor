@@ -16,10 +16,10 @@
 
 | Rows | Count | covered | weak | GAP | n/a |
 |---|---|---|---|---|---|
-| API routes (actor actions) | 442 | 419 | 16 | 7 | 0 |
-| — negative cell of gated routes (401/403) | 325 | 218 | 0 | 107 | 0 |
+| API routes (actor actions) | 443 | 419 | 17 | 7 | 0 |
+| — negative cell of gated routes (401/403) | 326 | 219 | 0 | 107 | 0 |
 | Internal routes (allowlisted) | 10 + 4 docs | — | — | — | — |
-| Business tools | 57 | 53 | 2 | 2 | 0 |
+| Business tools | 57 | 54 | 2 | 1 | 0 |
 | Pages — public | 87 | 73 | 0 | 14 | 0 |
 | Pages — dashboard | 28 | 24 | 0 | 4 | 0 |
 | Pages — admin | 23 | 19 | 0 | 4 | 0 |
@@ -28,7 +28,7 @@
 
 Pages opened by a CI-run Playwright spec: **50 / 138** — the rest are covered only by a Vitest import (which may test no more than the page's metadata).
 
-**GAP cells in total: 145** (route positive 7 · route negative 107 · tools 2 · pages 22 · machine rows 6 · extra rows 1). Not a gate yet — the plan's gate is "no *new* GAP" (a ratchet), later.
+**GAP cells in total: 144** (route positive 7 · route negative 107 · tools 1 · pages 22 · machine rows 6 · extra rows 1). Not a gate yet — the plan's gate is "no *new* GAP" (a ratchet), later.
 
 ## Top gaps by risk
 
@@ -355,7 +355,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 280 | POST | `/oauth/authorize/approve` | `oauth.authorize_approve` | registered user | `tests/test_meh2109_customer_connection_ends.py:45` | `tests/test_owner_mcp_oauth.py:315` | — | 9 |
 | 281 | POST | `/oauth/authorize/deny` | `oauth.authorize_deny` | anonymous | weak `tests/test_owner_mcp_oauth.py:329` (no success asserted) | n/a | — | 9 |
 | 282 | POST | `/oauth/token` | `oauth.oauth_token` | anonymous | `tests/test_meh2109_customer_connection_ends.py:56` | n/a | — | 7 |
-| 283 | POST | `/oauth/revoke` | `oauth.oauth_revoke` | anonymous | `tests/test_owner_mcp_oauth.py:551` | n/a | — | 9 |
+| 283 | POST | `/oauth/revoke` | `oauth.oauth_revoke` | anonymous | `tests/test_owner_mcp_oauth.py:557` | n/a | — | 9 |
 | 284 | POST | `/mcp/owner` | `mcp_owner.mcp_owner_post` | anonymous | `tests/test_bulkhead_mcp_cap.py:83` | n/a | — | 4 |
 | 285 | GET | `/mcp/owner` | `mcp_owner.mcp_owner_get` | anonymous | GAP | n/a | — | 5 |
 | 286 | POST | `/mcp/customer` | `mcp_customer.mcp_customer_post` | anonymous | `tests/test_meh2109_mcp_core.py:202` | n/a | — | 4 |
@@ -474,47 +474,48 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | 409 | PUT | `/products/{product_id}/restock-request` | `product_restock.put_restock_request` | registered user · verified email | `tests/test_meh4000_restock_requests.py:70` | `tests/test_meh4000_restock_requests.py:135` | — | 6 |
 | 410 | DELETE | `/products/{product_id}/restock-request` | `product_restock.delete_restock_request` | registered user | `tests/test_meh4000_restock_requests.py:234` | GAP | — | 9 |
 | 411 | POST | `/product-orders/phone-code` | `product_order_buyer.send_order_phone_code` | anonymous | `tests/_test_meh3263_order_route__common.py:136` | n/a | — | 6 |
-| 412 | POST | `/product-orders` | `product_order_buyer.send_order` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p01.py:347` | n/a | — | 4 |
+| 412 | POST | `/product-orders` | `product_order_buyer.send_order` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p01.py:348` | n/a | — | 4 |
 | 413 | POST | `/product-orders/custom` | `product_order_buyer.send_custom_request` | anonymous (optional auth) | `tests/test_meh4390_custom_requests.py:78` | n/a | — | 4 |
 | 414 | POST | `/product-orders/quote` | `product_order_buyer.quote_order_route` | anonymous | `tests/test_meh2109_mcp_orders.py:140` | n/a | — | 4 |
-| 415 | POST | `/product-orders/status` | `product_order_buyer.read_order_status` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p01.py:730` | n/a | — | 4 |
-| 416 | POST | `/product-orders/status/cancel` | `product_order_buyer.cancel_own_order` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p01.py:899` | n/a | — | 4 |
+| 415 | POST | `/product-orders/status` | `product_order_buyer.read_order_status` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p01.py:731` | n/a | — | 4 |
+| 416 | POST | `/product-orders/status/cancel` | `product_order_buyer.cancel_own_order` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p01.py:900` | n/a | — | 4 |
 | 417 | POST | `/product-orders/status/accept-change` | `product_order_buyer.accept_proposed_change` | anonymous (optional auth) | `tests/_test_meh3263_order_route__p02.py:65` | n/a | — | 4 |
-| 418 | GET | `/users/me/product-orders` | `product_order_buyer.list_own_orders` | registered user | `tests/_test_meh3263_order_route__p01.py:390` | `tests/_test_meh3263_order_route__p01.py:395` | — | 2 |
+| 418 | GET | `/users/me/product-orders` | `product_order_buyer.list_own_orders` | registered user | `tests/_test_meh3263_order_route__p01.py:391` | `tests/_test_meh3263_order_route__p01.py:396` | — | 2 |
 | 419 | POST | `/product-orders/status/repeat/stop` | `product_order_buyer.stop_own_repeat` | anonymous (optional auth) | `tests/test_meh3933_order_repeats.py:286` | n/a | — | 4 |
-| 420 | GET | `/producers/me/product-orders` | `product_order_business.list_business_orders` | registered user | `tests/_test_meh3263_order_route__p01.py:930` | `tests/_test_meh3263_order_route__p01.py:940` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 2 |
-| 421 | GET | `/producers/me/product-orders/customers` | `product_order_business.list_business_customers` | business/organizer | `tests/test_meh3561_order_customers.py:35` | `tests/test_meh3561_order_customers.py:126` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 3 |
-| 422 | GET | `/producers/me/product-orders/{order_id}/history` | `product_order_business.get_order_history` | registered user | `tests/test_order_history.py:47` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 4 |
-| 423 | GET | `/producers/me/product-orders/customer-messages` | `product_order_business.list_customer_messages` | business/organizer | `tests/test_order_customer_messages.py:26` | `tests/test_order_customer_messages.py:108` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 3 |
-| 424 | POST | `/producers/me/product-orders/{order_id}/confirm` | `product_order_business.confirm_order` | registered user | `tests/_test_meh3263_order_route__p01.py:975` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 8 |
-| 425 | POST | `/producers/me/product-orders/{order_id}/propose-change` | `product_order_business.propose_order_change` | registered user | `tests/_test_meh3263_order_route__p01.py:667` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 8 |
-| 426 | POST | `/producers/me/product-orders/{order_id}/handed` | `product_order_business.hand_order_over` | registered user | `tests/_test_meh3263_order_route__p02.py:110` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 8 |
-| 427 | POST | `/producers/me/product-orders/{order_id}/no-show` | `product_order_business.report_no_show` | registered user | `tests/_test_meh3263_order_route__p02.py:131` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 8 |
-| 428 | POST | `/producers/me/product-orders/{order_id}/decline` | `product_order_business.decline_order` | registered user | `tests/test_meh3296_order_notifications.py:221` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 8 |
-| 429 | POST | `/producers/me/product-orders/{order_id}/ready` | `product_order_business.ready_order` | registered user | `tests/_test_meh3263_order_route__p02.py:101` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 8 |
-| 430 | POST | `/producers/me/product-orders/{order_id}/cancel` | `product_order_business.cancel_order` | registered user | `tests/_test_meh3263_order_route__p02.py:145` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 8 |
-| 431 | POST | `/producers/me/product-orders/{order_id}/repeat/stop` | `product_order_business.stop_order_repeat` | registered user | `tests/test_meh3933_order_repeats.py:302` | `tests/test_meh3933_order_repeats.py:328` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 6 |
-| 432 | POST | `/producers/me/product-orders/{order_id}/paid` | `product_order_business.mark_order_paid` | registered user | `tests/test_meh3962_order_paid.py:56` | `tests/test_meh3962_order_paid.py:126` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 6 |
-| 433 | POST | `/producers/me/product-orders/manual` | `product_order_owner_add.add_owner_order` | registered user | `tests/test_meh4200_owner_order.py:36` | `tests/test_meh4200_owner_order.py:150` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 4 |
-| 434 | POST | `/producers/me/product-orders/manual/quote` | `product_order_owner_add.quote_owner_order` | registered user | `tests/test_meh4200_owner_order.py:107` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 6 |
-| 435 | PUT | `/producers/me/product-orders/customers/note` | `product_order_notes.put_customer_note` | business/organizer | `tests/test_meh4038_owner_notes.py:51` | `tests/test_meh4038_owner_notes.py:200` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 5 |
-| 436 | PUT | `/producers/me/product-orders/{order_id}/owner-note` | `product_order_notes.put_order_owner_note` | registered user | `tests/test_meh4038_owner_notes.py:43` | `tests/test_meh4038_owner_notes.py:110` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 6 |
-| 437 | GET | `/producers/me/staff` | `producer_staff.list_staff` | business/organizer | `tests/test_meh4138_staff_to_owner.py:73` | GAP | e2e-mock `frontend/e2e/flows/manual/producers.spec.ts:381` | 5 |
-| 438 | POST | `/producers/me/staff` | `producer_staff.invite_staff` | business/organizer | `tests/test_meh4137_staff_invite_preview.py:41` | `tests/test_producer_staff.py:374` | e2e-mock `frontend/e2e/flows/manual/producers.spec.ts:381` | 7 |
-| 439 | DELETE | `/producers/me/staff/{staff_id}` | `producer_staff.remove_staff` | business/organizer | `tests/test_meh4137_staff_invite_preview.py:106` | `tests/test_producer_staff.py:376` | e2e-mock `frontend/e2e/flows/manual/producers.spec.ts:381` | 8 |
-| 440 | POST | `/staff-invites/preview` | `producer_staff.preview_staff_invite` | anonymous | `tests/test_meh4137_staff_invite_preview.py:49` | n/a | — | 4 |
-| 441 | POST | `/staff-invites/accept` | `producer_staff.accept_staff_invite` | registered user · verified email | `tests/test_meh4137_staff_invite_preview.py:69` | `tests/test_meh4137_staff_invite_preview.py:127` | — | 4 |
-| 442 | DELETE | `/users/me/staff-membership` | `producer_staff.leave_staff` | registered user | `tests/test_producer_staff.py:362` | GAP | — | 7 |
-| 443 | PATCH | `/group-buys/{group_buy_id}/commit` | `group_buy_capacity.update_commit` | registered user | `tests/test_meh3592_group_buy_capacity.py:126` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:383` | 11 |
-| 444 | POST | `/group-buys/{group_buy_id}/waitlist` | `group_buy_capacity.join_waitlist` | registered user | `tests/test_meh3592_group_buy_capacity.py:177` | `tests/test_meh3691_no_self_buying.py:108` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:383` | 6 |
-| 445 | DELETE | `/group-buys/{group_buy_id}/waitlist` | `group_buy_capacity.leave_waitlist` | registered user | `tests/test_meh3592_group_buy_capacity.py:219` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:383` | 9 |
-| 446 | PATCH | `/group-buys/{group_buy_id}/settings` | `group_buy_capacity.update_group_buy_settings` | registered user | `tests/test_meh3592_group_buy_capacity.py:85` | `tests/test_meh3592_group_buy_capacity.py:113` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:383` | 8 |
-| 447 | GET | `/users/me/group-buys` | `group_buy_mine.list_own_group_buys` | registered user | `tests/test_meh3609_my_group_buys.py:23` | `tests/test_meh3609_my_group_buys.py:18` | — | 2 |
-| 448 | GET | `/producers/me/group-buys/{group_buy_id}/pickups` | `group_buy_pickup.list_pickups` | registered user | `tests/test_meh3735_group_buy_no_show.py:92` | `tests/test_meh3735_group_buy_no_show.py:109` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:133` | 2 |
-| 449 | POST | `/group-buys/{group_buy_id}/commits/{commit_id}/handed` | `group_buy_pickup.mark_group_buy_handed` | registered user | `tests/test_meh3735_group_buy_no_show.py:132` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:383` | 8 |
-| 450 | POST | `/group-buys/{group_buy_id}/commits/{commit_id}/no-show` | `group_buy_pickup.mark_group_buy_no_show` | registered user | `tests/test_meh3735_group_buy_no_show.py:67` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:383` | 8 |
-| 451 | POST | `/admin/group-buys/users/{user_id}/clear-block` | `group_buy_pickup.clear_group_buy_block` | admin | `tests/test_meh3735_group_buy_no_show.py:233` | `tests/test_meh3735_group_buy_no_show.py:232` | — | 5 |
-| 452 | GET | `/users/me/orders/any` | `my_orders_any.has_any_orders` | registered user | `tests/test_meh3698_orders_any.py:35` | `tests/test_meh3698_orders_any.py:60` | e2e-mock `frontend/e2e/flows/manual/admin-dashboard-analytics.spec.ts:199` | 2 |
+| 420 | GET | `/producers/me/product-orders` | `product_order_business.list_business_orders` | registered user | `tests/_test_meh3263_order_route__p01.py:931` | `tests/_test_meh3263_order_route__p01.py:941` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 2 |
+| 421 | GET | `/producers/me/product-orders/board` | `product_order_business.order_board` | registered user | weak `tests/_test_meh3263_order_route__p01.py:95` (no success asserted) | `tests/test_meh4518_order_board.py:118` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 4 |
+| 422 | GET | `/producers/me/product-orders/customers` | `product_order_business.list_business_customers` | business/organizer | `tests/test_meh3561_order_customers.py:35` | `tests/test_meh3561_order_customers.py:126` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 3 |
+| 423 | GET | `/producers/me/product-orders/{order_id}/history` | `product_order_business.get_order_history` | registered user | `tests/test_order_history.py:47` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 4 |
+| 424 | GET | `/producers/me/product-orders/customer-messages` | `product_order_business.list_customer_messages` | business/organizer | `tests/test_order_customer_messages.py:26` | `tests/test_order_customer_messages.py:108` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 3 |
+| 425 | POST | `/producers/me/product-orders/{order_id}/confirm` | `product_order_business.confirm_order` | registered user | `tests/_test_meh3263_order_route__p01.py:976` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 8 |
+| 426 | POST | `/producers/me/product-orders/{order_id}/propose-change` | `product_order_business.propose_order_change` | registered user | `tests/_test_meh3263_order_route__p01.py:668` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 8 |
+| 427 | POST | `/producers/me/product-orders/{order_id}/handed` | `product_order_business.hand_order_over` | registered user | `tests/_test_meh3263_order_route__p02.py:110` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 8 |
+| 428 | POST | `/producers/me/product-orders/{order_id}/no-show` | `product_order_business.report_no_show` | registered user | `tests/_test_meh3263_order_route__p02.py:131` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 8 |
+| 429 | POST | `/producers/me/product-orders/{order_id}/decline` | `product_order_business.decline_order` | registered user | `tests/test_meh3296_order_notifications.py:221` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 8 |
+| 430 | POST | `/producers/me/product-orders/{order_id}/ready` | `product_order_business.ready_order` | registered user | `tests/_test_meh3263_order_route__p02.py:101` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 8 |
+| 431 | POST | `/producers/me/product-orders/{order_id}/cancel` | `product_order_business.cancel_order` | registered user | `tests/_test_meh3263_order_route__p02.py:145` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 8 |
+| 432 | POST | `/producers/me/product-orders/{order_id}/repeat/stop` | `product_order_business.stop_order_repeat` | registered user | `tests/test_meh3933_order_repeats.py:302` | `tests/test_meh3933_order_repeats.py:328` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 6 |
+| 433 | POST | `/producers/me/product-orders/{order_id}/paid` | `product_order_business.mark_order_paid` | registered user | `tests/test_meh3962_order_paid.py:56` | `tests/test_meh3962_order_paid.py:126` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 6 |
+| 434 | POST | `/producers/me/product-orders/manual` | `product_order_owner_add.add_owner_order` | registered user | `tests/test_meh4200_owner_order.py:36` | `tests/test_meh4200_owner_order.py:150` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 4 |
+| 435 | POST | `/producers/me/product-orders/manual/quote` | `product_order_owner_add.quote_owner_order` | registered user | `tests/test_meh4200_owner_order.py:107` | GAP | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 6 |
+| 436 | PUT | `/producers/me/product-orders/customers/note` | `product_order_notes.put_customer_note` | business/organizer | `tests/test_meh4038_owner_notes.py:51` | `tests/test_meh4038_owner_notes.py:200` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 5 |
+| 437 | PUT | `/producers/me/product-orders/{order_id}/owner-note` | `product_order_notes.put_order_owner_note` | registered user | `tests/test_meh4038_owner_notes.py:43` | `tests/test_meh4038_owner_notes.py:110` | e2e-mock `frontend/e2e/flows/60-dashboard-reload-no-shift.spec.ts:43` | 6 |
+| 438 | GET | `/producers/me/staff` | `producer_staff.list_staff` | business/organizer | `tests/test_meh4138_staff_to_owner.py:73` | GAP | e2e-mock `frontend/e2e/flows/manual/producers.spec.ts:381` | 5 |
+| 439 | POST | `/producers/me/staff` | `producer_staff.invite_staff` | business/organizer | `tests/test_meh4137_staff_invite_preview.py:41` | `tests/test_producer_staff.py:374` | e2e-mock `frontend/e2e/flows/manual/producers.spec.ts:381` | 7 |
+| 440 | DELETE | `/producers/me/staff/{staff_id}` | `producer_staff.remove_staff` | business/organizer | `tests/test_meh4137_staff_invite_preview.py:106` | `tests/test_producer_staff.py:376` | e2e-mock `frontend/e2e/flows/manual/producers.spec.ts:381` | 8 |
+| 441 | POST | `/staff-invites/preview` | `producer_staff.preview_staff_invite` | anonymous | `tests/test_meh4137_staff_invite_preview.py:49` | n/a | — | 4 |
+| 442 | POST | `/staff-invites/accept` | `producer_staff.accept_staff_invite` | registered user · verified email | `tests/test_meh4137_staff_invite_preview.py:69` | `tests/test_meh4137_staff_invite_preview.py:127` | — | 4 |
+| 443 | DELETE | `/users/me/staff-membership` | `producer_staff.leave_staff` | registered user | `tests/test_producer_staff.py:362` | GAP | — | 7 |
+| 444 | PATCH | `/group-buys/{group_buy_id}/commit` | `group_buy_capacity.update_commit` | registered user | `tests/test_meh3592_group_buy_capacity.py:126` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:383` | 11 |
+| 445 | POST | `/group-buys/{group_buy_id}/waitlist` | `group_buy_capacity.join_waitlist` | registered user | `tests/test_meh3592_group_buy_capacity.py:177` | `tests/test_meh3691_no_self_buying.py:108` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:383` | 6 |
+| 446 | DELETE | `/group-buys/{group_buy_id}/waitlist` | `group_buy_capacity.leave_waitlist` | registered user | `tests/test_meh3592_group_buy_capacity.py:219` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:383` | 9 |
+| 447 | PATCH | `/group-buys/{group_buy_id}/settings` | `group_buy_capacity.update_group_buy_settings` | registered user | `tests/test_meh3592_group_buy_capacity.py:85` | `tests/test_meh3592_group_buy_capacity.py:113` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:383` | 8 |
+| 448 | GET | `/users/me/group-buys` | `group_buy_mine.list_own_group_buys` | registered user | `tests/test_meh3609_my_group_buys.py:23` | `tests/test_meh3609_my_group_buys.py:18` | — | 2 |
+| 449 | GET | `/producers/me/group-buys/{group_buy_id}/pickups` | `group_buy_pickup.list_pickups` | registered user | `tests/test_meh3735_group_buy_no_show.py:92` | `tests/test_meh3735_group_buy_no_show.py:109` | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:133` | 2 |
+| 450 | POST | `/group-buys/{group_buy_id}/commits/{commit_id}/handed` | `group_buy_pickup.mark_group_buy_handed` | registered user | `tests/test_meh3735_group_buy_no_show.py:132` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:383` | 8 |
+| 451 | POST | `/group-buys/{group_buy_id}/commits/{commit_id}/no-show` | `group_buy_pickup.mark_group_buy_no_show` | registered user | `tests/test_meh3735_group_buy_no_show.py:67` | GAP | e2e-mock `frontend/e2e/flows/manual/dashboard-edit-cards.spec.ts:383` | 8 |
+| 452 | POST | `/admin/group-buys/users/{user_id}/clear-block` | `group_buy_pickup.clear_group_buy_block` | admin | `tests/test_meh3735_group_buy_no_show.py:233` | `tests/test_meh3735_group_buy_no_show.py:232` | — | 5 |
+| 453 | GET | `/users/me/orders/any` | `my_orders_any.has_any_orders` | registered user | `tests/test_meh3698_orders_any.py:35` | `tests/test_meh3698_orders_any.py:60` | e2e-mock `frontend/e2e/flows/manual/admin-dashboard-analytics.spec.ts:199` | 2 |
 
 ### Internal routes (allowlisted — not actor actions)
 
@@ -555,8 +556,8 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `social_signup` | page | live | — | `tests/_test_api__p06.py:79` (14/14 routes in file) | `frontend/__tests__/AuthPagesAuthedRedirect.test.jsx:4` | n/a | covered |
 | `wa_approval` | page | live | — | `tests/_test_meh2952_send_layer__common.py:31` (imports module) | n/a | n/a | covered |
 | `onboarding_emails` | page | live | — | `tests/test_meh1965_email_copy_contract.py:82` (imports module) | n/a | n/a | covered |
-| `vanity_link` | found | live | — | n/a | GAP | n/a | GAP |
-| `discovery` | found | live | — | n/a | `frontend/__tests__/DietLandingPage.test.jsx:88` | GAP | covered |
+| `vanity_link` | found | live | — | n/a | `frontend/__tests__/VanityLinkWhy.test.jsx:6` | n/a | covered |
+| `discovery` | found | live | — | n/a | `frontend/__tests__/DietLandingPage.test.jsx:98` | GAP | covered |
 | `similar_businesses` | found | live | — | n/a | `frontend/__tests__/OrderCartRows.test.jsx:84` | n/a | covered |
 | `share_cards` | found | live | — | n/a | `frontend/__tests__/ReviewCardLayout.test.jsx:3` | n/a | covered |
 | `qr_code` | found | live | `/producer/dashboard/share` | n/a | `frontend/__tests__/BusinessQr.test.js:9` | `frontend/e2e/flows/manual/dashboard-vanity-share.spec.ts:100` | covered |
@@ -670,7 +671,7 @@ Registration order of the app. Actor from the dependency tree: `require_admin` �
 | `/producer/[id]` | `frontend/e2e/flows/12-axe-a11y.spec.ts:114` | `frontend/__tests__/EntityResolverErrorSeparation.test.jsx:71` | covered |
 | `/producers/[category]/[region]` | GAP | `frontend/__tests__/RegionLandingPage.test.jsx:67` | covered |
 | `/producers/[category]` | GAP | `frontend/__tests__/CategoryLandingPage.test.jsx:46` | covered |
-| `/producers/diet/[dietSlug]` | GAP | `frontend/__tests__/DietLandingPage.test.jsx:88` | covered |
+| `/producers/diet/[dietSlug]` | GAP | `frontend/__tests__/DietLandingPage.test.jsx:98` | covered |
 | `/producers/holiday/[holidaySlug]` | GAP | `frontend/__tests__/HolidayLandingPage.test.jsx:61` | covered |
 | `/producers` | `frontend/e2e/flows/03-view-producer-detail.spec.ts:46` | `frontend/__tests__/LaunchHardening.test.jsx:82` | covered |
 | `/producers/region/[region]` | GAP | `frontend/__tests__/CategoryLandingPage.test.jsx:49` | covered |

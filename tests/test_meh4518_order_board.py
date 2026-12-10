@@ -15,7 +15,7 @@ History:  MEH-4518 (creation)
 from datetime import timedelta
 
 from app.utils.clock import utc_now
-from tests.conftest import auth_header
+from tests.conftest import auth_header, make_user
 from tests.test_producer_staff import _staff, mails  # noqa: F401
 from _test_meh3263_order_route__common import Shop, flag_on, stored_order  # noqa: F401
 
@@ -112,3 +112,14 @@ def test_the_order_is_open_soonest_first_then_each_closed_page_ascending(client,
     assert _ids(client.get(BOARD, headers=shop.headers)) == [
         sooner_pending, later_pending, confirmed, old_handed, new_handed, cancelled,
     ]
+
+
+def test_guards(client, db, flag_on):
+    assert client.get(BOARD).status_code == 401
+    consumer = make_user(db, email="c4518board@example.com")
+    assert client.get(BOARD, headers=auth_header(consumer)).status_code == 403
+
+
+def test_off_when_ordering_is_off(client, db):
+    shop = Shop(db)
+    assert client.get(BOARD, headers=shop.headers).status_code == 404
