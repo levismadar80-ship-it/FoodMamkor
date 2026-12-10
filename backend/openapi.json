@@ -31638,6 +31638,31 @@
         ]
       }
     },
+    "/admin/analytics/liquidity": {
+      "get": {
+        "description": "MEH-4553: views and contacts per live business, this week vs last.",
+        "operationId": "get_liquidity_admin_analytics_liquidity_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Liquidity",
+        "tags": [
+          "admin-extra"
+        ]
+      }
+    },
     "/admin/audit-log": {
       "get": {
         "description": "MEH-3306: the admin audit log, newest first. `before` pages back by\n`created_at`; with `before_id` too (the last row's id) it is a keyset\ncursor on (created_at, id), so two rows sharing one created_at at a page\nboundary are not skipped. The stored IP is not returned: it is kept for an\ninvestigation, not for a list. `actor_email` is looked up in one query\nfor the page, and is None when that account no longer exists (actor_id\nis not a FK, on purpose — models/admin_ops.py).",

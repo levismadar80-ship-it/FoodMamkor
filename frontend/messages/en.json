@@ -3508,7 +3508,16 @@
           "repeat_buyers": "Repeat buyers",
           "donated": "Given away free"
         }
-      }
+      },
+      "liquidity_title": "Contacts per business this week",
+      "liquidity_hint": "Page views and contact clicks in the last 7 days. In brackets: the 7 days before. Businesses with the fewest contacts are on top.",
+      "liquidity_summary": "{contacts} contacts this week ({prev} the week before) · {none} businesses with no contact · {noOwner} without an owner account",
+      "liquidity_empty": "No live businesses yet.",
+      "liquidity_col_city": "City",
+      "liquidity_col_contacts": "Contacts",
+      "liquidity_col_owner": "Owner account",
+      "liquidity_owner_yes": "Yes",
+      "liquidity_owner_no": "No"
     },
     "help": {
       "intro": "Short answers to “how do I…”, in menu order.",

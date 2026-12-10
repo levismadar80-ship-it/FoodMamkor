@@ -435,6 +435,7 @@ files = [
     "app/services/rescue_items.py",  # MEH-4421
     "app/services/own_business.py",  # MEH-3691
     "app/services/admin_dashboard.py",  # MEH-3538
+    "app/services/admin_liquidity.py",  # MEH-4553
     "app/services/agent_usage.py",  # MEH-2109 agent usage counts
     "app/services/admin_settings.py",  # MEH-3538
     "app/services/admin_producer_reads.py",  # MEH-3562
