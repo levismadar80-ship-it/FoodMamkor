@@ -40,6 +40,7 @@ from app.services.moderation_schemas import REVIEW_VERDICT_SCHEMA
 from app.services.review_ordered_here import ordered_here_user_ids, received_an_order
 from app.services.sanitization import sanitize_text
 from app.services import review_photos  # MEH-3034
+from app.api_errors import api_error_detail
 from app.schemas.rescue import RescueReviewCreate
 from app.auth import (
     decode_review_invite_token,
@@ -1099,7 +1100,10 @@ def _set_photo_hidden(db: Session, photo_id: UUID, hidden: bool) -> dict[str, An
         .first()
     )
     if photo is None:
-        raise HTTPException(status_code=404, detail="התמונה לא נמצאה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("review_photo_not_found", "התמונה לא נמצאה"),
+        )
     photo.is_hidden = hidden  # type: ignore[assignment]
     db.commit()
     return {"id": str(photo_id), "is_hidden": hidden}

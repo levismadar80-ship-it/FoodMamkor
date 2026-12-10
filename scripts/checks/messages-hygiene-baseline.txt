@@ -361,7 +361,6 @@ duplicate	2	תיאור
 duplicate	2	תיאור העסק
 duplicate	2	תיאור מלא
 duplicate	2	תיעוד ההסכמה
-duplicate	2	תמונה
 duplicate	2	תמונה הבאה
 duplicate	2	תמונה קודמת
 duplicate	2	תמונה ראשית
@@ -460,6 +459,7 @@ duplicate	3	שתפו בוואטסאפ
 duplicate	3	תג מאומת
 duplicate	3	תוכן
 duplicate	3	תיאור קצר
+duplicate	3	תמונה
 duplicate	4	7 הימים האחרונים
 duplicate	4	איך זה עובד
 duplicate	4	אלרגנים

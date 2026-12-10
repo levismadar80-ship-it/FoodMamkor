@@ -45,13 +45,9 @@ def upgrade() -> None:
         ),
         sa.Column("url", sa.String(500), nullable=False),
         sa.Column("position", sa.Integer(), nullable=False),
-        sa.Column(
-            "is_hidden", sa.Boolean(), nullable=False, server_default=sa.false()
-        ),
+        sa.Column("is_hidden", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column("created_at", sa.DateTime(), nullable=False),
-        sa.UniqueConstraint(
-            "review_id", "position", name="uq_review_photos_position"
-        ),
+        sa.UniqueConstraint("review_id", "position", name="uq_review_photos_position"),
         sa.CheckConstraint(
             "position >= 0 AND position < 3", name="ck_review_photos_position"
         ),

@@ -37,6 +37,9 @@ const TILE_PX = 64;
  */
 export default function ReviewPhotoPicker({ value, onChange, onBusy }) {
   const t = useTranslations("reviews");
+  // Shared words already on the site (one key each, messages-hygiene).
+  const tImg = useTranslations("sweep_tail.event_new");
+  const tReq = useTranslations("producer.detail.custom_request");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
 
@@ -61,7 +64,7 @@ export default function ReviewPhotoPicker({ value, onChange, onBusy }) {
       // refusal; anything else is the generic «didn't upload».
       setError(
         detailToMessage(/** @type {any} */ (err)?.response?.data?.detail) ||
-          t("photo_failed"),
+          tReq("photo_failed"),
       );
     } finally {
       setUploading(false);
@@ -82,9 +85,9 @@ export default function ReviewPhotoPicker({ value, onChange, onBusy }) {
               className="h-16 w-16 rounded-lg object-cover"
             />
             <IconButton
-              label={t("photo_remove")}
+              label={tImg("image_remove_aria")}
               onClick={() => onChange(value.filter((u) => u !== url))}
-              className="absolute -top-2 -start-2 h-6 w-6 min-h-0 min-w-0 rounded-full bg-text text-background"
+              className="absolute -top-2 -start-2 h-6 w-6 min-h-0 min-w-0 rounded-full bg-background text-text ring-1 ring-border shadow-sm"
               data-testid="review-photo-remove"
             >
               <X size={12} weight="bold" aria-hidden="true" />
@@ -99,7 +102,7 @@ export default function ReviewPhotoPicker({ value, onChange, onBusy }) {
           >
             {/* REUSES: components/public/CustomRequestPhoto.jsx — sr-only input inside a label, ring on focus-within. */}
             {busy ? <ButtonSpinner /> : <Plus size={20} aria-hidden="true" />}
-            <span>{busy ? t("photo_uploading") : t("photo_add")}</span>
+            <span>{busy ? tImg("image_uploading") : t("photo_add")}</span>
             <input
               type="file"
               accept="image/*"

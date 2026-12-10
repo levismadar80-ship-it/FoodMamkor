@@ -32,7 +32,9 @@ export default function AdminReviewPhotos({ photos }) {
   const toggle = async (/** @type {{ id: string, is_hidden: boolean }} */ photo) => {
     setBusy(photo.id);
     try {
-      await api.put(`/admin/review-photos/${photo.id}/${photo.is_hidden ? "unhide" : "hide"}`);
+      // Two literal paths, so a reader (and unwired-route-guard) sees both.
+      if (photo.is_hidden) await api.put(`/admin/review-photos/${photo.id}/unhide`);
+      else await api.put(`/admin/review-photos/${photo.id}/hide`);
       setRows((prev) => prev.map((p) => (p.id === photo.id ? { ...p, is_hidden: !p.is_hidden } : p)));
     } catch (err) {
       showErrorToast(err, tError);

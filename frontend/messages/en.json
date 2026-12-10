@@ -607,7 +607,11 @@
       "catalog_bad_file": "We couldn't read the file. In Excel choose «Save As», then «CSV UTF-8», and upload it again.",
       "catalog_no_name_column": "We didn't find a product name column. The first row needs the heading «name». You can also add «price», «unit», «in stock», «description» and «sku».",
       "catalog_no_items": "We didn't find any products. Under the heading row there should be one row per product.",
-      "catalog_sheet_too_big": "The sheet is too big. Keep only the product list in the tab."
+      "catalog_sheet_too_big": "The sheet is too big. Keep only the product list in the tab.",
+      "review_photo_rejected": "This photo can't be published. Choose another one.",
+      "review_photo_not_found": "Photo not found",
+      "upload_image_format": "Only JPG/PNG/WebP/GIF/HEIC images are allowed",
+      "upload_failed": "The upload failed. Try again in a moment"
     }
   },
   "home": {
@@ -4686,9 +4690,6 @@
     },
     "photo_add": "Photo",
     "photo_hint": "Up to 3 photos, optional",
-    "photo_uploading": "Uploading photo…",
-    "photo_remove": "Remove photo",
-    "photo_failed": "The photo didn't upload. Try again.",
     "photo_alt": "Photo from {name}'s review"
   },
   "newsletter_unsubscribe": {

@@ -106,11 +106,11 @@ def test_upload_rejected_by_ai_stores_nothing(client, db, monkeypatch):
         return "https://example.invalid/x.jpg"
 
     monkeypatch.setattr(upload, "_store_review_photo", _store)
-    monkeypatch.setattr(review_photos, "moderate", lambda *a: "REJECTED")
+    monkeypatch.setattr(review_photos, "moderate_photo", lambda *a: "REJECTED")
     user = make_user(db, email="up1@example.com")
     r = _upload(client, user)
     assert r.status_code == 422, r.text
-    assert r.json()["detail"] == review_photos.REJECTED_DETAIL
+    assert r.json()["detail"]["code"] == "review_photo_rejected"
     assert stored == []
 
 
@@ -124,7 +124,7 @@ def test_upload_fail_open_stores_cleaned_jpeg(client, db, monkeypatch):
         return "https://example.invalid/x.jpg"
 
     monkeypatch.setattr(upload, "_store_review_photo", _store)
-    monkeypatch.setattr(review_photos, "moderate", lambda *a: None)
+    monkeypatch.setattr(review_photos, "moderate_photo", lambda *a: None)
     user = make_user(db, email="up2@example.com")
     r = _upload(client, user)
     assert r.status_code == 200, r.text
@@ -168,7 +168,9 @@ def test_someone_elses_photo_is_refused(client, db):
 
 def test_four_photos_is_422(client, db):
     author, producer = _reviewer(db, email="a4@example.com")
-    r = _post(client, producer, author, photo_urls=[_photo_url(author) for _ in range(4)])
+    r = _post(
+        client, producer, author, photo_urls=[_photo_url(author) for _ in range(4)]
+    )
     assert r.status_code == 422, r.text
 
 
@@ -208,7 +210,9 @@ def test_admin_hides_one_photo_and_author_cannot_bring_it_back(client, db):
         (second, False),
     }
 
-    r = client.put(f"/admin/review-photos/{photo.id}/unhide", headers=auth_header(admin))
+    r = client.put(
+        f"/admin/review-photos/{photo.id}/unhide", headers=auth_header(admin)
+    )
     assert r.status_code == 200, r.text
     public = client.get(f"/producers/{producer.id}/reviews").json()["reviews"]
     assert first in public[0]["photos"]

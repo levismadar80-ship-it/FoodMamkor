@@ -25,6 +25,7 @@ from fastapi import HTTPException
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.config import ai_fast_request_kwargs
 from app.models import ProducerReview, ReviewPhoto, User
 from app.services import image_ownership
@@ -42,11 +43,16 @@ JPEG_QUALITY = 85
 # Pillow's own bomb guard raises above 2x this; we refuse before decoding.
 MAX_PIXELS = 50_000_000
 
-REJECTED_DETAIL = "אי אפשר לפרסם את התמונה הזו. אפשר לבחור תמונה אחרת."
-# The same words as upload.read_validated_image's format error: one message
-# for "this is not an image we can read".
-UNREADABLE_DETAIL = "רק תמונות JPG/PNG/WebP/GIF/HEIC מותרות"
-NOT_OWN_DETAIL = "אפשר לצרף לביקורת רק תמונה שהעליתם אליה. העלו את התמונה מחדש."
+# MEH-1943 shape: the words live in he.json error.api.review_photo_rejected.
+REJECTED_DETAIL = api_error_detail(
+    "review_photo_rejected", "אי אפשר לפרסם את התמונה הזו. אפשר לבחור תמונה אחרת."
+)
+
+
+class Unreadable(ValueError):
+    """Passed the magic-byte sniff, but is not an image Pillow can decode.
+    The route answers with upload.py's own «only images» message."""
+
 
 # Sub-folder of the author's own upload folder. A review accepts only URLs
 # under it, so a photo that skipped the cleaning and the AI check (one
@@ -65,23 +71,23 @@ def strip_metadata(contents: bytes) -> bytes | None:
     orientation tag does not leave a sideways photo. Returns None for a
     format Pillow cannot open (HEIC): the caller has Cloudinary transcode it,
     which strips metadata on any transformation. Raises 400 for a file that
-    passed the magic-byte sniff but is not a readable image.
+    passed the magic-byte sniff but is not a readable image (Unreadable).
     """
     try:
         opened = Image.open(io.BytesIO(contents))
     except UnidentifiedImageError:
         return None  # HEIC and friends: transcoded by Cloudinary instead
     except (Image.DecompressionBombError, OSError) as exc:
-        raise HTTPException(status_code=400, detail=UNREADABLE_DETAIL) from exc
+        raise Unreadable(str(exc)) from exc
     with opened:
         w, h = opened.size  # header only, nothing decoded yet
         if w * h > MAX_PIXELS:
-            raise HTTPException(status_code=400, detail=UNREADABLE_DETAIL)
+            raise Unreadable(f"{w}x{h}")
         try:
             opened.seek(0)  # a GIF: its first frame
             img = ImageOps.exif_transpose(opened).convert("RGB")
         except (OSError, ValueError) as exc:
-            raise HTTPException(status_code=400, detail=UNREADABLE_DETAIL) from exc
+            raise Unreadable(str(exc)) from exc
     img.thumbnail((MAX_SIDE, MAX_SIDE))
     out = io.BytesIO()
     # No exif=, no icc_profile=: Pillow writes none of them unless asked.
@@ -100,7 +106,7 @@ FLAGGED: לא קשור לאוכל אבל לא פוגע (נוף, חיית מחמ�
 REJECTED: עירום או תוכן מיני, אלימות או דם, סמלי שנאה, מסמך או צילום מסך עם פרטים אישיים (שם, טלפון, כתובת, תעודה, קבלה עם פרטי אשראי), פנים של אדם בתקריב שהן נושא התמונה, פרסומת לעסק אחר או קישור, טקסט פוגעני על התמונה."""
 
 
-def moderate(client: Any, jpeg: bytes | None, url: str | None) -> str | None:
+def moderate_photo(client: Any, jpeg: bytes | None, url: str | None) -> str | None:
     """The AI verdict on one photo: "APPROVED" | "FLAGGED" | "REJECTED", or
     None when the check could not run (fail-open, like the review text).
 
@@ -181,7 +187,10 @@ def check_photos(
     wanted = [u for u in dict.fromkeys(urls) if u not in hidden]
     for url in wanted:
         if url not in already and not _is_review_upload(user, url):
-            raise HTTPException(status_code=403, detail=NOT_OWN_DETAIL)
+            # The site-wide words for «not your upload» (MEH-3247).
+            raise HTTPException(
+                status_code=403, detail=image_ownership.OWN_IMAGE_DETAIL
+            )
     return wanted
 
 

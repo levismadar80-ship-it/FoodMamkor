@@ -19,6 +19,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.auth import get_current_user, require_admin
 from app.config import settings
 from app.database import get_db
@@ -478,6 +479,13 @@ async def admin_upload_product_image(
 # MEH-3034: a customer's review photos. 3 per review; 15/hour leaves room
 # for a retry or a changed mind without letting one IP fill the cloud.
 REVIEW_PHOTO_LIMIT = "15/hour"
+# MEH-1943 shape, the same words as this file's two older raw details.
+_REVIEW_FORMAT_DETAIL = api_error_detail(
+    "upload_image_format", "רק תמונות JPG/PNG/WebP/GIF/HEIC מותרות"
+)
+_REVIEW_UPLOAD_FAILED_DETAIL = api_error_detail(
+    "upload_failed", "שגיאה בהעלאת התמונה — נסו שוב בעוד רגע"
+)
 
 
 @router.post("/review-photo", response_model=None)
@@ -504,15 +512,22 @@ async def upload_review_photo(
     from app.services import review_photos
 
     contents = await read_validated_image(file)
-    jpeg = await asyncio.to_thread(review_photos.strip_metadata, contents)
+    try:
+        jpeg = await asyncio.to_thread(review_photos.strip_metadata, contents)
+    except review_photos.Unreadable:
+        raise HTTPException(status_code=400, detail=_REVIEW_FORMAT_DETAIL)
     client = _get_ai_client()
     if jpeg is not None:
-        verdict = await asyncio.to_thread(review_photos.moderate, client, jpeg, None)
+        verdict = await asyncio.to_thread(
+            review_photos.moderate_photo, client, jpeg, None
+        )
         if verdict == "REJECTED":
             raise HTTPException(status_code=422, detail=review_photos.REJECTED_DETAIL)
     url = await _store_review_photo(jpeg if jpeg is not None else contents, user)
     if jpeg is None:
-        verdict = await asyncio.to_thread(review_photos.moderate, client, None, url)
+        verdict = await asyncio.to_thread(
+            review_photos.moderate_photo, client, None, url
+        )
         if verdict == "REJECTED":
             from app.cloudinary_utils import destroy_image
 
@@ -553,6 +568,4 @@ async def _store_review_photo(contents: bytes, user: User) -> str:
         return url
     except Exception as e:
         log.error("Cloudinary review-photo upload failed: %s", e)
-        raise HTTPException(
-            status_code=500, detail="שגיאה בהעלאת התמונה — נסו שוב בעוד רגע"
-        )
+        raise HTTPException(status_code=500, detail=_REVIEW_UPLOAD_FAILED_DETAIL)
