@@ -10,6 +10,8 @@
  * DISCRIMINATION: shown red with a marker moved above the last tab / the
  * banner's content, and with a marker removed.
  */
+import fs from "node:fs";
+import path from "node:path";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
 import BottomNav from "@/components/BottomNav";
@@ -116,5 +118,11 @@ describe("fixed bars are drawn only once fully parsed", () => {
       const btn = bar.querySelector(`[data-testid="${id}"]`);
       expect(btn.compareDocumentPosition(marker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
+  });
+
+  // Reads the stylesheet as text: no runner here applies the CSS cascade.
+  it("globals.css hides a bar until its marker exists", () => {
+    const css = fs.readFileSync(path.resolve(__dirname, "../app/globals.css"), "utf8");
+    expect(css).toMatch(/\[data-parse-whole\]:not\(:has\(\[data-parse-end\]\)\)\s*\{\s*display: none !important;\s*\}/);
   });
 });
