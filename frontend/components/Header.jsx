@@ -935,7 +935,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
                 previews of ThemePicker side by side. */}
             <div className="h-px bg-border my-1" role="separator" />
             <div role="group" aria-label={t("appearance.label")}>
-              <p className={MENU_ROW + " text-fg-muted m-0 hover:bg-transparent [&>svg]:text-primary [&>svg]:shrink-0"} aria-hidden="true">
+              <p className="flex items-center gap-3 w-full min-h-[40px] px-2 text-start text-sm font-medium text-fg-muted m-0 [&>svg]:text-primary [&>svg]:shrink-0" aria-hidden="true">
                 <ThemeIcon />
                 {t("appearance.label")}
               </p>
