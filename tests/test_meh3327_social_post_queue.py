@@ -375,6 +375,17 @@ def test_list_is_admin_only(client, db):
     assert client.get(LIST).status_code == 401
 
 
+def test_outcome_is_admin_only(client, db):
+    _p, row = _queued(db)
+    owner = make_user(db, email="o3327b@example.com", role="producer")
+    body = {"status": "skipped"}
+    url = f"{LIST}/{row.id}/outcome"
+    assert client.post(url, json=body, headers=auth_header(owner)).status_code == 403
+    assert client.post(url, json=body).status_code == 401
+    db.expire_all()
+    assert db.get(SocialPost, row.id).status == "queued"
+
+
 def test_record_published(client, db):
     _p, row = _queued(db)
     r = client.post(
