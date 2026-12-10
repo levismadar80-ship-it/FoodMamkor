@@ -553,7 +553,7 @@ class Producer(Base):
     # Precedence at the READERS is chunk B — chunk A stores and validates only.
     # Paired migration for the COLUMN: c4e81b7a2f96 (MEH-1889).
     special_hours = Column(JSONB, nullable=True)
-    extra_hours = Column(JSONB, nullable=True)  # MEH-4563 Google «More hours»; _extra_hours_validator
+    extra_hours = Column(JSONB, nullable=True)  # MEH-4563 «More hours»
     # MEH-213: location mode. Two independent booleans (not an enum) because
     # a producer can have BOTH a physical store AND offer delivery.
     # CHECK constraint (has_physical_location OR offers_delivery) enforced in DB.

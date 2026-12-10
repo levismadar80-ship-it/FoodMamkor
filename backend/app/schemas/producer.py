@@ -528,7 +528,9 @@ class ProducerUpdate(BaseModel):
     # MEH-4563: «שעות נוספות» (a 24/7 self-service fridge). Validated by
     # _extra_hours_validator; explicit null clears it. Capped at the number of
     # kinds, since each kind appears once (MEH-3022).
-    extra_hours: list[dict[str, Any]] | None = Field(None, max_length=len(EXTRA_HOURS_KINDS))
+    extra_hours: list[dict[str, Any]] | None = Field(
+        None, max_length=len(EXTRA_HOURS_KINDS)
+    )
     # MEH-3035: how the business takes payment. Validated below
     # (_payment_info_validator). Owner-writable via producer_me.py
     # (_PRODUCER_WRITABLE_FIELDS, MEH-3035 chunk 2, with PaymentInfoEditor).
@@ -664,7 +666,9 @@ class ProducerUpdate(BaseModel):
 
     @field_validator("extra_hours")
     @classmethod
-    def _validate_extra_hours(cls, v: list[dict[str, Any]] | None) -> list[dict[str, Any]] | None:
+    def _validate_extra_hours(
+        cls, v: list[dict[str, Any]] | None
+    ) -> list[dict[str, Any]] | None:
         return _extra_hours_validator(v)
 
     @field_validator("payment_info")
