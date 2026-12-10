@@ -383,8 +383,8 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // never grows or shrinks (Wolt and Google Maps also keep a closed line:
   // «סגור · נפתח ב…»). No window → no line (MEH-4052).
   //
-  // Vacation wins and shows no line here: the card has its own vacation
-  // signal. `isOnVacation` is the one owner of it on this card.
+  // Vacation wins: no order line, the vacation line below instead.
+  // `isOnVacation` is the one owner of it on this card.
   // `takes_site_orders` is set per page by GET /producers with the same test
   // as the business page (product_order_menu.attach_takes_site_orders_list),
   // so a closed card of a business that takes site orders says «הזמנה מראש»,
@@ -406,15 +406,13 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // until now its card said nothing about it (the order line is suppressed
   // and the old pill left with MEH-2759). The header's words and tone:
   // «בחופשה · חוזרים ב־{date}» or «בחופשה», gold-deep.
+  const vacationDate = orderLineStatus?.branch === "vacation" ? getVacationReturnDate(producer, locale) : null;
   const vacationLabel =
-    orderLineStatus?.branch === "vacation"
-      ? (() => {
-          const date = getVacationReturnDate(producer, locale);
-          return date
-            ? t("producer.detail.header.status.vacation", { date })
-            : t("producer.detail.header.status.vacation_no_date");
-        })()
-      : null;
+    orderLineStatus?.branch !== "vacation"
+      ? null
+      : vacationDate
+        ? t("producer.detail.header.status.vacation", { date: vacationDate })
+        : t("producer.detail.header.status.vacation_no_date");
 
   const handleRootClick = (e) => {
     if (e.target.closest("a, button")) return;

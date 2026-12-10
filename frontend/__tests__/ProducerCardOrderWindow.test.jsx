@@ -219,6 +219,21 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
     expect(screen.getByTestId("card-vacation").textContent).toBe("producer.detail.header.status.vacation");
   });
 
+  // 10/12: WHO sits at the top of the body, HOW at the bottom (mt-auto), so
+  // a sparse card next to a full one shares the row's bottom edge.
+  it("puts the order line in the bottom group, after the name group", () => {
+    vi.setSystemTime(SUNDAY_1000_ISRAEL);
+    render(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW }} />);
+    const body = screen.getByTestId("card-body");
+    const who = screen.getByTestId("card-identity");
+    const how = screen.getByTestId("card-logistics");
+    expect([...body.children]).toEqual(expect.arrayContaining([who, how]));
+    expect(who.compareDocumentPosition(how) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(how.className).toContain("mt-auto");
+    expect(how.contains(LINE())).toBe(true);
+    expect(who.contains(screen.getByRole("heading", { name: "מאפיית רוח השדה" }))).toBe(true);
+  });
+
   it("draws no vacation line for a business that takes orders", () => {
     vi.setSystemTime(SUNDAY_1000_ISRAEL);
     render(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW }} />);
