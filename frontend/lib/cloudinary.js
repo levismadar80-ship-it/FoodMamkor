@@ -124,9 +124,9 @@ export function optimizeCloudinary(url, opts = {}) {
     parts.push("c_limit", `w_${width ?? DEFAULT_MAX_WIDTH}`);
   } else if (width) {
     // Intentional: with aspectRatio, w_ rides c_fill — which MAY upscale a
-    // smaller original (fill semantics). HomeHero combines both (ar_16:9 +
-    // w_1920) — safe there because the 4032px hero original only ever
-    // downscales to 1920. DEFAULT_MAX_WIDTH is deliberately NOT applied
+    // smaller original (fill semantics). HomeHero used to combine both
+    // (ar_16:9 + w_1920; it is served from R2 since MEH-4190, and this path
+    // is its fallback only). DEFAULT_MAX_WIDTH is deliberately NOT applied
     // here for that reason: c_fill + w_1200 would upscale every original
     // narrower than 1200px and spend more bandwidth, not less. Capping the
     // c_fill call sites means giving each one an explicit width.
