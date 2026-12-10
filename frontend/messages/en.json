@@ -1234,6 +1234,20 @@
         "left": "{count, plural, one {# left} other {# left}}"
       },
       "order_sheet": {
+        "free_line": {
+          "open": "Add an item that is not on the menu",
+          "hint": "Ordered something special? Add it here, with the price you agreed.",
+          "list_label": "Items not on the menu",
+          "row": "Qty {qty} · {price} each",
+          "remove": "Remove {name} from the order",
+          "name": "What was ordered",
+          "name_example": "e.g. birthday cake",
+          "price": "Price per unit in shekels",
+          "add": "Add to the order",
+          "error_name": "Write a name of at least two letters",
+          "error_qty": "A quantity from 1 to {max}",
+          "error_price": "Write a price, 0 or more"
+        },
         "title": "Your order",
         "title_at": "Your order from {name}",
         "line_price": "₪{price}",
