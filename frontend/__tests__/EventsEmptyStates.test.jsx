@@ -306,6 +306,46 @@ describe("/events — empty dataset vs filtered to zero (MEH-1865)", () => {
     });
   });
 
+  // Design pass 09/12: «הוסיפו אירוע / חוויה» is for business owners, so it
+  // sits at the end of the list, not in the tab row a visitor reads first.
+  describe("the add button sits after the list, not in the tab row", () => {
+    it.each(["events", "experiences"])("%s, with rows", async (tab) => {
+      unfilteredRows = [row(1), row(2, OTHER_CAT)];
+      await mount(tab);
+
+      const cta = screen.getByTestId("events-add-cta");
+      expect(screen.getByTestId("events-add-footer")).toContainElement(cta);
+      expect(cta.closest('[role="tablist"]')).toBeNull();
+      // After the last row in reading order.
+      const lastRow = screen.getByText("event 2");
+      expect(lastRow.compareDocumentPosition(cta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("events, empty dataset: one add button, at the end", async () => {
+      await mount("events");
+      expect(screen.getAllByTestId("events-add-cta")).toHaveLength(1);
+      expect(screen.getByTestId("events-add-footer")).toContainElement(screen.getByTestId("events-add-cta"));
+    });
+
+    it("experiences, empty dataset: only the shelf's own add button, no end line", async () => {
+      await mount("experiences");
+      expect(screen.queryByTestId("events-add-footer")).toBeNull();
+      expect(screen.queryByTestId("events-add-cta")).toBeNull();
+      expect(screen.getAllByTestId("events-empty-add-cta")).toHaveLength(1);
+    });
+
+    it("filtered to zero: the add button still ends the page, once", async () => {
+      unfilteredRows = [row(1)];
+      filteredRows = [];
+      params = { city: CITY };
+      setUrl(`/events?city=${CITY}`);
+      await mount();
+      expect(screen.getByTestId("events-no-results")).toBeInTheDocument();
+      expect(screen.getAllByTestId("events-add-cta")).toHaveLength(1);
+      expect(screen.getByTestId("events-add-footer")).toContainElement(screen.getByTestId("events-add-cta"));
+    });
+  });
+
   describe("the two zeros are told apart, not conflated", () => {
     it("the SAME 0 rows renders the empty state without a filter and no-results with one", async () => {
       // identical response (zero rows) on both runs — only the filter differs,

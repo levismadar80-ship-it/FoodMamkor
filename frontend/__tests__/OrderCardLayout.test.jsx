@@ -1,0 +1,166 @@
+/**
+ * MEH-4518 — the order card as Sapir approved it (09/12, «לבנות כמו בהדמיה»):
+ * the product photo beside the lines, the status pill and its meta line, the
+ * contact icons, and the footer bar that opens one panel at a time.
+ *
+ * 5-state rule: the photo for 0 / 1 / many lines with a photo; the meta line
+ * for 0 / 1 / many facts; the footer for closed / one open / switched.
+ * Rendered with the real he.json.
+ */
+import { describe, it, expect, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import he from "../messages/he.json";
+
+vi.mock("@/lib/api", () => ({ default: { get: vi.fn(() => new Promise(() => {})), post: vi.fn(), put: vi.fn() } }));
+
+import OrderCard, { firstLinePhoto } from "@/components/dashboard/orders/OrderCard";
+
+const O = he.dashboard.producer.orders;
+const PHOTO_A = "https://res.cloudinary.com/demo/image/upload/v1/a.jpg";
+const PHOTO_B = "https://res.cloudinary.com/demo/image/upload/v1/b.jpg";
+
+const line = (name, image_url = null) => ({
+  name, qty: 1, unit_price_agorot: 2000, price_unit: "unit", price_is_estimate: false, contains_alcohol: false, image_url,
+});
+
+function order(over = {}) {
+  const start = new Date(Date.now() + 3600 * 1000).toISOString();
+  return {
+    id: "o-1", status: "confirmed", fulfilment: "pickup", slot_start: start, slot_end: start,
+    items: [line("חלה")], estimated_total_agorot: 2000, final_total_agorot: null, delivery_fee_agorot: 0,
+    customer_name: "דנה לוי", customer_phone: "972501234567", delivery_address: null, note: null,
+    expires_at: null, age_declared: false, has_estimate: false, paid_at: null, ...over,
+  };
+}
+
+const renderCard = (over) =>
+  render(
+    <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem">
+      <ul><OrderCard order={order(over)} onChanged={() => {}} /></ul>
+    </NextIntlClientProvider>,
+  );
+
+describe("the photo beside the lines", () => {
+  it("0 lines with a photo: no image and no empty box", () => {
+    renderCard({ items: [line("חלה"), line("עוגה מיוחדת")] });
+    expect(screen.queryByTestId("order-line-photo")).toBeNull();
+  });
+
+  it("1 line with a photo, after a free line: that product's photo", () => {
+    renderCard({ items: [line("עוגה מיוחדת"), line("חלה", PHOTO_A)] });
+    // next/image wraps the Cloudinary URL (with its width transform) in ?url=.
+    const src = new URL(screen.getByTestId("order-line-photo").getAttribute("src"));
+    const url = src.searchParams.get("url") ?? src.href;
+    expect(url.startsWith("https://res.cloudinary.com/demo/image/upload/")).toBe(true);
+    expect(url.endsWith("/v1/a.jpg")).toBe(true);
+  });
+
+  it("many with a photo: the first one, and an http URL is skipped", () => {
+    expect(firstLinePhoto([line("א", "http://x/a.jpg"), line("ב", PHOTO_B), line("ג", PHOTO_A)])).toBe(PHOTO_B);
+    expect(firstLinePhoto([])).toBeNull();
+    expect(firstLinePhoto(undefined)).toBeNull();
+  });
+});
+
+describe("status pill and the meta line", () => {
+  it("a new order: a warm pill, and no meta line when nothing else is true", () => {
+    renderCard({ status: "pending" });
+    const pill = screen.getByTestId("order-status");
+    expect(pill.textContent).toBe(O.status.pending);
+    expect(pill.className).toContain("bg-warning-50");
+    expect(screen.queryByTestId("order-meta")).toBeNull();
+  });
+
+  it("one fact: «לא שולם» alone, no separator", () => {
+    renderCard({ status: "confirmed", owed: true });
+    expect(screen.getByTestId("order-status").className).toContain("bg-green-50");
+    expect(screen.getByTestId("order-meta").textContent).toBe(O.paid.unpaid);
+  });
+
+  it("many facts: joined by « · », in a fixed order", () => {
+    renderCard({ status: "confirmed", owed: true, source: "owner", repeat: "active" });
+    expect(screen.getByTestId("order-meta").textContent).toBe(
+      [O.paid.unpaid, he.order_repeat.badge, O.manual_badge].join(" · "),
+    );
+  });
+
+  it("an ended order: a quiet pill", () => {
+    renderCard({ status: "cancelled" });
+    expect(screen.getByTestId("order-status").className).toContain("bg-surface-card");
+  });
+});
+
+describe("contact and the footer bar", () => {
+  it("closed: three cells, every panel hidden", () => {
+    renderCard();
+    const cells = screen.getByTestId("order-card-footer").querySelectorAll("button");
+    expect([...cells].map((cell) => cell.textContent)).toEqual([O.quick_replies.title, O.owner_note.order_title, O.history.short]);
+    expect([...cells].every((cell) => cell.getAttribute("aria-expanded") === "false")).toBe(true);
+    expect(screen.getByTestId("order-quick-replies").querySelector("ul").hidden).toBe(true);
+  });
+
+  it("one open, then another: the first closes", () => {
+    renderCard();
+    fireEvent.click(screen.getByTestId("order-quick-replies-toggle"));
+    expect(screen.getByTestId("order-quick-replies").querySelector("ul").hidden).toBe(false);
+    fireEvent.click(screen.getByTestId("order-history").querySelector("button"));
+    expect(screen.getByTestId("order-quick-replies").querySelector("ul").hidden).toBe(true);
+    expect(screen.getByTestId("order-quick-replies-toggle").getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(screen.getByTestId("owner-note-add"));
+    expect(screen.getByTestId("owner-note-input")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("owner-note-cancel"));
+    expect(screen.queryByTestId("owner-note-input")).toBeNull();
+    expect(screen.getByTestId("owner-note-add").getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("no phone (the buyer deleted her account): no contact icons and no quick replies cell", () => {
+    renderCard({ customer_phone: null });
+    expect(screen.queryByTestId("order-whatsapp")).toBeNull();
+    expect(screen.queryByTestId("order-quick-replies-toggle")).toBeNull();
+    expect(screen.getByTestId("order-card-footer").querySelectorAll("button")).toHaveLength(2);
+  });
+
+  // Design pass 10/12: the bar's divider colours every side of a bare
+  // button's transparent border, which boxed «הערה פנימית». Each cell is a
+  // wrapper holding one button, with and without the quick replies cell.
+  it.each([["with a phone", {}, 3], ["without a phone", { customer_phone: null }, 2]])(
+    "%s: every cell is a wrapper around one button, never a bare button",
+    (_label, over, count) => {
+      renderCard(over);
+      const cells = [...screen.getByTestId("order-card-footer").children];
+      expect(cells).toHaveLength(count);
+      expect(cells.map((cell) => cell.tagName)).toEqual(Array(count).fill("DIV"));
+      expect(cells.map((cell) => cell.querySelectorAll("button").length)).toEqual(Array(count).fill(1));
+    },
+  );
+});
+
+describe("two groups: what the order is, then what she does", () => {
+  it("an open order: payment, status buttons and contact sit together under the hairline", () => {
+    renderCard();
+    const zone = screen.getByTestId("order-card-do");
+    expect(zone.className).toContain("border-t");
+    expect(zone.contains(screen.getByTestId("order-actions"))).toBe(true);
+    expect(zone.contains(screen.getByTestId("order-whatsapp"))).toBe(true);
+    expect(zone.contains(screen.getByTestId("order-lines"))).toBe(false);
+  });
+
+  it("nothing to do (declined, no phone): the group is empty, so «empty:hidden» drops the hairline", () => {
+    renderCard({ status: "declined", customer_phone: null });
+    const zone = screen.getByTestId("order-card-do");
+    expect(zone.className).toContain("empty:hidden");
+    expect(zone.childNodes).toHaveLength(0);
+  });
+});
+
+describe("the status buttons", () => {
+  it("cancel is a quiet text button in the danger tone; the next steps stay pills", () => {
+    renderCard();
+    const cancel = screen.getByTestId("order-action-cancel");
+    expect(cancel.className).toContain("text-danger-700");
+    expect(cancel.className).not.toContain("border-action-primary");
+    expect(screen.getByTestId("order-action-handed").className).toContain("border-action-primary");
+    expect(screen.getByTestId("order-action-ready").className).toContain("bg-action-primary");
+  });
+});

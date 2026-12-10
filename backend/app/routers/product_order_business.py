@@ -17,20 +17,21 @@ Related:  app/services/product_order_actions.py (the moves),
 History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3561 (GET /customers);
           MEH-3933 (POST /{id}/repeat/stop); MEH-4033 (GET /{id}/history);
           MEH-4034 (GET /customer-messages); MEH-3962 (POST /{id}/paid,
-          GET ?payment=unpaid)
+          GET ?payment=unpaid); MEH-4518 (GET /board: the whole board in one
+          read instead of ~15, which a few reloads pushed past 120/minute)
 """
 
 from datetime import UTC, date, datetime, time, timedelta
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.auth import require_producer
 from app.database import get_db
 from app.models.models import Producer, User
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import ProductOrder, ProductOrderItem
 from app.api_errors import api_error_detail
 from app.rate_limit import limiter
 from app.utils.clock import ISRAEL_TZ
@@ -58,6 +59,11 @@ from app.services.product_order_history import order_history
 from app.services.product_order_paid import only_unpaid, set_order_paid  # MEH-3962
 from app.services.product_order_payments import payments_by_order  # MEH-3962
 from app.services.product_order_repeat import stop_repeat  # MEH-3933
+from app.services.product_order_search import (
+    SEARCH_MAX,
+    SEARCH_MIN,
+    matching_orders,
+)  # MEH-4518
 from app.services.product_order_state import Actor
 from app.services.order_access import OrderAccess, require_order_access, visible_orders
 from app.services.product_order_views import business_view
@@ -83,6 +89,12 @@ MAX_PAGE = 50
 # The month view shows six calendar weeks at most.
 MAX_RANGE_DAYS = 42
 _ACTION_LIMIT = "240/hour"
+# MEH-4518: what the board shows, as frontend/lib/product-orders.js read it
+# with one request per status: every open order (up to 10 pages of 50 each),
+# the latest page of each closed status, and every order still owed.
+BOARD_OPEN_STATUSES = ("pending", "change_proposed", "confirmed", "ready")
+BOARD_DONE_STATUSES = ("handed", "declined", "cancelled", "expired", "no_show")
+BOARD_OPEN_CAP = 10 * MAX_PAGE
 
 
 def _own_order_id(db: Session, order_id: UUID, access: OrderAccess) -> Any:
@@ -114,8 +126,15 @@ def _done(
 def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not arguments
     request: Request,
     response: Response,
-    status_filter: StatusFilter | None = Query(default=None, alias="status"),
+    # MEH-4233: repeatable (?status=a&status=b), so the orders tab reads its
+    # open lists in one request and its closed lists in another.
+    status_filter: list[StatusFilter] | None = Query(
+        default=None, alias="status", max_length=len(get_args(StatusFilter))
+    ),
     payment: Literal["unpaid"] | None = Query(default=None),
+    # MEH-4233: newest slot first, for «the latest page» of closed orders.
+    newest: bool = Query(default=False),
+    q: str | None = Query(default=None, min_length=SEARCH_MIN, max_length=SEARCH_MAX),
     limit: int = Query(default=20, ge=1, le=MAX_PAGE),
     offset: int = Query(default=0, ge=0, le=100_000),
     slot_from: date | None = Query(default=None, alias="from"),
@@ -123,23 +142,52 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
     access: OrderAccess = Depends(require_order_access),
     db: Session = Depends(get_db),
 ) -> Any:
-    """The business's orders, the soonest slot first. `from` / `to` (Israel
-    dates, both ends included) keep the orders whose slot starts on those days:
-    the day / week / month view of the board."""
+    """The business's orders, the soonest slot first (`newest`: the latest).
+    `from` / `to` (Israel dates, both ends included) keep the orders whose slot
+    starts on those days: the day / week / month view of the board. A search
+    (`q`, name or phone) lists every status, the newest slot first (MEH-4518)."""
     query = visible_orders(db.query(ProductOrder), access)
     query = _in_days(query, slot_from, slot_to)
-    if status_filter is not None:
-        query = query.filter(ProductOrder.status == status_filter)
+    if q is not None:
+        query = matching_orders(query, q)
+    if status_filter:
+        query = query.filter(ProductOrder.status.in_(status_filter))
     if payment == "unpaid":
         query = only_unpaid(query)
     total = query.count()
+    newest_first = newest or q is not None
+    slot = (
+        ProductOrder.slot_start.desc()
+        if newest_first
+        else ProductOrder.slot_start.asc()
+    )
+    made = (
+        ProductOrder.created_at.desc()
+        if newest_first
+        else ProductOrder.created_at.asc()
+    )
     orders = (
-        query.order_by(ProductOrder.slot_start.asc(), ProductOrder.created_at.asc())
+        query.order_by(slot, made)
+        # MEH-4518: the lines and their products in two reads for the page,
+        # not one per order and one per product (each line names its photo).
+        .options(
+            selectinload(ProductOrder.items).selectinload(ProductOrderItem.product)
+        )
         .offset(offset)
         .limit(limit)
         .all()
     )
     response.headers["Cache-Control"] = "no-store"
+    return {"orders": _views(db, orders, access), "total": total}
+
+
+def _views(
+    # Any, as the list route's query result was: the models are untyped Column
+    # attributes, and customer_order_counts takes the phones as plain str.
+    db: Session,
+    orders: list[Any],
+    access: OrderAccess,
+) -> list[dict[str, Any]]:
     # MEH-4205: each business's single places, read once, not once per order.
     only: dict[Any, dict[str, str]] = {}
     # Refs MEH-3962: every buyer's order count on this page, in one query.
@@ -162,7 +210,57 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
                 owner=access.is_owner,
             )
         )
-    return {"orders": views, "total": total}
+    return views
+
+
+def _with_lines(query: Any) -> Any:
+    # The lines (with their products, for the photo, MEH-4518) and the weekly
+    # repeat in one read each, not one per order or per product.
+    return query.options(
+        selectinload(ProductOrder.items).selectinload(ProductOrderItem.product),
+        selectinload(ProductOrder.repeat),
+    )
+
+
+@router.get("/board", response_model=BusinessOrdersOut)
+@limiter.limit("60/minute")
+def order_board(
+    request: Request,
+    response: Response,
+    access: OrderAccess = Depends(require_order_access),
+    db: Session = Depends(get_db),
+) -> Any:
+    """MEH-4518: everything the orders tab shows, in one response.
+
+    Every open order, soonest first; the latest page of each closed status;
+    and every order still owed (an owed handed order can be older than that
+    page). An order in two of these comes once. `total` is how many came.
+    """
+    soonest = (ProductOrder.slot_start.asc(), ProductOrder.created_at.asc())
+    latest = (ProductOrder.slot_start.desc(), ProductOrder.created_at.desc())
+    base = visible_orders(db.query(ProductOrder), access)
+    picked: list[ProductOrder] = []
+    for open_status in BOARD_OPEN_STATUSES:
+        picked += (
+            _with_lines(base.filter(ProductOrder.status == open_status))
+            .order_by(*soonest)
+            .limit(BOARD_OPEN_CAP)
+            .all()
+        )
+    for done_status in BOARD_DONE_STATUSES:
+        tail = (
+            _with_lines(base.filter(ProductOrder.status == done_status))
+            .order_by(*latest)
+            .limit(MAX_PAGE)
+            .all()
+        )
+        picked += reversed(tail)
+    picked += (
+        _with_lines(only_unpaid(base)).order_by(*soonest).limit(BOARD_OPEN_CAP).all()
+    )
+    orders = list({order.id: order for order in picked}.values())  # first place kept
+    response.headers["Cache-Control"] = "no-store"
+    return {"orders": _views(db, orders, access), "total": len(orders)}
 
 
 def _in_days(query: Any, slot_from: date | None, slot_to: date | None) -> Any:

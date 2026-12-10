@@ -7,6 +7,8 @@
 import { internationalDigits } from "@/lib/phone";  // MEH-4465
 import { MARKET } from "@/lib/site-region";  // MEH-4468
 
+import { numberFormat } from "./intl-cache.js";
+
 /**
  * Build a WhatsApp direct-message URL for a normalised phone number.
  * ONE form, every environment: `wa.me`.
@@ -181,7 +183,7 @@ export function formatPrice(amount, { unit = null } = {}) {
   const n = Number(amount);
   if (Number.isNaN(n)) return null;
   // MEH-4468: the market's grouping and sign (Israel: «1,234.5₪»).
-  const digits = n.toLocaleString(MARKET.locale, { maximumFractionDigits: 2 });
+  const digits = numberFormat(MARKET.locale, { maximumFractionDigits: 2 }).format(n);
   const base = `${digits}${MARKET.currencySymbol}`;
   return unit ? `${base} / ${unit}` : base;
 }

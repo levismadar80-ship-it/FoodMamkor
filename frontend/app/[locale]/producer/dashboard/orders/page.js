@@ -82,7 +82,7 @@ async function loadAll() {
   // waits for their count, and when the products card fetched them itself
   // the checklist landed ~0.9 s later and pushed the tabs down (CLS 0.21,
   // mobile). A failed read leaves `products` null and the card retries it.
-  const [{ windows, deliveryPriced, pickupPoints }, orders, me, products, tools] = await Promise.all([
+  const [{ windows, deliveryPriced, pickupPoints, deliveryZones }, orders, me, products, tools] = await Promise.all([
     loadWindows(),
     loadOrders(),
     api.get("/producers/me").then((res) => res.data).catch(() => null),
@@ -97,7 +97,7 @@ async function loadAll() {
   const suggested = setUp || styleOf(settings, windows) ? null : { ...ORDER_STYLES[defaultStyleId(me?.categories)] };
   // MEH-4199: her prepay link, for the payment reminder on each order card.
   const payLink = prepayLink(me?.payment_info);
-  return { settings, windows, deliveryPriced, pickupPoints, orders, products, orderWindow: me?.order_window ?? null, setUp, business, suggested, payLink, tools };
+  return { settings, windows, deliveryPriced, pickupPoints, deliveryZones, orders, products, orderWindow: me?.order_window ?? null, setUp, business, suggested, payLink, tools };
 }
 
 export default function OrdersPage() {
@@ -178,7 +178,7 @@ export default function OrdersPage() {
       <FormFillBox form="order_setup" title={t("fill.title")} intro={t("fill.intro")} onDraft={(next) => setDraft({ ...next })} />
       <OrderStyleQuestion picked={shownStyle?.id ?? styleOf(data.settings, data.windows)} suggested={data.suggested?.id ?? null} onPick={setStyle} filled={Boolean(shownStyle)} />
       <OrderSettingsCard settings={data.settings} onSaved={(settings) => setData({ ...data, settings })} collapsed={folded} draft={draft} style={shownStyle} />
-      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} pickupPoints={data.pickupPoints} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} />
+      <OrderWindowsCard windows={data.windows} deliveryPriced={data.deliveryPriced} pickupPoints={data.pickupPoints} deliveryZones={data.deliveryZones} orderWindow={data.orderWindow} collapsed={folded} onSaved={(saved) => setWindowsCount(saved.length)} draft={draft} style={shownStyle} />
     </>
   );
 

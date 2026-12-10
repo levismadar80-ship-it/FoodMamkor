@@ -6,6 +6,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 let historyReturn = false;
 vi.mock("@/lib/route-memory", () => ({ consumeHistoryReturn: () => historyReturn }));
+vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+import { trackEvent } from "@/lib/analytics";
 
 import { useListReturn, MAX_RESTORED_ITEMS } from "@/lib/use-list-return";
 
@@ -85,5 +87,24 @@ describe("useListReturn (MEH-3810)", () => {
     expect(window.sessionStorage.getItem(KEY)).toBeNull();
     leaveByCard({ items: Array.from({ length: MAX_RESTORED_ITEMS + 1 }, (_, i) => ({ id: i })) });
     expect(window.sessionStorage.getItem(KEY)).toBeNull();
+  });
+
+  it("MEH-4167: a scroll from code is counted with the list and the distance; a correct native restore sends nothing", () => {
+    vi.mocked(trackEvent).mockClear();
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+    const stash = { search: "", y: 900, at: Date.now(), pages: { items: [{ id: "p25" }], nextPage: 3, hasMore: true, total: 60 } };
+    window.sessionStorage.setItem(KEY, JSON.stringify(stash));
+    historyReturn = true;
+    render(<List items={[]} />);
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 900);
+    expect(trackEvent).toHaveBeenCalledWith("list_restore_scroll", { list: "test", delta_px: 900 });
+
+    cleanup();
+    vi.mocked(trackEvent).mockClear();
+    Object.defineProperty(window, "scrollY", { value: 880, configurable: true });
+    window.sessionStorage.setItem(KEY, JSON.stringify(stash));
+    historyReturn = true;
+    render(<List items={[]} />);
+    expect(trackEvent).not.toHaveBeenCalled();
   });
 });

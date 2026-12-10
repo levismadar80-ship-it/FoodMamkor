@@ -144,12 +144,14 @@ when the line is missing.
   (MEH-4088): `CORE_NAMESPACES` plus its folder's `ROUTE_NAMESPACES` entry in
   `lib/client-messages.js`. A new route folder needs a one-line `layout.js`
   (`export default routeMessagesLayout("<folder>")`) and an entry there;
-  `__tests__/RouteMessagesScope.test.jsx` names what is missing.
+  `__tests__/RouteMessagesScope.test.jsx` names what is missing. `auth`,
+  `join`, `privacy` and `terms` reach the root only in part (`CORE_SUBTREES`,
+  MEH-4519): a route that reads other keys of them lists the namespace too.
 - **Tab rows — three kinds, pick by what a tab does** (Sapir 06/12, MEH-4375).
   Opens another page → a row of links with an underline and `aria-current`
   (`app/[locale]/producer/dashboard/DashboardLayoutClient.jsx`,
   `ListingHubTabs.jsx`). Scrolls to a part of the same long page, hiding
-  nothing → `SectionAnchorNav.jsx` (the business page). Shows one panel of
+  nothing → `SectionAnchorNav.jsx` (the business page, the orders guide /join/orders). Shows one panel of
   the page and hides the rest → `ui/PillTabs.jsx` (`/settings`, the orders
   page), WAI-ARIA tablist. Never a fourth kind, and never one component that
   does all three: their behaviour and their ARIA differ. A tab row under

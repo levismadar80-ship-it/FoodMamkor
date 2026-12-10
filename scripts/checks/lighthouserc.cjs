@@ -56,7 +56,13 @@ const PAGES = ["/", "/producers", "/map", "/events", "/about"];
 // Staging answers robots.txt "Disallow: /" on purpose (it must never be
 // indexed), which costs every staging page ~8 SEO points that production does
 // not lose. Skip exactly those two audits off production, so the SEO line
-// measures the same thing on both.
+// measures the same thing on both. Because robots-txt runs on production
+// only, a robots.txt line the Lighthouse version does not know reds the first
+// release that ships it and never staging: Lighthouse 12.6.1 (@lhci/cli
+// 0.15.1) scored the MEH-2109 Agentmap/Schemamap lines 0 on v1.5.40, so the
+// workflow runs @lhci/cli 0.17.0 (Lighthouse 13.8.0, which knows both). A new
+// robots.txt directive is checked against the bundled version's safelist
+// (core/audits/seo/robots-txt.js) first (MEH-4088).
 const isProduction = /^https:\/\/mehamakor\.co\.il$/.test(base);
 
 // MEH-3748: /events is noindex ON PURPOSE while its hub is known to be empty
@@ -108,7 +114,7 @@ function eventsInSitemap(origin) {
  * keeps the site line.
  */
 const SITE_BYTE_BUDGET = 1300 * 1024;
-const PAGE_BYTE_BUDGETS = { "/": 1445 * 1024, "/producers": 1470 * 1024 };
+const PAGE_BYTE_BUDGETS = { "/": 1430 * 1024, "/producers": 1455 * 1024 };
 
 /** `matchingUrlPattern` for exactly one page path (no query, optional trailing slash). */
 function pagePattern(path) {
