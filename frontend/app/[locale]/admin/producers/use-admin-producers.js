@@ -1,10 +1,11 @@
 // @ts-check
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
+import { useAdminList } from "@/lib/use-admin-list";
 import { producerCompleteness } from "@/lib/producer-completeness";
 import { clampPage } from "@/lib/pagination";
 import { exportProducersToCSV } from "@/lib/admin-producers-export";
@@ -47,57 +48,75 @@ function useProducersData() {
   const searchParams = useSearchParams();
   const initialStatus = searchParams.get("status") || "all";
 
-  const [producers, setProducers] = useState([]);
   // MEH-2096: THE priority case. Manual approval of every business is a locked
   // product invariant (docs/CONTEXT.md §2), so a catch that emptied the list
   // rendered "no businesses awaiting approval" when the API was down — real
   // businesses waiting, and nobody able to tell.
-  const [loadError, setLoadError] = useState(false);
   // MEH-3818: whether the first read has answered. Until then the page shows
   // its table skeleton, not an empty table («אין עסקים») that fills a beat
   // later and pushes the toolbar down under the SLA line (0.04 shift, and a
   // false "nothing to approve" for that beat). Later reads keep the rows on
   // screen, so a filter change does not blank the table.
-  const [firstLoadDone, setFirstLoadDone] = useState(false);
   const [producerSearch, setProducerSearch] = useState("");
-  const [producerStatus, setProducerStatus] = useState(initialStatus);
+  // The search box filters on submit (Enter / the button): the read's key
+  // holds the submitted text.
+  const [submittedSearch, setSubmittedSearch] = useState("");
+  const [producerStatus, setStatusState] = useState(initialStatus);
   const [incompleteOnly, setIncompleteOnly] = useState(false);
   // MEH-2274 (MEH-1494 chunk B): the annual-review queue. Unlike
   // `incompleteOnly`, which filters the already-fetched list client-side, this
   // one is a SERVER filter — `recommended_at IS NULL OR < now()-12mo` is a
   // clause the client cannot evaluate, because `recommended_at` is not on the
   // public list payload at all (it is admin-only, ProducerAdminOut). So it
-  // joins `producerStatus` in the effect dependency list below and re-fetches.
-  const [reviewDueOnly, setReviewDueOnly] = useState(false);
+  // joins `producerStatus` in the read's key below and re-fetches.
+  const [reviewDueOnly, setReviewDueState] = useState(false);
   // Page freshness: server filter, like reviewDueOnly.
-  const [staleOnly, setStaleOnly] = useState(false);
+  const [staleOnly, setStaleState] = useState(false);
   // MEH-23 — client-side pagination on the admin producers table.
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(DEFAULT_PER_PAGE);
   // MEH-53: which producer's story-card panel is open.
   const [storyCardOpenId, setStoryCardOpenId] = useState(null);
 
-  const loadAllProducers = (search = producerSearch) => {
-    const params = {};
-    if (producerStatus && producerStatus !== "all") params.status = producerStatus;
-    if (search) params.search = search;
-    // MEH-2274: only sent when ON. Sending `false` would be harmless today
-    // (admin.py defaults it to False) but would put a dead parameter on every
-    // request, and the backend reads presence-or-absence for the other flags.
-    if (reviewDueOnly) params.recommended_review_due = true;
-    if (staleOnly) params.freshness_stale = true;
-    setLoadError(false);
-    api
-      .get("/admin/producers", { params })
-      .then((r) => { setProducers(r.data); setLoadError(false); })
-      .catch(() => setLoadError(true))
-      .finally(() => setFirstLoadDone(true));
-  };
+  /** @type {Record<string, unknown>} */
+  const params = {};
+  if (producerStatus && producerStatus !== "all") params.status = producerStatus;
+  if (submittedSearch) params.search = submittedSearch;
+  // MEH-2274: only sent when ON. Sending `false` would be harmless today
+  // (admin.py defaults it to False) but would put a dead parameter on every
+  // request, and the backend reads presence-or-absence for the other flags.
+  if (reviewDueOnly) params.recommended_review_due = true;
+  if (staleOnly) params.freshness_stale = true;
+  // MEH-4467: one cached read (lib/use-admin-list.js). keepPreviousData keeps
+  // the rows on screen while a filter loads (MEH-3818); a failed read is
+  // `loadError`, never an empty list (MEH-2096).
+  const list = useAdminList("/admin/producers", { params, keepPreviousData: true });
+  const producers = list.rows;
+  const setProducers = list.update;
+  const loadError = Boolean(list.error);
+  // MEH-3818: once the first read has answered (rows or an error), the page
+  // never goes back to its skeleton, even when a later filter has no answer
+  // yet. Latched during render (React's «storing information from previous
+  // renders»), not in an effect.
+  const [answered, setAnswered] = useState(false);
+  if (!answered && !list.loading) setAnswered(true);
+  const firstLoadDone = answered || !list.loading;
 
-  useEffect(() => {
-    loadAllProducers();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [producerStatus, reviewDueOnly, staleOnly]);
+  // A server filter reads with the text in the search box, as before.
+  /** @param {(value: any) => void} setFilter */
+  const filterBy = (setFilter) => (value) => {
+    setFilter(value);
+    setSubmittedSearch(producerSearch);
+  };
+  const setProducerStatus = filterBy(setStatusState);
+  const setReviewDueOnly = filterBy(setReviewDueState);
+  const setStaleOnly = filterBy(setStaleState);
+
+  // Search submit, retry, and the reload after every write.
+  const loadAllProducers = () => {
+    if (producerSearch !== submittedSearch) setSubmittedSearch(producerSearch);
+    else list.reload();
+  };
 
   return {
     producers, setProducers,

@@ -31,8 +31,8 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.services.group_buy_pricing import (
     committed_units,
-    group_buy_unit_price,
-    tiers_of,
+    participant_unit_price,
+    priced_at_close,
 )
 from app.sentry import capture_background_exception
 from app.models.models import (
@@ -127,9 +127,10 @@ def send_mails(mails: list[Mail]) -> None:
 def _gb_agorot(gb: GroupBuy, c: GroupBuyCommit, group_units: int) -> int:
     # slk item 2: the unit price comes from group_buy_pricing (frozen price,
     # else tiers); a group without tiers reads price_per_unit_group as before.
-    return agorot_from_shekels(group_buy_unit_price(gb, group_units)) * int(
-        c.quantity or 1
-    )
+    # MEH-4439: her own price (the big-buyer price when her order reached it).
+    return agorot_from_shekels(
+        participant_unit_price(gb, group_units, int(c.quantity or 1))
+    ) * int(c.quantity or 1)
 
 
 def _gb_could_be_paid(gb: GroupBuy) -> bool:
@@ -138,7 +139,7 @@ def _gb_could_be_paid(gb: GroupBuy) -> bool:
     was funded and fell back still counts: someone may have paid then.
     MEH-4416: with price tiers the link shows only once the price is frozen
     (group_buy_pricing.payment_open), so before that nobody can have paid."""
-    if tiers_of(gb) and gb.final_price_per_unit is None:
+    if priced_at_close(gb) and gb.final_price_per_unit is None:
         return False
     return gb.producer is not None and (
         gb.funded_notified_at is not None or gb.status == "funded"

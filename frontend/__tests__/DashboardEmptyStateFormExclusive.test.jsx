@@ -63,6 +63,7 @@ vi.mock("@/components/RecipeForm", () => ({
 
 import ProducerGroupBuysPage from "@/app/[locale]/producer/dashboard/group-buys/page";
 import ProducerRecipesPage from "@/app/[locale]/producer/dashboard/recipes/page";
+import { FreshSwr } from "./helpers/fresh-swr";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -98,7 +99,7 @@ describe("dashboard empty state vs create form are mutually exclusive (MEH-996 f
   });
 
   it("recipes (sibling): opening the create form from the empty-state CTA hides the empty state", async () => {
-    render(<ProducerRecipesPage />);
+    render(<ProducerRecipesPage />, { wrapper: FreshSwr });
     const cta = await screen.findByText("recipes.dashboard.empty_cta");
     expect(
       screen.getByText("recipes.dashboard.empty_title"),

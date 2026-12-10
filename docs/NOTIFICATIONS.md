@@ -10,7 +10,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-101 send sites · 98 on a single channel.
+102 send sites · 99 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -66,6 +66,7 @@
 | `services/draft_merge_emails.py` | `send_keep_owner_merged` | מייל | בית עסק / מנהלת |
 | `services/draft_merge_emails.py` | `send_other_owner_merged` | מייל | בית עסק / מנהלת |
 | `services/draft_merge_emails.py` | `send_owner_draft_merged` | מייל | בית עסק / מנהלת |
+| `services/email_failure_digest.py` | `tell_owner` | וואטסאפ | בעלת העסק |
 | `services/email_outbox.py` | `_handle` | מייל | בלי שורת עסק |
 | `services/experience_notifications.py` | `notify_host_approved` | מייל | בעלת העסק |
 | `services/experience_notifications.py` | `notify_host_changes_requested` | מייל | בעלת העסק |

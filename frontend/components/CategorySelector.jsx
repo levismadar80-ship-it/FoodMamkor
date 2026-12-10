@@ -13,6 +13,7 @@ import { categoryLabel } from "@/lib/category-label";
 import ShowMore from "@/components/ui/ShowMore";
 import Input from "@/components/ui/Input";
 import SHARED from "@/lib/server-constants.json";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * CategorySelector — register step-02 producer category picker (S7 card aesthetic).
@@ -238,9 +239,9 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
       {noResults ? (
         <p className="text-xs text-fg-muted mt-1">
           {t("no_results_prefix")}{" "}
-          <button type="button" onClick={onRequestCategory} className="text-primary underline">
+          <Pressable type="button" onClick={onRequestCategory} className="text-primary underline">
             {t("no_results_cta")}
-          </button>
+          </Pressable>
         </p>
       ) : (
         <>
@@ -274,7 +275,7 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
               // MEH-2163: that fallback is the registry's, not a local `Leaf`.
               const { glyph: Glyph, isFallback } = resolveCategoryGlyph(cat);
               return (
-                <button
+                <Pressable
                   key={cat.id}
                   type="button"
                   data-testid={`category-chip-${cat.id}`}
@@ -328,7 +329,7 @@ export default function CategorySelector({ categories, selectedIds, onChange, on
                   >
                     <Check size={14} weight="bold" />
                   </span>
-                </button>
+                </Pressable>
               );
             })}
           </div>

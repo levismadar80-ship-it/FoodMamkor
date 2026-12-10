@@ -24,6 +24,7 @@ import { fieldClasses, FieldShell } from "./field";
  *   error?: import("react").ReactNode,
  *   size?: "md" | "sm" | "xs",
  *   inline?: boolean,
+ *   tone?: "default" | "tinted",
  *   id?: string,
  *   className?: string,
  *   required?: boolean,
@@ -37,6 +38,7 @@ export default function Select({
   error,
   size = "sm",
   inline = false,
+  tone = "default",
   id,
   className = "",
   required = false,
@@ -56,7 +58,7 @@ export default function Select({
       required={required || undefined}
       aria-invalid={invalid || undefined}
       aria-describedby={message ? describedById : undefined}
-      className={`${fieldClasses({ size, invalid, block: !inline })} ${className}`.trim()}
+      className={`${fieldClasses({ size, invalid, block: !inline, tone })} ${className}`.trim()}
       {...rest}
     >
       {children}

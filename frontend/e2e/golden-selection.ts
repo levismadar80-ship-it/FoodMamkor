@@ -117,3 +117,20 @@ export function defineGoldenProject(
 ): boolean {
   return isPlaywrightChild(argv, hasIpc) || goldenRequested(argv);
 }
+
+/**
+ * May the golden suite run against this base URL? The personas create and
+ * delete rows, and they are seeded on staging only, so the answer is an
+ * allowlist: the two staging hosts and a local stack. Everything else,
+ * production and every Vercel URL included, is refused.
+ */
+const GOLDEN_TARGET_HOSTS = new Set([
+  "staging.mehamakor.co.il",
+  "staging.mehamakor.online",
+  "localhost",
+  "127.0.0.1",
+]);
+
+export function goldenTargetAllowed(baseURL: string): boolean {
+  return GOLDEN_TARGET_HOSTS.has(new URL(baseURL).hostname.toLowerCase());
+}

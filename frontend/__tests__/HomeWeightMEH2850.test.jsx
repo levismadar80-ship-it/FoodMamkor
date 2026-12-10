@@ -76,7 +76,8 @@ describe("MEH-2850 B — Heebo-latin and Cormorant lose their preload, the rest 
   const src = fs.readFileSync(path.resolve(__dirname, "../app/fonts.js"), "utf8");
   /** The `{...}` argument of `export const <name> = localFont(`. */
   const callOf = (name) => {
-    const at = src.indexOf(`export const ${name} = localFont(`);
+    // The fonts are module-private since the Knip pass (no `export`).
+    const at = src.indexOf(`const ${name} = localFont(`);
     expect(at, `control: ${name} is declared`).toBeGreaterThan(-1);
     let i = src.indexOf("{", at);
     let depth = 0;

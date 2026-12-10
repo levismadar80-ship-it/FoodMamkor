@@ -41,13 +41,16 @@ SELF_DOOR_ADMIN = (
 
 def is_super_admin(target: User) -> bool:
     """MEH-2890: the protected owner account, from SUPER_ADMIN_EMAIL (config).
-    EXACT match on the stored address, as the old constant was: emails are
-    unique case-sensitively, so a case-insensitive match would hand the
-    protection to anyone who registers a case variant. Never true when the
-    setting is empty — and production cannot run with it empty
-    (config._load_settings refuses to boot)."""
+    EXACT match on the stored address, as the old constant was: old rows keep
+    their letter case, so «Owner@…» next to «owner@…» is another person's
+    account and must not inherit the protection. Refs MEH-4259: a row written
+    since then is stored lowercased, so the setting's lowercased form matches
+    too (a mixed-case SUPER_ADMIN_EMAIL must not drop the protection of a
+    lowercased admin row). Never true when the setting is empty — and
+    production cannot run with it empty (config._load_settings refuses to boot)."""
     protected = settings.super_admin_email
-    return bool(protected) and (target.email or "").strip() == protected
+    stored = (target.email or "").strip()
+    return bool(protected) and stored in (protected, protected.lower())
 
 
 def assert_deletable(target: User, *, door: Literal["self", "admin"]) -> None:

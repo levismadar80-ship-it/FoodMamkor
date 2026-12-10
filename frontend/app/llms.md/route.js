@@ -8,6 +8,6 @@ import { llmsText } from "@/lib/llms-text";
 
 export async function GET() {
   return new Response(await llmsText(), {
-    headers: { "Content-Type": "text/markdown; charset=utf-8" },
+    headers: { "Content-Type": "text/markdown; charset=utf-8", Vary: "Accept" },
   });
 }

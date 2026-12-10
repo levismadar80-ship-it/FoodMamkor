@@ -10,6 +10,7 @@ import { COLOR } from "@/lib/color-tokens";
 import AdminRescueMetrics from "@/components/admin/AdminRescueMetrics";
 import AdminSearchMisses from "@/components/admin/AdminSearchMisses";
 import AdminAgentUsage from "@/components/admin/AdminAgentUsage";
+import PageTitle from "@/components/ui/PageTitle";
 
 export default function AdminAnalyticsPage() {
   const t = useTranslations("admin");
@@ -55,7 +56,7 @@ export default function AdminAnalyticsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">{t("analytics.title")}</h1>
+        <PageTitle kind="tool">{t("analytics.title")}</PageTitle>
         <p className="text-muted text-sm mt-1">{t("analytics.subtitle")}</p>
       </div>
 
@@ -76,7 +77,7 @@ export default function AdminAnalyticsPage() {
             {months.map((m, i) => {
               const x = pad + i * stepX;
               return (
-                <text key={m.month} x={x} y={H + 16} fontSize="10" textAnchor="middle" fill="#6b6b6b">
+                <text key={m.month} x={x} y={H + 16} fontSize="10" textAnchor="middle" fill="rgb(var(--ink-muted))">
                   {m.month.slice(5)}
                 </text>
               );

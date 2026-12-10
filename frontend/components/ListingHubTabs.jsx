@@ -132,6 +132,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
           `-mb-px` underline still meets a line directly beneath it; from md
           the container carries it, exactly as it did before this change. */}
       <div className="flex flex-wrap items-end gap-x-4 gap-y-2 md:border-b md:border-border">
+        {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG tabs: the tablist only routes arrow keys; each tab is its own (roving) tab stop */}
         <div
           role="tablist"
           // gap-3 below md, measured not guessed: at 375 the four EN labels
@@ -176,7 +177,7 @@ export default function ListingHubTabs({ active, onSelect = null, action = null,
                     onSelect(tab.value);
                   }
                 }}
-                className={`pb-3 pt-2 min-h-touch inline-flex items-center whitespace-nowrap text-sm md:text-base font-semibold border-b-2 -mb-px transition ${
+                className={`pb-3 pt-2 min-h-touch min-w-touch justify-center inline-flex items-center whitespace-nowrap text-sm md:text-base font-semibold border-b-2 -mb-px transition ${
                   selected
                     ? "border-primary text-primary"
                     : "border-transparent text-fg-muted hover:text-primary"
