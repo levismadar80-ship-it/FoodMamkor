@@ -55,44 +55,33 @@ import Pressable from "@/components/ui/Pressable";
  *   2. A tap blurs the input on mousedown, and the blur added the city at
  *      once. The parent then grew (the delivery card adds a row per city), the
  *      Save button moved 452 px before mouseup, and the click went to an
- *      ancestor: no request, no error (the MEH-3449 shape). A blur that a
- *      press caused now adds the city in the capture phase of that press's
- *      click, inside flushSync, so the click still lands on the button it
- *      started on and its handler already sees the new list. A blur with no
- *      press behind it (Tab, autofill) adds at once, as before.
+ *      ancestor: no request, no error (the MEH-3449 shape). On iOS Safari a
+ *      tap on a button does not blur the input at all, so nothing was added.
+ *      Now every instance listens for clicks on the document, capture phase:
+ *      a click outside the input and the list, while a typed city matches,
+ *      adds it inside flushSync before React sees the click. The click lands
+ *      on the button it started on, and its handler already sees the new
+ *      list. A blur during a press leaves the text for that click; a blur
+ *      with no press behind it (Tab, autofill) adds at once, as before.
+ *   A city typed and tapped away before its suggestions arrived is still not
+ *   added (no list to match it against): the text clears, as MEH-1254 shows.
  */
 
-// MEH-4541: when the last press began, for every instance. A blur within
-// PRESS_BLUR_MS of a press is that press's blur (on touch, mousedown and the
-// blur come right after touchend). Module scope, so one listener serves all.
-const PRESS_BLUR_MS = 1000;
+// MEH-4541: is a press in progress (pointerdown seen, its click not yet)?
+// On touch the order is pointerdown, pointerup, mousedown + blur, click, so
+// pointerup does not end it. Module scope: one pair of listeners for all.
+let pressActive = false;
+if (typeof document !== "undefined") {
+  document.addEventListener("pointerdown", () => { pressActive = true; }, true);
+  for (const ev of ["click", "pointercancel"]) {
+    document.addEventListener(ev, () => { pressActive = false; }, true);
+  }
+}
 // A press whose click never comes (a drag, a press on a disabled button,
 // which gets no click event) still adds the city after this long.
 const PRESS_CLICK_WAIT_MS = 1500;
-let lastPressAt = -Infinity;
-if (typeof document !== "undefined") {
-  const markPress = () => { lastPressAt = Date.now(); };
-  document.addEventListener("pointerdown", markPress, true);
-  document.addEventListener("mousedown", markPress, true);
-}
 
-/** Run `fn` when the current press ends in a click (capture phase, before
- * React sees it), on pointercancel, or after PRESS_CLICK_WAIT_MS. */
-function afterPress(fn) {
-  let done = false;
-  let timer = null;
-  const finish = () => {
-    if (done) return;
-    done = true;
-    document.removeEventListener("click", finish, true);
-    document.removeEventListener("pointercancel", finish, true);
-    clearTimeout(timer);
-    fn();
-  };
-  document.addEventListener("click", finish, true);
-  document.addEventListener("pointercancel", finish, true);
-  timer = setTimeout(finish, PRESS_CLICK_WAIT_MS);
-}
+const sameCity = (c, q) => c.trim().normalize() === q.normalize();
 
 export default function CitiesAutocomplete({
   value = [],
@@ -101,8 +90,6 @@ export default function CitiesAutocomplete({
 }) {
   const t = useTranslations("search.cities_autocomplete");
   const [query, setQuery] = useState("");
-  const queryRef = useRef("");
-  queryRef.current = query;
   const [suggestions, setSuggestions] = useState([]);
   const [open, setOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
@@ -110,6 +97,11 @@ export default function CitiesAutocomplete({
   const inputRef = useRef(null);
   const listRef = useRef(null);
   const listboxId = `cities-listbox-${useId()}`;
+  // MEH-4541: what the document listener and late callbacks read, always
+  // the latest render's (no stale list after an await or a timer).
+  const latest = useRef({ value, query, suggestions });
+  latest.current = { value, query, suggestions, onChange };
+  const pressTimerRef = useRef(null);
   const { pasteResult, onPaste, clearPasteResult } = useCitiesPaste({ value, onChange });
 
   const fetchSuggestions = useCallback((q) => {
@@ -131,8 +123,37 @@ export default function CitiesAutocomplete({
   useEffect(() => {
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
+      clearTimeout(pressTimerRef.current);
     };
   }, []);
+
+  // MEH-4541: add a typed city that matches before a click elsewhere runs
+  // (see the header). Returns whether it added one.
+  const commitTyped = useCallback(() => {
+    const { value: v, query: q0, suggestions: sug, onChange: change } = latest.current;
+    const q = q0.trim();
+    const city = q ? sug.find((c) => sameCity(c, q)) : null;
+    if (!city) return false;
+    clearTimeout(pressTimerRef.current);
+    flushSync(() => {
+      if (!v.includes(city)) change([...v, city]);
+      setQuery("");
+      setSuggestions([]);
+      setOpen(false);
+      setActiveIdx(-1);
+    });
+    return true;
+  }, []);
+
+  useEffect(() => {
+    const onClickCapture = (e) => {
+      if (inputRef.current?.contains(e.target)) return;
+      if (listRef.current?.contains(e.target)) return;
+      commitTyped();
+    };
+    document.addEventListener("click", onClickCapture, true);
+    return () => document.removeEventListener("click", onClickCapture, true);
+  }, [commitTyped]);
 
   const handleInput = (e) => {
     const q = e.target.value;
@@ -192,13 +213,18 @@ export default function CitiesAutocomplete({
     if (debounceRef.current) clearTimeout(debounceRef.current);
     try {
       const r = await api.get("/cities", { params: { q } });
-      if (queryRef.current.trim() !== q) return;
-      const results = (r.data || []).filter((c) => !value.includes(c));
+      if (latest.current.query.trim() !== q) return;
+      const cur = latest.current.value;
+      const results = (r.data || []).filter((c) => !cur.includes(c));
       const exact =
-        results.find((c) => c.trim().normalize() === q.normalize()) ||
+        results.find((c) => sameCity(c, q)) ||
         (results.length === 1 ? results[0] : null);
       if (exact) {
-        addCity(exact);
+        if (!cur.includes(exact)) latest.current.onChange([...cur, exact]);
+        setQuery("");
+        setSuggestions([]);
+        setOpen(false);
+        setActiveIdx(-1);
       } else {
         setSuggestions(results);
         setOpen(results.length > 0);
@@ -239,17 +265,19 @@ export default function CitiesAutocomplete({
 
   // MEH-1254: commit an exact match on blur (click on "שמירה" must not lose
   // the typed city); clear non-matching text so it's obvious it wasn't saved.
-  // A blur with no press behind it commits synchronously; a tap's blur commits
-  // at the start of its click (MEH-4541, above), so the save handler sees the
-  // city and the button has not moved. Dropdown options preventDefault on
+  // A blur with no press behind it commits synchronously; a press's blur
+  // leaves the text for that press's click (MEH-4541, above), so the save
+  // handler sees the city and the button has not moved. Dropdown options preventDefault on
   // mousedown, so picking one never triggers this path.
   const handleBlur = () => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     const q = query.trim();
     const exact = exactMatch(q);
-    if (exact && Date.now() - lastPressAt < PRESS_BLUR_MS) {
-      // MEH-4541: a tap caused this blur — add when its click starts.
-      afterPress(() => flushSync(() => addCity(exact, { refocus: false })));
+    if (exact && pressActive) {
+      // MEH-4541: a press caused this blur — its click adds the city
+      // (commitTyped). If no click comes, add it after a wait.
+      clearTimeout(pressTimerRef.current);
+      pressTimerRef.current = setTimeout(commitTyped, PRESS_CLICK_WAIT_MS);
     } else if (exact) {
       addCity(exact, { refocus: false });
     } else if (q) {

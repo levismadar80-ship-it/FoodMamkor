@@ -9,7 +9,7 @@
  * GET /cities returns a fixed list.
  */
 import { useState } from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -245,6 +245,12 @@ function SaveHarness({ onSave }) {
 }
 
 describe("CitiesAutocomplete — typed city then Save (MEH-4541)", () => {
+  // A press left open by a test would make the next test's blur wait.
+  afterEach(() => {
+    fireEvent.pointerCancel(document);
+    vi.useRealTimers();
+  });
+
   it("Enter before the suggestions arrive still adds the city", async () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
@@ -287,15 +293,42 @@ describe("CitiesAutocomplete — typed city then Save (MEH-4541)", () => {
     expect(screen.getAllByTestId("city-row")).toHaveLength(1);
   });
 
+  it("iOS: a tap on Save that does not blur the input still saves the city", async () => {
+    const onSave = vi.fn();
+    render(<SaveHarness onSave={onSave} />);
+    await typeAndWaitForSuggestions("זכרון יעקב");
+
+    fireEvent.click(screen.getByRole("button", { name: "שמירה" }));
+
+    expect(onSave).toHaveBeenCalledWith(["זכרון יעקב"]);
+  });
+
   it("a tap whose click never comes still adds the city", async () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);
     const input = await typeAndWaitForSuggestions("זכרון יעקב");
+    vi.useFakeTimers();
 
     fireEvent.pointerDown(document.body);
     fireEvent.blur(input);
     expect(onChange).not.toHaveBeenCalled();
 
-    await vi.waitFor(() => expect(onChange).toHaveBeenCalledWith(["זכרון יעקב"]), { timeout: 3000 });
+    vi.advanceTimersByTime(1500);
+    expect(onChange).toHaveBeenCalledWith(["זכרון יעקב"]);
+  });
+
+  it("unmounting while a tap waits adds nothing afterwards", async () => {
+    const onChange = vi.fn();
+    const { unmount } = render(<Harness onChange={onChange} />);
+    const input = await typeAndWaitForSuggestions("זכרון יעקב");
+    vi.useFakeTimers();
+
+    fireEvent.pointerDown(document.body);
+    fireEvent.blur(input);
+    unmount();
+    vi.advanceTimersByTime(1500);
+    fireEvent.click(document.body);
+
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
