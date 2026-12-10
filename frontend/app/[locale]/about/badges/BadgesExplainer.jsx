@@ -163,7 +163,7 @@ export default function BadgesExplainer() {
                   ),
                 })}
               </p>
-              <ul className={LIST_CLASS} data-testid={`badges-list-${evidence}`}>
+              <ul className={LIST_CLASS}>
                 {evidence === "system" && <CommunityLeaderItem />}
                 {badges.map((badge) => (
                   <li
