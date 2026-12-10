@@ -1928,8 +1928,10 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                Pinned is only who EXISTS (created_at, to the microsecond): a business removed or hidden
                                                mid-walk, or a rating/distance change under those sorts, can still move a row across pages.
                                                MEH-2109: ?updated_since=<ISO 8601, no zone = UTC> → only businesses whose row was saved at or
-                                               after it (updated_at), or never edited and created at or after it. The sitemap <lastmod> signal:
-                                               a change saved only on a product or a branch, or a business that left, is not seen.
+                                               after it (updated_at), or never edited and created at or after it (the sitemap <lastmod> reads
+                                               the same updated_at, for edited rows only). A change saved only on a product or a branch, or a
+                                               business that left, is not seen; a save nobody sees (risk score) counts. Send updated_since
+                                               again with every cursor page: the cursor does not carry it.
                                                Code: services/list_changes.py.
                                                MEH-1465: ?category is REPEATABLE (list[int]) — ?category=1&category=2 ORs over the
                                                ids (a producer in any selected category matches). A single ?category=5 still works

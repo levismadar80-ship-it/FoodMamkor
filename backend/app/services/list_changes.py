@@ -4,11 +4,13 @@ Purpose:  the time filters of GET /producers, kept out of the listing
           module (at its size cap): the cursor's snapshot (`created_before`)
           and "changed since" (`updated_since`), so an agent that keeps its
           own copy of the catalog asks only for what moved.
-Does NOT: decode the cursor (services/list_cursor.py). See a change saved
-          only on a child row (a product, a branch) and not the business
-          row, or a business that left the list: a syncing client still
-          re-reads the whole list now and then. The same limits as the
-          sitemap's <lastmod>, which reads the same column.
+Does NOT: decode the cursor (services/list_cursor.py).
+          Does NOT see a change saved only on a child row (a product, a
+          branch), or a business that left the list, so a syncing client
+          still re-reads the whole list now and then. A save nobody sees (the
+          nightly risk score) does count as a change. The sitemap's <lastmod>
+          reads the same column, but only for edited rows; this filter also
+          falls back to created_at for a business never edited.
 Related:  services/producer_listing.py `_queries` · models/models.py
           Producer.updated_at (NULL until the first edit) and created_at
           (naive UTC).

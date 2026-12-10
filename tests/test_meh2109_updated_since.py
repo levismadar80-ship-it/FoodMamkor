@@ -82,3 +82,21 @@ def test_the_public_spec_documents_updated_since(client):
     spec = client.get("/openapi-public.json").json()
     params = spec["paths"]["/producers"]["get"]["parameters"]
     assert "updated_since" in {p["name"] for p in params}
+
+
+def test_a_time_with_an_offset_is_converted_to_utc(client, db):
+    _seed(db)
+    # 2 days ago, written in Israel winter time (+02:00).
+    local = (NOW - timedelta(days=2)).astimezone(timezone(timedelta(hours=2)))
+    reply = client.get(f"/producers?updated_since={_at(local)}")
+    assert _names(reply) == ["חדש מאתמול", "ישן ונערך אתמול"]
+
+
+def test_the_cursor_walk_keeps_the_filter_when_it_is_sent_again(client, db):
+    _seed(db)
+    since = _at(NOW - timedelta(days=2))
+    first = client.get(f"/producers?updated_since={since}&limit=1")
+    cursor = first.headers["X-Next-Cursor"]
+    second = client.get(f"/producers?updated_since={since}&limit=1&cursor={cursor}")
+    assert sorted(_names(first) + _names(second)) == ["חדש מאתמול", "ישן ונערך אתמול"]
+    assert "X-Next-Cursor" not in second.headers
