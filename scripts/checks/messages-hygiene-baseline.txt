@@ -124,7 +124,6 @@ duplicate	2	הצטרפו לאחרונה
 duplicate	2	הצטרפו ←
 duplicate	2	הצטרפות לרשימת ההמתנה
 duplicate	2	הקובץ גדול מדי — מקסימום 4MB
-duplicate	2	הקישור לא תקין או שפג תוקפו.
 duplicate	2	הקריטריונים שלנו
 duplicate	2	הרשמה למהמקור
 duplicate	2	השדה שמשנה הכל בפרופיל — איך לכתוב אותו פעם אחת, נכון, ובלי שייקרא כמו פרסומת.
@@ -399,7 +398,6 @@ duplicate	3	הצגת פחות
 duplicate	3	הצהרת נגישות
 duplicate	3	הציגו סיסמה
 duplicate	3	הקישור
-duplicate	3	הקישור אינו תקין
 duplicate	3	הקלידו שם עיר…
 duplicate	3	חובה
 duplicate	3	חזרה
@@ -503,7 +501,6 @@ duplicate	4	שומרת…
 duplicate	4	תנאי שימוש
 duplicate	5	אודות
 duplicate	5	גראס פד
-duplicate	5	חזרה לדף הבית
 duplicate	5	חזרה לכלים
 duplicate	5	חינם
 duplicate	5	כותרת
@@ -523,6 +520,7 @@ duplicate	6	אשרי
 duplicate	6	בוטלה
 duplicate	6	הוסיפו את העסק שלכם
 duplicate	6	היום
+duplicate	6	חזרה לדף הבית
 duplicate	6	לפי הצהרת בית העסק
 duplicate	6	סגרו
 duplicate	6	עריכה
@@ -543,6 +541,7 @@ duplicate	8	צרו קשר
 duplicate	8	קטגוריה
 duplicate	8	קטגוריות
 duplicate	9	בתי עסק
+duplicate	9	הקישור הזה כבר לא פעיל
 duplicate	9	חוויות
 duplicate	9	סגור
 duplicate	9	קבוצות רכישה
