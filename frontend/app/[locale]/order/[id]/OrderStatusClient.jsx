@@ -306,7 +306,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
       {view.code && (
         <div className="rounded-lg border border-border bg-surface p-4 text-center" data-testid="order-code">
           <p className="text-3xl font-black tracking-widest text-text" dir="ltr">{order.pickup_code}</p>
-          <p className="text-sm text-fg-muted">{t("code")}</p>
+          <p className="text-sm text-fg-muted">{t(order.fulfilment === "delivery" ? "code_delivery" : "code")}</p>
         </div>
       )}
       {view.proposal && (
