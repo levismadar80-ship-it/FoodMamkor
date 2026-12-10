@@ -2164,7 +2164,7 @@
                 "type": "null"
               }
             ],
-            "description": "Required when state='on_vacation'",
+            "description": "Return date when state='on_vacation'; none = «סגור זמנית» (MEH-4571)",
             "title": "Vacation Until"
           }
         },
