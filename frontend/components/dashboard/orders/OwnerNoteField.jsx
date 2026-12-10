@@ -13,7 +13,9 @@
  *           owner only on a customer). Does NOT show anything to a buyer.
  * Related:  components/dashboard/orders/OrderCard.jsx,
  *           components/dashboard/orders/OrderCustomersCard.jsx
- * History:  MEH-4038 (creation, 30/11/2026)
+ * History:  MEH-4038 (creation, 30/11/2026); MEH-4518 (the order card's
+ *           footer can open it: `open` + `onOpenChange` given → controlled,
+ *           and no «הוספת …» button of its own when there is no note)
  */
 
 import { useState } from "react";
@@ -34,6 +36,8 @@ const OWNER_NOTE_MAX = SHARED.order_owner_note_max;
  *   kind: "order" | "customer",
  *   note: string | null,
  *   onSave: (text: string) => Promise<string | null>,
+ *   open?: boolean,
+ *   onOpenChange?: (open: boolean) => void,
  * }} Props
  */
 
@@ -61,14 +65,25 @@ function ClosedNote({ kind, note, onOpen }) {
 }
 
 /** @param {Props} props */
-export default function OwnerNoteField({ kind, note, onSave }) {
+export default function OwnerNoteField({ kind, note, onSave, open: openProp, onOpenChange }) {
   const t = useTranslations("dashboard.producer.orders.owner_note");
   const tError = useTranslations("error");
   const tCommon = useTranslations("admin.common");
   const tOrders = useTranslations("dashboard.producer.orders.settings");
-  const [open, setOpen] = useState(false);
+  const controlled = openProp !== undefined;
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = controlled ? openProp : ownOpen;
+  const setOpen = (/** @type {boolean} */ next) => (controlled ? onOpenChange?.(next) : setOwnOpen(next));
   const [draft, setDraft] = useState(note ?? "");
   const [saving, setSaving] = useState(false);
+  // Opened from outside (the card's footer): start from the saved note, as
+  // `start` does (adjusting state on a prop change, react.dev «You Might Not
+  // Need an Effect»).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setDraft(note ?? "");
+  }
 
   const start = () => {
     setDraft(note ?? "");
@@ -87,7 +102,7 @@ export default function OwnerNoteField({ kind, note, onSave }) {
     }
   };
 
-  if (!open) return <ClosedNote kind={kind} note={note} onOpen={start} />;
+  if (!open) return controlled && !note ? null : <ClosedNote kind={kind} note={note} onOpen={start} />;
   return (
     <div className="space-y-2" data-testid="owner-note-open">
       <Textarea

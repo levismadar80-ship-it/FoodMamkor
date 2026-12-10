@@ -1012,6 +1012,12 @@ reads as a rendering bug (the ghost-strip class). Rules:
   below another measures the layer above at runtime. `Header` publishes its
   live height as the `--chrome-top` CSS var (ResizeObserver); downstream sticky
   chrome offsets off `var(--chrome-top, …)`, never a frozen `top-[82px]`.
+- **A fixed bar near the end of the body appears whole (10/12/2026).** Chrome
+  can paint a half-parsed page, which drew the bottom nav with one tab and the
+  cookie banner without its buttons, then moved them. Such a bar carries
+  `data-parse-whole` and ends with `<span data-parse-end hidden />` as its
+  last element; `globals.css` keeps it `display: none` until the marker is
+  parsed. Guard: `__tests__/ParseWholeGuard.test.jsx`.
 - **Person avatar (MEH-3069):** the signed-in person's circle is
   `components/ui/Avatar.jsx` — photo, else ONE initial from `avatarInitial()`
   (first code point, upper-cased, «?» when empty). Header 34px, BottomNav 24px,

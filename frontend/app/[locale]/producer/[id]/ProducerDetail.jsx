@@ -68,13 +68,17 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
  * picked on the server ([slug]/page.js) so it is in the first frame. A string,
  * null (no quote), or undefined (not read: ReviewExcerpt reads it).
  *
+ * `initialReviewsPage` (MEH-4452): the same page 1 of the reviews, for the
+ * reviews list (rows + rating bars in the first frame); null → the list reads
+ * it in the browser, as before.
+ *
  * `initialOtherBusinesses` (MEH-4452): the similar + nearby rows, read on the
  * server so the band below the fine print is in the first frame; null → the
  * browser reads them (useProducerData).
  *
- * @param {{ initialOtherBusinesses?: { similar: any[], nearby: any[] } | null, initialProducer?: object | null, initialActivities?: { events: any[], experiences: any[], groupBuys: any[] } | null, activitiesFixed?: boolean, fetchPath?: string | null, hideHistoryBack?: boolean, initialReviewExcerpt?: string | null }} props
+ * @param {{ initialOtherBusinesses?: { similar: any[], nearby: any[] } | null, initialProducer?: object | null, initialActivities?: { events: any[], experiences: any[], groupBuys: any[] } | null, activitiesFixed?: boolean, fetchPath?: string | null, hideHistoryBack?: boolean, initialReviewExcerpt?: string | null, initialReviewsPage?: object | null }} props
  */
-export default function ProducerDetail({ initialProducer = null, initialActivities = null, activitiesFixed = false, fetchPath = null, hideHistoryBack = false, initialReviewExcerpt = undefined, initialOtherBusinesses = null }) {
+export default function ProducerDetail({ initialProducer = null, initialActivities = null, activitiesFixed = false, fetchPath = null, hideHistoryBack = false, initialReviewExcerpt = undefined, initialOtherBusinesses = null, initialReviewsPage = null }) {
   const params = useParams();
   const { user } = useAuth();
   const t = useTranslations();
@@ -373,6 +377,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
             recipes={activities.recipes}
             isOwner={isOwner}
             onReviewsTotalChange={setReviewsCount}
+            initialReviewsPage={initialReviewsPage}
             orderCart={noCart ? null : orderCart}
             ownerTakesOrders={noCart && Boolean(orderCart.menu)}
           />

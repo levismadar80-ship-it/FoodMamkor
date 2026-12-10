@@ -430,6 +430,8 @@ export default function BottomNav() {
       <div
         ref={shellRef}
         className="vv-pin md:hidden fixed bottom-0 inset-x-0 z-bottom-nav flex justify-center px-[14px] pointer-events-none"
+        // Not drawn until the last tab is parsed (globals.css [data-parse-whole]).
+        data-parse-whole=""
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}
       >
         {/* MEH-4161: .nav-pill-glass is a SOLID surface now (no blur — WebKit
@@ -548,6 +550,7 @@ export default function BottomNav() {
               </span>
             </Pressable>
           </div>
+          <span data-parse-end="" hidden />
         </nav>
       </div>
 
