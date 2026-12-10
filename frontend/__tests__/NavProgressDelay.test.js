@@ -13,9 +13,9 @@ import { join } from "node:path";
 
 const css = readFileSync(join(__dirname, "../app/globals.css"), "utf8");
 
-// Every `.nav-progress { … animation: … }` rule, in order: the default one and
-// the reduced-motion one.
+// The default rule, and the one inside the reduced-motion media query.
 const rules = [...css.matchAll(/\.nav-progress\s*\{([^}]*)\}/g)].map((m) => m[1]);
+const reduced = /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*\.nav-progress\s*\{([^}]*)\}/.exec(css)?.[1];
 
 const delayMs = (body) => {
   const anim = /animation\s*:\s*([^;]+);/.exec(body);
@@ -30,6 +30,7 @@ const delayMs = (body) => {
 describe("nav-progress show delay", () => {
   it("has a default and a reduced-motion rule", () => {
     expect(rules).toHaveLength(2);
+    expect(reduced).toBe(rules[1]);
   });
 
   it("waits at least 500 ms before the bar grows", () => {
@@ -38,6 +39,11 @@ describe("nav-progress show delay", () => {
 
   it("waits at least 500 ms before the reduced-motion bar shows", () => {
     expect(delayMs(rules[1])).toBeGreaterThanOrEqual(500);
+  });
+
+  it("keeps both bars on screen once shown (fill-mode forwards)", () => {
+    expect(rules[0]).toMatch(/animation\s*:[^;]*\bforwards\b/);
+    expect(reduced).toMatch(/animation\s*:[^;]*\bforwards\b/);
   });
 
   it("starts at zero width, so nothing paints during the delay", () => {
