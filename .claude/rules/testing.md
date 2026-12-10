@@ -407,8 +407,9 @@ as-of claim here before acting on it.
 finished earlier `pr-checks.yml` run on the same head commit and the same base
 tip. When it has a success or failure for every heavy leg this stack enforces
 (build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage, pip-audit), those
-jobs skip and `CI gate` reads them from that run. Otherwise every leg runs, as
-before. Workflow rule 46: open as a draft, then mark ready once.
+jobs skip and `CI gate` reads them from that run. A run whose own `Paths
+filter` failed is not read (MEH-4545: its skipped shards made the aggregators
+report `failure`). Otherwise every leg runs, as before. Workflow rule 46: open as a draft, then mark ready once.
 **Since MEH-4226 such an event waits for the code run instead of running beside
 it.** When a leg is missing, the reuse step waits (up to 35 minutes, `Paths
 filter` timeout 45) for the runs of the same commit that were created before
