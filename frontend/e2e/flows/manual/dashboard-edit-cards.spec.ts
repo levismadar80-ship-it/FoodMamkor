@@ -461,11 +461,11 @@ test.describe("overview — completeness card", () => {
     await openOverview(page, profile({ products: [] }));
     await expect(cardRoot(page).getByTestId("completeness-open-products")).toBeVisible();
 
-    await page.unrouteAll({ behavior: "ignoreErrors" });
-    // MEH-3448: unrouteAll drops the beforeEach order-settings stub (MEH-3446); re-add it.
-    await page.route("**/producers/me/order-settings", (r) =>
-      r.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ detail: "Not Found" }) }),
-    );
+    // No unrouteAll: Playwright runs the newest matching route first, so the
+    // second stubEdit's profile wins. unrouteAll also dropped the fixture's
+    // email-status stub and the billing-summary stub; the 401 those reads then
+    // drew ended the fake session at random (flaky on train PR #6232, 10/12;
+    // reproduced 2 of 20 against a backend that answers /users/me/* with 401).
     await openOverview(page, profile({ products: [{ id: 1, name: "חלה" }] }));
     await expect(cardRoot(page)).toContainText("העמוד מלא");
   });
