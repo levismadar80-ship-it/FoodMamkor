@@ -30,7 +30,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, aliased, joinedload
+from sqlalchemy.orm import Session, aliased, joinedload, selectinload
 
 from app.config import AI_FAST_MODEL, ai_fast_request_kwargs
 from app.services.experience_moderation import _parse_response_text
@@ -39,6 +39,7 @@ from app.services.moderation_fail_open import classify_failure, report_fail_open
 from app.services.moderation_schemas import REVIEW_VERDICT_SCHEMA
 from app.services.review_ordered_here import ordered_here_user_ids, received_an_order
 from app.services.sanitization import sanitize_text
+from app.services import review_photos  # MEH-3034
 from app.schemas.rescue import RescueReviewCreate
 from app.auth import (
     decode_review_invite_token,
@@ -52,10 +53,12 @@ from app.models import (
     Producer,
     ProducerCategory,
     ProducerReview,
+    ReviewPhoto,
     ProducerWhatsAppClick,
     User,
 )
 from app.rate_limit import limiter
+from app.schemas.reviews import AdminReviewPhotoOut  # MEH-3034
 from app.schemas.schemas import (
     AdminReviewOut,
     ReviewCreateNested,
@@ -308,6 +311,8 @@ def _serialize(
         # MEH-4127: «הזמנה דרך מהמקור» — the author received an order from
         # this business through the site.
         ordered_here=review.user_id in (ordered_here or set()),
+        # MEH-3034: without the photos the admin hid.
+        photos=review_photos.visible_urls(review),
     )
 
 
@@ -339,7 +344,7 @@ def list_reviews_nested(
     """Paginated visible reviews for a producer (10 per page, newest first)."""
     base = (
         db.query(ProducerReview)
-        .options(joinedload(ProducerReview.user))
+        .options(joinedload(ProducerReview.user), selectinload(ProducerReview.photos))
         # MEH-2465: an organizer has no public reviews (ADR-036).
         .join(Producer, Producer.id == ProducerReview.producer_id)
         .filter(
@@ -388,7 +393,7 @@ def list_reviews(
 ) -> list[ReviewOut]:
     reviews = (
         db.query(ProducerReview)
-        .options(joinedload(ProducerReview.user))
+        .options(joinedload(ProducerReview.user), selectinload(ProducerReview.photos))
         # MEH-2465: an organizer has no public reviews (ADR-036).
         .join(Producer, Producer.id == ProducerReview.producer_id)
         .filter(
@@ -525,6 +530,10 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
     _check_reviewable(db, producer_id, user)
     existing_review = _own_review(db, producer_id, user)
     source = _contact_proof(db, data.review_token, producer_id, user, existing_review)
+    # MEH-3034: a refused photo (not her review upload) is a 403 before the
+    # text is written, so nothing half-saves.
+    if data.photo_urls is not None:
+        review_photos.check_photos(existing_review, user, data.photo_urls)
     review = _save_review(
         db,
         background_tasks,
@@ -532,9 +541,12 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
         data,
         existing_review,
     )
+    if data.photo_urls is not None:
+        review_photos.sync_photos(db, review, user, data.photo_urls)
+        db.commit()
     review = (
         db.query(ProducerReview)  # type: ignore[assignment]
-        .options(joinedload(ProducerReview.user))
+        .options(joinedload(ProducerReview.user), selectinload(ProducerReview.photos))
         .filter(ProducerReview.id == review.id)
         .first()
     )
@@ -918,7 +930,7 @@ def set_review_reply(  # noqa: PLR0913 — all args are FastAPI-injected; MEH-30
     review = cast(  # re-read of the row just committed
         ProducerReview,
         db.query(ProducerReview)
-        .options(joinedload(ProducerReview.user))
+        .options(joinedload(ProducerReview.user), selectinload(ProducerReview.photos))
         .filter(ProducerReview.id == review.id)
         .first(),
     )
@@ -1042,6 +1054,7 @@ def admin_list_reviews(
         .options(
             joinedload(ProducerReview.user),
             joinedload(ProducerReview.producer),
+            selectinload(ProducerReview.photos),  # MEH-3034
         )
         .order_by(ProducerReview.created_at.desc())
         .all()
@@ -1071,6 +1084,43 @@ def admin_list_reviews(
             reply=r.reply,
             reply_at=_iso_or_none(r.reply_at),
             reply_ai_moderation_status=r.reply_ai_moderation_status,
+            # MEH-3034: every photo, hidden ones included.
+            photos=[AdminReviewPhotoOut.model_validate(p) for p in r.photos],
         )
         for r, is_owner, is_competitor in rows
     ]
+
+
+def _set_photo_hidden(db: Session, photo_id: UUID, hidden: bool) -> dict[str, Any]:
+    photo = (
+        db.query(ReviewPhoto)
+        .filter(ReviewPhoto.id == photo_id)
+        .with_for_update()
+        .first()
+    )
+    if photo is None:
+        raise HTTPException(status_code=404, detail="התמונה לא נמצאה")
+    photo.is_hidden = hidden  # type: ignore[assignment]
+    db.commit()
+    return {"id": str(photo_id), "is_hidden": hidden}
+
+
+@router.put("/admin/review-photos/{photo_id}/hide", response_model=None)
+def hide_review_photo(
+    photo_id: UUID,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """MEH-3034: hide one photo of a review; the review stays up. The author
+    cannot bring it back by editing (review_photos.check_photos)."""
+    return _set_photo_hidden(db, photo_id, True)
+
+
+@router.put("/admin/review-photos/{photo_id}/unhide", response_model=None)
+def unhide_review_photo(
+    photo_id: UUID,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """MEH-3034: show a photo the admin hid again."""
+    return _set_photo_hidden(db, photo_id, False)

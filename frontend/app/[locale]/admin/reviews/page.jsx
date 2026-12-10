@@ -4,6 +4,7 @@
 import Dialog from "@/components/ui/Dialog";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
+import AdminReviewPhotos from "@/components/admin/AdminReviewPhotos"; // MEH-3034
 import { formatEventDate } from "@/lib/format-date";
 import { Eye, EyeSlash, Star, Trash } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -378,6 +379,7 @@ export default function AdminReviewsPage() {
                         <div className="font-medium">{r.title}</div>
                       )}
                       {r.body && <ReviewBody text={r.body} rowId={r.id} t={t} />}
+                      <AdminReviewPhotos photos={r.photos} />
                       {!r.title && !r.body && (
                         <span className="text-muted opacity-60">—</span>
                       )}

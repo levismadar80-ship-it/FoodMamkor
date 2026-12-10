@@ -1,6 +1,6 @@
 # ביקורות
 
-**מה הן עושות.** לקוחה שיצרה קשר עם בית עסק, או שקיבלה ממנו הזמנה או סל הצלה, יכולה לכתוב ביקורת. דירוג של סל הצלה שנאסף הוא ביקורת על בית העסק, דרך אותו כותב (MEH-4242); הסל שומר רק את מה ששייך לסל. הביקורת עוברת בדיקת AI, בית העסק יכול להשיב, והניהול יכול להסתיר. יש דיווח על ביקורת מתוך תפריט ⋮.
+**מה הן עושות.** לקוחה שיצרה קשר עם בית עסק, או שקיבלה ממנו הזמנה או סל הצלה, יכולה לכתוב ביקורת. דירוג של סל הצלה שנאסף הוא ביקורת על בית העסק, דרך אותו כותב (MEH-4242); הסל שומר רק את מה ששייך לסל. הביקורת עוברת בדיקת AI, בית העסק יכול להשיב, והניהול יכול להסתיר. יש דיווח על ביקורת מתוך תפריט ⋮. לקוחה יכולה לצרף עד 3 תמונות לביקורת (MEH-3034): מיקום ופרטי מכשיר נמחקים מהקובץ, ובדיקת AI רצה לפני שהתמונה נשמרת. הניהול מסתיר תמונה אחת בלי להסתיר את הביקורת.
 
 **Routes**
 * `frontend/app/[locale]/producer/dashboard/reviews/`
@@ -13,6 +13,7 @@
 * `frontend/components/AiTextSuggest.jsx` — הכפתור והתצוגה המקדימה הניתנת לעריכה, משותפים עם «הצעת תיאור» של מוצר.
 * `backend/app/services/review_conflicts.py` — ביקורת של מי שהיא עכשיו הבעלים של העסק, או של עסק מאותה קטגוריה, יורדת מהרשימה הציבורית ומהדירוג. מחושב בכל קריאה, לא נשמר.
 * `frontend/components/ReviewsSection.jsx`
+* `backend/app/services/review_photos.py` · `backend/app/routers/upload.py` (`POST /upload/review-photo`) · `frontend/components/ReviewPhotoPicker.jsx` · `frontend/components/ReviewPhotoRow.jsx` · `frontend/components/admin/AdminReviewPhotos.jsx` — תמונות בביקורת (MEH-3034). ההעלאה מקודדת מחדש ל-JPEG בלי EXIF/GPS (HEIC עובר המרה ב-Cloudinary), בודקת ב-AI לפני השמירה (REJECTED = 422 ושום דבר לא נשמר; בלי verdict התמונה עוברת), ושומרת בתת-תיקייה `reviews` של המעלה. ביקורת מקבלת רק כתובות משם. הסתרה: `PUT /admin/review-photos/{photo_id}/hide` ו-`/unhide`; תמונה מוסתרת לא חוזרת דרך עריכה.
 * `backend/app/services/review_ordered_here.py` — «הזמנה דרך מהמקור» (MEH-4127): תווית על ביקורת של מי שקיבלה הזמנה (`handed`) מאותו בית עסק דרך האתר. מחושב בכל קריאה, שאילתה אחת לכל עמוד, לא נשמר ולא משנה דירוג או סדר.
 * `frontend/components/producer/RequestReviewCard.jsx` — בקשת ביקורת מלקוחה. מתחת לכפתור קישור למדריך `frontend/app/[locale]/about/for-businesses/guides/asking-for-reviews/` (29/11/2026).
 * `backend/app/routers/admin_review_link.py` · `frontend/components/admin/ReviewLinkPanel.jsx` — אותו קישור לבקשת ביקורת, נוצר מעמוד העריכה באדמין לעסק מאושר, כדי לשלוח לבעלים מוכן (MEH-4026). הכתובת נבנית ב-`backend/app/services/review_invite.py`, כמו בצד הבעלים.
@@ -32,6 +33,7 @@
 * `frontend/e2e/flows/58-visitor-contact-review-journey.spec.ts` — מסע המבקרת מול ה-backend האמיתי: לחיצה על WhatsApp בדף עסק, וכעבור 3 ימים הכרטיס בבית מוביל לביקורות של אותו עסק ונסגר לתמיד.
 * `tests/test_meh4127_review_ordered_here.py` · `frontend/__tests__/ReviewOrderedHere.test.jsx` — «הזמנה דרך מהמקור»: רק הזמנה שנמסרה, רק מאותו בית עסק; 0/1/רבים.
 * `tests/test_meh4242_one_review.py` — מערכת ביקורות אחת: דירוג סל הופך לביקורת על בית העסק, נבדק, נספר בדירוג, לא דורס ביקורת קודמת; הזמנה שנמסרה פותחת את הטופס.
+* `tests/test_meh3034_review_photos.py` · `frontend/__tests__/ReviewPhotos.test.jsx` — תמונות: ניקוי EXIF/GPS, דחייה לפני שמירה, רק העלאה של המחברת מתיקיית הביקורות, תקרה של 3, הסתרה באדמין; 0/1/רבים בטופס ובתצוגה.
 * `tests/test_meh3258_review_conflicts.py` — ניגוד עניינים (בעלים / מתחרה) וכל הטריגרים לחישוב הדירוג מחדש.
 
 **מזהי רישום שזה מכסה.** `reviews_contacted`, `review_request`.

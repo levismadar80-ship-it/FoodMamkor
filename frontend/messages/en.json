@@ -3221,7 +3221,9 @@
       "hide_aria": "Hide {user}'s review",
       "unhide_aria": "Unhide {user}'s review",
       "hidden_toast": "Review hidden",
-      "unhidden_toast": "Review is back on the site"
+      "unhidden_toast": "Review is back on the site",
+      "photo_hide": "Hide photo",
+      "photo_unhide": "Restore photo"
     },
     "settings": {
       "title": "Settings",
@@ -4681,7 +4683,13 @@
       "cancel": "Cancel",
       "failed": "We couldn't suggest a reply this time. You can write it yourself.",
       "limit": "You've reached the number of suggestions for now. Try again later."
-    }
+    },
+    "photo_add": "Photo",
+    "photo_hint": "Up to 3 photos, optional",
+    "photo_uploading": "Uploading photo…",
+    "photo_remove": "Remove photo",
+    "photo_failed": "The photo didn't upload. Try again.",
+    "photo_alt": "Photo from {name}'s review"
   },
   "newsletter_unsubscribe": {
     "meta_title": "Unsubscribe from the newsletter",

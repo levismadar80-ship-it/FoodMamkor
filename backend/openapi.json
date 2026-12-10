@@ -1639,6 +1639,14 @@
             "title": "Is Hidden",
             "type": "boolean"
           },
+          "photos": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AdminReviewPhotoOut"
+            },
+            "title": "Photos",
+            "type": "array"
+          },
           "producer_id": {
             "format": "uuid",
             "title": "Producer Id",
@@ -1743,6 +1751,31 @@
           "created_at"
         ],
         "title": "AdminReviewOut",
+        "type": "object"
+      },
+      "AdminReviewPhotoOut": {
+        "description": "MEH-3034: one photo of a review, as the admin sees it.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_hidden": {
+            "title": "Is Hidden",
+            "type": "boolean"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "is_hidden"
+        ],
+        "title": "AdminReviewPhotoOut",
         "type": "object"
       },
       "AdminVideoRow": {
@@ -2730,6 +2763,20 @@
           "file"
         ],
         "title": "Body_upload_owner_photo_upload_owner_photo_post",
+        "type": "object"
+      },
+      "Body_upload_review_photo_upload_review_photo_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_review_photo_upload_review_photo_post",
         "type": "object"
       },
       "BusinessCustomerOut": {
@@ -29855,6 +29902,22 @@
             "title": "Body",
             "type": "string"
           },
+          "photo_urls": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                "maxItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Urls"
+          },
           "review_token": {
             "anyOf": [
               {
@@ -29926,6 +29989,14 @@
             "default": false,
             "title": "Ordered Here",
             "type": "boolean"
+          },
+          "photos": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Photos",
+            "type": "array"
           },
           "producer_id": {
             "format": "uuid",
@@ -38574,6 +38645,100 @@
         "summary": "Clear No Show Block",
         "tags": [
           "admin-rescue"
+        ]
+      }
+    },
+    "/admin/review-photos/{photo_id}/hide": {
+      "put": {
+        "description": "MEH-3034: hide one photo of a review; the review stays up. The author\ncannot bring it back by editing (review_photos.check_photos).",
+        "operationId": "hide_review_photo_admin_review_photos__photo_id__hide_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Photo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Hide Review Photo",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/admin/review-photos/{photo_id}/unhide": {
+      "put": {
+        "description": "MEH-3034: show a photo the admin hid again.",
+        "operationId": "unhide_review_photo_admin_review_photos__photo_id__unhide_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Photo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Unhide Review Photo",
+        "tags": [
+          "reviews"
         ]
       }
     },
@@ -52691,6 +52856,51 @@
           }
         ],
         "summary": "Admin Upload Product Image",
+        "tags": [
+          "upload"
+        ]
+      }
+    },
+    "/upload/review-photo": {
+      "post": {
+        "description": "MEH-3034: one photo for the author's review, before the review is sent.\n\n1. The shared size cap and magic-byte sniff (read_validated_image).\n2. Metadata out: re-encoded as a JPEG with no EXIF / GPS\n   (review_photos.strip_metadata). A HEIC, which Pillow cannot read, is\n   transcoded to JPEG by Cloudinary instead (format=\"jpg\"), and Cloudinary\n   strips metadata on any transformation.\n3. The AI check, before the photo is kept: REJECTED is a 422 and nothing\n   is stored (a HEIC, checked by its URL, is destroyed). No verdict\n   (no key, an outage) lets it through, like the review text.\n4. Stored in the author's reviews sub-folder; a review accepts only URLs\n   from there (review_photos.sync_photos), so this route is the only door.",
+        "operationId": "upload_review_photo_upload_review_photo_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_review_photo_upload_review_photo_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Upload Review Photo",
         "tags": [
           "upload"
         ]

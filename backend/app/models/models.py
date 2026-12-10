@@ -1419,6 +1419,7 @@ from app.models.engagement import (  # noqa: E402
     FavoriteAlert as FavoriteAlert,
     NewsletterSubscriber as NewsletterSubscriber,
     ProducerReview as ProducerReview,
+    ReviewPhoto as ReviewPhoto,
     Report as Report,
     SAVED_ITEM_TYPES as SAVED_ITEM_TYPES,
     SavedItem as SavedItem,

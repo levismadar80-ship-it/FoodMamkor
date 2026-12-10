@@ -29,6 +29,7 @@ from app.models.models import (
     Product,
     RescueOffer,
     RescueReview,
+    ReviewPhoto,
     User,
 )
 from app.models.product_orders import ProductOrder
@@ -58,6 +59,8 @@ SCALAR_URL_SOURCES: tuple[Any, ...] = (
     # MEH-4390: the buyer's own photo on a custom request. Registered so the
     # orphan sweep keeps it and a destroy elsewhere sees the order still uses it.
     ProductOrder.inspiration_image_url,
+    # MEH-3034: a customer's photo on a business review.
+    ReviewPhoto.url,
 )
 ARRAY_URL_SOURCES: tuple[Any, ...] = (
     Producer.images,

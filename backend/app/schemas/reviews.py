@@ -7,10 +7,11 @@ every name is still importable from app.schemas.schemas.
 """
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 from pydantic import BaseModel, Field, field_validator
 from app.services.sanitization import sanitize_text
+from app.services.review_photos import MAX_REVIEW_PHOTOS  # MEH-3034
 from app.schemas.schemas import (
     _min_letters_validator,
 )
@@ -27,6 +28,13 @@ class ReviewCreateNested(BaseModel):
     # contact-click gate; anything else falls through to the click check.
     # Never persisted — only `source` ("click" | "invite_link" | "order") is.
     review_token: str | None = Field(default=None, max_length=2048)
+    # MEH-3034: the review's photos, in order — URLs from
+    # POST /upload/review-photo. None = leave the photos as they are (a client
+    # that predates photos); [] = remove them all. Ownership is checked in
+    # services/review_photos.check_photos.
+    photo_urls: list[Annotated[str, Field(max_length=500)]] | None = Field(
+        default=None, max_length=MAX_REVIEW_PHOTOS
+    )
 
     @field_validator("body")
     @classmethod
@@ -88,6 +96,8 @@ class ReviewOut(BaseModel):
     # site (a handed product order). Read-time only, see
     # services/review_ordered_here.py.
     ordered_here: bool = False
+    # MEH-3034: the review's photos, in order, without the ones the admin hid.
+    photos: list[str] = []
     # MEH-1428: `source` ("click" | "invite_link") is deliberately NOT here.
     # It says how a reviewer passed the contact gate — whether the owner
     # sent them an invite link — which is moderation signal, not something
@@ -126,8 +136,24 @@ class AdminReviewOut(BaseModel):
     reply: str | None = None
     reply_at: str | None = None
     reply_ai_moderation_status: Literal["APPROVED", "FLAGGED"] | None = None
+    # MEH-3034: every photo, hidden ones included, so the admin can hide or
+    # restore each one (PUT /admin/review-photos/{id}/hide|unhide).
+    photos: list["AdminReviewPhotoOut"] = []
 
     model_config = {"from_attributes": True}
+
+
+class AdminReviewPhotoOut(BaseModel):
+    """MEH-3034: one photo of a review, as the admin sees it."""
+
+    id: UUID
+    url: str
+    is_hidden: bool
+
+    model_config = {"from_attributes": True}
+
+
+AdminReviewOut.model_rebuild()
 
 
 class ReviewsPage(BaseModel):

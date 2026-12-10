@@ -849,6 +849,12 @@ retired_slugs.producer_id	business	an old address of a business page
 retired_slugs.reason	business	an old address of a business page
 retired_slugs.retired_at	business	an old address of a business page
 retired_slugs.slug	business	an old address of a business page
+review_photos.created_at	ugc	a customer's photo on a review of a business (metadata stripped before storage)
+review_photos.id	ugc	a customer's photo on a review of a business (metadata stripped before storage)
+review_photos.is_hidden	ugc	a customer's photo on a review of a business (metadata stripped before storage)
+review_photos.position	ugc	a customer's photo on a review of a business (metadata stripped before storage)
+review_photos.review_id	ugc	a customer's photo on a review of a business (metadata stripped before storage)
+review_photos.url	ugc	a customer's photo on a review of a business (metadata stripped before storage)
 saved_items.created_at	cookies	an item a user saved
 saved_items.id	cookies	an item a user saved
 saved_items.item_id	cookies	an item a user saved
