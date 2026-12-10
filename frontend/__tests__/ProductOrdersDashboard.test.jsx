@@ -271,29 +271,56 @@ describe("hand-over week prefill", () => {
 
 describe("loading the orders (server cap 50 a page)", () => {
   const uuid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-  it("pages every open status in full, takes the latest page of each closed one, never asks above the cap", async () => {
-    const totals = { pending: 120, change_proposed: 0, confirmed: 3, ready: 0, handed: 70, declined: 0, cancelled: 0, expired: 0, no_show: 0 };
-    api.get.mockImplementation((_url, { params }) => {
+  /** A fake of GET /producers/me/product-orders: `status` one or many, `newest` flips the order. */
+  function serve(totals) {
+    api.get.mockImplementation((url, { params } = { params: {} }) => {
+      if (url !== "/producers/me/product-orders") return Promise.resolve({ data: {} });
       // MEH-3962: the owed orders come in their own query; none here.
       if (params.payment === "unpaid") return Promise.resolve({ data: { orders: [], total: 0 } });
-      const total = totals[params.status];
-      const count = Math.max(0, Math.min(params.limit, total - (params.offset ?? 0)));
-      const orders = Array.from({ length: count }, (_, i) =>
-        order({ id: uuid((params.offset ?? 0) + i + 1), producer_id: uuid(999), status: params.status, created_at: NOW.toISOString() }),
-      );
-      return Promise.resolve({ data: { orders, total } });
+      const wanted = [].concat(params.status);
+      let n = 0;
+      let all = wanted.flatMap((status) => Array.from({ length: totals[status] }, () => {
+        n += 1;
+        return order({ id: uuid(n), producer_id: uuid(999), status, created_at: NOW.toISOString() });
+      }));
+      if (params.newest) all = all.reverse();
+      const offset = params.offset ?? 0;
+      return Promise.resolve({ data: { orders: all.slice(offset, offset + params.limit), total: all.length } });
     });
+  }
+  beforeEach(() => api.get.mockReset());
+  const listCalls = () => api.get.mock.calls.filter(([url]) => url === "/producers/me/product-orders");
+  const totalsOf = (open) => ({ pending: open, change_proposed: 0, confirmed: 3, ready: 0, handed: 70, declined: 0, cancelled: 0, expired: 0, no_show: 0 });
+
+  it("pages every open order in full, takes the latest closed page, never asks above the cap", async () => {
+    serve(totalsOf(120));
     const orders = await loadOrders();
-    const limits = api.get.mock.calls.map(([, { params }]) => params.limit);
+    const limits = listCalls().map(([, { params }]) => params.limit);
     expect(Math.max(...limits)).toBeLessThanOrEqual(PAGE_LIMIT);
     expect(PAGE_LIMIT).toBe(50);
     const count = (status) => orders.filter((o) => o.status === status).length;
     expect(count("pending")).toBe(120);
     expect(count("confirmed")).toBe(3);
     expect(count("handed")).toBe(50);
-    const handedOffsets = api.get.mock.calls.filter(([, { params }]) => params.status === "handed" && params.limit > 1);
-    expect(handedOffsets.map(([, { params }]) => params.offset)).toEqual([20]);
-    expect(api.get.mock.calls.filter(([, { params }]) => params.payment === "unpaid")).toHaveLength(1);
+    expect(listCalls().filter(([, { params }]) => params.payment === "unpaid")).toHaveLength(1);
+  });
+
+  // MEH-4233: the tab sent ~15 requests on every load (a page per open status,
+  // a count and a page per closed one) against 120 a minute per IP. Before the
+  // fix this business cost 15 requests; now one for open, one for closed, one owed.
+  it("a usual business loads the tab in 3 requests", async () => {
+    serve(totalsOf(5));
+    await loadOrders();
+    expect(listCalls()).toHaveLength(3);
+  });
+
+  it("the closed page is the latest closed orders, soonest first", async () => {
+    serve(totalsOf(0));
+    const orders = await loadOrders();
+    const handed = orders.filter((o) => o.status === "handed").map((o) => o.id);
+    // the last 50 of the 70 handed orders (ids 21..70), soonest first
+    expect(handed[0]).toBe(uuid(21));
+    expect(handed.at(-1)).toBe(uuid(70));
   });
 });
 

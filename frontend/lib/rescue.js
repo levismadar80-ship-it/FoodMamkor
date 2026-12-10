@@ -25,6 +25,7 @@ import {
 } from "@/lib/generated/api.zod";
 import SHARED from "@/lib/server-constants.json";
 import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
+import { dateTimeFormat } from "@/lib/intl-cache";
 
 /**
  * Whether the pilot is on for this build.
@@ -169,7 +170,7 @@ export function israelTime(iso) {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return new Intl.DateTimeFormat(MARKET.locale, {
+  return dateTimeFormat(MARKET.locale, {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,

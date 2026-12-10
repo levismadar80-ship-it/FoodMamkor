@@ -5490,7 +5490,7 @@
       },
       "retention": {
         "title": "7. Data retention and security",
-        "body": "We retain your data for as long as your account is active or as needed to provide the service, comply with the law, resolve disputes, and enforce our terms. Raw page-view data for business pages (which includes a hashed identifier of the network address) is kept for 90 days and then deleted automatically; after that only anonymous daily summaries are kept. Internal alert logs are deleted after 30 days. When an account is deleted, all identifiable data is deleted immediately. Billing records of the business, with no personal details, are kept after the account is deleted, as the law requires. One exception: if the account had no-shows for rescue-bag pickups in the last 30 days, only a hashed identifier of the email address and the no-show dates are kept, so that deleting and reopening the account does not lift the block. They are deleted automatically within 30 days. We apply reasonable security measures including encryption, secure storage, access control, and backups. If a serious security incident happens, we will report it to the Privacy Protection Authority as the law requires, and let the people whose data was affected know."
+        "body": "We retain your data for as long as your account is active or as needed to provide the service, comply with the law, resolve disputes, and enforce our terms. Raw page-view data for business pages (which includes a hashed identifier of the network address) is kept for 90 days and then deleted automatically; after that only anonymous daily summaries are kept. Internal alert logs are deleted after 30 days. The details of people who recommended a business to us (name, email and what they wrote) are deleted 180 days after the recommendation is closed: when the business joined, or when it turned out it is not joining. When an account is deleted, all identifiable data is deleted immediately. Billing records of the business, with no personal details, are kept after the account is deleted, as the law requires. One exception: if the account had no-shows for rescue-bag pickups in the last 30 days, only a hashed identifier of the email address and the no-show dates are kept, so that deleting and reopening the account does not lift the block. They are deleted automatically within 30 days. We apply reasonable security measures including encryption, secure storage, access control, and backups. If a serious security incident happens, we will report it to the Privacy Protection Authority as the law requires, and let the people whose data was affected know."
       },
       "minors": {
         "title": "8. Minors",
@@ -6011,7 +6011,7 @@
           "i3": "In «When you hand over orders», add a «Delivery» row for every day you deliver to any zone."
         },
         "s13": "How zones and delivery days work together",
-        "s14": "Towns that belong to no zone keep the settings you gave each of them. A zone's days show on your business page. In the order form, the delivery days customers can pick come from «When orders are handed over», and they are the same for every town. So add a «Delivery» row there for each day you deliver to any zone. A customer in the north picked a day of the centre? «Propose a change» on the order moves it to the right day.",
+        "s14": "Towns that belong to no zone keep the settings you gave each of them. A zone's days show on your business page. In the order form, customers see only the delivery times that reach their town: the «Delivery» rows of «When orders are handed over», on the days you set for the town or the zone. A zone that gets deliveries at other hours? Below the rows, under «Hours by delivery zone», tick «Other hours for this zone» and give it its own hours. Customers in that zone will see only those hours.",
         "s15": "4. What customers see",
         "s16": "Tap «What customers see» in the «Orders» tab to see the order form the way customers see it. You can't send an order from there.",
         "s17": "What customers see, step by step",
@@ -7380,7 +7380,10 @@
           "no_delivery_price_link": "Set up delivery",
           "points_title": "Hours by pickup point",
           "points_lead": "The hours above apply to every pickup point. A point open at other hours? Tick it and give it its own hours.",
-          "point_own_hours": "Other hours for this point"
+          "point_own_hours": "Other hours for this point",
+          "zones_title": "Hours by delivery zone",
+          "zones_lead": "What you set above applies to every zone. A zone that gets deliveries at other hours? Tick it and give it its own hours.",
+          "zone_own_hours": "Other hours for this zone"
         },
         "tabs": {
           "aria": "Order lists",
@@ -7690,6 +7693,7 @@
           },
           "texts": {
             "ready": "Hi {name}, your order is ready for pickup. See you soon.",
+            "ready_delivery": "Hi {name}, your order is ready and on its way to you soon.",
             "sold_out": "Hi {name}, sorry, one of the items in your order ran out today. Can we talk for a moment and find something else instead?",
             "late": "Hi {name}, we're running a bit late, your order will be ready in a few minutes. We'll let you know when you can come by.",
             "thanks": "Hi {name}, thank you for your order. We'd love to see you again."

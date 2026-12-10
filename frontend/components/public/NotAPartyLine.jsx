@@ -5,7 +5,7 @@
  *           customer is dealing with, and says Mehamakor is not the seller.
  * Does NOT: show the seller's legal details — the order sheet does that
  *           (SellerDetails.jsx, MEH-3216 · MEH-4008). The full clause lives in
- *           the terms (`terms.sections.service`).
+ *           the terms (the «service» section of the terms page).
  * History:  MEH-3570 (creation, 21/11/2026) — the food-law check in MEH-3026
  *           rests on Mehamakor never being a party; this puts it where the
  *           customer commits, not only in the terms.

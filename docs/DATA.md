@@ -1161,6 +1161,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 
 > **MEH-4207 (03/12/2026) — a delivery only at hours that reach the city:** `POST /product-orders` with `fulfilment=delivery` takes only a slot that reaches `delivery_city` (`services/order_delivery_days.py`): a city whose `delivery_areas` row names a zone that has delivery windows of its own gets only that zone's slots; any other city gets the business-wide delivery slots on the weekdays its row's `delivery_days` names (every day when it names none or the city has no row), Israel clock. A slot offered to the business but not to that city → **409** `{code: "order_slot_not_for_city", message, params}` (MEH-1943 shape; a weekly repeat's skip notice prints its `message`). With no `delivery_zone_name` in the body, the order stores the zone of the slot that fits. The business adding an order herself (`POST /producers/me/product-orders/manual`) may pick any delivery slot. `GET /producers/{id}/order-menu` is unchanged; the order sheet applies the same rule (`frontend/lib/order-delivery-days.js`). No migration.
 
+> **MEH-4233 (09/12/2026) — the orders tab in three requests, and zone hours from the dashboard:** `GET /producers/me/product-orders` takes `status` more than once (`?status=pending&status=confirmed`, any of the nine values; one value works as before) and `newest=true` (latest slot first). The owner's tab reads its open orders in one paged request and its 50 latest closed ones in one more (`frontend/lib/product-orders.js` `loadOrders`), where it sent a page per open status and a count plus a page per closed status (~15 requests on every load, against 120 a minute per IP). `GET` / `PUT /producers/me/order-windows` also return `delivery_zones` (the business's zone names, sorted), so the hours card offers «שעות אחרות לאזור הזה» and writes windows with `zone_name`, which until now only the API could. No migration.
+
 > **MEH-3680 (21/11/2026):** `POST /product-orders` — `code` is now optional for a logged-in buyer whose account phone is verified (`users.phone_verified`) and equals the order's `phone` in canonical form (`utils/phone.py::canonical_il_msisdn`); no code row is read or consumed for her. Everyone else, a guest included, still gets 422 (the wrong-code detail) without a valid code. From her 4th order to one phone within an hour a code is asked again, the old 3-codes-an-hour bound. A verified buyer's `code`, when sent, is ignored. `services/product_order_create.py::account_phone_verified`.
 
 > **A phone proved by an order code stays on the account (09/12/2026):** when a logged-in buyer's order or custom request is accepted with a WhatsApp code, the account keeps that number verified: an empty `users.phone` is filled (local form, `0501234567`) and `phone_verified_at` is stamped; the same number, not yet verified, is stamped. Another number on the account is never replaced, and `whatsapp_consent_at` is never set by an order. Her next order fills the phone and asks no code (MEH-3680), and earlier guest orders to that phone join «ההזמנות שלי» (MEH-4070), as after `POST /users/me/verify-phone/confirm`. `services/user_phone_verify.py::keep_order_proved_phone`, called from `product_order_create.py::spend_code`.
@@ -1312,7 +1314,7 @@ group_buy_commits              (id PK, group_buy_id FK→group_buys CASCADE, use
 group_buy_waitlist             (id PK, group_buy_id FK→group_buys CASCADE, user_id FK→users CASCADE, quantity, offered_at nullable, created_at; UNIQUE(group_buy_id, user_id))  -- models/events.py (MEH-3592)
 inbound_messages               (id PK, from_phone, body, received_at, meta_message_id nullable, bot_replied, bot_replied_at nullable, bot_template_sent nullable, human_replied)  -- models/admin_ops.py
 outbound_messages              (id PK, to_phone, kind, meta_message_id nullable, status, error_code nullable, error_message nullable, created_at, updated_at nullable)  -- models/admin_ops.py
-outreach_leads                 (id PK, name, phone nullable, instagram nullable, website nullable, city nullable, category nullable, notes nullable, source nullable, status nullable, prefill_token nullable, prefill_token_expires_at nullable, suggested_by_name nullable, suggested_by_email nullable, suggester_wants_update, suggestion_reason nullable, suggester_thanked_at nullable, created_at nullable, updated_at nullable)  -- models/admin_ops.py
+outreach_leads                 (id PK, name, phone nullable, instagram nullable, website nullable, city nullable, category nullable, notes nullable, source nullable, status nullable, prefill_token nullable, prefill_token_expires_at nullable, suggested_by_name nullable, suggested_by_email nullable, suggester_wants_update, suggestion_reason nullable, suggester_thanked_at nullable, status_changed_at nullable, created_at nullable, updated_at nullable)  -- models/admin_ops.py
 producer_name_change_requests  (id PK, producer_id FK→producers CASCADE, current_name, requested_name, reason nullable, status, admin_notes nullable, created_at, reviewed_at nullable)  -- models/admin_ops.py
 producer_review_checks         (id PK, producer_id FK→producers CASCADE, item_id FK→admin_checklist_items RESTRICT, label_snapshot, checked_by FK→users SET NULL nullable, checked_at)  -- models/admin_ops.py
 ```
@@ -2860,10 +2862,14 @@ POST /business-suggestions       public — { name, city, instagram|phone|websit
 `outreach_leads` gains five columns (revision `d7a511246b14`, no new table):
 `suggested_by_name` VARCHAR(100) NULL · `suggested_by_email` VARCHAR(254) NULL ·
 `suggester_wants_update` BOOLEAN NOT NULL DEFAULT false ·
-`suggestion_reason` TEXT NULL · `suggester_thanked_at` TIMESTAMP NULL.
+`suggestion_reason` TEXT NULL · `suggester_thanked_at` TIMESTAMP NULL ·
+`status_changed_at` TIMESTAMP NULL (MEH-2638: when `status` last moved; 180 days
+after a move to `declined`/`registered` the retention job clears `suggested_by_name`,
+`suggested_by_email` and `suggestion_reason`, `services/retention_purge.py`).
 **`suggested_by_email` is admin-only** — the single reader is `OutreachLeadOut`,
 behind `require_admin`; no public endpoint returns it and it is never logged
-unmasked (`services/email.py:47` `_mask`). Retention is MEH-2638.
+unmasked (`services/email.py:47` `_mask`). Retention (MEH-2638): name, email and reason are
+cleared 180 days after the lead moves to `declined` or `registered`.
 MEH-2642 data revision `e4b8d2f6a913` (no schema change) clears
 `suggested_by_email` and sets `suggester_wants_update=false` on `community`
 rows unless the address belongs to a user with a verified email AND the
