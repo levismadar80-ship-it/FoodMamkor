@@ -46,7 +46,8 @@ def menu_product(product: Product) -> dict[str, Any]:
         # weight is only known when the order is packed.
         "price_is_estimate": high != low or weighed,  # MEH-2936
         # MEH-3617: all variants out = the product is out.
-        "in_stock": product_variants.has_stock(product),
+        "in_stock": product_variants.has_stock(product)
+        and product_options.orderable(product),  # MEH-4572
         "contains_alcohol": product.contains_alcohol,
         "available_weekdays": product.available_weekdays,  # MEH-3618
         "lead_days": product.lead_days,  # MEH-3932

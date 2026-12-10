@@ -92,6 +92,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.execute("SET LOCAL lock_timeout = '5s'")
     op.drop_column("product_order_items", "options")
     op.drop_index("ix_product_option_links_group_id", table_name="product_option_links")
     op.drop_table("product_option_links")
@@ -99,3 +100,4 @@ def downgrade() -> None:
         "ix_product_option_groups_producer_id", table_name="product_option_groups"
     )
     op.drop_table("product_option_groups")
+    op.execute("SET LOCAL lock_timeout TO DEFAULT")

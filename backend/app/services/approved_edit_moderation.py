@@ -99,6 +99,8 @@ ITEM_CHECKS: dict[str, tuple[tuple[str, ...], str, str]] = {
 # name each entry gets in the AI prompt, Sentry surface, admin-line label key).
 LIST_CHECKS: dict[str, tuple[str, str, str]] = {
     "variants": ("וריאציה", "variant_content", "variants"),
+    # MEH-4572: an add-on group or option name on a business's dishes.
+    "option_groups": ("תוספת", "option_content", "option_groups"),
     "product_groups": ("קבוצת מוצרים", "product_group_content", "product_groups"),
     "rescue_items": ("בדרך כלל בשקית", "rescue_items_content", "rescue_items"),
 }
@@ -117,6 +119,7 @@ CONTENT_FIELD_LABELS: dict[str, str] = {
     "group_buys": "קבוצות רכישה",
     "locations": "נקודות איסוף",
     "variants": "וריאציות",
+    "option_groups": "קבוצות תוספות",
     "product_groups": "קבוצות מוצרים",
     "rescue_items": "שקית הצלה",
 }

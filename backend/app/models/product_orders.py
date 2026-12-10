@@ -667,7 +667,8 @@ class ProductOrderItem(Base):
     )
     variant_name = Column(String(40), nullable=True)
     # MEH-4572: the options the buyer picked, copied at order time:
-    # [{"group": str, "name": str, "price_agorot": int}]. NULL = none.
+    # [{"group": str, "name": str, "price_agorot": int, "qty": int}]. NULL =
+    # none. A copy without "qty" (none were sent) means one.
     # unit_price_agorot already includes their prices.
     options = Column(JSONB(none_as_null=True), nullable=True)
     # MEH-4073: the buyer's note on this dish («בלי כוסברה»). Cleared with

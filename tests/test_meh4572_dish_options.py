@@ -10,6 +10,7 @@ each option for the line's size, and keeps a copy of what was picked.
 from app import limits
 from app.models.product_orders import ProductOrder
 from tests import test_meh3263_order_route as route
+from tests.conftest import auth_header, make_user
 from tests._test_meh3263_order_route__common import Shop, send
 
 flag_on = route.flag_on
@@ -127,10 +128,9 @@ def test_one_out_of_stock_mark_reaches_every_dish(client, db, flag_on, sent):
     )
     assert res.status_code == 200, res.text
     menu = client.get(f"/producers/{shop.id}/order-menu").json()
-    for product in menu["products"]:
-        for group in product["option_groups"]:
-            if group["name"] == "לחם":
-                assert group["options"][0]["in_stock"] is False
+    bread_groups = [g for p in menu["products"] for g in p["option_groups"] if g["name"] == "לחם"]
+    assert len(bread_groups) == 2
+    assert all(g["options"][0]["in_stock"] is False for g in bread_groups)
     assert _order(client, shop, sent, _line(ids, "לבן")).status_code == 409
 
 
@@ -326,3 +326,102 @@ def test_the_business_message_names_the_picks_with_their_counts(client, db, flag
     ]}, headers=shop.headers)
     _order(client, shop, sent, _line(ids, "גבינה", "גבינה", "מלא"))
     assert "2 × גבינה, מלא" in items_block(db.query(ProductOrder).one())
+
+
+# --- Review round (rule 5a) --------------------------------------------------
+
+
+def test_another_business_cannot_mark_stock_or_see_the_list(client, db):
+    shop, other = Shop(db), Shop(db)
+    ids = _setup(client, shop)
+    url = f"{GROUPS_URL}/{ids['_bread']}/options/{ids['לבן']}/stock"
+    assert client.put(url, json={"in_stock": False}, headers=other.headers).status_code == 404
+    assert client.get(GROUPS_URL, headers=other.headers).json() == []
+    assert len(client.get(GROUPS_URL, headers=shop.headers).json()) == 2
+
+
+def test_an_option_id_not_in_the_group_is_404_on_stock(client, db):
+    shop = Shop(db)
+    ids = _setup(client, shop)
+    url = f"{GROUPS_URL}/{ids['_bread']}/options/{ids['גבינה']}/stock"
+    assert client.put(url, json={"in_stock": False}, headers=shop.headers).status_code == 404
+
+
+def test_an_admin_links_groups_on_a_dish_and_a_customer_cannot(client, db):
+    shop = Shop(db)
+    group = _create(client, shop, BREAD).json()["id"]
+    admin = make_user(db, role="admin", email="a4572@example.com")
+    assert _link(client, shop, shop.bread, [group], headers=auth_header(admin)).status_code == 200
+    customer = make_user(db, role="consumer", email="c4572@example.com")
+    assert _link(client, shop, shop.bread, [group], headers=auth_header(customer)).status_code == 404
+    assert client.get(GROUPS_URL, headers=auth_header(customer)).status_code == 403
+
+
+def test_a_ninth_group_on_one_dish_is_refused_from_either_side(client, db):
+    shop = Shop(db)
+    groups = [_create(client, shop, {**BREAD, "name": f"לחם {i}", "min_select": 0}).json()["id"] for i in range(9)]
+    assert _link(client, shop, shop.bread, groups).status_code == 422
+    assert _link(client, shop, shop.bread, groups[:8]).status_code == 200
+    res = client.put(f"{GROUPS_URL}/{groups[8]}/products", json={"product_ids": [str(shop.bread.id)]}, headers=shop.headers)
+    assert res.status_code == 409
+
+
+def test_a_dish_that_asks_more_picks_than_a_line_carries_is_refused(client, db):
+    shop = Shop(db)
+    many = {"name": "תוספות", "min_select": 20, "max_select": 20, "max_per_option": 2,
+            "options": [{"name": f"תוספת {i}"} for i in range(10)]}
+    first = _create(client, shop, many).json()["id"]
+    second = _create(client, shop, {**many, "name": "עוד"}).json()["id"]
+    third = _create(client, shop, {**many, "name": "ועוד"}).json()["id"]
+    assert _link(client, shop, shop.bread, [first, second]).status_code == 200
+    assert _link(client, shop, shop.bread, [first, second, third]).status_code == 409
+    assert _create(client, shop, {**many, "name": "הרבה", "min_select": 21, "max_select": 21}).status_code == 422
+
+
+def test_a_new_link_goes_last_even_after_a_gap(client, db):
+    from app.models.catalog import ProductOptionLink
+
+    shop = Shop(db)
+    a, b, c, d = (_create(client, shop, {**BREAD, "name": n, "min_select": 0}).json()["id"] for n in ("א", "ב", "ג", "ד"))
+    _link(client, shop, shop.bread, [a, b, c])
+    client.put(f"{GROUPS_URL}/{a}/products", json={"product_ids": []}, headers=shop.headers)
+    client.put(f"{GROUPS_URL}/{d}/products", json={"product_ids": [str(shop.bread.id)]}, headers=shop.headers)
+    positions = [row.position for row in db.query(ProductOptionLink).filter_by(product_id=shop.bread.id)]
+    assert len(set(positions)) == len(positions) == 3
+    db.expire_all()
+    assert [g["name"] for g in shop.bread.option_groups] == ["ב", "ג", "ד"]
+
+
+def test_a_draft_dish_cannot_be_linked_from_the_groups_side(client, db):
+    shop = Shop(db)
+    group = _create(client, shop, BREAD).json()["id"]
+    shop.bread.is_draft = True
+    db.commit()
+    res = client.put(f"{GROUPS_URL}/{group}/products", json={"product_ids": [str(shop.bread.id)]}, headers=shop.headers)
+    assert res.status_code == 404
+
+
+def test_an_id_from_another_group_is_not_borrowed_on_edit(client, db):
+    shop = Shop(db)
+    a = _create(client, shop, EXTRAS).json()
+    b = _create(client, shop, BREAD).json()
+    foreign = a["options"][0]["id"]
+    body = {**BREAD, "options": [{"id": foreign, "name": "לבן"}, {"name": "מלא"}]}
+    stored = client.put(f"{GROUPS_URL}/{b['id']}", json=body, headers=shop.headers).json()
+    assert stored["options"][0]["id"] != foreign
+
+
+def test_two_size_prices_that_differ_only_in_case_are_refused(client, db):
+    shop = Shop(db)
+    body = {**EXTRAS, "options": [{"name": "גבינה", "size_prices": {"Large": 800, "large ": 900}}]}
+    assert _create(client, shop, body).status_code == 422
+
+
+def test_a_required_group_with_nothing_in_stock_shows_the_dish_as_out(client, db, flag_on):
+    shop = Shop(db)
+    ids = _setup(client, shop)
+    for name in ("לבן", "מלא"):
+        client.put(f"{GROUPS_URL}/{ids['_bread']}/options/{ids[name]}/stock", json={"in_stock": False}, headers=shop.headers)
+    menu = client.get(f"/producers/{shop.id}/order-menu").json()
+    bread = next(p for p in menu["products"] if p["id"] == str(shop.bread.id))
+    assert bread["in_stock"] is False

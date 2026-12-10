@@ -21,10 +21,12 @@ from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.limits import enforce_cap
 from app.models.catalog import Product, ProductOptionGroup, ProductOptionLink
+from app.schemas.product_order_buy import MAX_LINE_OPTIONS
 from app.schemas.product_options import (
     MAX_OPTION_GROUPS,
     TOO_MANY_GROUPS_DETAIL,
@@ -39,6 +41,9 @@ OPTION_TOO_MANY_DETAIL = "נבחרו יותר תוספות ממה שאפשר ב�
 GROUP_NOT_FOUND_DETAIL = "קבוצת התוספות לא נמצאה"
 OPTION_NOT_FOUND_DETAIL = "התוספת לא נמצאה"
 PRODUCT_NOT_FOUND_DETAIL = "המוצר לא נמצא"
+TOO_MANY_REQUIRED_DETAIL = (
+    "המנה מבקשת יותר בחירות חובה ממה שאפשר להזמין. צריך להקטין את המינימום באחת הקבוצות"
+)
 
 
 class OptionRefused(Exception):
@@ -211,7 +216,16 @@ def list_groups(db: Session, producer_id: UUID) -> list[dict[str, Any]]:
         .order_by(ProductOptionGroup.position, ProductOptionGroup.created_at)
         .all()
     )
-    return [owner_dict(db, g) for g in groups]
+    linked: dict[Any, list[str]] = {g.id: [] for g in groups}
+    if groups:
+        rows = (
+            db.query(ProductOptionLink.group_id, ProductOptionLink.product_id)
+            .filter(ProductOptionLink.group_id.in_(list(linked)))
+            .order_by(ProductOptionLink.product_id)
+        )
+        for row in rows:
+            linked[row.group_id].append(str(row.product_id))
+    return [{**group_dict(g), "product_ids": linked[g.id]} for g in groups]
 
 
 def owned_group(db: Session, producer_id: UUID, group_id: UUID) -> ProductOptionGroup:
@@ -276,17 +290,44 @@ def set_option_stock(
     raise OptionRefused(OPTION_NOT_FOUND_DETAIL, 404)
 
 
-def _owned_product_ids(db: Session, producer_id: UUID, ids: list[UUID]) -> set[UUID]:
+def _locked_dishes(db: Session, producer_id: UUID, ids: list[UUID]) -> set[UUID]:
+    """The business's own non-draft dishes among `ids`, locked in id order
+    (as _writable_product locks one), so two links at once cannot both pass
+    a dish's cap."""
     if not ids:
         return set()
-    return {
-        row.id
-        for row in db.query(Product.id).filter(
+    rows = (
+        db.query(Product)
+        .filter(
             Product.id.in_(ids),
             Product.producer_id == producer_id,
             Product.is_draft.is_(False),
         )
-    }
+        .order_by(Product.id)
+        .with_for_update(of=Product)
+        .all()
+    )
+    return {p.id for p in rows}  # type: ignore[misc]
+
+
+def _required_picks(db: Session, group_ids: list[Any]) -> int:
+    if not group_ids:
+        return 0
+    total = (
+        db.query(func.coalesce(func.sum(ProductOptionGroup.min_select), 0))
+        .filter(ProductOptionGroup.id.in_(group_ids))
+        .scalar()
+    )
+    return int(total or 0)
+
+
+def _check_dish_fits(db: Session, group_ids: list[Any]) -> None:
+    """A dish cannot use more groups than it shows, nor ask for more picks
+    than an order line can carry (it could never be ordered)."""
+    if len(group_ids) > MAX_OPTION_GROUPS:
+        raise OptionRefused(TOO_MANY_GROUPS_DETAIL, 409)
+    if _required_picks(db, group_ids) > MAX_LINE_OPTIONS:
+        raise OptionRefused(TOO_MANY_REQUIRED_DETAIL, 409)
 
 
 def link_products(
@@ -296,7 +337,7 @@ def link_products(
     side. A dish newly linked gets the group last in its list; a dish kept
     keeps its place; another business's id is a 404."""
     wanted = list(dict.fromkeys(product_ids))
-    owned = _owned_product_ids(db, group.producer_id, wanted)  # type: ignore[arg-type]
+    owned = _locked_dishes(db, group.producer_id, wanted)  # type: ignore[arg-type]
     if len(owned) != len(wanted):
         raise OptionRefused(PRODUCT_NOT_FOUND_DETAIL, 404)
     current = {
@@ -308,33 +349,46 @@ def link_products(
     for kept_id, link in current.items():
         if kept_id not in owned:
             db.delete(link)
-    for product_id in wanted:
-        if product_id in current:
-            continue
-        used = (
-            db.query(ProductOptionLink)
-            .filter(ProductOptionLink.product_id == product_id)
-            .count()
-        )
-        if used >= MAX_OPTION_GROUPS:
-            raise OptionRefused(TOO_MANY_GROUPS_DETAIL, 409)
+    new = [pid for pid in wanted if pid not in current]
+    if not new:
+        return
+    links: dict[Any, list[Any]] = {pid: [] for pid in new}
+    last: dict[Any, int] = {}
+    for row in db.query(
+        ProductOptionLink.product_id,
+        ProductOptionLink.group_id,
+        ProductOptionLink.position,
+    ).filter(ProductOptionLink.product_id.in_(new)):
+        links[row.product_id].append(row.group_id)
+        last[row.product_id] = max(last.get(row.product_id, -1), int(row.position))
+    for product_id in new:
+        _check_dish_fits(db, [*links[product_id], group.id])
         db.add(
-            ProductOptionLink(product_id=product_id, group_id=group.id, position=used)
+            ProductOptionLink(
+                product_id=product_id,
+                group_id=group.id,
+                position=last.get(product_id, -1) + 1,
+            )
         )
 
 
 def set_product_groups(db: Session, product: Product, group_ids: list[UUID]) -> None:
     """The groups one dish uses, in order. Every id must be a group of the
-    dish's own business."""
-    owned = {
-        row.id
-        for row in db.query(ProductOptionGroup.id).filter(
-            ProductOptionGroup.id.in_(group_ids or [uuid.uuid4()]),
-            ProductOptionGroup.producer_id == product.producer_id,
-        )
-    }
-    if len(owned) != len(group_ids):
-        raise OptionRefused(GROUP_NOT_FOUND_DETAIL, 404)
+    dish's own business; the groups are locked so a delete cannot race in."""
+    if group_ids:
+        owned = {
+            g.id
+            for g in db.query(ProductOptionGroup)
+            .filter(
+                ProductOptionGroup.id.in_(group_ids),
+                ProductOptionGroup.producer_id == product.producer_id,
+            )
+            .order_by(ProductOptionGroup.id)
+            .with_for_update()
+        }
+        if len(owned) != len(group_ids):
+            raise OptionRefused(GROUP_NOT_FOUND_DETAIL, 404)
+        _check_dish_fits(db, list(group_ids))
     # Delete, flush, then insert: the new rows can share a primary key with
     # the old ones (the same group at another place).
     for link in list(product.option_links or []):
@@ -344,3 +398,12 @@ def set_product_groups(db: Session, product: Product, group_ids: list[UUID]) -> 
         db.add(ProductOptionLink(product_id=product.id, group_id=gid, position=i))
     db.flush()
     db.expire(product, ["option_links"])
+
+
+def orderable(product: Product) -> bool:
+    """False when a group the dish requires has nothing left in stock: every
+    order would be refused, so the dish shows as out (as with sizes)."""
+    for group in dish_groups(product):
+        if group["min_select"] > 0 and not any(o["in_stock"] for o in group["options"]):
+            return False
+    return True

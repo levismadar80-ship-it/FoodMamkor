@@ -226,9 +226,6 @@ class Product(Base):
     source_producer = relationship(
         "Producer", foreign_keys="Product.source_producer_id", lazy="selectin"
     )
-    # MEH-3617: sizes or flavours, each with its own optional price. Empty =
-    # the product as before. selectin: the business page reads every
-    # product's variants, so one IN query, not one query per product.
     # MEH-4572: the business's add-on groups this dish uses («רטבים», «בלי…»),
     # in the order the buyer sees them. A group belongs to the business and
     # is shared by every dish that links it (services/product_options.py).
@@ -246,6 +243,9 @@ class Product(Base):
 
         return dish_groups(self)
 
+    # MEH-3617: sizes or flavours, each with its own optional price. Empty =
+    # the product as before. selectin: the business page reads every
+    # product's variants, so one IN query, not one query per product.
     variants = relationship(
         "ProductVariant",
         back_populates="product",

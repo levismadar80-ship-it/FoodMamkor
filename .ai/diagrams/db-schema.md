@@ -432,6 +432,7 @@ erDiagram
         string note "nullable, 140; the buyer's note on this dish (MEH-4073)"
         int unit_materials_agorot "nullable, cost copied at order time (MEH-3962)"
         int unit_labour_agorot "nullable, cost copied at order time (MEH-3962)"
+        jsonb options "nullable; picked add-ons copied at order time [{group, name, price_agorot, qty}] (MEH-4572)"
     }
 
     catalog_connections {
@@ -471,6 +472,21 @@ erDiagram
         int position "order on the page"
         smallint daily_limit "daily stock 27/11: units per pickup day, NULL = no limit, CHECK 1..999"
         string external_id "MEH-4422: id in the source; unique per product"
+    }
+    product_option_groups {
+        uuid id PK "MEH-4572"
+        uuid producer_id FK "CASCADE; max 60 per business"
+        string name "40"
+        smallint min_select "0..20"
+        smallint max_select "1..20, repeats counted"
+        smallint max_per_option "how many of one option"
+        jsonb options "[{id, name, price_agorot, in_stock, is_default, size_prices}]"
+        int position
+    }
+    product_option_links {
+        uuid product_id PK "FK CASCADE"
+        uuid group_id PK "FK CASCADE"
+        int position "order on the dish; max 8 groups per dish"
     }
 
     product_order_events {
@@ -976,6 +992,9 @@ erDiagram
     product_orders ||--o{ product_order_notifications : "messages owed, once per kind+channel (MEH-3296)"
     products |o--o{ product_order_items : "SET NULL on delete"
     products ||--o{ product_variants : "sizes or flavours, max 10 (MEH-3617)"
+    producers ||--o{ product_option_groups : "add-on groups, shared by dishes (MEH-4572)"
+    products ||--o{ product_option_links : "groups a dish uses"
+    product_option_groups ||--o{ product_option_links : "dishes that use it"
     products ||--o{ product_tags : "diet tags + who set them (MEH-4237)"
     producers ||--o{ catalog_connections : "catalog sources (MEH-4422)"
     catalog_connections ||--o{ catalog_sync_runs : "run log"

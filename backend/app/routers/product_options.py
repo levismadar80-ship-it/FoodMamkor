@@ -73,7 +73,7 @@ def _check_names(
     (MEH-4242), before any row lock."""
     test_cause = bool(producer.is_test or getattr(user, "is_test", False))
     approved_edit_moderation.check_list(
-        background_tasks, producer, before, after, "variants", test_cause
+        background_tasks, producer, before, after, "option_groups", test_cause
     )
 
 

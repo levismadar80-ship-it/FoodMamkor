@@ -26,6 +26,9 @@ MAX_OPTION_GROUPS = 8
 MAX_OPTIONS_PER_GROUP = 15
 MAX_SIZE_PRICES = 10
 MAX_PER_OPTION = 10
+# The most picks one group may ask for or allow; with MAX_OPTION_GROUPS it
+# keeps a dish's required picks under an order line's MAX_LINE_OPTIONS (40).
+MAX_GROUP_SELECT = 20
 # Dishes linked to one group in one request (a business has at most
 # MAX_PRODUCTS products, app/limits.py).
 MAX_LINKED_PRODUCTS = 500
@@ -83,10 +86,12 @@ class ProductOptionIn(BaseModel):
     @classmethod
     def _sizes(cls, value: dict[str, int]) -> dict[str, int]:
         cleaned: dict[str, int] = {}
+        seen: set[str] = set()
         for size, price in value.items():
             label = " ".join(size.split())
-            if not label or len(label) > VARIANT_NAME_MAX:
+            if not label or len(label) > VARIANT_NAME_MAX or label.casefold() in seen:
                 raise ValueError(SIZE_PRICES_DETAIL)
+            seen.add(label.casefold())
             if not 0 <= price <= OPTION_PRICE_MAX_AGOROT:
                 raise ValueError(SIZE_PRICES_DETAIL)
             cleaned[label] = price
@@ -100,9 +105,9 @@ class ProductOptionGroupIn(BaseModel):
 
     name: str = Field(..., max_length=OPTION_NAME_MAX)
     # 0 = optional; 1+ = the buyer must pick at least this many.
-    min_select: int = Field(default=0, ge=0, le=MAX_OPTIONS_PER_GROUP * MAX_PER_OPTION)
+    min_select: int = Field(default=0, ge=0, le=MAX_GROUP_SELECT)
     # The most picks in the group, counting «פעמיים גבינה» as two.
-    max_select: int = Field(default=1, ge=1, le=MAX_OPTIONS_PER_GROUP * MAX_PER_OPTION)
+    max_select: int = Field(default=1, ge=1, le=MAX_GROUP_SELECT)
     max_per_option: int = Field(default=1, ge=1, le=MAX_PER_OPTION)
     options: list[ProductOptionIn] = Field(
         ..., min_length=1, max_length=MAX_OPTIONS_PER_GROUP
