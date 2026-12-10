@@ -72,7 +72,8 @@ def build_caption(producer: Producer) -> str:
 def post_image_url(producer: Producer) -> str | None:
     """The business's main photo, cropped for the feed. None when it has no
     photo (approval requires one, MEH-799, but a later edit can remove it)."""
-    images = [u for u in (producer.images or []) if u and str(u).strip()]
+    stored: list[str] = list(producer.images or [])
+    images = [u for u in stored if u and str(u).strip()]
     if not images:
         return None
     url = str(images[0]).strip()
@@ -87,22 +88,23 @@ def collaborator_handle(producer: Producer) -> str | None:
     """The business's Instagram handle, for the Collab invite — bare, no @.
     None when the stored value is not a plain handle (a post URL, a
     Linktree)."""
-    raw = (producer.instagram or "").strip().lower()
+    stored: str | None = producer.instagram  # type: ignore[assignment]
+    raw = (stored or "").strip().lower()
     bare = re.sub(r"^https?://", "", raw).split("?", 1)[0].strip("/")
     if "/" in bare and not bare.startswith(_IG_HOSTS):
         return None  # a link to another site (a Linktree), not a handle
-    key = instagram_key(producer.instagram)
+    key = instagram_key(stored)
     if not key or not _HANDLE.fullmatch(key):
         return None
     return key
 
 
-def _slot(day: date) -> datetime:
+def _noon_slot(day: date) -> datetime:
     return datetime.combine(day, POST_HOUR, tzinfo=ISRAEL_TZ)
 
 
 def _taken_days(db: Session, start: date) -> set[date]:
-    local_day = cast(func.timezone("Asia/Jerusalem", SocialPost.scheduled_for), Date)
+    local_day = cast(func.timezone(ISRAEL_TZ.key, SocialPost.scheduled_for), Date)
     rows = (
         db.query(local_day)
         .filter(
@@ -114,7 +116,7 @@ def _taken_days(db: Session, start: date) -> set[date]:
     return {r[0] for r in rows}
 
 
-def _is_test(db: Session, producer: Producer) -> bool:
+def _owned_by_test(db: Session, producer: Producer) -> bool:
     if producer.is_test:
         return True
     owner = db.query(User.is_test).filter(User.producer_id == producer.id).first()
@@ -140,7 +142,7 @@ def skip_reason(db: Session, producer: Producer) -> str | None:
         ("no consent", lambda: producer.social_consent_at is None),
         (f"status {producer.status}", lambda: producer.status != "approved"),
         ("no page address", lambda: not producer.slug),
-        ("test business", lambda: _is_test(db, producer)),
+        ("test business", lambda: _owned_by_test(db, producer)),
         ("already queued or published", lambda: _has_live_post(db, producer)),
         ("no photo", lambda: post_image_url(producer) is None),
     )
@@ -182,7 +184,7 @@ def queue_for_producer(db: Session, producer: Producer) -> SocialPost | None:
         row = SocialPost(
             producer_id=producer.id,
             status="queued",
-            scheduled_for=_slot(day),
+            scheduled_for=_noon_slot(day),
             image_url=post_image_url(producer),
             caption=build_caption(producer),
             consent_at=producer.social_consent_at,

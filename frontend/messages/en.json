@@ -607,7 +607,9 @@
       "catalog_bad_file": "We couldn't read the file. In Excel choose «Save As», then «CSV UTF-8», and upload it again.",
       "catalog_no_name_column": "We didn't find a product name column. The first row needs the heading «name». You can also add «price», «unit», «in stock», «description» and «sku».",
       "catalog_no_items": "We didn't find any products. Under the heading row there should be one row per product.",
-      "catalog_sheet_too_big": "The sheet is too big. Keep only the product list in the tab."
+      "catalog_sheet_too_big": "The sheet is too big. Keep only the product list in the tab.",
+      "social_post_not_found": "Post not found",
+      "social_post_not_queued": "This post is no longer queued — refresh the list"
     }
   },
   "home": {
@@ -3414,45 +3416,41 @@
       }
     },
     "social_posts": {
-      "title": "Social posts",
-      "subtitle": "A post on Mehamakor's Instagram and Facebook for every approved business that agreed. One a day, at 12:00. Claude publishes only after your approval and records here what happened.",
+      "subtitle": "A post on Mehamakor's Instagram and Facebook for every approved business that agreed. One a day, at 12:00. Claude publishes only after approval and records here what happened.",
       "tabs": {
-        "open": "Waiting",
+        "open": "Queued",
         "done": "History"
       },
       "empty_open": "No posts waiting to go out.",
       "empty_done": "No posts in the history yet.",
       "load_error": "Could not load the posts",
       "save_error": "Saving failed, please try again",
-      "saved": "Saved",
       "deleted_business": "Deleted business",
       "no_collab": "No tag",
       "view_post": "View post",
       "columns": {
-        "photo": "Photo",
+        "photo": "Post photo",
         "business": "Business",
         "when": "When",
         "caption": "Text",
         "collab": "Tag",
-        "status": "Status"
+        "status": "Outcome"
       },
       "status": {
-        "queued": "Waiting",
+        "queued": "Queued",
         "published": "Published",
         "failed": "Failed",
-        "skipped": "Not published",
-        "cancelled": "Cancelled"
+        "skipped": "Not to be published",
+        "cancelled": "Cancelled: the business left the site or withdrew consent"
       },
       "via": {
         "metricool": "Metricool",
         "meta": "Meta"
       },
       "actions": {
-        "published": "Published",
-        "failed": "Failed",
-        "skipped": "Don't publish",
-        "save": "Save",
-        "cancel": "Cancel"
+        "published": "Mark published",
+        "failed": "Mark failed",
+        "skipped": "Don't publish"
       },
       "fields": {
         "via": "Via",
@@ -3743,7 +3741,7 @@
           "steps": [
             "When a business that agreed to be posted is approved, a post with its main photo and the fixed text joins the list. One post a day, at 12:00, from the day after approval.",
             "If the business withdraws its consent, is hidden or is rejected before the post goes out, the post is cancelled on its own.",
-            "Claude publishes through Metricool, or through Meta when Metricool's monthly quota is spent, only after your approval. It then marks the post here as published, failed or not published."
+            "Claude publishes through Metricool, or through Meta when Metricool's monthly quota is spent, only after approval. It then marks here whether the post went out, failed or is not to be published."
           ]
         },
         "copy": {

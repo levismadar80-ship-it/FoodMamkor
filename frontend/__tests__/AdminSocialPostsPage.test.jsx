@@ -5,7 +5,7 @@
  * Cells (count × the outcome form, open/closed):
  *   0 rows                 → the empty line for the tab
  *   1 queued, form closed  → caption, @handle, the three actions
- *   1 queued, form open    → «פורסם» shows via + link; saving posts them and
+ *   1 queued, form open    → «סימון: עלה» shows via + link; saving posts them and
  *                            the row leaves the waiting list
  *   many, history tab      → statuses read in Hebrew, no actions, link to post
  * Plus: «לא לפרסם» posts {status: skipped}; a failed save keeps the row and
@@ -96,7 +96,7 @@ describe("admin social posts", () => {
     fireEvent.change(within(row).getByLabelText(s.fields.post_url), {
       target: { value: " https://www.instagram.com/p/AbC/ " },
     });
-    fireEvent.click(within(row).getByRole("button", { name: s.actions.save }));
+    fireEvent.click(within(row).getByRole("button", { name: he.admin.common.save }));
     await waitFor(() =>
       expect(apiMock.post).toHaveBeenCalledWith("/admin/social-posts/p1/outcome", {
         status: "published",

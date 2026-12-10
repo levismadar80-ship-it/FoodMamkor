@@ -205,6 +205,9 @@ files = [
     "app/routers/producer_social.py",  # MEH-3326
     "app/schemas/social_consent.py",  # MEH-3326
     "app/services/social_consent.py",  # MEH-3326
+    "app/services/social_post_queue.py",  # MEH-3327
+    "app/routers/admin_social_posts.py",  # MEH-3327
+    "app/schemas/social_posts.py",  # MEH-3327
     "app/services/group_buy_pricing.py",  # MEH-4416
     "app/services/claim_phone_code.py",  # MEH-4370
     "app/routers/leads_sync.py",  # MEH-4310

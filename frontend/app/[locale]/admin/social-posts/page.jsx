@@ -47,7 +47,7 @@ function OutcomeForm({ row, onDone }) {
     setBusy(true);
     try {
       const r = await api.post(`/admin/social-posts/${row.id}/outcome`, body);
-      showToast.success(t("social_posts.saved"));
+      showToast.success(t("common.saved_check"));
       onDone(r.data);
     } catch {
       showToast.error(t("social_posts.save_error"));
@@ -119,10 +119,10 @@ function OutcomeForm({ row, onDone }) {
       )}
       <div className="flex gap-2">
         <Button type="submit" variant="primary" size="sm" loading={busy} disabled={busy}>
-          {t("social_posts.actions.save")}
+          {t("common.save")}
         </Button>
         <Button type="button" variant="ghost" size="sm" onClick={() => setKind(null)}>
-          {t("social_posts.actions.cancel")}
+          {t("common.cancel")}
         </Button>
       </div>
     </form>
@@ -160,12 +160,12 @@ export default function AdminSocialPostsPage() {
   return (
     <div className="space-y-6" dir="rtl">
       <div>
-        <PageTitle kind="tool">{t("social_posts.title")}</PageTitle>
+        <PageTitle kind="tool">{t("layout.nav.social_posts")}</PageTitle>
         <p className="text-muted text-sm mt-1">{t("social_posts.subtitle")}</p>
       </div>
 
       <PillTabs
-        label={t("social_posts.title")}
+        label={t("layout.nav.social_posts")}
         idPrefix="social-posts"
         tabs={[
           { value: "open", label: t("social_posts.tabs.open") },

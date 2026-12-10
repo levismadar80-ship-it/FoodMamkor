@@ -23,6 +23,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
+from app.api_errors import api_error_detail
 from app.auth import require_admin
 from app.database import get_db
 from app.models import Producer, User
@@ -43,7 +44,7 @@ _OPEN_STATUSES = ("queued",)
 LIST_LIMIT = 200
 
 
-def _out(row: SocialPost, producer: Producer | None) -> SocialPostOut:
+def _post_out(row: SocialPost, producer: Producer | None) -> SocialPostOut:
     return SocialPostOut(
         id=row.id,
         status=row.status,
@@ -84,7 +85,7 @@ def list_social_posts(
         q = q.filter(SocialPost.status.notin_(_OPEN_STATUSES)).order_by(
             SocialPost.updated_at.desc()
         )
-    return [_out(row, p) for row, p in q.limit(LIST_LIMIT).all()]
+    return [_post_out(row, p) for row, p in q.limit(LIST_LIMIT).all()]
 
 
 @router.post("/{post_id}/outcome", response_model=SocialPostOut)
@@ -100,10 +101,16 @@ def record_social_post_outcome(
         db.query(SocialPost).filter(SocialPost.id == post_id).with_for_update().first()
     )
     if row is None:
-        raise HTTPException(status_code=404, detail="הפוסט לא נמצא")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("social_post_not_found", "הפוסט לא נמצא"),
+        )
     if row.status not in _OPEN_STATUSES:
         raise HTTPException(
-            status_code=409, detail="הפוסט כבר לא ממתין — רעננו את הרשימה"
+            status_code=409,
+            detail=api_error_detail(
+                "social_post_not_queued", "הפוסט כבר לא בתור — רעננו את הרשימה"
+            ),
         )
     row.status = body.status  # type: ignore[assignment]
     if body.status == "published":
@@ -121,4 +128,4 @@ def record_social_post_outcome(
         if row.producer_id
         else None
     )
-    return _out(row, producer)
+    return _post_out(row, producer)
