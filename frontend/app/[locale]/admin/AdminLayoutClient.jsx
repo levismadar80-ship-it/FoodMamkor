@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 // MEH-731: locale-stripping usePathname so isActive() matches the
 // non-prefixed NAV_HREFS ("/admin", …) under next-intl [locale] routing.
@@ -201,6 +201,25 @@ function AdminShell({ children }) {
     if (c.left >= s.left && c.right <= s.right) return;
     strip.scrollBy({ left: c.left - s.left - (s.width - c.width) / 2 });
   }, [pathname, stats, countsError, user, countsKnown]);
+
+  // The phone strip's live height, published as `--admin-strip-h` so a sticky
+  // bar on an admin page (the edit page's section jump row) sticks below it
+  // instead of sliding under it. A callback ref with a cleanup (React 19): the
+  // strip mounts only after auth resolves, and its height changes when the
+  // «עוד» panel opens. display:none (md+) measures 0.
+  const stripBoxRef = useCallback((el) => {
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const root = document.documentElement;
+    const publish = () =>
+      root.style.setProperty("--admin-strip-h", `${Math.round(el.getBoundingClientRect().height)}px`);
+    publish();
+    const ro = new ResizeObserver(publish);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--admin-strip-h");
+    };
+  }, []);
 
   // 403 — rendered in place. The two admin pages that repeat this guard
   // (producers/new/page.js:16, producers/[id]/edit/page.js:20) never mount,
@@ -402,7 +421,7 @@ function AdminShell({ children }) {
           header height (`--chrome-top`, published by Header.jsx) — `top-16`
           (64px) parked it under the 82px header, hiding the top 18px of the
           tabs once the page scrolled (Sapir's iPhone screenshot, 29/10). */}
-      <div className="md:hidden w-full flex flex-wrap items-center bg-background border-b border-border sticky top-[var(--chrome-top,82px)] z-40">
+      <div ref={stripBoxRef} className="md:hidden w-full flex flex-wrap items-center bg-background border-b border-border sticky top-[var(--chrome-top,82px)] z-40">
         {/* MEH-3870: the nav itself is the scroller, so its own box never moves
             when the tabs replace the placeholder and the strip scrolls to the
             current one; only new tab nodes appear inside it. */}

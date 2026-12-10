@@ -2305,7 +2305,15 @@
           "logo_only": "This business is no longer a draft, so only the profile picture was added, as its logo. It is saved only when you save the changes.",
           "photos_hint": "Pick up to 3 photos of the business itself. They are added after the photos already in the gallery. A product photo goes on its product card above."
         },
-        "last_confirmed": "Last checked: {date}"
+        "last_confirmed": "Last checked: {date}",
+        "nav_label": "Jump to section",
+        "nav_products": "Products",
+        "nav_owner": "Owner & publishing",
+        "nav_badges": "Badges",
+        "nav_details": "Business details",
+        "nav_delivery": "Delivery & payment",
+        "nav_events": "Events & experiences",
+        "nav_orders": "Orders"
       },
       "form": {
         "errors": {

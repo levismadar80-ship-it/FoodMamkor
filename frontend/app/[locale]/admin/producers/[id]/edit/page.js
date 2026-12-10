@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import SectionAnchorNav from "@/components/SectionAnchorNav";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -42,6 +43,11 @@ import PageTitle from "@/components/ui/PageTitle";
 
 /** @type {{ key: string|null, producer: any, loadError: boolean }} */
 const NO_READ = { key: null, producer: null, loadError: false };
+
+// Where a section link lands: below the site header, the admin phone strip
+// and the jump row itself (each publishes its live height).
+const JUMP_TARGET =
+  "scroll-mt-[calc(var(--chrome-top,82px)_+_var(--admin-strip-h,0px)_+_var(--section-nav-h,68px)_+_8px)]";
 
 export default function EditProducerPage() {
   const { user, loading } = useAuth();
@@ -189,6 +195,25 @@ export default function EditProducerPage() {
         )}
         <TestBusinessToggle producerId={String(id)} />
       </div>
+      {/* Design pass 2 (10/12): the page is ~17,500px on a phone, so a sticky
+          row of section links (the /join/orders component) sits under the
+          title, below md only. Each link lands on an empty marker before its
+          group; the panels themselves are untouched. */}
+      <SectionAnchorNav
+        ariaLabel={t("producers.edit.nav_label")}
+        className="md:hidden -mx-4 px-4 mb-4"
+        stickyTop="calc(var(--chrome-top, 82px) + var(--admin-strip-h, 0px))"
+        items={[
+          { id: "edit-products", label: t("producers.edit.nav_products") },
+          { id: "edit-owner", label: t("producers.edit.nav_owner") },
+          { id: "edit-badges", label: t("producers.edit.nav_badges") },
+          { id: "edit-details", label: t("producers.edit.nav_details") },
+          { id: "edit-delivery", label: t("producers.edit.nav_delivery") },
+          { id: "edit-events", label: t("producers.edit.nav_events") },
+          { id: "edit-orders", label: t("producers.edit.nav_orders") },
+        ]}
+      />
+      <div id="edit-products" className={JUMP_TARGET} />
       {draftImport.notice}
       {/* MEH-2326: the catalogue the owner receives with the claim link. A
           draft; once she has claimed it the server answers 409, shown verbatim.
@@ -226,6 +251,7 @@ export default function EditProducerPage() {
           server mechanisms stay separate — only the admin's choice is gone.
           `onChanged` re-fetches: the invite panel's pending / connected line
           comes from this page's producer. */}
+      <div id="edit-owner" className={JUMP_TARGET} />
       <AccountLinkPanel
         producerId={String(id)}
         producer={producer}
@@ -279,6 +305,7 @@ export default function EditProducerPage() {
       )}
       {/* MEH-3524: the only way to give or remove «מאומת» (grant-verified /
           revoke-verified); the old checkbox in ProducerForm was removed in MEH-766. */}
+      <div id="edit-badges" className={JUMP_TARGET} />
       <AdminVerifiedPanel
         key={`verified-${id}-${producer.verified_at ?? "none"}`}
         producerId={String(id)}
@@ -325,6 +352,7 @@ export default function EditProducerPage() {
       <AdminAboutFieldHints producer={producer} />
       {/* MEH-3915: `blocked` — its save remounts the panels below, which would
           drop their unsaved edits. */}
+      <div id="edit-details" className={JUMP_TARGET} />
       <PageFillPanel profile={producer} owner={false} readUrl={`/admin/producers/${id}/page-fill/read`}
         blocked={unsavedSections.length > 0}
         saveUrl={`/admin/producers/${id}`}
@@ -342,6 +370,7 @@ export default function EditProducerPage() {
       />
       {/* MEH-3475: delivery day + minimum per city, order window, payment —
           the owner's own editors, saved through the admin PUT. */}
+      <div id="edit-delivery" className={JUMP_TARGET} />
       <AdminDeliveryPaymentPanel
         key={`delivery-${fillKey}`}
         producerId={String(id)}
@@ -352,6 +381,7 @@ export default function EditProducerPage() {
       {/* MEH-4181: an ownerless draft's event needs no consent box — the
           business approves it with the page, at «פרסום העמוד». Same strict
           `=== false` as the draft panels above. */}
+      <div id="edit-events" className={JUMP_TARGET} />
       <AdminBusinessEventsPanel
         producerId={String(id)}
         consentAtPublish={producer.status === "draft" && producer.has_owner === false}
@@ -361,6 +391,7 @@ export default function EditProducerPage() {
       {/* MEH-4022: site orders on the business's behalf, with the owner's consent.
           Last on the page: it loads after the form, and a panel that appears
           above the form shifts it (load guard CLS ceiling, MEH-3872). */}
+      <div id="edit-orders" className={JUMP_TARGET} />
       <AdminOrdersOnBehalfPanel key={`orders-on-behalf-${id}`} producerId={String(id)} />
     </div>
   );
