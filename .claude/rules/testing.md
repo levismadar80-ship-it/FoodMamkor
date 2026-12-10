@@ -538,6 +538,27 @@ push). Staging only — the seed refuses production. Details:
 
 ---
 
+## A sweep of "every page" starts from the route table (design pass 3, 10/12)
+
+A design or QA pass that claims to cover the whole site takes its page list
+from the route table in `docs/FEATURES.md`, never from the menus or memory.
+The table is complete by construction (`features-route-guard.sh` fails a PR
+that adds a page without a row). Pages reached only from an email or WhatsApp
+link appear in no menu. On 10/12 a list built from the menus said «67 pages»
+and missed 37 of the 108 that were not the owner dashboard or `dev/`.
+
+- Every row gets a sample URL that was opened, or `skip <route> -- <reason>`.
+  `node scripts/qa/sweep-coverage.mjs <list>` names every route with neither
+  and exits 1. Its self-test: `node --test scripts/qa/sweep-coverage.test.mjs`.
+- A page that answered 404 or showed the not-found page was not checked. A
+  local seed without that category, diet or region does not count as the page
+  working: seed it, or say which pages were not seen. Measured 10/12:
+  `/producers/bakery` was 404 locally (the seed has no «bakery»), and pass 2
+  counted it as checked.
+- The count in the reply comes from the tool's line («routes in
+  docs/FEATURES.md: N · covered … · not covered …»), not from the list's
+  length.
+
 ## QA-artifacts screenshot size discipline (MEH-1156)
 
 ### QA screenshots live outside the repo (MEH-3534 — the 2 MB-per-PR cap is now 0)
