@@ -151,6 +151,10 @@ BODY = """\
 """
 
 
+class SeasonClosed(Exception):
+    """No season is open: the link or the row came too late."""
+
+
 @dataclass(frozen=True)
 class HolidayDay:
     day: date
@@ -253,19 +257,46 @@ def question_for(producer: Any, today: date | None = None) -> dict[str, Any] | N
     }
 
 
+def refresh_as_usual(producer: Any) -> None:
+    """Keep «פתוחים כרגיל» true after the weekly hours change: every date
+    marked `as_usual` takes the weekday's CURRENT ranges (none = closed, as
+    usual). Called after every owner and admin save; assigns only on change.
+    No validation: ranges read from a validated order_window are valid."""
+    special = producer.special_hours
+    if not isinstance(special, dict):
+        return
+    fresh = dict(special)
+    for key, entry in special.items():
+        if not (isinstance(entry, dict) and entry.get("as_usual") is True):
+            continue
+        try:
+            day = date.fromisoformat(key)
+        except ValueError:
+            continue
+        fresh[key] = {**entry, "ranges": _weekday_ranges(producer.order_window, day)}
+    if fresh != special:
+        producer.special_hours = fresh
+
+
 def apply_choice(
     db: Session, producer: Any, choice: str, today: date | None = None
 ) -> int:
     """Fill every missing day of the open season: «as_usual» copies the
     weekday's weekly ranges and marks the date `as_usual` (the page says
     «שעות רגילות בחג»), «closed» writes the CLOSED marker. Dates already set
-    are never touched. Returns how many dates were written; 0 when the
-    season is closed or nothing is missing. Commits."""
+    are never touched; the owner's past dates (up to 30 days back, which
+    readers already ignore) are dropped, because the validator refuses
+    them. Returns how many dates were written; 0 when nothing is missing.
+    Raises SeasonClosed outside a season, and ValueError when the result
+    does not validate (the 60-date cap, or a stored entry that no longer
+    passes); the routes answer those 404 and 409. Commits."""
     if choice not in CHOICES:
         raise ValueError(choice)
     today = today or israel_today()
     season = current_season(today)
-    days = missing_days(producer, season, today) if season else []
+    if season is None:
+        raise SeasonClosed()
+    days = missing_days(producer, season, today)
     if not days:
         return 0
     special = dict(producer.special_hours or {})
@@ -380,6 +411,24 @@ def _claim_season(db: Session, producer_id: Any, season: str, now: datetime) -> 
     return won
 
 
+def _unclaim_season(db: Session, producer_id: Any, season: str) -> None:
+    """A failed send gives the season back, so a later day of the first
+    week can try again. Never raises."""
+    try:
+        db.query(HolidayHoursReminder).filter(
+            HolidayHoursReminder.producer_id == producer_id,
+            HolidayHoursReminder.season == season,
+        ).update({"season": None, "sent_at": None}, synchronize_session=False)
+        db.commit()
+    except Exception:  # noqa: BLE001
+        db.rollback()
+        logger.warning(
+            "[HOLIDAY-HOURS] producer_id=%s claim not undone",
+            producer_id,
+            exc_info=True,
+        )
+
+
 def _askable(db: Session) -> list[Any]:
     """Live businesses with weekly hours, not opted out of the weekly email
     (the card: respect that opt-out too) nor of this reminder."""
@@ -433,6 +482,7 @@ def send_holiday_hours_emails(
     for producer in _askable(db):
         counters["scanned"] += 1
         pid = producer.id
+        claimed = False
         try:
             days = missing_days(producer, season, today)
             if not days:
@@ -445,6 +495,7 @@ def send_holiday_hours_emails(
             if not _claim_season(db, pid, season.key, now):
                 counters["already"] += 1
                 continue
+            claimed = True
             token = create_token(pid, now)
             link = f"{base}{CONFIRM_PATH}?token={token}"
             subject, body = build_holiday_email(
@@ -469,4 +520,6 @@ def send_holiday_hours_emails(
             db.rollback()
             counters["failed"] += 1
             logger.warning("[HOLIDAY-HOURS] producer_id=%s failed", pid, exc_info=True)
+            if claimed:
+                _unclaim_season(db, pid, season.key)
     return counters

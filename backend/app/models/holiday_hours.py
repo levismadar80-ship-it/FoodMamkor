@@ -15,6 +15,7 @@ from sqlalchemy import Column, DateTime, ForeignKey, String
 from sqlalchemy.dialects.postgresql import UUID
 
 from app.database import Base
+from app.utils.clock import utc_now
 
 
 class HolidayHoursReminder(Base):
@@ -32,3 +33,5 @@ class HolidayHoursReminder(Base):
     season = Column(String(20), nullable=True)
     sent_at = Column(DateTime, nullable=True)
     opted_out_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now, nullable=False)

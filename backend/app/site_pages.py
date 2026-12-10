@@ -89,6 +89,7 @@ NOT_FOR_ASSISTANT: Final[dict[str, str]] = {
     "/delivery-waitlist/unsubscribe": _FLOW,
     "/forgot-password": "reached from /login",
     "/freshness/confirm": _FLOW,
+    "/holiday-hours/confirm": _FLOW,  # MEH-4568
     "/join/orders": "a guide page for businesses, linked from /join; the assistant points to /join",
     "/join/tools": "the full tool list for businesses, linked from /join (MEH-4024); the assistant points to /join",
     "/join/rescue": "a guide page for businesses on surprise bags, linked from the dashboard (MEH-4316); the assistant points to /join",

@@ -859,6 +859,8 @@ erDiagram
         string season "nullable; last season emailed (the claim)"
         timestamp sent_at "nullable"
         timestamp opted_out_at "nullable; «לא לשלוח לי תזכורות לפני חג»"
+        timestamp created_at
+        timestamp updated_at
     }
 
     holiday_campaigns {

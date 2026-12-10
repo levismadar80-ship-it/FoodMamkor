@@ -20,6 +20,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CalendarCheck } from "@phosphor-icons/react";
 import api from "@/lib/api";
+import { HolidayHoursQuestion } from "@/lib/schemas";
 import { showToast } from "@/lib/toast";
 import Button from "@/components/ui/Button";
 import Link from "@/components/ui/Link";
@@ -44,14 +45,21 @@ function SeasonTitle({ season }) {
 export default function HolidayHoursRow() {
   const t = useTranslations("producer.holiday_hours");
   const tErr = useTranslations("error");
-  const [question, setQuestion] = useState(/** @type {{ season: string } | null} */ (null));
+  const [question, setQuestion] = useState(
+    /** @type {{ season: "tishrei" | "pesach" | "shavuot" } | null} */ (null),
+  );
   const [busy, setBusy] = useState(/** @type {string | null} */ (null));
 
   useEffect(() => {
     let alive = true;
     api
       .get("/producers/me/holiday-hours")
-      .then((res) => alive && setQuestion(res.data ?? null))
+      .then((res) => {
+        if (!alive) return;
+        // Rule 19: parse before use; an unknown season is no row at all.
+        const parsed = HolidayHoursQuestion.safeParse(res.data);
+        setQuestion(parsed.success ? parsed.data : null);
+      })
       .catch(() => alive && setQuestion(null));
     return () => {
       alive = false;
@@ -63,11 +71,19 @@ export default function HolidayHoursRow() {
     setBusy(choice);
     api
       .post("/producers/me/holiday-hours", { choice })
-      .then(() => {
-        showToast.success(choice === "closed" ? t("done_closed") : t("done_as_usual"));
+      .then((res) => {
+        // Nothing written = already set elsewhere; say so, never «עודכן».
+        if (res?.data?.written === 0) showToast.success(t("already_set"));
+        else showToast.success(choice === "closed" ? t("done_closed") : t("done_as_usual"));
         setQuestion(null);
       })
-      .catch(() => showToast.error(tErr("generic")))
+      .catch((/** @type {any} */ error) =>
+        showToast.error(
+          error?.response?.status === 409 || error?.response?.status === 404
+            ? tErr("api.holiday_hours_cannot_save")
+            : tErr("generic"),
+        ),
+      )
       .finally(() => setBusy(null));
   };
 

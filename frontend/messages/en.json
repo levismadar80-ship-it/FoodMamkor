@@ -608,7 +608,8 @@
       "catalog_no_name_column": "We didn't find a product name column. The first row needs the heading «name». You can also add «price», «unit», «in stock», «description» and «sku».",
       "catalog_no_items": "We didn't find any products. Under the heading row there should be one row per product.",
       "catalog_sheet_too_big": "The sheet is too big. Keep only the product list in the tab.",
-      "holiday_hours_dead_link": "This link is no longer active. You can update your holiday hours from the dashboard."
+      "holiday_hours_dead_link": "This link is no longer active. You can update your holiday hours from the dashboard.",
+      "holiday_hours_cannot_save": "We couldn't save the holiday hours automatically. You can update them under «Other hours»."
     }
   },
   "home": {
@@ -1414,7 +1415,8 @@
       "confirm": "Confirm",
       "done_as_usual": "Updated. Your page will show «Regular hours on the holiday» on these days.",
       "done_closed": "Updated. Your page will show «Not accepting orders» on these days.",
-      "done_stop": "Updated."
+      "done_stop": "Updated.",
+      "already_set": "The holiday days are already set on your page. You can change them under «Other hours»."
     }
   },
   "recipes": {

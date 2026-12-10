@@ -154,7 +154,8 @@ class TestApplyChoice:
 
     def test_nothing_is_written_outside_a_season(self, db):
         p = _business(db)
-        assert hh.apply_choice(db, p, "as_usual", today=OPENS - timedelta(days=1)) == 0
+        with pytest.raises(hh.SeasonClosed):
+            hh.apply_choice(db, p, "as_usual", today=OPENS - timedelta(days=1))
         assert p.special_hours is None
 
     def test_the_validator_keeps_only_a_literal_true(self):
@@ -230,7 +231,11 @@ class TestLinks:
         assert p.special_hours[SHVII.isoformat()]["as_usual"] is True
 
     def test_stop_link_turns_the_reminder_off(self, client, db, sent):
-        p = _business(db)
+        # Shavuot 5787 is a Friday: open on Fridays, so only the off switch
+        # can keep the next email away.
+        p = _business(
+            db, order_window=WEEK | {"friday": [{"open": "08:00", "close": "13:00"}]}
+        )
         hh.send_holiday_hours_emails(db, now=NOW)
         token, choice = _link(sent[0]["body"], "stop")
         assert (
@@ -241,8 +246,12 @@ class TestLinks:
         )
         db.refresh(p)
         assert p.special_hours is None
+        row = db.get(HolidayHoursReminder, p.id)
+        db.refresh(row)
+        assert row.opted_out_at is not None
         shavuot = datetime(2027, 6, 1, 8, 0, tzinfo=timezone.utc)
-        assert hh.send_holiday_hours_emails(db, now=shavuot)["sent"] == 0
+        counts = hh.send_holiday_hours_emails(db, now=shavuot)
+        assert counts["sent"] == 0 and counts["scanned"] == 0
 
     def test_dead_links_share_one_body(self, client, db):
         p = _business(db)
@@ -254,7 +263,7 @@ class TestLinks:
                 "/holiday-hours/confirm", json={"token": token, "choice": "closed"}
             )
             assert res.status_code == 404
-            assert "שעות החג" in res.json()["detail"]
+            assert res.json()["detail"]["code"] == "holiday_hours_dead_link"
 
 
 class TestDashboard:
@@ -276,3 +285,121 @@ class TestDashboard:
         )
         assert res.status_code == 200 and res.json()["written"] == 2
         assert client.get("/producers/me/holiday-hours", headers=headers).json() is None
+
+
+FRIDAYS = WEEK | {"friday": [{"open": "08:00", "close": "13:00"}]}
+
+
+class TestReview:
+    """The rule-5a review's cases (MEH-4568)."""
+
+    def test_tishrei_one_email_lists_only_the_unset_days(self, db, sent):
+        p = _business(db, order_window=FRIDAYS)
+        # 5788: RH Sat 02/10 + Sun 03/10, YK Mon 11/10, Sukkot Sat 16/10,
+        # Simchat Torah Sat 23/10. Saturdays are closed anyway.
+        p.special_hours = {"2027-10-11": {"ranges": []}}
+        db.commit()
+        tishrei = datetime(2027, 9, 22, 7, 0, tzinfo=timezone.utc)  # Wednesday
+        assert hh.send_holiday_hours_emails(db, now=tishrei)["sent"] == 1
+        email = sent[0]
+        assert (
+            email["subject"] == "ראש השנה, יום כיפור וסוכות: מה שעות הפעילות שלכם בחג?"
+        )
+        assert "יום ראשון, 3 באוקטובר: ראש השנה" in email["body"]
+        assert "יום כיפור" not in email["body"].split("פתוחים כרגיל:")[0]
+
+    def test_the_off_switch_is_honoured_by_the_claim_itself(self, db):
+        p = _business(db)
+        hh.opt_out(db, p.id)
+        assert hh._claim_season(db, p.id, "5787-pesach", NOW) is False
+
+    def test_another_scope_is_a_dead_link(self, client, db):
+        from app.services.page_freshness import create_confirm_token
+
+        p = _business(db)
+        res = client.post(
+            "/holiday-hours/confirm",
+            json={"token": create_confirm_token(p.id), "choice": "closed"},
+        )
+        assert res.status_code == 404
+
+    def test_a_business_no_longer_live_is_a_dead_link(self, client, db, on_opening_day):
+        p = _business(db)
+        p.status = "inactive"
+        db.commit()
+        res = client.post(
+            "/holiday-hours/confirm",
+            json={"token": hh.create_token(p.id), "choice": "closed"},
+        )
+        assert res.status_code == 404
+        db.refresh(p)
+        assert p.special_hours is None
+
+    def test_outside_a_season_the_link_is_dead(self, client, db, monkeypatch):
+        monkeypatch.setattr(hh, "israel_today", lambda: OPENS - timedelta(days=1))
+        p = _business(db)
+        res = client.post(
+            "/holiday-hours/confirm",
+            json={"token": hh.create_token(p.id), "choice": "as_usual"},
+        )
+        assert res.status_code == 404
+        assert res.json()["detail"]["code"] == "holiday_hours_dead_link"
+
+    def test_a_second_answer_writes_nothing(self, client, db, on_opening_day):
+        p = _business(db)
+        token = hh.create_token(p.id)
+        first = client.post(
+            "/holiday-hours/confirm", json={"token": token, "choice": "closed"}
+        )
+        again = client.post(
+            "/holiday-hours/confirm", json={"token": token, "choice": "as_usual"}
+        )
+        assert first.json()["written"] == 2 and again.json()["written"] == 0
+        db.refresh(p)
+        assert p.special_hours[PESACH.isoformat()] == {"ranges": []}
+
+    def test_over_the_date_cap_is_a_409_not_a_500(self, client, db, on_opening_day):
+        p = _business(db)
+        start = date(2027, 5, 1)
+        p.special_hours = {
+            (start + timedelta(days=i)).isoformat(): {"ranges": []} for i in range(59)
+        }
+        db.commit()
+        res = client.post(
+            "/holiday-hours/confirm",
+            json={"token": hh.create_token(p.id), "choice": "closed"},
+        )
+        assert res.status_code == 409
+        assert res.json()["detail"]["code"] == "holiday_hours_cannot_save"
+
+    def test_as_usual_follows_a_change_of_the_weekly_hours(self, db):
+        p = _business(db)
+        hh.apply_choice(db, p, "as_usual", today=OPENS)
+        p.order_window = WEEK | {"thursday": [{"open": "10:00", "close": "14:00"}]}
+        hh.refresh_as_usual(p)
+        assert p.special_hours[PESACH.isoformat()] == {
+            "ranges": [{"open": "10:00", "close": "14:00"}],
+            "as_usual": True,
+        }
+
+    def test_owner_save_refreshes_as_usual(self, client, db, on_opening_day):
+        p = _business(db)
+        hh.apply_choice(db, p, "as_usual", today=OPENS)
+        user = db.query(User).filter(User.producer_id == p.id).one()
+        week = WEEK | {"wednesday": [{"open": "11:00", "close": "15:00"}]}
+        res = client.put(
+            "/producers/me", json={"order_window": week}, headers=auth_header(user)
+        )
+        assert res.status_code == 200, res.text
+        db.refresh(p)
+        assert p.special_hours[SHVII.isoformat()]["ranges"] == [
+            {"open": "11:00", "close": "15:00"}
+        ]
+
+    def test_an_organizer_has_no_question(self, client, db, on_opening_day):
+        p = _business(db)
+        p.kind = "organizer"
+        db.commit()
+        user = db.query(User).filter(User.producer_id == p.id).one()
+        res = client.get("/producers/me/holiday-hours", headers=auth_header(user))
+        assert res.status_code == 404

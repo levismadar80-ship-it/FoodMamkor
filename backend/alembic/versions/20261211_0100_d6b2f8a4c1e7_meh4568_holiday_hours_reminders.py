@@ -41,6 +41,8 @@ def upgrade() -> None:
         sa.Column("season", sa.String(length=20), nullable=True),
         sa.Column("sent_at", sa.DateTime(), nullable=True),
         sa.Column("opted_out_at", sa.DateTime(), nullable=True),
+        sa.Column("created_at", sa.DateTime(), nullable=False),
+        sa.Column("updated_at", sa.DateTime(), nullable=False),
     )
     op.execute("SET LOCAL lock_timeout TO DEFAULT")
 

@@ -11,6 +11,7 @@ import he from "../messages/he.json";
 import ConfirmClient from "@/app/[locale]/holiday-hours/confirm/HolidayHoursConfirmClient";
 import HolidayHoursRow from "@/components/producer/HolidayHoursRow";
 import { getUpcomingSpecialDates } from "@/lib/order-window-status";
+import { OrderWindowScheduleBlock } from "@/app/[locale]/producer/[id]/components/OrderWindowStrip";
 import { rowsFromSpecialHours, serializeSpecialHours } from "@/lib/special-hours";
 
 const get = vi.hoisted(() => vi.fn());
@@ -46,6 +47,14 @@ describe("dashboard row", () => {
     get.mockResolvedValue({ data: null });
     wrap(<HolidayHoursRow />);
     await waitFor(() => expect(get).toHaveBeenCalledWith("/producers/me/holiday-hours"));
+    expect(screen.queryByTestId("holiday-hours-row")).toBeNull();
+  });
+
+  it("an unknown season from the server shows no row", async () => {
+    get.mockResolvedValue({ data: { season: "chanuka", days: [] } });
+    wrap(<HolidayHoursRow />);
+    await waitFor(() => expect(get).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 10));
     expect(screen.queryByTestId("holiday-hours-row")).toBeNull();
   });
 
@@ -87,6 +96,24 @@ describe("email landing page", () => {
     await waitFor(() => expect(screen.getByRole("heading", { name: he.error.api.holiday_hours_dead_link })).toBeTruthy());
   });
 
+  it("nothing written says the days were already set, never «עודכן»", async () => {
+    post.mockResolvedValue({ data: { written: 0 } });
+    wrap(<ConfirmClient token="tok" choice="as_usual" />);
+    fireEvent.click(screen.getByRole("button", { name: t.confirm }));
+    await waitFor(() => expect(screen.getByRole("heading", { name: t.already_set })).toBeTruthy());
+    expect(screen.queryByText(t.done_as_usual)).toBeNull();
+  });
+
+  it("a 409 points to the editor instead of «נסו שוב»", async () => {
+    post.mockRejectedValue({ response: { status: 409 } });
+    wrap(<ConfirmClient token="tok" choice="closed" />);
+    fireEvent.click(screen.getByRole("button", { name: t.confirm }));
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: he.error.api.holiday_hours_cannot_save })).toBeTruthy(),
+    );
+    expect(screen.getByRole("link", { name: t.other_hours })).toBeTruthy();
+  });
+
   it("no token is a dead link at once", () => {
     wrap(<ConfirmClient token="" choice="closed" />);
     expect(screen.getByRole("heading", { name: he.error.api.holiday_hours_dead_link })).toBeTruthy();
@@ -99,6 +126,19 @@ describe("the «שעות רגילות בחג» mark", () => {
     "2027-04-22": { ranges: [{ open: "09:00", close: "17:00" }], as_usual: true },
     "2027-04-28": { ranges: [{ open: "09:00", close: "17:00" }] },
   };
+
+  it("shows «שעות רגילות בחג» on the business page, only on the marked date", () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW });
+    try {
+      wrap(<OrderWindowScheduleBlock orderWindow={{ thursday: [{ open: "09:00", close: "17:00" }] }} specialHours={stored} />);
+      const rows = screen.getAllByTestId("order-window-special-row");
+      expect(rows.map((r) => r.getAttribute("data-date"))).toEqual(["2027-04-22", "2027-04-28"]);
+      expect(rows[0].textContent).toContain(he.producer.detail.order_window.special_as_usual);
+      expect(rows[1].textContent).not.toContain(he.producer.detail.order_window.special_as_usual);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it("reaches the page's upcoming dates", () => {
     const [first, second] = getUpcomingSpecialDates(stored, NOW);

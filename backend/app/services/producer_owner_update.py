@@ -28,6 +28,7 @@ from app.schemas import delivery_time  # MEH-3511
 from app.schemas.schemas import ProducerUpdate
 from app.services import approved_edit_moderation as approved_edit  # MEH-3261
 from app.services import indexnow  # MEH-2852
+from app.services.holiday_hours import refresh_as_usual  # MEH-4568
 from app.services.cuisine_filter import clear_styles_without_prepared  # MEH-4368
 from app.services.business_identity import (  # MEH-4077
     CONTACT_FIELDS,
@@ -617,6 +618,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         if field in _PRODUCER_WRITABLE_FIELDS:
             setattr(producer, field, value)
     delivery_time.check_stored(producer)  # MEH-3511: the range on the merged row
+    refresh_as_usual(producer)  # MEH-4568: «שעות רגילות בחג» follows the week
 
     # Grill B8: a new WhatsApp number is not a verified one (MEH-745).
     reset_verification_if_phone_changed(db, producer, payload, old_phone)

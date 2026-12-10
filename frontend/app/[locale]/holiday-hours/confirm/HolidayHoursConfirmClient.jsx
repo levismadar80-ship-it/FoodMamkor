@@ -20,7 +20,7 @@ export default function HolidayHoursConfirmClient({ token, choice }) {
   const t = useTranslations("producer.holiday_hours");
   const tFresh = useTranslations("page_freshness");
   const tErr = useTranslations("error");
-  const { status, send } = useEmailLinkAction(
+  const { status, send, result } = useEmailLinkAction(
     () => api.post("/holiday-hours/confirm", { token, choice }),
     Boolean(token),
   );
@@ -33,7 +33,22 @@ export default function HolidayHoursConfirmClient({ token, choice }) {
   }[choice];
 
   if (status === "done") {
+    // MEH-4568 review: nothing written = the days were already set (an
+    // earlier answer, or the editor); never claim a change that did not happen.
+    if (choice !== "stop" && result?.written === 0) {
+      return <StatusPage icon="seed" title={t("already_set")} primary={other} testid="holiday-hours-already" />;
+    }
     return <StatusPage icon="seed" title={texts.done} testid="holiday-hours-done" />;
+  }
+  if (status === "refused") {
+    return (
+      <StatusPage
+        icon={LinkBreak}
+        title={tErr("api.holiday_hours_cannot_save")}
+        primary={other}
+        testid="holiday-hours-refused"
+      />
+    );
   }
   if (status === "dead") {
     return <StatusPage icon={LinkBreak} title={tErr("api.holiday_hours_dead_link")} primary={other} testid="holiday-hours-dead" />;

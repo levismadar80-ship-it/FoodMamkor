@@ -32,6 +32,7 @@ from app.schemas.schemas import (
 from app.services import delivery_zones  # MEH-3484
 from app.services import indexnow  # MEH-2852
 from app.services import retired_slugs  # MEH-2528
+from app.services.holiday_hours import refresh_as_usual  # MEH-4568
 from app.services.admin_create_duplicates import refuse_duplicate_create  # MEH-3883
 from app.services.admin_producer_reads import attach_has_owner as _attach_has_owner
 from app.services.availability_validation import (  # MEH-2758
@@ -445,6 +446,7 @@ def admin_update_producer_row(
     for field, value in payload.items():
         setattr(producer, field, value)
     delivery_time.check_stored(producer)  # MEH-3511: the range on the merged row
+    refresh_as_usual(producer)  # MEH-4568: «שעות רגילות בחג» follows the week
 
     # Grill B8: an admin-typed number is not one the owner verified (MEH-745).
     reset_verification_if_phone_changed(db, producer, payload, old_phone)

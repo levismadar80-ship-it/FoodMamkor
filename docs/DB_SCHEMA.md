@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-81 tables, 1024 columns.
+81 tables, 1026 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -47,7 +47,7 @@
 | `group_buy_waitlist` | 6 | group_buys, users |
 | `group_buys` | 31 | producer_locations, producers |
 | `holiday_campaigns` | 12 | users |
-| `holiday_hours_reminders` | 4 | producers |
+| `holiday_hours_reminders` | 6 | producers |
 | `home_product_ratings` | 7 | home_product_whatsapp_clicks, home_products, users |
 | `home_product_whatsapp_clicks` | 7 | home_products, users |
 | `home_products` | 30 | users |
@@ -710,6 +710,8 @@
 | `season` | `VARCHAR(20)` | yes |  |  | business |
 | `sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 | `opted_out_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 ### `home_product_ratings`
 
