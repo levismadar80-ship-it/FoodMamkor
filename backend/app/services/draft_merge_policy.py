@@ -87,6 +87,7 @@ OWNER_WINS = (
     "availability_state",
     "availability_confirmed_at",
     "vacation_until",
+    "opening_date",  # MEH-4571: the draft's «נפתח בקרוב» date, set by the admin
     "last_active_at",
     "last_confirmed_at",
     "freshness_email_sent_at",

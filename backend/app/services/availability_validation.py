@@ -17,6 +17,7 @@ History:  AUD-039/040 (creation) — past vacation_until was accepted and the
 from __future__ import annotations
 
 from datetime import date, datetime
+from typing import Any
 
 from app.schemas.schemas import AVAILABILITY_STATES, WRITABLE_AVAILABILITY_STATES
 from app.utils.clock import ISRAEL_TZ, israel_today
@@ -112,6 +113,16 @@ def resolve_vacation_until(new_state: str, vacation_until: date | None) -> date 
             "תאריך החזרה לחופשה חייב להיות עתידי", kind="return_date"
         )
     return vacation_until
+
+
+def opening_soon(producer: Any) -> bool:
+    """MEH-4571: «נפתח בקרוב» — the business has not opened yet (its
+    `opening_date` is after today, Israel calendar). The opening day is open,
+    so the state ends by itself. Frontend twin: lib/availability.js
+    isOpeningSoon. Readers: product_order_menu.takes_orders (+ its SQL twin
+    producer_listing.site_orders_condition), the chat context, the MCP card."""
+    opens = getattr(producer, "opening_date", None)
+    return bool(opens is not None and opens > israel_today())
 
 
 def confirmation_still_holds(

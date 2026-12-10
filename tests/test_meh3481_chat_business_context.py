@@ -127,6 +127,7 @@ def test_the_keys_are_the_whitelist(db):
         "special_hours",
         "order_window",
         "on_vacation_until",
+        "opens_on",  # MEH-4571
         "taking_orders",
         "delivery",
         "pickup_points",
@@ -346,3 +347,17 @@ def test_meh3505_every_product_reaches_the_chat_not_the_first_60(db):
     names = [item["name"] for item in ctx.facts(p, "מה יש?")["products"]]
     assert len(names) == 71
     assert "מוצר 69" in names
+
+
+def test_opening_soon_is_not_open_and_says_when_it_opens(db):
+    """MEH-4571: before its opening day a business is not open, whatever its
+    hours say, and the chat gets the day; from that day it is open."""
+    p = _business(db, opening_hours="Sun-Thu 08:00-16:00")
+    assert ctx.facts(p, "פתוח?", now=_at(0, 9))["open_now"] is True  # control
+    p.opening_date = israel_today() + timedelta(days=5)
+    data = ctx.facts(p, "פתוח?", now=_at(0, 9))
+    assert data["open_now"] is False and data["next_opening"] is None
+    assert data["opens_on"] == p.opening_date.isoformat()
+    p.opening_date = israel_today()
+    data = ctx.facts(p, "פתוח?", now=_at(0, 9))
+    assert data["opens_on"] is None and data["open_now"] is True

@@ -29,6 +29,9 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    # REUSES: 20261208_0100_fc48a0f70c23 (lock_timeout): never queue every
+    # producers read behind a long transaction.
+    op.execute("SET LOCAL lock_timeout = '5s'")
     op.add_column("producers", sa.Column("opening_date", sa.Date(), nullable=True))
 
 

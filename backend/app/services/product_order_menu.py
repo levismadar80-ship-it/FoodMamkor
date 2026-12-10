@@ -43,7 +43,7 @@ from app.services.product_order_slots import (
     compute_slots,
     horizon_days,
 )
-from app.utils.clock import israel_today
+from app.services.availability_validation import opening_soon  # MEH-4571
 
 
 def windows(db: Session, producer_id: Any) -> list[Any]:
@@ -98,13 +98,6 @@ def closed_days(producer: Producer) -> ClosedDays:
         until=until,  # type: ignore[arg-type]
         open_ended=bool(on_vacation and until is None),
     )
-
-
-def opening_soon(producer: Any) -> bool:
-    """MEH-4571: «נפתח בקרוב» — the business has not opened yet (its
-    `opening_date` is after today, Israel calendar). The opening day is open."""
-    opens = getattr(producer, "opening_date", None)
-    return bool(opens is not None and opens > israel_today())
 
 
 def takes_orders(producer: Producer | None, row: ProducerOrderSettings | None) -> bool:

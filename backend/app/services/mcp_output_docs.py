@@ -112,8 +112,17 @@ _BUSINESS_CARD: Docs = {
         "event, experience. The search_* tools list them."
     ),
     "on_break_until": (
-        "Date (YYYY-MM-DD) it returns from a break; null when not on a break. "
+        "Date (YYYY-MM-DD) it returns from a break; null when not on a break, "
+        "or on a break with no return date (see temporarily_closed). "
         "On a break it takes no orders."
+    ),
+    "temporarily_closed": (
+        "True = on a break with no return date; the page says «סגור זמנית». "
+        "It takes no orders."
+    ),
+    "opens_on": (
+        "Date (YYYY-MM-DD) it opens, while that is still ahead; the page says "
+        "«נפתח ב־…» and it takes no orders before it. Null = already open."
     ),
     "in_season": (
         "The category slug in season this month for what it sells (e.g. "

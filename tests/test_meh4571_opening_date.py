@@ -9,8 +9,9 @@ changes by itself being set (no job, the read compares with israel_today()).
 from datetime import date, timedelta
 from types import SimpleNamespace
 
-from app.services import product_order_menu
-from app.services.product_order_menu import opening_soon, takes_orders
+from app.services import availability_validation
+from app.services.availability_validation import opening_soon
+from app.services.product_order_menu import takes_orders
 from app.utils.clock import israel_today
 from tests.conftest import auth_header, make_producer, make_user
 
@@ -77,7 +78,9 @@ def test_admin_put_writes_the_opening_date(client, db):
 
 
 def test_opening_soon_until_the_opening_day(monkeypatch):
-    monkeypatch.setattr(product_order_menu, "israel_today", lambda: date(2027, 1, 12))
+    monkeypatch.setattr(
+        availability_validation, "israel_today", lambda: date(2027, 1, 12)
+    )
     assert opening_soon(SimpleNamespace(opening_date=date(2027, 1, 13))) is True
     # The opening day itself is open: the state ends by itself.
     assert opening_soon(SimpleNamespace(opening_date=date(2027, 1, 12))) is False

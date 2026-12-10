@@ -2334,7 +2334,7 @@
           "hours": "Opening hours",
           "availability": "Availability",
           "admin_notes": "Internal notes (not visible to users)",
-          "availability_tooltip": "Mark the business owner as on vacation. Shows a 'vacation' badge on their page and hides the WhatsApp button until the return date.",
+          "availability_tooltip": "Mark the business as on a break. With a return date the page shows “On vacation · back on…”, without one “Temporarily closed”. A future opening date shows “Opens on…”.",
           "availability_tooltip_label": "Vacation mode info",
           "owner_story": "Behind the business"
         },
@@ -8445,7 +8445,7 @@
         "submit_cta": "Confirm deletion",
         "submit_deleting": "Deleting…",
         "business_warning": "Deleting your account also deletes {name}: the page, products, events, reviews and photos. Open group buys will be cancelled and participants notified. The page address will not be reused. This cannot be undone.",
-        "pause_offer": "Just need a break? Switch to \"On break\" until a date you choose. Your page stays up, marked as on break, and is hidden from search until you return.",
+        "pause_offer": "Just need a break? Switch to \"On break\", with or without a return date. Your page stays up, marked as on break, and is hidden from search until you return.",
         "pause_cta": "Go on break",
         "admin_blocked": "A system admin account can't be deleted from here. Another admin must first remove its admin permission.",
         "super_admin_blocked": "This is the site's main account and it can't be deleted.",
@@ -9737,7 +9737,7 @@
         "tile_line": "Opening, ordering and holidays"
       },
       "vacation_mode": {
-        "label": "Vacation mode, with a return date"
+        "label": "A break with a return date, “Temporarily closed” or “Opening soon”"
       },
       "map_precision": {
         "label": "The map shows your exact address or just the area, your choice",
