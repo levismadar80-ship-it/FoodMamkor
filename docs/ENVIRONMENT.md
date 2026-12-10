@@ -51,7 +51,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3598_env_map.py -->
 
-56 Settings fields · 24 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling) · 32 ops scripts · 18 GitHub Actions.
+56 Settings fields · 24 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling) · 33 ops scripts · 18 GitHub Actions.
 
 ### שרת: שדות `Settings` (`backend/app/config.py`)
 
@@ -180,10 +180,10 @@
 
 | משתנה | קבצים (`frontend/`) |
 |---|---|
-| `CI` | `playwright.config.ts`, `scripts/icon-weights-build-check.mjs`, `scripts/static-routes-guard.mjs` |
+| `CI` | `playwright.config.ts`, `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs` +1 |
 | `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` +1 |
 | `DEMO_OWNER_PASSWORD` | `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/_delivery-days-shared.ts` +1 |
-| `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/_delivery-days-shared.ts` |
+| `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/69-send-once-and-offline.spec.ts`, `e2e/flows/_delivery-days-shared.ts` |
 | `E2E_CLOUDINARY_COUNT` | `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_CLOUDINARY_STUB` | `e2e/flows/_cloudinary-stub.ts` |
 | `EDGE_PROXY_SECRET` | `__tests__/MiddlewareAgentMcp.test.js`, `__tests__/MiddlewareApiEdgeIp.test.js` |
@@ -204,13 +204,14 @@
 | `UPDATE_HAND_WRITTEN_BASELINE` | `__tests__/HandWrittenRatchet.test.js` |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +7 |
 | `VERCEL_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +2 |
-| `VERCEL_ENV` | `scripts/icon-weights-build-check.mjs`, `scripts/static-routes-guard.mjs` |
+| `VERCEL_ENV` | `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs`, `scripts/static-routes-guard.mjs` |
 | `WRITE_CHAT_KNOWLEDGE` | `__tests__/ChatKnowledgeSync.test.js` |
 
 ### סקריפטים שרצים מול סביבה אמיתית (`scripts/`, `backend/scripts/`, בלי `scripts/checks/`)
 
 | משתנה | קבצים |
 |---|---|
+| `AGENT_GUARD_DIR` | `scripts/hooks/token_guard.py`, `scripts/usage/thread_usage_report.py` |
 | `ANTHROPIC_API_KEY` | `scripts/oneoff/eval_meh2335_moderation.py` |
 | `CLOUDINARY_API_KEY` | `scripts/ops/cloudinary-export.py` |
 | `CLOUDINARY_API_SECRET` | `scripts/ops/cloudinary-export.py` |

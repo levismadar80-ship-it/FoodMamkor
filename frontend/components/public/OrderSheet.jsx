@@ -44,6 +44,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import OrderSheetDayConflict from "@/components/public/OrderSheetDayConflict";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
+import DialogFooter from "@/components/ui/DialogFooter";
 import OrderSheetRepeat from "@/components/public/OrderSheetRepeat";  // MEH-3933
 import { NoteField, PlaceChoice, WayChoice, NOTE_MAX } from "@/components/public/OrderSheetChoices";
 import { SlotChoice } from "@/components/public/OrderSheetSlots";
@@ -75,6 +76,9 @@ import { cartSlots, cartWays, removeFromCart } from "@/lib/product-weekdays";
 import { removeShort, shortName, stockSlots, stockShortText } from "@/lib/daily-stock";
 import Checkbox from "@/components/ui/Checkbox";
 import { clearSavedCart } from "@/lib/order-cart-saved";
+import FreeLines from "@/components/dashboard/orders/FreeLines"; // MEH-4518
+import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines"; // MEH-4518
+import { useResetAfterSend } from "@/lib/use-reset-after-send"; // MEH-4518
 
 const QUOTE_DELAY_MS = 400;
 
@@ -98,6 +102,9 @@ function keptPart(form) {
 }
 const CONFLICT = 409;
 const UNPROCESSABLE = 422;
+/** @type {import("@/lib/manual-free-lines").FreeLine[]} */
+const NO_FREE = [];
+const keepOpen = () => {};
 
 /**
  * @param {{
@@ -120,8 +127,14 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   // verified; to that phone she orders without a code (the route agrees).
   // MEH-4200: an order the owner adds is someone else's — never her details.
   const manual = useManualOrder();
-  const signedIn = /** @type {any} */ (useOptionalAuth())?.user ?? null;
+  const auth = /** @type {any} */ (useOptionalAuth());
+  const signedIn = auth?.user ?? null;
   const me = manual ? null : signedIn;
+  // MEH-4518: the owner's lines that are not on the menu (never a buyer's).
+  const allFree = useFreeLines();
+  const free = manual ? allFree : NO_FREE;
+  // Removing the last menu line closes the sheet only when no free line is left.
+  const closeWhenEmpty = free.length > 0 ? keepOpen : onClose;
   const [form, setForm] = useState(() => {
     const blank = {
       fulfilment: ways[0] ?? "pickup",
@@ -170,6 +183,12 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   // not wipe the send's message.
   const [quoteError, setQuoteError] = useState(/** @type {string | null} */ (null));
   const [busy, setBusy] = useState(false);
+  // MEH-4518: the page is kept alive after the send; leave it empty and closed.
+  const sentRef = useResetAfterSend(() => {
+    setBusy(false);
+    for (const key of Object.keys(picks)) onChange(key, 0);
+    onClose();
+  });
   /** @param {Partial<typeof form>} change */
   const set = (change) => setForm((old) => ({ ...old, ...change }));
 
@@ -193,7 +212,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   // MEH-3618: a picked slot the cart no longer allows is dropped. MEH-3658: a
   // single slot is picked for her; with more she taps one.
   const slot = cityFirst ? "" : slots.some((s) => s.start === form.slot) ? form.slot : slots.length === 1 ? slots[0].start : "";
-  const body = JSON.stringify(quoteBody({ producerId: producer.id, picks, fulfilment, city: form.city }));
+  const body = JSON.stringify(quoteBody({ producerId: producer.id, picks, fulfilment, city: form.city, free }));
   const needsCity = delivery && !form.city.trim();
   // MEH-3746: the owner's preview asks no quote — the quote route refuses a
   // business whose ordering is off — and cannot send.
@@ -210,10 +229,15 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
     try {
       const send = manual ? addOwnerOrder : sendOrder; // MEH-4200
       const href = await send(
-        orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me), key }),
+        orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me), key, free }),
       );
       drafts.delete(producer.id);
       clearSavedCart(producer.id); // the cart was sent; the next visit starts empty
+      if (manual) clearFreeLines(); // MEH-4518
+      sentRef.current = true;
+      // The code proved her phone, and the server kept it on her account:
+      // re-read it so the next sheet fills it in and asks no code.
+      if (me && !verified) void auth?.refreshUser?.();
       router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;
@@ -245,6 +269,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
         </IconButton>
       </div>
       <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
+      {manual && <FreeLines lines={free} />}
       <div className="space-y-4 mt-4">
         <WayChoice ways={ways} value={fulfilment} onChange={(way) => set({ fulfilment: /** @type {typeof form.fulfilment} */ (way), slot: "" })} />
         {delivery && (
@@ -254,13 +279,13 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
           </>
         )}
         {limiting ? (
-          <OrderSheetDayConflict product={limiting} onRemove={() => removeFromCart(limiting.id, { picks, onChange, onClose })} />
+          <OrderSheetDayConflict product={limiting} onRemove={() => removeFromCart(limiting.id, { picks, onChange, onClose: closeWhenEmpty })} />
         ) : short ? (
           <div className="space-y-2">
             <InlineMessage tone="info">
               <span data-testid="order-sheet-stock-short">{stockShortText(short, byId, t)}</span>
             </InlineMessage>
-            <Button type="button" variant="outlined" size="sm" onClick={() => removeShort(short, { picks, onChange, onClose })} data-testid="order-sheet-stock-remove">
+            <Button type="button" variant="outlined" size="sm" onClick={() => removeShort(short, { picks, onChange, onClose: closeWhenEmpty })} data-testid="order-sheet-stock-remove">
               {t("day_conflict_remove", { name: shortName(short, byId) })}
             </Button>
           </div>
@@ -299,12 +324,9 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} />
       {quoteError && <InlineMessage tone="error" className="mt-3">{quoteError}</InlineMessage>}
       {error && <InlineMessage tone="error" className="mt-3">{error}</InlineMessage>}
-      {/* MEH-4002: the send row sticks to the bottom of the sheet's scroll, so
-          «שליחת הבקשה · סכום» shows without scrolling past the form. The
-          negative margins reach the panel's p-6 edges, and -bottom-6 pins it
-          to the panel's edge, not 24px above it (sticky measures from the
-          padding edge, so at bottom-0 the form showed through underneath). */}
-      <div className="sticky -bottom-6 -mx-6 -mb-6 mt-5 px-6 pt-3 pb-6 bg-surface border-t border-border-subtle" data-testid="order-sheet-footer">
+      {/* MEH-4002: «שליחת הבקשה · סכום» sticks to the bottom of the sheet,
+          except on a short (sideways) screen — see DialogFooter. */}
+      <DialogFooter testId="order-sheet-footer">
         {!inert && <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(manual ? "manual_after_send" : "after_send")}</p>}
         <div className="flex gap-3">
           <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1">
@@ -314,7 +336,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
           <Button type="button" variant="outlined" onClick={onClose}>{t("close")}</Button>
         </div>
         <SendHint explained={inert || busy || Boolean(limiting || short || quoteError) || openSlots.length === 0} slot={slot} quote={quote} needsCity={needsCity} needsPlace={places.length > 0 && !place} />
-      </div>
+      </DialogFooter>
     </Dialog>
   );
 }

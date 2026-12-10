@@ -223,3 +223,24 @@ describe("the stored entry", () => {
     expect(readSavedCart(SHOP)).toBeNull();
   });
 });
+
+// MEH-4452: until the menu read ends, a business that takes orders is
+// `pending`, so the page holds «אפשר להזמין באתר» from the first frame instead
+// of moving the product rows 32px when the menu lands.
+describe("pending — the menu read has not ended yet", () => {
+  it("takes orders: pending until the read ends, with a menu or without", async () => {
+    let answer;
+    menuRead.mockReturnValue(new Promise((r) => { answer = r; }));
+    const cart = open();
+    expect(cart.result.current.pending).toBe(true);
+    await act(async () => answer(null));
+    expect(cart.result.current.pending).toBe(false);
+    expect(cart.result.current.menu).toBeNull();
+  });
+
+  it("takes no orders: never pending, and nothing is read", () => {
+    const cart = renderHook(() => useOrderCart({ id: SHOP, takes_site_orders: false }), { wrapper });
+    expect(cart.result.current.pending).toBe(false);
+    expect(menuRead).not.toHaveBeenCalled();
+  });
+});

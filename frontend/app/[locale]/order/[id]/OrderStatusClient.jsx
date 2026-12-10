@@ -49,6 +49,7 @@ import { useOptionalAuth } from "@/lib/auth-context";  // MEH-4111
 
 // MEH-4066: the business photo beside the headline, drawn at 56px (w-14) as in the «ההזמנות שלי» row.
 const THUMB_PX = 56;
+const LINE_THUMB_PX = 40;  // MEH-4518: the product photo beside each line
 // MEH-4332: how long the change dialog waits for the menu before it lets go.
 const NAV_GRACE_MS = 8000;
 import OrderBusinessLinks, { useOrderBusiness } from "./OrderBusinessLinks";  // MEH-3755
@@ -59,6 +60,7 @@ import OrderProgress from "./OrderProgress";  // MEH-4119
 import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 
 const Skeleton = /** @type {any} */ (SkeletonList);
+import PageTitle from "@/components/ui/PageTitle";
 
 /** @param {{ start: string, end: string, kind: string, address?: string | null, open?: boolean }} props
  *   open: a day order whose hour is not agreed yet (MEH-4012) — the day only. */
@@ -96,11 +98,16 @@ function Lines({ order }) {
     );
   }
   return (
-    <ul className="text-sm text-text space-y-0.5">
+    <ul className="text-sm text-text space-y-2" data-testid="order-lines">
       {order.items.map((line, index) => (
-        <li key={`${line.name}-${index}`}>
-          {t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
-          {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{t("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
+        <li key={`${line.name}-${index}`} className="flex items-center gap-3">
+          {/* MEH-4518 (Sapir 09/12, «כן, בשניהם»): each line with the product's
+              photo, as in the order sheet she filled (OrderSheetLines). */}
+          <ProductThumb src={line.image_url} name={line.name} px={LINE_THUMB_PX} className="w-10 h-10 rounded-md" initialClassName="text-base" decorative />
+          <span className="min-w-0">
+            {t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
+            {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{t("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
+          </span>
         </li>
       ))}
     </ul>
@@ -422,7 +429,7 @@ export default function OrderStatusClient({ orderId }) {
   if (missing) notFound();
   return (
     <div className="max-w-xl mx-auto px-4 py-8 space-y-6" data-testid="order-status-page">
-      <h1 className="font-headline-md text-xl font-black text-text">{t("title")}</h1>
+      <PageTitle kind="tool">{t("title")}</PageTitle>
       {failed && <InlineMessage tone="error">{t("failed")}</InlineMessage>}
       {/* data-route-loader: the footer waits while this shows (MEH-3878, globals.css). */}
       {!ready && !failed && (

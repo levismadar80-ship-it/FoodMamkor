@@ -52,6 +52,7 @@ const HOLIDAY_RULES = {
 let formatter = null;
 function hebrewFormatter() {
   if (!formatter) {
+    // eslint-disable-next-line no-restricted-syntax -- built once and kept in `formatter` above
     formatter = new Intl.DateTimeFormat("en-u-ca-hebrew", {
       day: "numeric",
       month: "long",

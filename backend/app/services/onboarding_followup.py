@@ -30,6 +30,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.market import MARKET  # MEH-4443
 from app.models.models import Producer, User
 from app.services import onboarding_day30_numbers as day30
 from app.services.email import send_email
@@ -37,12 +38,13 @@ from app.services.email import send_email
 logger = logging.getLogger(__name__)
 
 
-# MEH-1242: single canonical site-domain constant. The public web domain is
+# MEH-1242: the site-domain constant the emails import; since MEH-4443 it is an
+# alias of MARKET.site_domain (app/market.py). The public web domain is
 # mehamakor.co.il (matches the frontend SITE_URL default,
 # frontend/lib/env.client.js). The email signatures below resolve their domain
 # from here via {site_domain} instead of hardcoding the literal 5×.
 # (mehamakor.online is the staging alias — never the public-facing address.)
-SITE_DOMAIN = "mehamakor.co.il"
+SITE_DOMAIN = MARKET.site_domain
 
 
 # MEH-1587: the ONLY Producer.status that may enter the onboarding sequence.

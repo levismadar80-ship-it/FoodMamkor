@@ -11,12 +11,20 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import { ADMIN_NEXT_STATUSES } from "@/lib/group-buy-transitions";
 import Page from "@/app/[locale]/admin/group-buys/page";
+import { FreshSwr } from "./helpers/fresh-swr";
 
-const apiMock = vi.hoisted(() => ({ rows: [], get: vi.fn(), patch: vi.fn() }));
+// MEH-4467: the list reads through useAdminList (SWR + the signed-in user).
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
+}));
+
+const apiMock = vi.hoisted(() => ({ rows: [], get: vi.fn(), patch: vi.fn(), held: null }));
 vi.mock("@/lib/api", () => ({
   default: {
     get: (...a) => {
       apiMock.get(...a);
+      // `held`: a test that needs the answer to wait sets a promise here.
+      if (apiMock.held) return apiMock.held;
       return Promise.resolve({ data: apiMock.rows });
     },
     patch: (...a) => apiMock.patch(...a),
@@ -37,12 +45,14 @@ async function renderWith(rows) {
     <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
       <Page />
     </NextIntlClientProvider>,
+    { wrapper: FreshSwr },
   );
   await screen.findByText(rows[0].title);
 }
 const card = (title) => within(screen.getByText(title).closest("div.bg-surface"));
 
 beforeEach(() => {
+  apiMock.held = null;
   apiMock.get.mockClear();
   apiMock.patch.mockReset();
 });
@@ -108,5 +118,23 @@ describe("the request and a 409", () => {
     fireEvent.click(await screen.findByTestId("gb-move-cancelled"));
     await waitFor(() => expect(apiMock.patch).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByText("קבוצת הרכישה השתנתה")).not.toBeInTheDocument());
+  });
+});
+
+// MEH-4467: the list is a useAdminList read keyed by the filter.
+describe("the status filter", () => {
+  it("asks the server for that status, and keeps the rows on screen until it answers", async () => {
+    await renderWith([gb(8, "open")]);
+    let answer;
+    apiMock.held = new Promise((r) => { answer = r; });
+    fireEvent.click(screen.getByRole("button", { name: G.status.funded }));
+    await waitFor(() =>
+      expect(apiMock.get).toHaveBeenLastCalledWith("/admin/group-buys", expect.objectContaining({ params: { status: "funded" } })),
+    );
+    // No skeleton while the filtered answer is on its way.
+    expect(screen.getByText("קבוצה 8")).toBeInTheDocument();
+    answer({ data: [gb(9, "funded")] });
+    expect(await screen.findByText("קבוצה 9")).toBeInTheDocument();
+    expect(screen.queryByText("קבוצה 8")).not.toBeInTheDocument();
   });
 });

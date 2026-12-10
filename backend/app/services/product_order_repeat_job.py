@@ -13,6 +13,7 @@ History:  MEH-3933 (creation, 27/11/2026)
 import logging
 from typing import Any
 
+from app.market import MARKET  # MEH-4444
 from app.services.job_heartbeat import cron_monitor_config, heartbeat
 from app.sentry import capture_background_exception
 
@@ -20,7 +21,7 @@ log = logging.getLogger(__name__)
 
 JOB_ID = "meh_3933_order_repeats"
 REPEAT_CRON = "0 9-20 * * *"
-REPEAT_TZ = "Asia/Jerusalem"
+REPEAT_TZ = MARKET.time_zone
 
 
 @heartbeat("order-repeats-hourly", cron_monitor_config(REPEAT_CRON, timezone=REPEAT_TZ))

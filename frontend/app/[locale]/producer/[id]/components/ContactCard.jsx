@@ -276,8 +276,10 @@ export default function ContactCard({ producer, isVacation }) {
   // no WhatsApp app switch and no dialler; out of the tab order; announced as
   // disabled. Sapir's ruling, 11/11.
   const isPreview = usePreviewMode();
-  const linkTarget = (value) =>
-    isPreview ? { "aria-disabled": /** @type {const} */ ("true"), tabIndex: -1 } : { href: value };
+  // `href` is written on each <a> (not spread) so the anchor stays a real,
+  // keyboard-operable link to the linter as well as to the browser.
+  const linkHref = (value) => (isPreview ? undefined : value);
+  const previewInert = isPreview ? { "aria-disabled": /** @type {const} */ ("true"), tabIndex: -1 } : {};
 
   const onChannelClick = (e, { key }) => {
     if (isPreview) {
@@ -393,7 +395,8 @@ export default function ContactCard({ producer, isVacation }) {
                 return (
                   <a
                     key={key}
-                    {...linkTarget(href(producer, t))}
+                    href={linkHref(href(producer, t))}
+                    {...previewInert}
                     {...linkAttrs(key)}
                     data-testid="contact-single-row"
                     // MEH-2775: a bare value ("0501234567") says nothing to a
@@ -427,7 +430,8 @@ export default function ContactCard({ producer, isVacation }) {
               return (
                 <a
                   key={key}
-                  {...linkTarget(href(producer, t))}
+                  href={linkHref(href(producer, t))}
+                  {...previewInert}
                   {...linkAttrs(key)}
                   // MEH-1583: stable locator for the VRT reveal shot — the
                   // circle's only other handle is its Hebrew aria-label, and
@@ -476,7 +480,8 @@ export default function ContactCard({ producer, isVacation }) {
                 tel: link so a desktop softphone / click-to-call can act on it. */}
             {revealed && (
               <a
-                {...linkTarget(contactHref("phone", producer))}
+                href={linkHref(contactHref("phone", producer))}
+                {...previewInert}
                 data-testid="revealed-phone"
                 className={`${ROW_ANATOMY} ${single ? "" : "col-span-4"} text-primary-dark focus-visible:ring-2 focus-visible:ring-primary`}
               >

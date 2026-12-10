@@ -306,13 +306,17 @@ test.describe("MEH-2824 · footer reaches the screen edge under the floating nav
 test.describe("MEH-2824 · desktop unchanged", () => {
   test.use({ viewport: { width: 1280, height: 900 } });
 
-  test("/he/join: no reserve on desktop, on either element", async ({ page }) => {
+  // MEH-4300: no nav reserve on desktop, but the chat launcher's 72px (24px
+  // from the bottom + its 48px pill), inside the green footer: without it the
+  // launcher covered «צרו קשר» and «הגדרות עוגיות» at the end of every page.
+  test("/he/join: on desktop the footer reserves the chat launcher's room only", async ({ page }) => {
     await settle(page, "/he/join");
+    await expect.poll(() => rootVar(page, "--chat-fab-clearance"), { timeout: 10_000 }).toBe("72px");
     const m = await page.evaluate(() => ({
       body: getComputedStyle(document.body).paddingBottom,
       footer: getComputedStyle(document.querySelector("footer[data-site-footer]")!).paddingBottom,
     }));
-    expect(m).toEqual({ body: "0px", footer: "0px" });
+    expect(m).toEqual({ body: "0px", footer: "72px" });
   });
 
   // MEH-3198: with the cookie banner up the body reserve on /map is the

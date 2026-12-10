@@ -2,12 +2,14 @@
 /// <reference path="../types/browser-globals.d.ts" />
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { PasskeyStepRequired, useAuth } from "@/lib/auth-context";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { env } from "@/lib/env";
+import { useLatestRef } from "@/lib/use-latest-ref";
 import { detailToMessage } from "@/lib/errors";
+import Pressable from "@/components/ui/Pressable";
 
 export default function AppleAuthButton({ onSuccess, onError, termsAccepted = false }) {
   const t = useTranslations("auth.oauth");
@@ -18,8 +20,7 @@ export default function AppleAuthButton({ onSuccess, onError, termsAccepted = fa
   const redirectUri = env.NEXT_PUBLIC_APPLE_REDIRECT_URI;
   // MEH-2080: the listener below is bound once per clientId, so it reads the
   // checkbox through a ref — a box ticked after mount still counts.
-  const termsRef = useRef(termsAccepted);
-  termsRef.current = termsAccepted;
+  const termsRef = useLatestRef(termsAccepted);
 
   useEffect(() => {
     if (!clientId || typeof window === "undefined") return;
@@ -68,12 +69,12 @@ export default function AppleAuthButton({ onSuccess, onError, termsAccepted = fa
       document.removeEventListener("AppleIDSignInOnSuccess", handleAppleAuth);
       document.removeEventListener("AppleIDSignInOnFailure", handleAppleError);
     };
-  }, [clientId]);
+  }, [clientId, termsRef]);
 
   if (!clientId) return null;
 
   return (
-    <button
+    <Pressable
       type="button"
       onClick={() => window.AppleID?.auth.signIn()}
       className="w-full bg-black text-white py-3 rounded-sm hover:bg-gray-900 transition font-medium flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-black/40"
@@ -83,6 +84,6 @@ export default function AppleAuthButton({ onSuccess, onError, termsAccepted = fa
         <path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
       </svg>
       {t("apple_continue")}
-    </button>
+    </Pressable>
   );
 }

@@ -16,6 +16,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Envelope } from "@phosphor-icons/react/ssr";
 import { CONTACT_EMAIL } from "@/lib/env.client";
+import { MARKET } from "@/lib/site-region"; // MEH-4443
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import Link from "@/components/ui/Link";
@@ -23,10 +24,10 @@ import Link from "@/components/ui/Link";
 // @next-codemod-ignore Cache Components adoption: same opt-out as the legal pages.
 export const instant = false;
 
-const MCP_URL = "https://mehamakor.co.il/api/mcp";
+const MCP_URL = `https://${MARKET.siteDomain}/api/mcp`;
 // The owner server (OAuth): a business connects its own assistant to its account.
-const MCP_OWNER_URL = "https://mehamakor.co.il/api/mcp/owner";
-const MCP_CUSTOMER_URL = "https://mehamakor.co.il/api/mcp/customer";
+const MCP_OWNER_URL = `https://${MARKET.siteDomain}/api/mcp/owner`;
+const MCP_CUSTOMER_URL = `https://${MARKET.siteDomain}/api/mcp/customer`;
 
 // A signed-in server's address, in a box that selects whole on tap.
 function ServerUrl({ url, testId }) {
@@ -60,7 +61,7 @@ const TOOL_NAMES = [
   "quote_order",
 ];
 
-const CLIENT_KEYS = ["claude", "chatgpt", "other"];
+const CLIENT_KEYS = ["claude", "chatgpt", "perplexity_gemini", "other"];
 
 // What a business can ask its connected assistant (services/mcp_owner_tools.py).
 const BUSINESS_ITEMS = ["orders", "products", "new_product", "order_times", "payment", "vacation"];

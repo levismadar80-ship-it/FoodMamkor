@@ -23,6 +23,8 @@ import { clearMyOrdersNavGate } from "@/lib/my-orders-nav-cache"; // MEH-3698
 import { QuoteOrderRouteProductOrdersQuotePostResponse } from "@/lib/generated/api.zod";
 import { splitKey } from "@/lib/product-variants";
 import { rememberAddedOrder } from "@/lib/added-order";  // MEH-4200
+import { freeItemsBody } from "@/lib/manual-free-lines"; // MEH-4518
+import { nationalFor } from "@/lib/phone";  // MEH-4465
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -115,12 +117,13 @@ function itemsOf(picks, notes = {}) {
 }
 
 /**
- * @param {{ producerId: string, picks: Record<string, number>, fulfilment: Fulfilment, city: string }} f
+ * @param {{ producerId: string, picks: Record<string, number>, fulfilment: Fulfilment, city: string, free?: import("@/lib/manual-free-lines").FreeLine[] }} f
  */
-export function quoteBody({ producerId, picks, fulfilment, city }) {
+export function quoteBody({ producerId, picks, fulfilment, city, free }) {
   return {
     producer_id: producerId,
     items: itemsOf(picks),
+    ...freeItemsBody(free), // MEH-4518: the owner's lines not on the menu
     fulfilment,
     ...(fulfilment === "delivery" ? { delivery_city: city } : {}),
   };
@@ -160,7 +163,7 @@ export function pickupPlaces(slots, points) {
  *   slotStart: string, name: string, phone: string, code: string,
  *   city: string, address: string, note: string, ageDeclared: boolean,
  *   repeatWeekly?: boolean, key: string, lineNotes?: Record<string, string>,
- *   pickupLocationId?: string,
+ *   pickupLocationId?: string, free?: import("@/lib/manual-free-lines").FreeLine[],
  * }} f
  */
 export function orderBody(f) {
@@ -168,6 +171,7 @@ export function orderBody(f) {
   return {
     producer_id: f.producerId,
     items: itemsOf(f.picks, f.lineNotes), // MEH-4073
+    ...freeItemsBody(f.free), // MEH-4518
     fulfilment: f.fulfilment,
     slot_start: f.slotStart,
     customer_name: f.name.trim(),
@@ -193,13 +197,9 @@ export function orderBody(f) {
  * @param {string | null | undefined} a @param {string | null | undefined} b
  */
 export function sameIlPhone(a, b) {
-  const canon = (/** @type {string | null | undefined} */ v) => {
-    const d = String(v ?? "").replace(/\D/g, "");
-    const national = d.startsWith("972") ? d.slice(3) : d.startsWith("0") ? d.slice(1) : null;
-    return national && /^5\d{8}$/.test(national) ? national : null;
-  };
-  const x = canon(a);
-  return x !== null && x === canon(b);
+  // MEH-4465: the market's «mobile» rule, read through lib/phone.js.
+  const x = nationalFor(a, "mobile");
+  return x !== null && x === nationalFor(b, "mobile");
 }
 
 /** @param {string} producerId @param {string} phone */

@@ -51,6 +51,9 @@ class UserAdminOut(BaseModel):
     # MEH-3735: the group-buy count, separate from the rescue one.
     group_buy_active_no_shows: int = 0
     group_buy_blocked: bool = False
+    # Refs MEH-4259: our emails to this address bounce (derived from the Resend
+    # events, email_failure_digest.undeliverable_addresses).
+    email_undeliverable: bool = False
     created_at: datetime
 
     model_config = {"from_attributes": True}

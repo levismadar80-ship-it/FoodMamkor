@@ -36,7 +36,12 @@ OUT = ROOT / "frontend/lib/server-constants.json"
 
 def build() -> dict[str, object]:
     from app import allergens, constants, cuisine_styles, limits, pricing, site_pages
-    from app.models import product_order_notes, product_orders, rescue
+    from app.models import (
+        product_order_notes,
+        product_order_payments,
+        product_orders,
+        rescue,
+    )
     from app.routers import events, google_rating
     from app.schemas import (
         catalog,
@@ -46,6 +51,7 @@ def build() -> dict[str, object]:
         partner_stores,
         payment_link,
         product_order_buy,
+        product_order_owner_add,
         recipes_outreach,
         site,
     )
@@ -125,6 +131,9 @@ def build() -> dict[str, object]:
         # Orders.
         "order_max_qty_per_item": product_orders.PRODUCT_ORDER_MAX_QTY_PER_ITEM,
         "order_max_lines": product_orders.PRODUCT_ORDER_MAX_LINES,
+        # MEH-4518: a line the owner adds that is not on her menu.
+        "order_free_name_max": product_order_owner_add.FREE_NAME_MAX,
+        "order_free_price_max_agorot": product_order_owner_add.MAX_MIN_ORDER_AGOROT,
         # MEH-4389: the custom request form's guests and day bounds.
         "custom_request_max_guests": product_orders.CUSTOM_REQUEST_MAX_GUESTS,
         "custom_request_max_days_ahead": product_order_custom.CUSTOM_MAX_DAYS_AHEAD,
@@ -134,6 +143,7 @@ def build() -> dict[str, object]:
         "order_max_cutoff_hours": product_orders.PRODUCT_ORDER_MAX_CUTOFF_HOURS,
         "order_max_lead_hours": product_orders.PRODUCT_ORDER_MAX_LEAD_HOURS,
         "order_payable_statuses": list(product_order_paid.PAYABLE_STATUSES),
+        "order_payment_methods": list(product_order_payments.PAYMENT_METHODS),  # MEH-3962
         "order_remind_business_after_hours": product_order_outbox.REMIND_BUSINESS_AFTER_HOURS,
         "order_answer_hours": product_order_outbox.ANSWER_HOURS,
         # MEH-4320: numbers the orders guide quotes to businesses.

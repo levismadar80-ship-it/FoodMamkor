@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { MapPin, X } from "@phosphor-icons/react";
 
 import MapProducerCard from "@/components/MapProducerCard";
+import Pressable from "@/components/ui/Pressable";
 import MapPickupPointPanel from "./MapPickupPointPanel";  // MEH-3756
 import MapRescueRow from "./MapRescueRow";  // MEH-3824
 
@@ -148,7 +149,7 @@ export default function MobileSheetSelectedCard({
         <div className="empty:hidden px-2 pb-2">
           <MapRescueRow producer={selectedProducer} />
         </div>
-        <button
+        <Pressable
           type="button"
           onClick={onClose}
           aria-label={t("common.aria.close")}
@@ -158,7 +159,7 @@ export default function MobileSheetSelectedCard({
           <span className="w-7 h-7 rounded-full bg-background border border-border shadow-sm flex items-center justify-center" aria-hidden="true">
             <X size={14} weight="bold" />
           </span>
-        </button>
+        </Pressable>
       </div>
     </div>
   );

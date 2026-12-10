@@ -74,7 +74,7 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
   const handleLoadFailure = (reason) => {
     if (unmounted.current) return;
     if (leavingPage.current && isNetworkError(reason)) return;
-    console.error("[חפשי באזור זה] GET /producers failed:", reason);
+    console.error("[search-this-area] GET /producers failed:", reason);
     setAllProducers([]);
     setLoadError(true);
     showToast.error(t("map.errors.load_failed"));
@@ -223,6 +223,9 @@ export function useProducersFeed({ readInitialParams = null } = {}) {
         then: hasInitial ? () => loadProducers(initialParams) : null,
       },
     );
+    // Mount only: the first load of /map. Running it again (a new
+    // `loadProducers` each render, or the reader) would fetch the snapshot again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only first load (MEH-2598/2049)
   }, []);
 
   return {

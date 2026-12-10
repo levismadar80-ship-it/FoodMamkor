@@ -15,8 +15,10 @@
  */
 
 import { addressLine } from "./address-line";
+import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
+import { dateTimeFormat } from "@/lib/intl-cache";
 
-const ISRAEL_TZ = "Asia/Jerusalem";
+const ISRAEL_TZ = MARKET_TIME_ZONE;
 
 /** RFC 5545 §3.3.11: escape backslash, semicolon, comma; newlines → \n. */
 export function escapeIcsText(value) {
@@ -32,7 +34,7 @@ const pad = (n) => String(n).padStart(2, "0");
 /** Minutes Asia/Jerusalem is ahead of UTC at the instant `utcMs`. */
 function israelOffsetMinutes(utcMs) {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", {
+    dateTimeFormat("en-US", {
       timeZone: ISRAEL_TZ,
       hourCycle: "h23",
       year: "numeric",
@@ -114,7 +116,7 @@ export function buildEventIcs(event, { url = "", now = new Date() } = {}) {
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:event-${event.id}@mehamakor.co.il`,
+    `UID:event-${event.id}@${MARKET.siteDomain}`,
     `DTSTAMP:${stamp}`,
   ];
   if (event.event_time) {
@@ -162,7 +164,7 @@ export function buildSlotIcs(slot, { now = new Date() } = {}) {
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:${slot.uid}@mehamakor.co.il`,
+    `UID:${slot.uid}@${MARKET.siteDomain}`,
     `DTSTAMP:${utcStamp(now)}`,
     `DTSTART:${utcStamp(slot.start)}`,
     `DTEND:${utcStamp(slot.end)}`,

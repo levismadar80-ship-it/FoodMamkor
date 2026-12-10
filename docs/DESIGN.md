@@ -481,8 +481,11 @@ sheet) — but it only moves Hebrew glyphs, which had no brand face there before
 event page, free and paid alike — is **Frank Ruhl (`font-headline-display`),
 upright, bold, in the row's accent**, digits `dir="ltr"`, never `align-middle`.
 Free reads «כניסה חופשית» in the same token. Cormorant italic (`.font-english`)
-stays for **times of day** and **inline Latin** — never for a number inside a
-Hebrew line (its old-style italic figures read as «ɜı»). The home trust band is
+stays for **inline Latin** only — never for a number (its thin old-style
+italic figures read as «ɜı» and, on a phone, as a rendering fault). Since
+MEH-4487 (Sapir 08/12) the time on the event row, the year on the `/events`
+month heading and the rescue row price are upright Frank Ruhl
+(`font-headline-display`) as well. The home trust band is
 the locked sentence at every count, plus «N בתי עסק שהצטרפו עד היום» from 25,
 the numeral in the line's own face, semibold, `text-primary`; a three-column
 fact row was tried and rejected (07/11). See [ADR-039](./decisions/ADR-039-display-numerals.md).
@@ -504,6 +507,30 @@ four clamp() ranges). Guards: `HomeSectionHeadingGuard.test.js` (no raw h2 on
 home) and `SectionHeadingRatchet.test.js` (a public file may not gain a
 hand-sized h2; the allowance list only shrinks). Bands (the green «היכרות»
 band, the closing CTA band) keep their own h2.
+
+**Page titles are `<PageTitle>`, by kind; tool pages use `<PageHeader>` (MEH-4469, 08/12/2026).**
+`components/ui/PageTitle.jsx` owns the size of a page's h1 and replaces
+`<Heading level={1}>`; the call site picks a kind, never a size:
+- `kind="tool"` — a working screen: the owner dashboard, admin, account.
+  `headline-md`, Frank Ruhl 900, 24px.
+- `kind="page"` (default) — a public content page. `headline-lg`, 32px.
+- `kind="hero"` — the home page and landing pages (`/about`, `/join`), and the
+  imageless business masthead. `headline-lg` (32px) on a phone, `headline-display`
+  (48px) from `md`, leading 1.05, tight tracking. The hub band (`/rescue`,
+  `/events`, `/group-buys`) is compact and stays `kind="page"` on dark.
+
+`tone` picks the ink: `default` (`text-text`), `primary` (`text-primary-dark`,
+the about / guides / contact family) or `onDark` (the hub band). A business,
+event, experience, group buy or recipe page is `kind="page"`: its title is 32px
+at every width (Airbnb, Etsy and Eventbrite keep listing titles at 26–40px).
+
+`components/ui/PageHeader.jsx` is the top of every dashboard page, in one
+order: back link (optional) → title with an optional action at the end of the
+same row → one-line description → links. Its row keeps `min-h-touch`, so a page
+without an action is the same height as one with. Until 08/12 the site's h1
+came in eight sizes (20–48px) and only some dashboard pages had a back link.
+Guard: `PageTitleRatchet.test.js` (a file may not gain a raw h1 or
+`<Heading level={1}>`; the allowance list only shrinks).
 
 **Section headings are text only; icons lead fact lines (MEH-3028, 13/11/2026).**
 No icon inside a `<SectionHeading>`, anywhere on the site. An icon marks one
@@ -806,15 +833,17 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   Experiences follow it too (`owner_image_url`). A photo the browser cannot
   load drops to the same tile (`frontend/lib/use-image-loads.js` on the rows
   and covers drawn as a CSS background), never an empty box.
-- **Event cover fallback (MEH-3459):** an event without its own photo opens on
-  its owner's first photo (`owner_image_url`), the photo its card and list row
-  already show (MEH-2546); the green band only when neither exists. The share
-  preview (OG / Twitter) follows the same order.
-- **Event rows on the owner's own page (MEH-3892):** on the business page and
-  the organizer page a row without its own photo takes one of the owner's
-  gallery photos (`withOwnGallery`, `frontend/lib/event-entry.js`): the
-  non-cover photos first, in turn by date; the cover only when it is the only
-  one; the category tile only when there are none. No owner initial there.
+- **Event photo fallback, one pick per event (MEH-2546 · MEH-3459 · MEH-3892):**
+  an event without its own photo shows `owner_image_url`, which the API picks
+  once (`event_fallback_image`, `backend/app/services/producer_images.py`):
+  one of the owner's non-cover photos, by the event's week, so a weekly
+  event's dates take consecutive photos; the cover only when it is the only
+  one; the green band / category tile only when there are none. The row on
+  the business and organizer pages, the `/events` list, the home card, the
+  event page and its share preview all read that one value, so tapping a row
+  never opens on another photo (production 08/12: the page picked from the
+  gallery in the browser while the event page showed the cover). No owner
+  initial on the owner's own page.
 - **Producer detail — Quiet Direction v3 (MEH-1334, PR #1936 — ADOPTED; supersedes
   the stale sub-details in the surrounding pre-1334 blocks where they conflict):**
   the `/producer/[id]` editorial refresh. **Header = 4 groups:** [name + single
@@ -846,9 +875,9 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   30/11):** a business with no order window that is not on vacation shows no
   status line at all (the old always-open «מקבל הזמנות» told the customer
   nothing; Wolt / Google Maps show a status only when it carries
-  information). With a window, the server pass reserves the line's height
-  (`producer-header-status-reserve`) so it does not shift the page when it
-  appears after mount. Vacation: "בחופשה · חוזרים ב־{תאריך}"=**`gold-deep`
+  information). With a window, the status is decided from the page's render
+  moment (`useNow`), so it is in the server HTML and never arrives after the
+  paint (MEH-4452 follow-up; the reserved slot it replaced is gone). Vacation: "בחופשה · חוזרים ב־{תאריך}"=**`gold-deep`
   #7a5a10** (5.61:1 on cream, AA; the vacation banner was removed — the status
   owns the return date, "one home per fact"). Dropped from the header: premium
   chip, favorites count, TrustBadge, secondary-category chips,
@@ -982,6 +1011,12 @@ reads as a rendering bug (the ghost-strip class). Rules:
   below another measures the layer above at runtime. `Header` publishes its
   live height as the `--chrome-top` CSS var (ResizeObserver); downstream sticky
   chrome offsets off `var(--chrome-top, …)`, never a frozen `top-[82px]`.
+- **A fixed bar near the end of the body appears whole (10/12/2026).** Chrome
+  can paint a half-parsed page, which drew the bottom nav with one tab and the
+  cookie banner without its buttons, then moved them. Such a bar carries
+  `data-parse-whole` and ends with `<span data-parse-end hidden />` as its
+  last element; `globals.css` keeps it `display: none` until the marker is
+  parsed. Guard: `__tests__/ParseWholeGuard.test.jsx`.
 - **Person avatar (MEH-3069):** the signed-in person's circle is
   `components/ui/Avatar.jsx` — photo, else ONE initial from `avatarInitial()`
   (first code point, upper-cased, «?» when empty). Header 34px, BottomNav 24px,
@@ -1080,9 +1115,18 @@ stays `primary` / `green-*`. `yellow-N → warning-N` followed in MEH-3928 (a sm
 hue shift to amber; the before/after swatch sheet and contrast table are in the
 PR), and so did `bg-gray-50`: `bg-background` for admin table heads and row
 hovers on a `bg-surface` card, `hover:bg-background-alt` for button hovers (visible
-on cream and on white). The gray status chips (draft / inactive / unknown,
-told apart by colour, MEH-2126) and `blue-*` are still raw debt — moving them
-changes colour and needs a mock first.
+on cream and on white). **Status chips, 09/12/2026 (MEH-4467, Sapir chose from a
+mock):** «open / info» (an open group buy, a claimed draft, a merged request) is
+the brand gold — `bg-gold-on-dark/30 text-gold-deep border-gold-on-dark` — not a
+blue token, so ADR-019 stands. Neutral chips (cancelled, unknown, pending
+review) are `bg-background-alt text-fg-muted border-border`; the producer
+statuses keep three distinguishable warm neutrals (unknown `bg-background`, draft
+`bg-background-alt`, inactive `bg-border`, MEH-2126). `orange-N → warning-N`. The
+holiday hint card is one gold look for every holiday (it had a colour per holiday,
+Chanuka in blue). What stays raw in `raw-color-baseline.txt` is fixed on purpose:
+third-party marks (Google, WhatsApp, Facebook/Instagram, Apple), Leaflet and
+canvas drawing, the seed art palette, map density colours, print CSS and the
+error page that renders without the app CSS.
 
 ## S4 design tokens (MEH-136)
 
@@ -1249,18 +1293,36 @@ glyph stays centered inside the padded hit area — the `HeroSearch` submit
 button and `BadgeRow` (MEH-813) outer-button hit-area are the canonical
 patterns. A checkbox is `ui/Checkbox.jsx`, whose whole label row is the hit area
 (`min-h-touch md:min-h-8`, MEH-3830).
+The compact field sizes of `ui/field.jsx` (`sm`, `xs`, used by `ui/Input`,
+`Select`, `Textarea`) carry the same `min-h-touch md:min-h-8` floor (MEH-4472):
+the drawn padding is the same, the box is 44px tall on a phone. A column of
+stacked small links (the `/about` closing links) gives each link a 44px row
+with no gap instead of `.tap-area`, so two hit areas never overlap.
+Two inline links side by side (a row's «עריכה · מחיקה») take `min-h-touch
+md:min-h-0` (height only), not `.tap-area`, whose 44px-wide `::before` would
+overlap the neighbour. On a phone, `.table-stack` action cells give each
+button and link 44×44 (MEH-4482, was 40), and Leaflet's zoom buttons are 44px
+(`globals.css`, `.leaflet-touch .leaflet-bar a`; desktop keeps 30). A compact
+admin control with `md:min-h-8` grows to the 32px pointer floor on desktop.
 
 When the control must keep its drawn size (an «i» button, a badge chip, a
 crumb, a back link: growing the box would move the line), give it the
 `.tap-area` utility (`app/globals.css`, MEH-3827): an invisible `::before`
 whose insets grow the hit area to 44 × 44 around the control and leave a
-bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` (business page only; not on cards, MEH-4162) and
-`Breadcrumb`. It does not work inside a scroller with `overflow` (the pseudo
+bigger control alone. Used by `ui/BackLink`, `InfoTooltip`, `BadgeRow` (business page only; not on cards, MEH-4162),
+`Breadcrumb`, and since MEH-4472 the map links on home and `/producers`, the
+mini-map «open full» link, the `/about` exit links and small admin links. It does not work inside a scroller with `overflow` (the pseudo
 is clipped): use `min-h-touch` there, as the admin phone nav does.
 Neighbouring hit areas may overlap; the later element in the DOM takes the tap.
 A button that is only an icon is `ui/IconButton.jsx` (MEH-3832): `label` is
 required and becomes its name, and it carries `.tap-area`, so a 24px «×» keeps
 its look and still takes a 44px tap. Its look stays the caller's `className`.
+
+A button with words whose look is a row, a card, a custom chip or a text link
+(not a pill) is `ui/Pressable.jsx` (MEH-4467): it draws nothing, so the
+caller's `className` is the whole look; it defaults to `type="button"`, and
+`tapArea` adds `.tap-area`. `scripts/codemods/button.mjs` moved the raw ones
+onto it and IconButton; pills stay raw until they move to `ui/Button`.
 
 When the control must keep its drawn size (an «i» button, a badge chip, a
 crumb, a back link: growing the box would move the line), give it the
@@ -1356,6 +1418,13 @@ an empty string (never «Invalid Date») for a bad value. Styles: `numeric`
 (יום חמישי, 5 בנובמבר). «Today» comes from `lib/israel-date.js`.
 `DateFormatGuard.test.js` reds `toLocaleDateString` / `toLocaleTimeString` /
 `new Intl.DateTimeFormat` in a page or component.
+Inside `lib/`, a formatter comes from `lib/intl-cache.js` (`dateTimeFormat`,
+`numberFormat`, `listFormat`, `collator`), built once per locale and options:
+building one per call held Safari's first frame after Back (MEH-4167). The
+`no-restricted-syntax` selector in `frontend/eslint.config.mjs` reds a per-call
+`new Intl.X`, `toLocaleString(locale)` and `localeCompare(b, locale)` anywhere;
+`DateFormatGuard` keeps its narrower job (dates in pages and components go
+through `format-date.js`).
 
 ## Required-field marking (MEH-2015)
 

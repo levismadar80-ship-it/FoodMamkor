@@ -25,6 +25,7 @@ import { CaretDown, CaretRight, ClipboardText } from "@phosphor-icons/react";
 import ReviewEvidence from "./ReviewEvidence";
 import GooglePlaceLink from "./GooglePlaceLink";
 import Checkbox from "@/components/ui/Checkbox";
+import Pressable from "@/components/ui/Pressable";
 
 const CARET_SIZE = 16;
 const HEADER_ICON_SIZE = 18;
@@ -59,7 +60,7 @@ export default function AdminReviewChecklist({
 
   return (
     <div className="pt-1">
-      <button
+      <Pressable
         type="button"
         onClick={onToggleOpen}
         aria-expanded={open}
@@ -78,7 +79,7 @@ export default function AdminReviewChecklist({
               : `(?/${list.length})`}
         </span>
         {saving && <span className="text-2xs text-muted">{t("saving")}</span>}
-      </button>
+      </Pressable>
 
       {open && (
         <>
@@ -87,13 +88,13 @@ export default function AdminReviewChecklist({
           {itemsError && (
             <p className="mt-2 text-xs text-error">
               {t("load_error")}{" "}
-              <button
+              <Pressable
                 type="button"
                 onClick={onReloadItems}
                 className="underline"
               >
                 {t("retry")}
-              </button>
+              </Pressable>
             </p>
           )}
 

@@ -352,11 +352,9 @@ test.describe("hours in the completeness card", () => {
   test("filling hours moves the counter from 6 מתוך 7 to complete — hours is a counted step", async ({ page }) => {
     await overview(page, { ...BASE, locations: [LOC_NO_HOURS] }, "pending");
     await expect(cardRoot(page).getByTestId("completeness-counter")).toHaveText("6 מתוך 7");
-    await page.unrouteAll({ behavior: "ignoreErrors" });
-    // MEH-3448: unrouteAll drops the beforeEach order-settings stub (MEH-3446); re-add it.
-    await page.route("**/producers/me/order-settings", (r) =>
-      r.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ detail: "Not Found" }) }),
-    );
+    // No unrouteAll: the newest matching route runs first, so the second stubEdit wins.
+    // unrouteAll also dropped the fixture's email-status stub; its 401 ended the fake
+    // session at random (flaky on #6226, 10/12; same cause as dashboard-edit-cards).
     await overview(page, { ...BASE, locations: [LOC_WITH_HOURS] }, "pending");
     await expect(cardRoot(page)).toContainText("העמוד מלא");
     await expect(cardRoot(page).getByTestId("completeness-counter")).toHaveCount(0);

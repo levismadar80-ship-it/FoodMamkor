@@ -26,6 +26,7 @@ from app.models.product_orders import (
     PRODUCT_ORDER_MAX_QTY_PER_ITEM,
 )
 from app.schemas.product_orders import MAX_MIN_ORDER_AGOROT
+from app.schemas.product_order_payments import OrderPaymentOut  # MEH-3962
 
 Fulfilment = Literal["pickup", "delivery"]
 
@@ -223,6 +224,9 @@ class OrderLineOut(BaseModel):
     price_unit: str
     price_is_estimate: bool
     contains_alcohol: bool
+    # MEH-4518: the product's photo today (https only), null for a free line,
+    # a product with no photo, or one deleted since.
+    image_url: str | None = None
 
 
 class ProposalOut(BaseModel):
@@ -297,6 +301,14 @@ class BuyerOrdersOut(BaseModel):
     orders: list[BuyerOrderOut]
 
 
+class OrderMarginOut(BaseModel):
+    """MEH-3962: the order's goods less their cost. Business view only."""
+
+    materials_agorot: int
+    labour_agorot: int
+    left_agorot: int
+
+
 class BusinessOrderOut(_OrderOut):
     customer_phone: str
     delivery_address: str | None
@@ -311,6 +323,17 @@ class BusinessOrderOut(_OrderOut):
     owed: bool = False
     # MEH-4200: "site" (the buyer sent it) or "owner" (the business added it).
     source: Literal["site", "owner"] = "site"
+    # Refs MEH-3962: the buyer's orders with this business, this one included
+    # (counted as the customers list counts them).
+    customer_orders: int | None = None
+    # MEH-3962: the business's payment log on this order, oldest first, and
+    # its sum. None on a shape that does not load it.
+    payments: list[OrderPaymentOut] | None = None
+    paid_agorot: int | None = None
+    # MEH-3962: «נשאר לכם» — the goods total less what the lines cost the
+    # business (services/product_order_margin.py). None when a line has no
+    # cost, is a size or weighed, or the final price is not set yet.
+    margin: OrderMarginOut | None = None
 
 
 class OwnerOrderCreatedOut(BusinessOrderOut):
@@ -331,6 +354,8 @@ class BusinessCustomerOut(BaseModel):
     name: str
     phone: str
     order_count: int
+    # Refs MEH-3962: what her orders came to, a no-show counted as 0.
+    total_agorot: int | None = None
     last_order_at: datetime
     # MEH-4038: the business's private note on this customer.
     note: str | None = None

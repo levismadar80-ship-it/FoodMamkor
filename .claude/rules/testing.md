@@ -29,6 +29,23 @@ mismatches, 0 orphans.
 
 ---
 
+## Running the tests a change affects: one command (MEH-4453)
+
+`python scripts/test_related.py` runs the tests a change can affect: files
+changed vs `origin/staging` plus the working tree, or the files named. Frontend
+goes to `vitest related --run` (vitest walks imports itself); backend picks
+every `tests/test_*.py` that imports a changed `app.*` module or a module that
+imports one (`--deep`: any distance; `app.main` and `app.router_registry` never
+spread a change); a changed `tests/conftest.py` or other non-`test_*` file
+under `tests/` runs the whole backend suite; a changed `scripts/checks/*` runs
+`run-all.sh`; a backend or frontend file it cannot map is named, never
+skipped in silence. Paths are read from where the command runs. `--list`
+prints without running. Use it instead of grepping for tests by hand. It is a
+fast first pass, not the full suite: CI still runs everything, and a test that
+reaches the change only through the HTTP client is not picked.
+
+---
+
 ## Every new guard test must be shown failing (MEH-1619)
 
 - Every new/strengthened assertion ships with a **demonstrated failing run**:
@@ -168,6 +185,12 @@ run it locally: `npx playwright test <spec> --project=desktop
   a navigation or request in `frontend/e2e/` with a numeric id of a seeded
   entity; a call that only a `page.route` stub answers takes `guard-ok:
   <reason>`. It cannot see an id held in a constant.
+
+- **Swap stubs by adding a route, never with `page.unrouteAll()` (MEH-3880).**
+  It also removes the fixture's routes (the unstubbed-`/me` guard, the
+  email-status answer, Cloudinary); the 401 that follows ends a fake session at
+  random. The newest matching route wins, so registering the new stub is the
+  whole swap. `scripts/checks/e2e-unroute-all-guard.sh` fails a call.
 
 **A flaky warning on staging gets a Linear card the same day; CI opens it (MEH-4374, `scripts/ci/flaky-to-linear.mjs`, due in 14 days, or a comment on the open card; without `LINEAR_API_KEY` it only logs and the card is opened by hand).** From the
 MEH-2972 workflow change on, a test that passes only on retry no longer fails a
@@ -322,7 +345,7 @@ Run `/adversarial-review` on all changed files; fix every REFEREE verdict before
 the PR. The independent pass is a **fresh reviewer subagent** given the diff and
 the card's acceptance_criteria; its findings are fixed or answered in the PR. Its
 brief always asks one more question: which docs describe what this diff changed
-(rule 11), and were they updated in it (MEH-3192 — no guard can see this). It
+(rule 11), and were they updated in it (MEH-3192 — no guard can see this); and which sentence a business or a customer reads on the site (the FAQs, /join, emails, the chat prompt) this diff makes untrue (MEH-4459, Sapir 08/12: «איך זה לא התבסס על הקוד?»). It
 also asks whether a new component or helper in the diff already exists under
 another name (`docs/CODE_INDEX.md`, the `frontend/components/CLAUDE.md` catalog),
 or shows a concept a second feature now shows, which the rule of two moves to

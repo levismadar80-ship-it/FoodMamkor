@@ -14,6 +14,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: 
 vi.mock("@/i18n/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k, useLocale: () => "he" }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+import { trackEvent } from "@/lib/analytics";
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("@/lib/use-user-city", () => ({ useUserCity: () => ({ city: null, setCity: vi.fn() }) }));
 vi.mock("@/lib/recently-viewed", () => ({ getRecentlyViewedIds: () => [] }));
@@ -35,6 +36,7 @@ beforeEach(() => {
   window.sessionStorage.setItem("home_scroll_y", "1500");
   window.sessionStorage.setItem("home_visible_count", "16");
   scrollToSpy = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  vi.mocked(trackEvent).mockClear();
   vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => setTimeout(cb, 0));
 });
 afterEach(() => vi.restoreAllMocks());
@@ -50,6 +52,7 @@ describe("useHomePage back-navigation restore (MEH-2714)", () => {
     const { result } = renderHook(() => useHomePage({ initialProducers: producers, initialCategories: [] }));
     await flushFrames();
     expect(scrollToSpy).not.toHaveBeenCalled();
+    expect(trackEvent).not.toHaveBeenCalledWith("list_restore_scroll", expect.anything());
     expect(result.current.visibleCount).toBe(8);
   });
 
@@ -71,6 +74,8 @@ describe("useHomePage back-navigation restore (MEH-2714)", () => {
     // No flush: renderHook returns after the layout effects of the mount commit.
     expect(scrollToSpy).toHaveBeenCalledWith(0, 1500);
     expect(scrollToSpy).toHaveBeenCalledTimes(1);
+    // MEH-4167: the scroll from code is counted (WebKit 253171 risk on iOS).
+    expect(trackEvent).toHaveBeenCalledWith("list_restore_scroll", { list: "home", delta_px: 1100 });
     expect(result.current.visibleCount).toBe(16);
   });
 

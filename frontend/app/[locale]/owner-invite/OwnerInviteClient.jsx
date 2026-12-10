@@ -31,6 +31,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
 import OwnerInviteConsents from "./OwnerInviteConsents";
 import OwnerInviteExistingAccount from "./OwnerInviteExistingAccount";
+import PageTitle from "@/components/ui/PageTitle";
 
 /**
  * Module:   OwnerInviteClient
@@ -341,9 +342,9 @@ export default function OwnerInviteClient({ tokenFromPath = null }) {
 
   return (
     <Shell testid="owner-invite-ready">
-      <h1 className="font-headline-lg text-3xl font-black text-text" data-testid="owner-invite-title">
+      <PageTitle kind="page" data-testid="owner-invite-title">
         {t("title", { business: invite.producer_name })}
-      </h1>
+      </PageTitle>
       <p className="text-fg-muted mt-2 mb-6" data-testid="owner-invite-subtitle">
         {t("subtitle")}
       </p>

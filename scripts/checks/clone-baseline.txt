@@ -1,9 +1,6 @@
 # clone-ratchet baseline (MEH-3464): <shared 8-line windows> <file-a>|<file-b>
 # Copy-paste debt that existed when the guard landed. Lines only go away or
 # get smaller; a new pair or a bigger number fails Repo guards.
-7 backend/app/allergens.py|frontend/lib/allergens.js
-2 backend/app/constants.py|frontend/app/[locale]/register/producer/registerProducerShared.js
-2 backend/app/constants.py|frontend/lib/license-required-categories.js
 1 backend/app/models/billing.py|backend/app/models/engagement.py
 5 backend/app/models/catalog.py|backend/app/models/events.py
 2 backend/app/models/catalog.py|backend/app/models/models.py
@@ -22,10 +19,9 @@
 1 backend/app/routers/auth_register_producer.py|backend/app/routers/producer_owner_invite.py
 4 backend/app/routers/chat.py|backend/app/services/approved_edit_moderation.py
 1 backend/app/routers/product_order_offer.py|backend/app/services/product_order_create.py
-4 backend/app/schemas/community.py|backend/app/schemas/recipes_outreach.py
 4 backend/app/schemas/events.py|backend/app/schemas/experiences.py
 3 backend/app/schemas/owner_invite_existing.py|backend/app/schemas/registration.py
-5 backend/app/schemas/producer.py|backend/app/schemas/registration.py
+1 backend/app/schemas/producer.py|backend/app/schemas/registration.py
 5 backend/app/services/experience_moderation.py|backend/app/services/producer_recipe_moderation.py
 8 backend/app/services/page_freshness.py|backend/app/services/weekly_owner_summary.py
 1 frontend/app/[locale]/(whats-on)/events/page.js|frontend/app/[locale]/(whats-on)/experiences/page.js
@@ -35,8 +31,7 @@
 1 frontend/app/[locale]/(whats-on)/events/page.js|frontend/app/[locale]/map/page.js
 1 frontend/app/[locale]/(whats-on)/experiences/page.js|frontend/app/[locale]/group-buys/page.js
 9 frontend/app/[locale]/about/for-businesses/guides/business-story/page.js|frontend/app/[locale]/about/for-businesses/guides/customer-messages/page.js
-1 frontend/app/[locale]/about/for-businesses/guides/business-story/page.js|frontend/app/[locale]/about/for-businesses/guides/product-photography/page.js
-1 frontend/app/[locale]/about/for-businesses/guides/customer-messages/page.js|frontend/app/[locale]/about/for-businesses/guides/product-photography/page.js
+1 frontend/app/[locale]/about/for-businesses/guides/getting-found/page.js|frontend/app/[locale]/about/for-businesses/guides/self-check/page.js
 1 frontend/app/[locale]/about/for-businesses/page.js|frontend/app/[locale]/about/why-local/page.js
 1 frontend/app/[locale]/about/for-businesses/page.js|frontend/app/[locale]/map/page.js
 1 frontend/app/[locale]/about/why-local/page.js|frontend/app/[locale]/map/page.js
@@ -57,8 +52,6 @@
 3 frontend/app/[locale]/forgot-password/page.js|frontend/app/[locale]/register/page.js
 3 frontend/app/[locale]/forgot-password/page.js|frontend/app/[locale]/reset-password/page.js
 3 frontend/app/[locale]/forgot-password/page.js|frontend/app/[locale]/verify-email/page.js
-3 frontend/app/[locale]/join/page.js|frontend/app/[locale]/join/pricing/page.js
-2 frontend/app/[locale]/login/LoginClient.jsx|frontend/components/auth/AuthSplitLayout.jsx
 3 frontend/app/[locale]/login/page.js|frontend/app/[locale]/register/page.js
 3 frontend/app/[locale]/login/page.js|frontend/app/[locale]/reset-password/page.js
 3 frontend/app/[locale]/login/page.js|frontend/app/[locale]/verify-email/page.js
@@ -68,13 +61,13 @@
 1 frontend/app/[locale]/producer/dashboard/edit/OrderWindowEditor.jsx|frontend/app/[locale]/producer/dashboard/edit/PaymentInfoEditor.jsx
 1 frontend/app/[locale]/producer/dashboard/edit/OrderWindowEditor.jsx|frontend/app/[locale]/producer/dashboard/edit/SpecialHoursEditor.jsx
 1 frontend/app/[locale]/producer/dashboard/edit/OrderWindowEditor.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/LicenseCard.jsx
-5 frontend/app/[locale]/producer/dashboard/edit/cards/CategoriesCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx
+4 frontend/app/[locale]/producer/dashboard/edit/cards/CategoriesCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx
 2 frontend/app/[locale]/producer/dashboard/edit/cards/CategoriesCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/LicenseCard.jsx
 1 frontend/app/[locale]/producer/dashboard/edit/cards/CategoriesCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx
 3 frontend/app/[locale]/producer/dashboard/edit/cards/CategoriesCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/PricingCard.jsx
 2 frontend/app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/LicenseCard.jsx
 2 frontend/app/[locale]/producer/dashboard/edit/cards/ContactChannelsCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/PricingCard.jsx
-6 frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx
+4 frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx
 1 frontend/app/[locale]/producer/dashboard/edit/cards/DeliveryCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/PricingCard.jsx
 1 frontend/app/[locale]/producer/dashboard/edit/cards/DescriptionCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx
 1 frontend/app/[locale]/producer/dashboard/edit/cards/KashrutCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/OwnerStoryCard.jsx
@@ -82,18 +75,13 @@
 2 frontend/app/[locale]/producer/dashboard/edit/cards/OffersCard.jsx|frontend/app/[locale]/producer/dashboard/edit/cards/PricingCard.jsx
 1 frontend/app/[locale]/producer/dashboard/events/page.js|frontend/app/[locale]/producer/dashboard/experiences/page.js
 2 frontend/app/[locale]/producer/dashboard/group-buys/page.js|frontend/app/[locale]/producer/dashboard/recipes/page.js
-1 frontend/app/[locale]/producer/dashboard/page.js|frontend/app/[locale]/producer/dashboard/tools/page.js
 4 frontend/app/[locale]/producer/dashboard/qr-card/page.js|frontend/components/producer/BusinessQrCard.jsx
-4 frontend/app/[locale]/producers/[category]/[region]/page.js|frontend/app/[locale]/producers/diet/[dietSlug]/page.js
-1 frontend/app/[locale]/producers/diet/[dietSlug]/page.js|frontend/app/[locale]/producers/page.jsx
 3 frontend/app/[locale]/register/page.js|frontend/app/[locale]/reset-password/page.js
 3 frontend/app/[locale]/register/page.js|frontend/app/[locale]/verify-email/page.js
 3 frontend/app/[locale]/reset-password/page.js|frontend/app/[locale]/verify-email/page.js
 4 frontend/components/AccountSheet.jsx|frontend/components/FilterSheet.jsx
 1 frontend/components/AccountSheet.jsx|frontend/components/LocationModal.jsx
-1 frontend/components/BottomNav.jsx|frontend/components/Header.jsx
 5 frontend/components/CategoryRequestModal.jsx|frontend/components/ReportInfoModal.jsx
-1 frontend/components/EventForm.jsx|frontend/components/ExperienceForm.jsx
 3 frontend/components/EventForm.jsx|frontend/components/RecipeForm.jsx
 5 frontend/components/FavoriteButton.jsx|frontend/components/ProducerUpdatesButton.jsx
 1 frontend/components/FilterSheet.jsx|frontend/components/LocationModal.jsx

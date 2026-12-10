@@ -17,16 +17,19 @@ Does NOT: touch production or staging. On any DB host that is not localhost
 Related:  backend/scripts/seed_order_journey_demo.py (the shape copied here) ·
           backend/app/services/order_places.py (ORDER_POINT_KINDS) ·
           backend/app/services/delivery_zones.py (sync: the zone writer)
-History:  MEH-4186 (creation).
+History:  MEH-4186 (creation) · MEH-4233 (the two orders flows/61 reads, so its
+          burn-in stays under the add route's 60 an hour per IP).
 
 Run (writes only to a local DB):
     DEMO_OWNER_PASSWORD=... python backend/scripts/seed_delivery_days_demo.py
-Idempotent: a second run creates nothing and only resets the owners' passwords.
+Idempotent: a second run on the same Israel day creates nothing and only
+resets the owners' passwords.
 """
 
 import os
 import sys
-from datetime import time
+import uuid
+from datetime import datetime, time, timedelta
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -39,7 +42,11 @@ from app.models.product_orders import (  # noqa: E402
     ProducerOrderWindow,
 )
 from app.schemas.catalog import DeliveryZoneIn  # noqa: E402
+from app.schemas.product_order_buy import OrderCreateIn  # noqa: E402
+from app.services.product_order_create import create_order  # noqa: E402
+from app.services.product_order_state import Actor  # noqa: E402
 from app.services.producer_me_writes import _sync_delivery_areas  # noqa: E402
+from app.utils.clock import ISRAEL_TZ, israel_today  # noqa: E402
 
 PASSWORD_ENV = "DEMO_OWNER_PASSWORD"
 CATEGORY_NAME = "לחמים ואפייה"  # seed_demo_business DEMO_CATEGORY_NAME
@@ -79,8 +86,8 @@ POINTS = [
     },
 ]
 # «הכרמל» delivers at the business's shared delivery hours (what the owner's
-# hours card writes); «הקריות» has hours of its own (MEH-4207), which only
-# the API writes today. A buyer in a zone with its own hours sees only those.
+# hours card writes); «הקריות» has hours of its own (MEH-4207), which the
+# card writes too since MEH-4233 («שעות אחרות לאזור הזה»). A buyer in a zone with its own hours sees only those.
 SHARED_DELIVERY = {"start": time(12, 0), "end": time(14, 0)}
 ZONES = [
     {"name": "הכרמל", "cities": ["חיפה"], "fee": 20, "own": None},
@@ -101,6 +108,15 @@ ONE_POINT = {
     "end": time(12, 0),
 }
 WEEK = range(7)
+# Two orders flows/61 reads instead of adding them itself: a pickup at the
+# first point and a delivery at the shared hours, both two Israel days ahead.
+# The owner's add route allows 60 an hour per IP, and the spec's burn-in runs
+# it 20 times from one IP; with these seeded it adds two orders a run, not
+# four. The day is in the name, so a local DB that outlives a day gets a new
+# pair rather than a second order of the same name.
+SEEDED_ORDERS_AHEAD = 2
+SEEDED_PICKUP = "נקודה א מוכנה {day}"
+SEEDED_DELIVERY = "משלוח כרמל מוכן {day}"
 
 
 def _db_host() -> str:
@@ -242,12 +258,68 @@ def _owner(db, email: str, producer: Producer, password: str) -> None:
     user.producer_id = producer.id
 
 
+def _seeded_orders(db, producer: Producer) -> None:
+    """The pickup at POINTS[0] and the delivery at SHARED_DELIVERY that
+    flows/61 reads, added as the owner adds an order (create_order with the
+    business as actor: born confirmed, nothing sent to the buyer). Skipped
+    when the day's pair is already there."""
+    from app.models.product_orders import ProductOrder
+
+    day = israel_today() + timedelta(days=SEEDED_ORDERS_AHEAD)
+    names = (SEEDED_PICKUP.format(day=day), SEEDED_DELIVERY.format(day=day))
+    if (
+        db.query(ProductOrder)
+        .filter(
+            ProductOrder.producer_id == producer.id,
+            ProductOrder.customer_name.in_(names),
+        )
+        .count()
+    ):
+        return
+    owner = db.query(User).filter(User.email == MANY_OWNER).one()
+    point = (
+        db.query(ProducerLocation)
+        .filter_by(producer_id=producer.id, label=POINTS[0]["label"])
+        .one()
+    )
+    product = db.query(Product).filter_by(producer_id=producer.id).first()
+
+    def at(clock: time) -> datetime:
+        return datetime.combine(day, clock, tzinfo=ISRAEL_TZ)
+
+    common = {
+        "producer_id": producer.id,
+        "items": [{"product_id": product.id, "qty": 1}],
+        "phone": "0501234567",
+    }
+    for extra in (
+        {
+            "fulfilment": "pickup",
+            "slot_start": at(POINTS[0]["start"]),
+            "pickup_location_id": point.id,
+            "customer_name": names[0],
+        },
+        {
+            "fulfilment": "delivery",
+            "slot_start": at(SHARED_DELIVERY["start"]),
+            "customer_name": names[1],
+            "delivery_city": ZONES[0]["cities"][0],
+            "delivery_address": "הנביאים 3",
+        },
+    ):
+        body = OrderCreateIn(**common, **extra, idempotency_key=uuid.uuid4())
+        create_order(db, body, owner, owner=Actor("business", owner.id))
+    db.commit()
+
+
 def seed_delivery_days(db, password: str) -> tuple[Producer, Producer]:
-    """Both businesses and their owners. Commits."""
+    """Both businesses, their owners and the two orders flows/61 reads.
+    Commits."""
     many, one = _many(db), _one(db)
     _owner(db, MANY_OWNER, many, password)
     _owner(db, ONE_OWNER, one, password)
     db.commit()
+    _seeded_orders(db, many)
     return many, one
 
 

@@ -126,6 +126,12 @@ QUESTIONS: list[Question] = [
         "walk_in_store",
     ),
     Question(
+        "open_saturday",
+        "Which Mehamakor businesses are open on Saturday?",
+        "get_business",
+        "open_saturday",
+    ),
+    Question(
         "delivers", "Which Mehamakor businesses deliver?", "get_business", "delivers"
     ),
     Question(

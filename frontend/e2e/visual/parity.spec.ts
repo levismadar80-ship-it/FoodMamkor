@@ -73,6 +73,12 @@ const MAP_PRODUCERS_FIXTURE = fs.readFileSync(
 // already churned this baseline once (MEH-1440), and the category table is in
 // active motion (MEH-1530 seed rekey merged, MEH-1456 chunk 3 pending). Partial
 // mocking would reopen this ticket within a week.
+// MEH-4467: chips and pins match by `slug` only now. The fixtures carry the
+// slugs that reproduce this baseline exactly as it was captured (when rows
+// still matched by name): rows 5/6 (honey, oil) of the CATEGORY list stay
+// slug-less, because the pantry chip matched by slug only and was hidden then.
+// Giving them slugs shows the pantry chip, a baseline change of its own. The
+// producers' own rows all carry their slug (their pins were styled by name).
 const MAP_CATEGORIES_FIXTURE = fs.readFileSync(
   path.join(__dirname, "fixtures", "map-categories.json"),
   "utf-8"
