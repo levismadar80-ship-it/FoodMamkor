@@ -12,7 +12,8 @@
  *           need a table, MEH-4035 over_engineering_guard). Renders nothing for
  *           an order with no phone (the buyer deleted her account).
  * Related:  OrderCard.jsx (the «וואטסאפ ללקוח» link above it)
- * History:  MEH-4035 (creation; Shopify Inbox quick replies)
+ * History:  MEH-4035 (creation; Shopify Inbox quick replies) · MEH-4233 (a
+ *           delivery order's «ההזמנה מוכנה» says it is on its way, not «לאיסוף»)
  */
 
 import { useId, useState } from "react";
@@ -30,7 +31,13 @@ export const QUICK_REPLIES = /** @type {const} */ (["ready", "sold_out", "late",
 // MEH-4202: replyName lives in lib/order-reminder.js; re-exported for callers here.
 export { replyName };
 
-/** @param {{ order: { customer_phone?: string | null, customer_name?: string | null } }} props */
+/** The text key of a reply: «ready» has its own words for a delivery (MEH-4233).
+ * @param {string} key @param {string | null | undefined} fulfilment */
+function replyTextKey(key, fulfilment) {
+  return key === "ready" && fulfilment === "delivery" ? "ready_delivery" : key;
+}
+
+/** @param {{ order: { customer_phone?: string | null, customer_name?: string | null, fulfilment?: string | null } }} props */
 export default function OrderQuickReplies({ order }) {
   const t = useTranslations("dashboard.producer.orders.quick_replies");
   const listId = useId();
@@ -45,7 +52,7 @@ export default function OrderQuickReplies({ order }) {
         {QUICK_REPLIES.map((key) => (
           <li key={key}>
             <Link
-              href={getWhatsAppHref(order.customer_phone, t(`texts.${key}`, { name }))}
+              href={getWhatsAppHref(order.customer_phone, t(`texts.${replyTextKey(key, order.fulfilment)}`, { name }))}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 min-h-touch text-sm font-medium no-underline"
