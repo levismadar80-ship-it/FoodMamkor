@@ -31,7 +31,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.auth import require_producer
 from app.database import get_db
 from app.models.models import Producer, User
-from app.models.product_orders import ProductOrder
+from app.models.product_orders import ProductOrder, ProductOrderItem
 from app.api_errors import api_error_detail
 from app.rate_limit import limiter
 from app.utils.clock import ISRAEL_TZ
@@ -153,6 +153,11 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
                 if newest
                 else (ProductOrder.slot_start.asc(), ProductOrder.created_at.asc())
             )
+        )
+        # MEH-4518: the lines and their products in two reads for the page,
+        # not one per order and one per product (each line names its photo).
+        .options(
+            selectinload(ProductOrder.items).selectinload(ProductOrderItem.product)
         )
         .offset(offset)
         .limit(limit)
