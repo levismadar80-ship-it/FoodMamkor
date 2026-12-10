@@ -290,6 +290,13 @@ def run(udid, base, out):
     return verdict(reports)
 
 
+def combine(*codes):
+    """A flash found anywhere (1) is the result, even when another part proved
+    nothing (2): a run that saw the bug must not read as "inconclusive".
+    Lives here, not in back_check.py, so it is testable without selenium."""
+    return 1 if 1 in codes else max(codes)
+
+
 def verdict(reports):
     """1 = a gap or a blank frame after a swipe; 2 = the run proves nothing;
     0 = every swipe of every site session was timed and none had a gap."""

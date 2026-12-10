@@ -197,13 +197,7 @@ def main():
             print(f"back_check: {phase.__module__} stopped — {type(exc).__name__}: {exc}", file=sys.stderr)
             swipe_rc = max(swipe_rc, 2)
     rc = _backs(args, video)
-    return combine(rc, swipe_rc)
-
-
-def combine(*codes):
-    """A flash found anywhere (1) is the result, even when another part proved
-    nothing (2): a run that saw the bug must not read as "inconclusive"."""
-    return 1 if 1 in codes else max(codes)
+    return swipe_host.combine(rc, swipe_rc)
 
 
 def _backs(args, video):

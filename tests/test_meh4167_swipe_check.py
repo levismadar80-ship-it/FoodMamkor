@@ -11,7 +11,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
-import numpy as np
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts" / "ios-sim"))
@@ -28,7 +28,12 @@ SAPIR_0912 = [(186.6, 70.4), (186.7, 70.5), (186.7, 70.5), (3.0, 0.4), (186.9, 7
 
 
 def _frames(pairs, h=40, w=16):
-    """Each frame: half the pixels at mean+std, half at mean-std (std exact)."""
+    """Each frame: half the pixels at mean+std, half at mean-std (std exact).
+
+    numpy is not a backend dependency (the detector runs on the macOS
+    runner), so the five detector tests skip where it is missing, as
+    sentry_sdk / schemathesis do; every other test here needs only stdlib."""
+    np = pytest.importorskip("numpy")
     out = []
     for mean, std in pairs:
         f = np.full((h, w), mean - std)
@@ -142,7 +147,7 @@ def test_verdict_a_session_short_of_swipes_proves_nothing():
 
 
 def test_back_check_combine_keeps_a_found_flash():
-    import back_check
-    assert back_check.combine(2, 1) == 1
-    assert back_check.combine(0, 2) == 2
-    assert back_check.combine(0, 0) == 0
+    import swipe_host
+    assert swipe_host.combine(2, 1) == 1
+    assert swipe_host.combine(0, 2) == 2
+    assert swipe_host.combine(0, 0) == 0
