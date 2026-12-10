@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-80 tables, 1020 columns.
+81 tables, 1027 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -93,6 +93,7 @@
 | `rescue_reviews` | 8 | rescue_orders |
 | `rescue_typical_items` | 6 | producers |
 | `retired_slugs` | 4 | producers |
+| `review_photos` | 7 | producer_reviews |
 | `saved_items` | 5 | users |
 | `search_queries` | 4 | — |
 | `share_links` | 7 | producers, users |
@@ -2029,6 +2030,30 @@
 **Indexes**
 
 - `ix_retired_slugs_producer_id` (producer_id)
+
+### `review_photos`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | ugc |
+| `review_id` | `UUID` | NOT NULL |  | FK → `producer_reviews.id` ON DELETE CASCADE | ugc |
+| `url` | `VARCHAR(500)` | NOT NULL |  |  | ugc |
+| `position` | `INTEGER` | NOT NULL |  |  | ugc |
+| `is_hidden` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | ugc |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | ugc |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | — missing — |
+
+**CHECK**
+
+- `ck_review_photos_position`: `position >= 0`
+
+**UNIQUE**
+
+- `uq_review_photos_position`: (review_id, position)
+
+**Indexes**
+
+- `ix_review_photos_review_id` (review_id)
 
 ### `saved_items`
 

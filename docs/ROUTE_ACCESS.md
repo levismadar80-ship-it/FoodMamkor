@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-465 routes. admin: 155 · verified business owner: 7 · business owner: 85 · signed in: 93 · anyone (sign-in optional): 20 · anyone: 105
+468 routes. admin: 157 · verified business owner: 7 · business owner: 85 · signed in: 94 · anyone (sign-in optional): 20 · anyone: 105
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -158,6 +158,8 @@
 | POST | `/admin/reports/{report_id}/resolve` | admin | — |
 | GET | `/admin/rescue/metrics` | admin | 30 per 1 minute |
 | POST | `/admin/rescue/users/{user_id}/clear-block` | admin | 30 per 1 minute |
+| PUT | `/admin/review-photos/{photo_id}/hide` | admin | — |
+| PUT | `/admin/review-photos/{photo_id}/unhide` | admin | — |
 | GET | `/admin/reviews` | admin | — |
 | PUT | `/admin/reviews/{review_id}/clear-reply` | admin | — |
 | PUT | `/admin/reviews/{review_id}/hide` | admin | — |
@@ -469,6 +471,7 @@
 | POST | `/upload/owner-photo` | signed in | 10 per 1 hour |
 | POST | `/upload/owner-photo/{producer_id}` | admin | 30 per 1 hour |
 | POST | `/upload/product-image/{product_id}` | admin | 60 per 1 hour |
+| POST | `/upload/review-photo` | signed in | 15 per 1 hour |
 | PATCH | `/users/me` | signed in | 10 per 1 hour |
 | GET | `/users/me/email-status` | signed in | 60 per 1 minute |
 | GET | `/users/me/favorites` | signed in | — |

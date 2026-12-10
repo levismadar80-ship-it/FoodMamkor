@@ -19,6 +19,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    func,
     UniqueConstraint,
     text,
 )
@@ -508,7 +509,17 @@ class ReviewPhoto(Base):
     url = Column(String(500), nullable=False)
     position = Column(Integer, nullable=False)
     is_hidden = Column(Boolean, nullable=False, default=False, server_default="false")
-    created_at = Column(DateTime, nullable=False, default=utc_now)
+    created_at = Column(
+        DateTime, nullable=False, default=utc_now, server_default=func.now()
+    )
+    # An admin hide/unhide and an author's re-order write the row (MEH-4460).
+    updated_at = Column(
+        DateTime,
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+        server_default=func.now(),
+    )
 
 
 class SearchQuery(Base):

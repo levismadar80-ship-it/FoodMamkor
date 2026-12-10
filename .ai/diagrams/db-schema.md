@@ -617,6 +617,8 @@ erDiagram
         text moderation_suggestion
         boolean is_active
         boolean is_hidden
+        timestamp created_at
+        timestamp updated_at
         date available_until
         timestamp created_at
     }
@@ -768,6 +770,8 @@ erDiagram
         string url
         int position
         boolean is_hidden
+        timestamp created_at
+        timestamp updated_at
     }
 ```
 
