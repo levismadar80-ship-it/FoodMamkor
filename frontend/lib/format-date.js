@@ -50,6 +50,7 @@ export function formatEventDate(iso, locale, options = DEFAULT_OPTIONS) {
     // year/month/day (ECMA-402 ToDateTimeOptions "date", "date"; a style
     // option counts as naming one, an undefined value does not).
     const named = ["weekday", "year", "month", "day", "dateStyle", "timeStyle"].some((k) => options[k] !== undefined);
+    /** @type {Intl.DateTimeFormatOptions} */
     const opts = named ? options : { ...options, year: "numeric", month: "numeric", day: "numeric" };
     return dateTimeFormat(LOCALE_TAG[locale] ?? "he-IL", day ? { ...opts, timeZone: "UTC" } : opts).format(d);
   } catch {
