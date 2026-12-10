@@ -16,7 +16,8 @@
  * Related:  backend/app/services/oauth_server.py · docs/MCP.md «The owner server»
  *           and «The customer server».
  * History:  owner MCP chunk A (03/12/2026, refs MEH-2109) · customer
- *           variant, MEH-2109 step 4 (08/12/2026).
+ *           variant, MEH-2109 step 4 (08/12/2026) · admin variant (admin MCP,
+ *           10/12/2026: the server also demands the admin role and a passkey).
  */
 
 import { Suspense, useEffect, useState } from "react";
@@ -49,11 +50,30 @@ const SCOPE_KEYS = new Map([
   ["business:write", "scope_write"],
   ["orders:read", "customer_scope_read"],
   ["orders:write", "customer_scope_write"],
+  ["admin:read", "admin_scope_read"],
+  ["admin:write", "admin_scope_write"],
 ]);
 
-/** @param {string} scope @param {boolean} customer */
-function scopeKey(scope, customer) {
-  return SCOPE_KEYS.get(scope) || (customer ? "customer_scope_write" : "scope_write");
+// Per audience: the title, the sign-in line, and the broadest scope wording.
+const AUDIENCE_KEYS = {
+  owner: { title: "title", login: "login_body", broadest: "scope_write" },
+  customer: { title: "customer_title", login: "customer_login_body", broadest: "customer_scope_write" },
+  admin: { title: "admin_title", login: "admin_login_body", broadest: "admin_scope_write" },
+};
+
+/** @param {any} check */
+function audienceKeys(check) {
+  return AUDIENCE_KEYS[check.audience] || AUDIENCE_KEYS.owner;
+}
+
+/** An owner connection (her business page); a check with no audience is one. */
+function isOwner(check) {
+  return (check.audience || "owner") === "owner";
+}
+
+/** @param {string} scope @param {any} check */
+function scopeKey(scope, check) {
+  return SCOPE_KEYS.get(scope) || audienceKeys(check).broadest;
 }
 
 /** The check's audience: "customer" (her orders) or the owner's page. */
@@ -122,7 +142,7 @@ function Consent({ check, params }) {
   return (
     <StatusPage
       icon={PlugsConnected}
-      title={t(customer ? "customer_title" : "title", { app: check.client_name })}
+      title={t(audienceKeys(check).title, { app: check.client_name })}
       testid="oauth-consent"
       primary={{
         label: t("approve"),
@@ -137,7 +157,7 @@ function Consent({ check, params }) {
           {check.scopes.map((scope) => (
             <li key={scope} className="flex gap-2 text-fg-muted">
               <CheckCircle size={20} className="shrink-0 text-primary mt-0.5" aria-hidden="true" />
-              <span>{t(scopeKey(scope, customer))}</span>
+              <span>{t(scopeKey(scope, check))}</span>
             </li>
           ))}
         </ul>
@@ -157,17 +177,18 @@ function Consent({ check, params }) {
 
 function SignInFirst({ check }) {
   const t = useTranslations("oauth_authorize");
-  // The customer's sign-in label is the site's shared «כניסה לחשבון».
+  // Only the owner's sign-in names the business account; the others use
+  // the site's shared «כניסה לחשבון».
   const tSignIn = useTranslations("auth.register.consumer");
-  const customer = isCustomer(check);
+  const owner = isOwner(check);
   return (
     <StatusPage
       icon={PlugsConnected}
-      title={t(customer ? "customer_title" : "title", { app: check.client_name })}
-      body={t(customer ? "customer_login_body" : "login_body")}
+      title={t(audienceKeys(check).title, { app: check.client_name })}
+      body={t(audienceKeys(check).login)}
       testid="oauth-login"
       primary={{
-        label: customer ? tSignIn("login_link") : t("login_cta"),
+        label: owner ? t("login_cta") : tSignIn("login_link"),
         onClick: () => window.location.assign(loginHrefBackHere()),
       }}
     />
@@ -203,8 +224,9 @@ function AuthorizeBody() {
     return <StatusPage icon={LinkBreak} title={t("invalid_title")} body={t("invalid_body")} testid="oauth-invalid" />;
   }
   if (!user) return <SignInFirst check={check} />;
-  // A customer connection needs no business; the server checks it again.
-  if (!user.producer_id && !isCustomer(check)) return <NotOwner />;
+  // Only an owner connection needs a business; the server checks every
+  // audience again (an admin connection: the role and a passkey).
+  if (!user.producer_id && isOwner(check)) return <NotOwner />;
   return <Consent check={check} params={params} />;
 }
 

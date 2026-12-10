@@ -31566,6 +31566,26 @@
         ]
       }
     },
+    "/.well-known/oauth-protected-resource/api/mcp/admin": {
+      "get": {
+        "description": "Admin MCP (10/12/2026): the admin server's metadata; 404 while it is off.",
+        "operationId": "protected_resource_admin__well_known_oauth_protected_resource_api_mcp_admin_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Protected Resource Admin",
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
     "/.well-known/oauth-protected-resource/api/mcp/customer": {
       "get": {
         "description": "MEH-2109 step 2b: the customer server's metadata; 404 while it is off.",
@@ -42741,6 +42761,43 @@
           }
         },
         "summary": "Mcp Post",
+        "tags": [
+          "mcp"
+        ]
+      }
+    },
+    "/mcp/admin": {
+      "get": {
+        "description": "No server-sent stream; the spec's answer for that is 405.",
+        "operationId": "mcp_admin_get_mcp_admin_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mcp Admin Get",
+        "tags": [
+          "mcp"
+        ]
+      },
+      "post": {
+        "operationId": "mcp_admin_post_mcp_admin_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mcp Admin Post",
         "tags": [
           "mcp"
         ]

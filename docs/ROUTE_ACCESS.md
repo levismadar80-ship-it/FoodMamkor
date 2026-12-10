@@ -24,13 +24,14 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-464 routes. admin: 155 · verified business owner: 7 · business owner: 85 · signed in: 92 · anyone (sign-in optional): 20 · anyone: 105
+467 routes. admin: 155 · verified business owner: 7 · business owner: 85 · signed in: 92 · anyone (sign-in optional): 20 · anyone: 108
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
 | GET | `/` | anyone | — |
 | GET | `/.well-known/oauth-authorization-server` | anyone | 120 per 1 minute |
 | GET | `/.well-known/oauth-protected-resource` | anyone | 120 per 1 minute |
+| GET | `/.well-known/oauth-protected-resource/api/mcp/admin` | anyone | 120 per 1 minute |
 | GET | `/.well-known/oauth-protected-resource/api/mcp/customer` | anyone | 120 per 1 minute |
 | GET | `/.well-known/oauth-protected-resource/api/mcp/owner` | anyone | 120 per 1 minute |
 | GET | `/admin/analytics` | admin | — |
@@ -264,6 +265,8 @@
 | GET | `/internal/leads-sync` | anyone | 10 per 1 minute |
 | GET | `/mcp` | anyone | 60 per 1 minute |
 | POST | `/mcp` | anyone | 60 per 1 minute |
+| GET | `/mcp/admin` | anyone | 60 per 1 minute |
+| POST | `/mcp/admin` | anyone | 120 per 1 minute |
 | GET | `/mcp/customer` | anyone | 60 per 1 minute |
 | POST | `/mcp/customer` | anyone | 120 per 1 minute |
 | GET | `/mcp/owner` | anyone | 60 per 1 minute |

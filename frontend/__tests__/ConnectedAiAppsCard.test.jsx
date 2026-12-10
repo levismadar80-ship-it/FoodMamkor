@@ -81,6 +81,14 @@ describe("ConnectedAiAppsCard", () => {
     expect(rows[0].textContent).toContain(tpl(C.last_used, { date: "07.12.2026" }));
   });
 
+  it("an admin row says it is the admin account; a customer row has no scope line", async () => {
+    api.get.mockResolvedValue({ data: [row("Claude", { audience: "admin" }), row("ChatGPT")] });
+    renderCard();
+    const rows = await screen.findAllByTestId("connected-app-row");
+    expect(rows[0].textContent).toContain(C.scope_admin);
+    expect(rows[1].textContent).not.toContain(C.scope_admin);
+  });
+
   it("opens the confirm, cancel closes it without a request", async () => {
     api.get.mockResolvedValue({ data: [row("Claude"), row("ChatGPT")] });
     renderCard();

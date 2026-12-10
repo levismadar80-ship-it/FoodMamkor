@@ -388,6 +388,32 @@ def send_password_changed_notice(email: str, test_cause: bool = False) -> None:
     )
 
 
+def send_admin_connection_notice(
+    email: str, app_name: str, test_cause: bool = False
+) -> None:
+    """Admin MCP (10/12/2026): tell the admin account that an AI app was just
+    connected to it. Same reasoning as the password notice above: if it was
+    not her, this mail is the only sign, and it says how to cut it off.
+    `app_name` comes from the allowlisted callback (oauth_clients.app_name_for),
+    never from the client's own claim."""
+    base = settings.frontend_url
+    body = (
+        "שלום,\n\n"
+        f"{app_name} חובר עכשיו לחשבון המנהלת במהמקור, "
+        "ויכול לקרוא ולפעול בממשק הניהול בשמך.\n\n"
+        "אם את חיברת אותו, אין צורך לעשות דבר.\n"
+        "אם לא, כדאי לנתק אותו מיד ולהחליף סיסמה.\n\n"
+        f"לניתוק: {base}/settings\n\n"
+        "בברכה,\nמהמקור"
+    )
+    send_email(
+        email,
+        "מהמקור - עוזרת AI חוברה לחשבון המנהלת",
+        body,
+        test_cause=test_cause,
+    )
+
+
 # ---------------------------------------------------------------------------
 # MEH-2974 — owner invite for a business an admin built end to end
 # ---------------------------------------------------------------------------

@@ -410,6 +410,42 @@ Checked on every call, so a stolen token dies with its cause:
 The retention purge deletes rows whose refresh token expired or whose code was
 never exchanged.
 
+## The admin server (10/12/2026, refs MEH-2109)
+
+Sapir connects Claude to **her admin account**, so a thread reads admin data
+through a connector instead of driving her Chrome (the Chrome keeper froze it
+again and again, and its queue holds one task at a time). Chunk 2 is
+read-only; writes come later, each a short allowlisted action with a preview
+and her confirmation.
+
+| | |
+|---|---|
+| URL | `https://mehamakor.co.il/api/mcp/admin` |
+| Switch | env `MCP_ADMIN_ENABLED`; off: every admin route 404, an admin `resource` is `invalid_target`, every admin token refused and its grant deleted |
+| Who may connect | an account with `role = 'admin'` that has a passkey enrolled (`services/admin_passkey.requires_passkey`), so the sign-in that approves showed the passkey |
+| Tokens | access 15 min; refresh rotated but never past 7 days from the approval: she approves again with the passkey every week |
+| Connections | at most 2 (one per app); a mail to the account on every approval |
+| Scopes | `admin:read`, `admin:write` (write tools not built yet) |
+| Tools | `list_pending_businesses`, `admin_search_businesses`, `admin_get_business`, `search_leads`, `list_audit_log`, `get_admin_stats` (`services/mcp_admin_tools.py`) |
+
+- **Claude:** Settings → Connectors → Add custom connector →
+  `https://mehamakor.co.il/api/mcp/admin`, sign in with the admin account and
+  its passkey, approve. Her claude.ai connectors are what project threads use,
+  so threads get the tools from there.
+- **Why not an admin API key in the cloud environment:** a key never expires,
+  is not tied to her passkey, and the sandbox proxy refuses POSTs to
+  production anyway. OWASP's MCP cheat sheet and Stripe both steer to scoped,
+  revocable OAuth access instead.
+- **What big companies do, and what is copied:** GitHub's MCP server ships
+  read-only mode and named toolsets (copied: read-only first, a fixed list);
+  GitHub's lockdown mode treats content from other users as untrusted
+  (copied: business, lead and suggester text is data, said in the
+  instructions); Supabase recommends read-only and never production for
+  agents (production is the point here, so the writes will be a short
+  allowlist with preview and confirm).
+- Tool names do not repeat the public server's (`admin_search_businesses`,
+  `admin_get_business`): `OUTPUT_DOCS` is one map keyed by tool name.
+
 ## The customer server (MEH-2109)
 
 `https://mehamakor.co.il/api/mcp/customer` is for a customer, to order from the

@@ -173,4 +173,33 @@ describe("OAuth consent page", () => {
     await screen.findByTestId("oauth-consent");
     expect(screen.getByText("customer_scope_write")).toBeTruthy();
   });
+
+  // Admin MCP (10/12/2026): the admin connects an app to the admin account.
+  const ADMIN_OK = { ...OK, scopes: ["admin:read", "admin:write"], audience: "admin" };
+
+  it("an admin with no business sees the admin consent, not the not-owner screen", async () => {
+    authRef.current = { user: { email: "a@example.com", producer_id: null }, loading: false, logout: vi.fn() };
+    answer({
+      "/oauth/authorize/check": ADMIN_OK,
+      "/oauth/authorize/approve": { redirect_to: "https://claude.ai/cb?code=a1&state=s1" },
+    });
+    render(<OAuthAuthorizeClient />);
+    expect(await screen.findByText('admin_title:{"app":"Claude"}')).toBeTruthy();
+    expect(screen.getByText("admin_scope_read")).toBeTruthy();
+    expect(screen.getByText("admin_scope_write")).toBeTruthy();
+    expect(screen.queryByTestId("oauth-not-owner")).toBeNull();
+    expect(screen.queryByText("scope_write")).toBeNull();
+    fireEvent.click(screen.getByTestId("oauth-approve"));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://claude.ai/cb?code=a1&state=s1"));
+  });
+
+  it("a signed-out admin is asked to sign in, not to the business account", async () => {
+    authRef.current = { user: null, loading: false, logout: vi.fn() };
+    answer({ "/oauth/authorize/check": ADMIN_OK });
+    render(<OAuthAuthorizeClient />);
+    expect(await screen.findByTestId("oauth-login")).toBeTruthy();
+    expect(screen.getByText("admin_login_body")).toBeTruthy();
+    expect(screen.getByText("login_link")).toBeTruthy();
+    expect(screen.queryByText("login_cta")).toBeNull();
+  });
 });

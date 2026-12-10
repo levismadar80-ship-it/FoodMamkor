@@ -587,6 +587,8 @@
       "video_pending_changed": "The business changed the link meanwhile. Refresh and check the new video.",
       "oauth_request_invalid": "The connection request is not valid. Start the connection again from the assistant.",
       "oauth_no_business": "This connection is for business owners, and this account is not linked to any business.",
+      "oauth_not_admin": "This connection is for the admin account only.",
+      "oauth_admin_needs_passkey": "To connect an assistant to the admin account, first add a passkey in the security settings.",
       "campaign_not_found": "Campaign not found",
       "oauth_connection_not_found": "Connection not found",
       "campaign_not_draft": "Only a draft campaign can be changed",
@@ -8378,6 +8380,7 @@
         "heading": "Connected AI assistants",
         "body": "These are the assistants you connected to your account. Each of them can search, order and see your orders. Once disconnected, it can no longer act for you on Mehamakor.",
         "scope_owner": "Manages {business}",
+        "scope_admin": "The admin account",
         "connected_on": "Connected on {date}",
         "last_used": "last used on {date}",
         "never_used": "not used yet",
@@ -10723,7 +10726,11 @@
     "customer_login_body": "To approve, sign in to your Mehamakor account.",
     "customer_scope_read": "See your orders and their status",
     "customer_scope_write": "Prepare an order for you, cancel it, or answer a business about a change. Nothing is sent until you approve it in the chat.",
-    "customer_business_note": "The order reaches the business like an order from the site, and the business approves it."
+    "customer_business_note": "The order reaches the business like an order from the site, and the business approves it.",
+    "admin_title": "{app} wants to connect to the Mehamakor admin account",
+    "admin_login_body": "To approve, sign in to the admin account with its passkey.",
+    "admin_scope_read": "Read admin data: the review queue, businesses, leads and the audit log",
+    "admin_scope_write": "Take admin actions from a fixed list. Before every change the assistant shows it and asks you to approve."
   },
   "appearance": {
     "label": "Appearance",

@@ -3075,6 +3075,28 @@ DELETE /oauth/connections/{grant_id}         get_current_user — disconnect her
 The site serves `/.well-known/oauth-*` through rewrites in `frontend/next.config.js`.
 Details: `docs/MCP.md` «The owner server».
 
+### Admin MCP server (`app/routers/mcp_admin.py`, admin MCP 10/12/2026, refs MEH-2109)
+
+The admin connects Claude to her admin account, so threads read admin data
+without her Chrome. Same authorization server and table; the `resource`
+decides the audience (`oauth_grants.audience = 'admin'`, `producer_id` NULL).
+Off unless env `MCP_ADMIN_ENABLED` is set: while off every route below answers
+404 and an admin `resource` is `invalid_target`.
+
+```
+POST /mcp/admin                              bearer (admin OAuth token). No/invalid token → 401 +
+                                             WWW-Authenticate naming …/api/mcp/admin, scope
+                                             admin:read admin:write. Tools (read-only):
+                                             list_pending_businesses, admin_search_businesses,
+                                             admin_get_business, search_leads, list_audit_log,
+                                             get_admin_stats. 120/minute per connection
+GET  /mcp/admin                              405, Allow: POST
+GET  /.well-known/oauth-protected-resource/api/mcp/admin   RFC 9728 metadata
+POST /oauth/authorize/approve                admin resource: 403 oauth_not_admin unless role admin;
+                                             403 oauth_admin_needs_passkey unless a passkey is
+                                             enrolled; then a mail to the account
+```
+
 ### Customer MCP server (`app/routers/mcp_customer.py`, MEH-2109 step 2b)
 
 A customer connects Claude or ChatGPT to her own account, to order from the
@@ -3092,7 +3114,7 @@ POST /mcp/customer                           bearer (customer OAuth token) — s
                                              the public catalog tools. 120/minute per connection
 GET  /mcp/customer                           405, Allow: POST
 GET  /.well-known/oauth-protected-resource/api/mcp/customer   RFC 9728 metadata
-POST /oauth/authorize/check                  + audience ("owner" | "customer")
+POST /oauth/authorize/check                  + audience ("owner" | "customer" | "admin")
 POST /oauth/authorize/approve                owner resource → require_producer as before;
                                              customer resource → any signed-in account; one
                                              connection per (customer, app), at most 10
