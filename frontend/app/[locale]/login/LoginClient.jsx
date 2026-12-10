@@ -5,7 +5,7 @@ import { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from
 import { useRouter, useSearchParams } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { Link as LocaleLink } from "@/i18n/navigation";
-import Image from "next/image";
+import AuthHeroPane from "@/components/auth/AuthHeroPane";
 import { ArrowRight, EnvelopeSimple, Eye, EyeSlash, Lock } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { PasskeyStepRequired, useAuth } from "@/lib/auth-context";
@@ -21,10 +21,8 @@ import { showToast } from "@/lib/toast";
 import { env } from "@/lib/env";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import InlineMessage from "@/components/ui/InlineMessage";
-import SeedMark from "@/components/brand/SeedMark";
-
-// MEH-3676: display-scale size (DESIGN.md Icons), on the photo scrim.
-const HERO_MARK_PX = 40;
+import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   LoginClient
@@ -275,33 +273,8 @@ function LoginPageBody() {
       )}
       {queryReader}
 
-      {/* Image pane — END (left) on desktop only (MEH-788). MEH-2397: the
-          30vh top band on mobile pushed the first field below the fold and the
-          footer outgrew the form; desktop keeps the split screen untouched. */}
-      <div className="relative hidden lg:block lg:order-2 overflow-hidden">
-        <Image
-          src={heroSrc}
-          alt=""
-          fill
-          sizes="(min-width: 1024px) 50vw"
-          className="object-cover"
-        />
-        {/* scrim — keeps the overlay AA-readable over any part of the photo */}
-        <div
-          className="absolute inset-0 bg-gradient-to-t from-green-900/90 via-green-900/30 to-transparent"
-          aria-hidden="true"
-        />
-        <div className="absolute inset-x-0 bottom-0 p-6 lg:p-10">
-          {/* MEH-3676: the logo closes the line that ends in «מהמקור» (Sapir 22/11, option ב׳). */}
-          <p className="font-headline-display font-black text-2xl lg:text-4xl leading-tight text-green-50 flex flex-wrap items-center gap-3">
-            {t("hero_overlay")}
-            <SeedMark size={HERO_MARK_PX} variant="dark" className="shrink-0" />
-          </p>
-        </div>
-      </div>
-
       {/* Form pane — START (right) on desktop */}
-      <div className="lg:order-1 flex items-center justify-center px-4 py-12 md:py-16">
+      <div className="flex items-center justify-center px-4 py-12 md:py-16">
         {/* S9 "Two Doors": open fields on cream — no floating white auth card. */}
         <div className="w-full max-w-[416px] mx-auto grid gap-6">
 
@@ -312,9 +285,9 @@ function LoginPageBody() {
             {t("title")}
           </span>
           {/* MEH-131: utility-login scale, not /about hero — headline-lg token (32px/900) */}
-          <h1 className="font-headline-lg font-black text-headline-lg leading-tight text-text">
+          <PageTitle kind="page">
             {t("welcome")}
-          </h1>
+          </PageTitle>
           {fromFavorites && (
             <p data-testid="login-reason" className="text-base text-fg-muted">
               {t("reason_favorites")}
@@ -478,7 +451,7 @@ function LoginPageBody() {
                 }`}
               />
               {/* rtl-ok: eye toggle pinned to the inline-end of a dir="ltr" field (logical end-, documented exception) */}
-              <button
+              <Pressable
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 className="absolute end-2 top-1/2 -translate-y-1/2 grid place-items-center w-11 h-11 rounded-full text-fg-muted hover:text-primary transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -490,7 +463,7 @@ function LoginPageBody() {
                 ) : (
                   <Eye size={20} weight="regular" aria-hidden="true" />
                 )}
-              </button>
+              </Pressable>
             </div>
             {passwordInvalid && (
               <InlineMessage id="login-password-error" size="xs" className="text-start">{t("password_required")}</InlineMessage>
@@ -546,6 +519,10 @@ function LoginPageBody() {
         </p>
         </div>
       </div>
+
+      {/* Image pane — END (left) on desktop only (MEH-788). After the form
+          in the DOM: AuthHeroPane says why (MEH-4417). */}
+      <AuthHeroPane src={heroSrc} sizes="(min-width: 1024px) 50vw" mark />
     </div>
   );
 }

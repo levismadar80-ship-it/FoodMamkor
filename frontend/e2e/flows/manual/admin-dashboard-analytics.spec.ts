@@ -416,7 +416,7 @@ test.describe("/admin/producers — the risk badge", () => {
     await page.goto("/he/admin/producers");
     await expect(page.getByRole("row", { name: /עסק אדום/ })).toBeVisible({ timeout: 15_000 });
     await expect(badge(page, "עסק ללא ציון")).toHaveText("אין מידע");
-    await expect(badge(page, "עסק ללא ציון")).toHaveClass(/bg-gray-100/);
+    await expect(badge(page, "עסק ללא ציון")).toHaveClass(/bg-background-alt/);
     await expect(badge(page, "עסק ירוק")).toHaveText("סיכון נמוך (20)");
     await expect(badge(page, "עסק ירוק")).toHaveClass(/bg-primary\/20/);
     await expect(badge(page, "עסק צהוב")).toHaveText("סיכון בינוני (50)");

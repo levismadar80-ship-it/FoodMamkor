@@ -1,4 +1,5 @@
 // @ts-check
+
 // Cloudinary URL helper — injects f_auto,q_auto so images ship as WebP/AVIF
 // with automatic quality. Safe for non-Cloudinary URLs (returned unchanged).
 //
@@ -20,7 +21,9 @@
 // aspectRatio it pairs with c_limit (downscale only — never upscales a
 // smaller original); with aspectRatio the w_ rides the existing c_fill.
 // Used by HomeHero so the 4032px hero original ships at w_1920.
-//
+
+import { MARKET } from "./site-region.js"; // MEH-4443
+
 // MEH-2001: that width was OPT-IN, and almost nothing opted in — so every
 // other call site delivered the full original. Cloudinary support measured
 // a 5886px / 2.43MB WebP rendered into a 1437px box; unbounded delivery ran
@@ -58,7 +61,7 @@ export function isCloudinaryUrl(url) {
 // copy (infra/cloudflare/image-cache/worker.js; a missing copy is a 302 back to
 // Cloudinary). The key is <crop>/w<width>/<path after /upload/>. Only shapes
 // and widths the backend writes are mapped; anything else stays on Cloudinary.
-export const R2_IMAGE_HOST = "https://img.mehamakor.co.il";
+export const R2_IMAGE_HOST = `https://img.${MARKET.siteDomain}`;
 const OUR_CLOUD = "dfzpscjks";
 const R2_CROPS = { "4:3": "4x3", "16:10": "16x10", "1:1": "1x1", "16:9": "16x9" };
 const R2_WIDTHS = [320, 640, DEFAULT_MAX_WIDTH];

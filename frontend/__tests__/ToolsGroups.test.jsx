@@ -53,7 +53,7 @@ vi.mock("@/components/producer/ShareKitSection", () => ({ default: () => null })
 vi.mock("@/components/dashboard/staff/StaffCard", () => ({ default: () => null }));
 vi.mock("@/lib/producer-completeness", () => ({ producerCompleteness: () => ({ missing: [], priority: "green" }) }));
 
-const { state } = vi.hoisted(() => ({ state: { status: "approved", rescue: false, newTools: new Set() } }));
+const { state } = vi.hoisted(() => ({ state: { status: "approved", rescue: false, kind: "producer", newTools: new Set() } }));
 vi.mock("@/lib/rescue", () => ({ rescueBagsEnabled: () => state.rescue }));
 vi.mock("@/hooks/useWhatsNew", () => ({ useNewTools: () => state.newTools }));
 vi.mock("@/lib/api", () => ({
@@ -63,7 +63,7 @@ vi.mock("@/lib/api", () => ({
         return Promise.resolve({ data: { producer: { id: "7", name: "חוות ערוגות נועם", status: state.status } } });
       }
       if (url === "/producers/me") {
-        return Promise.resolve({ data: { id: 7, slug: "arugot-noam", status: state.status, kind: "producer", images: [], categories: [] } });
+        return Promise.resolve({ data: { id: 7, slug: "arugot-noam", status: state.status, kind: state.kind, images: [], categories: [] } });
       }
       return Promise.resolve({ data: [] });
     }),
@@ -76,6 +76,7 @@ const hrefs = (el) => within(el).queryAllByRole("link").map((a) => a.getAttribut
 beforeEach(() => {
   state.status = "approved";
   state.rescue = false;
+  state.kind = "producer";
   state.newTools = new Set();
 });
 
@@ -151,6 +152,17 @@ describe("«כלים» grouped by task (MEH-3669)", () => {
     expect(within(card).getByText("business_features.items.group_buys.tile_title")).toBeInTheDocument();
     expect(screen.queryByTestId("tool-group-rescue")).toBeNull();
     expect(screen.queryByTestId("tool-group-opportunities")).toBeNull();
+  });
+
+  // MEH-4467 persona walkthrough: a market organizer saw «קבוצות רכישה»,
+  // filled the form, and got the server's 403 (group_buys.py, MEH-2459).
+  it("an organizer gets no group-buy or bags tile, events stay", async () => {
+    state.rescue = true;
+    state.kind = "organizer";
+    render(<ToolsPage />);
+    await screen.findByTestId("tool-group-events");
+    expect(screen.queryByTestId("tool-group-group-buys")).toBeNull();
+    expect(screen.queryByTestId("tool-group-rescue")).toBeNull();
   });
 
   it("MEH-4461: bags on → a bags tile beside it, one link each", async () => {

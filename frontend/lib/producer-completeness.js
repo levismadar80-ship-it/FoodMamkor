@@ -112,8 +112,12 @@ export function producerCompleteness(p) {
   // HAS hours, and the old check would have kept telling her she did not —
   // while pointing at an editor this change removed.
   // MEH-2447: an owner who answered «בתיאום מראש» is not asked to invent hours.
-  const noHours = !resolveStoreHours(p) && !(p.by_arrangement && p.has_physical_location !== false)
-    && !(p.has_physical_location === false && !p.offers_delivery); // MEH-3977: no place, no hours
+  // MEH-4467: no place for visitors → no visitor hours to ask for, whether she
+  // ships (T6, delivery hours live in the order settings) or not (MEH-3977).
+  // Asking anyway left a row she could never complete: HoursCard has no
+  // location to hang the hours on.
+  const noHours = !resolveStoreHours(p) && !p.by_arrangement
+    && p.has_physical_location !== false;
   if (noHours) missing.push(COMPLETENESS_FIELDS.hours);
 
   let priority = "green";

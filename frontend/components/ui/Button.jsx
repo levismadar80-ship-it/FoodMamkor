@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { useTranslations } from "next-intl";
 import ButtonSpinner from "@/components/ButtonSpinner";
 
 /**
@@ -22,7 +23,8 @@ import ButtonSpinner from "@/components/ButtonSpinner";
  *            flex order; pass a pre-mirrored glyph for directional arrows).
  *
  * Loading swaps the leading slot for a spinner, sets aria-busy and the gerund
- * aria-label "בטעינה…", and blocks pointer events.
+ * aria-label a11y.button_loading («בטעינה…», MEH-3158), and blocks pointer
+ * events.
  *
  * @example
  * <Button variant="primary" size="lg" leadingIcon={<MagnifyingGlass />}>חיפוש</Button>
@@ -96,6 +98,7 @@ export default function Button({
   children,
   ...rest
 }) {
+  const t = useTranslations("a11y");
   const isDisabled = disabled || loading;
 
   return (
@@ -103,7 +106,7 @@ export default function Button({
       type={type}
       disabled={isDisabled}
       aria-busy={loading || undefined}
-      aria-label={loading ? "בטעינה…" : undefined}
+      aria-label={loading ? t("button_loading") : undefined}
       className={[
         buttonLook(variant, size),
         "disabled:opacity-50 disabled:pointer-events-none",

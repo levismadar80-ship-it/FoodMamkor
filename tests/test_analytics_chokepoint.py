@@ -236,6 +236,14 @@ def _backend_py_files() -> list[pathlib.Path]:
     ]
 
 
+def _files_outside_choke_point() -> list[pathlib.Path]:
+    # Filtered at collection, not skipped at run time: a skip inside the test
+    # reads as a pass in the summary and hid which file was exempt.
+    return [
+        f for f in _backend_py_files() if f.resolve() != CHOKE_POINT.resolve()
+    ]
+
+
 class TestChokePointIsEnforced:
     def test_backend_files_scanned_is_not_zero(self):
         """Control. A glob that matches nothing reports the same clean result
@@ -246,10 +254,15 @@ class TestChokePointIsEnforced:
             "a clean result from it means nothing"
         )
 
-    @pytest.mark.parametrize("path", _backend_py_files(), ids=lambda p: p.name)
+    def test_exactly_one_file_is_exempt(self):
+        """The exemption below removes the choke point and nothing else."""
+        exempt = set(_backend_py_files()) - set(_files_outside_choke_point())
+        assert [p.resolve() for p in exempt] == [CHOKE_POINT.resolve()]
+
+    @pytest.mark.parametrize(
+        "path", _files_outside_choke_point(), ids=lambda p: p.name
+    )
     def test_no_analytics_write_outside_the_choke_point(self, path):
-        if path.resolve() == CHOKE_POINT.resolve():
-            pytest.skip("this IS the choke point")
         writes = find_analytics_writes(
             path.read_text(encoding="utf-8"), str(path)
         )

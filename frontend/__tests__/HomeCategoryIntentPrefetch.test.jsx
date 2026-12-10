@@ -15,11 +15,18 @@ vi.mock("@/i18n/navigation", () => ({
   ),
   useRouter: () => ({ prefetch, push: () => {}, replace: () => {} }),
 }));
-vi.mock("next-intl", () => ({ useTranslations: () => Object.assign((k, v) => (v?.name ? `${k}:${v.name}` : k), { has: () => false }) }));
+// MEH-4467: the cards carry a slug only; the shown name is the real
+// he.json category_names.<slug>, every other key echoes itself.
+vi.mock("next-intl", async () => {
+  const he = (await import("@/messages/he.json")).default;
+  const name = (k) => (k.startsWith("category_names.") ? he.category_names[k.slice(15)] : undefined);
+  const t = (k, v) => name(k) ?? (v?.name ? `${k}:${v.name}` : k);
+  return { useTranslations: () => Object.assign(t, { has: (k) => name(k) !== undefined }) };
+});
 vi.mock("framer-motion", () => ({ useInView: () => true }));
 vi.mock("@/components/FadeInSection", () => ({ default: ({ children }) => <div>{children}</div> }));
 
-const DB = [{ id: 1, name: "בשר" }, { id: 2, name: "דגים" }];
+const DB = [{ id: 1, name: "בשר", slug: "meat" }, { id: 2, name: "דגים", slug: "fish" }];
 
 describe("home category tiles prefetch on intent (MEH-4088)", () => {
   beforeEach(() => prefetch.mockClear());

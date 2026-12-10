@@ -413,12 +413,13 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     Churn loop → arm auto-merge for the next clean window.
     **`bash scripts/merge-staging.sh` does the fetch and merge in one step
     (MEH-4440)** and settles the mechanical conflicts itself: message JSON by
-    key (`scripts/git-json-merge.mjs`), and generated files (`CODE_INDEX.md`,
-    `openapi.json`, `lib/generated/`) by regenerating them after the merge.
-    A real conflict still stops it with git's own markers. If it cannot
-    regenerate (no backend venv or orval), it says so and the branch is not
-    pushed until it is: CI catches a stale `CODE_INDEX.md`, not an
-    `openapi.json` that is stale against the backend. GitHub's merge button and
+    key (`scripts/git-json-merge.mjs`), and `openapi.json` by regenerating it
+    after the merge. `lib/generated/` and the code index are not committed at
+    all (made at install / computed on demand, MEH-4440), so they never
+    conflict. A real conflict still stops it with git's own markers. If it
+    cannot regenerate (no backend venv), it says so and the branch is not
+    pushed until it is: CI does not catch an `openapi.json` that is stale
+    against the backend. GitHub's merge button and
     Mergify ignore merge drivers, so this helps where the thread merges locally.
 26. **Verify PR scope before migration or close-without-merge.** List the files
     (`gh pr view N --json files`); anything beyond `*.md`/`docs/` is a code
@@ -505,6 +506,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     Slug = sub-issue id; body ends `Closes MEH-<sub>` on its own
     line. Auto-close-parent is ON — so a parent that must stay open (e.g. a
     drain control card) never gets its docs sub-issue as a child.
+    **The PR that finishes a card says `Closes`; a PR that leaves work on the
+    card says `Refs` and adds `Remaining: <what is still open>`** (Sapir
+    09/12: 27 of 38 merged PRs said `Refs`, and their cards stayed open after
+    the last one). `linear-close-line-guard.sh` holds the line.
 37. **Placement research before code for every new UI feature (MEH-2725).**
     A new block, row, button or banner gets a short placement study before the
     first edit: (1) who sees it and what she came to do at that moment; (2) a
@@ -635,6 +640,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     | Anything that collects, keeps, sends out or shows personal data: models, migrations, deps, settings, schemas, the AI connector, sign-in, email / WhatsApp / push, analytics (MEH-4435) | `israeli-privacy-shield`; PR line `Privacy:` — the three questions in `docs/privacy/README.md` |
     | Code that the terms, cookie notice, owner guides or outreach facts sheet describe (MEH-4436) | PR lines `Terms:` / `Cookies:` / `Guides:` / `Outreach:` as `docs/text-map.tsv` maps them (`text-map-guard.sh`, blocking); new copy still needs Sapir's word-for-word OK |
     | Hebrew copy, labels, errors, emails | `hebrew-content-writer`, `clarify` (copy still needs Sapir's word-for-word OK, rule 22) |
+    | A new or changed business guide (`/about/for-businesses/guides`) | read `docs/guides/WRITING_GUIDES.md` first (shape, no second guide on one topic); `hebrew-content-writer`, `clarify` |
     | Accessibility, forms, modals | `israeli-accessibility-compliance` |
     | Signup / registration / onboarding | `signup-flow-cro`, `onboarding-cro`, `form-cro` |
     | Metadata, landing pages, sitemap, JSON-LD | `seo-audit`, `schema-markup`, `ai-seo` |

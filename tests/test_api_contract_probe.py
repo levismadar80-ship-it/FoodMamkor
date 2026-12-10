@@ -199,3 +199,6 @@ def test_reads_through_the_shared_data_layer_are_frontend_calls():
     assert cac.USE_API_CALL_RE.search('useApi("/a", { params })').group("path") == "/a"
     # A concatenated path is not a call to its first piece.
     assert not cac.USE_API_CALL_RE.search('useApi("/x/" + id)')
+    # MEH-4467: the admin list hook reads through useUserApi, so it is a GET caller.
+    assert cac.USE_API_CALL_RE.search('useAdminList("/admin/recipes", { params })').group("path") == "/admin/recipes"
+    assert not cac.USE_API_CALL_RE.search('useAdminListing("/admin/x")')

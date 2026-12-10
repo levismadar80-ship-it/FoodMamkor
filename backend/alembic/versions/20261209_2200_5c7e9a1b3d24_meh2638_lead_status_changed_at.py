@@ -1,7 +1,7 @@
 """outreach_leads.status_changed_at: when a lead last changed status
 
 Revision ID: 5c7e9a1b3d24
-Revises: fc48a0f70c23
+Revises: e1c7a3f9b5d2
 Create Date: 2026-12-09 22:00:00.000000+00:00
 
 MEH-2638 (Sapir 03/11: a suggester's email is kept 180 days after the lead
@@ -32,7 +32,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "5c7e9a1b3d24"
-down_revision: Union[str, None] = "fc48a0f70c23"
+down_revision: Union[str, None] = "e1c7a3f9b5d2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

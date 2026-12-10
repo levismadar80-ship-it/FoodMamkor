@@ -1256,6 +1256,8 @@ Self-declared "vegan" is a dietary claim, not an allergen-safety claim (UK guida
 | 1 en | `badges.vegan.tooltip` | `The business has products marked vegan in its catalog.` | `The business has products marked vegan in its catalog. If you have a milk or egg allergy, please check directly with the business.` | ✅ MEH-1508 PR |
 | 2 en | `badges.vegan_all.tooltip` | `As declared by the business` | `As declared by the business. If you have a milk or egg allergy, please check directly with the business.` | ✅ MEH-1508 PR |
 
+Superseded 08/12/2026 by MEH-4451 (Sapir approved word for word): the closing sentence of both tooltips, and of `producer.detail.header.gluten_facility.shared`, is now «כדאי לשאול אותם ישירות.» (en "please ask them directly."), so «בית העסק» is not said twice in one tooltip.
+
 ### MEH-2858 — footer «גלו»: group buys and rescue bags (exact words in the card, existing product names — Sapir 09/11)
 Each link shows only while its hub has at least one public item (`lib/use-hub-nav-gate.js`), after «חוויות», last in the group («אודות» moved to «עלינו» in PR 2).
 | # | Key | Before | After | Status |

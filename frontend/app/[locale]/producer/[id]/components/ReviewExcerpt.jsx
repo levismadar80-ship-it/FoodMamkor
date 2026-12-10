@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { CaretLeft } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import * as Sentry from "@/lib/sentry-capture";
 import { readFirstReviewsPage } from "@/lib/reviews-page";
 import { excerptFromReviewsPage } from "@/lib/review-excerpt";
@@ -32,12 +33,18 @@ import { excerptFromReviewsPage } from "@/lib/review-excerpt";
  * answer is not re-read when reviewsCount changes: the slug page is cached
  * 60 s, so a new or removed review shows here within that minute.
  *
- * @param {{ producerId: string | number, reviewsCount?: number, initialExcerpt?: string | null }} props
+ * `href` (05/12/2026): the bag page links the quote to the business page's
+ * reviews; on the business page it stays the in-page #reviews.
+ *
+ * @param {{ producerId: string | number, reviewsCount?: number, initialExcerpt?: string | null, href?: string }} props
  */
-export default function ReviewExcerpt({ producerId, reviewsCount = 0, initialExcerpt = undefined }) {
+export default function ReviewExcerpt({ producerId, reviewsCount = 0, initialExcerpt = undefined, href = "#reviews" }) {
   const t = useTranslations();
   const fromServer = initialExcerpt !== undefined;
-  const [excerpt, setExcerpt] = useState(/** @type {string | null} */ (fromServer ? initialExcerpt : null));
+  const [fetched, setExcerpt] = useState(/** @type {string | null} */ (null));
+  // A quote the caller holds is read from the prop each render, so a caller
+  // that reads it again (the bag page after a cancel) is followed.
+  const excerpt = fromServer ? initialExcerpt : fetched;
 
   useEffect(() => {
     // Guard: zero reviews → no fetch at all (Sapir condition a). The server
@@ -62,6 +69,9 @@ export default function ReviewExcerpt({ producerId, reviewsCount = 0, initialExc
   }, [producerId, reviewsCount, fromServer]);
 
   if (!excerpt) return null;
+  // Another page's reviews go through the locale-aware Link; the in-page
+  // #reviews anchor stays a plain <a>.
+  const Anchor = href.startsWith("#") ? "a" : Link;
 
   // MEH-1334: the editorial pull-quote, quiet source footer.
   // MEH-2596: a gold rule at the inline-start replaces the hairline frame and
@@ -69,8 +79,8 @@ export default function ReviewExcerpt({ producerId, reviewsCount = 0, initialExc
   // `italic` only made the browser slant the letters. Display face, 20px.
   // The #reviews anchor, self-hiding guards, and testids are unchanged.
   return (
-    <a
-      href="#reviews"
+    <Anchor
+      href={href}
       className="mt-6 block border-s-[3px] border-accent ps-4 py-1 rounded-none transition-colors hover:bg-primary/[0.03] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
       data-testid="review-excerpt"
     >
@@ -88,6 +98,6 @@ export default function ReviewExcerpt({ producerId, reviewsCount = 0, initialExc
         <CaretLeft size={12} aria-hidden="true" />
       </span>
       <span className="sr-only">{t("producer.detail.header.review_excerpt_aria")}</span>
-    </a>
+    </Anchor>
   );
 }

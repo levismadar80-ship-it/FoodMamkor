@@ -42,7 +42,8 @@ vi.mock("next-intl", () => ({
 }));
 
 const post = vi.fn();
-vi.mock("@/lib/api", () => ({ default: { post: (...a) => post(...a) } }));
+const put = vi.fn();
+vi.mock("@/lib/api", () => ({ default: { post: (...a) => post(...a), put: (...a) => put(...a) } }));
 
 vi.mock("@/components/PhoneVerifyCard", () => ({
   default: ({ onVerified }) => (
@@ -334,5 +335,89 @@ describe("ProfileCompletenessCard — draft mode (MEH-3659: only what blocks sub
       <ProfileCompletenessCard producer={{ ...draft, categories: cats, producer_license_number: "12345" }} />,
     );
     expect(screen.queryByTestId("completeness-license-note")).toBeNull();
+  });
+});
+
+
+// MEH-4463: a recommended row that is not true of every business (hours,
+// owner photo) can be marked «לא רלוונטי לעסק שלנו»; it leaves the list and
+// the count. A required row never offers it.
+const dismissRow = (/** @type {string} */ key) => {
+  fireEvent.click(within(screen.getByTestId(`completeness-dismiss-${key}`)).getByRole("button"));
+  fireEvent.click(screen.getByRole("menuitem", { name: "not_relevant" }));
+};
+
+describe("ProfileCompletenessCard — not relevant", () => {
+  it("hours: the button saves on the server, the row leaves the count, «ביטול» is offered", async () => {
+    put.mockReset();
+    put.mockResolvedValueOnce({ data: { dismissed_hints: ["checklist:hours"], customer_questions_missing: [] } });
+    render(<ProfileCompletenessCard producer={{ ...base, opening_hours: "" }} />);
+    expect(counter()).toBe("6 מתוך 7");
+    dismissRow("hours");
+    await waitFor(() => expect(screen.getByTestId("completeness-row-hidden")).toBeInTheDocument());
+    expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "checklist:hours", dismissed: true });
+    expect(screen.queryByTestId("completeness-open-hours")).toBeNull();
+    expect(screen.getByTestId("dismissed-hints-restore")).toBeInTheDocument();
+    cleanup();
+  });
+
+  it("a stored dismissal hides the row on load; with everything else done the card reads complete", () => {
+    render(<ProfileCompletenessCard producer={{ ...base, opening_hours: "", dismissed_hints: ["checklist:hours"] }} />);
+    expect(screen.getByText("העמוד מלא")).toBeInTheDocument();
+    expect(screen.getByTestId("dismissed-hints-restore")).toBeInTheDocument();
+    cleanup();
+  });
+
+  it("row «ביטול» brings the row back", async () => {
+    put.mockReset();
+    put
+      .mockResolvedValueOnce({ data: { dismissed_hints: ["checklist:hours"], customer_questions_missing: [] } })
+      .mockResolvedValueOnce({ data: { dismissed_hints: [], customer_questions_missing: [] } });
+    render(<ProfileCompletenessCard producer={{ ...base, opening_hours: "" }} />);
+    dismissRow("hours");
+    const notice = await screen.findByTestId("completeness-row-hidden");
+    fireEvent.click(within(notice).getByRole("button"));
+    await waitFor(() => expect(screen.getByTestId("completeness-open-hours")).toBeInTheDocument());
+    expect(put).toHaveBeenLastCalledWith("/producers/me/dismissed-hints", { key: "checklist:hours", dismissed: false });
+    expect(screen.queryByTestId("completeness-row-hidden")).toBeNull();
+    cleanup();
+  });
+
+  it("«להחזיר את מה שהסתרתם» sends one PUT per hidden key and shows everything again", async () => {
+    put.mockReset();
+    put
+      .mockResolvedValueOnce({ data: { dismissed_hints: ["question:payment"], customer_questions_missing: [] } })
+      .mockResolvedValueOnce({ data: { dismissed_hints: [], customer_questions_missing: ["payment"] } });
+    render(
+      <ProfileCompletenessCard
+        producer={{ ...base, opening_hours: "", dismissed_hints: ["checklist:hours", "question:payment"], customer_questions_missing: [] }}
+      />,
+    );
+    expect(screen.queryByTestId("completeness-open-hours")).toBeNull();
+    fireEvent.click(screen.getByTestId("dismissed-hints-restore"));
+    await waitFor(() => expect(screen.getByTestId("customer-question-payment")).toBeInTheDocument());
+    expect(put).toHaveBeenCalledTimes(2);
+    expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "checklist:hours", dismissed: false });
+    expect(put).toHaveBeenCalledWith("/producers/me/dismissed-hints", { key: "question:payment", dismissed: false });
+    expect(screen.getByTestId("completeness-open-hours")).toBeInTheDocument();
+    expect(screen.queryByTestId("dismissed-hints-restore")).toBeNull();
+    cleanup();
+  });
+
+  it("a failed save says so and keeps the row", async () => {
+    put.mockReset();
+    put.mockRejectedValueOnce(new Error("500"));
+    render(<ProfileCompletenessCard producer={{ ...base, opening_hours: "" }} />);
+    dismissRow("hours");
+    expect(await screen.findByTestId("dismissed-hints-error")).toBeInTheDocument();
+    expect(screen.getByTestId("completeness-open-hours")).toBeInTheDocument();
+    cleanup();
+  });
+
+  it("required rows have no «not relevant» button", () => {
+    render(<ProfileCompletenessCard producer={{ ...base, images: [], opening_hours: "" }} />);
+    expect(screen.queryByTestId("completeness-dismiss-image")).toBeNull();
+    expect(screen.getByTestId("completeness-dismiss-hours")).toBeInTheDocument();
+    cleanup();
   });
 });
