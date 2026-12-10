@@ -234,9 +234,14 @@ mechanical checks, then one rule for the threads:
 
 ## Rule 5a — Adversarial review before every merge to staging
 
-Run `/adversarial-review` on all changed files; fix every REFEREE verdict before
-the PR. The independent pass is a **fresh reviewer subagent** given the diff and
-the card's acceptance_criteria; its findings are fixed or answered in the PR. Its
+**One review, once, at the end (Sapir 10/12, «לתקן מהשורש»; claude.dev
+«Unhobbling agent harnesses», 08/12/2026: an added review stage cost ~89% more
+per task with no accuracy gain).** The review is a **fresh reviewer subagent**,
+started after CI is green, given the diff, the card's acceptance_criteria and,
+as its checklist, `.claude/commands/adversarial-review.md` plus every variant
+that fits (workflow.md «PR Review Workflow»). Its findings are fixed or
+answered in the PR. There is no separate in-session `/adversarial-review` run
+before it, and a variant is a checklist for it, not another run. Its
 brief always asks one more question: which docs describe what this diff changed
 (rule 11), and were they updated in it (MEH-3192 — no guard can see this); and which sentence a business or a customer reads on the site (the FAQs, /join, emails, the chat prompt) this diff makes untrue (MEH-4459, Sapir 08/12: «איך זה לא התבסס על הקוד?»). It
 also asks whether a new component or helper in the diff already exists under
@@ -262,13 +267,13 @@ never dropped.
 
 ## Rule 20 — Review order: CI before adversarial (mandatory)
 
-`npm run build → pytest tests/test_api.py → /adversarial-review → merge`.
-Never adversarial before CI passes.
+`npm run build → pytest tests/test_api.py → rule-5a reviewer → merge`.
+Never review before CI passes.
 
 ### Exception — central components
 
 `MapClient.jsx`, `ProducerDetail`, `main.py` (`.claude/central-components.json`):
-run adversarial even if the build fails.
+run the rule-5a reviewer even if the build fails.
 
 ---
 
@@ -276,7 +281,7 @@ run adversarial even if the build fails.
 
 - [ ] `npm run build` passes
 - [ ] `pytest tests/test_api.py` passes
-- [ ] `/adversarial-review` עבר — all REFEREE verdicts fixed
+- [ ] the rule-5a fresh reviewer ran — every finding fixed or answered
 
 ---
 

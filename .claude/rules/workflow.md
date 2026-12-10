@@ -369,7 +369,8 @@ PR שעומד ב-2+ מ: 500+ שורות · auth / payments / DB migration · ref
 
 ### Specialized adversarial-review variants (MEH-428)
 
-Run every variant that fits (base `/adversarial-review` otherwise):
+The rule-5a reviewer's brief includes every variant that fits, as its
+checklist (base `/adversarial-review` otherwise); a variant is not a separate run:
 `-types` (models / schemas / `lib/schemas.js` / alembic) · `-errors`
 (services / routers / background tasks / `try`/`except` in side effects) ·
 `-coverage` (helper extraction, central component, new endpoint or component) ·
@@ -654,7 +655,7 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     | Speed | `optimize` |
     | Big or ambiguous feature | `grilling` (rule 4 interview) |
     | Linear grooming | `backlog-groom` |
-    | Any code PR | `mehamakor-dod`, `adversarial-review` (+ variant, rule 5a), `security-review` for auth / upload / routers |
+    | Any code PR | `mehamakor-dod`; the rule-5a reviewer, whose brief carries `adversarial-review` + the variant that fits; `security-review` for auth / upload / routers |
 
 44. **Three first-frame questions before code that changes a public page
     (Sapir 30/11, MEH-4064).** For every part the card adds or changes on a
