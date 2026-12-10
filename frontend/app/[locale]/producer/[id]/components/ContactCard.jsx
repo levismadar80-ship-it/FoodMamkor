@@ -18,6 +18,7 @@ import {
 
 import PrimaryContactButton, { waGreeting } from "@/components/PrimaryContactButton";
 import Button from "@/components/ui/Button";
+import Pressable from "@/components/ui/Pressable";
 import { ContactCircle, scrollToProducts, takesSiteOrdersFirst } from "@/components/public/OrderBar"; // MEH-4001
 import { contactHref, duplicatesPrimary, getPrimaryMethod } from "@/lib/contact-method";
 import { instagramHandle } from "@/lib/social-links";
@@ -452,8 +453,7 @@ export default function ContactCard({ producer, isVacation }) {
             })}
 
             {collapsed && (
-              <button
-                type="button"
+              <Pressable
                 onClick={() => {
                   focusRevealed.current = true;
                   setShowAllChannels(true);
@@ -467,7 +467,7 @@ export default function ContactCard({ producer, isVacation }) {
                   <DotsThree size={18} weight="bold" aria-hidden="true" />
                 </span>
                 {t("producer.detail.contact_card.more")}
-              </button>
+              </Pressable>
             )}
 
             {/* MEH-1583: the revealed number is the LAST child of the same
