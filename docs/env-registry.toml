@@ -1149,3 +1149,43 @@ secret = false
 status = "active"
 set_in = []
 purpose = "Backup bucket (mehamakor-backups)."
+
+[vars.BROWSERSTACK_USERNAME]
+owner = "ci"
+integration = "qa"
+secret = true
+status = "active"
+set_in = ["github:secret"]
+purpose = "BrowserStack Automate user for the real-iPhone swipe check (scripts/ios-sim/browserstack_swipe.py, iphone-real-device.yml, MEH-4167). Sapir adds it; never printed."
+
+[vars.BROWSERSTACK_ACCESS_KEY]
+owner = "ci"
+integration = "qa"
+secret = true
+status = "active"
+set_in = ["github:secret"]
+purpose = "Its access key."
+
+[vars.IOS_SAFARI_SWIPE]
+owner = "ci"
+integration = "qa"
+secret = false
+status = "active"
+set_in = []
+purpose = "Set to 1 to add the idb edge-swipe phase to scripts/ios-sim/back_check.py (MEH-4167); off by default."
+
+[vars.IOS_GATE]
+owner = "ci"
+integration = "qa"
+secret = false
+status = "active"
+set_in = []
+purpose = "Set to 1 by ios-safari-check.yml on a release PR to main: one device, no site cache, no Safari rounds, the Back-swipe result decides (MEH-4167). Set inside the workflow, not on any platform."
+
+[vars.PATH]
+owner = "platform"
+integration = "runtime"
+secret = false
+status = "active"
+set_in = []
+purpose = "The shell PATH; scripts/ios-sim/swipe_check.py puts Homebrew node first on the macOS runner."
