@@ -37,7 +37,7 @@ def test_zero_businesses_gives_empty_rows(client, db):
 def test_counts_windows_owner_and_order(client, db):
     now = utc_now()
     busy = make_producer(db, name="עסק עם פניות")
-    quiet = make_producer(db, name="עסק שקט")
+    make_producer(db, name="עסק שקט")
     make_producer(db, name="ממתין", status="pending")  # not live: no row
     # busy: 2 views this week from two visitors, 1 last week; 1 WhatsApp + 1
     # phone click this week, 1 WhatsApp click last week.
@@ -93,4 +93,3 @@ def test_counts_windows_owner_and_order(client, db):
         "no_contacts": 1,
         "no_owner": 1,
     }
-    assert quiet.id is not None
