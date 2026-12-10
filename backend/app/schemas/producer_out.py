@@ -560,7 +560,7 @@ class ProducerDetailOut(ProducerListOut):
     # the business page route only (product_order_custom.custom_request_lead_days).
     custom_request_lead_days: int | None = None
     # MEH-4572: «הכי מוזמנים» — up to 4 product ids the business's customers
-    # ordered most on the site (services/popular_products.py). Business page
+    # ordered most, site and hand-added orders (services/popular_products.py). Business page
     # route only, and only while it takes site orders; [] everywhere else.
     popular_product_ids: list[str] = []
     # MEH-210 Phase 2 — custom WhatsApp question chips

@@ -1,6 +1,7 @@
 """«הכי מוזמנים» on the business page (Refs MEH-4572).
 
-The products of one business that its customers ordered most on the site, so
+The products of one business that its customers ordered most (site orders and
+the ones the business added by hand), so
 the page can offer them as a filter chip. Computed from the business's own
 product orders; no buyer data leaves this module, only product ids.
 
