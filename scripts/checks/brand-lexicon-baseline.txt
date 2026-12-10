@@ -55,56 +55,40 @@
 #     to the model, not the reader — same as the producer_risk.py note above;
 #     a reword batch leaves them alone.
 #
-#   24/11/2026: the reword batches landed (MEH-3807, MEH-3812, MEH-3815; Sapir
-#   approved «מאשרת הכל») and --update-baseline dropped their 230 lines. What
-#   is left is kept on purpose:
-#     - nav.footer.brand_tagline — the slogan is locked by ADR-011.
-#     - admin.* and admin_extra.py (since MEH-3537 services/admin_user_writes.py)
-#       — admin copy and scripts to a named owner.
-#     - guides.customer_messages.* and onboarding_followup.py — sample
-#       messages a business sends to one named customer, quoted as examples
-#       (§9 exempts a message to a named person).
-#     - privacy.sections.data.items.ugc.label «על ידך» — privacy-policy text,
-#       left for a legal-text pass rather than a copy batch.
-#     - dev/components/page.jsx — the internal component gallery.
+# ADDED BY MEH-4459 (08/12/2026) — the whatsapp-only-channel rule.
 #
-#   06/12/2026 (MEH-4124 v2): guides.pricing_calculator.vat «עוסק מורשה» is the
-#   tax authority's name for a VAT-registered business, set against «עוסק פטור»
-#   in the pricing calculator's VAT choice. A legal term, not a verification tier
-#   (ADR-022: legal surfaces may keep it); the two he.json «מורשה» lines are those.
-#   The two pricing_reader.py lines are the same tax term: one in the prompt to
-#   the model, one in the check that her text says it.
-#
-#   02/12/2026 (MEH-4148): admin_digest.py «ממתינים לאישור שלך» is the section
-#   title of the admin's own morning email, addressed to Sapir by name, and
-#   approved by her word for word that day (same reason as admin.* above).
-#     NOTE: the line below is that one occurrence.
+#   whatsapp-only-channel · כפתור הוואטסאפ   (he.json dashboard.*)
+#     The owner's insights count WhatsApp clicks on their own
+#     (whatsapp_clicks); every other channel is the separate «קליקים על טלפון,
+#     אתר ועוד» tile. These strings name that WhatsApp-only number, so they
+#     are true for every business.
+#   whatsapp-only-channel · לשאול בוואטסאפ   (he.json group_buys.delivery
+#     .coverage_cta.known_city, dashboard insights scope)
+#     The button opens a wa.me link to the business's number
+#     (components/CoverageRequestCta.jsx), so it IS a WhatsApp action, and the
+#     insights line counts presses of that button.
+backend/app/routers/chat.py	singular-address	 שלך
+backend/app/routers/chat.py	singular-address	 שלך
+backend/app/routers/chat.py	singular-address	 שלך
+backend/app/routers/chat.py	singular-address	 שלך
 backend/app/services/admin_digest.py	singular-address	 שלך
 backend/app/services/admin_user_writes.py	singular-address	 שלך
-backend/app/routers/chat.py	singular-address	 שלך
-backend/app/routers/chat.py	singular-address	 שלך
-backend/app/routers/chat.py	singular-address	 שלך
-backend/app/routers/chat.py	singular-address	 שלך
 backend/app/services/experience_moderation.py	licensed-term	מורשים
 backend/app/services/onboarding_followup.py	singular-address	 לך
 backend/app/services/onboarding_followup.py	singular-address	 שלך
 backend/app/services/onboarding_followup.py	singular-address	 שלך
-backend/app/services/producer_recipe_moderation.py	yatzran	יצרנית
-backend/app/services/producer_recipe_moderation.py	yatzran	יצרנית
 backend/app/services/pricing_reader.py	licensed-term	מורשה
 backend/app/services/pricing_reader.py	licensed-term	מורשה
+backend/app/services/producer_recipe_moderation.py	yatzran	יצרנית
+backend/app/services/producer_recipe_moderation.py	yatzran	יצרנית
 backend/app/services/producer_risk.py	marketplace	marketplace
 frontend/app/[locale]/dev/components/page.jsx	singular-address	 לך
-frontend/messages/en.json	marketplace	marketplace
 frontend/messages/he.json	feminine-address	אלייך
 frontend/messages/he.json	licensed-term	מורשה
 frontend/messages/he.json	licensed-term	מורשה
 frontend/messages/he.json	licensed-term	מורשים
-frontend/messages/he.json	marketplace	marketplace
 frontend/messages/he.json	singular-address	 אותך
 frontend/messages/he.json	singular-address	 אותך
-frontend/messages/he.json	singular-address	 אליך
-frontend/messages/he.json	singular-address	 אליך
 frontend/messages/he.json	singular-address	 ידך
 frontend/messages/he.json	singular-address	 לך
 frontend/messages/he.json	singular-address	 לך
@@ -113,7 +97,6 @@ frontend/messages/he.json	singular-address	 לך
 frontend/messages/he.json	singular-address	 לך
 frontend/messages/he.json	singular-address	 לך
 frontend/messages/he.json	singular-address	 לך
-frontend/messages/he.json	singular-address	 לך
 frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך
@@ -123,5 +106,9 @@ frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך
 frontend/messages/he.json	singular-address	 שלך
-frontend/messages/he.json	singular-address	 שלך
-frontend/messages/he.json	singular-address	 שלך
+frontend/messages/he.json	whatsapp-only-channel	כפתור הוואטסאפ
+frontend/messages/he.json	whatsapp-only-channel	כפתור הוואטסאפ
+frontend/messages/he.json	whatsapp-only-channel	כפתור הוואטסאפ
+frontend/messages/he.json	whatsapp-only-channel	לשאול בוואטסאפ
+frontend/messages/he.json	whatsapp-only-channel	לשאול בוואטסאפ
+frontend/messages/he.json	whatsapp-only-channel	פונים אליכם בוואטסאפ

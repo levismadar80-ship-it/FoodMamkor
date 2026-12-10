@@ -1,10 +1,10 @@
-# ADR-039: The event price token is Frank Ruhl, upright, bold — Cormorant italic is for times and inline Latin
+# ADR-039: The event price token is Frank Ruhl, upright, bold — Cormorant italic is for inline Latin only
 
 **Status:** Accepted
 **Date:** 2026-11-07
 **Deciders:** Smadar Levi
 **Source:** MEH-2804 (approved 07/11/2026); narrows the numeral half of MEH-2488
-**Amended:** 2026-11-07 — scope narrowed to the price token; the trust-band half was built (#4143), rejected on the phone the same evening, and replaced (see «Amendment» below)
+**Amended:** 2026-12-08 — times of day, the `/events` year and the rescue row price join the upright Frank Ruhl face (MEH-4487, see «Amendment 2026-12-08»). 2026-11-07 — scope narrowed to the price token; the trust-band half was built (#4143), rejected on the phone the same evening, and replaced (see «Amendment» below)
 
 ## Context
 Two places on the site carry a number that IS the message: the home trust band
@@ -24,8 +24,9 @@ unknown class emits no CSS, MEH-2798), **upright**, **bold/black**, in **`text-p
 (the row's own accent where the surface has one, e.g. experiences' gold), sized
 as a display step (`text-base` → `md:text-lg`), `dir="ltr"` for the digits,
 never `align-middle`.
-**Cormorant Garamond italic stays** for times of day (the event row's date-rail
-time) and for inline Latin text. It is not used for a number that sits in a
+**Cormorant Garamond italic stays** for inline Latin text only. Until
+2026-12-08 it also set times of day (the event row's date-rail time); see the
+amendment of that date. It is not used for a number that sits in a
 Hebrew line (see the amendment).
 
 ## Consequences
@@ -37,9 +38,8 @@ Hebrew line (see the amendment).
 - No faux italic on Hebrew is possible (Frank Ruhl has no italic; DESIGN.md).
 
 **Negative:**
-- Two numeral styles remain on one card (Frank Ruhl price, Cormorant time). That
-  is deliberate — a time is metadata, a price is a decision — but it is a rule to
-  remember, recorded here.
+- (Until 2026-12-08) two numeral styles sat on one card (Frank Ruhl price,
+  Cormorant time). Retired by the amendment of 2026-12-08: one numeral face.
 
 **Mitigations:**
 - `EventEntryRow.test.jsx` and `EventDetailRedesign.test.jsx` pin the price
@@ -65,3 +65,17 @@ number at all (MEH-521). The numeral is set in the line's own face, semibold,
 `text-primary`, LTR-isolated — Cormorant's default old-style italic figures read
 as «ɜı» beside Hebrew (no lowercase for them to match), Sapir 07/11. Pinned by `HomeTrustBandCountGate.test.jsx`,
 `e2e/flows/manual/home-03.spec.ts` and the "home trust band" VRT element shot.
+
+
+## Amendment 2026-12-08 — times of day are upright too (MEH-4487)
+
+Sapir saw «10:00» on a business page's event rows on her phone and read the
+thin Cormorant italic as a rendering fault. On a decision card (08/12) she
+chose «upright, in the row's own font». Type guides set a time on a screen
+in upright lining figures; this ADR had already moved prices off the same
+face for the same reason. So the date-rail time (`EventEntryRow`, now
+`font-headline-display font-semibold` in the row's accent), the year on the
+`/events` month heading and the rescue row price (`BagRow`) are upright
+Frank Ruhl. Cormorant italic remains for inline Latin text only.
+`EventEntryRow.test.jsx` and `RescueBagLogo.test.jsx` pin the time and the
+rescue price.

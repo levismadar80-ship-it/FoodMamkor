@@ -91,7 +91,7 @@ function renderPage(extra) {
         }}
         events={[]}
         similarProducers={[]}
-        sectionRefs={{ current: {} }}
+       
         reviewsContainerRef={{ current: null }}
         reviewsVisible={true}
       />
