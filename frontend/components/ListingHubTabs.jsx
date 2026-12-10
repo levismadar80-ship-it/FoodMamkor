@@ -58,7 +58,8 @@ export const HUB_TABS = Object.freeze([
  *   number decides that tab before the first paint (null / absent = unknown,
  *   the client gate decides after paint as before).
  * @param {React.ReactNode} [props.action] the page's own trailing affordance
- *   (e.g. «הוסיפו אירוע»). One element: it sits beside the tabs from md and
+ *   (no page passes one since the design pass of 09/12 moved «הוסיפו
+ *   אירוע» to the end of the /events list). One element: it sits beside the tabs from md and
  *   wraps below them when the row runs out of width, rather than being a
  *   second copy per breakpoint (frontend.md § One control, one element).
  */

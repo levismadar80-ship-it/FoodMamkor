@@ -38,6 +38,9 @@ const ROWS = [
 ];
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn() } }));
 vi.mock("@/components/SaveButton", () => ({ default: () => null }));
+// The add CTA at the end of the list (components/HostAddCta.jsx) reads the
+// session; it is not the subject here.
+vi.mock("@/components/HostAddCta", () => ({ default: () => null }));
 // The shell is not the subject; it only has to hand back the tab switch.
 vi.mock("@/components/HubShell", () => ({
   default: ({ onSelect }) => (
