@@ -36,6 +36,7 @@ import { useOwnerOrderMenu } from "@/lib/preview-mode";
 /**
  * @typedef {{
  *   menu: OrderMenu | null,
+ *   pending: boolean,
  *   byId: Map<string, MenuProduct>,
  *   picks: Record<string, number>,
  *   change: (id: string, qty: number) => void,
@@ -75,6 +76,10 @@ export function useOrderCart(producer) {
   const preview = useOwnerOrderMenu();
   const takesOrders = preview || Boolean(producer?.takes_site_orders);
   const [menu, setMenu] = useState(/** @type {OrderMenu | null} */ (null));
+  // MEH-4452: the business whose menu read has ended (with a menu or not).
+  // Until then a business that takes orders is `pending`, so the page can
+  // hold the place of what the menu brings instead of moving when it lands.
+  const [readFor, setReadFor] = useState(/** @type {string | null} */ (null));
   const [picks, setPicks] = useState(/** @type {Record<string, number>} */ ({}));
   // Bumped to read the menu again: the order sheet does it when the server
   // says a pick is no longer orderable, so the sold-out line drops out of the
@@ -96,6 +101,7 @@ export function useOrderCart(producer) {
       // never shows her menu.
       const loaded = read && read.producer_id === producerId ? read : null;
       setMenu(loaded);
+      setReadFor(producerId);
       // MEH-3764: read after the menu, so a stash is spent only once it can be
       // checked against what is orderable now.
       const stash = loaded ? takeOrderAgain(producerId) : null;
@@ -169,6 +175,7 @@ export function useOrderCart(producer) {
 
   return {
     menu: open,
+    pending: takesOrders && !open && readFor !== producerId,
     byId,
     picks: shown,
     change,
