@@ -560,3 +560,15 @@ def test_a_kept_photo_is_stored_under_our_url_not_the_one_sent(client, db):
         assert r.status_code == 201, r.text
         assert r.json()["photos"] == [url]
     assert db.query(ReviewPhoto).one().url == url
+
+
+def test_only_the_four_sniffed_decoders_open_an_upload():
+    # A TIFF (or EPS, FlashPix, JPEG 2000) never reaches its Pillow decoder,
+    # whatever the caller was told it is.
+    out = io.BytesIO()
+    Image.new("RGB", (10, 10)).save(out, format="TIFF")
+    try:
+        review_photos.strip_metadata(out.getvalue(), "png")
+    except review_photos.Unreadable:
+        return
+    raise AssertionError("a TIFF was decoded")

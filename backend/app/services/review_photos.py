@@ -50,6 +50,7 @@ MAX_PIXELS = 25_000_000
 # At most two decodes at once per process: each can hold ~75MB, and the
 # route is open to any signed-in user (15/hour each).
 _DECODE_SLOTS = threading.BoundedSemaphore(2)
+_FORMATS = ("JPEG", "PNG", "WEBP", "GIF")
 
 # MEH-1943 shape: the words live in he.json error.api.review_photo_rejected.
 REJECTED_DETAIL = api_error_detail(
@@ -95,7 +96,9 @@ def strip_metadata(contents: bytes, kind: str) -> bytes | None:
 
 
 def _reencode(contents: bytes) -> bytes:
-    with Image.open(io.BytesIO(contents)) as opened:
+    # Only the four kinds the sniff lets through: no other Pillow decoder
+    # (EPS, FlashPix, TIFF, JPEG 2000, MPO frames) ever sees an upload.
+    with Image.open(io.BytesIO(contents), formats=_FORMATS) as opened:
         w, h = opened.size  # header only, nothing decoded yet
         if w * h > MAX_PIXELS:
             raise Unreadable(f"{w}x{h}")
