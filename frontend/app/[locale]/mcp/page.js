@@ -117,6 +117,7 @@ const SECTIONS = [
         {/* Design pass 3 (10/12): what the tool does first (that is what a
             reader looks for), its name under it for the assistant; two
             columns from sm. At 390 two columns would wrap every line. */}
+        {/* eslint-disable-next-line jsx-a11y/no-redundant-roles -- Safari/VoiceOver drops an unstyled list's role, as in OrderProgress */}
         <ul role="list" className="grid gap-x-6 sm:grid-cols-2" data-testid="mcp-tools">
           {TOOL_NAMES.map((name, i) => (
             <li
