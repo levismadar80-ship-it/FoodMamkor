@@ -192,7 +192,7 @@ def notify_owner_brand_post(  # noqa: PLR0913 — one mail, its parts
     test_cause: bool = False,
 ) -> None:
     """The post about the business is live (Sapir 10/12): the link, the Collab
-    invite to accept when there is one, and a nudge to share it."""
+    invite to accept when there is one, and the page link."""
     name = _one_line(producer_name)
     subject = f"מהמקור — הפוסט על {name} עלה"
     parts = [
@@ -207,7 +207,6 @@ def notify_owner_brand_post(  # noqa: PLR0913 — one mail, its parts
             "לשתף את הפוסט (Collab). ההזמנה מחכה בהתראות של אינסטגרם. אחרי "
             "שתאשרו אותה, הפוסט יופיע גם בפרופיל שלכם."
         )
-    parts.append("שיתוף של הפוסט בסטורי שלכם יעזור ללקוחות שלכם לגלות שאתם במהמקור.")
     parts.append(f"העמוד שלכם: {_link(page_path)}")
     parts.append("בברכה,\nצוות מהמקור")
     send_email(
