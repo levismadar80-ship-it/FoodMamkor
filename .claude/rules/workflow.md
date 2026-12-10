@@ -714,35 +714,10 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
 
 ## Launch tier (/join tool list) — MEH-2830
 
-`frontend/lib/business-features.js` feeds the tool list on /join (MEH-2791).
-Its test catches a tool that was **removed**, not one that was **added and
-never listed** — so every PR that adds or changes something a **business** can
-use states its tier in the PR body:
-
-- **א׳ new tool** → add an entry to `frontend/lib/business-features.js`, with
-  the he/en copy from the issue's approved table. No tile unless the issue says
-  so (max 4 tiles per group — Sapir decides).
-- **ב׳ change to an existing tool** → update that entry's copy / `codeRef`. A new `codeRef` file with the same copy fails `tool-copy-sync-guard.sh` (MEH-3643); a tool going live owes a line in `docs/release/whats-new-pending.md` (`whats-new-pending-guard.sh`).
-- **ג׳ internal** (bug, design, perf) → no registry change; CHANGELOG only.
-
-If the issue states no tier and the PR touches a business-facing tool →
-**STOP and ask.** No registry copy without word-by-word approval in the issue.
+Body in [frontend.md](./frontend.md), same heading; it loads when a frontend file is read or edited.
 
 ---
 
 ## Dashboard placement (/producer/dashboard) — MEH-2885
 
-Every tool lives where its frequency says: daily → the dashboard home, weekly →
-a tab, one-time → «כלים» or «עריכה» (audit:
-`docs/audits/2026-11-dashboard-placement.md`). Two parts:
-
-- **Enforced:** `frontend/__tests__/DashboardPlacementGuard.test.js` (its
-  header says what it counts). A new dashboard page gets its place in
-  `frontend/lib/business-features.js` in the same PR: `dashboard: { home, href }`
-  for a tool's landing page, `DASHBOARD_SUBPAGES` for a form or print view, or
-  `DASHBOARD_PAGES_WITHOUT_ENTRY` with the reason.
-- **Reviewed:** a card for any PR that touches `/producer/dashboard` carries the
-  «מיקום בלוח הבקרה» block (template 06): tool · frequency · where · entry
-  (href) · taps from home at 390 · inbound links · empty state. The fresh
-  reviewer (rule 5a) checks the block against what was built, and the PR body
-  says where each changed surface landed.
+Body in [frontend.md](./frontend.md), same heading; it loads when a frontend file is read or edited.

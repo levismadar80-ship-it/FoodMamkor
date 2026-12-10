@@ -43,7 +43,11 @@ line below is house policy and not Anthropic's recommendation, it says so.
   `CLAUDE_CODE_SUBAGENT_MODEL=sonnet` in `.claude/settings.json` `env`
   (MEH-4467, 09/12). Both of those win over it, and without
   `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` it does not move Explore or Plan
-  (code.claude.com/docs/en/sub-agents «Choose a model»). The rule-5a reviewer
+  (code.claude.com/docs/en/sub-agents «Choose a model»). **Not applied:**
+  measured 10/12/2026, `.claude/settings.json` has no `env` block and git
+  history has never held this variable, so a subagent with no `model` runs on
+  the session's model (Opus). Until Sapir adds it (rule 32: settings are
+  hers), name the model on every Agent call by the table above. The rule-5a reviewer
   is started with an explicit `model`, as before this default, so the default
   never picks it; moving it is Sapir's decision (09/12, «אל תחליף עדיין»).
 - The built-in Explore and Plan agents run on the session's model. They are
