@@ -1,3 +1,4 @@
+// @ts-check
 /* eslint-disable max-lines, max-lines-per-function */
 "use client";
 
@@ -34,6 +35,7 @@ import ClosingCtaBand from "@/components/ClosingCtaBand";
 import Seed from "@/components/brand/Seed";
 import { SEEDS_LIGHT } from "@/lib/brand-seeds";
 import SectionHeading from "@/components/ui/SectionHeading";
+import PageTitle from "@/components/ui/PageTitle";
 
 // MEH-2833: the four steps' seeds — logo order without sand.
 const STEP_SEEDS = SEEDS_LIGHT.filter((seed) => seed.name !== "sand");
@@ -126,13 +128,13 @@ export default function AboutProcessClient() {
             <Path size={16} aria-hidden />
             {t("hero.eyebrow")}
           </span>
-          <h1 className="font-headline-display font-black text-text tracking-tight leading-[1.02] text-[clamp(32px,8vw,56px)] max-w-[15ch]">
+          <PageTitle kind="hero" className="max-w-[15ch]">
             {t.rich("hero.h1", {
               em: (chunks) => (
                 <em className="font-english italic font-semibold text-accent ms-[0.14em]">{chunks}</em>
               ),
             })}
-          </h1>
+          </PageTitle>
           <p className="mt-5 font-body-md text-lg md:text-xl text-text/90 leading-relaxed max-w-[44ch]">
             {t("hero.sub")}
           </p>
@@ -256,9 +258,11 @@ export default function AboutProcessClient() {
                 </span>
                 <span data-testid="process-badge-tooltip" className="inline-flex items-center gap-2 font-english italic text-base text-fg-muted">
                   <Cursor size={14} aria-hidden />
-                  {tBadge.rich("verified_tooltip_license", {
+                  {/* A node as a value renders fine; next-intl's types list only
+                      tag functions and primitives, hence the cast. */}
+                  {tBadge.rich("verified_tooltip_license", /** @type {any} */ ({
                     date: <span className="numeric not-italic text-accent">{EXAMPLE_DATE}</span>,
-                  })}
+                  }))}
                 </span>
               </div>
             </div>

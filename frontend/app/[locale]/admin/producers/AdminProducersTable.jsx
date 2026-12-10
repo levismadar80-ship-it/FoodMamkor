@@ -22,6 +22,8 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import { BADGE_CONFIG, isKashrutCurrent } from "@/lib/badges";
 import { useBadgeCopy } from "@/lib/use-badge-copy";
 import { formatDate } from "@/lib/format-date";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
 
 // Phosphor icon size used in trait tags + the action row.
 const ICON_SIZE_SM = 16;
@@ -93,7 +95,7 @@ export function ResubmissionBadge({ producer }) {
   if (count <= 0 || producer.status !== "pending") return null;
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full bg-sky-100 text-sky-800 px-2 py-0.5 text-2xs font-medium"
+      className="inline-flex items-center gap-1 rounded-full bg-gold-on-dark/30 text-gold-deep px-2 py-0.5 text-2xs font-medium"
       title={producer.rejection_reason || undefined}
       data-testid="resubmission-badge"
       data-count={count}
@@ -122,7 +124,7 @@ export function WaitingBadge({ producer }) {
   const days = p.business_days_waiting ?? 0;
   // 0–1 neutral · 2 amber · >=3 red. Thresholds live here and in
   // __tests__/AdminQueueWaitingBadge.test.jsx, which pins each boundary.
-  let cls = "bg-gray-100 text-gray-600";
+  let cls = "bg-background-alt text-fg-muted";
   if (isQueued && days >= 3) cls = "bg-danger-100 text-danger-800";
   else if (isQueued && days === 2) cls = "bg-warning-100 text-warning-800";
 
@@ -168,7 +170,7 @@ export function WaitingBadge({ producer }) {
 // Tooltip surfaces the full reasoning when present.
 function RiskBadge({ score, reasoning }) {
   const t = useTranslations("admin");
-  let cls = "bg-gray-100 text-gray-600";
+  let cls = "bg-background-alt text-fg-muted";
   let label = t("producers.table.risk.unknown");
   if (typeof score === "number") {
     if (score <= RISK_LOW_MAX) {
@@ -286,7 +288,7 @@ export function ProducerTags({ producer }) {
         <span
           title={t(dedupTitleKey(producer._dup))}
           aria-label={t("producers.table.tags.dedup")}
-          className="inline-flex items-center gap-0.5 rounded-full bg-orange-100 text-orange-800 px-1.5 py-0.5 text-2xs font-medium"
+          className="inline-flex items-center gap-0.5 rounded-full bg-warning-100 text-warning-800 px-1.5 py-0.5 text-2xs font-medium"
         >
           <Warning size={ICON_SIZE_SM} weight="fill" aria-hidden="true" />
           {t("producers.table.tags.dedup")}
@@ -315,12 +317,13 @@ function ReferralSource({ producer }) {
     "auth.register.producer.fields.referral_source.options",
   );
   const key = producer.referral_source;
-  let value = "—";
+  // MEH-4451: no answer → no line. «מאיפה שמעו: —» on every empty row was
+  // noise (25 of them on one staging page).
+  if (!key) return null;
+  let value = tOpt(key);
   if (key === "other") {
     const other = (producer.referral_source_other || "").trim();
-    value = other ? `${tOpt("other")}: ${other}` : tOpt("other");
-  } else if (key) {
-    value = tOpt(key);
+    if (other) value = `${tOpt("other")}: ${other}`;
   }
   return (
     <div className="text-2xs text-muted mt-0.5">
@@ -337,24 +340,24 @@ export function ProducerActions({ producer, isStoryOpen, onQuickApprove, onReque
   const busy = isBusy || (() => false);
   const isPending = p.status === "pending";
   return (
-    // MEH-2587: below md the actions are plain 16px-tall text links in a narrow
+    // MEH-2587 (40px) → MEH-4482 (44px): below md the actions are plain 16px-tall text links in a narrow
     // column — hard to hit with a thumb. Give each a 40px-tall row there (same
     // target height `.table-stack` gives the other admin tables' actions).
-    <div className="flex gap-3 flex-wrap max-md:gap-y-0 max-md:*:min-h-10 max-md:*:inline-flex max-md:*:items-center">
+    <div className="flex gap-3 flex-wrap max-md:gap-y-0 max-md:*:min-h-touch max-md:*:min-w-touch max-md:*:justify-center max-md:*:inline-flex max-md:*:items-center">
       {/* MEH-745 surfaced approve for two waiting states, `pending` and
           `pending_whatsapp`; the second was removed in MEH-2124, leaving one.
           MEH-1011 Chunk 2: pass the full producer so the approve-422 handler
           can open request-changes prefilled with the gate-matched chip. */}
       {isPending && (
-        <button onClick={() => onQuickApprove(p)} disabled={busy(`approve:${p.id}`)} className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline">
+        <Pressable onClick={() => onQuickApprove(p)} disabled={busy(`approve:${p.id}`)} className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline">
           {t("producers.table.actions.approve_short")}
-        </button>
+        </Pressable>
       )}
       {/* MEH-1011 Chunk 2: non-terminal "please complete" request — pending only. */}
       {isPending && (
-        <button onClick={() => onRequestChanges(p)} disabled={busy(`request-changes:${p.id}`)} className="text-accent underline decoration-[1.5px] underline-offset-[5px] decoration-accent/35 hover:decoration-current text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline">
+        <Pressable onClick={() => onRequestChanges(p)} disabled={busy(`request-changes:${p.id}`)} className="text-accent underline decoration-[1.5px] underline-offset-[5px] decoration-accent/35 hover:decoration-current text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed disabled:no-underline">
           {t("producers.table.actions.request_changes")}
-        </button>
+        </Pressable>
       )}
       <Link href={`/admin/producers/${p.id}/edit`} className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-xs">
         {t("common.edit")}
@@ -451,10 +454,9 @@ function PendingPhotoThumb({ url, index, producerName, t }) {
   const [broken, setBroken] = React.useState(false);
   const alt = t("producers.table.photo_preview.thumb_alt", { index: index + 1, name: producerName });
   return (
-    <a
+    <ExternalLink
       href={url}
-      target="_blank"
-      rel="noopener noreferrer"
+      newTab
       title={alt}
       className="relative block shrink-0 rounded-sm overflow-hidden border border-border bg-background focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       style={{ width: PENDING_THUMB_PX, height: PENDING_THUMB_PX }}
@@ -481,7 +483,7 @@ function PendingPhotoThumb({ url, index, producerName, t }) {
           className="h-full w-full object-cover"
         />
       )}
-    </a>
+    </ExternalLink>
   );
 }
 

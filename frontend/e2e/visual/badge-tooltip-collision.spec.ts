@@ -311,7 +311,9 @@ for (const vp of [
       await mockCards(page);
       await page.goto(`/producers?q=${encodeURIComponent("לחם")}`);
       const card = page.locator("article").first();
-      const trust = card.locator("[aria-label*='ביקורות']").first();
+      // MEH-4467: the explanation is no longer the pill's aria-label (it is
+      // the Tooltip trigger's description), so the badge is found by id.
+      const trust = card.locator("[data-testid='trust-badge']").first();
       await expect(trust).toBeVisible();
 
       await trust.hover();

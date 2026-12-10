@@ -18,11 +18,19 @@ from __future__ import annotations
 SIGNATURE = "צוות מהמקור"
 
 META_BODIES: dict[str, str] = {
+    # 09/12/2026 (Refs MEH-4259): email to the business owner bounces and
+    # Resend stops sending to the address. Copy pending Sapir's word-for-word OK.
+    "owner_email_failing_v1": (
+        "שלום, מיילים שמהמקור שולח לבית העסק {{1}} חוזרים אלינו, ולכן ייתכן "
+        "שתפספסו עדכונים על הזמנות. מה עושים? הכול מוסבר בלוח הבקרה באתר: "
+        "https://mehamakor.co.il/producer/dashboard\n"  # guard-ok: the body as Meta approved it, letter for letter
+        + SIGNATURE
+    ),
     "product_order_new_v1": (
         "שלום, התקבלה הזמנה חדשה דרך האתר מהמקור.\n"
         "שם הלקוח: {{1}}\n"
         "מספר פריטים: {{2}}\n"
-        "סכום לתשלום: {{3}} ₪\n"
+        "סכום לתשלום: {{3}} ₪\n"  # guard-ok: the body as Meta approved it
         "אופן קבלה: {{4}}\n"
         "מועד: {{5}}, בין השעות {{6}} ל-{{7}}\n"
         "כדי לאשר או לדחות את ההזמנה, היכנסו ללוח הבקרה באתר: {{8}}\n"
@@ -48,7 +56,7 @@ META_BODIES: dict[str, str] = {
         "שלום, ההזמנה שלכם מבית העסק {{1}} אושרה.\n"
         "אופן קבלה: {{2}}\n"
         "מועד: {{3}}, בין השעות {{4}} ל-{{5}}\n"
-        "סכום לתשלום: {{6}} ₪. התשלום נעשה ישירות מול בית העסק, לא דרך האתר.\n"
+        "סכום לתשלום: {{6}} ₪. התשלום נעשה ישירות מול בית העסק, לא דרך האתר.\n"  # guard-ok: the body as Meta approved it
         "לכל פרטי ההזמנה: {{7}}\n"
         "תודה, צוות מהמקור"
     ),
@@ -77,6 +85,17 @@ META_BODIES: dict[str, str] = {
     "product_order_tomorrow_v1": (
         "תזכורת: מחר {{1}} מ{{2}}, בשעות {{3}} עד {{4}}. "
         "לא מסתדר? אפשר לבטל כאן: {{5}}\n" + SIGNATURE
+    ),
+    # MEH-4343: replaces tomorrow_v1, whose «לא מסתדר? אפשר לבטל כאן» pushed a
+    # cancel (Sapir 05/12), and names the pickup address in {{2}} like
+    # confirmed/ready. {{1}} business, {{2}} «איסוף מהכתובת …» / «משלוח»,
+    # {{3}}–{{4}} the hours, {{5}} the order link. Sent only once Meta approved it.
+    "product_order_tomorrow_v2": (
+        "שלום, תזכורת להזמנה שלכם מבית העסק {{1}} מחר.\n"
+        "אופן קבלה: {{2}}\n"
+        "בין השעות {{3}} ל-{{4}}\n"
+        "לכל פרטי ההזמנה: {{5}}\n"
+        "תודה, צוות מהמקור"
     ),
     # MEH-3605: never submitted before 21/11 (Meta had no template by this
     # name). {{1}} business, {{2}} "HH:MM–HH:MM", {{3}} "0431 (2), 0887 (1)".

@@ -44,6 +44,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import OrderSheetDayConflict from "@/components/public/OrderSheetDayConflict";
 import OrderSheetPhone from "@/components/public/OrderSheetPhone";
+import DialogFooter from "@/components/ui/DialogFooter";
 import OrderSheetRepeat from "@/components/public/OrderSheetRepeat";  // MEH-3933
 import { NoteField, PlaceChoice, WayChoice, NOTE_MAX } from "@/components/public/OrderSheetChoices";
 import { SlotChoice } from "@/components/public/OrderSheetSlots";
@@ -120,7 +121,8 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   // verified; to that phone she orders without a code (the route agrees).
   // MEH-4200: an order the owner adds is someone else's — never her details.
   const manual = useManualOrder();
-  const signedIn = /** @type {any} */ (useOptionalAuth())?.user ?? null;
+  const auth = /** @type {any} */ (useOptionalAuth());
+  const signedIn = auth?.user ?? null;
   const me = manual ? null : signedIn;
   const [form, setForm] = useState(() => {
     const blank = {
@@ -214,6 +216,9 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       );
       drafts.delete(producer.id);
       clearSavedCart(producer.id); // the cart was sent; the next visit starts empty
+      // The code proved her phone, and the server kept it on her account:
+      // re-read it so the next sheet fills it in and asks no code.
+      if (me && !verified) void auth?.refreshUser?.();
       router.push(href);
     } catch (err) {
       const res = /** @type {any} */ (err)?.response;
@@ -299,12 +304,9 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
       <Disclosures producer={producer} menu={menu} deadline={deadline} locale={locale} t={t} />
       {quoteError && <InlineMessage tone="error" className="mt-3">{quoteError}</InlineMessage>}
       {error && <InlineMessage tone="error" className="mt-3">{error}</InlineMessage>}
-      {/* MEH-4002: the send row sticks to the bottom of the sheet's scroll, so
-          «שליחת הבקשה · סכום» shows without scrolling past the form. The
-          negative margins reach the panel's p-6 edges, and -bottom-6 pins it
-          to the panel's edge, not 24px above it (sticky measures from the
-          padding edge, so at bottom-0 the form showed through underneath). */}
-      <div className="sticky -bottom-6 -mx-6 -mb-6 mt-5 px-6 pt-3 pb-6 bg-surface border-t border-border-subtle" data-testid="order-sheet-footer">
+      {/* MEH-4002: «שליחת הבקשה · סכום» sticks to the bottom of the sheet,
+          except on a short (sideways) screen — see DialogFooter. */}
+      <DialogFooter testId="order-sheet-footer">
         {!inert && <p className="mb-2 text-xs text-fg-muted" data-testid="order-sheet-after-send">{t(manual ? "manual_after_send" : "after_send")}</p>}
         <div className="flex gap-3">
           <Button type="submit" disabled={inert || busy || !slot || !quote} data-testid="order-sheet-send" className="flex-1">
@@ -314,7 +316,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
           <Button type="button" variant="outlined" onClick={onClose}>{t("close")}</Button>
         </div>
         <SendHint explained={inert || busy || Boolean(limiting || short || quoteError) || openSlots.length === 0} slot={slot} quote={quote} needsCity={needsCity} needsPlace={places.length > 0 && !place} />
-      </div>
+      </DialogFooter>
     </Dialog>
   );
 }

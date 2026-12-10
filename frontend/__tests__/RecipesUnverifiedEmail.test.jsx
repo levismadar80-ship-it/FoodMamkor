@@ -42,11 +42,14 @@ const gateMentions = () =>
     [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.includes("יש לאמת את כתובת המייל תחילה")),
   );
 const notices = () => screen.queryAllByText(GATE);
+import { FreshSwr } from "./helpers/fresh-swr";
+
 const wrap = (node) =>
   render(
     <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
       {node}
     </NextIntlClientProvider>,
+    { wrapper: FreshSwr },
   );
 
 beforeEach(() => {

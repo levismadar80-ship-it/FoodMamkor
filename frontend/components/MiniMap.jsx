@@ -16,6 +16,7 @@ import { useVisualViewportBox } from "@/lib/use-visual-viewport-box";
 import { MiniMapNavRow } from "@/components/NavAppGlyphs";
 import { coordsNavLinks } from "@/lib/nav-links";
 import { MINI_MAP_HEIGHT, isApproximateTarget, isUsableCoord, resolveMiniMapCenter, toUsablePoints } from "@/lib/mini-map-points";
+import Pressable from "@/components/ui/Pressable";
 
 // Fix Leaflet's broken default icon paths in Next.js/webpack builds.
 // MEH-1834: served from /public/leaflet instead of a third-party CDN — three
@@ -584,14 +585,14 @@ export default function MiniMap({
           onExpand={expand}
           mapKey={`inline-${coordKeyPart}-${points.length}`}
         />
-        <button
+        <Pressable
           type="button"
           onClick={expand}
           aria-label={t("expand_aria")}
           className={`${MAP_BUTTON_POSITION} ${MAP_BUTTON_STYLE}`}
         >
           <ArrowsOut size={24} weight="bold" aria-hidden="true" />
-        </button>
+        </Pressable>
       </div>
 
       {/* Fullscreen overlay. Mounted only while open, so its MapContainer is a
@@ -624,7 +625,7 @@ export default function MiniMap({
               draggable) tests in MiniMap.test.jsx — dropping the forwarding here
               reddens exactly one of them. */}
           <MapSurface {...surfaceProps} box={viewportBox} interactive mapKey={`overlay-${coordKeyPart}-${points.length}`} />
-          <button
+          <Pressable
             type="button"
             ref={closeRef}
             onClick={collapse}
@@ -632,7 +633,7 @@ export default function MiniMap({
             className={`${MAP_BUTTON_POSITION} ${MAP_BUTTON_STYLE}`}
           >
             <X size={24} weight="bold" aria-hidden="true" />
-          </button>
+          </Pressable>
         </div>
       )}
 

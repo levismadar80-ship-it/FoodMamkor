@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { CheckCircle, Leaf, Envelope, Timer, WhatsappLogo } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { PrivacyNotice } from "@/app/[locale]/recommend/RecommendFormParts";
@@ -18,6 +18,12 @@ import { CONTACT_TOPICS, DEFAULT_CONTACT_TOPIC, contactTopicFrom } from "@/lib/c
 import SectionHeading from "@/components/ui/SectionHeading";
 import EmailTypoHint from "@/components/EmailTypoHint";
 import { useAccountPrefill } from "@/lib/use-account-prefill";
+import { useUrlSearch } from "@/lib/use-client-store";
+import PageTitle from "@/components/ui/PageTitle";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
+import Pressable from "@/components/ui/Pressable";
 
 // form field → account field (MEH-3112).
 /** @type {Record<string, import("@/lib/use-account-prefill").AccountField>} */
@@ -42,13 +48,18 @@ export default function ContactClient() {
   const refillFromAccount = useAccountPrefill(setForm, CONTACT_PREFILL);
   // MEH-2832 (moved from /about, MEH-1113): every «כתבו לנו» on the site links
   // here with ?topic=. A whitelisted value preselects the topic; anything else
-  // falls back to "general" silently. Read once on mount, client-side only
-  // (MEH-517) — useSearchParams would need a Suspense boundary in page.js
-  // (the RecommendClient prefill pattern).
-  useEffect(() => {
-    const topic = new URLSearchParams(window.location.search).get("topic");
-    if (topic) setForm((prev) => ({ ...prev, topic: contactTopicFrom(topic) }));
-  }, []);
+  // falls back to "general" silently. Client-side only (MEH-517), seeded in
+  // render once per query string, so a topic she picks herself stays —
+  // useSearchParams would need a Suspense boundary in page.js (the
+  // RecommendClient prefill pattern).
+  // Keyed on the topic value itself, so another param added to the address
+  // (utm, replaceState) never resets a topic she picked.
+  const urlTopic = new URLSearchParams(useUrlSearch()).get("topic");
+  const [seededTopic, setSeededTopic] = useState(/** @type {string | null} */ (null));
+  if (urlTopic && urlTopic !== seededTopic) {
+    setSeededTopic(urlTopic);
+    setForm((prev) => ({ ...prev, topic: contactTopicFrom(urlTopic) }));
+  }
   const [status, setStatus] = useState("idle"); // idle | loading | success | error
   const [errorMsg, setErrorMsg] = useState("");
   // MEH-3191: our own field errors instead of the browser's bubbles, which
@@ -110,9 +121,9 @@ export default function ContactClient() {
         {/* MEH-2565: card from md up only — on a phone the form uses the full width. */}
         <div className="md:bg-surface md:rounded-lg md:p-8 md:border md:border-border md:shadow-sm">
           {/* MEH-2827 (FinalContact): the standard page title, start-aligned. */}
-          <h1 className="font-headline-lg mb-3 text-primary-dark text-[clamp(28px,6vw,44px)] leading-[1.15] font-black text-start">
+          <PageTitle kind="page" tone="primary" className="mb-3 text-start">
             {t("title")}
-          </h1>
+          </PageTitle>
           {/* MEH-2571: the "3 business days" line that sat here repeated the
               response_sla row in the box below — said once now, in the box. */}
           <p className="text-fg-muted text-start mb-8">
@@ -126,27 +137,26 @@ export default function ContactClient() {
                 carries its own keys. */}
             <p className="flex items-center gap-2 flex-wrap mb-2">
               <WhatsappLogo size={16} weight="fill" className="text-[#25D366]" aria-hidden="true" />
-              <a
+              <ExternalLink
                 href={getWhatsAppChatHref(env.NEXT_PUBLIC_SUPPORT_PHONE || "972500000000")}
-                target="_blank"
-                rel="noopener noreferrer"
+                newTab
                 data-testid="contact-whatsapp"
                 className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium"
               >
                 {t("whatsapp_label")}
-              </a>
+              </ExternalLink>
               <span className="text-fg-muted">{t("whatsapp_hours")}</span>
             </p>
             <p className="flex items-center gap-2 flex-wrap">
               <Envelope size={16} className="text-primary" aria-hidden="true" />
               <span>{t("email_label")}</span>
-              <a
+              <ExternalLink
                 href={`mailto:${CONTACT_EMAIL}`}
                 className="text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current font-medium break-all"
                 dir="ltr"
               >
                 {CONTACT_EMAIL}
-              </a>
+              </ExternalLink>
             </p>
             <p className="flex items-center gap-2 mt-2">
               <Timer size={16} className="text-primary" aria-hidden="true" />
@@ -166,13 +176,13 @@ export default function ContactClient() {
                 {t("success_message")}
                 <Leaf size={14} className="text-primary" aria-hidden="true" />
               </p>
-              <button
+              <Pressable
                 type="button"
                 onClick={() => setStatus("idle")}
                 className="mt-6 text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current text-sm"
               >
                 {t("success_send_another")}
-              </button>
+              </Pressable>
             </div>
           ) : (
             <form onSubmit={handleSubmit} data-chat-hide="" noValidate className="space-y-4">
@@ -206,19 +216,19 @@ export default function ContactClient() {
                 <label htmlFor="contact-topic" className="block text-sm font-medium mb-1 text-text">
                   {t("topic_label")}
                 </label>
-                <select
+                <Select inline size="sm"
                   id="contact-topic"
                   data-testid="contact-topic"
                   value={form.topic}
                   onChange={set("topic")}
-                  className="w-full min-h-touch bg-surface-card border border-border rounded-sm px-3 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="w-full min-h-touch"
                 >
                   {CONTACT_TOPICS.map((key) => (
                     <option key={key} value={key}>
                       {t(`topic_options.${key}`)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div>
                 <label htmlFor="contact-message" className="block text-sm font-medium mb-1 text-text">
@@ -227,7 +237,7 @@ export default function ContactClient() {
                     *
                   </span>
                 </label>
-                <textarea
+                <Textarea inline size="sm"
                   id="contact-message"
                   value={form.message}
                   onChange={set("message")}
@@ -235,7 +245,7 @@ export default function ContactClient() {
                   rows={5}
                   aria-invalid={fieldErrors.message ? true : undefined}
                   aria-describedby={fieldErrors.message ? "contact-message-error" : undefined}
-                  className="w-full border border-border rounded-sm px-3 py-2 resize-none focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="w-full resize-none"
                 />
                 {fieldErrors.message && (
                   <InlineMessage id="contact-message-error" size="xs" className="text-start mt-1">
@@ -258,12 +268,12 @@ export default function ContactClient() {
               {status === "error" && (
                 <div className="text-sm text-danger-600 bg-danger-50 rounded-md p-3">
                   <p>{errorMsg}</p>
-                  <a
+                  <ExternalLink
                     href={mailtoHref}
                     className="text-primary hover:underline inline-block mt-2"
                   >
                     {t("open_mail_fallback")}
-                  </a>
+                  </ExternalLink>
                 </div>
               )}
 

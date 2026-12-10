@@ -10,6 +10,7 @@
  * Related: backend/app/schemas/group_buys_requests.py GroupBuyCreate
  *          (_price_tiers_in_order: the rules the server checks).
  */
+import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { useTranslations } from "next-intl";
 import { X, Plus } from "@phosphor-icons/react";
 import Input from "@/components/ui/Input";
@@ -96,7 +97,7 @@ export default function GroupBuyPriceTiersFields({ rows, onChange, open, onOpen 
               value={row.price}
               onChange={setRow(i, "price")}
               required={started}
-              startAdornment="₪"
+              startAdornment={MARKET.currencySymbol}
               className="text-end"
               dir="ltr"
             />

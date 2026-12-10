@@ -37,6 +37,7 @@ import { Eye } from "@phosphor-icons/react";
 // the same rule as DashboardLayoutClient's «צפייה בדף» (MEH-2916). `status` is
 // the /producers/me payload's status; absent (older callers, tests) keeps the
 // public link, since every dashboard caller passes it.
+/** @param {{ producerId: any, anchor: string, testId?: string, status?: string }} props */
 export function ViewOnPageLink({ producerId, anchor, testId, status }) {
   const t = useTranslations("dashboard.producer");
   if (!producerId) return null;

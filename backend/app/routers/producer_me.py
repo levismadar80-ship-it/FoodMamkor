@@ -6,6 +6,8 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
+from app.schemas.dismissed_hints import DismissHintIn, DismissHintOut  # MEH-4463
+from app.api_errors import api_error_detail
 from app.auth import require_producer
 from app.config import settings
 from app.database import get_db
@@ -38,6 +40,11 @@ from app.schemas.schemas import (
 )
 from app.services.owner_attention import owner_attention  # MEH-3108
 from app.services.product_order_menu import attach_takes_site_orders  # MEH-3999
+from app.services.customer_questions import (
+    attach_customer_questions,
+    missing_questions,
+)  # MEH-4463
+from app.services.dismissed_hints import set_dismissed  # MEH-4463
 from app.schemas.catalog import OwnerProductOut  # MEH-4254
 from app.services.submission_gate import (
     attach_owner_email_verified,
@@ -75,6 +82,8 @@ from app.services.producer_owner_update import (  # noqa: F401 — MEH-3841: mov
 from app.services.owner_products import (  # MEH-3569
     apply_product_update,  # noqa: F401 — kept importable from here (MEH-3569)
     own_product_or_404,
+    remove_synced_product,  # ADR-044 §7
+    synced_from_live_source,
 )
 from app.services.owner_page_writes import (  # refs MEH-2109 (owner MCP page tools)
     create_owner_product,
@@ -105,6 +114,7 @@ def get_my_producer(
         raise HTTPException(status_code=404, detail="בית עסק לא נמצא")
     attach_upcoming_events_count(producer)  # MEH-2460
     attach_owner_email_verified(producer)  # MEH-3660
+    attach_customer_questions(producer)  # MEH-4463
     # MEH-3999 follow-up: the same answer as the public page, for the
     # contact-card preview in «עריכה».
     attach_takes_site_orders(db, producer, producer)
@@ -158,6 +168,35 @@ def update_my_producer(
 ) -> ProducerOwnerOut | Producer:
     # MEH-3841: the whole save lives in services/producer_owner_update.py.
     return update_owner_producer(db, user, data, background_tasks)
+
+
+@router.put("/dismissed-hints", response_model=DismissHintOut)
+@limiter.limit("60/hour")
+def set_dismissed_hint(
+    request: Request,
+    data: DismissHintIn,
+    user: User = Depends(require_producer),
+    db: Session = Depends(get_db),
+) -> DismissHintOut:
+    # Row lock first: two quick taps on two rows must not lose a key
+    # (read-modify-write of one array). Relations load after, unlocked.
+    producer = (
+        db.query(Producer)
+        .filter(Producer.id == user.producer_id)
+        .with_for_update()
+        .first()
+    )
+    if not producer:
+        # The existing code and words (he.json error.api), not new copy.
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("video_business_not_found", "בית עסק לא נמצא"),
+        )
+    value = set_dismissed(producer, data.key, data.dismissed)
+    db.commit()
+    return DismissHintOut(
+        dismissed_hints=value, customer_questions_missing=missing_questions(producer)
+    )
 
 
 # MEH-2758 (MEH-2757 chunk 1): the two legacy availability write paths
@@ -406,6 +445,14 @@ def delete_my_product(
 ) -> None:
     product = own_product_or_404(db, user.producer_id, product_id)  # type: ignore[arg-type]  # MEH-3569
 
+    if synced_from_live_source(db, product):
+        # ADR-044 §7: a source keeps sending this item; deleting the row would
+        # bring it back as a new draft on the next sync. Hide it, keep the
+        # row and its photo.
+        remove_synced_product(product)
+        db.commit()
+        return
+
     # MEH-375 (YF-2): capture image_url BEFORE db.delete; destroy after
     # commit per the external-cleanup rule. Truthy guard skips the
     # logger spam for products that never had an image.
@@ -418,7 +465,7 @@ def delete_my_product(
         from app.cloudinary_utils import destroy_image
 
         destroy_image(
-            old_image_url,  # type: ignore[arg-type]
+            old_image_url,  # type: ignore[arg-type, unused-ignore]
             context="producer_me.delete_my_product image",
             db=db,  # MEH-3247
         )

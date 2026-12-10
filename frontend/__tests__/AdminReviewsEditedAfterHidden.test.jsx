@@ -11,6 +11,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import AdminReviewsPage from "@/app/[locale]/admin/reviews/page";
+import { FreshSwr } from "./helpers/fresh-swr";
+
+// MEH-4467: the queue reads through useAdminList (SWR + the signed-in user).
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
+}));
 
 vi.mock("@phosphor-icons/react", () => ({
   Star: (props) => <span data-testid="star-icon" {...props} />,
@@ -63,7 +69,7 @@ const row = (id, { hidden = true, edited = null, flagged = false } = {}) => ({
 
 async function renderWith(rows) {
   apiMock.get.mockImplementation(() => Promise.resolve({ data: rows }));
-  render(<AdminReviewsPage />);
+  render(<AdminReviewsPage />, { wrapper: FreshSwr });
   await screen.findByText(`${rows.length} מתוך ${rows.length}`);
 }
 

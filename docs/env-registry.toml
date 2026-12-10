@@ -46,6 +46,14 @@ status = "active"
 set_in = ["railway:api:production", "railway:api:staging", "railway:worker:staging"]
 purpose = "Admin's WhatsApp number for the pending-business template."
 
+[vars.AGENT_GUARD_DIR]
+owner = "ops"
+integration = "tooling"
+secret = false
+status = "active"
+set_in = []
+purpose = "Thread guardrail state folder for scripts/hooks/token_guard.py and the usage report (MEH-4467); defaults to the project files folder."
+
 [vars.ALGORITHM]
 owner = "api"
 integration = "auth"

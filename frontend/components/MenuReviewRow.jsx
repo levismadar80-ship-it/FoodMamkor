@@ -18,6 +18,7 @@ import { Trash } from "@phosphor-icons/react";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import { PRICE_UNITS } from "@/lib/product-price";
+import IconButton from "@/components/ui/IconButton";
 
 const UNITS = PRICE_UNITS;  // MEH-2936: one list
 const MIN_PRICE = 1;
@@ -78,14 +79,14 @@ export default function MenuReviewRow({ row, onChange, onRemove }) {
           <Input size="sm" label={label("name_label", "name")} value={row.name}
             onChange={(e) => set({ name: e.target.value })} maxLength={120} required />
         </div>
-        <button
+        <IconButton
           type="button"
           onClick={() => onRemove(row.key)}
-          aria-label={t("card.delete_aria_template", { name: row.name })}
+          label={t("card.delete_aria_template", { name: row.name })}
           className="min-h-touch min-w-touch inline-flex items-center justify-center text-fg-muted hover:text-error shrink-0"
         >
           <Trash size={18} aria-hidden="true" />
-        </button>
+        </IconButton>
       </div>
       <Input size="sm" label={label("description_label", "description")} value={row.description}
         onChange={(e) => set({ description: e.target.value })} maxLength={500} />

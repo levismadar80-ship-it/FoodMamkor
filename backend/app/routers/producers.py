@@ -182,6 +182,12 @@ def list_producers(
     # MEH-4368: «סגנון מטבח» — repeatable ?cuisine=mizrahi&cuisine=asian, OR
     # within the axis; an unknown code is a 422 (app/cuisine_styles.py).
     cuisine: list[CuisineStyle] | None = Query(None, max_length=len(CUISINE_STYLES)),
+    # MEH-4475: «פתוח בשבת» — hours or order window on Saturday
+    # (services/open_saturday.py). Only `true` filters; false/absent = all.
+    open_saturday: bool | None = None,
+    # MEH-4476: «בלי תעודת כשרות» — the owner said she has no certificate, and
+    # none is verified (services/kashrut_status.py). Only `true` filters.
+    no_kashrut_certificate: bool | None = None,
     # MEH-1881: opt-in "accepting orders right NOW" filter, evaluated against the
     # declared `order_window` in Asia/Jerusalem. Deliberately NOT `opening_hours`
     # — that is when the shop is staffed; this is when the owner said she takes
@@ -301,6 +307,8 @@ def list_producers(
             kosher_level=kosher_level,
             kashrut_dairy=kashrut_dairy,
             cuisine=cuisine,  # MEH-4368
+            open_saturday=open_saturday,  # MEH-4475
+            no_kashrut_certificate=no_kashrut_certificate,  # MEH-4476
             open_for_orders_now=open_for_orders_now,  # MEH-1881
             site_orders=site_orders,  # MEH-4000
             allergen_free=allergen_free,  # MEH-4360

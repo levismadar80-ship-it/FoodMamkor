@@ -6,7 +6,7 @@
  *           formats the Israel-local day/time the copy interpolates.
  * Does NOT: derive the order window itself (that is lib/order-window-status.js) and
  *           does not render — ProducerHeader.jsx owns the markup.
- * Related:  components/ProducerHeader.jsx (sole consumer),
+ * Related:  components/ProducerHeader.jsx, components/ProducerCard.jsx (status + label),
  *           lib/producer-format.js (sibling pure helper for this page).
  * History:  MEH-1546 — extracted from ProducerHeader so the mapper is unit
  *           testable: importing the component pulls next-intl → next/navigation
@@ -19,6 +19,7 @@
 
 import { DAY_KEYS } from "@/lib/hours";
 import { israelNowParts } from "@/lib/order-window-status";
+import { humanTime } from "@/lib/time-format";
 
 const pad2 = (n) => String(n).padStart(2, "0");
 
@@ -63,11 +64,11 @@ export function israelDayKey(date) {
  * assert both "open for orders" and "orders closed now" on the same page at
  * 16:00.
  *
- * `orderStatus` is null on the server pass and until mount, so SSR always
- * resolves to branch 5 (or vacation) — no hydration mismatch on a time-derived
- * value (MEH-1531 precedent). ProducerHeader reserves the line's height before
- * mount when the business has a window (`hasOrderWindow`), so it does not
- * shift the page when it appears.
+ * `orderStatus` is computed from useNow (lib/use-israel-today.js): the page's
+ * render moment on the server and while hydrating, the visitor's clock after.
+ * Both renders agree, so there is no hydration mismatch on a time-derived
+ * value (MEH-1531), and the line is in the server HTML (MEH-4452 follow-up;
+ * the reserved slot that waited for mount is gone).
  *
  * `closing_soon` is deliberately NOT a visual state: the helper still returns
  * it, and it maps to branch 4. The "until {time}" suffix carries the cutoff
@@ -120,6 +121,45 @@ export function resolveHeaderStatus({ isVacation, orderStatus, takesSiteOrders =
     };
   }
   return null;
+}
+
+/**
+ * The copy of every non-vacation branch, so the business page header and the
+ * business card say the same words (09/12, Sapir's decision card: a card with
+ * order hours always shows a line, open or closed). Vacation stays with the
+ * header, which owns the vacation date; this returns null for it.
+ * `t` is a next-intl translator.
+ */
+export function orderStatusLabel(status, t) {
+  if (!status) return null;
+  const withDay = (key, fallbackKey) => {
+    const dayKey = israelDayKey(status.nextChange);
+    return dayKey
+      ? t(key, {
+          day: t(`opening_hours.weekdays.${dayKey}`),
+          time: humanTime(israelTime(status.nextChange)),
+        })
+      : t(fallbackKey);
+  };
+  switch (status.branch) {
+    case "closed":
+      return t("producer.detail.header.status.closed");
+    // The mapper guarantees nextChange is a Date on these two. The dayKey
+    // fallback covers an ICU abbreviation we don't recognise: better the plain
+    // copy than `weekdays.undefined`.
+    case "orders_closed":
+      return withDay("producer.detail.header.status.orders_closed", "producer.detail.header.status.closed");
+    case "preorder":
+      return withDay("producer.detail.header.status.preorder", "producer.detail.header.status.preorder_no_time");
+    case "preorder_no_time":
+      return t("producer.detail.header.status.preorder_no_time");
+    case "orders_open":
+      return t("producer.detail.header.status.orders_open", {
+        time: humanTime(israelTime(status.nextChange)),
+      });
+    default:
+      return null;
+  }
 }
 
 /**

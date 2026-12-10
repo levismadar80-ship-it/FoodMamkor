@@ -14,6 +14,7 @@
  *           shell; clone-baseline listed privacy↔terms at 18 windows).
  */
 import SectionHeading from "@/components/ui/SectionHeading";
+import PageTitle from "@/components/ui/PageTitle";
 
 /**
  * @param {{
@@ -27,9 +28,9 @@ export default function LegalPage({ testId, heading, dateLines, sections }) {
   return (
     <section className="min-h-svh" data-testid={testId}>
       <div className="max-w-3xl mx-auto px-4 py-16">
-        <h1 className="font-headline-display text-5xl font-bold text-text mb-2">
+        <PageTitle kind="page" className="mb-2">
           {heading}
-        </h1>
+        </PageTitle>
         {dateLines.map((line, i) => (
           <p
             key={`${i}-${line}`}
