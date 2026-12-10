@@ -35,6 +35,8 @@ const TZ = "Asia/Jerusalem";
 export const PAGE_LIMIT = 50;
 // Fired after any order action, so the tab counter re-reads (use-orders-tab).
 export const ORDERS_CHANGED_EVENT = "product-orders-changed";
+// Accepted orders are read in full, page by page, up to this many pages each.
+const MAX_OPEN_PAGES = 10;
 const NOT_FOUND = 404;
 
 // The four lists of the tab (approved copy: מחכות לטיפול / מאושרות / היום /
@@ -241,6 +243,17 @@ export async function saveWindows(windows) {
 async function ordersPage(params) {
   const { data } = await api.get("/producers/me/product-orders", { params });
   return ListBusinessOrdersProducersMeProductOrdersGetResponse.parse(data);
+}
+
+/** Every order of one status, soonest first, paged under the cap (the day sheet's accepted orders). */
+async function allOf(/** @type {string} */ status) {
+  const orders = [];
+  for (let page = 0; page < MAX_OPEN_PAGES; page += 1) {
+    const got = await ordersPage({ status, limit: PAGE_LIMIT, offset: page * PAGE_LIMIT });
+    orders.push(...got.orders);
+    if (orders.length >= got.total || got.orders.length === 0) break;
+  }
+  return orders;
 }
 
 /** MEH-3964: the first page of orders waiting for an answer — the open board's one-request check. */
