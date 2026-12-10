@@ -79,8 +79,8 @@ POINTS = [
     },
 ]
 # «הכרמל» delivers at the business's shared delivery hours (what the owner's
-# hours card writes); «הקריות» has hours of its own (MEH-4207), which only
-# the API writes today. A buyer in a zone with its own hours sees only those.
+# hours card writes); «הקריות» has hours of its own (MEH-4207), which the
+# card writes too since MEH-4233 («שעות אחרות לאזור הזה»). A buyer in a zone with its own hours sees only those.
 SHARED_DELIVERY = {"start": time(12, 0), "end": time(14, 0)}
 ZONES = [
     {"name": "הכרמל", "cities": ["חיפה"], "fee": 20, "own": None},

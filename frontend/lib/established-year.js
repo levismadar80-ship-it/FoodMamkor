@@ -18,6 +18,8 @@
  */
 import { MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 
+import { dateTimeFormat } from "@/lib/intl-cache";
+
 // Server floor (schemas.py: `v < 1800`). Shared so the literal isn't retyped
 // in each form file (MEH-1393 client↔server-constant-drift family).
 export const MIN_ESTABLISHED_YEAR = 1800;
@@ -31,7 +33,7 @@ export const MIN_ESTABLISHED_YEAR = 1800;
 export function currentIsraelYear() {
   try {
     return Number(
-      new Intl.DateTimeFormat("en-US", {
+      dateTimeFormat("en-US", {
         timeZone: MARKET_TIME_ZONE,
         year: "numeric",
       }).format(new Date()),

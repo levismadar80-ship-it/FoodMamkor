@@ -15,7 +15,7 @@
  *           One switch, on the server — no second env var to keep in step.
  * Related:  lib/generated/api.zod.js (response schemas, generated),
  *           backend/app/routers/product_order_business.py
- * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-4033 (loadOrderHistory)
+ * History:  MEH-3316 (creation; stage 4 of MEH-3216); MEH-4033 (loadOrderHistory) · MEH-4233 (open and closed lists in one request each)
  */
 
 import api from "@/lib/api";
@@ -32,6 +32,7 @@ import { loadOwedOrders, withOwed } from "@/lib/order-paid";  // MEH-3962
 
 import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { localMobile } from "@/lib/phone";  // MEH-4465
+import { dateTimeFormat } from "@/lib/intl-cache";
 
 const TZ = MARKET_TIME_ZONE;
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
@@ -66,7 +67,7 @@ const GROUP_OF = {
 export function israelDay(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
+  return dateTimeFormat("en-CA", { timeZone: TZ }).format(d);
 }
 
 /**
@@ -128,7 +129,7 @@ export function toPayAgorot(order) {
 export function hhmm(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat(MARKET.locale, {
+  return dateTimeFormat(MARKET.locale, {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -171,7 +172,7 @@ export function handoverOf(order) {
 export function dayLabel(iso, locale = "he") {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  const weekday = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : MARKET.locale, {
+  const weekday = dateTimeFormat(locale === "en" ? "en-GB" : MARKET.locale, {
     weekday: "long",
     timeZone: TZ,
   }).format(d);
@@ -245,7 +246,12 @@ export async function saveSettings(body) {
 export async function loadWindows() {
   const { data } = await api.get("/producers/me/order-windows");
   const week = GetMyOrderWindowsProducersMeOrderWindowsGetResponse.parse(data);
-  return { windows: week.windows, deliveryPriced: week.delivery_priced, pickupPoints: week.pickup_points ?? [] };
+  return {
+    windows: week.windows,
+    deliveryPriced: week.delivery_priced,
+    pickupPoints: week.pickup_points ?? [],
+    deliveryZones: week.delivery_zones ?? [], // MEH-4233
+  };
 }
 
 /** @param {any[]} windows the whole week */
@@ -254,21 +260,24 @@ export async function saveWindows(windows) {
   return GetMyOrderWindowsProducersMeOrderWindowsGetResponse.parse(data).windows;
 }
 
-/** @param {string} [status] */
 /** @param {Record<string, any>} params */
 async function ordersPage(params) {
   const { data } = await api.get("/producers/me/product-orders", { params });
   return ListBusinessOrdersProducersMeProductOrdersGetResponse.parse(data);
 }
 
-/** Every order of an open status, soonest first, paged under the cap. */
-async function allOf(/** @type {string} */ status) {
-  return allPages({ status });
+/**
+ * Every order of these statuses, soonest first, paged under the cap. One
+ * request a page for all of them (MEH-4233: it was one per status).
+ * @param {string[]} statuses
+ */
+async function allOf(statuses) {
+  return allPages({ status: statuses }, MAX_OPEN_PAGES * statuses.length);
 }
 
 /**
  * Every page of one query, under the cap.
- * @param {Record<string, string>} query @param {number} [maxPages]
+ * @param {Record<string, string | string[]>} query @param {number} [maxPages]
  */
 async function allPages(query, maxPages = MAX_OPEN_PAGES) {
   const orders = [];
@@ -285,26 +294,29 @@ export async function loadPendingPage() {
   return ordersPage({ status: "pending", limit: PAGE_LIMIT });
 }
 
-/** The latest page of a closed status (the list is soonest-first, so its tail). */
-async function latestOf(/** @type {string} */ status) {
-  const { total } = await ordersPage({ status, limit: 1 });
-  if (total === 0) return [];
-  const got = await ordersPage({ status, limit: PAGE_LIMIT, offset: Math.max(0, total - PAGE_LIMIT) });
-  return got.orders;
+/**
+ * The latest closed orders, soonest first. MEH-4233: one request, newest
+ * first from the server, where it was a count and a page for each of the
+ * five closed statuses (10 requests on every load of the tab).
+ */
+async function latestDone() {
+  const got = await ordersPage({ status: DONE_STATUSES, limit: PAGE_LIMIT, newest: true });
+  return [...got.orders].reverse();
 }
 
 /**
  * The orders the tab shows: every open one (pending, change_proposed,
- * confirmed, ready), and the latest page of each closed status. One request
- * per status keeps a busy business's open orders from falling off the page.
+ * confirmed, ready), and the latest closed ones. MEH-4233: three requests in
+ * all (open, closed, owed), under the server's 120 a minute even when a few
+ * people of one business reload the tab together.
  */
 export async function loadOrders() {
-  const [owed, ...lists] = await Promise.all([
+  const [owed, open, done] = await Promise.all([
     loadOwedOrders(), // MEH-3962: an owed handed order older than the latest page
-    ...OPEN_STATUSES.map(allOf),
-    ...DONE_STATUSES.map(latestOf),
+    allOf(OPEN_STATUSES),
+    latestDone(),
   ]);
-  return withOwed(lists.flat(), owed);
+  return withOwed([...open, ...done], owed);
 }
 
 /**
@@ -320,8 +332,7 @@ export async function loadOrdersBetween(from, to) {
 
 /** MEH-3770: every order the business already accepted (confirmed, ready). */
 export async function loadAcceptedOrders() {
-  const lists = await Promise.all(["confirmed", "ready"].map((status) => allOf(status)));
-  return lists.flat();
+  return allOf(["confirmed", "ready"]);
 }
 
 /** How many orders wait for an answer (the tab's counter). */

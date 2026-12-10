@@ -210,9 +210,10 @@ test.describe("licence card", () => {
     await openAt(page, "license");
     await expect(body(page, "license").getByText(HINT)).toHaveCount(0);
 
-    // No unrouteAll: the newest matching route runs first, so the second stubEdit wins.
-    // unrouteAll also dropped the fixture's email-status stub; its 401 ended the fake
-    // session at random (flaky on #6226, 10/12; same cause as dashboard-edit-cards).
+    // No unrouteAll: Playwright runs the newest matching route first, so the
+    // second stub wins. unrouteAll also dropped the fixture's email-status
+    // stub and the unstubbed-me guard; the 401 that read then drew ended the
+    // fake session at random (dashboard-edit-cards, train 3; PR #6228, 10/12).
     await stubEdit(page, { profile: { ...BASE, categories: [{ id: 3, name: REQUIRED_CAT }] } });
     await openAt(page, "license");
     await expect(body(page, "license").getByText(HINT)).toBeVisible();
@@ -313,9 +314,10 @@ test.describe("kashrut card", () => {
     await stubEdit(page);
     await openAt(page, "kashrut");
     const code = await firstCode(page);
-    // No unrouteAll: the newest matching route runs first, so the second stubEdit wins.
-    // unrouteAll also dropped the fixture's email-status stub; its 401 ended the fake
-    // session at random (flaky on #6226, 10/12; same cause as dashboard-edit-cards).
+    // No unrouteAll: Playwright runs the newest matching route first, so the
+    // second stub wins. unrouteAll also dropped the fixture's email-status
+    // stub and the unstubbed-me guard; the 401 that read then drew ended the
+    // fake session at random (dashboard-edit-cards, train 3; PR #6228, 10/12).
     await stubEdit(page, { kashrutRequests: [{ id: 5, badge_code: code, status: "rejected", notes: "התעודה לא קריאה — נא לצלם שוב" }] });
     await openAt(page, "kashrut");
     const list = page.getByTestId("kashrut-requests");

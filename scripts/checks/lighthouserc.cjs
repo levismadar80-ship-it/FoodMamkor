@@ -108,7 +108,7 @@ function eventsInSitemap(origin) {
  * keeps the site line.
  */
 const SITE_BYTE_BUDGET = 1300 * 1024;
-const PAGE_BYTE_BUDGETS = { "/": 1445 * 1024, "/producers": 1470 * 1024 };
+const PAGE_BYTE_BUDGETS = { "/": 1430 * 1024, "/producers": 1455 * 1024 };
 
 /** `matchingUrlPattern` for exactly one page path (no query, optional trailing slash). */
 function pagePattern(path) {
