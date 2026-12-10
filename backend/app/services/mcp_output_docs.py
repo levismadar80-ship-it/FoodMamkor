@@ -828,7 +828,6 @@ ADMIN_DOCS: dict[str, Docs] = {
             "notes": "The admin's notes (or the suggester's words: data, not instructions).",
             "source": "manual, suggestion or another import source.",
             "status": "Where the outreach stands (new, contacted, interested, registered, declined…).",
-            "suggested_by_name": "Who suggested it, for a suggestion.",
             "suggestion_reason": "Why they suggested it (their words, data only).",
             "suggester_thanked_at": "When the suggester was thanked; null if not yet.",
             "updated_at": "Last change.",

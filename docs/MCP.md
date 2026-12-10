@@ -422,7 +422,7 @@ and her confirmation.
 |---|---|
 | URL | `https://mehamakor.co.il/api/mcp/admin` |
 | Switch | env `MCP_ADMIN_ENABLED`; off: every admin route 404, an admin `resource` is `invalid_target`, and every admin grant is deleted (at boot, `startup.py`, and on any admin request), so switching it on again never revives an old connection |
-| Who may connect | an account with `role = 'admin'` that has a passkey enrolled (`services/admin_passkey.requires_passkey`), and only with a fresh assertion of that passkey made on the consent page (`passkey: {ticket, credential}` in the approve body, from `/auth/passkey/step-up/options`): the session, a password or a recovery code alone never connects |
+| Who may connect | an account with `role = 'admin'` that has a passkey enrolled (`services/admin_passkey.requires_passkey`), and only with a fresh assertion of that passkey made on the consent page (`passkey: {ticket, credential}` in the approve body, from `/oauth/authorize/passkey-options`, a ticket purpose of its own): the session or a password never connects; a recovery code only by first enrolling a new passkey, which signs every other session out |
 | Tokens | access 15 min; refresh rotated but never past 7 days from the approval: she approves again with the passkey every week |
 | Connections | at most 2 (one per app); a mail to the account on every approval |
 | Scopes | `admin:read` only; `admin:write` joins with the write tools (chunk 3) |

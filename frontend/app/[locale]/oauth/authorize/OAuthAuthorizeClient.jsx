@@ -52,14 +52,15 @@ const SCOPE_KEYS = new Map([
   ["orders:read", "customer_scope_read"],
   ["orders:write", "customer_scope_write"],
   ["admin:read", "admin_scope_read"],
-  ["admin:write", "admin_scope_write"],
 ]);
 
 // Per audience: the title, the sign-in line, and the broadest scope wording.
 const AUDIENCE_KEYS = {
   owner: { title: "title", login: "login_body", broadest: "scope_write" },
   customer: { title: "customer_title", login: "customer_login_body", broadest: "customer_scope_write" },
-  admin: { title: "admin_title", login: "admin_login_body", broadest: "admin_scope_write" },
+  // admin_scope_read until the write tools exist (chunk 3): no promise of a
+  // confirm step the server does not have yet.
+  admin: { title: "admin_title", login: "admin_login_body", broadest: "admin_scope_read" },
 };
 
 /** @param {any} check */
@@ -115,11 +116,11 @@ function useCheck(params) {
 
 /**
  * An admin approves with a fresh passkey assertion: the server refuses the
- * session alone (admin MCP, 10/12/2026). Same ceremony as the passkey
- * settings page (admin/settings/PasskeySettings.jsx stepUp).
+ * session alone (admin MCP, 10/12/2026). Its own ceremony route, which also
+ * answers oauth_not_admin / oauth_admin_needs_passkey before any prompt.
  */
 async function adminPasskeyProof() {
-  const { data } = await api.post("/auth/passkey/step-up/options");
+  const { data } = await api.post("/oauth/authorize/passkey-options");
   return { ticket: data.ticket, credential: await getPasskeyAssertion(data.options) };
 }
 

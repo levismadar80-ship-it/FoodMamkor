@@ -219,7 +219,6 @@ LEAD_FIELDS = (
     "notes",
     "source",
     "status",
-    "suggested_by_name",
     "suggestion_reason",
     "suggester_thanked_at",
     "updated_at",

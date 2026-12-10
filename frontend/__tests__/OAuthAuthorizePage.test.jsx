@@ -195,7 +195,7 @@ describe("OAuth consent page", () => {
     authRef.current = { user: { email: "a@example.com", producer_id: null }, loading: false, logout: vi.fn() };
     answer({
       "/oauth/authorize/check": ADMIN_OK,
-      "/auth/passkey/step-up/options": { ticket: "tk1", options: { challenge: "c1" } },
+      "/oauth/authorize/passkey-options": { ticket: "tk1", options: { challenge: "c1" } },
       "/oauth/authorize/approve": { redirect_to: "https://claude.ai/cb?code=a1&state=s1" },
     });
     assertion.mockResolvedValue({ id: "cred1" });

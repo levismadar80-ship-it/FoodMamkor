@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-467 routes. admin: 155 · verified business owner: 7 · business owner: 85 · signed in: 92 · anyone (sign-in optional): 20 · anyone: 108
+468 routes. admin: 155 · verified business owner: 7 · business owner: 85 · signed in: 93 · anyone (sign-in optional): 20 · anyone: 108
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -279,6 +279,7 @@
 | POST | `/oauth/authorize/approve` | signed in | 20 per 1 hour |
 | POST | `/oauth/authorize/check` | anyone | 60 per 1 minute |
 | POST | `/oauth/authorize/deny` | anyone | 60 per 1 hour |
+| POST | `/oauth/authorize/passkey-options` | signed in | 10 per 1 minute |
 | GET | `/oauth/connections` | signed in | 60 per 1 minute |
 | DELETE | `/oauth/connections/{grant_id}` | signed in | 30 per 1 minute |
 | POST | `/oauth/register` | anyone | 300 per 1 hour |

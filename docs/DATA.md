@@ -3103,7 +3103,10 @@ POST /oauth/authorize/approve                admin resource: 403 oauth_not_admin
                                              403 oauth_admin_needs_passkey unless a passkey is
                                              enrolled; 403 oauth_admin_passkey_failed unless the
                                              body's passkey {ticket, credential} is a fresh
-                                             step-up assertion of hers; then a mail to the account
+                                             assertion of hers for a ticket from
+                                             /oauth/authorize/passkey-options; then a mail
+POST /oauth/authorize/passkey-options        signed in → {ticket, options} (purpose oauth_admin);
+                                             same two 403s as approve. 10/minute
 ```
 
 ### Customer MCP server (`app/routers/mcp_customer.py`, MEH-2109 step 2b)

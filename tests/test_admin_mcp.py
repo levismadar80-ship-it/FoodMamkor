@@ -80,7 +80,7 @@ def _admin(db, passkey=True, role="admin"):
 
 def _proof(client, user, device=None):
     """A fresh step-up assertion, as the consent page makes it."""
-    opts = client.post("/auth/passkey/step-up/options", headers=auth_header(user))
+    opts = client.post("/oauth/authorize/passkey-options", headers=auth_header(user))
     assert opts.status_code == 200, opts.text
     device = device or DEVICES[user.id]
     body = opts.json()
@@ -215,6 +215,51 @@ def test_another_admins_passkey_does_not_approve(client, db, admin_on):
     _, _, r = _approve(client, user, proof=_proof(client, other))
     assert r.status_code == 403
     assert db.query(OAuthGrant).filter(OAuthGrant.user_id == user.id).count() == 0
+
+
+def test_a_passkey_settings_assertion_does_not_approve(client, db, admin_on):
+    # A ticket made for the passkey settings page (purpose step_up) is not
+    # one for a connection (Fable re-review 10/12, finding 5).
+    user = _admin(db)
+    opts = client.post(
+        "/auth/passkey/step-up/options", headers=auth_header(user)
+    ).json()
+    proof = {
+        "ticket": opts["ticket"],
+        "credential": DEVICES[user.id].get(opts["options"]),
+    }
+    _, _, r = _approve(client, user, proof=proof)
+    assert r.status_code == 403
+
+
+def test_the_ceremony_route_answers_who_may_not_connect(client, db, admin_on):
+    owner, _ = _owner(db)
+    r = client.post("/oauth/authorize/passkey-options", headers=auth_header(owner))
+    assert r.json()["detail"]["code"] == "oauth_not_admin"
+    bare = _admin(db, passkey=False)
+    r = client.post("/oauth/authorize/passkey-options", headers=auth_header(bare))
+    assert r.json()["detail"]["code"] == "oauth_admin_needs_passkey"
+
+
+def test_the_boot_sweep_runs_even_when_the_seed_fails(monkeypatch):
+    # startup.py runs the sweep before seed(): a failed seed (the realistic
+    # boot failure) cannot skip it.
+    import seed_data
+
+    from app import startup
+
+    calls = []
+    monkeypatch.setattr(
+        startup, "_end_admin_connections_if_off", lambda: calls.append(1)
+    )
+
+    def boom():
+        raise RuntimeError("seed failed")
+
+    monkeypatch.setattr(seed_data, "seed", boom)
+    with pytest.raises(RuntimeError):
+        startup._run_db_init_sync()
+    assert calls == [1]
 
 
 def test_a_passkey_assertion_approves_once(client, db, admin_on):

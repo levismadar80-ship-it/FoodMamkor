@@ -11,7 +11,7 @@ cloudflare	named	Cloudflare	copies of uploaded photos (R2) served to the site
 google	named	Google|Gemini	sign-in (OAuth), address search (Places, Maps), the leads sheet, search-by-meaning queries (Gemini API)
 osm	named	OpenStreetMap	map tiles: the browser asks for the area on screen
 anthropic	named	Anthropic	support chat messages and content moderation (Claude)
-ai_clients	named	Anthropic|OpenAI|Perplexity|Google	AI assistants a user connects to the account (MCP): what the user approved on the consent screen; and, when the admin connects one to the admin account (admin MCP), the business, owner and lead details its read tools return
+ai_clients	named	Anthropic|OpenAI|Perplexity|Google	AI assistants a user connects to the account (MCP): what the user approved on the consent screen; and, when the admin connects one to the admin account (admin MCP), the business, owner and lead details its read tools return (names, phones, emails, cities, admin notes; never a suggester's name)
 meta	named	WhatsApp	operational WhatsApp messages (Cloud API)
 resend	named	Resend	operational emails
 sentry	named	Sentry	error reports

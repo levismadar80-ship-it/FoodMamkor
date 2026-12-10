@@ -34,6 +34,7 @@ from app.auth import get_current_user, require_producer
 from app.database import get_db
 from app.models import User
 from app.rate_limit import limiter
+from app.schemas.admin_passkey import CeremonyOptions
 from app.schemas.oauth import (
     AuthorizeApproveIn,
     AuthorizeCheckOut,
@@ -223,18 +224,14 @@ def authorize_approve(
     return AuthorizeDecisionOut(redirect_to=oauth_server.approve(db, user, req))
 
 
-def _approve_admin_connection(
-    db: Session,
-    user: User,
-    req: oauth_server.AuthorizeRequest,
-    proof: PasskeyProof | None,
-) -> str:
-    """Admin MCP (10/12/2026): only an admin account that has a passkey, and
-    only with a fresh assertion of one of them made on this page: neither the
-    session, a password nor a recovery code is enough, so a stolen session
-    cannot connect an app (Fable review 10/12, finding 4). A mail to the
-    account follows every approval: a connection she did not make is the one
-    she must hear about."""
+# The passkey ceremony of an admin approval has its own ticket purpose: an
+# assertion made for the passkey settings page never approves a connection,
+# and the reverse (Fable re-review 10/12, finding 5).
+OAUTH_ADMIN_PURPOSE = "oauth_admin"
+
+
+def _admin_may_connect(db: Session, user: User) -> None:
+    """403 unless an admin account with a passkey enrolled."""
     if user.role != "admin":
         raise HTTPException(
             status_code=403,
@@ -250,6 +247,37 @@ def _approve_admin_connection(
                 "כדי לחבר עוזרת לחשבון המנהלת צריך קודם להוסיף מפתח גישה (passkey) בהגדרות האבטחה.",
             ),
         )
+
+
+@router.post("/oauth/authorize/passkey-options", response_model=CeremonyOptions)
+@limiter.limit("10/minute")
+def authorize_passkey_options(
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CeremonyOptions:
+    """The passkey ceremony the consent page runs before an admin approval."""
+    _admin_may_connect(db, user)
+    options, ticket = admin_passkey.authentication_options(
+        db, user, OAUTH_ADMIN_PURPOSE
+    )
+    return CeremonyOptions(ticket=ticket, options=options)
+
+
+def _approve_admin_connection(
+    db: Session,
+    user: User,
+    req: oauth_server.AuthorizeRequest,
+    proof: PasskeyProof | None,
+) -> str:
+    """Admin MCP (10/12/2026): only an admin account that has a passkey, and
+    only with a fresh assertion of one of them made on this page for this
+    purpose (/oauth/authorize/passkey-options). The session alone or a
+    password never connects; a recovery code does not either, except by first
+    enrolling a new passkey, which signs every other session out (Fable
+    reviews 10/12). A mail to the account follows every approval: a
+    connection she did not make is the one she must hear about."""
+    _admin_may_connect(db, user)
     refused = HTTPException(
         status_code=403,
         detail=api_error_detail(
@@ -261,7 +289,7 @@ def _approve_admin_connection(
         raise refused
     try:
         ticket_user, challenge, _jti = admin_passkey.open_ticket(
-            db, proof.ticket, "step_up"
+            db, proof.ticket, OAUTH_ADMIN_PURPOSE
         )
         if ticket_user.id != user.id:
             raise admin_passkey.PasskeyError("other account")

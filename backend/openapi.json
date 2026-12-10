@@ -15349,7 +15349,7 @@
         "type": "object"
       },
       "PasskeyProof": {
-        "description": "A fresh passkey assertion (ticket + credential from\n/auth/passkey/step-up/options), asked when an admin approves a connection:\nthe session alone, or a password or a recovery code, never connects one\n(admin MCP, Fable review 10/12, finding 4).",
+        "description": "A fresh passkey assertion (ticket + credential from\n/oauth/authorize/passkey-options), asked when an admin approves a\nconnection: the session alone or a password never connects one (admin\nMCP, Fable reviews 10/12).",
         "properties": {
           "credential": {
             "additionalProperties": true,
@@ -43352,6 +43352,33 @@
           }
         },
         "summary": "Authorize Deny",
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
+    "/oauth/authorize/passkey-options": {
+      "post": {
+        "description": "The passkey ceremony the consent page runs before an admin approval.",
+        "operationId": "authorize_passkey_options_oauth_authorize_passkey_options_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CeremonyOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Authorize Passkey Options",
         "tags": [
           "oauth"
         ]

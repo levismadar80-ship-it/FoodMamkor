@@ -1,7 +1,7 @@
 """oauth_grants.audience may be 'admin'
 
 Revision ID: a8d4e2c6f1b3
-Revises: e1c7a3f9b5d2
+Revises: 5c7e9a1b3d24
 Create Date: 2026-12-10 10:00:00.000000+00:00
 
 MEH-2109, admin MCP chunk 1 (Sapir «מאשרת», 10/12/2026): the admin account
@@ -24,7 +24,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "a8d4e2c6f1b3"
-down_revision: Union[str, None] = "e1c7a3f9b5d2"
+down_revision: Union[str, None] = "5c7e9a1b3d24"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

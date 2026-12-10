@@ -33,9 +33,9 @@ class AuthorizeParams(BaseModel):
 
 class PasskeyProof(BaseModel):
     """A fresh passkey assertion (ticket + credential from
-    /auth/passkey/step-up/options), asked when an admin approves a connection:
-    the session alone, or a password or a recovery code, never connects one
-    (admin MCP, Fable review 10/12, finding 4)."""
+    /oauth/authorize/passkey-options), asked when an admin approves a
+    connection: the session alone or a password never connects one (admin
+    MCP, Fable reviews 10/12)."""
 
     ticket: str = Field(max_length=2048)
     credential: dict[str, Any]
