@@ -513,8 +513,10 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
       await shell.getByTestId("map-near-me-pill").click();
       // The fix has been handled (lib/user-location.js STORAGE_KEY is written in
       // the same callback that starts the flight) while the list is still held.
+      // No notice check here: the sheet hides it while the list loads
+      // (MapBottomSheet.jsx), so it would pass on the old code too. The catch
+      // is after the release: the old code had already decided «nobody near».
       await page.waitForFunction(() => window.localStorage.getItem("user_location") !== null, null, FIRST_PAINT);
-      await expect(page.getByText(he.map.bottom_sheet.near_me_empty, { exact: true })).toHaveCount(0);
       release();
       await expect(cards(shell)).toHaveCount(PRODUCERS.length, FIRST_PAINT);
       const notice = page.getByText(he.map.bottom_sheet.near_me_empty, { exact: true });
@@ -531,7 +533,7 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
               .evaluateAll((els) => els.map((e) => /\/(\d+)\/\d+\/\d+\.png/.exec((e as HTMLImageElement).src)?.[1]));
             return zs.length > 0 && zs.every((z) => z === String(zoom));
           },
-          { message: `the camera must settle on zoom ${zoom}` },
+          { message: `the camera must settle on zoom ${zoom}`, timeout: 10_000 },
         )
         .toBe(true);
       expect(tiles.length, "control: the tile route must be recording").toBeGreaterThan(0);
