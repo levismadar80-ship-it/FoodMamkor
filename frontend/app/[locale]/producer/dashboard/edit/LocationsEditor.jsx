@@ -879,7 +879,13 @@ function LocationForm({
         <Field label={tForm("kind_label")} hint={tForm("kind_helper")}>
           <Select inline size="sm"
             value={form.kind}
-            onChange={set("kind")}
+            onChange={(e) => {
+              set("kind")(e);
+              // MEH-4544: a pickup point is known to buyers by its name (the
+              // order sheet, the approved order), and the name field sits in
+              // the details below. Picking «נקודת איסוף» opens them.
+              if (e.target.value === "pickup") setDetailsOpen(true);
+            }}
             className="w-full"
             data-testid="location-kind"
           >
