@@ -8311,7 +8311,7 @@
       "form": {
         "kind_label": "Type",
         "kind_helper": "Branch — a fixed shop or point of sale. Pickup point — where customers collect an order. Market stand — a stall at a market on set days.",
-        "label_label": "Label",
+        "label_label": "Name",
         "label_hint": "The name customers see next to the point",
         "pickup_note_label": "Pickup instructions",
         "pickup_note_hint": "Shown to anyone collecting here, for example on the bag page and in the email after reserving. Not shown for an approximate point. You can leave it empty.",
@@ -8327,7 +8327,7 @@
         "place_hint_approximate": "The business page shows the town, and the map pin shows the area only. The full address is not shown.",
         "lat_label": "Latitude",
         "lng_label": "Longitude",
-        "more_summary": "More details — precision, label, phone, hours",
+        "more_summary": "More details — name, precision, phone, hours",
         "coords_summary": "Enter the exact location yourself",
         "coords_hint": "Optional. Fill these in only if the map pin isn't sitting in the right place.",
         "hours_label": "When you're open to visitors",
