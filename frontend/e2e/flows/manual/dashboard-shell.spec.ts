@@ -484,7 +484,10 @@ test.describe("dashboard shell — tab nav", () => {
       new RegExp(`/producer/${PRODUCER_ID}$`),
     );
 
-    await page.unrouteAll({ behavior: "ignoreErrors" });
+    // No unrouteAll: Playwright runs the newest matching route first, so the
+    // second stub wins. unrouteAll also dropped the fixture's email-status
+    // stub and the unstubbed-me guard; the 401 that read then drew ended the
+    // fake session at random (dashboard-edit-cards, train 3; PR #6228, 10/12).
     await stubSession(page, { producerId: null });
     await openOverview(page);
     await expect(tabNav(page).getByRole("link", { name: "צפייה בעמוד" })).toHaveCount(0);
@@ -680,7 +683,10 @@ test.describe("dashboard shell — insights", () => {
     await openInsights(page);
     await expect(page.getByTestId("city-bar")).toHaveCount(3);
 
-    await page.unrouteAll({ behavior: "ignoreErrors" });
+    // No unrouteAll: Playwright runs the newest matching route first, so the
+    // second stub wins. unrouteAll also dropped the fixture's email-status
+    // stub and the unstubbed-me guard; the 401 that read then drew ended the
+    // fake session at random (dashboard-edit-cards, train 3; PR #6228, 10/12).
     await stubSession(page, { topCities: [{ city: "חיפה", count: 2 }] });
     await openInsights(page);
     // Same list, no bars — the substitution is what the row is about.
