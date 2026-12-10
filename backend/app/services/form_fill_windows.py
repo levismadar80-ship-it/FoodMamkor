@@ -24,6 +24,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from app.schemas.product_order_offer import OrderWindowIn, OrderWindowsIn
+from app.services.hebrew_numbers import digitize
 
 # 0 = Sunday … 6 = Saturday, as producers.order_window and OrderWindowIn.
 DAYS = ("ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת")
@@ -102,10 +103,28 @@ def _parts_by(weekday: int, source: str) -> set[str]:
     return found
 
 
+# An afternoon or evening hour written on the 12-hour clock: «8 בערב» is 20:00.
+_PM = r"\s*(?:בערב|אחה[״\"]צ|אחר הצהריים|אחרי הצהריים|בצהריים|בלילה)"
+
+
 def hour_stated(hhmm: str, source: str) -> bool:
     """«09:00» or «9:00» as written, or a whole hour as a stand-alone number
-    («9-12», «בשעה 9»). Also ties an event time to the text."""
+    («9-12», «בשעה 9»), in words too («בשמונה», «שש וחצי»), and an afternoon
+    hour on the 12-hour clock («8 בערב» = 20:00). Also ties an event time to
+    the text."""
+    # 10/12 real-text sweep: «בשמונה בערב» and «8 בערב» dropped 20:00.
+    words = digitize(source, strict=True, clock=True)
+    return any(_hour_in(hhmm, text) for text in (source, words))
+
+
+def _hour_in(hhmm: str, source: str) -> bool:
     hour, minutes = int(hhmm[:2]), hhmm[3:]
+    if hour > 12 and re.search(
+        rf"(?<![\d:.]){hour - 12}{'' if minutes == '00' else ':' + minutes}"
+        rf"(?![\d.]|:\d){_PM}",
+        source,
+    ):
+        return True
     if hhmm in source or f"{hour}:{minutes}" in source:
         return True
     return minutes == "00" and bool(
