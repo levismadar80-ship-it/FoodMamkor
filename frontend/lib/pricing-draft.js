@@ -16,7 +16,7 @@ import { parseCostInput } from "@/lib/pricing-calculator";
 const PACK_WORDED = ["packaging", "quantity"];
 
 /** Fields whose words change when she sells by weight (10/12): «כמה קילו». */
-export const KG_WORDED = ["units", "quantity", "wastePct", "packaging"];
+const KG_WORDED = ["units", "quantity", "wastePct", "packaging"];
 
 /**
  * The copy key of a field's label and helper: per kilo when she sells by
