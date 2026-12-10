@@ -11682,6 +11682,18 @@
             "title": "Age Declared",
             "type": "boolean"
           },
+          "channel": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel"
+          },
           "code": {
             "anyOf": [
               {
@@ -13080,6 +13092,13 @@
       },
       "OrdersMonthOut": {
         "properties": {
+          "channels": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Channels",
+            "type": "object"
+          },
           "cost_agorot": {
             "anyOf": [
               {
@@ -13146,7 +13165,8 @@
           "left_agorot",
           "without_cost",
           "payments",
-          "top_products"
+          "top_products",
+          "channels"
         ],
         "title": "OrdersMonthOut",
         "type": "object"
@@ -14411,6 +14431,18 @@
             "default": false,
             "title": "Age Declared",
             "type": "boolean"
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel"
           },
           "code": {
             "anyOf": [

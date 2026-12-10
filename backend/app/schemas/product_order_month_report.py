@@ -42,3 +42,5 @@ class OrdersMonthOut(BaseModel):
     payments: list[MonthPaymentOut]
     # MEH-4572: up to five, largest sum first; [] for a month with no lines.
     top_products: list[MonthTopProductOut]
+    # MEH-4575: the month's site orders by way in (qr, wa, ig, fb, other).
+    channels: dict[str, int]
