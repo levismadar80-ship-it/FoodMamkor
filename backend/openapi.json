@@ -16037,6 +16037,17 @@
             ],
             "title": "Overhead Pct"
           },
+          "pack_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack Size"
+          },
           "packaging": {
             "anyOf": [
               {
@@ -16229,6 +16240,19 @@
               }
             ],
             "title": "Overhead Pct"
+          },
+          "pack_size": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack Size"
           },
           "packaging": {
             "anyOf": [

@@ -119,6 +119,37 @@ function renderCalc(locale = "he", messages = he) {
   );
 }
 
+describe("computeUnitPrice: a pack (10/12)", () => {
+  // A real product on the site: a box of 6 muffins (yamit-desserts, 50₪).
+  // 30₪ of ingredients and 45 min at 60/h make 12; the box costs 5.
+  const muffins = { ingredients: "30", units: "12", minutes: "45", hourlyRate: "60", packaging: "5", overheadPct: "10", profitPct: "15", packSize: "6" };
+
+  it("prices the box: 6 × (2.5 + 3.75) + 5 = 42.5 cost, +25% = 53.13, 8.86 a muffin", () => {
+    const r = computeUnitPrice(muffins);
+    expect(r?.costPerUnit).toBe(42.5);
+    expect(r?.price).toBe(53.13);
+    expect(r?.perUnit).toBe(8.86);
+    expect(r?.parts.packaging).toBe(5);
+  });
+
+  it("packSize 1, empty or 0 is the old per-unit price, with no per-unit line", () => {
+    for (const packSize of ["1", "", "0"]) {
+      const r = computeUnitPrice({ ...PRICING_EXAMPLE, packSize });
+      expect([r?.price, r?.perUnit, r?.packSize]).toEqual([35, null, 1]);
+    }
+  });
+
+  it("an event of packs counts packs: 3 boxes and 30₪ delivery", () => {
+    const r = computeUnitPrice({ ...muffins, event: true, quantity: "3", delivery: "30" });
+    expect(r?.price).toBe(63.13);
+    expect(r?.total).toBe(189.39);
+  });
+
+  it("fee 0% shows no «דמי סליקה» row from a rounding agora", () => {
+    expect(computeUnitPrice(muffins)?.parts.fee).toBe(0);
+  });
+});
+
 describe("parseCostInput", () => {
   it.each([
     ["2,5", 2.5], ["2.5", 2.5], ["0,500", 0.5], ["0,250", 0.25], ["1,234", 1234], ["1,234.5", 1234.5], [" 12 ", 12], ["", 0],
@@ -139,6 +170,30 @@ describe("PricingCalculator", () => {
       target: { value: "40" },
     });
     expect(screen.getByTestId("pricing-result").textContent).toBe("42₪");
+  });
+
+  it("a pack: the bar says «למארז של 6» and the price of one unit, the packaging field is per pack", () => {
+    renderCalc();
+    const P = he.guides.pricing_calculator;
+    fireEvent.change(screen.getByLabelText(P.fields.packSize.label), { target: { value: "6" } });
+    expect(screen.getByText("מחיר מומלץ למארז של 6")).toBeInTheDocument();
+    // 6 × (9 + 15) + 4 = 148, +25% = 185
+    expect(screen.getByTestId("pricing-result").textContent).toBe("185₪");
+    expect(screen.getByTestId("pricing-per-unit").textContent).toBe("30.83₪ ליחידה");
+    expect(screen.getByLabelText(P.fields_pack.packaging.label)).toHaveValue("4");
+    expect(screen.getByTestId("pricing-step-packaging")).toHaveTextContent("מארז של 6 · 4₪ למארז");
+    expect(screen.getByText(P.summary_title_pack)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(P.fields.packSize.label), { target: { value: "1" } });
+    expect(screen.queryByTestId("pricing-per-unit")).toBeNull();
+    expect(screen.getByText(P.result_label)).toBeInTheDocument();
+  });
+
+  it("the quote names the pack", () => {
+    const t = (/** @type {string} */ k, /** @type {Record<string, unknown>} */ v = {}) => `${k}|${Object.values(v).join(",")}`;
+    const r = computeUnitPrice({ ...PRICING_EXAMPLE, packSize: "6" });
+    expect(quoteText(/** @type {any} */ (r), false, t)).toBe("quote.pack|185₪,6");
+    const e = computeUnitPrice({ ...PRICING_EXAMPLE, packSize: "6", event: true, quantity: "2" });
+    expect(quoteText(/** @type {any} */ (e), false, t)).toBe("quote.pack_event|2,6,185₪,370₪");
   });
 
   it("event mode asks for a quantity and shows the order total", () => {

@@ -25,6 +25,7 @@ const DRAFT_FIELDS = {
   overhead_pct: "overheadPct",
   profit_pct: "profitPct",
   fee_pct: "feePct",
+  pack_size: "packSize",
 };
 
 /** The costs a price cannot be right without. One the text does not give is

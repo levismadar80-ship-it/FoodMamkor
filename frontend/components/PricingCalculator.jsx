@@ -20,7 +20,8 @@
  * History:  MEH-4124 (creation, 1/12) · v2 6/12: steps, waste, payment fee,
  *           VAT, event order, bottom bar, quote copy. · v2 AI helper 6/12:
  *           «ספרו במילים» (pricing/PricingAiFill.jsx) fills the steps and opens
- *           the ones whose numbers the text left out.
+ *           the ones whose numbers the text left out. · 10/12 (Sapir «שניהם»):
+ *           «כמה יחידות במארז» in step 3; above 1 every price is per pack.
  */
 import { MARKET } from "@/lib/site-region";  // MEH-4468: the market's currency sign
 import { useState } from "react";
@@ -35,7 +36,7 @@ import PricingResultBar from "@/components/pricing/PricingResultBar";
 import PricingSummary from "@/components/pricing/PricingSummary";
 import PricingAiFill from "@/components/pricing/PricingAiFill";
 import { applyDraft, draftFields, nowFrom } from "@/lib/pricing-draft";
-import { computeUnitPrice, parseCostInput, PRICING_EXAMPLE, VAT_RATE } from "@/lib/pricing-calculator";
+import { computeUnitPrice, packSizeOf, parseCostInput, PRICING_EXAMPLE, VAT_RATE } from "@/lib/pricing-calculator";
 
 const VAT_PCT = Math.round(VAT_RATE * 100);
 
@@ -46,6 +47,7 @@ const FIELD = {
   ingredients: { adorn: MARKET.currencySymbol, helper: true },
   units: { adorn: "", helper: true },
   wastePct: { adorn: "%", helper: true },
+  packSize: { adorn: "", helper: true },
   minutes: { adorn: "", helper: false },
   hourlyRate: { adorn: MARKET.currencySymbol, helper: true },
   packaging: { adorn: MARKET.currencySymbol, helper: true },
@@ -60,22 +62,26 @@ const FIELD = {
 const STEPS = [
   { key: "materials", fields: ["ingredients", "units", "wastePct"] },
   { key: "labour", fields: ["minutes", "hourlyRate"] },
-  { key: "packaging", fields: ["packaging", "delivery"] },
+  { key: "packaging", fields: ["packSize", "packaging", "delivery"] },
   { key: "overhead", fields: ["overheadPct"] },
   { key: "profit", fields: ["profitPct", "feePct"] },
 ];
 
+/** Fields whose words change when a pack is sold (10/12): «אריזה לכל מארז». */
+const PACK_WORDED = ["packaging", "quantity"];
+
 /** @param {{ name: keyof typeof FIELD, values: Record<string, string>, set: (n: string, v: string) => void, t: T }} props */
 function PricingField({ name, values, set, t }) {
   const f = FIELD[name];
+  const base = PACK_WORDED.includes(name) && packSizeOf(values.packSize) > 1 ? `fields_pack.${name}` : `fields.${name}`;
   return (
     <Input
       name={name}
       type="text"
       inputMode="decimal"
       dir="ltr"
-      label={t(`fields.${name}.label`)}
-      helperText={f.helper ? t(`fields.${name}.helper`) : undefined}
+      label={t(`${base}.label`)}
+      helperText={f.helper ? t(`${base}.helper`) : undefined}
       startAdornment={f.adorn || undefined}
       value={values[name]}
       error={isBad(values[name]) ? t("invalid") : undefined}
@@ -98,6 +104,12 @@ function stepSummary(key, v, o, t) {
   if (key === "materials") return withShare(t("summaries.materials", { ingredients: n("ingredients"), units: n("units") }), v.wastePct, "summaries.waste", t);
   if (key === "labour") return t("summaries.labour", { minutes: n("minutes"), rate: n("hourlyRate") });
   if (key === "packaging") {
+    const pack = packSizeOf(v.packSize);
+    if (pack > 1) {
+      return o.event
+        ? t("summaries.packaging_pack_event", { pack, packaging: n("packaging"), delivery: n("delivery") })
+        : t("summaries.packaging_pack", { pack, packaging: n("packaging") });
+    }
     return o.event
       ? t("summaries.packaging_event", { packaging: n("packaging"), delivery: n("delivery") })
       : t("summaries.packaging", { packaging: n("packaging") });

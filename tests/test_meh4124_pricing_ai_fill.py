@@ -54,6 +54,7 @@ def _answer(**over):
         "fee_pct": None,
         "vat": "exempt",
         "answer": None,
+        "pack_size": None,
     }
     base.update(over)
     return base
@@ -115,6 +116,15 @@ def test_words_that_mean_monday_or_one_of_back_no_number():
     assert pricing_reader.hours_in("שתי שעות") == {2.0}
 
 
+def test_a_pack_size_the_text_writes_is_kept_and_one_it_does_not_is_null():
+    text = "מאפינס. חומרים ל-12 מאפינס 30 ש״ח, מוכרת במארז של 6, הקופסה 5 ש״ח"
+    assert (
+        pricing_reader.draft_from(_answer(units=12, pack_size=6), text)["pack_size"]
+        == 6
+    )
+    assert pricing_reader.draft_from(_answer(pack_size=8), text)["pack_size"] is None
+
+
 def test_a_rate_per_hour_is_not_a_working_time():
     text = "חומרים 30, עשר עוגיות, 60 ש״ח לשעה"
     assert pricing_reader.hours_in(text) == set()
@@ -138,6 +148,7 @@ def test_the_post_becomes_the_calculator_numbers():
         "fee_pct": None,
         "vat": "exempt",
         "answer": None,
+        "pack_size": None,
     }
 
 
