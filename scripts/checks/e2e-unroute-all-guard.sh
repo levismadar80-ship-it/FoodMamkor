@@ -16,6 +16,8 @@
 # THE RULE
 #   In frontend/e2e/**/*.ts, a code line (not a comment) that calls
 #   `unrouteAll(` is a finding.
+#   KNOWN LIMITS: a call split before `(`, an alias (`const u = page.unrouteAll`)
+#   and files other than *.ts are not seen.
 #
 # ESCAPE HATCH
 #   `guard-ok: <reason>` in a comment on the line or either adjacent line,
