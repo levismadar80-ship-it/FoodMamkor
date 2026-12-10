@@ -277,6 +277,14 @@ describe("the page around it", () => {
     scrollTo.mockRestore();
   });
 
+  it("opened by id, with no token, the page leaves the scroll alone", async () => {
+    api.post.mockResolvedValue({ data: order() });
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    await act(async () => mount(""));
+    expect(scrollTo).not.toHaveBeenCalled();
+    scrollTo.mockRestore();
+  });
+
   it("with no token it asks by id, with the login", async () => {
     api.post.mockResolvedValue({ data: order() });
     await act(async () => mount(""));
