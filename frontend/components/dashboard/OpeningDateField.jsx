@@ -16,6 +16,7 @@
  * History:  MEH-4571 (creation).
  */
 import { useState } from "react";
+import InlineMessage from "@/components/ui/InlineMessage";
 import { useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 import api from "@/lib/api";
@@ -109,9 +110,9 @@ export default function OpeningDateField({ openingDate = null, onSaved }) {
         {t("opening_date_hint")}
       </p>
       {error && (
-        <p id="opening-date-error" role="alert" className="mt-2 text-sm text-danger-600">
+        <InlineMessage id="opening-date-error" className="mt-2">
           {error}
-        </p>
+        </InlineMessage>
       )}
     </div>
   );
