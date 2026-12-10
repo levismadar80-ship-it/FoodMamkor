@@ -33,6 +33,7 @@ import { trackEvent } from "@/lib/analytics";
 import { getWhatsAppHref } from "@/lib/utils";
 import { CATEGORIES, scorePresence } from "@/lib/presence-check";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
+import PageTitle from "@/components/ui/PageTitle";
 
 const REGISTER = "/register/producer";
 const RING_R = 52;
@@ -134,7 +135,7 @@ export default function PresenceResult({ answers, onRestart }) {
         <p className="mb-3 text-sm font-medium text-accent">{t("label")}</p>
         <ScoreRing score={r.score} band={r.band} />
         {/* id + tabIndex: PresenceCheck moves focus here when the result opens. */}
-        <Heading level={1} id="presence-q-title" tabIndex={-1} className="mt-5 text-balance focus:outline-none">{t(`band.${r.band}`)}</Heading>
+        <PageTitle kind="page" id="presence-q-title" tabIndex={-1} className="mt-5 text-balance focus:outline-none">{t(`band.${r.band}`)}</PageTitle>
         <p className="mt-2 text-fg-muted" data-testid="presence-gaps-count">{t("gaps_count", { count: r.gaps.length })}</p>
       </header>
 

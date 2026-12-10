@@ -9,7 +9,7 @@
  * Related:  lib/use-catalog-snapshot.js (the browser's side: ProducersFeedSchema
  *           on the same response), lib/producer-filters.js gatedAxisCounts.
  * History:  MEH-4400: the server counted the raw response and the browser the
- *           parsed one. A business whose row fails ProducerSchema counted on the
+ *           parsed one. A business whose row fails ProducerDetailSchema counted on the
  *           server only, and with five site-ordering businesses at a minimum of
  *           five, «הזמנה במהמקור» was drawn and then removed.
  */

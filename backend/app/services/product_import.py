@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 
 from app.limits import MAX_PRODUCT_GROUPS, MAX_PRODUCTS, PRODUCT_GROUPS_DETAIL
 from app.models import Producer, Product
+from app.services.owner_products import not_owner_removed  # ADR-044 §7
 from app.schemas.product_organize import ProductGroupIn
 from app.schemas.catalog import (
     ProductCreate,
@@ -177,7 +178,11 @@ def _check_caps_and_add_groups(
 ) -> None:
     """Refuse the whole batch past either cap (nothing written yet), else
     record the groups the batch adds. Split out of import_drafts for C901."""
-    current = db.query(Product).filter(Product.producer_id == producer_id).count()
+    current = (
+        db.query(Product)
+        .filter(Product.producer_id == producer_id, not_owner_removed())
+        .count()
+    )
     if current + new_count > MAX_PRODUCTS:
         # MEH-3022: the cap counts drafts — an approved catalog cannot outgrow it.
         raise HTTPException(

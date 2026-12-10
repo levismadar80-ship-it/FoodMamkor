@@ -1,8 +1,9 @@
 import { heBadgeCopy } from "./helpers/he-badge-copy";
 import heMessages from "../messages/he.json";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act, cleanup } from "@testing-library/react";
 import ProducerCard from "@/components/ProducerCard";
+import { slimCardList } from "@/lib/delivery-fee";
 // MEH-1847: the overflow explanation lines are asserted against the config
 // itself, never against copied literals — a paraphrase in the component would
 // satisfy a hardcoded string but not an equality with the source.
@@ -17,6 +18,7 @@ vi.mock("next-intl", () => ({
   useTranslations: () => (key, values = {}) => {
     const flat = {
       "producer.card.favorites.saved_login_prompt": "שמרתי — התחברי לראות את כל המועדפים שלך",
+      "producers.distance_approx": `כ-${values.n} ק״מ`,
       "producer.card.favorites.login_cta": "התחברי",
       "error.generic": "משהו השתבש, נסו שוב",
       "producer.card.favorites.remove": "הסר ממועדפים",
@@ -152,6 +154,7 @@ vi.mock("@phosphor-icons/react", () => ({
   // MEH-3824: offer-switch icons (lib/chip-icons.js)
   Basket: () => null,
   ShoppingBag: () => null, // MEH-4000: site_orders chip icon
+  CalendarCheck: () => null, // MEH-4475: open_saturday chip icon
   UsersThree: () => null,
   CalendarBlank: () => null,
   CookingPot: () => null,
@@ -852,6 +855,35 @@ describe("ProducerCard — delivery fee row (MEH-1678)", () => {
   });
 });
 
+describe("ProducerCard — state that follows props and auth (MEH-4467)", () => {
+  it("a guest-saved heart clears on login and stays clear after a logout in place", () => {
+    const view = render(<ProducerCard producer={fullProducer} />);
+    fireEvent.click(screen.getByTestId("card-heart"));
+    expect(screen.getByTestId("card-heart")).toHaveAttribute("aria-pressed", "true");
+    authState.user = { id: "u1", producer_id: null };
+    view.rerender(<ProducerCard producer={fullProducer} />);
+    authState.user = null;
+    view.rerender(<ProducerCard producer={fullProducer} />);
+    expect(screen.getByTestId("card-heart")).toHaveAttribute("aria-pressed", "false");
+    enqueueSpy.mockClear();
+    fireEvent.click(screen.getByTestId("card-heart"));
+    expect(enqueueSpy).toHaveBeenCalledWith("producer-1");
+  });
+
+  it("the saved count follows every new server count, also back to the one before an own tap", async () => {
+    authState.user = { id: "u1", producer_id: null };
+    const at = (n) => <ProducerCard producer={{ ...fullProducer, favorites_count: n }} />;
+    const view = render(at(7));
+    expect(screen.getByText("7 שמרו")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("card-heart"));
+    await waitFor(() => expect(screen.getByText("8 שמרו")).toBeInTheDocument());
+    view.rerender(at(8));
+    expect(screen.getByText("8 שמרו")).toBeInTheDocument();
+    view.rerender(at(7));
+    expect(screen.getByText("7 שמרו")).toBeInTheDocument();
+  });
+});
+
 describe("ProducerCard — heart (Phase C)", () => {
   it("renders an unfilled heart for guests", () => {
     render(<ProducerCard producer={fullProducer} />);
@@ -1237,5 +1269,52 @@ describe("ProducerCard — imagePriority (MEH-2233)", () => {
     const img = screen.getByAltText(fullProducer.name);
     expect(img.getAttribute("data-loading")).toBe("eager");
     expect(img.getAttribute("data-fetchpriority")).toBeNull();
+  });
+});
+
+// MEH-4088: the server pages (home, /producers) send their card lists through
+// slimCardList. The card must draw the same thing from the slim row, and the
+// slim row must be smaller: the long description, every photo after the
+// first, and the empty fields of each location are not read by a card.
+describe("ProducerCard — the slim server row draws the same card (MEH-4088)", () => {
+  const rich = {
+    ...fullProducer,
+    description: "סיפור ארוך על החווה, ".repeat(40),
+    images: ["https://example.com/photo.jpg", "https://example.com/2.jpg", "https://example.com/3.jpg"],
+    delivery_fee: 25,
+    delivery_areas: [
+      { city: "רחובות", delivery_fee: 20 },
+      { city: "נס ציונה", delivery_fee: 20 },
+      { city: "יבנה", delivery_fee: 30 },
+    ],
+    locations: [
+      { kind: "branch", label: null, city: "רחובות", lat: 31.89, lng: 34.81, is_primary: true, opening_hours: null, phone: null, pickup_days: null, pickup_note: null, upcoming: null, precision: "exact" },
+      { kind: "pickup", label: "נקודת איסוף", city: "נס ציונה", lat: 31.93, lng: 34.8, is_primary: false, opening_hours: null, phone: null, pickup_days: null, pickup_note: null, upcoming: null, precision: "approximate" },
+    ],
+  };
+
+  it("renders identical HTML from the full and the slim row", () => {
+    const [slim] = slimCardList([rich]);
+    // React's useId counts renders; the ids are not part of what is drawn.
+    const html = (producer) => render(<ProducerCard producer={producer} />).container.innerHTML.replace(/_r_\w+_/g, "_r_");
+    const full = html(rich);
+    cleanup();
+    expect(html(slim)).toBe(full);
+  });
+
+  it("the slim row carries no long description, one photo and no empty location fields", () => {
+    const [slim] = slimCardList([rich]);
+    expect("description" in slim).toBe(false);
+    expect(slim.images).toEqual(["https://example.com/photo.jpg"]);
+    expect(slim.locations.map((l) => Object.keys(l).length)).toEqual([6, 7]);
+    expect(slim.locations[1]).toEqual({ kind: "pickup", label: "נקודת איסוף", city: "נס ציונה", lat: 31.93, lng: 34.8, is_primary: false, precision: "approximate" });
+    expect(slim.delivery_areas.map((a) => a.city)).toEqual(["רחובות", "יבנה"]);
+    expect(rich.images).toHaveLength(3);
+    expect(rich.description).toBeTruthy();
+  });
+
+  it("a row with one photo, none, or no locations keeps what it has", () => {
+    const rows = slimCardList([{ id: 1, images: ["a.jpg"] }, { id: 2, images: [] }, { id: 3 }]);
+    expect(rows).toEqual([{ id: 1, images: ["a.jpg"] }, { id: 2, images: [] }, { id: 3 }]);
   });
 });

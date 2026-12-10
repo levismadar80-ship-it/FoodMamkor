@@ -9,6 +9,7 @@ import HeroSearch from "@/components/HeroSearch";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-788: Cloudinary produce photo (4032×3024 4:3 original). Smart-cropped to
 // a wide 16:9 band via g_auto (c_fill,g_auto,ar_16:9 — Cloudinary's saliency
@@ -381,7 +382,7 @@ export function HomeHero({
           className="mt-3 px-4 flex flex-wrap items-center justify-center gap-2.5"
         >
           {/* MEH-41 geolocation — behaviour unchanged, chip styling only. */}
-          <button
+          <Pressable
             type="button"
             onClick={onNearMe}
             disabled={geoLoading}
@@ -389,7 +390,7 @@ export function HomeHero({
           >
             {geoLoading ? <ButtonSpinner size={18} /> : <Crosshair size={18} weight="bold" aria-hidden="true" />}
             {geoLoading ? t("home.hero.searching") : t("home.hero.near_me")}
-          </button>
+          </Pressable>
 
           {/* MEH-1643: delivery-to-me. Two label states — with a saved user_city
               the label names the city; without one the generic label opens the
@@ -397,7 +398,7 @@ export function HomeHero({
               MEH-1690 Phase 0 confirmed this is already city-NEUTRAL by default:
               nothing here is hardcoded, the city only appears when `userCity` is
               truthy. Handler, testid and both label states untouched. */}
-          <button
+          <Pressable
             type="button"
             onClick={onDeliveryCta}
             data-testid="hero-delivery-cta"
@@ -406,7 +407,7 @@ export function HomeHero({
             {userCity
               ? t("home.hero.delivery_cta_city", { city: userCity })
               : t("home.hero.delivery_cta")}
-          </button>
+          </Pressable>
         </FadeInSection>
         {/* The render-blocking target (HERO_END_ID above): the last thing
             the band parses. Empty and hidden, it takes no space. */}

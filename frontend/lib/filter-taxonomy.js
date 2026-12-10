@@ -237,6 +237,20 @@ export const FILTER_AXES = {
     gate: "count",
     gateMin: 1,
   },
+  // MEH-4475 (Sapir 08/12, Easy has it): «פתוח בשבת», derived from what the
+  // owner already filled: opening hours (business or a location) naming
+  // Saturday with a time, or an order window with Saturday slots
+  // (backend services/open_saturday.py). No hours = not listed, never «closed».
+  // gateMin 1: hidden until one business is open on Saturday (prod 08/12: 0).
+  open_saturday: {
+    scope: "business",
+    evidence: "self-declared",
+    hasSubtext: false,
+    group: "service",
+    surfaces: ["home", "producers", "map"],
+    gate: "count",
+    gateMin: 1,
+  },
   // MEH-1418 named WHAT was verified — a license or exemption document checked
   // by an admin against the Ministry of Health registry (ADR-022) — and the
   // longer phrasing carried that.
@@ -309,6 +323,19 @@ export const FILTER_AXES = {
   // both to verified, unexpired kashrut (services/kashrut_filters.py), so a
   // business's own dairy declaration never makes an unverified one match.
   // No gate: they are offered exactly when their parent is.
+  // MEH-4476 (Sapir 08/12): «בלי תעודת כשרות» — the OWNER said she has no
+  // certificate (backend services/kashrut_status.py); a current certificate
+  // always wins. Never a tag on the page. Not a refinement of «כשרות מאומתת»
+  // (it is its opposite), so no `parent`; gated at one business.
+  no_kashrut_certificate: {
+    scope: "business",
+    evidence: "self-declared",
+    hasSubtext: false,
+    group: "quality",
+    surfaces: ["home", "producers", "map"],
+    gate: "count",
+    gateMin: 1,
+  },
   kosher_mehadrin: {
     scope: "business",
     evidence: "admin-verified",
@@ -510,12 +537,14 @@ export const MAP_CHIP_ORDER = [
   "has_delivery",
   "pickup_points",
   "site_orders", // MEH-4000
+  "open_saturday", // MEH-4475
   "verified",
   "kosher",
   "kosher_mehadrin", // MEH-4379: the kosher refinements follow their parent
   "kashrut_dairy",
   "kashrut_meat",
   "kashrut_parve",
+  "no_kashrut_certificate", // MEH-4476
   "grass_fed",
   "vegan",
   "vegetarian",
@@ -544,6 +573,7 @@ export const LISTING_CHIP_ORDER = [
   "kashrut_dairy",
   "kashrut_meat",
   "kashrut_parve",
+  "no_kashrut_certificate", // MEH-4476
   "grass_fed", // MEH-2767: beside kosher, its quality-group twin (same as /map)
   "vegan",
   "vegetarian",
@@ -554,6 +584,7 @@ export const LISTING_CHIP_ORDER = [
   "has_delivery",
   "pickup_points",
   "site_orders", // MEH-4000
+  "open_saturday", // MEH-4475
   "verified",
   // MEH-1881: last in the row on purpose — the only axis whose answer changes
   // by the hour, so it reads as a refinement of the durable attributes above

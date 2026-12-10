@@ -6,6 +6,7 @@ import { MapPin, X } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import { COOKIE_CONSENT_EVENT, hasCookieConsent } from "@/lib/cookie-consent";
 import Button from "@/components/ui/Button";
+import IconButton from "@/components/ui/IconButton";
 
 const DISMISS_KEY = "location_banner_dismissed";
 
@@ -82,14 +83,14 @@ export default function LocationBanner({ hasCity, onOpenModal, suppressed = fals
         >
           {t("choose_city")}
         </Button>
-        <button
+        <IconButton
           type="button"
           onClick={dismiss}
           className="w-11 h-11 rounded-full hover:bg-primary/10 flex items-center justify-center transition"
-          aria-label={t("close_aria")}
+          label={t("close_aria")}
         >
           <X size={14} weight="bold" />
-        </button>
+        </IconButton>
       </div>
     </div>
   );
