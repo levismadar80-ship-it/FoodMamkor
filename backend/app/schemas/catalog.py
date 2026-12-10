@@ -498,6 +498,10 @@ class ProducerLocationOut(BaseModel):
         # approximate point withholds.
         if self.location_precision != "exact":
             self.pickup_note = None
+            # MEH-4478 review: seating or a step-free entrance describe a
+            # public place; a home point (approximate) has none to declare,
+            # and a row that turned approximate keeps no stale list.
+            self.place_features = None
             # MEH-4423: «משוער» used to change only the pin's style, and the
             # exact coordinates of a home went out to every visitor (map
             # centred at zoom 14, Waze button, JSON-LD geo). Coarsen to a

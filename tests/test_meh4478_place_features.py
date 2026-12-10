@@ -56,7 +56,7 @@ def test_an_empty_list_clears_and_a_put_without_the_field_keeps(client, db):
         headers=auth_header(user),
     )
     assert cleared.status_code == 200, cleared.text
-    assert cleared.json()["place_features"] in (None, [])
+    assert cleared.json()["place_features"] == []
 
 
 def test_the_public_page_reads_the_features(client, db):
@@ -77,3 +77,20 @@ def test_the_list_is_eight_features_with_three_for_accessibility():
         "accessible_parking",
         "accessible_restroom",
     ]
+
+
+def test_an_approximate_point_publishes_no_features(client, db):
+    # MEH-4478 review: a home point has no public place to describe, and a
+    # row that turned approximate must not keep showing its old list.
+    user, producer = _owner(db)
+    loc = _create(client, user, place_features=["dine_in"]).json()
+    client.put(
+        f"/producers/me/locations/{loc['id']}",
+        json={"location_precision": "approximate"},
+        headers=auth_header(user),
+    )
+    db.query(Producer).filter(Producer.id == producer.id).update({"status": "approved"})
+    db.commit()
+    page = client.get(f"/producers/{producer.id}")
+    assert page.status_code == 200, page.text
+    assert [l.get("place_features") for l in page.json()["locations"]] == [None]

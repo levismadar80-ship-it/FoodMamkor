@@ -4,9 +4,10 @@
  * Purpose:  On the business page, what a visitor finds at the business's place
  *           (seating, takeaway, kids, dogs) and its accessibility, as declared
  *           by the business: up to two fact lines in «הגעה ומיקום».
- * Does NOT: show a home point (approximate: no picker either) or a pickup-only
- *           business's stops (DeliveryBlock lists those); read a second place
- *           (the primary one speaks for the page, like the map pin).
+ * Does NOT: show a home point (approximate: no picker, and the API drops the
+ *           list); read a second place (the primary exact one speaks for the
+ *           page, like the map pin). Any exact kind counts: a branch, a pickup
+ *           point or a market stand can each declare an accessible entrance.
  * Related:  app/[locale]/producer/dashboard/edit/PlaceFeaturesField.jsx (the
  *           owner's picker), backend app.constants.PLACE_FEATURES (the list).
  * History:  MEH-4478 (creation).
