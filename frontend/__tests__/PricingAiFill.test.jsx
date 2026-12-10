@@ -87,7 +87,8 @@ describe("PricingAiFill on the calculator", () => {
     const outcome = await screen.findByTestId("pricing-ai-outcome");
     expect(apiMock.post).toHaveBeenCalledWith("/pricing/ai-fill", {
       text: TEXT,
-      now: expect.objectContaining({ ingredients: 9, units: 1, hourly_rate: 60 }),
+      // The jam-jar example is not hers: the server must not read it as her numbers.
+      now: expect.objectContaining({ ingredients: null, units: null, hourly_rate: null }),
     });
     expect(outcome).toHaveTextContent("מילאנו 7 פרטים מהטקסט");
     expect(within(screen.getByTestId("pricing-ai-missing")).getAllByRole("listitem").map((li) => li.textContent))
@@ -164,6 +165,17 @@ describe("PricingAiFill on the calculator", () => {
     });
     expect(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.ingredients.label })).toHaveValue("115.5");
     expect(screen.queryByText(AI.empty)).toBeNull();
+  });
+
+  it("a number she typed over the example is sent as hers, the untouched example is not", async () => {
+    renderCalc();
+    fireEvent.change(screen.getByRole("textbox", { name: he.guides.pricing_calculator.fields.hourlyRate.label }), { target: { value: "70" } });
+    await fill(DRAFT);
+    await screen.findByTestId("pricing-ai-outcome");
+    expect(apiMock.post).toHaveBeenCalledWith("/pricing/ai-fill", {
+      text: TEXT,
+      now: expect.objectContaining({ hourly_rate: 70, packaging: null, profit_pct: null }),
+    });
   });
 
   it("a fix in the follow-up box changes only that field", async () => {
