@@ -48,8 +48,10 @@ def test_hung_mcp_calls_leave_room_for_visitors(monkeypatch):
             await asyncio.sleep(0.1)
             visitor = await c.get("/producers")
             # MEH-4560: over the cap a call waits for an MCP place, then is shed.
-            await asyncio.sleep(0.4)
-            shed = [t for t in mcp if t.done()]
+            done, _ = await asyncio.wait(
+                mcp, timeout=3, return_when=asyncio.ALL_COMPLETED
+            )
+            shed = list(done)
             hang.set()
             await asyncio.gather(*mcp)
         return visitor, shed
@@ -147,3 +149,25 @@ def test_a_burst_of_quick_mcp_calls_all_get_through():
 
     statuses = [r.status_code for r in asyncio.run(run())]
     assert statuses == [200] * 6, statuses
+
+
+def test_a_flood_of_mcp_calls_is_shed_without_waiting(monkeypatch):
+    """MEH-4560: only MCP_MAX_WAITING calls may wait; the rest get 503 at once."""
+    monkeypatch.setattr(db_bulkhead, "MCP_WAIT_SECONDS", 2.0)
+    monkeypatch.setattr(db_bulkhead, "MCP_MAX_WAITING", 2)
+
+    async def run():
+        hang = asyncio.Event()
+        gate = DbBulkheadMiddleware(_app(hang), limit=LIMIT)
+        async with _client(gate) as c:
+            calls = [asyncio.create_task(c.get("/mcp")) for _ in range(3 + 2 + 4)]
+            done, _ = await asyncio.wait(calls, timeout=1)
+            waiting = gate.mcp_waiting
+            hang.set()
+            await asyncio.gather(*calls)
+        return done, waiting
+
+    done, waiting = asyncio.run(run())
+    assert waiting == 2
+    assert len(done) == 4
+    assert all(t.result().status_code == 503 for t in done)

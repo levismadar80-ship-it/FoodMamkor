@@ -109,6 +109,9 @@ _BYPASS_PATHS = frozenset({"/health", "/health/liveness"})
 #   shed (503). An AI assistant sends its tool calls in parallel; shed at once,
 #   6 of 9 parallel searches answered 503 in ~26 ms on production 10/12. While
 #   calls hang (07/12), the extra ones still get 503, a few seconds later.
+# - MCP_MAX_WAITING: calls allowed to wait at once. /mcp is anonymous and was
+#   the 07/12 vector, so a flood is shed at once, never held open (a burst of
+#   9 from one assistant still fits).
 # - MCP_DEADLINE_SECONDS: an MCP call still running after this is cancelled
 #   and its slot freed. A tool call is one catalog read or one owner save,
 #   normally well under a second (a save's AI text review has its own 10 s
@@ -121,6 +124,7 @@ _BYPASS_PATHS = frozenset({"/health", "/health/liveness"})
 MCP_PATH = "/mcp"  # and every route under it: /mcp/owner, /mcp/customer, any new one
 MCP_MAX_IN_FLIGHT = 3
 MCP_WAIT_SECONDS = 3.0
+MCP_MAX_WAITING = 16
 MCP_DEADLINE_SECONDS = 20.0
 
 
@@ -170,6 +174,8 @@ class DbBulkheadMiddleware:
         )
         self.mcp_deadline_seconds = MCP_DEADLINE_SECONDS
         self.mcp_wait_seconds = MCP_WAIT_SECONDS
+        self.mcp_max_waiting = MCP_MAX_WAITING
+        self.mcp_waiting = 0  # one event loop: no lock
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or scope["path"] in _BYPASS_PATHS:
@@ -254,11 +260,17 @@ class DbBulkheadMiddleware:
             return
         # The wait holds an MCP place only once it has one; until then it costs
         # a coroutine and takes no gate slot (MEH-4560).
+        if self.mcp_semaphore.locked() and self.mcp_waiting >= self.mcp_max_waiting:
+            await _send_busy(send)
+            return
+        self.mcp_waiting += 1
         try:
             await asyncio.wait_for(self.mcp_semaphore.acquire(), self.mcp_wait_seconds)
         except TimeoutError:
             await _send_busy(send)
             return
+        finally:
+            self.mcp_waiting -= 1
         try:
             await self._admit_gated(scope, receive, send, self._with_deadline)
         finally:
