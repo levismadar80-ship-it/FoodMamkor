@@ -12,13 +12,13 @@
 #           deepen the base branch with `git fetch` (writes .git only).
 # Does NOT: judge whether the cases were real or the comparison honest (the
 #           rule-5a reviewer reads it). Warns until BLOCK_FROM, then blocks.
-# Related:  .claude/rules/workflow.md rule 37b, scripts/checks/run-all.sh
-#           (surfaces WARNING), scripts/checks/docs-ordering-guard.sh (the
+# Related:  .claude/rules/workflow.md rule 47, scripts/checks/run-all.sh
+#           (surfaces WARNING), scripts/checks/big-sites-guard.sh (the
 #           PR-body reading this mirrors).
 # History:  MEH-4124 follow-up (creation, Sapir 10/12: «איך פספסת את זה ואיך
 #           למנוע מזה לקרות שוב»). The pricing calculator's text fill was
 #           tested only on texts its author wrote; the first real owner text
-#           («שעה וחצי») was dropped. Copied from real-data-guard.sh.
+#           («שעה וחצי») was dropped. Copied from big-sites-guard.sh.
 #
 # Inputs (for tests): REAL_DATA_PR_BODY, REAL_DATA_CHANGED (newline list).
 # Otherwise: GITHUB_EVENT_PATH for the body, origin/$GITHUB_BASE_REF for the diff.
@@ -60,10 +60,10 @@ is_ui_file() {
 }
 
 has_section() {
-  grep -qiE '^##[[:space:]]+Real data[[:space:]]*$|^Real data:[[:space:]]*n/a' <<<"$1"
+  grep -qiE '^##[[:space:]]+Real data[[:space:]]*$|^Real data:[[:space:]]*n/a[[:space:]]*[—–-][[:space:]]*[^[:space:]]' <<<"$1"
 }
 
-# Warn for a week so open PRs can add the line, then block (real-data-guard
+# Warn for a week so open PRs can add the line, then block (big-sites-guard
 # learnt that a warn-only line goes missing on most PRs, MEH-3176).
 BLOCK_FROM="2026-12-17"
 blocking_now() {
@@ -127,6 +127,11 @@ self_test() {
   if [ -f frontend/components/HubShell.jsx ]; then
     check "real file frontend/components/HubShell.jsx" "WARNING" "" "frontend/components/HubShell.jsx"
   else echo "  FAIL real-file anchor missing"; fails=$((fails+1)); fi
+  check "n/a with no reason is not enough" "WARNING" "Real data: n/a" "frontend/components/Footer.jsx"
+  out="$(GUARD_TODAY=2026-12-17 REAL_DATA_PR_BODY="x" REAL_DATA_CHANGED="frontend/components/Footer.jsx" run; echo "exit=$?")"
+  if grep -qF "FAIL" <<<"$out" && grep -qF "exit=1" <<<"$out"; then echo "  ok   from BLOCK_FROM a missing section fails"; else echo "  FAIL blocking → $out"; fails=$((fails+1)); fi
+  out="$(GITHUB_HEAD_REF=dependabot/npm/x REAL_DATA_PR_BODY="x" REAL_DATA_CHANGED="frontend/components/Footer.jsx" GUARD_TODAY=2026-12-17 run; echo "exit=$?")"
+  if grep -qF "exit=0" <<<"$out"; then echo "  ok   dependabot → skipped"; else echo "  FAIL dependabot → $out"; fails=$((fails+1)); fi
   out="$(unset REAL_DATA_PR_BODY; GITHUB_EVENT_PATH=/nonexistent run)"
   if grep -qF "skipped — not a pull request" <<<"$out"; then echo "  ok   no PR body → skipped, not OK"; else echo "  FAIL no-body → $out"; fails=$((fails+1)); fi
   [ "$fails" -eq 0 ] && echo "self-test passed" || { echo "self-test FAILED ($fails)"; return 1; }
