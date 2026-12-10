@@ -370,7 +370,7 @@ export default function ProducerSections({
       {producer.description && (
         // MEH-1306: stable id (deep-link target of the edit tab's view-link)
         // + scroll-mt clearing the sticky header/tab bar (the #reviews idiom).
-        <FadeInSection as="section" {...REVEAL_PRESET} id="section-bio" className="mt-8 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24">
+        <FadeInSection as="section" {...REVEAL_PRESET} id="section-bio" className="mt-8 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]">
           <div className="flex items-center gap-2 mb-3">
             <SectionHeading size="content">{t("producer.detail.sections.about")}</SectionHeading>
             <OwnerSectionEditLink producerId={producer.id} anchor="bio" sectionKey="bio" />
@@ -395,7 +395,7 @@ export default function ProducerSections({
           product exists (no product entries) so the moved-out header
           signature never vanishes. */}
       {(producer.products?.length > 0 || hasSignature) && (
-        <section id="section-products" className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24" ref={productsSectionRef}>
+        <section id="section-products" className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]" ref={productsSectionRef}>
           {/* MEH-1306: owner pencil beside the heading → #products card. */}
           <div className="flex items-center gap-2 mb-4">
             <SectionHeading size="content">{t("producer.detail.sections.products.heading")}</SectionHeading>
@@ -761,16 +761,15 @@ export default function ProducerSections({
           observation point), so the anchor is valid before reviews mount. */}
       <div
         id="reviews"
-        // MEH-1168 P2: on mobile the anchor must clear BOTH the sticky header
-        // and the now-visible section tab bar (which sticks below it); desktop
-        // has no tab bar so it keeps the header-only offset.
-        // MEH-1202: mobile offset = live header height (`--chrome-top`) + the
-        // tab-bar band, replacing the hardcoded 150px. Desktop keeps
-        // the header-only scroll-mt-24 (no tab bar there).
+        // MEH-1168 P2: the anchor must clear BOTH the sticky header and the
+        // section tab bar (which sticks below it). MEH-4547: desktop has the
+        // tab bar too now, so one offset serves both widths.
+        // MEH-1202: offset = live header height (`--chrome-top`) + the
+        // tab-bar band, replacing the hardcoded 150px.
         // MEH-1207: the band is now the anchor-nav's LIVE height
         // (`--section-nav-h`, published by SectionAnchorNav); 68px is only the
         // first-paint fallback.
-        className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24"
+        className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]"
       >
         {/* MEH-4050: the Google Maps rating card opens the reviews area,
             above our own block, in its own frame (was MEH-1490's muted
@@ -809,7 +808,7 @@ export default function ProducerSections({
         // clears the sticky header + nav (same idiom as #reviews below).
         <div
           id="section-delivery"
-          className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24"
+          className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]"
         >
           {hasDeliverySection(producer) && (
             <DeliveryBlock
@@ -863,7 +862,7 @@ export default function ProducerSections({
       {hasLocation && (
         <section
           id="section-location"
-          className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24"
+          className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]"
         >
           <div className="flex items-center gap-2 mb-3">
             <SectionHeading size="content">

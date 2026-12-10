@@ -268,7 +268,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           target of the edit tab's view-link) + an owner-only pencil row below
           it (→ #images card). Non-owners get an empty zero-height flex div —
           no reserved space, no CLS. */}
-      <div id="section-images" className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24">
+      <div id="section-images" className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]">
         {/* MEH-1843: verificationDocType + verifiedAt feed the masthead seal's
             popover body, which must read word-for-word the same as BadgeRow's
             hero chip popover — both render on this page. Without them the
@@ -309,11 +309,13 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
           (IntersectionObserver, aria-current), reduced motion jumps instantly,
           and a fifth pill reaches the location section. Gates live in
           lib/section-nav.js and are asserted against the real
-          ProducerSections render in SectionAnchorNav.test.jsx. */}
+          ProducerSections render in SectionAnchorNav.test.jsx.
+          MEH-4547 (Sapir 10/12): on desktop too, as Airbnb and Booking do;
+          69-viewport-parity.spec.ts fails when one width loses it again. */}
       <SectionAnchorNav
         items={getSectionNavItems(producer, t)}
         ariaLabel={t("producer.detail.aria.tab_nav")}
-        className="md:hidden -mx-4 px-4 mt-6"
+        className="-mx-4 px-4 mt-6 md:mx-0 md:px-0"
       />
 
       {/* Two-column layout: main + sticky contact sidebar */}

@@ -523,6 +523,33 @@ export default function MapPage({ initialChipGate = null }) {
     [userLoc, t]
   );
 
+  // MEH-4547: one sort control for both shells (frontend.md «One control, one
+  // element»): the desktop list header and, since Sapir 10/12, the phone's
+  // bottom-sheet count row. The two mounts differ only in their test id.
+  const renderSortSelect = (testId) => (
+      <SortSelect
+        label={t("map.client.sort.label")} className="-my-2.5" textClassName="text-sm"
+          value={effectiveSort}
+          data-testid={testId}
+          onChange={(e) => handleSortChange(e.target.value)}
+          disabled={geoSortPending}
+          aria-label={t("map.client.sort.aria_label")}
+          aria-busy={geoSortPending || undefined}
+        >
+          {/* MEH-2014: never `disabled`. Choosing it without a known
+              location ASKS for one (handleSortChange) instead of
+              sitting grey with no explanation. */}
+          <option value="nearest">{t("map.client.sort.nearest")}</option>
+          {/* MEH-1864: rating axis only once enough businesses carry a
+              review — otherwise it orders the list on data almost
+              nobody has. nearest + newest remain, so the control stays. */}
+          {ratingSortEnabled && (
+            <option value="rating">{t("map.client.sort.top_rated")}</option>
+          )}
+          <option value="newest">{t("map.client.sort.newest")}</option>
+      </SortSelect>
+  );
+
   // MEH-2014: the counterpart to persisting the fix across tab close. Without
   // a way out, a stored location would be permanent — session scope used to
   // be the (invisible) exit, and this is the visible one that replaces it.
@@ -996,27 +1023,7 @@ export default function MapPage({ initialChipGate = null }) {
                   is the AA tap floor and -my-2.5 keeps the count row compact
                   (MEH-825 pattern). Keyboard focus uses a ring (box-shadow),
                   NOT text-decoration — underline is unreliable on native <select>. */}
-              <SortSelect
-                label={t("map.client.sort.label")} className="-my-2.5" textClassName="text-sm"
-                  value={effectiveSort}
-                  data-testid="map-sort-select"
-                  onChange={(e) => handleSortChange(e.target.value)}
-                  disabled={geoSortPending}
-                  aria-label={t("map.client.sort.aria_label")}
-                  aria-busy={geoSortPending || undefined}
-                >
-                  {/* MEH-2014: never `disabled`. Choosing it without a known
-                      location ASKS for one (handleSortChange) instead of
-                      sitting grey with no explanation. */}
-                  <option value="nearest">{t("map.client.sort.nearest")}</option>
-                  {/* MEH-1864: rating axis only once enough businesses carry a
-                      review — otherwise it orders the list on data almost
-                      nobody has. nearest + newest remain, so the control stays. */}
-                  {ratingSortEnabled && (
-                    <option value="rating">{t("map.client.sort.top_rated")}</option>
-                  )}
-                  <option value="newest">{t("map.client.sort.newest")}</option>
-              </SortSelect>
+              {renderSortSelect("map-sort-select")}
             </div>
             {/* MEH-2014: announces the pending state for screen readers, which
                 cannot see the greyed <select>. The visible way out (the origin
@@ -1104,8 +1111,8 @@ export default function MapPage({ initialChipGate = null }) {
           <div className="mb-2">
             <CitySearch id="map-city-search-mobile" label={t("map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onSubmit={handleCitySearchSubmit} placeholder={t("map.client.city_search.placeholder")} />
           </div>
-          {/* MEH-2014: the mobile half of the clear affordance. There is no sort
-              <select> on this shell, but the NearMePill writes a location here,
+          {/* MEH-2014: the mobile half of the clear affordance. The sort
+              <select> sits in the sheet's count row (MEH-4547), and the NearMePill writes a location here,
               and a persisted fix with no way out is the failure this ticket's
               "explicit clear" requirement exists to prevent. MEH-2506: a compact
               tag on the active-filter row under the chips (FilterChipsBar),
@@ -1191,6 +1198,7 @@ export default function MapPage({ initialChipGate = null }) {
           nearMeEmpty={nearMeEmpty}
           hasOrigin={!!userLoc || filters.cityFilter.trim() !== ""}
           rideExtraPx={showPickCard ? pickCardHeight : 0}
+          sortControl={renderSortSelect("map-sort-select-sheet")}
           loadError={feed.loadError}
           onRetry={feed.retry}
         >
