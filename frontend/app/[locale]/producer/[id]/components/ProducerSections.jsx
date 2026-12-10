@@ -166,6 +166,7 @@ export default function ProducerSections({
   recipes = [],
   isOwner = false,
   onReviewsTotalChange,
+  initialReviewsPage = null,
   orderCart = null,
   ownerTakesOrders = false,
 }) {
@@ -501,8 +502,12 @@ export default function ProducerSections({
               }}
             />
           )}
-          {/* MEH-3216 stage 5b: said once, above the rows that carry «הוספה». */}
-          {gridProducts.length > 0 && orderCart?.menu && (
+          {/* MEH-3216 stage 5b: said once, above the rows that carry «הוספה».
+              MEH-4452: from the first frame for a business that takes orders
+              (the page payload says so); waiting for the menu read moved every
+              row under it 32px after the paint. A read that finds no menu
+              takes the line away again. */}
+          {gridProducts.length > 0 && (orderCart?.menu || orderCart?.pending) && (
             <p className="text-sm font-medium text-primary mb-3" data-testid="order-open-line">
               {t("producer.detail.order_cart.open_line")}
             </p>
@@ -790,6 +795,7 @@ export default function ProducerSections({
           isOwner={isOwner}
           onTotalChange={onReviewsTotalChange}
           producerName={producer.name}
+          initialPage={initialReviewsPage}
         />
       </div>
 

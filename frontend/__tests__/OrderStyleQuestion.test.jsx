@@ -56,7 +56,7 @@ function reads({ windows = [], settings = SETTINGS, categories = [] } = {}) {
   apiMock.get.mockImplementation((url) => {
     if (url === "/producers/me/order-settings") return Promise.resolve({ data: settings });
     if (url === "/producers/me/order-windows") return Promise.resolve({ data: { windows } });
-    if (url === "/producers/me/product-orders") return Promise.resolve({ data: { orders: [], total: 0 } });
+    if (url === "/producers/me/product-orders" || url === "/producers/me/product-orders/board") return Promise.resolve({ data: { orders: [], total: 0 } });
     if (url === "/producers/me/products/ordering") return Promise.resolve({ data: { products: [] } });
     if (url === "/producers/me") return Promise.resolve({ data: { id: "p-1", name: "x", slug: "x", categories } });
     return Promise.resolve({ data: null });

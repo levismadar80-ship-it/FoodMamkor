@@ -142,3 +142,20 @@ describe("NextDeliveryLine in the server HTML", () => {
     expect(html).toContain("26.11");
   });
 });
+
+// MEH-4452: the delivery checker's «המיקום שלי» button appears only after
+// mount (geolocation is a browser fact), so the server HTML holds its place.
+describe("the delivery checker holds the locate button's place (MEH-4452)", () => {
+  it("an unseen, inert slot in the server HTML", () => {
+    const host = document.createElement("div");
+    host.innerHTML = renderToString(
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}} timeZone="Asia/Jerusalem">
+        <DeliveryChecker offersDelivery areas={[{ city: "חיפה", delivery_days: ["שני"] }]} producer={producer()} />
+      </NextIntlClientProvider>,
+    );
+    const slot = host.querySelector('[data-testid="delivery-checker-locate-slot"]');
+    expect(slot).not.toBeNull();
+    expect(slot.className).toContain("invisible");
+    expect(slot.hasAttribute("inert")).toBe(true);
+  });
+});
