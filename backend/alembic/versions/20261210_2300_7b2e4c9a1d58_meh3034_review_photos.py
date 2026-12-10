@@ -8,9 +8,10 @@ MEH-3034 (Sapir 10/12, «מאשרת» on the Google Business Profile adoption
 list): a customer may attach up to 3 photos to a review.
 
 Expand-only per ADR-007: one new table, nothing existing is altered, so the
-old code keeps running against the new schema. The cap of 3 is held twice:
-the request schema (max_length, MEH-3022) and the position CHECK here
-(0, 1, 2 with a unique (review_id, position)). Rows go with their review
+old code keeps running against the new schema. The cap of 3 visible photos
+is the request schema's (max_length, MEH-3022). Positions are not capped
+here: a photo the admin hid keeps its row and must not take one of the
+three places. A unique (review_id, position) keeps the order. Rows go with their review
 (FK ON DELETE CASCADE), and a review goes with its business or its author
 (the existing cascades on producer_reviews).
 
@@ -48,9 +49,7 @@ def upgrade() -> None:
         sa.Column("is_hidden", sa.Boolean(), nullable=False, server_default=sa.false()),
         sa.Column("created_at", sa.DateTime(), nullable=False),
         sa.UniqueConstraint("review_id", "position", name="uq_review_photos_position"),
-        sa.CheckConstraint(
-            "position >= 0 AND position < 3", name="ck_review_photos_position"
-        ),
+        sa.CheckConstraint("position >= 0", name="ck_review_photos_position"),
     )
     op.create_index("ix_review_photos_review_id", "review_photos", ["review_id"])
     op.execute("SET LOCAL lock_timeout TO DEFAULT")

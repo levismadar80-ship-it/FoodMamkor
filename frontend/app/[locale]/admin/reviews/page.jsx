@@ -379,7 +379,10 @@ export default function AdminReviewsPage() {
                         <div className="font-medium">{r.title}</div>
                       )}
                       {r.body && <ReviewBody text={r.body} rowId={r.id} t={t} />}
-                      <AdminReviewPhotos photos={r.photos} />
+                      <AdminReviewPhotos
+                        key={(r.photos || []).map((p) => p.id).join(",")}
+                        photos={r.photos}
+                      />
                       {!r.title && !r.body && (
                         <span className="text-muted opacity-60">—</span>
                       )}

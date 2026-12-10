@@ -31,8 +31,23 @@ describe("ReviewPhotoPicker", () => {
     render(<ReviewPhotoPicker value={[]} onChange={onChange} />);
     expect(screen.queryAllByTestId("review-photo-remove")).toHaveLength(0);
     fireEvent.change(screen.getByTestId("review-photo-input"), { target: { files: [file()] } });
-    await waitFor(() => expect(onChange).toHaveBeenCalledWith([URL_A]));
+    await waitFor(() => expect(onChange).toHaveBeenCalled());
+    // An updater: applied to the list as it is when the upload ends.
+    expect(onChange.mock.calls[0][0]([])).toEqual([URL_A]);
     expect(apiMock.post.mock.calls[0][0]).toBe("/upload/review-photo");
+  });
+
+  it("a photo removed while another uploads stays removed", async () => {
+    let finish = (/** @type {any} */ _v) => {};
+    apiMock.post.mockReturnValue(new Promise((res) => { finish = res; }));
+    const onChange = vi.fn();
+    render(<ReviewPhotoPicker value={[URL_A]} onChange={onChange} />);
+    fireEvent.change(screen.getByTestId("review-photo-input"), { target: { files: [file()] } });
+    finish({ data: { url: URL_B } });
+    await waitFor(() => expect(onChange).toHaveBeenCalled());
+    // The form removed URL_A meanwhile: the list then is [], not the [URL_A]
+    // this render saw. The old closure gave [URL_A, URL_B] back.
+    expect(onChange.mock.calls[0][0]([])).toEqual([URL_B]);
   });
 
   it("1 photo: its tile with a remove button, and the + tile still there", () => {

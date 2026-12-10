@@ -64,7 +64,7 @@ def test_strip_metadata_drops_exif_and_gps_and_keeps_orientation():
     with Image.open(io.BytesIO(raw)) as before:  # control: the fixture HAS them
         assert before.getexif().get(0x8825) is not None
         assert before.getexif().get(0x010F) == "PhoneMaker"
-    cleaned = review_photos.strip_metadata(raw)
+    cleaned = review_photos.strip_metadata(raw, "jpeg")
     assert cleaned is not None
     with Image.open(io.BytesIO(cleaned)) as after:
         assert len(after.getexif()) == 0
@@ -76,7 +76,28 @@ def test_strip_metadata_returns_none_for_heic():
     # A HEIC header passes the sniff; Pillow cannot open it, Cloudinary
     # transcodes it instead (upload.py format="jpg").
     heic = b"\x00\x00\x00\x18ftypheic" + b"\x00" * 64
-    assert review_photos.strip_metadata(heic) is None
+    assert review_photos.strip_metadata(heic, "heic") is None
+
+
+def test_a_broken_non_heic_file_is_unreadable_not_sent_to_cloudinary():
+    # Only a sniffed HEIC takes the Cloudinary path; a PNG header with
+    # garbage after it is refused (400), never stored uncleaned.
+    broken = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+    try:
+        review_photos.strip_metadata(broken, "png")
+    except review_photos.Unreadable:
+        return
+    raise AssertionError("a broken PNG was not refused")
+
+
+def test_too_many_pixels_is_refused_before_decoding():
+    out = io.BytesIO()
+    Image.new("1", (6000, 5000)).save(out, format="PNG")  # 30MP, tiny file
+    try:
+        review_photos.strip_metadata(out.getvalue(), "png")
+    except review_photos.Unreadable:
+        return
+    raise AssertionError("a 30MP image was decoded")
 
 
 # --- upload route ---------------------------------------------------------
@@ -129,6 +150,40 @@ def test_upload_fail_open_stores_cleaned_jpeg(client, db, monkeypatch):
     r = _upload(client, user)
     assert r.status_code == 200, r.text
     assert len(stored) == 1 and stored[0][:3] == b"\xff\xd8\xff"  # re-encoded JPEG
+
+
+def _heic_upload(client, user):
+    heic = b"\x00\x00\x00\x18ftypheic" + b"\x00" * 64
+    return client.post(
+        "/upload/review-photo",
+        files={"file": ("p.heic", heic, "image/heic")},
+        headers=auth_header(user),
+    )
+
+
+def test_rejected_heic_is_destroyed_and_never_mirrored(client, db, monkeypatch):
+    from app import cloudinary_utils
+    from app.routers import upload
+
+    mirrored, destroyed = [], []
+
+    async def _store(contents, user):
+        return "https://res.cloudinary.com/demo/image/upload/v1/x.jpg"
+
+    monkeypatch.setattr(upload, "_store_review_photo", _store)
+    monkeypatch.setattr(upload, "schedule_mirror", mirrored.append)
+    monkeypatch.setattr(
+        cloudinary_utils, "destroy_image", lambda url, **k: destroyed.append(url) or True
+    )
+    monkeypatch.setattr(review_photos, "moderate_photo", lambda *a: "REJECTED")
+    r = _heic_upload(client, make_user(db, email="heic1@example.com"))
+    assert r.status_code == 422, r.text
+    assert len(destroyed) == 1 and mirrored == []
+
+    monkeypatch.setattr(review_photos, "moderate_photo", lambda *a: "APPROVED")
+    r = _heic_upload(client, make_user(db, email="heic2@example.com"))
+    assert r.status_code == 200, r.text
+    assert mirrored == [r.json()["url"]]
 
 
 def test_upload_requires_login(client):
@@ -233,3 +288,101 @@ def test_deleting_the_review_deletes_its_photos(client, db):
     r = client.delete(f"/reviews/{review.id}", headers=auth_header(author))
     assert r.status_code == 200, r.text
     assert db.query(ReviewPhoto).count() == 0
+
+
+def _hide(client, db, url):
+    photo = db.query(ReviewPhoto).filter_by(url=url).one()
+    admin = make_user(db, role="admin", email=f"adm-{uuid.uuid4().hex[:6]}@example.com")
+    r = client.put(f"/admin/review-photos/{photo.id}/hide", headers=auth_header(admin))
+    assert r.status_code == 200, r.text
+    return admin
+
+
+def test_hidden_photo_does_not_come_back_under_another_url_spelling(client, db):
+    author, producer = _reviewer(db, email="spell@example.com")
+    url = _photo_url(author)
+    _post(client, producer, author, photo_urls=[url])
+    _hide(client, db, url)
+    # Same asset: another version segment and another extension.
+    respelled = url.replace("/v1/", "/v2/").replace(".jpg", ".png")
+    assert respelled != url
+    r = _post(client, producer, author, photo_urls=[respelled])
+    assert r.status_code == 201, r.text
+    assert r.json()["photos"] == []
+
+
+def test_hidden_photo_cannot_go_on_her_review_of_another_business(client, db):
+    author, producer = _reviewer(db, email="cross@example.com")
+    url = _photo_url(author)
+    _post(client, producer, author, photo_urls=[url])
+    _hide(client, db, url)
+    other = make_producer(db)
+    db.add(ProducerWhatsAppClick(producer_id=other.id, user_id=author.id))
+    db.commit()
+    r = _post(client, other, author, photo_urls=[url])
+    assert r.status_code == 201, r.text
+    assert r.json()["photos"] == []
+
+
+def test_a_hidden_photo_does_not_take_one_of_her_three_places(client, db):
+    author, producer = _reviewer(db, email="slots@example.com")
+    urls = [_photo_url(author) for _ in range(3)]
+    _post(client, producer, author, photo_urls=urls)
+    _hide(client, db, urls[0])
+    fresh = [urls[1], urls[2], _photo_url(author)]
+    r = _post(client, producer, author, photo_urls=fresh)
+    assert r.status_code == 201, r.text
+    assert r.json()["photos"] == fresh  # all three, none dropped
+
+
+def test_author_cannot_delete_a_review_with_a_hidden_photo(client, db):
+    author, producer = _reviewer(db, email="nodel@example.com")
+    url = _photo_url(author)
+    _post(client, producer, author, photo_urls=[url])
+    admin = _hide(client, db, url)
+    review = db.query(ProducerReview).filter_by(user_id=author.id).one()
+    r = client.delete(f"/reviews/{review.id}", headers=auth_header(author))
+    assert r.status_code == 404, r.text
+    r = client.delete(f"/reviews/{review.id}", headers=auth_header(admin))
+    assert r.status_code == 200, r.text
+
+
+def test_removed_and_deleted_photos_are_freed_after_the_commit(client, db, monkeypatch):
+    from app.routers import reviews
+
+    freed = []
+    monkeypatch.setattr(
+        reviews,
+        "destroy_removed_images",
+        lambda old, new, **k: freed.extend(u for u in old if u not in new),
+    )
+    monkeypatch.setattr(reviews, "destroy_image", lambda url, **k: freed.append(url))
+    author, producer = _reviewer(db, email="free@example.com")
+    first, second = _photo_url(author), _photo_url(author)
+    _post(client, producer, author, photo_urls=[first, second])
+    _post(client, producer, author, photo_urls=[second])
+    assert freed == [first]
+    review = db.query(ProducerReview).filter_by(user_id=author.id).one()
+    client.delete(f"/reviews/{review.id}", headers=auth_header(author))
+    assert freed == [first, second]
+
+
+def test_photo_change_on_a_hidden_review_is_stamped_for_the_admin(client, db):
+    author, producer = _reviewer(db, email="stamp@example.com")
+    _post(client, producer, author, photo_urls=[_photo_url(author)])
+    review = db.query(ProducerReview).filter_by(user_id=author.id).one()
+    review.is_hidden = True
+    db.commit()
+    _post(client, producer, author, photo_urls=[_photo_url(author)])
+    db.refresh(review)
+    assert review.edited_after_hidden_at is not None
+
+
+def test_account_deletion_frees_her_review_photos(client, db):
+    from app.services.user_deletion import _capture_image_urls
+
+    author, producer = _reviewer(db, email="gone@example.com")
+    url = _photo_url(author)
+    _post(client, producer, author, photo_urls=[url])
+    captured, _ = _capture_image_urls(db, author, None)
+    assert url in captured

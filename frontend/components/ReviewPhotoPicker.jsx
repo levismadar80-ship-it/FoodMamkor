@@ -32,7 +32,9 @@ const MAX_REVIEW_PHOTOS = serverConstants.max_review_photos;
 const TILE_PX = 64;
 
 /**
- * @param {{ value: string[], onChange: (urls: string[]) => void, onBusy?: (busy: boolean) => void }} props
+ * @param {{ value: string[], onChange: (next: string[] | ((prev: string[]) => string[])) => void, onBusy?: (busy: boolean) => void }} props
+ *   onChange: a state setter. An upload that ends adds to the list as it is
+ *   THEN (an updater), so a photo removed while it uploaded stays removed.
  *   onBusy: the form holds «פרסום» while a photo is still uploading.
  */
 export default function ReviewPhotoPicker({ value, onChange, onBusy }) {
@@ -58,7 +60,7 @@ export default function ReviewPhotoPicker({ value, onChange, onBusy }) {
       const fd = new FormData();
       fd.append("file", file);
       const res = await api.post("/upload/review-photo", fd);
-      onChange([...value, res.data.url]);
+      onChange((prev) => [...prev, res.data.url].slice(0, MAX_REVIEW_PHOTOS));
     } catch (err) {
       // The server's own words for «too large», «only images» and the AI
       // refusal; anything else is the generic «didn't upload».

@@ -512,8 +512,9 @@ async def upload_review_photo(
     from app.services import review_photos
 
     contents = await read_validated_image(file)
+    kind = _sniff_image_type(contents[:32]) or ""
     try:
-        jpeg = await asyncio.to_thread(review_photos.strip_metadata, contents)
+        jpeg = await asyncio.to_thread(review_photos.strip_metadata, contents, kind)
     except review_photos.Unreadable:
         raise HTTPException(status_code=400, detail=_REVIEW_FORMAT_DETAIL)
     client = _get_ai_client()
@@ -523,24 +524,30 @@ async def upload_review_photo(
         )
         if verdict == "REJECTED":
             raise HTTPException(status_code=422, detail=review_photos.REJECTED_DETAIL)
-    url = await _store_review_photo(jpeg if jpeg is not None else contents, user)
-    if jpeg is None:
-        verdict = await asyncio.to_thread(
-            review_photos.moderate_photo, client, None, url
-        )
-        if verdict == "REJECTED":
-            from app.cloudinary_utils import destroy_image
+        url = await _store_review_photo(jpeg, user)
+        schedule_mirror(url)  # MEH-4190: copy to R2 for delivery
+        return {"url": url}
+    # A HEIC: Cloudinary transcodes it, and the AI reads the JPEG it serves.
+    # It is mirrored to R2 only once accepted.
+    url = await _store_review_photo(contents, user)
+    verdict = await asyncio.to_thread(review_photos.moderate_photo, client, None, url)
+    if verdict == "REJECTED":
+        from app.cloudinary_utils import destroy_image
 
-            await asyncio.to_thread(
-                destroy_image, url, context="upload.review_photo rejected"
-            )
-            raise HTTPException(status_code=422, detail=review_photos.REJECTED_DETAIL)
+        gone = await asyncio.to_thread(
+            destroy_image, url, context="upload.review_photo rejected"
+        )
+        if not gone:
+            log.error("review photo REJECTED but not destroyed: %s", url)
+        raise HTTPException(status_code=422, detail=review_photos.REJECTED_DETAIL)
+    schedule_mirror(url)
     return {"url": url}
 
 
 async def _store_review_photo(contents: bytes, user: User) -> str:
     # REUSES: _upload_to_own_folder above — same config, UUID public_id,
-    # resource_type="image", R2 mirror; the folder and format="jpg" differ.
+    # resource_type="image"; the folder and format="jpg" differ, and the R2
+    # mirror is the caller's (a HEIC is mirrored only once the AI accepts it).
     from app.services import review_photos
 
     if not settings.cloudinary_cloud_name:
@@ -563,9 +570,7 @@ async def _store_review_photo(contents: bytes, user: User) -> str:
             format="jpg",
             transformation=[{"width": review_photos.MAX_SIDE, "crop": "limit"}],
         )
-        url = str(result["secure_url"])
-        schedule_mirror(url)  # MEH-4190: copy to R2 for delivery
-        return url
+        return str(result["secure_url"])
     except Exception as e:
         log.error("Cloudinary review-photo upload failed: %s", e)
         raise HTTPException(status_code=500, detail=_REVIEW_UPLOAD_FAILED_DETAIL)

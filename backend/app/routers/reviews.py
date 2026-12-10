@@ -40,6 +40,7 @@ from app.services.moderation_schemas import REVIEW_VERDICT_SCHEMA
 from app.services.review_ordered_here import ordered_here_user_ids, received_an_order
 from app.services.sanitization import sanitize_text
 from app.services import review_photos  # MEH-3034
+from app.cloudinary_utils import destroy_image, destroy_removed_images
 from app.api_errors import api_error_detail
 from app.schemas.rescue import RescueReviewCreate
 from app.auth import (
@@ -534,7 +535,7 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
     # MEH-3034: a refused photo (not her review upload) is a 403 before the
     # text is written, so nothing half-saves.
     if data.photo_urls is not None:
-        review_photos.check_photos(existing_review, user, data.photo_urls)
+        review_photos.check_photos(db, existing_review, user, data.photo_urls)
     review = _save_review(
         db,
         background_tasks,
@@ -543,8 +544,11 @@ def create_review_nested(  # noqa: PLR0913 — all 6 args are FastAPI-injected (
         existing_review,
     )
     if data.photo_urls is not None:
-        review_photos.sync_photos(db, review, user, data.photo_urls)
+        removed = review_photos.sync_photos(db, review, user, data.photo_urls)
         db.commit()
+        # MEH-375 order: free the removed photos only after the commit.
+        # destroy_removed_images keeps an asset another row still uses.
+        destroy_removed_images(removed, [], context="reviews.sync_photos", db=db)
     review = (
         db.query(ProducerReview)  # type: ignore[assignment]
         .options(joinedload(ProducerReview.user), selectinload(ProducerReview.photos))
@@ -831,9 +835,17 @@ def delete_review(
     # 404 as a stranger (MEH-1001 style); the admin override stays.
     if review.is_hidden and not is_admin:
         raise HTTPException(status_code=404, detail="ביקורת לא נמצאה")
+    # MEH-3034: the same for a review with a photo the admin hid. The hidden
+    # row is the record that stops the photo coming back; deleting the review
+    # would delete it with the review.
+    if not is_admin and any(p.is_hidden for p in review.photos):
+        raise HTTPException(status_code=404, detail="ביקורת לא נמצאה")
     producer_id = review.producer_id
+    photo_urls = review_photos.all_urls(review)
     db.delete(review)
     db.commit()
+    for url in photo_urls:  # MEH-3034: after the commit (MEH-375 order)
+        destroy_image(url, context="reviews.delete_review photo", db=db)
     _recompute_producer_rating(producer_id, db)  # type: ignore[arg-type]
     return {"detail": "Review deleted"}
 
@@ -1093,17 +1105,30 @@ def admin_list_reviews(
 
 
 def _set_photo_hidden(db: Session, photo_id: UUID, hidden: bool) -> dict[str, Any]:
+    not_found = HTTPException(
+        status_code=404,
+        detail=api_error_detail("review_photo_not_found", "התמונה לא נמצאה"),
+    )
+    photo = db.query(ReviewPhoto).filter(ReviewPhoto.id == photo_id).first()
+    if photo is None:
+        raise not_found
+    # The review row first, the same lock an author's photo sync takes
+    # (review_photos.lock_review), then the photo re-read: a sync that ran
+    # meanwhile may have replaced it.
+    review = (
+        db.query(ProducerReview).filter(ProducerReview.id == photo.review_id).first()
+    )
+    if review is None:
+        raise not_found
+    review_photos.lock_review(db, review)
     photo = (
         db.query(ReviewPhoto)
         .filter(ReviewPhoto.id == photo_id)
-        .with_for_update()
+        .populate_existing()
         .first()
     )
     if photo is None:
-        raise HTTPException(
-            status_code=404,
-            detail=api_error_detail("review_photo_not_found", "התמונה לא נמצאה"),
-        )
+        raise not_found
     photo.is_hidden = hidden  # type: ignore[assignment]
     db.commit()
     return {"id": str(photo_id), "is_hidden": hidden}

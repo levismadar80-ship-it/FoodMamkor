@@ -34,6 +34,7 @@ from app.models.models import (
     Report,
     RescueOffer,
     RescueOrder,
+    ReviewPhoto,
 )
 from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
@@ -234,6 +235,13 @@ def _capture_image_urls(
             captured_urls += [u for u in (p.image_url, p.packaging_stamp_url) if u]  # type: ignore[misc]
     for hp in db.query(HomeProduct).filter(HomeProduct.user_id == user.id).all():
         captured_urls += [url for url in [hp.photo, *(hp.images or [])] if url]
+    # MEH-3034: the photos on her reviews (they cascade with the reviews).
+    photos = (
+        db.query(ReviewPhoto.url)
+        .join(ProducerReview, ReviewPhoto.review_id == ProducerReview.id)
+        .filter(ProducerReview.user_id == user.id)
+    )
+    captured_urls += [str(url) for (url,) in photos.all()]
     return captured_urls, old_story_card_url
 
 

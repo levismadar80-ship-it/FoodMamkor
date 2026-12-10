@@ -866,7 +866,11 @@ export default function ReviewsSection({
               </Pressable>
               <Pressable
                 type="button"
-                onClick={() => setShowForm(false)}
+                onClick={() => {
+                  setShowForm(false);
+                  // MEH-3034: photos picked and not sent are dropped with the form.
+                  setPhotos(mine?.photos || []);
+                }}
                 className="min-h-touch inline-flex items-center text-sm text-fg-muted hover:text-text transition"
               >
                 {t("cancel")}

@@ -495,9 +495,7 @@ class ReviewPhoto(Base):
     __tablename__ = "review_photos"
     __table_args__ = (
         UniqueConstraint("review_id", "position", name="uq_review_photos_position"),
-        CheckConstraint(
-            "position >= 0 AND position < 3", name="ck_review_photos_position"
-        ),
+        CheckConstraint("position >= 0", name="ck_review_photos_position"),
     )
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

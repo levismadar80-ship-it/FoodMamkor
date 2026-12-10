@@ -494,7 +494,7 @@ review_photos (                 -- MEH-3034, revision 7b2e4c9a1d58
   id uuid PK,
   review_id uuid FK → producer_reviews.id ON DELETE CASCADE (indexed),
   url varchar(500) NOT NULL,    -- the author's upload in mehamakor/u/<owner_key>/reviews/ (POST /upload/review-photo: no EXIF/GPS, AI-checked)
-  position int NOT NULL CHECK (position >= 0 AND position < 3),  -- order on the review; the cap of 3 (also max_length on photo_urls)
+  position int NOT NULL CHECK (position >= 0),  -- order on the review; a hidden photo keeps its row and does not count toward the 3 visible (max_length on photo_urls)
   is_hidden boolean NOT NULL DEFAULT false,  -- the admin's per-photo hide (PUT /admin/review-photos/{id}/hide|unhide); the review stays up
   created_at timestamp NOT NULL,
   UNIQUE(review_id, position)
