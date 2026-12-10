@@ -187,6 +187,23 @@ CONTACT_METHODS: tuple[str, ...] = (
 )
 
 
+# MEH-4478 (Sapir 10/12): what a visitor finds at a place of the business, as
+# Google Business Profile lists place attributes. A closed list, in display
+# order; the owner ticks them per location (producer_locations.place_features).
+# The frontend reads it from frontend/lib/server-constants.json; each key's
+# label is place_features.<key> in messages/{he,en}.json.
+PLACE_FEATURES: tuple[str, ...] = (
+    "dine_in",
+    "takeaway",
+    "outdoor_seating",
+    "kid_friendly",
+    "dogs_allowed",
+    "accessible_entrance",
+    "accessible_parking",
+    "accessible_restroom",
+)
+
+
 # MEH-2210 — how many times a REJECTED business may send itself back to the
 # review queue (POST /producers/me/request-review from status "rejected").
 # Server-side, in addition to the 3/hour rate limit (MEH-1236). After the cap

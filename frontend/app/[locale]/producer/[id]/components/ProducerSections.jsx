@@ -56,6 +56,7 @@ import GoogleRatingLine from "@/components/GoogleRatingLine";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import FactLine from "@/components/ui/FactLine";
+import PlaceFeaturesLine from "@/components/public/PlaceFeaturesLine"; // MEH-4478
 import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
 
 // MEH-4452: MiniMapLazy reserves the map's box (frame + Waze/Google row) in
@@ -899,6 +900,8 @@ export default function ProducerSections({
               {t("producer.detail.sections.location_no_hours")}
             </FactLine>
           )}
+          {/* MEH-4478: seating, takeaway, accessibility… as the business declared. */}
+          <PlaceFeaturesLine locations={producer.locations} />
           {/* MEH-1611 chunk 2: the map now shows every point this business has
               — its branch plus each pickup / market stand — not just the primary
               pin. Complements the textual pickup list DeliveryBlock renders

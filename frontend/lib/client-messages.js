@@ -94,6 +94,7 @@ export const ROUTE_NAMESPACES = {
     "order_repeat",
     "partner_stores",
     "phone_verify",
+    "place_features", // MEH-4478
     "price_unit",
     "process",
     "product_price",
@@ -163,6 +164,7 @@ export const ROUTE_NAMESPACES = {
     "order_repeat",
     "partner_stores",
     "phone_verify",
+    "place_features", // MEH-4478
     "price_unit",
     "process",
     "product_price",
@@ -217,6 +219,7 @@ export const ROUTE_NAMESPACES = {
     "order_repeat",
     "partner_stores",
     "phone_verify",
+    "place_features", // MEH-4478
     "price_unit",
     "process",
     "product_price",
@@ -272,6 +275,7 @@ export const ROUTE_NAMESPACES = {
     "order_repeat",
     "partner_stores",
     "phone_verify",
+    "place_features", // MEH-4478
     "price_unit",
     "process",
     "product_price",

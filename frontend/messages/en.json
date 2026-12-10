@@ -9742,7 +9742,7 @@
         "tip": "If your place is not a shop, for example a farm or a production site, you can show only the area on the map. Customers know where you are from, and you decide where you meet."
       },
       "multi_locations": {
-        "label": "Several branches, pickup points and market stalls, on one page"
+        "label": "Several branches, pickup points and market stalls, on one page, and for each place what it offers: seating, takeaway and accessibility"
       },
       "draft_claim": {
         "label": "We prepare a draft of your page, and you just approve it",
@@ -10911,6 +10911,20 @@
       "share": "Send the result to myself on WhatsApp",
       "share_text": "My score in Mehamakor's presence check: {score} out of 100. The check:",
       "note": "The score comes only from your answers. We did not look your business up online and did not save your answers."
+    }
+  },
+  "place_features": {
+    "field_label": "What's at the place",
+    "field_helper": "Tick only what is true. It shows on your page under «Getting there».",
+    "items": {
+      "dine_in": "Dine-in",
+      "takeaway": "Takeaway",
+      "outdoor_seating": "Outdoor seating",
+      "kid_friendly": "Good for kids",
+      "dogs_allowed": "Dogs welcome",
+      "accessible_entrance": "Accessible entrance",
+      "accessible_parking": "Accessible parking",
+      "accessible_restroom": "Accessible restroom"
     }
   }
 }

@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-80 tables, 1021 columns.
+80 tables, 1022 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -61,7 +61,7 @@
 | `producer_categories` | 3 | categories, producers |
 | `producer_contact_clicks` | 6 | producers, users |
 | `producer_customer_notes` | 5 | producers |
-| `producer_locations` | 19 | producers |
+| `producer_locations` | 20 | producers |
 | `producer_name_change_requests` | 9 | producers |
 | `producer_offers` | 11 | producers |
 | `producer_order_settings` | 17 | producers |
@@ -1016,6 +1016,7 @@
 | `order_cutoff_time` | `VARCHAR(5)` | yes |  |  | business |
 | `phone` | `VARCHAR(20)` | yes |  |  | business |
 | `pickup_note` | `TEXT` | yes |  |  | business |
+| `place_features` | `VARCHAR(30)[]` | yes |  |  | — missing — |
 | `rescue_schedule` | `JSONB` | yes |  |  | business |
 | `is_primary` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `location_precision` | `VARCHAR(20)` | NOT NULL | server: `'exact'`<br>app: `'exact'` |  | business |

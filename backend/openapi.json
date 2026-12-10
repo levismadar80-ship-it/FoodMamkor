@@ -21059,6 +21059,21 @@
               }
             ],
             "title": "Pickup Note"
+          },
+          "place_features": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Features"
           }
         },
         "required": [
@@ -21202,6 +21217,20 @@
               }
             ],
             "title": "Pickup Note"
+          },
+          "place_features": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Features"
           },
           "precision": {
             "default": "exact",
@@ -21374,6 +21403,20 @@
               }
             ],
             "title": "Pickup Note"
+          },
+          "place_features": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Features"
           }
         },
         "required": [
@@ -21567,6 +21610,21 @@
               }
             ],
             "title": "Pickup Note"
+          },
+          "place_features": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Features"
           }
         },
         "title": "ProducerLocationUpdate",

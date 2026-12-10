@@ -23,6 +23,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.constants import PLACE_FEATURES  # MEH-4478
 from app.limits import MAX_PRODUCTS  # MEH-2312
 from app.limits import (  # MEH-3484
     MAX_CITIES_PER_ZONE,
@@ -464,6 +465,9 @@ class ProducerLocationOut(BaseModel):
     # for an approximate point (below): the note may name the street the
     # point hides (MEH-829).
     pickup_note: str | None = None
+    # MEH-4478: what a visitor finds here (closed list, owner-declared);
+    # None when nothing is declared.
+    place_features: list[str] | None = None
     # MEH-4195: the point's own WhatsApp group or channel invite, found in
     # pickup_note. Kept for an approximate point too: an invite names no
     # street, and a business with one group per point (Petel Israeli) shows
@@ -537,6 +541,16 @@ def _pickup_note(value: str | None) -> str | None:
     return _min_letters_validator(" ".join(value.split()))
 
 
+def _place_features(v: list[str] | None) -> list[str] | None:
+    """MEH-4478: only keys of PLACE_FEATURES, each once, in the list's order."""
+    if v is None:
+        return None
+    unknown = [f for f in v if f not in PLACE_FEATURES]
+    if unknown:
+        raise ValueError(f"מאפיין לא מוכר: {unknown[0]}")
+    return [f for f in PLACE_FEATURES if f in v]
+
+
 class ProducerLocationCreate(BaseModel):
     """MEH-1421 (MEH-1388 chunk 4a): owner-supplied physical presence point —
     the write side of ProducerLocationOut (schemas.py:414). `kind`/`precision`
@@ -567,6 +581,13 @@ class ProducerLocationCreate(BaseModel):
     order_cutoff_time: str | None = None
     # MEH-3593: «הוראות איסוף» for this point; "" clears it.
     pickup_note: str | None = Field(None, max_length=PICKUP_NOTE_MAX)
+    # MEH-4478: what a visitor finds here; [] clears it.
+    place_features: list[str] | None = Field(None, max_length=len(PLACE_FEATURES))
+
+    @field_validator("place_features")
+    @classmethod
+    def _validate_place_features(cls, v: list[str] | None) -> list[str] | None:
+        return _place_features(v)
 
     @field_validator("label")
     @classmethod
@@ -626,6 +647,13 @@ class ProducerLocationUpdate(BaseModel):
     order_cutoff_time: str | None = None
     # MEH-3593: «הוראות איסוף» for this point; "" clears it.
     pickup_note: str | None = Field(None, max_length=PICKUP_NOTE_MAX)
+    # MEH-4478: what a visitor finds here; [] clears it.
+    place_features: list[str] | None = Field(None, max_length=len(PLACE_FEATURES))
+
+    @field_validator("place_features")
+    @classmethod
+    def _validate_place_features(cls, v: list[str] | None) -> list[str] | None:
+        return _place_features(v)
 
     @field_validator("label")
     @classmethod
@@ -710,6 +738,8 @@ class ProducerLocationOwnerOut(BaseModel):
     order_cutoff_time: str | None = None
     # MEH-3593: «הוראות איסוף» for this point; None = none written.
     pickup_note: str | None = None
+    # MEH-4478
+    place_features: list[str] | None = None
 
     model_config = {"from_attributes": True}
 

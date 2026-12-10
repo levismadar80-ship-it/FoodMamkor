@@ -78,6 +78,8 @@ def build() -> dict[str, object]:
         "referral_source_keys": list(constants.REFERRAL_SOURCE_KEYS),
         # The main contact button's channels, in fallback order.
         "contact_methods": list(constants.CONTACT_METHODS),
+        # MEH-4478: the place features a location can declare, in display order.
+        "place_features": list(constants.PLACE_FEATURES),
         # Event / experience categories: [wire value, label key], in form order.
         "event_categories": [list(pair) for pair in events.EVENT_CATEGORIES],
         "experience_categories": [
