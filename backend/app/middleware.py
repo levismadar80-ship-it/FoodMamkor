@@ -15,7 +15,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from app.config import settings
 from app.body_limit import BodySizeLimitMiddleware
 from app.db_bulkhead import DbBulkheadMiddleware
-from app.rate_limit import limiter, resolve_client_ip
+from app.rate_limit import apply_rate_limit_headers, limiter, resolve_client_ip
 from app.services.analytics import record_request
 from app.utils.pii import redact_url_tokens  # MEH-2974
 
@@ -82,6 +82,10 @@ async def add_security_headers(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
     response: Response = await call_next(request)
+    # MEH-2109: the API has one version so far; saying so lets an agent pin it
+    # and notice a change (the public spec documents the header and policy).
+    response.headers["API-Version"] = "1"
+    apply_rate_limit_headers(request, response)
     return apply_security_headers(request, response)
 
 

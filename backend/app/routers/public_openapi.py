@@ -88,6 +88,26 @@ def _security_schemes() -> dict[str, Any]:
     }
 
 
+_VERSION_PARAMETER: dict[str, Any] = {
+    "name": "API-Version",
+    "in": "header",
+    "required": False,
+    "description": (
+        "API version. Only 1 exists; it is also the default. Every response "
+        "carries the version it was served in."
+    ),
+    "schema": {"type": "string", "enum": ["1"], "default": "1"},
+}
+
+_LIFECYCLE = (
+    "Versioned by the API-Version header. A breaking change ships as a new "
+    "version next to the old one; the old version is announced as deprecated "
+    "in this spec and kept for at least 90 days before it is removed. Every "
+    "rate-limited response states its limit in X-RateLimit-Limit and "
+    "RateLimit-Policy; a 429 says when to retry in Retry-After."
+)
+
+
 def _refs(node: Any) -> set[str]:
     """Every component schema name a node points at, directly."""
     found: set[str] = set()
@@ -115,6 +135,9 @@ def build_public_spec(full: dict[str, Any]) -> dict[str, Any]:
         operation["security"] = []
         # Handler docstrings are notes for developers, not public copy.
         operation.pop("description", None)
+        # MEH-2109 (Ora scan 10/12): header versioning. Only "1" exists; the
+        # server answers it whether or not the header is sent.
+        operation.setdefault("parameters", []).append(_VERSION_PARAMETER)
         paths[path] = {"get": operation}
 
     all_schemas = full.get("components", {}).get("schemas", {})
@@ -140,6 +163,7 @@ def build_public_spec(full: dict[str, Any]) -> dict[str, Any]:
                 f"https://{MARKET.site_domain}/api/mcp."
             ),
             "contact": {"url": f"https://{MARKET.site_domain}/mcp"},
+            "x-api-lifecycle": _LIFECYCLE,
         },
         "servers": [{"url": PUBLIC_API_BASE}],
         "externalDocs": {"url": f"https://{MARKET.site_domain}/llms.txt"},
