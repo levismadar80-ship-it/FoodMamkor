@@ -1065,6 +1065,11 @@
           "groups_all": "הכל",
           "groups_other": "עוד מוצרים",
           "groups_aria": "סינון המוצרים לפי קבוצה",
+          "groups_popular": "הכי מוזמנים",
+          "search_label": "חיפוש בין המוצרים",
+          "search_placeholder": "למשל: פוקאצ׳ה",
+          "search_empty": "לא מצאנו מוצר שמתאים ל«{query}».",
+          "search_clear": "ניקוי החיפוש",
           "diet": {
             "gluten_free": "ללא גלוטן",
             "vegan": "טבעוני",

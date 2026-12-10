@@ -43,7 +43,9 @@ import { variantNamesLine, variantsOf } from "@/lib/product-variants";  // MEH-3
 import ProductWeekdaysLine from "@/components/public/ProductWeekdaysLine"; // MEH-3618
 import { shekelsText } from "@/lib/product-orders";
 import { rowEstimateAgorot, rowEstimateKey } from "@/lib/order-cart";
-import ProductGroupChips, { UNGROUPED } from "@/components/public/ProductGroupChips";
+import ProductGroupChips, { POPULAR, UNGROUPED } from "@/components/public/ProductGroupChips";
+import { ProductSearchEmpty, ProductSearchField } from "@/components/public/ProductSearch";
+import { POPULAR_MIN, SEARCH_FROM, popularProducts, visibleProducts } from "@/lib/product-menu-filter";
 import { chipGroups, hasUngrouped, orderProducts } from "@/lib/product-display-order";
 import ReportButton from "@/components/ReportButton";
 // MEH-1460: the "טעות בפרטים?" correction link relocated here from
@@ -200,6 +202,8 @@ export default function ProducerSections({
   const [showAllProducts, setShowAllProducts] = useState(false);
   // MEH-3055: the visitor's group filter — null = «הכל».
   const [activeGroup, setActiveGroup] = useState(null);
+  // MEH-4572: the visitor's product search ("" = none).
+  const [productQuery, setProductQuery] = useState("");
   // MEH-591: producer recipes (chunk 4/4). The backend already filters to
   // published+approved, so an empty array means "no recipes to show" and the
   // section hides entirely (silent empty, per spec). MEH-3836: read with the
@@ -263,12 +267,21 @@ export default function ProducerSections({
   const filterGroups = chipGroups(gridUnsorted, productGroups);
   const showGroupChips = filterGroups.length >= 2;
   const liveGroupIds = new Set(productGroups.map((g) => g.id));
-  const gridProducts =
-    !showGroupChips || activeGroup == null
-      ? gridAll
-      : activeGroup === UNGROUPED
-        ? gridAll.filter((p) => p.group_id == null || !liveGroupIds.has(p.group_id))
-        : gridAll.filter((p) => p.group_id === activeGroup);
+  // MEH-4572: «הכי מוזמנים» from the page payload (first frame, rule 44),
+  // only when 2+ of them are in the grid; it brings the chip row on its own.
+  const popular = popularProducts(gridAll, producer.popular_product_ids);
+  const showPopular = popular.length >= POPULAR_MIN;
+  const showChips = showGroupChips || showPopular;
+  const showSearch = gridAll.length >= SEARCH_FROM;
+  const gridProducts = visibleProducts(gridAll, {
+    active: showChips ? activeGroup : null,
+    popular,
+    groupIds: liveGroupIds,
+    query: showSearch ? productQuery : "",
+    popularId: POPULAR,
+    ungroupedId: UNGROUPED,
+  });
+  const searchFoundNothing = showSearch && gridProducts.length === 0 && productQuery.trim() !== "";
   // MEH-3021: a long list collapses to 6 rows on the phone, 8 from md (two
   // columns × 4). Up to 8 rows there is no button and everything shows, on
   // both — one threshold, so a list never collapses on one screen size only.
@@ -491,10 +504,20 @@ export default function ProducerSections({
               asymmetric card grid). Prices via formatPriceRange (MEH-1140) with
               dir="ltr" bidi isolation (regression baseline:
               qa-artifacts/MEH-1168-p1/price-cell-zoom.webp). */}
-          {showGroupChips && (
+          {showSearch && (
+            <ProductSearchField
+              query={productQuery}
+              onChange={(next) => {
+                setProductQuery(next);
+                setShowAllProducts(false);
+              }}
+            />
+          )}
+          {showChips && (
             <ProductGroupChips
-              groups={filterGroups}
-              withUngrouped={hasUngrouped(gridUnsorted, productGroups)}
+              groups={showGroupChips ? filterGroups : []}
+              withUngrouped={showGroupChips && hasUngrouped(gridUnsorted, productGroups)}
+              withPopular={showPopular}
               active={activeGroup}
               onChange={(id) => {
                 setActiveGroup(id);
@@ -507,6 +530,9 @@ export default function ProducerSections({
               (the page payload says so); waiting for the menu read moved every
               row under it 32px after the paint. A read that finds no menu
               takes the line away again. */}
+          {searchFoundNothing && (
+            <ProductSearchEmpty query={productQuery} onClear={() => setProductQuery("")} />
+          )}
           {gridProducts.length > 0 && (orderCart?.menu || orderCart?.pending) && (
             <p className="text-sm font-medium text-primary mb-3" data-testid="order-open-line">
               {t("producer.detail.order_cart.open_line")}
@@ -651,8 +677,11 @@ export default function ProducerSections({
               label={showAllProducts
                 ? t("producer.detail.sections.products.show_less")
                 : t("producer.detail.sections.products.show_all", {
-                    // MEH-3055: with a chip on, «all N» means all N in that group.
-                    count: !showGroupChips || activeGroup == null ? sheetTotal : gridProducts.length,
+                    // MEH-3055: with a chip on, «all N» means all N in that group;
+                    // MEH-4572: with a search, all N it found.
+                    count: (!showChips || activeGroup == null) && productQuery.trim() === ""
+                      ? sheetTotal
+                      : gridProducts.length,
                   })}
             />
           )}

@@ -34,6 +34,7 @@ from app.services.next_handover import attach_upcoming  # MEH-4166
 from app.utils.clock import israel_now
 from app.services.product_order_menu import attach_takes_site_orders
 from app.services.product_order_custom import custom_request_lead_days  # MEH-4390
+from app.services.popular_products import popular_product_ids  # MEH-4572
 from app.services.producer_queries import (
     attach_badge_fields,
     attach_favorites_count,
@@ -149,6 +150,7 @@ def detail_payload(db: Session, producer: Producer) -> ProducerDetailOut:
     result.custom_request_lead_days = custom_request_lead_days(db, producer)  # MEH-4390
     if result.takes_site_orders:  # MEH-4198: one schedule per pickup point
         _days_from_order_hours(db, result, producer)
+        result.popular_product_ids = popular_product_ids(db, producer.id)
     attach_upcoming(result, producer, israel_now())  # MEH-4166
     # MEH-1672: badge codes only — the proxy owns the bytes and the URL.
     result.kashrut_certs = [

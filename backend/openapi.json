@@ -17606,6 +17606,14 @@
             "title": "Plan",
             "type": "string"
           },
+          "popular_product_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Popular Product Ids",
+            "type": "array"
+          },
           "price_range": {
             "anyOf": [
               {
@@ -19740,6 +19748,14 @@
             "default": "free",
             "title": "Plan",
             "type": "string"
+          },
+          "popular_product_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Popular Product Ids",
+            "type": "array"
           },
           "price_range": {
             "anyOf": [
@@ -22809,6 +22825,14 @@
             "default": "free",
             "title": "Plan",
             "type": "string"
+          },
+          "popular_product_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Popular Product Ids",
+            "type": "array"
           },
           "price_range": {
             "anyOf": [
