@@ -16,8 +16,8 @@ import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import EventForm from "@/components/EventForm";
 // MEH-999: shared back link — one owner for target + arrow direction.
-import BackLink from "@/components/ui/BackLink";
 import { SkeletonForm } from "@/components/Skeleton";
+import PageHeader from "@/components/ui/PageHeader";
 
 const LIST_HREF = "/producer/dashboard/events";
 
@@ -48,10 +48,7 @@ export default function EditEventPage() {
   return (
     <div className="max-w-2xl mx-auto px-4 py-10">
       {/* MEH-999: entered from the events list, so back goes there. */}
-      <BackLink href={LIST_HREF} label={t("back")} />
-      <h1 className="font-headline-lg text-3xl font-bold text-text mt-1 mb-6">
-        {t("edit_heading")}
-      </h1>
+      <PageHeader back={{ href: LIST_HREF, label: t("back") }} title={t("edit_heading")} />
       {error ? (
         <p className="text-fg-muted">{error}</p>
       ) : event ? (

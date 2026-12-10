@@ -25,6 +25,7 @@ import { useTranslations } from "next-intl";
 import PillChoice from "@/components/ui/PillChoice";
 import Textarea from "@/components/ui/Textarea";
 import SHARED from "@/lib/server-constants.json";
+import Pressable from "@/components/ui/Pressable";
 
 // The note's cap: backend ORDER_NOTE_MAX (schemas/product_order_buy.py), via lib/server-constants.json.
 export const NOTE_MAX = SHARED.order_note_max;
@@ -83,9 +84,9 @@ export function NoteField({ value, onChange, ask = 0 }) {
   }, [ask]);
   if (!shown) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="text-sm text-primary underline focus-ring" data-testid="order-sheet-add-note">
+      <Pressable type="button" onClick={() => setOpen(true)} className="text-sm text-primary underline focus-ring" data-testid="order-sheet-add-note">
         {t("add_note")}
-      </button>
+      </Pressable>
     );
   }
   return (

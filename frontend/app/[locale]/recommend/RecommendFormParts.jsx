@@ -16,6 +16,7 @@
 
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import PageTitle from "@/components/ui/PageTitle";
 
 /**
  * MEH-2827 (FinalRecommend): the standard page title — start-aligned, fluid
@@ -26,9 +27,9 @@ import { Link } from "@/i18n/navigation";
  */
 export function RecommendTitle({ children }) {
   return (
-    <h1 className="font-headline-lg mb-3 text-primary-dark text-[clamp(28px,6vw,44px)] leading-[1.15] font-black text-start">
+    <PageTitle kind="page" tone="primary" className="mb-3 text-start">
       {children}
-    </h1>
+    </PageTitle>
   );
 }
 

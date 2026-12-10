@@ -28,6 +28,7 @@ import AddressSearch from "@/components/AddressSearch";
 import LocationsEditor from "@/app/[locale]/producer/dashboard/edit/LocationsEditor";
 import InfoTooltip from "@/components/InfoTooltip";
 import Input from "@/components/ui/Input";
+import Textarea from "@/components/ui/Textarea";
 import { EMPTY_PRODUCER_FORM, formFromInitial, seedFromInitial } from "@/components/admin/producer-form-initial";
 import {
   hasLicenseFormatWarning,
@@ -43,6 +44,9 @@ import PartnerStoresField from "@/components/PartnerStoresField"; // MEH-3977
 import PlaceWhenField from "@/components/PlaceWhenField";
 import useExtensionPrefill from "@/components/admin/useExtensionPrefill";
 import SHARED from "@/lib/server-constants.json";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Select from "@/components/ui/Select";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-1297: a producer may hold at most 5 categories (MEH-2925: was 3); the first-selected is the
 // primary (drives categories[0] on the card/map pin). Reads the backend cap
@@ -88,13 +92,13 @@ function ProducerLicenseField({ form, categories, update }) {
   if (!showField) {
     return (
       <div className="pt-4 border-t border-border mt-4">
-        <button
+        <Pressable
           type="button"
           onClick={() => setOptionalExpanded(true)}
           className="text-xs text-primary underline hover:text-primary-dark"
         >
           {t("producers.form.fields.license_optional_toggle")}
-        </button>
+        </Pressable>
       </div>
     );
   }
@@ -149,15 +153,14 @@ function ProducerLicenseField({ form, categories, update }) {
       </div>
       {/* MEH-1271: manual cross-check against the Ministry of Health food
           manufacturers registry (by business name / license number). */}
-      <a
+      <ExternalLink
         href={HEALTH_MINISTRY_FOOD_REGISTRY_URL}
-        target="_blank"
-        rel="noopener noreferrer"
+        newTab
         className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-2"
       >
         <ArrowSquareOut size={14} weight="bold" aria-hidden="true" />
         {t("producers.form.fields.license_registry_link")}
-      </a>
+      </ExternalLink>
     </div>
   );
 }
@@ -554,12 +557,6 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
     );
   };
 
-  // MEH-1128 Wave C: single-line inputs migrated to ui/Input — this recipe
-  // now feeds ONLY the selects + textareas (no primitive for them until the
-  // epic's later waves). Delete when those migrate.
-  const inputClass =
-    "w-full border border-border rounded-md px-3 py-2 focus:outline-none focus:border-primary bg-surface";
-
   return (
     <>
     <form ref={formRef} onSubmit={handleSubmit} className="space-y-6 max-w-4xl">
@@ -620,10 +617,10 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
           />
           {/* MEH-17 — primary contact method + business email. */}
           <Field label={t("producers.form.fields.primary_contact")}>
-            <select
+            <Select inline size="sm"
               value={form.primary_contact_method}
               onChange={(e) => update("primary_contact_method", e.target.value)}
-              className={inputClass}
+              className="w-full"
             >
               <option value="whatsapp">{t("producers.form.fields.primary_contact_whatsapp")}</option>
               <option value="phone">{t("producers.form.fields.primary_contact_phone")}</option>
@@ -632,7 +629,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               <option value="instagram">{t("producers.form.fields.primary_contact_instagram")}</option>
               <option value="facebook">{t("producers.form.fields.primary_contact_facebook")}</option>
               <option value="external_order">{t("producers.form.fields.primary_contact_external_order")}</option>
-            </select>
+            </Select>
           </Field>
           <Input
             type="email"
@@ -691,7 +688,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             />
             {producerId && (
               <div>
-                <button
+                <Pressable
                   type="button"
                   onClick={handleGooglePlaceSearch}
                   disabled={placeSearching}
@@ -700,7 +697,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                   {placeSearching
                     ? t("producers.form.fields.google_place_searching")
                     : t("producers.form.fields.google_place_search")}
-                </button>
+                </Pressable>
                 <p className="mt-1 text-xs text-muted">
                   {t("producers.form.fields.google_place_search_hint")}
                 </p>
@@ -720,7 +717,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                       const lowReviews = c.user_rating_count < GOOGLE_MIN_REVIEWS;
                       return (
                         <li key={c.place_id}>
-                          <button
+                          <Pressable
                             type="button"
                             onClick={() => pickPlaceCandidate(c.place_id)}
                             className="w-full rounded-lg border border-border p-2.5 text-start text-sm hover:bg-background-alt focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -743,7 +740,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                                 {t("producers.form.fields.google_place_low_reviews")}
                               </span>
                             )}
-                          </button>
+                          </Pressable>
                         </li>
                       );
                     })}
@@ -884,7 +881,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                  nothing to say, so nothing is rendered. */}
           <div className="md:col-span-2">
             <Field label={t("producers.form.fields.recommended_note")}>
-              <textarea
+              <Textarea
                 id="admin-producer-recommended-note"
                 value={form.recommended_note}
                 onChange={(e) => update("recommended_note", e.target.value)}
@@ -892,7 +889,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
                 placeholder={t(
                   "producers.form.fields.recommended_note_placeholder"
                 )}
-                className={`${inputClass} h-20 resize-none`}
+                className="h-20 resize-none"
               />
             </Field>
             <p className="text-xs text-fg-muted mt-1">
@@ -943,15 +940,15 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               vegan/vegetarian; 3-way facility state for gluten. Lactose omitted
               (§6.3). Copy is the owner form's locked §6.5 strings (tDiet). */}
           <Field label={tDiet("q_vegan")}>
-            <select
+            <Select inline size="sm"
               value={form.vegan_scope}
               onChange={(e) => update("vegan_scope", e.target.value)}
-              className={inputClass}
+              className="w-full"
             >
               <option value="all">{tDiet("opt_yes")}</option>
               <option value="some">{tDiet("opt_no")}</option>
               <option value="unknown">{tDiet("opt_unknown")}</option>
-            </select>
+            </Select>
           </Field>
           {/* MEH-3982: outside the <label>, so it is not read as the select's name. */}
           <DietaryScopeNotes
@@ -960,15 +957,15 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             categories={categories.filter((cat) => form.category_ids.includes(cat.id))}
           />
           <Field label={tDiet("q_vegetarian")}>
-            <select
+            <Select inline size="sm"
               value={form.vegetarian_scope}
               onChange={(e) => update("vegetarian_scope", e.target.value)}
-              className={inputClass}
+              className="w-full"
             >
               <option value="all">{tDiet("opt_yes")}</option>
               <option value="some">{tDiet("opt_no")}</option>
               <option value="unknown">{tDiet("opt_unknown")}</option>
-            </select>
+            </Select>
           </Field>
           {/* MEH-3982: outside the <label>, so it is not read as the select's name. */}
           <DietaryScopeNotes
@@ -977,15 +974,15 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             categories={categories.filter((cat) => form.category_ids.includes(cat.id))}
           />
           <Field label={tDiet("q_gluten")}>
-            <select
+            <Select inline size="sm"
               value={form.gluten_free_facility}
               onChange={(e) => update("gluten_free_facility", e.target.value)}
-              className={inputClass}
+              className="w-full"
             >
               <option value="dedicated">{tDiet("gluten_dedicated")}</option>
               <option value="shared">{tDiet("gluten_shared")}</option>
               <option value="unknown">{tDiet("opt_unknown")}</option>
-            </select>
+            </Select>
           </Field>
           <DietaryScopeNotes
             axis="gluten"
@@ -1254,11 +1251,11 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       </Section>
 
       <Section title={t("producers.form.sections.admin_notes")}>
-        <textarea
+        <Textarea
           value={form.admin_notes}
           aria-label={t("producers.form.sections.admin_notes")}
           onChange={(e) => update("admin_notes", e.target.value)}
-          className={`${inputClass} h-20 resize-none`}
+          className="h-20 resize-none"
         />
       </Section>
 
@@ -1313,13 +1310,13 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         >
           {isBusy("producer-save") ? t("common.saving") : producerId ? t("producers.form.submit_update") : t("producers.form.submit_create")}
         </Button>
-        <button
+        <Pressable
           type="button"
           onClick={() => router.push("/admin?tab=producers")}
           className="bg-surface border border-border px-8 py-3 rounded-md hover:bg-background transition"
         >
           {t("common.cancel")}
-        </button>
+        </Pressable>
       </div>
     </form>
     {/* MEH-3333: the locations editor lives OUTSIDE the form above. It has its

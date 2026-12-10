@@ -14,7 +14,7 @@
  *   2. BEHAVIOURAL — a list-shaped fixture (every detail-only field absent)
  *      parses clean. A detail field that leaked into the base as required
  *      would fail here and nowhere else.
- *   3. NO-OP — `ProducerSchema` still resolves to the exact field set it had
+ *   3. NO-OP — `ProducerDetailSchema` still resolves to the exact field set it had
  *      before the split, so the six un-migrated call sites cannot have
  *      changed shape. This is the assertion that would catch a "tidy-up" that
  *      re-points the alias at the list schema and silently strips the four
@@ -24,7 +24,6 @@ import { describe, it, expect } from "vitest";
 import {
   ProducerListSchema,
   ProducerDetailSchema,
-  ProducerSchema,
 } from "@/lib/schemas";
 
 // The detail-only fields **currently expressed in Zod** — measured from
@@ -119,10 +118,10 @@ describe("MEH-1752 — ProducerListSchema / ProducerDetailSchema", () => {
     }
   });
 
-  it("ProducerSchema stays the detail contract — the split is a runtime no-op", () => {
-    expect(Object.keys(ProducerSchema.shape).sort()).toEqual(detailKeys().sort());
+  it("ProducerDetailSchema stays the detail contract — the split is a runtime no-op", () => {
+    expect(Object.keys(ProducerDetailSchema.shape).sort()).toEqual(detailKeys().sort());
     for (const field of DETAIL_ONLY) {
-      expect(Object.keys(ProducerSchema.shape)).toContain(field);
+      expect(Object.keys(ProducerDetailSchema.shape)).toContain(field);
     }
   });
 });

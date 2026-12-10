@@ -14,6 +14,8 @@ import { SkeletonForm } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import Switch from "@/components/ui/Switch";
 import { HOLIDAYS } from "@/lib/holidays";
+import PageTitle from "@/components/ui/PageTitle";
+import Select from "@/components/ui/Select";
 
 // MEH-3818: how long the page holds its skeleton for the checklist and passkey
 // reads once its own settings have arrived. Past it, the page shows and a late
@@ -175,7 +177,7 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="space-y-6 max-w-2xl">
-      <h1 className="text-2xl font-bold">{t("settings.title")}</h1>
+      <PageTitle kind="tool">{t("settings.title")}</PageTitle>
 
       {/* MEH-1399: the pre-approval review checklist, now DB-editable. Its own
           component — this file already carries a blanket max-lines-per-function
@@ -216,17 +218,17 @@ export default function AdminSettingsPage() {
           />
         </div>
         <Field label={t("settings.fields.holiday_key_label")}>
-          <select
+          <Select inline size="sm"
             value={settings.holiday_override_key || ""}
             onChange={(event) => update("holiday_override_key", event.target.value)}
-            className="w-full border border-border rounded-sm px-3 py-2 bg-surface focus-ring"
+            className="w-full"
           >
             <option value="">{t("settings.fields.holiday_none")}</option>
             {/* MEH-4351: the site region's holiday pack, in calendar order. */}
             {Object.keys(HOLIDAYS).map((key) => (
               <option key={key} value={key}>{t(`settings.fields.holiday_${key}`)}</option>
             ))}
-          </select>
+          </Select>
         </Field>
       </div>
 
@@ -338,12 +340,11 @@ export default function AdminSettingsPage() {
                     {statusText}
                   </span>
                 )}
-                <button
+                <Button variant="primary" size="sm"
                   onClick={() => testService(key)}
-                  className="text-xs bg-primary text-white px-3 py-1 rounded-full"
                 >
                   {t("settings.tests.test_btn")}
-                </button>
+                </Button>
               </div>
             </div>
           );
@@ -353,7 +354,7 @@ export default function AdminSettingsPage() {
       <div className="bg-surface border border-border rounded-md p-5">
         <h2 className="font-semibold mb-2">{t("settings.sections.categories")}</h2>
         <p className="text-sm text-muted mb-3">{t("settings.sections.categories_hint")}</p>
-        <Link href="/admin/content" className="text-primary text-sm hover:underline">
+        <Link href="/admin/content" className="tap-area text-primary text-sm hover:underline">
           {t("settings.sections.categories_link")}
         </Link>
       </div>

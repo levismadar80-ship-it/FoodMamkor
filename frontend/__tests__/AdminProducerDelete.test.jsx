@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import ProducersPageWrapper from "@/app/[locale]/admin/producers/page";
+import { FreshSwr } from "./helpers/fresh-swr";
+
+// MEH-4467: the list reads through useUserApi, which waits for a signed-in user.
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
+}));
 import heMessages from "@/messages/he.json";
 import enMessages from "@/messages/en.json";
 
@@ -106,7 +112,7 @@ describe("Admin producers — delete confirm dialog (MEH-1027 Chunk B)", () => {
 
   // Delete lives in the Chunk A kebab: open the row menu, then its מחקו item.
   const openDialog = async () => {
-    render(<ProducersPageWrapper />);
+    render(<ProducersPageWrapper />, { wrapper: FreshSwr });
     await screen.findByText("שוק הירקות");
     fireEvent.click(screen.getByRole("button", { name: "פעולות נוספות" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "מחקו" }));

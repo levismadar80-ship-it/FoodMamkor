@@ -16,6 +16,8 @@ import { formatEventDate } from "@/lib/format-date";
 import BackLink from "@/components/ui/BackLink";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { SkeletonBlock } from "@/components/Skeleton";
+import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
 
 const BTN =
   "flex items-center justify-center min-h-[48px] w-full bg-primary text-white px-6 rounded-full font-semibold hover:bg-primary-dark transition focus-ring disabled:opacity-50";
@@ -76,7 +78,7 @@ export default function CancelRegistrationClient({ token }) {
       )}
       {info && (state === "ready" || state === "cancelling") && (
         <div className="space-y-5">
-          <h1 className="font-headline-lg text-2xl font-bold text-text">{t("title", { title: info.title })}</h1>
+          <PageTitle kind="tool">{t("title", { title: info.title })}</PageTitle>
           <p className="text-fg-muted numeric" data-testid="registration-cancel-when">
             {info.status === "interested" || leftInterest
               ? tDetail("by_arrangement")
@@ -99,7 +101,7 @@ export default function CancelRegistrationClient({ token }) {
                   {t("generic")}
                 </InlineMessage>
               )}
-              <button
+              <Pressable
                 type="button"
                 onClick={cancel}
                 disabled={state === "cancelling"}
@@ -113,7 +115,7 @@ export default function CancelRegistrationClient({ token }) {
                     : info.status === "interested"
                       ? t("confirm_interest")
                       : t("confirm")}
-              </button>
+              </Pressable>
             </>
           )}
           <BackLink href={itemHref} label={info.kind === "event" ? t("back_event") : t("back_experience")} />

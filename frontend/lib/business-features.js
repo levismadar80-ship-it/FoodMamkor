@@ -224,6 +224,7 @@ export const EDITOR_FILES_WITHOUT_TOOL = {
   "frontend/app/[locale]/producer/dashboard/edit/cards/ViewOnPageLink.jsx": "UI helper: back-link inside a card",
   "frontend/app/[locale]/producer/dashboard/edit/cards/ContactPreview.jsx": "UI helper: live preview inside the contact card (MEH-3999), part of primary_cta",
   "frontend/app/[locale]/producer/dashboard/edit/OrganizerCityCard.jsx": "organizers only, not shown to a business",
+  "frontend/app/[locale]/producer/dashboard/edit/cards/KashrutNoneSwitch.jsx": "UI helper: the no-certificate switch inside KashrutCard (MEH-4476); feeds a filter, not a tool of its own",
 };
 
 /** The four cards above the tabs. */

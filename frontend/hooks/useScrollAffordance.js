@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
+import { useMediaQuery } from "@/lib/use-client-store";
 
 /**
  * Module:   useScrollAffordance
@@ -69,7 +70,6 @@ function isRtlContext(el) {
 
 export default function useScrollAffordance({ trailingFillerPx = 0 } = {}) {
   const scrollRef = useRef(null);
-  const [showArrows, setShowArrows] = useState(false);
   const [canScrollStart, setCanScrollStart] = useState(false);
   const [canScrollEnd, setCanScrollEnd] = useState(false);
   // MEH-1572: overall "this strip really overflows" — ChipScrollRow renders
@@ -81,18 +81,10 @@ export default function useScrollAffordance({ trailingFillerPx = 0 } = {}) {
   // RTL. True until the element reports otherwise (RTL-first app).
   const [rtl, setRtl] = useState(true);
 
-  // matchMedia gates everything; the `change` listener keeps hybrids
-  // (convertible laptops, mouse plugged into a tablet) live-correct.
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-      return;
-    }
-    const mq = window.matchMedia(DESKTOP_POINTER_QUERY);
-    setShowArrows(mq.matches);
-    const onChange = (e) => setShowArrows(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
+  // matchMedia gates everything; the store re-reads on `change`, so hybrids
+  // (convertible laptops, mouse plugged into a tablet) stay live-correct.
+  // null (server, hydration, no matchMedia) draws no arrows.
+  const showArrows = useMediaQuery(DESKTOP_POINTER_QUERY) === true;
 
   // Recompute per-direction availability. dir="rtl" everywhere in this
   // app: scrollLeft is 0 at inline-start and grows NEGATIVE toward the

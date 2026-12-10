@@ -7,6 +7,7 @@
  */
 import { Link } from "@/i18n/navigation";
 import { EnvelopeSimple } from "@phosphor-icons/react";
+import Pressable from "@/components/ui/Pressable";
 
 /** @param {Record<string, any>} props */
 export default function ConfirmInboxStep({ router, t }) {
@@ -36,13 +37,13 @@ export default function ConfirmInboxStep({ router, t }) {
         >
           {t("auth.register.producer.success.cta")}
         </Link>
-        <button
+        <Pressable
           onClick={() => router.push("/")}
           data-testid="register-confirm-home"
           className="text-primary-dark underline-offset-4 hover:underline px-6 py-2 rounded-md font-medium text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {t("auth.register.producer.success.back_home")}
-        </button>
+        </Pressable>
       </div>
     </div>
   );

@@ -46,6 +46,8 @@ import OwnerNoteField from "./OwnerNoteField";  // MEH-4038
 import { saveOrderNote } from "@/lib/owner-notes";
 import OrderPaidControl from "./OrderPaidControl";  // MEH-3962
 import { isOwed } from "@/lib/order-paid";  // MEH-3962
+import { REPEAT_FROM } from "@/lib/order-customers";  // Refs MEH-3962
+import OrderMarginLine from "./OrderMarginLine";  // MEH-3962
 
 const HTTPS = /^https:\/\//;
 const THUMB_PX = 64;
@@ -157,6 +159,7 @@ function OrderFacts({ order }) {
         </p>
       )}
       {fee > 0 && <p>{t("delivery_fee", { fee: shekelsText(fee) })}</p>}
+      <OrderMarginLine margin={order.margin} />
       {order.has_estimate && !order.is_custom && (order.final_total_agorot ?? null) === null && (
         <p>{t(estimateKind(order.items) === "range" ? "estimate_range" : "estimate")}</p>
       )}
@@ -216,6 +219,10 @@ function OrderMeta({ order }) {
     // MEH-3933: an order of a weekly repeat.
     order.repeat && (
       <span key="repeat" data-testid="order-repeat-badge">{tRepeat(order.repeat === "active" ? "badge" : "badge_stopped")}</span>
+    ),
+    // Refs MEH-3962 (Cake it): she ordered before; the count matches «הלקוחות שלכם».
+    order.customer_orders >= REPEAT_FROM && (
+      <span key="repeat-customer" data-testid="order-repeat-customer">{t("customers.repeat_count", { count: order.customer_orders })}</span>
     ),
     // MEH-4200: the business added it itself; the site sends it nothing.
     order.source === "owner" && <span key="manual" data-testid="order-manual-badge">{t("manual_badge")}</span>,
