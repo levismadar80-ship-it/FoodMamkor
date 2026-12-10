@@ -62,6 +62,7 @@ import {
   Globe,
   FacebookLogo,
   ClipboardText,
+  CalendarCheck,
 } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -127,6 +128,7 @@ const CHANNEL_ICONS = {
   website: Globe,
   facebook: FacebookLogo,
   external_order: ClipboardText,
+  reservation: CalendarCheck, // MEH-4564
 };
 
 

@@ -6749,6 +6749,7 @@
         "channel_website": "Website",
         "channel_facebook": "Facebook",
         "channel_external_order": "Shop or order form",
+        "channel_reservation": "Table booking",
         "categories_summary": "{count, plural, =0 {No categories selected yet} one {1 category} other {# categories}}",
         "images_summary": "{count, plural, =0 {No photos yet} one {1 photo} other {# photos}}",
         "location_missing": "No location set yet",
