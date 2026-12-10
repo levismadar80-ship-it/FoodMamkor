@@ -1951,6 +1951,13 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                number as under any other sort with the same filters (count_q untouched).
                                                sort=distance without lat or lng → 422 {code: "distance_sort_needs_location", message: "כדי למיין לפי מרחק צריך לשתף את המיקום"} (MEH-1943).
                                                With radius_km the request is geo mode and the sort axis is ignored, as before.
+                                               MEH-2109: ?cursor (opaque, ≤200 chars; wins over ?offset). A page with more rows after it
+                                               carries X-Next-Cursor and Link: <https://<site>/api/producers?…&cursor=…>; rel="next".
+                                               The cursor holds the next offset and the moment page 1 was read; every later page
+                                               leaves out businesses created after it, so a walk never repeats a row when one joins.
+                                               A broken cursor, or an offset above 100,000, → 422 Hebrew. Code: services/list_cursor.py.
+                                               Pinned is only who EXISTS (created_at, to the microsecond): a business removed or hidden
+                                               mid-walk, or a rating/distance change under those sorts, can still move a row across pages.
                                                MEH-1465: ?category is REPEATABLE (list[int]) — ?category=1&category=2 ORs over the
                                                ids (a producer in any selected category matches). A single ?category=5 still works
                                                (parses to [5]). Filtered via EXISTS on producer_categories (Producer.categories.any),

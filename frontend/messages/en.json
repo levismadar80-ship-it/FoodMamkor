@@ -513,6 +513,7 @@
     "api": {
       "orders_range_invalid": "Both a start and an end date are needed, and the end can't be before the start",
       "orders_range_too_long": "Up to {days} days can be shown at once",
+      "bad_cursor": "The next-page cursor is not valid. Start again from the first page.",
       "claim_phone_code_daily_cap": "We've already sent several codes for this page today. Try again tomorrow, or write to us.",
       "claim_phone_code_wrong": "Wrong or expired code. Try again.",
       "claim_phone_code_needed": "Enter the code you got on WhatsApp.",
