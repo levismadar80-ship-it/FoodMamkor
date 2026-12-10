@@ -146,10 +146,13 @@ function priceFrom(input, units, quantity) {
   };
 }
 
-/** Units in one pack: a whole number from 1; empty or 0 means sold one by one.
- * @param {unknown} v */
+/** The largest pack: the text reader's cap too (pricing_reader COUNTS). */
+const MAX_PACK = 1000;
+
+/** Units in one pack: a whole number from 1 to 1,000; empty or 0 means sold
+ * one by one. @param {unknown} v */
 export function packSizeOf(v) {
-  return Math.max(1, Math.floor(costValue(v)));
+  return Math.min(MAX_PACK, Math.max(1, Math.floor(costValue(v))));
 }
 
 /**

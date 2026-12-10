@@ -35,7 +35,7 @@ import PricingStep from "@/components/pricing/PricingStep";
 import PricingResultBar from "@/components/pricing/PricingResultBar";
 import PricingSummary from "@/components/pricing/PricingSummary";
 import PricingAiFill from "@/components/pricing/PricingAiFill";
-import { applyDraft, draftFields, nowFrom } from "@/lib/pricing-draft";
+import { applyDraft, draftFields, fieldKey, nowFrom } from "@/lib/pricing-draft";
 import { computeUnitPrice, packSizeOf, parseCostInput, PRICING_EXAMPLE, VAT_RATE } from "@/lib/pricing-calculator";
 
 const VAT_PCT = Math.round(VAT_RATE * 100);
@@ -67,13 +67,10 @@ const STEPS = [
   { key: "profit", fields: ["profitPct", "feePct"] },
 ];
 
-/** Fields whose words change when a pack is sold (10/12): «אריזה לכל מארז». */
-const PACK_WORDED = ["packaging", "quantity"];
-
 /** @param {{ name: keyof typeof FIELD, values: Record<string, string>, set: (n: string, v: string) => void, t: T }} props */
 function PricingField({ name, values, set, t }) {
   const f = FIELD[name];
-  const base = PACK_WORDED.includes(name) && packSizeOf(values.packSize) > 1 ? `fields_pack.${name}` : `fields.${name}`;
+  const base = fieldKey(name, packSizeOf(values.packSize) > 1);
   return (
     <Input
       name={name}
@@ -167,7 +164,7 @@ export default function PricingCalculator({ copy }) {
         onChange={(m) => setEvent(m === "event")}
         options={[{ value: "unit", label: t("mode.unit") }, { value: "event", label: t("mode.event") }]}
       />
-      <PricingAiFill key={round} t={t} onDraft={fillFromText} now={nowFrom(values, own)} />
+      <PricingAiFill key={round} t={t} onDraft={fillFromText} now={nowFrom(values, own)} packed={packSizeOf(values.packSize) > 1} />
       {event && <div className="mt-3"><PricingField name="quantity" values={values} set={set} t={t} /></div>}
       {/* A focused field scrolls clear of the bar below it and the BottomNav. */}
       <div className="mt-4 space-y-2.5 [&_input]:scroll-mb-48">

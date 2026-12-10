@@ -145,6 +145,10 @@ describe("computeUnitPrice: a pack (10/12)", () => {
     expect(r?.total).toBe(189.39);
   });
 
+  it("a pack stops at 1,000 units, so a typo never prices a billion-unit box", () => {
+    expect(computeUnitPrice({ ...PRICING_EXAMPLE, packSize: "99999999" })?.packSize).toBe(1000);
+  });
+
   it("fee 0% shows no «דמי סליקה» row from a rounding agora", () => {
     expect(computeUnitPrice(muffins)?.parts.fee).toBe(0);
   });

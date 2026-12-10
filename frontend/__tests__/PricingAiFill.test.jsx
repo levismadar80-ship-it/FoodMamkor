@@ -178,6 +178,13 @@ describe("PricingAiFill on the calculator", () => {
     });
   });
 
+  it("with a pack in the text, a missing packaging cost is asked per pack", async () => {
+    renderCalc();
+    await fill({ ...DRAFT, pack_size: 6, packaging: null });
+    const missing = await screen.findByTestId("pricing-ai-missing");
+    expect(missing).toHaveTextContent(he.guides.pricing_calculator.fields_pack.packaging.label);
+  });
+
   it("a fix in the follow-up box changes only that field", async () => {
     renderCalc();
     await fill(DRAFT);

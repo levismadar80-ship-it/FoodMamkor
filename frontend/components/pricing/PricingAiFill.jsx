@@ -27,6 +27,7 @@ import { detailToMessage } from "@/lib/errors";
 import Button from "@/components/ui/Button";
 import Textarea from "@/components/ui/Textarea";
 import InlineMessage from "@/components/ui/InlineMessage";
+import { fieldKey } from "@/lib/pricing-draft";
 import { shrinkMenuImage } from "@/lib/menu-image"; // REUSES: the menu photo's shrink (Vercel body cap)
 import {
   FillPricingCalculatorPricingAiFillPostResponse as PricingFillOut,
@@ -83,8 +84,8 @@ function fixedFields(draft, now) {
   return Object.fromEntries(Object.entries(draft).filter(([k, v]) => k === "vat" || (typeof v === "number" && v !== now[k])));
 }
 
-/** What was filled and what is still a question. @param {{ outcome: Outcome, t: T }} props */
-function FillOutcome({ outcome, t }) {
+/** What was filled and what is still a question. @param {{ outcome: Outcome, t: T, packed: boolean }} props */
+function FillOutcome({ outcome, t, packed }) {
   return (
     <div data-testid="pricing-ai-outcome" className="space-y-1 text-sm">
       {outcome.answer && <p data-testid="pricing-ai-answer" className="whitespace-pre-line rounded-md border border-border bg-surface p-2.5 text-text">{outcome.answer}</p>}
@@ -93,7 +94,7 @@ function FillOutcome({ outcome, t }) {
         <>
           <p className="font-semibold text-text">{t("ai_fill.missing")}</p>
           <ul className="list-disc ps-5 text-text" data-testid="pricing-ai-missing">
-            {outcome.missing.map((f) => <li key={f}>{t(`fields.${f}.label`)}</li>)}
+            {outcome.missing.map((f) => <li key={f}>{t(`${fieldKey(f, packed)}.label`)}</li>)}
           </ul>
           <p className="text-fg-muted">{t("ai_fill.missing_hint")}</p>
         </>
@@ -107,8 +108,9 @@ function FillOutcome({ outcome, t }) {
  *   now: Record<string, number | null> }} props
  *   onDraft: applies the draft; null when the text gave nothing to fill
  *   now: the calculator's numbers, sent so an answer can use them
+ *   packed: a pack is sold, so a missing packaging or quantity is asked per pack
  */
-export default function PricingAiFill({ t, onDraft, now }) {
+export default function PricingAiFill({ t, onDraft, now, packed = false }) {
   const [text, setText] = useState("");
   const [reading, setReading] = useState(false);
   const [error, setError] = useState("");
@@ -185,7 +187,7 @@ export default function PricingAiFill({ t, onDraft, now }) {
           {reading ? t("ai_fill.reading") : t(`ai_fill.${mode}_send`)}
         </Button>
         {/* always mounted, so a screen reader announces what arrives in it */}
-        <div role="status">{outcome && <FillOutcome outcome={outcome} t={t} />}</div>
+        <div role="status">{outcome && <FillOutcome outcome={outcome} t={t} packed={packed} />}</div>
       </div>
     </details>
   );

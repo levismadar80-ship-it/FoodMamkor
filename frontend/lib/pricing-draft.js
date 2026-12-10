@@ -12,6 +12,17 @@
 
 import { parseCostInput } from "@/lib/pricing-calculator";
 
+/** Fields whose words change when a pack is sold (10/12): «אריזה לכל מארז». */
+export const PACK_WORDED = ["packaging", "quantity"];
+
+/**
+ * The copy key of a field's label and helper: per pack when one is sold.
+ * @param {string} field @param {boolean} packed
+ */
+export function fieldKey(field, packed) {
+  return packed && PACK_WORDED.includes(field) ? `fields_pack.${field}` : `fields.${field}`;
+}
+
 /** Draft key → calculator field. */
 const DRAFT_FIELDS = {
   ingredients: "ingredients",
