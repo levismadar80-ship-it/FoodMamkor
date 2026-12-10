@@ -99,7 +99,7 @@ def _joins(prev: list[str], word: str) -> bool:
     return _size(word) < last
 
 
-def _split(word: str) -> tuple[str, str] | None:
+def _number_word(word: str) -> tuple[str, str] | None:
     """(prefix, number word) when `word` is a number word with 0–2 prefix
     letters; the longest number wins («שמונה» is not ש + מונה)."""
     for cut in range(0, 3):
@@ -109,7 +109,7 @@ def _split(word: str) -> tuple[str, str] | None:
     return None
 
 
-def _value(words: list[str]) -> int:
+def _words_value(words: list[str]) -> int:
     total = chunk = last = 0
     for i, w in enumerate(words):
         if w in _MULT:
@@ -138,7 +138,7 @@ def _runs(text: str, strict: bool) -> list[tuple[int, int, str, int]]:
     tokens = list(_TOKEN.finditer(text))
     i = 0
     while i < len(tokens):
-        first = _split(tokens[i].group())
+        first = _number_word(tokens[i].group())
         if first is None:
             i += 1
             continue
@@ -161,7 +161,9 @@ def _runs(text: str, strict: bool) -> list[tuple[int, int, str, int]]:
         alone = len(words) == 1 and word in AMBIGUOUS
         after_day = i > 0 and _DAY.match(tokens[i - 1].group())
         if not (alone and (strict or after_day)):
-            out.append((tokens[i].start(), tokens[j - 1].end(), prefix, _value(words)))
+            out.append(
+                (tokens[i].start(), tokens[j - 1].end(), prefix, _words_value(words))
+            )
         i = j
     return out
 
