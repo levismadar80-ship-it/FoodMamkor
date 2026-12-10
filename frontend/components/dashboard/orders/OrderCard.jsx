@@ -300,7 +300,10 @@ function ContactRow({ order }) {
   );
 }
 
-// ui/Button's pill, squared into one cell of the footer bar.
+// ui/Button's pill, squared into one cell of the footer bar. Each button sits
+// in its own cell div: the bar's divider (`[&>*+*]:border-s border-border`)
+// colours every side of a button's transparent border, so on a bare button it
+// drew a full box around «הערה פנימית» (design pass 10/12).
 const FOOT_BUTTON = "flex-1 !rounded-none !px-1 text-center font-semibold aria-expanded:bg-background-alt";
 
 /**
@@ -336,15 +339,19 @@ function CardFooter({ order, onChanged }) {
       <div className="-mx-4 -mb-4 border-t border-border">
         <div className="flex [&>*+*]:border-s [&>*+*]:border-border" data-testid="order-card-footer">
           {order.customer_phone && (
-            <Button variant="text" size="sm" className={FOOT_BUTTON} aria-expanded={panel === "replies"} aria-controls={ids.replies}
-              onClick={() => toggle("replies")} data-testid="order-quick-replies-toggle">
-              {tReplies("title")}
-            </Button>
+            <div className="flex flex-1">
+              <Button variant="text" size="sm" className={FOOT_BUTTON} aria-expanded={panel === "replies"} aria-controls={ids.replies}
+                onClick={() => toggle("replies")} data-testid="order-quick-replies-toggle">
+                {tReplies("title")}
+              </Button>
+            </div>
           )}
-          <Button variant="text" size="sm" className={FOOT_BUTTON} aria-expanded={panel === "note"} aria-controls={ids.note}
-            onClick={() => toggle("note")} data-testid={hasNote ? "order-note-toggle" : "owner-note-add"}>
-            {tNote("order_title")}
-          </Button>
+          <div className="flex flex-1">
+            <Button variant="text" size="sm" className={FOOT_BUTTON} aria-expanded={panel === "note"} aria-controls={ids.note}
+              onClick={() => toggle("note")} data-testid={hasNote ? "order-note-toggle" : "owner-note-add"}>
+              {tNote("order_title")}
+            </Button>
+          </div>
           <div className="flex flex-1" data-testid="order-history">
             <Button variant="text" size="sm" className={FOOT_BUTTON} aria-expanded={panel === "history"} aria-controls={ids.history}
               onClick={() => toggle("history")}>
@@ -383,10 +390,16 @@ export default function OrderCard({ order, onChanged, payLink = null }) {
           {t(order.is_custom ? "custom_expires" : "expires", { when: `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` })}
         </p>
       )}
-      <OrderRepeatControl order={order} onChanged={onChanged} />
-      <OrderPaidControl order={order} onChanged={onChanged} payLink={payLink} />
-      <OrderActions order={order} onChanged={onChanged} />
-      <ContactRow order={order} />
+      {/* Design pass 10/12 (arrange): what the order is, above; what she does
+          with it, below a hairline, in tighter steps, so the card reads as
+          two groups and not ten equal rows. An order with nothing to do
+          (ended, no phone) renders no hairline. */}
+      <div className="space-y-2 border-t border-border pt-3 empty:hidden" data-testid="order-card-do">
+        <OrderRepeatControl order={order} onChanged={onChanged} />
+        <OrderPaidControl order={order} onChanged={onChanged} payLink={payLink} />
+        <OrderActions order={order} onChanged={onChanged} />
+        <ContactRow order={order} />
+      </div>
       <CardFooter order={order} onChanged={onChanged} />
     </li>
   );
