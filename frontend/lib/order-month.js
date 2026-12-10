@@ -21,7 +21,7 @@ const MONTHS_IN_YEAR = 12;
 
 /** @typedef {{ paid_on: string, customer_name: string, order_day: string, method: string, amount_agorot: number }} MonthPayment */
 /** @typedef {{ name: string, variant_name: string | null, qty: number, total_agorot: number }} TopProduct */
-/** @typedef {{ month: string, orders: number, total_agorot: number, received_agorot: number, cost_agorot: number | null, left_agorot: number | null, without_cost: number, payments: MonthPayment[], top_products: TopProduct[] }} OrdersMonth */
+/** @typedef {{ month: string, orders: number, total_agorot: number, received_agorot: number, cost_agorot: number | null, left_agorot: number | null, without_cost: number, payments: MonthPayment[], top_products: TopProduct[], channels?: Record<string, number> }} OrdersMonth */
 
 /** @param {string} month YYYY-MM @returns {Promise<OrdersMonth>} */
 export async function loadMonth(month) {
@@ -29,7 +29,7 @@ export async function loadMonth(month) {
   return /** @type {OrdersMonth} */ (GetOrdersMonthProducersMeProductOrdersMonthGetResponse.parse(
     // MEH-4572: a backend a deploy behind has no top_products yet; the card
     // must not turn into an error for that window.
-    { top_products: [], ...data },
+    { top_products: [], channels: {}, ...data },
   ));
 }
 

@@ -163,7 +163,7 @@ export function pickupPlaces(slots, points) {
  *   slotStart: string, name: string, phone: string, code: string,
  *   city: string, address: string, note: string, ageDeclared: boolean,
  *   repeatWeekly?: boolean, key: string, lineNotes?: Record<string, string>,
- *   pickupLocationId?: string, free?: import("@/lib/manual-free-lines").FreeLine[],
+ *   pickupLocationId?: string, free?: import("@/lib/manual-free-lines").FreeLine[], channel?: string | null,
  * }} f
  */
 export function orderBody(f) {
@@ -187,6 +187,8 @@ export function orderBody(f) {
     // MEH-3933: «להזמין את זה שוב כל שבוע».
     ...(f.repeatWeekly ? { repeat_weekly: true } : {}),
     idempotency_key: f.key,
+    // MEH-4575: how she reached the business, when known (lib/order-channel.js).
+    ...(f.channel ? { channel: f.channel } : {}),
   };
 }
 

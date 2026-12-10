@@ -11,7 +11,8 @@
  *           the route refuses staff: the cost is hers), or issue a receipt.
  * Related:  components/dashboard/orders/OrderCustomersCard.jsx (the same card
  *           shape and CSV), backend/app/services/product_order_month_report.py
- * History:  MEH-3962 (creation, 09/12/2026) · MEH-4572 (מה נמכר הכי הרבה, 10/12/2026)
+ * History:  MEH-3962 (creation, 09/12/2026) · MEH-4572 (מה נמכר הכי הרבה, 10/12/2026) ·
+ *           MEH-4575 (מאיפה הגיעו ההזמנות)
  */
 
 import { useEffect, useState } from "react";
@@ -78,6 +79,32 @@ function TopProducts({ data }) {
   );
 }
 
+const KNOWN_CHANNELS = ["qr", "wa", "ig", "fb"];
+
+/** MEH-4575: the month's site orders by way in. Shown once at least one came
+ * through a known way (else every order is «אחר», which says nothing); a way
+ * with no orders is left out, «אחר» stays for the rest.
+ * @param {{ data: import("@/lib/order-month").OrdersMonth }} props */
+function ChannelCounts({ data }) {
+  const t = useTranslations("dashboard.producer.orders.month");
+  const counts = data.channels ?? {};
+  const rows = KNOWN_CHANNELS.filter((key) => (counts[key] ?? 0) > 0);
+  if (rows.length === 0) return null;
+  if ((counts.other ?? 0) > 0) rows.push("other");
+  return (
+    <div className="space-y-1" data-testid="orders-month-channels">
+      <Heading level={3} size={4}>{t("channels_title")}</Heading>
+      <ul className="space-y-1 text-sm text-text">
+        {rows.map((key) => (
+          <li key={key} data-testid={`orders-month-channel-${key}`}>
+            {t("channel_count", { label: t(`channel_${key}`), count: counts[key] })}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** @param {{ data: import("@/lib/order-month").OrdersMonth }} props */
 function AccountantFile({ data }) {
   const t = useTranslations("dashboard.producer.orders.month");
@@ -130,6 +157,7 @@ function MonthBody({ shown, failed, retry }) {
     <>
       <MonthFacts data={shown} />
       <TopProducts data={shown} />
+      <ChannelCounts data={shown} />
       <AccountantFile data={shown} />
     </>
   );

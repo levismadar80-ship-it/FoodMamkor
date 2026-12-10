@@ -7612,6 +7612,13 @@
           "top_title": "Best sellers",
           "top_variant": "{name} ({variant})",
           "top_figures": "Qty {qty} · {total} ₪",
+          "channels_title": "Where site orders came from",
+          "channel_count": "{label}: {count}",
+          "channel_qr": "QR at your place",
+          "channel_wa": "WhatsApp",
+          "channel_ig": "Instagram",
+          "channel_fb": "Facebook",
+          "channel_other": "Other",
           "csv": {
             "customer": "Customer name",
             "order_day": "Order date",
