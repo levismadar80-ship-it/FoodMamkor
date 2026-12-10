@@ -37,14 +37,18 @@ def _midnight_utc(day: date) -> datetime:
     return datetime(day.year, day.month, day.day, tzinfo=UTC)
 
 
-def deprecated_route(*, since: date, sunset: date, successor: str | None = None) -> Callable[[Response], None]:
+def deprecated_route(
+    *, since: date, sunset: date, successor: str | None = None
+) -> Callable[[Response], None]:
     """A FastAPI dependency that adds the deprecation headers to the answer.
 
     Raises at import time when the notice is shorter than the policy allows,
     so a too-short sunset never reaches a deploy.
     """
     if sunset - since < MIN_NOTICE:
-        raise ValueError(f"sunset {sunset} is less than {MIN_NOTICE.days} days after {since}")
+        raise ValueError(
+            f"sunset {sunset} is less than {MIN_NOTICE.days} days after {since}"
+        )
     # RFC 9745 §2.1: a Structured Field Date, "@" + Unix seconds.
     deprecation = f"@{int(_midnight_utc(since).timestamp())}"
     # RFC 8594 §3: an HTTP-date.
