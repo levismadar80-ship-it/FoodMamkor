@@ -13,6 +13,10 @@ Expand-only per ADR-007: one nullable column, same type and length as its
 sibling link `external_order_form`. No backfill, no index (read with the row).
 
 Downgrade drops the column.
+
+SECOND HEAD WARNING: MEH-4563's revision b3e7d1a9c524 (an open PR on 10/12)
+also revises 5c7e9a1b3d24. Whichever of the two merges second re-points its
+down_revision at the other, or `alembic heads` shows two heads.
 """
 
 from typing import Sequence, Union

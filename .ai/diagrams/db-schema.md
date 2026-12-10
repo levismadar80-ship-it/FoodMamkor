@@ -102,6 +102,7 @@ erDiagram
         string_array cuisine_styles "MEH-4368: up to 3 codes from app/cuisine_styles.py; ?cuisine="
         string facebook "nullable — MEH-296, VARCHAR(200) — producer FB page/Messenger link"
         string external_order_form "nullable — MEH-296, VARCHAR(500) — external order-form URL"
+        string reservation_url "nullable — MEH-4564, VARCHAR(500) — table-booking link"
         int risk_score "nullable — MEH-509 PR3, Anthropic Haiku 0-100, fail-open NULL"
         text risk_reasoning "nullable — one-sentence Hebrew explanation, truncated to 500 chars"
         timestamp declared_at "nullable — MEH-759, tz-aware; binding tier-2 declaration timestamp"

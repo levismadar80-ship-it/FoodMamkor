@@ -1314,7 +1314,7 @@
 | `contact_email` | `VARCHAR(200)` | yes |  |  | identity |
 | `facebook` | `VARCHAR(200)` | yes |  |  | business |
 | `external_order_form` | `VARCHAR(500)` | yes |  |  | business |
-| `reservation_url` | `VARCHAR(500)` | yes |  |  | — missing — |
+| `reservation_url` | `VARCHAR(500)` | yes |  |  | business |
 | `status` | `VARCHAR(20)` | yes | app: `'draft'` |  | business |
 | `kind` | `VARCHAR(20)` | NOT NULL | server: `producer`<br>app: `'producer'` |  | business |
 | `is_test` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |

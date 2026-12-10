@@ -546,6 +546,7 @@ producers.email_followup_5_sent_at	business	a business page
 producers.email_pending_nudge_sent_at	business	a business page
 producers.established_year	business	a business page
 producers.external_order_form	business	a business page
+producers.reservation_url	business	a business page
 producers.facebook	business	a business page
 producers.farmer_declaration_version	business	a business page
 producers.farmer_declared_at	business	a business page
