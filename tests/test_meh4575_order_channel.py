@@ -59,3 +59,19 @@ def test_the_month_counts_site_orders_by_channel(client, db, flag_on):
 def test_an_empty_month_counts_zero_everywhere(client, db, flag_on):
     res = client.get(MONTH, params={"month": "2026-12"}, headers=Shop(db).headers)
     assert res.json()["channels"] == {"qr": 0, "wa": 0, "ig": 0, "fb": 0, "other": 0}
+
+
+def test_an_owner_order_stores_no_channel(client, db, flag_on):
+    """The business typed it: a channel in its body says nothing about her
+    customers and is not kept."""
+    from tests.test_meh4200_owner_order import _add
+
+    shop = Shop(db)
+    res = _add(client, shop, channel="qr")
+    assert res.status_code == 201, res.text
+    assert db.query(ProductOrder).one().channel is None
+
+
+def test_odd_channel_values(client, db, flag_on, sent):
+    shop = Shop(db)
+    assert _stored(db, send(client, shop, sent, channel=" qr ")).channel == "qr"
