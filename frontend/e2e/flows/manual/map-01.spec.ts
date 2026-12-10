@@ -486,9 +486,12 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
   //   a visitor next to businesses was told there are none and flown back to
   //   the default view. It now waits for the list. Both outcomes of the check
   //   × the early tap; the loaded-first cells are the two tests above.
-  for (const [cell, fix, expectsNotice] of [
-    ["businesses nearby", GPS_NEAR, false],
-    ["nothing within 25 km", GPS_FAR, true],
+  // Each cell names its own end state, so the body asserts without a branch
+  //   (e2e-self-skip-ratchet): how many notices are on screen, and the zoom
+  //   every tile must be at once the camera settles.
+  for (const [cell, fix, notices, zoom] of [
+    ["businesses nearby", GPS_NEAR, 0, GPS_FLY_ZOOM],
+    ["nothing within 25 km", GPS_FAR, 1, NEAR_ME_DEFAULT_ZOOM],
   ] as const) {
     test(`mobile: near me tapped before the businesses load, ${cell}: the notice follows the loaded list`, async ({ page, context }, info) => {
       mobileOnly(info, "the pill is mounted inside the mobile shell only");
@@ -519,9 +522,8 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
       await page.waitForFunction(() => window.localStorage.getItem("user_location") !== null, null, FIRST_PAINT);
       release();
       await expect(cards(shell)).toHaveCount(PRODUCERS.length, FIRST_PAINT);
-      const notice = page.getByText(he.map.bottom_sheet.near_me_empty, { exact: true });
-      const zoom = expectsNotice ? NEAR_ME_DEFAULT_ZOOM : GPS_FLY_ZOOM;
-      if (expectsNotice) await expect(notice).toBeVisible();
+      const notice = page.getByText(he.map.bottom_sheet.near_me_empty, { exact: true }).filter({ visible: true });
+      await expect(notice).toHaveCount(notices);
       // Every tile the visible map holds is at the zoom this cell must end on.
       // Read the tiles, not the request log: the flight to the fix asks for z13
       // tiles in both cells before the far cell flies back.
@@ -537,7 +539,9 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
         )
         .toBe(true);
       expect(tiles.length, "control: the tile route must be recording").toBeGreaterThan(0);
-      if (!expectsNotice) await expect(notice).toHaveCount(0);
+      // Again after the camera settled: the near cell's real check (the
+      // count before the poll is also 0 on the old code, mid-decision).
+      await expect(notice).toHaveCount(notices);
     });
   }
 
