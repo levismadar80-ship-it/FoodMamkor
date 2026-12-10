@@ -214,9 +214,11 @@ def _views(
 
 
 def _with_lines(query: Any) -> Any:
-    # The lines and the weekly repeat in one read each, not one per order.
+    # The lines (with their products, for the photo, MEH-4518) and the weekly
+    # repeat in one read each, not one per order or per product.
     return query.options(
-        selectinload(ProductOrder.items), selectinload(ProductOrder.repeat)
+        selectinload(ProductOrder.items).selectinload(ProductOrderItem.product),
+        selectinload(ProductOrder.repeat),
     )
 
 
