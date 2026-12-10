@@ -481,6 +481,64 @@ test.describe("manual › near-me pill + empty-near-me guard, mobile (MEH-970)",
     await expect(primaryMarkers(shell)).toHaveCount(PRODUCERS.length);
   });
 
+  // MEH-4540 — near me tapped BEFORE the list of businesses has arrived. The
+  //   check «anyone within 25 km?» used to run at once over the empty list, so
+  //   a visitor next to businesses was told there are none and flown back to
+  //   the default view. It now waits for the list. Both outcomes of the check
+  //   × the early tap; the loaded-first cells are the two tests above.
+  for (const [cell, fix, expectsNotice] of [
+    ["businesses nearby", GPS_NEAR, false],
+    ["nothing within 25 km", GPS_FAR, true],
+  ] as const) {
+    test(`mobile: near me tapped before the businesses load, ${cell}: the notice follows the loaded list`, async ({ page, context }, info) => {
+      mobileOnly(info, "the pill is mounted inside the mobile shell only");
+      await grantGps(context, fix);
+      await fitFixtureSpread(page, info);
+      const tiles = await stubExternal(page);
+      // The catalog answers only when the test says so, AFTER the tap.
+      let release!: () => void;
+      const released = new Promise<void>((resolve) => (release = resolve));
+      let held = 0;
+      await page.route("**/api/categories**", (route) => route.fulfill({ json: CATEGORIES }));
+      await page.route("**/api/producers**", async (route) => {
+        held += 1;
+        await released;
+        await route.fulfill({ json: PRODUCERS, headers: { "x-total-count": String(PRODUCERS.length) } });
+      });
+      await gotoMap(page);
+      const shell = shellOf(page, info);
+      // Control: the list really is still held when the tap lands.
+      await expect.poll(() => held, { message: "control: the page's /producers read must be waiting on the hold" }).toBeGreaterThan(0);
+      await expect(cards(shell)).toHaveCount(0);
+      await shell.getByTestId("map-near-me-pill").click();
+      // The fix has been handled (lib/user-location.js STORAGE_KEY is written in
+      // the same callback that starts the flight) while the list is still held.
+      await page.waitForFunction(() => window.localStorage.getItem("user_location") !== null, null, FIRST_PAINT);
+      await expect(page.getByText(he.map.bottom_sheet.near_me_empty, { exact: true })).toHaveCount(0);
+      release();
+      await expect(cards(shell)).toHaveCount(PRODUCERS.length, FIRST_PAINT);
+      const notice = page.getByText(he.map.bottom_sheet.near_me_empty, { exact: true });
+      const zoom = expectsNotice ? NEAR_ME_DEFAULT_ZOOM : GPS_FLY_ZOOM;
+      if (expectsNotice) await expect(notice).toBeVisible();
+      // Every tile the visible map holds is at the zoom this cell must end on.
+      // Read the tiles, not the request log: the flight to the fix asks for z13
+      // tiles in both cells before the far cell flies back.
+      await expect
+        .poll(
+          async () => {
+            const zs = await mapCanvas(shell)
+              .locator("img.leaflet-tile")
+              .evaluateAll((els) => els.map((e) => /\/(\d+)\/\d+\/\d+\.png/.exec((e as HTMLImageElement).src)?.[1]));
+            return zs.length > 0 && zs.every((z) => z === String(zoom));
+          },
+          { message: `the camera must settle on zoom ${zoom}` },
+        )
+        .toBe(true);
+      expect(tiles.length, "control: the tile route must be recording").toBeGreaterThan(0);
+      if (!expectsNotice) await expect(notice).toHaveCount(0);
+    });
+  }
+
   // MT:MEH-970:4 · MT:two-row:geo1 · MT:two-row:geo5 — denial opens the
   //   LocationModal (city search + popular cities), not a dead toast — through
   //   the mobile pill AND the desktop GPS circle (both paths, one modal).
