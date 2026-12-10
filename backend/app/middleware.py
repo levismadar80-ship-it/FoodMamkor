@@ -15,6 +15,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from app.config import settings
 from app.body_limit import BodySizeLimitMiddleware
 from app.db_bulkhead import DbBulkheadMiddleware
+from app.etag import ETagMiddleware
 from app.rate_limit import limiter, resolve_client_ip
 from app.services.analytics import record_request
 from app.utils.pii import redact_url_tokens  # MEH-2974
@@ -262,7 +263,8 @@ def install_middlewares(app: FastAPI) -> None:
     ``add_middleware`` calls (Starlette wraps in reverse — later call =
     inner on request-in)::
 
-        GZipMiddleware               # innermost — MEH-1833, see note below
+        ETagMiddleware               # innermost — MEH-2109, hands GZip one chunk
+        GZipMiddleware               # MEH-1833, see note below
         DbBulkheadMiddleware         # MEH-2955
         BodySizeLimitMiddleware      # MEH-3374 — outside the bulkhead
         SlowAPIMiddleware
@@ -280,7 +282,7 @@ def install_middlewares(app: FastAPI) -> None:
 
         record_metrics → security_headers → CORS → CorrelationId
                        → SentryRequestScope → SlowAPI → BodySizeLimit
-                       → DbBulkhead → GZip → handler
+                       → DbBulkhead → GZip → ETag → handler
 
     Why this order:
     - CorrelationId must wrap SlowAPI so 429 responses carry
@@ -327,6 +329,13 @@ def install_middlewares(app: FastAPI) -> None:
     # GETs set is written before GZip rewrites body + Content-Length.
     # Trade-off accepted: SlowAPI's 429 short-circuits outside this layer and
     # is therefore never compressed — those bodies are a few dozen bytes.
+    # MEH-2109: ETag + 304 for anonymous GETs (app/etag.py). Added BEFORE
+    # GZip, so it is the one layer INSIDE it: it hashes the body before
+    # compression (gzip output carries a timestamp, so a tag taken outside
+    # would change on every request), and it hands GZip the whole body in
+    # ONE message, so GZip's 1 KB floor above still applies. Pinned by
+    # tests/test_public_cache_and_gzip.py and tests/test_meh2109_etag.py.
+    app.add_middleware(ETagMiddleware)
     app.add_middleware(GZipMiddleware, minimum_size=1024)
 
     # MEH-2955: cap requests in flight at min(DB pool, threadpool tokens) so a

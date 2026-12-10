@@ -1326,6 +1326,13 @@ All endpoints served from `backend/app/main.py`. Auth via JWT in the
 via `slowapi` — see `backend/app/rate_limit.py` and
 [SECURITY.md](./SECURITY.md) §2.
 
+> **MEH-2109 — ETag and 304 on anonymous reads** (`backend/app/etag.py`).
+> Every `GET` answered 200 without an `Authorization` header carries a
+> weak `ETag` (hash of the uncompressed body). Send it back in
+> `If-None-Match` and an unchanged answer is `304` with no body and the same
+> `Cache-Control`. A signed-in read, an error, an event stream and a body past
+> 2 MB get no tag. The handler still runs: it saves bytes, not server work.
+
 > **MEH-2955 · MEH-3297 — answers any endpoint can give before the route
 > runs** (`backend/app/db_bulkhead.py`). **503** «האתר עמוס כרגע…» +
 > `Retry-After: 2` when the server is full for 10 s, or when buffered request

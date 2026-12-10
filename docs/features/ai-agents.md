@@ -22,6 +22,7 @@
 * `frontend/app/schema-feed.jsonl/route.js` · `frontend/app/schemamap.xml/route.js` — Schema Feed: ‏FoodEstablishment אחד לכל בית עסק מאושר, מאותו `buildJsonLd` של דף העסק, ו-schemamap ששורת `Schemamap:` ב-robots.txt מפנה אליו (09/12). בנייה: `frontend/lib/schema-feed.js`.
 * `frontend/public/.well-known/api-catalog` — קטלוג API (‏RFC 9727) שמפנה לכרטיס השרת.
 * `frontend/public/robots.txt` — סורקי חיפוש של AI מותרים, סורקי אימון חסומים (MEH-1045, MEH-2786).
+* `backend/app/etag.py` — מ-10/12: כל קריאה ציבורית ב-API מקבלת `ETag`, וסוכן ששולח אותו שוב ב-`If-None-Match` מקבל 304 ריק כשלא השתנה כלום. השומר: `tests/test_meh2109_etag.py`.
 
 **קבצים מרכזיים**
 * `backend/app/routers/mcp.py` — הנתיב וה-rate limit.
