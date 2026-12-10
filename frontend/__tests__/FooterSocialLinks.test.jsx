@@ -13,6 +13,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 import { BRAND_SAME_AS } from "@/lib/constants";
+import { FOOTER_PROFILES } from "@/lib/brand-profiles";
 import Footer from "@/components/Footer";
 
 // MEH-2554: Footer reads the signed-in user (the guest-only login link).
@@ -45,6 +46,7 @@ const PROFILES = {
   facebook: "https://www.facebook.com/mehamakor",
   tiktok: "https://www.tiktok.com/@mehamakor",
   youtube: "https://www.youtube.com/@Mehamakor",
+  linkedin: "https://www.linkedin.com/company/mehamakor", // MEH-2109: sameAs only
 };
 
 const APPROVED = {
@@ -72,18 +74,21 @@ function outboundLinks(locale, messages) {
 }
 
 describe("Footer social links (MEH-2311)", () => {
-  it("sameAs holds the four canonical profiles, in order", () => {
+  it("sameAs holds the five canonical profiles, in order (MEH-2109 added LinkedIn)", () => {
     expect(BRAND_SAME_AS).toEqual([
       PROFILES.instagram,
       PROFILES.facebook,
       PROFILES.tiktok,
       PROFILES.youtube,
+      PROFILES.linkedin,
     ]);
   });
 
-  it("the footer links exactly those four, each opening safely in a new tab", () => {
+  it("the footer links exactly the four icon profiles, each opening safely in a new tab", () => {
     const links = outboundLinks("he", he);
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(BRAND_SAME_AS);
+    const hrefs = links.map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(FOOTER_PROFILES.map((profile) => profile.url));
+    expect(hrefs).toEqual([PROFILES.instagram, PROFILES.facebook, PROFILES.tiktok, PROFILES.youtube]);
     for (const a of links) {
       expect(a.getAttribute("target")).toBe("_blank");
       expect(a.getAttribute("rel")).toBe("noopener noreferrer");

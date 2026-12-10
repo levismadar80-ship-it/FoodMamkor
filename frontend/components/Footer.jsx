@@ -17,6 +17,7 @@ import CollectionNotice from "@/components/CollectionNotice";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { BRAND_NAME, BRAND_NAME_LATIN } from "@/lib/constants";
+import { FOOTER_PROFILES } from "@/lib/brand-profiles";
 import { PRICING_PATH } from "@/lib/pricing";
 import { ORDERS_GUIDE_PATH } from "@/lib/orders-guide";
 import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
@@ -28,12 +29,16 @@ import ShareSiteActions from "@/components/ShareSiteActions";
 import Seed from "@/components/brand/Seed";
 import { useSeedRainTaps } from "@/components/brand/SeedRain";
 import { SEEDS_DARK } from "@/lib/brand-seeds";
+
 // MEH-2998: the © year is the Israel calendar year, so the server (UTC) and
 // every browser agree on it on New Year's night — see lib/established-year.
 import { currentIsraelYear } from "@/lib/established-year";
 import LanguageToggle from "@/components/LanguageToggle";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
+
+// MEH-2109: the icon for each footer profile in lib/constants FOOTER_PROFILES.
+const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok: TiktokLogo, youtube: YoutubeLogo };
 
 /**
  * Footer (MEH-37 redesign) — brings the implementation in line with the
@@ -252,12 +257,10 @@ export default function Footer({ year }) {
                 mismatch cannot arise. 44×44 tap targets (MEH-2311); -ms-3 pulls
                 the first glyph back in line with the tagline's start edge. */}
             <ul className="-ms-3 flex items-center">
-              {[
-                { href: "https://www.instagram.com/meha_makor", Icon: InstagramLogo, label: "nav.footer.instagram_aria" },
-                { href: "https://www.facebook.com/mehamakor", Icon: FacebookLogo, label: "nav.footer.facebook_aria" },
-                { href: "https://www.tiktok.com/@mehamakor", Icon: TiktokLogo, label: "nav.footer.tiktok_aria" },
-                { href: "https://www.youtube.com/@Mehamakor", Icon: YoutubeLogo, label: "nav.footer.youtube_aria" },
-              ].map(({ href, Icon, label }) => (
+              {FOOTER_PROFILES.map(({ network, url: href }) => {
+                const Icon = SOCIAL_ICONS[network];
+                const label = `nav.footer.${network}_aria`;
+                return (
                 <li key={href}>
                   <ExternalLink
                     href={href}
@@ -268,7 +271,8 @@ export default function Footer({ year }) {
                     <span className="sr-only">{t(label)}</span>
                   </ExternalLink>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           </div>
 
