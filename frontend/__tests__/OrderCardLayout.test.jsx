@@ -120,4 +120,29 @@ describe("contact and the footer bar", () => {
     expect(screen.queryByTestId("order-quick-replies-toggle")).toBeNull();
     expect(screen.getByTestId("order-card-footer").querySelectorAll("button")).toHaveLength(2);
   });
+
+  // Design pass 10/12: the bar's divider colours every side of a bare
+  // button's transparent border, which boxed «הערה פנימית». Each cell is a
+  // wrapper holding one button, with and without the quick replies cell.
+  it.each([["with a phone", {}, 3], ["without a phone", { customer_phone: null }, 2]])(
+    "%s: every cell is a wrapper around one button, never a bare button",
+    (_label, over, count) => {
+      renderCard(over);
+      const cells = [...screen.getByTestId("order-card-footer").children];
+      expect(cells).toHaveLength(count);
+      expect(cells.map((cell) => cell.tagName)).toEqual(Array(count).fill("DIV"));
+      expect(cells.map((cell) => cell.querySelectorAll("button").length)).toEqual(Array(count).fill(1));
+    },
+  );
+});
+
+describe("the status buttons", () => {
+  it("cancel is a quiet text button in the danger tone; the next steps stay pills", () => {
+    renderCard();
+    const cancel = screen.getByTestId("order-action-cancel");
+    expect(cancel.className).toContain("text-danger-700");
+    expect(cancel.className).not.toContain("border-action-primary");
+    expect(screen.getByTestId("order-action-handed").className).toContain("border-action-primary");
+    expect(screen.getByTestId("order-action-ready").className).toContain("bg-action-primary");
+  });
 });
