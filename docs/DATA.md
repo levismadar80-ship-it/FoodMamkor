@@ -2571,6 +2571,14 @@ GET    /internal/leads-sync  shared secret — header X-Leads-Sync-Token must eq
                              claim_link «expired» also covers a revoked link and a
                              link the page no longer honours (hidden, rejected).
                              Timestamps are UTC with +00:00.
+                             MEH-4536: also `leads` + `leads_count` — every
+                             outreach_leads row, oldest first: id, name, city,
+                             phones, instagram, website, source
+                             (community|self_request|manual), status, reason
+                             (suggestion_reason), notes, created_at, updated_at.
+                             Never the suggester's name/email/opt-in, never the
+                             prefill token. The script appends a «לידים» row
+                             for a lead with no row (phone, name or note tag).
 ```
 
 ### Resend delivery events (`app/routers/resend_webhook.py`) — MEH-3839
