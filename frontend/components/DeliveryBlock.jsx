@@ -26,6 +26,7 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore from "@/components/ui/ShowMore";
 import FactLine from "@/components/ui/FactLine";
 import ExternalLink from "@/components/ui/ExternalLink";
+import { collator } from "@/lib/intl-cache";
 
 // MEH-2592 C: every row list in the block (areas and pickup) sits in one soft
 // card instead of between hairlines, and rows carry their own side padding.
@@ -271,7 +272,8 @@ const CITY_PREVIEW_LIMIT = 15;
 
 function CompactCities({ areas, t }) {
   const [expanded, setExpanded] = useState(false);
-  const sorted = [...areas].sort((a, b) => a.city.localeCompare(b.city, "he"));
+  const byCity = collator("he").compare;
+  const sorted = [...areas].sort((a, b) => byCity(a.city, b.city));
   const overLimit = sorted.length > CITY_PREVIEW_LIMIT;
   const visible = expanded || !overLimit ? sorted : sorted.slice(0, CITY_PREVIEW_LIMIT);
   const hiddenCount = sorted.length - CITY_PREVIEW_LIMIT;
@@ -439,10 +441,9 @@ const PICKUP_PREVIEW_LIMIT = 3;
 
 function PickupRows({ locations, t, tMap, producer = null }) {
   const [expanded, setExpanded] = useState(false);
+  const compare = collator("he").compare;
   const sorted = [...locations].sort(
-    (a, b) =>
-      (a.city || "").localeCompare(b.city || "", "he") ||
-      (a.label || "").localeCompare(b.label || "", "he"),
+    (a, b) => compare(a.city || "", b.city || "") || compare(a.label || "", b.label || ""),
   );
   const overLimit = sorted.length > PICKUP_PREVIEW_LIMIT;
   const visible = expanded || !overLimit ? sorted : sorted.slice(0, PICKUP_PREVIEW_LIMIT);

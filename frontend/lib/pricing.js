@@ -37,6 +37,7 @@
 import SHARED from "@/lib/server-constants.json";
 import { agorotToShekels as shekels } from "@/lib/money";
 import { MARKET } from "@/lib/site-region";  // MEH-4444
+import { numberFormat } from "@/lib/intl-cache";
 
 // The numbers are the server's (backend/app/pricing.py PRICE_LISTS, what the
 // ledger computes with), read in agorot from the generated
@@ -145,7 +146,7 @@ export function pricingCopyValues(list = currentPriceList()) {
       list.exampleBookingPrice - (list.exampleBookingPrice * list.commission.paidBookingPercent) / 100
     ),
     // «1,000»: one fixed grouping, so it reads the same in every locale.
-    threshold: list.thresholdPaidBookingsPerMonth.toLocaleString("en-US"),
+    threshold: numberFormat("en-US").format(list.thresholdPaidBookingsPerMonth),
     trialDays: String(list.trialDays),
     noticeDays: String(list.noticeDays),
     earlyMonths: String(list.launchJoinerMonths),
