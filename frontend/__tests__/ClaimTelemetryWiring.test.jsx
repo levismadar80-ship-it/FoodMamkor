@@ -125,8 +125,10 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
     window.history.replaceState({}, "", path);
     if (consent) localStorage.setItem("cookieConsent", consent);
     await import("../instrumentation-client.js");
-    // A positive count waits for the import (MEH-4537: a fixed 20 ms went red
-    // under load); a 0 count cannot pass early, so the short settle stays.
+    // MEH-4537: wait for the SDK to start (a dynamic import) and, for a
+    // positive count, for the replay to be added; a fixed 20 ms went red under
+    // load. A 0 count still settles after init: nothing can arrive to wait for.
+    await vi.waitFor(() => expect(init).toHaveBeenCalled());
     if (count) await vi.waitFor(() => expect(addIntegration).toHaveBeenCalledTimes(count));
     else await settle();
     expect(init.mock.calls[0][0].integrations).toHaveLength(0);
@@ -143,7 +145,6 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
     await settle();
     expect(addIntegration).toHaveBeenCalledTimes(1);
     setCookieConsent("all");
-    await vi.waitFor(() => expect(addIntegration).toHaveBeenCalledTimes(1));
     await settle();
     expect(addIntegration).toHaveBeenCalledTimes(1);
   });
@@ -178,6 +179,8 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
     window.history.replaceState({}, "", "/producers");
     localStorage.setItem("cookieConsent", "all");
     await import("../instrumentation-client.js");
+    // The failed load has run (replayIntegration threw) before the retry.
+    await vi.waitFor(() => expect(replayIntegration).toHaveBeenCalledTimes(1));
     await settle();
     expect(addIntegration).not.toHaveBeenCalled();
     const { setCookieConsent } = await import("../lib/cookie-consent.js");
@@ -190,6 +193,7 @@ describe("Sentry client replay: consent + token links (MEH-2324, MEH-3193)", () 
   it("accepting all cookies on a token link still records nothing", async () => {
     window.history.replaceState({}, "", `/owner-invite/${TOKEN}`);
     await import("../instrumentation-client.js");
+    await vi.waitFor(() => expect(init).toHaveBeenCalled());
     const { setCookieConsent } = await import("../lib/cookie-consent.js");
     setCookieConsent("all");
     await settle();
