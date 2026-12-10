@@ -626,7 +626,9 @@
       "holiday_hours_cannot_save": "We couldn't save the holiday hours automatically. You can update them under «Other hours».",
       "social_post_not_found": "Post not found",
       "social_post_not_queued": "This post is no longer queued — refresh the list",
-      "social_post_day_taken": "Another post already holds that day — tell Claude"
+      "social_post_day_taken": "Another post already holds that day — tell Claude",
+      "post_no_business": "No business is linked to this account",
+      "post_not_found": "The update was not found"
     }
   },
   "home": {

@@ -62,6 +62,9 @@ MAX_CATALOG_CONNECTIONS = 3
 # MEH-4271: customer-praise screenshots (producers.testimonial_images JSONB),
 # a request-list cap like product groups.
 MAX_TESTIMONIAL_IMAGES = 10
+# MEH-4569: live updates a business shows on its page at once. Expired ones are
+# not counted; the retention purge deletes them 90 days after they expire.
+MAX_LIVE_POSTS = 10
 # MEH-4229: the caps the owner's dashboard, the admin form and registration
 # show for the business description. Tighter than the sanitize ceilings in
 # schemas/producer.py (2000 / 200) on purpose: the server never cuts a longer
@@ -99,6 +102,8 @@ _CAP_DETAIL = {
     "variants": f"אפשר להוסיף עד {MAX_VARIANTS_PER_PRODUCT} אפשרויות למוצר אחד. כדי להוסיף אפשרות חדשה, צריך קודם למחוק אחת קיימת.",
     # MEH-3933: the buyer reads this one, not the business.
     "order_repeats": "בית העסק הזה לא מקבל כרגע הזמנות קבועות חדשות. אפשר לשלוח את ההזמנה בלי לחזור עליה כל שבוע.",
+    # MEH-4569: same shape as the siblings (Sapir 13/11, generic copy 26/11).
+    "posts": f"אפשר להציג עד {MAX_LIVE_POSTS} עדכונים בדף. כדי לפרסם עדכון חדש, צריך קודם למחוק אחד קיים.",
     "customer_notes": f"אפשר לשמור עד {MAX_CUSTOMER_NOTES} הערות על לקוחות. כדי להוסיף הערה חדשה, צריך קודם למחוק אחת קיימת.",
     "catalog_connections": f"אפשר לחבר עד {MAX_CATALOG_CONNECTIONS} גיליונות או קבצים של מוצרים. כדי לחבר עוד אחד, צריך קודם לנתק אחד מהם.",
 }
@@ -138,6 +143,7 @@ CAPS = {
     "order_repeats": MAX_ACTIVE_ORDER_REPEATS,
     "customer_notes": MAX_CUSTOMER_NOTES,
     "catalog_connections": MAX_CATALOG_CONNECTIONS,
+    "posts": MAX_LIVE_POSTS,
 }
 
 
@@ -167,6 +173,9 @@ OWNED_TABLE_CAPS = {
     # ADR-044: live ones; a revoked connection is history (and is reused when
     # the same source is connected again).
     "catalog_connections": "catalog_connections",
+    # MEH-4569: live ones; an expired post is deleted 90 days after expiry by
+    # the daily retention purge (services/retention_purge.py).
+    "producer_posts": "posts",
 }
 
 OWNED_TABLE_EXEMPT = {

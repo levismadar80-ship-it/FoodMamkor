@@ -626,7 +626,9 @@
       "holiday_hours_cannot_save": "לא הצלחנו לשמור את שעות החג אוטומטית. אפשר לעדכן אותן ב«שעות אחרות».",
       "social_post_not_found": "הפוסט לא נמצא",
       "social_post_not_queued": "הפוסט כבר לא בתור — רעננו את הרשימה",
-      "social_post_day_taken": "באותו יום כבר יש פוסט אחר — עדכנו את Claude"
+      "social_post_day_taken": "באותו יום כבר יש פוסט אחר — עדכנו את Claude",
+      "post_no_business": "לא נמצא עסק מקושר לחשבון",
+      "post_not_found": "העדכון לא נמצא"
     }
   },
   "home": {

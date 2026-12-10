@@ -1498,3 +1498,5 @@ import app.models.product_order_payments  # noqa: E402,F401  MEH-3962: a busines
 import app.models.oauth  # noqa: E402,F401  owner MCP (oauth_grants)
 import app.models.holiday_campaigns  # noqa: E402,F401
 import app.models.social_posts  # noqa: E402,F401  MEH-3325: the queue of brand posts about new businesses
+# MEH-4569: a business's page updates (own module).
+import app.models.producer_posts  # noqa: E402,F401

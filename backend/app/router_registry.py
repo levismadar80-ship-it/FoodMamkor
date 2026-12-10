@@ -72,6 +72,7 @@ from app.routers import (
     producer_owner_invite_existing,
     producer_owner_detach,
     producer_recipes,
+    producer_posts,
     public_openapi,
     billing,
     product_organize,
@@ -366,6 +367,8 @@ def register_routers(app: FastAPI) -> None:
     app.include_router(registrations.router)
     # MEH-589: producer recipes chunk 2/4
     app.include_router(producer_recipes.router)
+    # MEH-4569: a business's page updates (owner + admin take-down).
+    app.include_router(producer_posts.router)
     app.include_router(admin_recipes.router)
     _register_admin_on_behalf(app)
     # MEH-2312: admin catalog import → drafts → approve.

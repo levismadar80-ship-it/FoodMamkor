@@ -78,6 +78,7 @@ def get_alert_prefs(
             notify_new_recipe=False,
             notify_new_group_buy=False,
             notify_new_rescue=False,
+            notify_new_post=False,
             whatsapp_opt_in=False,
             has_push=False,
         )
@@ -89,6 +90,7 @@ def get_alert_prefs(
         notify_new_recipe=bool(alert.notify_new_recipe),
         notify_new_group_buy=_pref_on(alert.notify_new_group_buy),  # type: ignore[arg-type]
         notify_new_rescue=_pref_on(alert.notify_new_rescue),  # type: ignore[arg-type]
+        notify_new_post=bool(alert.notify_new_post),
         whatsapp_opt_in=bool(alert.whatsapp_opt_in),
         has_push=bool(alert.push_subscription),
     )
@@ -142,6 +144,7 @@ def upsert_alert_prefs(
         alert.notify_new_recipe = data.notify_new_recipe  # type: ignore[assignment]
         alert.notify_new_group_buy = data.notify_new_group_buy  # type: ignore[assignment]
         alert.notify_new_rescue = data.notify_new_rescue  # type: ignore[assignment]
+        alert.notify_new_post = data.notify_new_post  # type: ignore[assignment]
         alert.whatsapp_opt_in = data.whatsapp_opt_in  # type: ignore[assignment]
         if data.push_subscription is not None:
             alert.push_subscription = data.push_subscription  # type: ignore[assignment]
@@ -155,6 +158,7 @@ def upsert_alert_prefs(
             notify_new_recipe=data.notify_new_recipe,
             notify_new_group_buy=data.notify_new_group_buy,
             notify_new_rescue=data.notify_new_rescue,
+            notify_new_post=data.notify_new_post,
             whatsapp_opt_in=data.whatsapp_opt_in,
             push_subscription=data.push_subscription,
         )
@@ -170,6 +174,7 @@ def upsert_alert_prefs(
         notify_new_recipe=bool(alert.notify_new_recipe),
         notify_new_group_buy=_pref_on(alert.notify_new_group_buy),  # type: ignore[arg-type]
         notify_new_rescue=_pref_on(alert.notify_new_rescue),  # type: ignore[arg-type]
+        notify_new_post=bool(alert.notify_new_post),
         whatsapp_opt_in=bool(alert.whatsapp_opt_in),
         has_push=bool(alert.push_subscription),
     )
@@ -192,6 +197,9 @@ _ALERT_COL = {
     # MEH-3117: fired from rescue.create_offer once an offer dated TODAY is
     # committed — not for a later date, not on cancel or reservation.
     "new_rescue": "notify_new_rescue",
+    # MEH-4569: fired from producer_posts.create_my_post once the post is
+    # committed and public (an approved business) — not on delete.
+    "new_post": "notify_new_post",
 }
 
 # MEH-2828 (Sapir 08/11): for this column a NULL row reads as ON — the

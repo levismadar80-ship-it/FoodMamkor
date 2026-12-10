@@ -191,6 +191,7 @@
     "phone_verified",
     "pickup_points",
     "plan",
+    "posts",
     "price_range",
     "primary_contact_method",
     "product_groups",
@@ -281,6 +282,13 @@
       "place_features",
       "precision",
       "upcoming"
+    ],
+    "ProducerDetailOut.posts": [
+      "body",
+      "created_at",
+      "expires_at",
+      "id",
+      "image_url"
     ],
     "ProducerDetailOut.product_groups": [
       "id",
