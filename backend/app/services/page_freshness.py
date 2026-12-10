@@ -38,8 +38,11 @@ from sqlalchemy.orm import Session
 
 from app.auth import _jwt_key
 from app.config import settings
+from app.market import MARKET
 from app.models import Producer, User
+from app.services.send_stamp import send_stamp
 from app.services.email import send_email
+from app.services.customer_questions import email_question  # MEH-4463
 from app.services import freshness_month_numbers as monthly
 from app.utils.clock import ISRAEL_TZ
 
@@ -52,7 +55,9 @@ logger = logging.getLogger(__name__)
 FRESHNESS_WINDOW = timedelta(days=30)
 # Friday and Saturday (date.weekday()): the email waits for Sunday morning,
 # like the weekly summary (Shabbat-aware, MEH-3194).
-NO_SEND_WEEKDAYS = (4, 5)
+# MEH-4443: the market's weekend, turned from Sunday = 0 into weekday()'s
+# Monday = 0 — (4, 5) in Israel.
+NO_SEND_WEEKDAYS = tuple(sorted((d - 1) % 7 for d in MARKET.weekend_days))
 # Sends only in the first days of the month (the 1st, or the Sunday after a
 # weekend 1st, or a catch-up after a failed run). Turned on mid-month, or
 # missed for a week, the email waits for the next 1st instead of landing on
@@ -109,8 +114,16 @@ class MonthLead:
     block: str = ""
 
 
+# MEH-4463: one customer question the page does not answer yet.
+QUESTION_LINE = "שאלה שלקוחות שואלים הרבה פעמים עסקים כמו שלכם, ועוד אין עליה תשובה בעמוד: {question}\n\n"
+
+
 def build_email(
-    name: str, confirm_url: str, dashboard_url: str, lead: MonthLead = MonthLead()
+    name: str,
+    confirm_url: str,
+    dashboard_url: str,
+    lead: MonthLead = MonthLead(),
+    question: str | None = None,
 ) -> tuple[str, str]:
     """(subject, plain body). `str.replace`, not `.format`, on the business
     name: a name with braces must not raise inside the send loop. Each half of
@@ -122,7 +135,8 @@ def build_email(
     tail = tail.replace("{confirm_url}", confirm_url).replace(
         "{dashboard_url}", dashboard_url
     )
-    return subject, head + lead.block + tail
+    line = QUESTION_LINE.replace("{question}", question) if question else ""
+    return subject, head + lead.block + line + tail
 
 
 # ---------------------------------------------------------------------------
@@ -242,6 +256,22 @@ def _lead(db: Session, producer_id: Any, name: str, now: datetime) -> MonthLead:
     )
 
 
+def _question(db: Session, producer_id: Any) -> str | None:
+    """MEH-4463: the customer question for this month's email. A failure
+    here leaves the line out; it never stops the email."""
+    try:
+        producer = db.get(Producer, producer_id)
+        return email_question(producer) if producer is not None else None
+    except Exception:  # noqa: BLE001 — the line is optional
+        db.rollback()
+        logger.warning(
+            "[PAGE-FRESHNESS] producer_id=%s question failed",
+            producer_id,
+            exc_info=True,
+        )
+        return None
+
+
 def _month_before(db: Session, producer_id: Any, month: Any) -> Any:
     """MEH-4404: the month before `month`, for the comparison only. A failure
     costs the comparison, never the block. Its views and clicks are read from
@@ -312,7 +342,7 @@ def _claim(db: Session, producer_id: Any, now: datetime) -> bool:
     stmt = (
         update(Producer)
         .where(Producer.id == producer_id, _due(now))
-        .values(freshness_email_sent_at=now)
+        .values(**send_stamp(freshness_email_sent_at=now))  # MEH-4455: holds updated_at
         .returning(Producer.id)
         .execution_options(synchronize_session=False)
     )
@@ -325,7 +355,8 @@ def _unclaim(db: Session, producer_id: Any, now: datetime, previous: Any) -> Non
     db.execute(
         update(Producer)
         .where(Producer.id == producer_id, Producer.freshness_email_sent_at == now)
-        .values(freshness_email_sent_at=previous)
+        # MEH-4455: send_stamp holds updated_at.
+        .values(**send_stamp(freshness_email_sent_at=previous))
         .execution_options(synchronize_session=False)
     )
     db.commit()
@@ -371,6 +402,7 @@ def send_freshness_emails(db: Session, now: datetime | None = None) -> dict[str,
                 confirm_url=f"{base}{CONFIRM_PATH}?token={token}",
                 dashboard_url=f"{base}{DASHBOARD_PATH}",
                 lead=_lead(db, pid, cand.name, now),
+                question=_question(db, pid),
             )
             # send_email is fail-open and never raises: from here the stamp
             # means "handed to the sender", as in weekly_owner_summary.

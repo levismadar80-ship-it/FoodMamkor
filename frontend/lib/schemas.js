@@ -26,9 +26,8 @@ import { z } from "zod";
 // whose Pydantic class declares it. Zod keys declared by NEITHER class: none
 // (checked 03/08/2026 — the absence is the finding).
 //
-// This split is structural only. `ProducerSchema` remains exported as an alias
-// of the detail schema below, so no call site changes shape in this PR;
-// migrating the six parse sites is a separate ticket.
+// The old name `ProducerSchema` was an alias of the detail schema until
+// MEH-4489 moved every importer to `ProducerDetailSchema`.
 // MEH-1880: one day's order-acceptance range. Both `open` and `close` are
 // nullable/optional on purpose — see the `order_window` declaration below for
 // why permissiveness here is load-bearing rather than lazy.
@@ -265,6 +264,7 @@ export const ProducerListSchema = z.object({
   has_producer_license: z.boolean().nullable().optional(),   // → license
   is_recommended: z.boolean().nullable().optional(),         // → recommended (בחירת העורכות)
   days_since_created: z.number().nullable().optional(),      // → new (חדש)
+  updated_at: z.string().nullable().optional(),              // → sitemap <lastmod> (app/sitemap.js)
   grass_fed: z.boolean().nullable().optional(),              // → grass_fed
   reservist_owned: z.boolean().nullable().optional(),        // → reservist_owned («עסק של מילואימניקים»)
   rescued_recently: z.boolean().nullable().optional(),       // → rescue_saving («מצילים מזון», MEH-2716)
@@ -330,6 +330,10 @@ export const ProducerListSchema = z.object({
   // the site flag and the business's switch). MEH-4000: the list carries it
   // too, to gate the «הזמנה במהמקור» chip. Optional: older payloads lack it.
   takes_site_orders: z.boolean().optional(),
+  // MEH-4475: gates the «פתוח בשבת» chip (services/open_saturday.py).
+  open_saturday: z.boolean().optional(),
+  // MEH-4476: gates the «בלי תעודת כשרות» chip (services/kashrut_status.py).
+  no_kashrut_certificate: z.boolean().optional(),
   products_count: z.number().nullable().optional(),          // → products
   // MEH-1719: the SEVENTH recurrence, and the first one that is not about
   // badges at all. MEH-1704 declared what `badges.js::earnsBadge` reads and
@@ -392,7 +396,7 @@ export const ProducerListSchema = z.object({
   // MEASURED here before the fix rather than assumed: with the field added to
   // ProducerListOut but not to this schema, the pre-existing card-read guard
   // (__tests__/ProducerSchemaBadgeParity.test.js:371) reds with
-  // `undeclared in ProducerSchema … order_window`.
+  // `undeclared in ProducerDetailSchema … order_window`.
   //
   // Both stored shapes are accepted: the canonical per-day LIST of ranges and
   // the pre-MEH-1869 single dict. Every row has passed
@@ -474,10 +478,11 @@ export const ProducerListSchema = z.object({
 // declared on a schema that five list feeds parse; this gives them the
 // contract they actually belong to instead of removing them.
 //
-// The other 12 detail-only fields ProducerDetailOut serves — `contact_name`,
+// The other 11 detail-only fields ProducerDetailOut serves — `contact_name`,
 // `created_at`, `custom_questions`, `established_year`, `google_place_id`,
 // `owner_bio`, `owner_photo_url`, `products`, `report_count`,
-// `story_card_url`, `updated_at`, `whatsapp_group` — are still undeclared,
+// `story_card_url`, `whatsapp_group` — are still undeclared (`updated_at` moved
+// to ProducerListSchema with the sitemap lastmod fix),
 // exactly as they were before this split (audit D2). Declaring them would
 // change what the parse sites receive, which this structural PR deliberately
 // does not do.
@@ -549,14 +554,6 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
     .optional(),
 });
 
-// MEH-1752: back-compat alias. Every existing importer of `ProducerSchema`
-// keeps the exact field set it had before the split — the pre-split schema
-// declared all four detail-only fields, so the detail schema is its literal
-// equivalent, not an approximation. Migrating the six call sites to
-// the schema each one actually needs is a separate ticket; until then this
-// alias guarantees the split is a no-op at runtime.
-export const ProducerSchema = ProducerDetailSchema;
-
 // MEH-779: response shape of GET /producers — an array of producers.
 // Rule-19 belt-and-braces on the *response* side (the request side is
 // GeoSearchSchema below). z.object strips unknown keys by default, so the
@@ -564,10 +561,10 @@ export const ProducerSchema = ProducerDetailSchema;
 // (e.g. name missing/non-string, or the whole payload not an array) fails
 // the parse. On failure the feed falls back to its existing error state
 // (empty list + toast) rather than crashing the map — see useProducersFeed.
-export const ProducersResponseSchema = z.array(ProducerSchema);
+export const ProducersResponseSchema = z.array(ProducerDetailSchema);
 
 // MEH-3198 (27/11 prod incident): the RUNTIME feed schema. One business whose
-// row fails ProducerSchema (a category with emoji null emptied /map and the
+// row fails ProducerDetailSchema (a category with emoji null emptied /map and the
 // home grid in production) is dropped and reported; the rest still render.
 // /favorites already parses per row (FavoritesClient.jsx). Still a failure:
 // a payload that is not an array, or a non-empty array where NO row parses
@@ -576,12 +573,12 @@ export const ProducersResponseSchema = z.array(ProducerSchema);
 // strict: e2e fixtures and tests validate against it, and a tolerant schema
 // there would silently drop a broken fixture row.
 export const ProducersFeedSchema = z.array(z.unknown()).transform((rows, ctx) => {
-  /** @type {z.infer<typeof ProducerSchema>[]} */
+  /** @type {z.infer<typeof ProducerDetailSchema>[]} */
   const kept = [];
   /** @type {{ id: unknown, issues: unknown }[]} */
   const dropped = [];
   for (const row of rows) {
-    const parsed = ProducerSchema.safeParse(row);
+    const parsed = ProducerDetailSchema.safeParse(row);
     if (parsed.success) {
       kept.push(parsed.data);
     } else {
@@ -595,7 +592,7 @@ export const ProducersFeedSchema = z.array(z.unknown()).transform((rows, ctx) =>
     console.error(`[producers feed] dropped ${dropped.length} of ${rows.length} businesses that failed the schema:`, dropped);
   }
   if (rows.length > 0 && kept.length === 0) {
-    ctx.addIssue({ code: "custom", message: "no row of the producers payload matches ProducerSchema" });
+    ctx.addIssue({ code: "custom", message: "no row of the producers payload matches ProducerDetailSchema" });
     return z.NEVER;
   }
   return kept;
@@ -751,23 +748,28 @@ export const CoordSchema = z.object({
 // single-primary + same-city-label rules are cross-row and stay server-side
 // (surfaced as a 422 toast). lat/lng are nullable — the owner may save a point
 // before she has exact coordinates (manual entry, no geocoding this chunk).
+// The three hand-written messages are keys under settings.locations.form.errors
+// (LOCATION_INPUT_ERROR_KEYS); LocationsEditor translates them. Zod's own
+// messages (max length) pass through as before.
+export const LOCATION_INPUT_ERROR_KEYS = Object.freeze(["kind_required", "lat_invalid", "lng_invalid"]);
+
 export const LocationInputSchema = z.object({
   kind: z.enum(["branch", "pickup", "market_stand"], {
-    error: "בחרו סוג מיקום",
+    error: "kind_required",
   }),
   label: z.string().trim().max(200).nullable().optional(),
   city: z.string().trim().max(100).nullable().optional(),
   address: z.string().trim().max(255).nullable().optional(),
   lat: z
-    .number({ error: "קו רוחב לא תקין" })
-    .min(-90, "קו רוחב לא תקין")
-    .max(90, "קו רוחב לא תקין")
+    .number({ error: "lat_invalid" })
+    .min(-90, "lat_invalid")
+    .max(90, "lat_invalid")
     .nullable()
     .optional(),
   lng: z
-    .number({ error: "קו אורך לא תקין" })
-    .min(-180, "קו אורך לא תקין")
-    .max(180, "קו אורך לא תקין")
+    .number({ error: "lng_invalid" })
+    .min(-180, "lng_invalid")
+    .max(180, "lng_invalid")
     .nullable()
     .optional(),
   opening_hours: z.string().trim().max(2000).nullable().optional(),

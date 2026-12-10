@@ -12,6 +12,12 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import ProducersPage from "@/app/[locale]/admin/producers/page";
+import { FreshSwr } from "./helpers/fresh-swr";
+
+// MEH-4467: the list reads through useUserApi, which waits for a signed-in user.
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -30,6 +36,7 @@ function renderPage() {
     <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
       <ProducersPage />
     </NextIntlClientProvider>,
+    { wrapper: FreshSwr },
   );
 }
 

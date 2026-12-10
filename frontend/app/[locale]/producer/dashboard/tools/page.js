@@ -40,7 +40,7 @@ import { rescueBagsEnabled } from "@/lib/rescue";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarPlus, UsersThree, CookingPot, Star, ShareNetwork, Tag } from "@phosphor-icons/react";
+import { Basket, CalendarPlus, UsersThree, CookingPot, Star, ShareNetwork, Tag } from "@phosphor-icons/react";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import RequestReviewCard from "@/components/producer/RequestReviewCard";
@@ -72,7 +72,6 @@ export default function ProducerDashboardToolsPage() {
   const tFeat = useTranslations("business_features.items");
   const tNav = useTranslations("nav");
   // MEH-3669: «קבוצת רכישה» already lives here; reuse it (messages-hygiene-guard).
-  const tType = useTranslations("home.whats_on.type");
   const tOffer = useTranslations("producer.offer");
   const { user, loading: authLoading } = useAuth();
   const [data, setData] = useState(null);
@@ -167,7 +166,7 @@ export default function ProducerDashboardToolsPage() {
       {/* MEH-3669: grouped by what the owner came to do (Shopify / Open Food
           Network pattern; research in the card). The four offer tiles are two
           cards now, «אירועים» and «הזדמנויות» — the split the bottom nav shows
-          customers. The hrefs stay written here so DashboardPlacementGuard
+          customers (MEH-4461 split «הזדמנויות» into its two tools). The hrefs stay written here so DashboardPlacementGuard
           still counts tab + row = 2 taps.
           Earlier: MEH-1102 removed the עריכת פרופיל card (duplicate of the
           עריכה tab); MEH-1357 the «הצגת העסק באתר» card (duplicate of the
@@ -186,22 +185,36 @@ export default function ProducerDashboardToolsPage() {
                 { href: "/producer/dashboard/experiences", title: t("quick_links.manage_experiences.title"), sub: t("quick_links.manage_experiences.sub") },
               ]}
             />
-            {/* MEH-2649: bags are flag-gated — the route 404s while the pilot
-                is off, so the row would be a dead link. With bags off the
-                group holds one tool and the card links straight to it. */}
-            <ToolGroupCard
-              testId="tool-group-opportunities"
-              Icon={UsersThree}
-              title={tNav("opportunities")}
-              sub={rescueOn ? t("quick_links.groups.opportunities_sub") : tType("group_buy")}
-              items={[
-                { href: "/producer/dashboard/group-buys", title: t("quick_links.group_buys.title"), sub: t("quick_links.group_buys.sub") },
-                ...(rescueOn
-                  ? [{ href: "/producer/dashboard/rescue", title: t("quick_links.rescue.title"), sub: t("quick_links.rescue.sub") }]
-                  : []),
-              ]}
-              footer={lockedLine}
-            />
+            {/* MEH-4461 (Sapir 8/12): group buys and surprise bags each get a
+                tile of their own, one tap to the tool, as a product or an
+                event has its own place in Shopify / Eventbrite; what customers
+                bought through them is in «הזמנות». MEH-2649: bags are
+                flag-gated (the route 404s while the pilot is off), so their
+                tile is too. Copy: business_features (the /join tiles). */}
+            {/* MEH-4467: an organizer sells nothing (ADR-036), so neither
+                selling tile is offered to her. The server refuses her a group
+                buy (group_buys.py, MEH-2459); rescue has no such check yet
+                (MEH-4503 notes the gap), so this hide is UI only for bags. */}
+            {!isOrganizer && (
+              <ToolGroupCard
+                testId="tool-group-group-buys"
+                Icon={UsersThree}
+                title={tFeat("group_buys.tile_title")}
+                sub={tFeat("group_buys.tile_line")}
+                items={[{ href: "/producer/dashboard/group-buys", title: t("quick_links.group_buys.title"), sub: t("quick_links.group_buys.sub") }]}
+                footer={lockedLine}
+              />
+            )}
+            {rescueOn && !isOrganizer && (
+              <ToolGroupCard
+                testId="tool-group-rescue"
+                Icon={Basket}
+                title={tFeat("rescue_bags.tile_title")}
+                sub={tFeat("rescue_bags.tile_line")}
+                items={[{ href: "/producer/dashboard/rescue", title: t("quick_links.rescue.title"), sub: t("quick_links.rescue.sub") }]}
+                footer={lockedLine}
+              />
+            )}
             {/* MEH-3785: «הטבה» lived in עריכה › מוצרים ומחירים while every
                 other thing offered to customers is here (Shopify keeps
                 discounts apart from products). No lock line: the offer saves

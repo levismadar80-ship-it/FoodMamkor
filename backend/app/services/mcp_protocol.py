@@ -29,6 +29,7 @@ from typing import Any
 import jsonschema_rs
 
 from app.services.mcp_paging import OFFSET_SCHEMA
+from app.services.mcp_search_args import ARG_SCHEMAS as SEARCH_ARG_SCHEMAS
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services import (
     agent_usage,
@@ -77,10 +78,13 @@ TOOLS: list[dict[str, Any]] = [
         "_meta": mcp_apps.TOOL_META,
         "description": (
             "Find approved local food businesses in Israel. All filters are "
-            "optional and combine with AND. Returns at most 20 per call (next_offset gives the next page), each with its "
+            "optional and combine with AND, except service and delivers_to, "
+            "which mean any of them. Returns at most 20 per call (next_offset gives the next page), each with its "
             "page URL. Text is Hebrew. takes_orders=true means the business "
             "takes orders on Mehamakor (see get_order_menu); walk_in_store "
-            "means a walk-in store with opening hours."
+            "means a walk-in store with opening hours. The filters are the "
+            "site's: diet marks, allergens, kashrut, cuisine, service, order "
+            "date, open offers. Use them rather than guessing from text."
         ),
         "inputSchema": {
             "type": "object",
@@ -109,6 +113,14 @@ TOOLS: list[dict[str, Any]] = [
                     "type": "boolean",
                     "description": "Only businesses with a kashrut certificate on file.",
                 },
+                "open_saturday": {
+                    "type": "boolean",
+                    "description": "Only businesses open on Saturday (Shabbat): their opening hours or order hours include Saturday. Businesses that gave no hours are left out.",
+                },
+                "no_kashrut_certificate": {
+                    "type": "boolean",
+                    "description": "Only businesses whose owner said they have no kashrut certificate. Businesses that said nothing are left out.",
+                },
                 "delivery_day": {
                     "type": "string",
                     "enum": list(DELIVERY_DAYS),
@@ -121,6 +133,7 @@ TOOLS: list[dict[str, Any]] = [
                     "description": "How many businesses to return, 1 to 20. Default 10.",
                 },
                 "offset": OFFSET_SCHEMA,
+                **SEARCH_ARG_SCHEMAS,
             },
             "additionalProperties": False,
         },

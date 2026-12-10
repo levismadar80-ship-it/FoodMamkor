@@ -32,6 +32,8 @@ import { SEEDS_DARK } from "@/lib/brand-seeds";
 // every browser agree on it on New Year's night — see lib/established-year.
 import { currentIsraelYear } from "@/lib/established-year";
 import LanguageToggle from "@/components/LanguageToggle";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Footer (MEH-37 redesign) — brings the implementation in line with the
@@ -182,6 +184,11 @@ export default function Footer({ year }) {
     // the utility row (MEH-2633), then briefly in «גלו» (MEH-3042).
     { href: "/recommend", label: t("nav.footer.recommend") },
     { href: "/recommend#share", label: t("share_page.footer_link") },
+    // MEH-2109 (ora `api-docs-link`, 09/12): the public API and MCP docs, one
+    // tap from every page, where sites put «Developers» in their footer.
+    // /developers: the path agent scanners (ora.ai) look for; next.config
+    // redirects it to the /mcp docs page, MEH-2109.
+    { href: "/developers", label: t("nav.footer.developers") },
   ];
   const businessLinks = [
     // MEH-721/995: the canonical recruitment door; the wizard stays one tap
@@ -200,6 +207,8 @@ export default function Footer({ year }) {
     // The label repeats the page's approved title (guides.index.meta_title) —
     // its own key, because guides is a server-only namespace.
     { href: "/about/for-businesses/guides", label: t("nav.footer.guides") },
+    // MEH-2109: owners manage their page from Claude or ChatGPT (owner MCP).
+    { href: "/mcp#business", label: t("nav.footer.ai_manage_page") },
   ];
 
   return (
@@ -250,15 +259,14 @@ export default function Footer({ year }) {
                 { href: "https://www.youtube.com/@Mehamakor", Icon: YoutubeLogo, label: "nav.footer.youtube_aria" },
               ].map(({ href, Icon, label }) => (
                 <li key={href}>
-                  <a
+                  <ExternalLink
                     href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    newTab
                     className="inline-flex items-center justify-center w-11 h-11 text-green-100 hover:text-white transition"
                   >
                     <Icon size={20} aria-hidden="true" />
                     <span className="sr-only">{t(label)}</span>
-                  </a>
+                  </ExternalLink>
                 </li>
               ))}
             </ul>
@@ -297,7 +305,7 @@ export default function Footer({ year }) {
                     {isDesktop ? (
                       group.heading
                     ) : (
-                      <button
+                      <Pressable
                         type="button"
                         aria-expanded={open}
                         aria-controls={group.id}
@@ -310,7 +318,7 @@ export default function Footer({ year }) {
                           aria-hidden="true"
                           className={`shrink-0 transition-transform md:hidden ${open ? "rotate-180" : ""}`}
                         />
-                      </button>
+                      </Pressable>
                     )}
                   </h3>
                   <ul
@@ -366,7 +374,7 @@ export default function Footer({ year }) {
                 className="w-full bg-transparent text-white placeholder:text-white/40 outline-none focus-visible:ring-2 focus-visible:ring-white/70 rounded-sm py-2 pe-11 min-h-touch"
                 style={{ borderBottom: "1px solid rgba(255,255,255,0.35)", unicodeBidi: "plaintext" }}
               />
-              <button
+              <Pressable
                 type="submit"
                 disabled={status === "loading"}
                 aria-label={t("nav.footer.newsletter_submit")}
@@ -380,7 +388,7 @@ export default function Footer({ year }) {
                   // in RTL reading direction). Replaces a raw "→" glyph.
                   <ArrowRight size={18} weight="bold" aria-hidden="true" className="rtl:rotate-180" />
                 )}
-              </button>
+              </Pressable>
             </form>
             {/* MEH-1981: notice-at-collection (Privacy Law Amendment 13 §11) —
                 purpose of the one field this form takes, with the /privacy
@@ -480,14 +488,14 @@ export default function Footer({ year }) {
                 a button (it opens the banner, it goes nowhere), styled as the
                 links beside it. */}
             <li>
-              <button
+              <Pressable
                 type="button"
                 onClick={openCookieSettings}
                 data-testid="footer-cookie-settings"
                 className="inline-flex items-center justify-center min-h-touch min-w-touch text-sm text-green-100 hover:text-white transition"
               >
                 {t("nav.footer.cookie_settings")}
-              </button>
+              </Pressable>
             </li>
           </ul>
         </div>

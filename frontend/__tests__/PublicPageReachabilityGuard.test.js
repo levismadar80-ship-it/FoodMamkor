@@ -80,6 +80,7 @@ const ROUTES = {
   "/about/for-businesses/guides/whatsapp-replies": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "whatsapp-replies"'] },
   "/about/for-businesses/guides/events-workshops": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "events-workshops"'] },
   "/about/for-businesses/guides/getting-paid": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "getting-paid"'] },
+  "/about/for-businesses/guides/self-check": { kind: "indexed", linkedFrom: ["lib/owner-guides.js", "`${GUIDES_INDEX_PATH}/${slug}`", 'slug: "self-check"'] },
   "/about/process": { kind: "indexed" },
   "/about/why-local": { kind: "indexed" },
   "/accessibility": { kind: "indexed" },
@@ -174,10 +175,6 @@ const ROUTES = {
  * entry fails (check 7), so this list can only shrink by fixing the page.
  */
 const EXCEPTIONS = {
-  "/mcp": {
-    card: "MEH-2109",
-    reason: "a developer page with no link from a page on purpose: it is reached from the Claude / ChatGPT connector directories, /llms.txt (lib/llms-txt.json, data not source) and the agent catalogs (public/.well-known/ard.json documentationUrl)",
-  },
   "/producers/diet/[dietSlug]": {
     card: "MEH-3111",
     reason: "linked only from its own sibling pages; the entry from /producers needs placement research (rule 37)",

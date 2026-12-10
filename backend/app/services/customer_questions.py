@@ -1,0 +1,245 @@
+"""
+Module:   customer_questions
+Purpose:  The questions customers usually ask a business of a given category
+          (is it kosher, what does it cost, how do I pay, allergens,
+          ingredients, storage), and which of them this business's page does
+          not answer yet. One answer on the page answers every customer.
+Touches:  Reads a Producer and its loaded categories / products. Writes the
+          transient `customer_questions_missing` that ProducerOwnerOut
+          serializes. No query of its own.
+Does NOT: ask about anything the page cannot answer in a field we have
+          (sourdough, free-range, goat milk live only in the description, so
+          they are left out until they have a field). Does not store a
+          dismissal: «לא רלוונטי לנו» on the kosher question is kept in the
+          owner's browser (frontend/components/CustomerQuestions.jsx).
+Related:  frontend/components/CustomerQuestions.jsx (the dashboard list) ·
+          backend/app/services/freshness_month_numbers.py (the monthly email
+          line) · project files ai-visibility/questions-by-category.md (the
+          research: Google / Etsy / Yelp ask by category).
+History:  MEH-4463, 08/12/2026 (Sapir: «מאשרת את ההמלצה תעשה את הכל»).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Callable, Iterable
+
+# Categories whose products are not eaten: no kosher, allergen or storage
+# question there.
+NON_FOOD = frozenset({"care", "cosmetics", "candles"})
+
+
+@dataclass(frozen=True)
+class Question:
+    id: str
+    # None = every category; otherwise the slugs it applies to.
+    categories: frozenset[str] | None
+    # True when the question is about products, so a business with none is
+    # never asked it (a workshop host, T8).
+    needs_products: bool
+
+
+def _product_list(producer: Any) -> list[Any]:
+    return list(getattr(producer, "products", None) or [])
+
+
+def _has_price(product: Any) -> bool:
+    if getattr(product, "price_min", None) is not None:
+        return True
+    if (getattr(product, "price_range", None) or "").strip():
+        return True
+    return any(
+        getattr(v, "price_agorot", None) is not None
+        for v in getattr(product, "variants", None) or []
+    )
+
+
+def _answered_kosher(p: Any) -> bool:
+    """Verified kashrut, or a kashrut certificate sent and waiting (the
+    owner's one way to answer: KashrutCard). A pending one counts: she has
+    answered, and asking again while the team checks it would ask twice. Certificate badges for organic
+    or olive oil ride the same table and do not count."""
+    from app.services.trust_tier import CERT_BADGE_CODES
+
+    if getattr(p, "kashrut_verified_at", None):
+        return True
+    return any(
+        getattr(r, "status", None) in ("pending", "approved")
+        and getattr(r, "badge_code", None) not in CERT_BADGE_CODES
+        for r in getattr(p, "kashrut_requests", None) or []
+    )
+
+
+def _answered_prices(p: Any) -> bool:
+    return all(_has_price(x) for x in _product_list(p))
+
+
+def _answered_delivery_fee(p: Any) -> bool:
+    if (
+        getattr(p, "delivery_fee", None) is not None
+        or getattr(p, "free_delivery_above", None) is not None
+    ):
+        return True
+    zones = getattr(p, "delivery_zones", None) or []
+    if any(isinstance(z, dict) and z.get("delivery_fee") is not None for z in zones):
+        return True
+    # A fee or threshold set per city shows on the page as well.
+    return any(
+        getattr(a, "delivery_fee", None) is not None
+        or getattr(a, "free_delivery_above", None) is not None
+        for a in getattr(p, "delivery_areas", None) or []
+    )
+
+
+def _answered_payment(p: Any) -> bool:
+    info = getattr(p, "payment_info", None) or {}
+    return any(bool(v) for v in info.values()) if isinstance(info, dict) else False
+
+
+def _allergens_declared(product: Any) -> bool:
+    """The page's own rule (frontend/lib/allergens.js allergensDeclared):
+    «מכיל», «עלול להכיל» or «אין», with only known codes counting."""
+    from app.allergens import ALLERGEN_CODES
+
+    def known(codes: Any) -> bool:
+        return any(c in ALLERGEN_CODES for c in codes or [])
+
+    return (
+        known(getattr(product, "allergens", None))
+        or known(getattr(product, "may_contain", None))
+        or bool(getattr(product, "no_allergens", False))
+    )
+
+
+def _answered_allergens(p: Any) -> bool:
+    return all(_allergens_declared(x) for x in _product_list(p))
+
+
+def _answered_ingredients(p: Any) -> bool:
+    return all(
+        (getattr(x, "ingredients", None) or "").strip() for x in _product_list(p)
+    )
+
+
+def _answered_storage(p: Any) -> bool:
+    return all(
+        (getattr(x, "storage_info", None) or "").strip() for x in _product_list(p)
+    )
+
+
+# Order = importance: the first unanswered ones are shown first.
+QUESTIONS: tuple[Question, ...] = (
+    Question("kosher", None, False),
+    Question("prices", None, True),
+    # «כמה עולה משלוח» was a real Google query to the site (GSC, 8/12).
+    Question("delivery_fee", None, False),
+    Question("payment", None, False),
+    Question(
+        "allergens",
+        frozenset(
+            {"bread", "cakes-desserts", "chocolate", "prepared", "cooked-to-order"}
+        ),
+        True,
+    ),
+    Question(
+        "ingredients",
+        frozenset({"cosmetics", "care", "prepared", "ferments", "chocolate"}),
+        True,
+    ),
+    Question(
+        "storage",
+        frozenset({"dairy", "ferments", "prepared", "cooked-to-order", "meat", "fish"}),
+        True,
+    ),
+)
+
+QUESTION_IDS: tuple[str, ...] = tuple(q.id for q in QUESTIONS)
+
+_ANSWERED: dict[str, Callable[[Any], bool]] = {
+    "kosher": _answered_kosher,
+    "prices": _answered_prices,
+    "delivery_fee": _answered_delivery_fee,
+    "payment": _answered_payment,
+    "allergens": _answered_allergens,
+    "ingredients": _answered_ingredients,
+    "storage": _answered_storage,
+}
+
+
+# The question as the customer asks it. The same words as he.json
+# dashboard.producer.questions.items.<id>.q, and for payment the business
+# page's own chip whatsapp.question_chips.payment_q
+# (tests/test_meh4463_customer_questions.py holds them equal).
+QUESTION_TEXT_HE: dict[str, str] = {
+    "kosher": "זה כשר?",
+    "prices": "כמה זה עולה?",
+    "delivery_fee": "כמה עולה משלוח?",
+    "payment": "איך משלמים?",
+    "allergens": "יש בזה גלוטן או אגוזים?",
+    "ingredients": "ממה זה עשוי?",
+    "storage": "איך מאחסנים, ועד מתי זה טוב?",
+}
+
+# Kosher is left out of the email: a business with no kashrut certificate
+# can only answer it with «לא רלוונטי לעסק שלנו», a tap in the dashboard, and
+# an email cannot offer that tap. A question the owner marked «לא רלוונטי» is
+# already out of missing_questions.
+EMAIL_SKIP = frozenset({"kosher"})
+
+
+def email_question(producer: Any) -> str | None:
+    """The one question the monthly email names, or None."""
+    for qid in missing_questions(producer):
+        if qid not in EMAIL_SKIP:
+            return QUESTION_TEXT_HE[qid]
+    return None
+
+
+def hint_key(question_id: str) -> str:
+    """The key a dismissed question is stored under in Producer.dismissed_hints."""
+    return f"question:{question_id}"
+
+
+def _category_slugs(producer: Any) -> set[str]:
+    slugs = (
+        getattr(c, "slug", None) for c in getattr(producer, "categories", None) or []
+    )
+    return {s for s in slugs if isinstance(s, str)}
+
+
+def _applies(
+    q: Question, producer: Any, slugs: Iterable[str], has_products: bool
+) -> bool:
+    slugs = set(slugs)
+    if q.needs_products and not has_products:
+        return False
+    if q.id == "delivery_fee" and not getattr(producer, "offers_delivery", False):
+        return False
+    if q.id == "kosher":
+        # Asked only when at least one category is food.
+        return bool(slugs - NON_FOOD)
+    if q.categories is None:
+        return True
+    return bool(slugs & q.categories)
+
+
+def missing_questions(producer: Any) -> list[str]:
+    """Question ids this page does not answer yet, most important first.
+    An organizer sells nothing, so it is asked nothing."""
+    if getattr(producer, "kind", "producer") == "organizer":
+        return []
+    slugs = _category_slugs(producer)
+    has_products = bool(_product_list(producer))
+    dismissed = set(getattr(producer, "dismissed_hints", None) or [])
+    return [
+        q.id
+        for q in QUESTIONS
+        if hint_key(q.id) not in dismissed
+        and _applies(q, producer, slugs, has_products)
+        and not _ANSWERED[q.id](producer)
+    ]
+
+
+def attach_customer_questions(producer: Any) -> None:
+    """Set the transient `customer_questions_missing` read by ProducerOwnerOut."""
+    producer.customer_questions_missing = missing_questions(producer)

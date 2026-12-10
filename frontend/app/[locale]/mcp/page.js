@@ -3,7 +3,8 @@
  * Module:   /mcp page
  * Purpose:  Public documentation of the read-only MCP server at /api/mcp:
  *           its URL, how to connect Claude / ChatGPT / any MCP client, the
- *           tools, what it shows and never shows, the limits, a contact.
+ *           tools, what it shows and never shows, the limits, what a
+ *           business can do from its own connected assistant, a contact.
  *           The connector directories (Claude, ChatGPT) need a public
  *           documentation URL that does not depend on the GitHub repo.
  * Does NOT: call the MCP server, or list tools from it at runtime (the list
@@ -15,6 +16,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Envelope } from "@phosphor-icons/react/ssr";
 import { CONTACT_EMAIL } from "@/lib/env.client";
+import { MARKET } from "@/lib/site-region"; // MEH-4443
 import LegalPage from "@/components/legal/LegalPage";
 import { buildLegalPageMetadata } from "@/lib/legal-page-metadata";
 import Link from "@/components/ui/Link";
@@ -22,7 +24,23 @@ import Link from "@/components/ui/Link";
 // @next-codemod-ignore Cache Components adoption: same opt-out as the legal pages.
 export const instant = false;
 
-const MCP_URL = "https://mehamakor.co.il/api/mcp";
+const MCP_URL = `https://${MARKET.siteDomain}/api/mcp`;
+// The owner server (OAuth): a business connects its own assistant to its account.
+const MCP_OWNER_URL = `https://${MARKET.siteDomain}/api/mcp/owner`;
+const MCP_CUSTOMER_URL = `https://${MARKET.siteDomain}/api/mcp/customer`;
+
+// A signed-in server's address, in a box that selects whole on tap.
+function ServerUrl({ url, testId }) {
+  return (
+    <p
+      dir="ltr"
+      className="font-mono text-sm sm:text-base bg-background-alt border border-border rounded-md px-4 py-3 break-all select-all"
+      data-testid={testId}
+    >
+      {url}
+    </p>
+  );
+}
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
@@ -43,7 +61,10 @@ const TOOL_NAMES = [
   "quote_order",
 ];
 
-const CLIENT_KEYS = ["claude", "chatgpt", "other"];
+const CLIENT_KEYS = ["claude", "chatgpt", "perplexity_gemini", "other"];
+
+// What a business can ask its connected assistant (services/mcp_owner_tools.py).
+const BUSINESS_ITEMS = ["orders", "products", "new_product", "order_times", "payment", "vacation"];
 
 /** @param {import("react").ReactNode} chunks */
 const ltrCode = (chunks) => (
@@ -112,6 +133,32 @@ const SECTIONS = [
       }),
   },
   { id: "limits", renderBody: (tr) => tr("sections.limits.body") },
+  {
+    // MEH-2109: customers order through their own assistant (customer MCP).
+    id: "customers",
+    renderBody: (tr) => (
+      <div data-testid="mcp-customers">
+        <p className="mb-2">{tr("sections.customers.body")}</p>
+        <ServerUrl url={MCP_CUSTOMER_URL} testId="mcp-customer-url" />
+      </div>
+    ),
+  },
+  {
+    id: "business",
+    renderBody: (tr) => (
+      <div data-testid="mcp-business">
+        <p className="mb-3">{tr.rich("sections.business.intro", { ui: ltrLabel })}</p>
+        <ul className="list-disc ps-6 space-y-2 mb-3">
+          {BUSINESS_ITEMS.map((key) => (
+            <li key={key}>{tr(`sections.business.item_${key}`)}</li>
+          ))}
+        </ul>
+        <p className="mb-3">{tr("sections.business.safety")}</p>
+        <p className="mb-2">{tr.rich("sections.business.connect", { ui: ltrLabel })}</p>
+        <ServerUrl url={MCP_OWNER_URL} testId="mcp-owner-url" />
+      </div>
+    ),
+  },
   {
     id: "contact",
     renderBody: (tr) => (

@@ -18,6 +18,7 @@ from fastapi import HTTPException
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.market import MARKET  # MEH-4444
 from app.services.mcp_paging import next_offset, offset_of
 from app.config import settings
 from app.data.regions import REGION_WORDS, REGIONS, region_cities
@@ -26,7 +27,16 @@ from app.schemas.schemas import DELIVERY_DAYS, ProducerListOut
 from app.services.producer_detail import detail_payload, producer_by_slug_or_raise
 from app.services.producer_listing import is_business_row
 from app.services.producer_images import first_image
+from app.services.mcp_business_out import (
+    delivery_extra,
+    detail_extra,
+    product_extra,
+    summary_extra,
+)
+from app.services.mcp_search_args import ARG_SCHEMAS, BASE_ARG_AXES
+from app.services.mcp_search_args import parse as parse_search_args
 from app.services.search_service import SearchFilters, search  # MEH-4366
+from app.services.kashrut_status import kashrut_current  # MEH-4476
 
 SEARCH_DEFAULT_LIMIT = 10
 SEARCH_MAX_LIMIT = 20
@@ -51,8 +61,15 @@ def _clip(text: str | None, limit: int = TEXT_MAX_CHARS) -> str | None:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
+def _kashrut_answer(certified: bool, none_said: bool) -> str:
+    if certified:
+        return "yes"
+    return "no" if none_said else "unknown"
+
+
 def _summary(card: ProducerListOut) -> dict[str, Any]:
     """The fields an agent needs to pick a business and send the user to it."""
+    certified = kashrut_current(card.kashrut_verified_at, card.kashrut_expires_at)
     return {
         "name": card.name,
         "slug": card.slug,
@@ -61,9 +78,15 @@ def _summary(card: ProducerListOut) -> dict[str, Any]:
         "city": card.city,
         "description": _clip(card.short_description or card.description, 300),
         "categories": [c.name for c in card.categories],
-        "kosher_certificates": list(card.kashrut_badges),
+        # MEH-4476: an expired certificate is not on file any more.
+        "kosher_certificates": list(card.kashrut_badges) if certified else [],
+        # MEH-4476: yes = a verified certificate; no = the owner said she has
+        # none; unknown = she never said. Never guess kashrut from anything else.
+        "kashrut_certificate": _kashrut_answer(certified, card.no_kashrut_certificate),
         "delivers": card.delivers,
         "offers_pickup": card.offers_pickup,
+        # MEH-4475: hours or order hours on Saturday; False also = no hours given.
+        "open_saturday": card.open_saturday,
         # A walk-in store with opening hours — not ordering on the site.
         # 08/12: the name says it; sells_on_site stays for connected clients.
         "walk_in_store": card.sells_on_site,
@@ -76,6 +99,7 @@ def _summary(card: ProducerListOut) -> dict[str, Any]:
         "verification": card.verification_tier,
         # MEH-2109: the MCP Apps card's thumbnail (services/mcp_apps.py).
         "image": first_image(card.images) or card.logo_url,
+        **summary_extra(card),
     }
 
 
@@ -117,9 +141,8 @@ def _limit(arguments: dict[str, Any]) -> int:
     return max(1, min(value, SEARCH_MAX_LIMIT))
 
 
-SEARCH_ARGS = frozenset(
-    {"query", "category", "city", "region", "kosher", "delivery_day", "limit", "offset"}
-)
+# 08/12: the agent's filters mirror the search page's (services/mcp_search_args).
+SEARCH_ARGS = frozenset(BASE_ARG_AXES) | frozenset(ARG_SCHEMAS)
 
 
 def _region_cities(region: str) -> list[str]:
@@ -140,6 +163,14 @@ def _reject_unknown(arguments: dict[str, Any], allowed: frozenset[str]) -> None:
         )
 
 
+def _flag_arg(arguments: dict[str, Any], name: str) -> bool:
+    """A yes/no argument: absent = False; anything but a boolean is refused."""
+    value = arguments.get(name)
+    if value is not None and not isinstance(value, bool):
+        raise ToolInputError(f"{name} must be true or false.")
+    return bool(value)
+
+
 def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     _reject_unknown(arguments, SEARCH_ARGS)
     filters: dict[str, Any] = {
@@ -155,11 +186,17 @@ def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     category = _optional_text(arguments, "category")
     if category:
         filters["category"] = _category_ids(db, category)
-    kosher = arguments.get("kosher")
-    if kosher is not None and not isinstance(kosher, bool):
-        raise ToolInputError("kosher must be true or false.")
-    if kosher:
-        filters["kosher"] = True
+    kosher = _flag_arg(arguments, "kosher")
+    none_said = _flag_arg(arguments, "no_kashrut_certificate")  # MEH-4476
+    if none_said and kosher:
+        raise ToolInputError("kosher and no_kashrut_certificate cannot both be true.")
+    for name, on in (
+        ("kosher", kosher),
+        ("open_saturday", _flag_arg(arguments, "open_saturday")),  # MEH-4475
+        ("no_kashrut_certificate", none_said),
+    ):
+        if on:
+            filters[name] = True
     day = _optional_text(arguments, "delivery_day")
     if day:
         if day not in DELIVERY_DAYS:
@@ -167,6 +204,7 @@ def _search_filters(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
                 "delivery_day must be one of: " + ", ".join(DELIVERY_DAYS) + "."
             )
         filters["delivery_day"] = day
+    filters.update(parse_search_args(arguments))
     return filters
 
 
@@ -188,17 +226,23 @@ def _product_summary(p: Any) -> dict[str, Any]:
     price = None
     if p.price_min is not None:
         low, high = float(p.price_min), float(p.price_max or p.price_min)
-        price = {"min": low, "max": high, "currency": "ILS", "unit": p.price_unit}
+        price = {
+            "min": low,
+            "max": high,
+            "currency": MARKET.currency,
+            "unit": p.price_unit,
+        }
     return {
         "name": p.name,
         "description": _clip(p.description, 200),
         "price": price,
-        "allergens": p.allergens or [],
+        **product_extra(p),
     }
 
 
 def _delivery_summary(detail: Any) -> dict[str, Any]:
     return {
+        **delivery_extra(detail),
         "delivers": detail.delivers,
         "nationwide": detail.delivery_nationwide,
         "areas": sorted({a.city for a in detail.delivery_areas})[:50],
@@ -241,6 +285,7 @@ def get_business(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
             "website": detail.website,
             "instagram": detail.instagram,
         },
+        **detail_extra(detail, _clip),
         "products": [_product_summary(p) for p in detail.products[:PRODUCTS_MAX]],
         "products_total": len(detail.products),
     }

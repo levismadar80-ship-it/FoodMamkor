@@ -411,6 +411,7 @@ EXEMPT_TABLES = {
     "product_order_notifications": "MEH-3296 on-site ordering — messages an order owes, written at runtime only",
     "product_restock_requests": "MEH-4000 follow-up «לעדכן אותי» — written only when a signed-in buyer taps the button on a sold-out product; a seeded row would email a real address when a demo product comes back",
     "product_order_repeats": "MEH-3933 weekly repeat orders — written only when a signed-in buyer asks for a repeat; a seeded row would make the hourly job place real orders",
+    "product_order_payments": "MEH-3962 a business's payment log on an order — written only by an owner or staff at runtime; the demo seed has no orders to pay for",
     "producer_customer_notes": "MEH-4038 a business's private notes on its customers — written only by an owner at runtime, about a customer who ordered through the site; the demo seed has no orders",
     "producer_staff": "MEH-3526 order staff — written only when an owner invites by email; a seeded invite would be a live token, and a seeded member would give a demo account access to another business's orders",
     "email_outbox": "MEH-3535 durable email queue — an email the site owes, written at runtime only; a seed row would be sent to a real address by the dispatcher",
@@ -425,6 +426,8 @@ EXEMPT_TABLES = {
     # one, so it is out of this gate's reach (see the scope limit above).
     "cities": "owned by seed_cities.py, not the demo seed — see MEH-1349",
     "rescue_no_show_tombstones": "MEH-3225 hashed no-shows of a deleted account — written only when an account is deleted, runtime only",
+    "catalog_connections": "MEH-4422 catalog sync (ADR-044) — a link to a business's outside catalog, written only when an owner connects one; a seeded row would make the sync job fetch a real address",
+    "catalog_sync_runs": "MEH-4422 catalog sync (ADR-044) — one row per sync run of a connection, written only by the sync job at runtime",
     "alembic_lineage": "MEH-2903 boot bookkeeping — written only by scripts/migrate_on_boot.py after an upgrade, never by the app or a seed; no user-facing surface",
 }
 

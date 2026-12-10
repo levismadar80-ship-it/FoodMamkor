@@ -437,4 +437,24 @@ describe("MEH-3638 — sitemap follows Google's multilingual + sitemap rules", (
     expect(list.length).toBeGreaterThan(0);
     expect(list.filter((e) => "lastModified" in e)).toEqual([]);
   });
+
+  // A business whose row carries a real edit time gets <lastmod> from it
+  // (Bing recrawls by lastmod); one never edited, or with a broken value,
+  // gets none — the rule of the test above still holds for it.
+  it("a business with updated_at gets that lastModified, and only it", async () => {
+    stubWith(
+      [],
+      [
+        { id: "p1", slug: "edited", name: "עסק", updated_at: "2026-12-01T10:00:00+00:00" },
+        { id: "p2", slug: "never-edited", name: "עסק", updated_at: null },
+        { id: "p3", slug: "broken", name: "עסק", updated_at: "not-a-date" },
+      ],
+    );
+    const list = await sitemap();
+    const edited = list.find((e) => e.url === `${BASE}/edited`);
+    expect(edited.lastModified).toEqual(new Date("2026-12-01T10:00:00Z"));
+    expect("lastModified" in list.find((e) => e.url === `${BASE}/never-edited`)).toBe(false);
+    expect("lastModified" in list.find((e) => e.url === `${BASE}/broken`)).toBe(false);
+    expect(list.filter((e) => "lastModified" in e).map((e) => e.url)).toEqual([`${BASE}/edited`]);
+  });
 });

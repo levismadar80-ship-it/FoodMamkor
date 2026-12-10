@@ -27,9 +27,13 @@ import {
   ListBusinessOrdersProducersMeProductOrdersGetResponse,
 } from "@/lib/generated/api.zod";
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
+import { parseCostInput } from "@/lib/pricing-calculator"; // REUSES: how a money field reads «1,250.5»
 import { loadOwedOrders, withOwed } from "@/lib/order-paid";  // MEH-3962
 
-const TZ = "Asia/Jerusalem";
+import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
+import { localMobile } from "@/lib/phone";  // MEH-4465
+
+const TZ = MARKET_TIME_ZONE;
 // The server's page cap (product_order_business.py MAX_PAGE). A bigger limit
 // answers 422 and the whole tab fails to load.
 export const PAGE_LIMIT = 50;
@@ -37,6 +41,8 @@ export const PAGE_LIMIT = 50;
 export const ORDERS_CHANGED_EVENT = "product-orders-changed";
 // Open orders are read in full, page by page, up to this many pages each.
 const MAX_OPEN_PAGES = 10;
+/** A day / week / month view pages further than an open status: 5,000 orders (MEH-3962). */
+const RANGE_PAGES = 100;
 const DONE_STATUSES = ["handed", "declined", "cancelled", "expired", "no_show"];
 const NOT_FOUND = 404;
 
@@ -122,7 +128,7 @@ export function toPayAgorot(order) {
 export function hhmm(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat("he-IL", {
+  return new Intl.DateTimeFormat(MARKET.locale, {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -165,7 +171,7 @@ export function handoverOf(order) {
 export function dayLabel(iso, locale = "he") {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  const weekday = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "he-IL", {
+  const weekday = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : MARKET.locale, {
     weekday: "long",
     timeZone: TZ,
   }).format(d);
@@ -194,16 +200,24 @@ export function isSetUp(settings, windows) {
  */
 export function localPhone(digits) {
   const d = String(digits ?? "").replace(/\D/g, "");
-  const m = /^972(5\d)(\d{3})(\d{4})$/.exec(d);
-  return m ? `0${m[1]}-${m[2]}-${m[3]}` : `+${d}`;
+  // MEH-4465: only the international form counts as the market's here (the
+  // API sends E.164 without «+»), so «44…» is never read as a local number.
+  return (d.startsWith(MARKET.phoneCountryCode) && localMobile(d)) || `+${d}`;
 }
 
-/** Shekels typed by the owner → agorot, or null when empty / not a number. */
-export function agorotFromInput(text) {
+/**
+ * Shekels typed by the owner → agorot: null when empty, NaN when not an
+ * amount. The one money-field reader of the dashboard (MEH-3962): «12,50» and
+ * «1,250» read as the pricing calculator reads them, a third decimal or an
+ * amount over `maxShekels` is refused rather than rounded or clipped.
+ * @param {unknown} text @param {number} [maxShekels]
+ */
+export function agorotFromInput(text, maxShekels = Number.POSITIVE_INFINITY) {
   const clean = String(text ?? "").trim();
   if (clean === "") return null;
-  const value = Number(clean);
-  if (!Number.isFinite(value) || value < 0) return Number.NaN;
+  const value = parseCostInput(clean);
+  const decimals = (String(value).split(".")[1] || "").length;
+  if (!Number.isFinite(value) || value < 0 || value > maxShekels || decimals > 2) return Number.NaN;
   return shekelsToAgorot(value);
 }
 
@@ -249,9 +263,17 @@ async function ordersPage(params) {
 
 /** Every order of an open status, soonest first, paged under the cap. */
 async function allOf(/** @type {string} */ status) {
+  return allPages({ status });
+}
+
+/**
+ * Every page of one query, under the cap.
+ * @param {Record<string, string>} query @param {number} [maxPages]
+ */
+async function allPages(query, maxPages = MAX_OPEN_PAGES) {
   const orders = [];
-  for (let page = 0; page < MAX_OPEN_PAGES; page += 1) {
-    const got = await ordersPage({ status, limit: PAGE_LIMIT, offset: page * PAGE_LIMIT });
+  for (let page = 0; page < maxPages; page += 1) {
+    const got = await ordersPage({ ...query, limit: PAGE_LIMIT, offset: page * PAGE_LIMIT });
     orders.push(...got.orders);
     if (orders.length >= got.total || got.orders.length === 0) break;
   }
@@ -283,6 +305,17 @@ export async function loadOrders() {
     ...DONE_STATUSES.map(latestOf),
   ]);
   return withOwed(lists.flat(), owed);
+}
+
+/**
+ * Every order whose slot starts between two Israel days, both included — the
+ * day / week / month view (lib/order-calendar.js). Refs MEH-3962.
+ * @param {string} from "YYYY-MM-DD" @param {string} to "YYYY-MM-DD"
+ */
+export async function loadOrdersBetween(from, to) {
+  // The server allows 42 days at most, so a month's orders are bounded by
+  // what the business takes; the open board's 500 cap would cut them short.
+  return allPages({ from, to }, RANGE_PAGES);
 }
 
 /** MEH-3770: every order the business already accepted (confirmed, ready). */

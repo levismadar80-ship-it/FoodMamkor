@@ -8,17 +8,20 @@ Split out of schemas/schemas.py (MEH-3270); the code is moved verbatim and
 every name is still importable from app.schemas.schemas.
 """
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from typing import Any, ClassVar, Literal, Self
 from uuid import UUID
 from pydantic import (
     ModelWrapValidatorHandler,
     BaseModel,
     EmailStr,
+    Field,
     field_validator,
     model_validator,
 )
-from app.utils.clock import israel_today, utc_now
+from app.services.open_saturday import opens_on_saturday
+from app.utils.clock import israel_today
+from app.services.kashrut_status import kashrut_current, kashrut_status  # MEH-4476
 from app.schemas.catalog import (
     CategoryOut,
     DeliveryAreaOut,
@@ -199,6 +202,13 @@ class ProducerListOut(BaseModel):
     # columns. `days_since_created` is derived from created_at; counts
     # come from the already-joinloaded relationships.
     days_since_created: int | None = None
+    # MEH-1291: public freshness signal ("עודכן לאחרונה"). Nullable — NULL for
+    # producers never edited since the Chunk A migration (a3f1c9d2e4b7 added the
+    # column without backfill). Stamped by the model-level onupdate=func.now()
+    # on every owner/admin edit. Read-only exposure — never accepted as input.
+    # On the LIST contract since the indexing fix: sitemap.js emits it as
+    # <lastmod>, which Bing uses to decide what to recrawl.
+    updated_at: datetime | None = None
     products_count: int = 0
     delivery_count: int = 0
     avg_rating: float = 0
@@ -225,6 +235,11 @@ class ProducerListOut(BaseModel):
     # owner and admin outputs keep the raw value (_KASHRUT_DAIRY_RAW).
     kashrut_dairy: str | None = None
     _KASHRUT_DAIRY_RAW: ClassVar[bool] = False
+    # MEH-4476: «בלי תעודת כשרות». The owner's date is read in (never sent:
+    # exclude) and only the derived yes/no goes out, for the filter's chip
+    # count and the owner's switch. Never a tag on the page (Sapir 08/12).
+    kashrut_none_declared_at: datetime | None = Field(default=None, exclude=True)
+    no_kashrut_certificate: bool = False
     # MEH-4368: «סגנון מטבח», codes from app/cuisine_styles.py; [] = not said.
     cuisine_styles: list[str] = []
     # MEH-1672: which badges have a servable certificate photo. Carries the
@@ -365,6 +380,17 @@ class ProducerListOut(BaseModel):
         return self
 
     @model_validator(mode="after")
+    def _derive_no_kashrut_certificate(self) -> Self:
+        # MEH-4476: same rule as ?no_kashrut_certificate (kashrut_status.py).
+        status = kashrut_status(
+            self.kashrut_none_declared_at,
+            self.kashrut_verified_at,
+            self.kashrut_expires_at,
+        )
+        self.no_kashrut_certificate = status == "no_certificate"
+        return self
+
+    @model_validator(mode="after")
     def _gate_kashrut_dairy(self) -> Self:
         # MEH-4379 (חוק איסור הונאה בכשרות, MEH-986): a dairy / meat / parve
         # mark next to no verified kashrut would read as a kashrut claim. Same
@@ -372,14 +398,8 @@ class ProducerListOut(BaseModel):
         # no expiry or an expiry still ahead (naive UTC, like the columns).
         if self._KASHRUT_DAIRY_RAW:
             return self
-        expires = self.kashrut_expires_at
-        if expires is not None and expires.tzinfo is not None:
-            # An aware value is converted to UTC, not just stripped.
-            expires = expires.astimezone(timezone.utc).replace(tzinfo=None)
-        verified = self.kashrut_verified_at is not None and (
-            expires is None or expires > utc_now()
-        )
-        if not verified:
+        # MEH-4476: the one Python copy of the rule (kashrut_status.py).
+        if not kashrut_current(self.kashrut_verified_at, self.kashrut_expires_at):
             self.kashrut_dairy = None
         return self
 
@@ -433,6 +453,15 @@ class ProducerListOut(BaseModel):
         else:
             model.verification_tier = None
         return model
+
+    # MEH-4475: «פתוח בשבת» — derived, never stored (services/open_saturday.py,
+    # the same three sources as ?open_saturday). The chip counts this flag.
+    open_saturday: bool = False
+
+    @model_validator(mode="after")
+    def _derive_open_saturday(self) -> Self:
+        self.open_saturday = opens_on_saturday(self)
+        return self
 
     @model_validator(mode="after")
     def _derive_lat_lng_from_primary_location(self) -> Self:
@@ -503,12 +532,8 @@ class ProducerDetailOut(ProducerListOut):
     delivery_areas: list[DeliveryAreaOut] = []
     report_count: int = 0
     created_at: datetime | None = None
-    # MEH-1291: public freshness signal ("עודכן לאחרונה"). Nullable — NULL for
-    # producers never edited since the Chunk A migration (a3f1c9d2e4b7 added the
-    # column without backfill), so the page renders nothing for them. Stamped by
-    # the model-level onupdate=func.now() (models.py:186) on every owner/admin
-    # edit. Read-only exposure — never accepted as input.
-    updated_at: datetime | None = None
+    # MEH-1291: `updated_at` ("עודכן לאחרונה") moved up to ProducerListOut —
+    # this class inherits it, so the detail contract is unchanged.
     # MEH-53: Instagram story card URL (Cloudinary).
     story_card_url: str | None = None
     # MEH-1335: owner story fields — deliberately PUBLIC (unlike address just
@@ -857,3 +882,10 @@ class ProducerOwnerOut(_ZonesOut, ProducerDetailOut):
     # the submit gate counts one as the offering when there is no product.
     # Filled by GET/PUT /producers/me; 0 elsewhere (fail-closed).
     owner_experiences_count: int = 0
+    # MEH-4463: customer-question ids this page does not answer yet, most
+    # important first (services/customer_questions.py). Filled by GET/PUT
+    # /producers/me; empty on every other serializer path.
+    customer_questions_missing: list[str] = []
+    # MEH-4463: tips the owner marked «לא רלוונטי לעסק שלנו»
+    # (services/dismissed_hints.py). Owner-only.
+    dismissed_hints: list[str] = []

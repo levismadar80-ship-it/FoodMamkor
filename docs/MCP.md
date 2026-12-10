@@ -26,8 +26,8 @@ business page already shows. Card: MEH-2109.
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `delivery_day` (Hebrew weekday), `limit` (≤ 20) — all optional | `total`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates, delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), rating, verification) |
-| `get_business` | `slug` | the same summary plus opening hours, delivery areas, contact links (phone, website, Instagram — what the page shows), up to 30 products with price and allergens |
+| `search_businesses` | `query`, `category`, `city`, `region` (Hebrew region word, e.g. «הצפון»), `kosher`, `no_kashrut_certificate` (bool, MEH-4476; not with `kosher`), `open_saturday` (bool, MEH-4475), `delivery_day` (Hebrew weekday), `limit` (≤ 20), `offset`, and the search page's filters (`diet`, `fully`, `allergen_free`, `kosher_level`, `kashrut_type`, `cuisine`, `service`, `delivers_to`, `takes_orders`, `order_date`, `order_hours_open_now`, `offers`, `verified`, `in_season`, `grass_fed`, `sort`; `backend/app/services/mcp_search_args.py`) — all optional | `total`, `results[]` (name, slug, **url**, city, description, categories, kashrut certificates (current only), **kashrut_certificate** (yes / no: the owner said none / unknown), delivers / pickup / **walk_in_store** (a store with opening hours; `sells_on_site` is the older name, same value) / **takes_orders** (ordering on the site; `get_order_menu` has the menu), **open_saturday** (hours or order window give a time on Saturday; no hours = false), rating, verification) |
+| `get_business` | `slug` | the same summary plus opening hours, delivery areas, contact links (phone, website, Instagram — what the page shows), delivery fees and per-town details, order hours, payment, places, up to 30 products with price, diet marks, allergens (null = not declared, [] = none), ingredients, days and sizes (`backend/app/services/mcp_business_out.py`) |
 | `list_categories` | — | every category's name and slug |
 | `search_events` | `query`, `city`, `category` (שוק / קטיף / טעימות / אחר), `from_date`, `to_date` (`YYYY-MM-DD`), `limit` | upcoming public events, soonest first: title, **url**, date, times, city, place, price (null with `price_on_request` true when the business gives it only on request), places left, the business and its page |
 | `search_experiences` | `query`, `city`, `category` (the experience categories), `limit` | approved upcoming or recurring experiences of a live business: title, **url**, date (none when «בתיאום מראש»), time, duration, recurring schedule, upcoming dates, price per person, `price_on_request`, places left, the business |
@@ -126,7 +126,7 @@ every tool (`tools[]`), held equal to the server by `tests/test_meh2109_agent_si
 
 | Directory | State | How |
 |---|---|---|
-| Official MCP Registry | **published** 03/12/2026, `io.github.levismadar80-ship-it/mehamakor` 1.1.0; source now at 1.2.0 (the two order tools), to publish after the release that ships them ([entry](https://registry.modelcontextprotocol.io/v0.1/servers?search=mehamakor)); source `docs/mcp/server.json` (#5769). The server card (`frontend/public/.well-known/mcp/server-card.json`) and the server's `initialize` answer carry the same name and version (`tests/test_meh2109_agent_site.py`). | `mcp-publisher login github` as the repo owner, then, from `docs/mcp/`, `mcp-publisher publish` (it reads `server.json` in the current folder). An update = a new `version` (a published version is never edited or deleted). |
+| Official MCP Registry | **renamed 09/12/2026 to `il.co.mehamakor/mehamakor`** (domain namespace, HTTP auth: the public key is `frontend/public/.well-known/mcp-registry-auth`, the private key stays on Sapir's PC in `~/.mehamakor-registry/`; Ora's «Listed in MCP registries» counts only a domain-verified entry, and the GitHub name no longer shows). Before that: published 03/12/2026 as `io.github.levismadar80-ship-it/mehamakor` 1.1.0, which stays in the registry under the old name; source now at 1.2.0 (the two order tools), to publish after the release that ships them ([entry](https://registry.modelcontextprotocol.io/v0.1/servers?search=mehamakor)); source `docs/mcp/server.json` (#5769). The server card (`frontend/public/.well-known/mcp/server-card.json`) and the server's `initialize` answer carry the same name and version (`tests/test_meh2109_agent_site.py`). | `mcp-publisher login github` as the repo owner, then, from `docs/mcp/`, `mcp-publisher publish` (it reads `server.json` in the current folder). An update = a new `version` (a published version is never edited or deleted). |
 | Claude Connectors Directory | form, by Sapir | claude.ai/directory/manage → Submit new → MCP connector (needs a paid claude.ai plan). Auth: none. Documentation URL: `https://mehamakor.co.il/he/mcp` (the public docs page, #5770). |
 | ChatGPT apps / plugins | form, by Sapir | platform.openai.com, after individual verification of the OpenAI organization. Needs a domain token at `/.well-known/openai-apps-challenge` (a frontend route, added once OpenAI issues the token). |
 
@@ -150,6 +150,16 @@ takes `offset` and answers `next_offset` (null on the last page). Added 08/12:
 search returned 20 of 29 businesses with no next page, so an agent never saw
 nine a visitor sees. A tool with a `limit` and no `offset` fails
 `tests/test_meh2109_mcp_output_docs.py`.
+
+**The agent sees what the site shows.** Every axis of the public business list
+(`SearchFilters`, `backend/app/services/search_service.py`) is either a
+`search_businesses` argument or in `NOT_EXPOSED` with a reason
+(`backend/app/services/mcp_search_args.py`), and every field of the business
+page payload (`ProducerDetailOut`, `ProductOut`) is either shown or in a
+`*_NOT_SHOWN` table with a reason (`backend/app/services/mcp_business_out.py`).
+`tests/test_meh2109_mcp_parity.py` fails on a new filter or field until one
+of the two is chosen. Added 08/12: the agent had 6 of the page's ~30 filters
+and 4 of 28 product fields, and could not tell a vegan product from text.
 
 **Agent questions** (`scripts/mcp/agent_questions.py`, run by hand; it spends
 Claude API tokens): asks Claude a customer's yes/no questions through the
@@ -267,8 +277,29 @@ and 2,000/min per IP): ours are per connection and per IP.
   (`/about.md`, `/en/about.md`, `/map.md`, `/join/pricing.md`): an afterFiles
   rewrite in `frontend/next.config.js` sends `/<path>.md` to
   `frontend/app/agent-md/[...path]/route.js`, which builds it from the page's
-  own messages (`frontend/lib/page-md.js`). A `.md` path with no twin answers
-  404 with a Markdown body.
+  own messages (`frontend/lib/page-md.js`). Since 09/12 `/mcp.md`, every page
+  `/llms.txt` lists, and each business (`/<slug>.md`) have a twin too
+  (`frontend/lib/agent-twins.js`). A `.md` path with no twin answers 404 with a
+  Markdown body.
+- **Content negotiation (09/12).** A page URL itself answers Markdown when the
+  request asks for it (`Accept: text/markdown` preferred over HTML), or when a
+  user-driven assistant fetch (ChatGPT-User, Claude-User, Perplexity-User)
+  does not ask for HTML. The middleware (`markdownTwin`) rewrites to the twin
+  and sets `Vary: Accept`; the HTML answer carries `Vary: Accept` too. A
+  browser always asks for HTML, so people see no change. Rules:
+  `frontend/lib/md-twins.js`.
+  Known limits: `/en` asks go to the Hebrew `/index.md` (as `/llms.txt`), the
+  twin of a listed page is its Hebrew `/llms.txt` line in either locale, and a
+  moved business slug answers the Markdown 404 (the HTML path redirects it).
+- **Skill, auth and Schema Feed (09/12).** `/.well-known/agent-skills/index.json`
+  (Agent Skills discovery 0.2.0) lists one skill, `mehamakor/SKILL.md`, with
+  its sha256 digest; `frontend/__tests__/AgentReadyFiles.test.js` fails when
+  the file changes and the digest does not. `/auth.md` explains in prose the
+  no-login reads and the OAuth 2.1 flow of the owner and customer servers; the
+  public OpenAPI declares the same flow as `components.securitySchemes`
+  (scopes from `oauth_server.py`). `/schema-feed.jsonl` is one schema.org
+  FoodEstablishment per approved business (the node the business page
+  carries), and `/schemamap.xml`, named by robots.txt `Schemamap:`, points at it.
 - **Link header and API catalog.** `/`, `/he` and `/en` answer with an RFC 8288
   `Link` header (Markdown twin, llms.txt, sitemap, ARD, API catalog), from
   `frontend/lib/agent-links.cjs`. `/.well-known/api-catalog` (RFC 9727) points
@@ -288,7 +319,7 @@ asks. The public server above is untouched and stays anonymous.
 | Auth | OAuth 2.1 bearer token; no token → `401` with `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/api/mcp/owner", scope="business:read business:write"` |
 | Discovery | `/.well-known/oauth-protected-resource[/api/mcp/owner]` (RFC 9728) · `/.well-known/oauth-authorization-server` (RFC 8414) |
 | Clients | CIMD (`client_id` = an https URL on claude.ai, claude.com, chatgpt.com, openai.com) or dynamic registration (`POST /api/oauth/register`, RFC 7591). Public clients only, PKCE S256 only |
-| Redirect URIs | https on `claude.ai`, `claude.com`, `chatgpt.com` only; compared exactly |
+| Redirect URIs | the published callbacks of Claude (`claude.ai`, `claude.com`), ChatGPT (`chatgpt.com`), Perplexity (`www.perplexity.ai`, `enterprise.perplexity.ai`) and Gemini (Google's relay `oauth-redirect{,-sandbox,-test}.googleusercontent.com/{r,a}/…`, six in one registration); compared exactly. One client = one app |
 | Consent | `https://mehamakor.co.il/oauth/authorize` — the owner signs in with her usual account and approves |
 | Tokens | access 1 h, refresh 30 days, rotated on every refresh; SHA-256 only in `oauth_grants` |
 | Audience | every grant is `owner` or `customer`; this server reads only `owner` grants, and a CHECK ties an owner grant to a business (`oauth_grants_audience_producer_check`) |
@@ -303,11 +334,31 @@ asks. The public server above is untouched and stays anonymous.
 | Tool | Scope | What it does |
 |---|---|---|
 | `get_my_business` | `business:read` | name, page URL, live or not, dashboard link |
+| `get_my_page` | `business:read` | what the page tools can change: order hours per weekday, special dates, payment, delivery fee / free-delivery threshold / minimum order, pause or vacation |
+| `list_my_products` | `business:read` | her non-draft products (`limit` ≤ 50, `offset`): price, unit, stock, ingredients, allergens, storage |
+| `update_page_details` | `business:write` | order hours, special dates, payment, delivery costs; `clear` removes a value |
+| `set_availability` | `business:write` | a break with a return date (`on_vacation`), or taking orders again |
+| `update_product` | `business:write` | one product's name, description, price, unit, ingredients, allergens, storage; `in_stock` only while ordering is open |
+| `create_product` | `business:write` | a new product, without a photo (added in the dashboard) |
 | `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |
 | `get_order` | `business:read` | one order: items, totals, slot, notes, proposal |
 | `confirm_order` | `business:write` | confirm, optionally with a final total |
 | `decline_order` | `business:write` | decline, with an optional note to the customer |
 | `propose_order_change` | `business:write` | propose a new slot and/or total, with a note |
+
+The page tools (`services/mcp_owner_page.py`, `services/mcp_owner_page_writes.py`,
+08/12/2026) run the dashboard's own saves: `update_owner_producer` (the same
+as `PUT /producers/me`, which the dashboard assistant's drafts also save
+through) and `services/owner_page_writes.py` (product create/update, the
+availability switch), so the same validation, AI review of changed text,
+admin pings and alerts apply. They are preview then confirm, as below; the
+token binds the tool, the exact arguments and the values they replace as they
+stood at the preview, checked under the save's own lock (a new product binds
+the product count). A token is spent when its save succeeds, so it cannot be
+replayed even after the values it bound come back. They cannot reach the
+name, phone, address, photos or categories, delete anything, or touch a
+draft product or another business's. Applied writes share one budget per
+business, 60 an hour across all of its apps.
 
 The order tools answer only when ordering is switched on
 (`product_orders_enabled()`), and run the same moves as the dashboard
@@ -346,6 +397,7 @@ Checked on every call, so a stolen token dies with its cause:
 
 - she approves the same app again (one connection per owner × business × app);
 - the token is revoked (`POST /api/oauth/revoke`);
+- she disconnects it in her settings («עוזרי AI מחוברים», `DELETE /api/oauth/connections/{id}`, MEH-2109 08/12);
 - her account is blocked or deleted, she changes her password, or she signs out
   of every device (`token_version`);
 - she no longer owns that business (`users.producer_id` changed);
@@ -432,7 +484,16 @@ connection's account; no tool takes a user, a name or a phone.
   app is one line in `REDIRECT_URIS` / `CIMD_HOSTS`
   (`backend/app/services/oauth_clients.py`). The allowlist is by exact
   callback URI, not by origin: an open redirect anywhere else on claude.ai or
-  chatgpt.com must not be able to receive a code.
+  chatgpt.com must not be able to receive a code. Sapir 08/12/2026: «רק את
+  הגדולים» — Claude, ChatGPT, Perplexity, Gemini; not Le Chat, and the
+  consumer Copilot cannot add a server.
+- **The name she sees comes from the callback**, never from the client's own
+  `client_name` (`app_name_for`): a client cannot call itself «מהמקור» while
+  its codes go elsewhere. The consent screen's «תחזרו אל» names
+  gemini.google.com for Gemini, not Google's relay host (`return_host`).
+- **A refused app is not lost.** A registration refused for its redirect URIs
+  is logged and put in the 08:00 admin digest, one line per app and host, at
+  most 5 at a time (`backend/app/services/oauth_refusals.py`).
 - **Rate limit per connection.** `POST /mcp/owner` is 120/min keyed on the
   token's hash: every owner's calls arrive from the same few egress IPs of
   Claude or ChatGPT, so a per-IP limit would be one limit shared by all.

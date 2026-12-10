@@ -17,7 +17,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.market import MARKET  # MEH-4444
 from app.services.mcp_paging import NEXT_OFFSET_DOC
+
+# MEH-4444: the currency sign of the market, not a literal.
+_CUR = MARKET.currency_symbol
 
 # A path is "field", "field.sub" or "list[].field".
 Docs = dict[str, str]
@@ -47,7 +51,13 @@ _BUSINESS_CARD: Docs = {
     "description": "What it says about itself, in Hebrew.",
     "categories": "Its categories on the site (Hebrew).",
     "kosher_certificates": (
-        "Kashrut certificates on file. Empty means none on file, not 'not kosher'."
+        "Current kashrut certificates on file. Empty means none on file, not 'not kosher'."
+    ),
+    "kashrut_certificate": (
+        "yes: a kashrut certificate we checked. no: the owner said the business "
+        "has no kashrut certificate; this does not say the food is not kosher. "
+        "unknown: the owner never said. Never call a business kosher from "
+        "anything but yes."
     ),
     "delivers": (
         "The business says it delivers. Arranged with the business; not an "
@@ -56,6 +66,11 @@ _BUSINESS_CARD: Docs = {
     "offers_pickup": (
         "The business has a place to collect from. Arranged with the "
         "business; not an order on Mehamakor (see takes_orders)."
+    ),
+    "open_saturday": (
+        "True when its opening hours, a location's hours or its order hours "
+        "include Saturday. False also when it gave no hours: say 'not listed', "
+        "not 'closed on Saturday'."
     ),
     "walk_in_store": (
         "A physical store with opening hours: you can walk in and buy. Says "
@@ -74,6 +89,40 @@ _BUSINESS_CARD: Docs = {
         "null: neither."
     ),
     "image": "A photo or logo URL.",
+    # 08/12: the marks the search page filters by (services/mcp_business_out).
+    "diet": (
+        "Diet marks at least one of its products carries: gluten_free, "
+        "lactose_free, no_added_sugar, vegan, vegetarian. Not every product: "
+        "check products[].diet. gluten_free, lactose_free and no_added_sugar "
+        "are the business's own declaration; say so, and that someone with a "
+        "medical need should ask it."
+    ),
+    "whole_range": (
+        "vegan / vegetarian when the business declares its WHOLE range so."
+    ),
+    "kashrut_type": "dairy, meat or parve, per its checked kashrut; null when not stated.",
+    "certificates": (
+        "Non-kashrut certificates Mehamakor checked and that are current: "
+        "organic-certified, olive-oil-lab, olive-oil-board. Empty: none on file. "
+        "Only organic-certified supports calling it organic."
+    ),
+    "cuisine": "Cooking styles of its prepared food (codes, e.g. mizrahi).",
+    "offers": (
+        "What it has open now: rescue_today (a rescue bag today), group_buy, "
+        "event, experience. The search_* tools list them."
+    ),
+    "on_break_until": (
+        "Date (YYYY-MM-DD) it returns from a break; null when not on a break. "
+        "On a break it takes no orders."
+    ),
+    "in_season": (
+        "The category slug in season this month for what it sells (e.g. "
+        "honey), from the calendar; null otherwise. Not the in_season search "
+        "filter, which is an editor's mark."
+    ),
+    "grass_fed": "True when the business declares grass-fed animals (its declaration).",
+    "reservist_owned": "True when the business declares it is owned by a reservist (a site badge).",
+    "price_range": "Its starting price as free text (Hebrew, e.g. «מ-₪65/ק״ג»); null when not set.",  # guard-ok: an example of the stored text, read by AI clients
 }
 
 _PRODUCT: Docs = {
@@ -85,7 +134,33 @@ _PRODUCT: Docs = {
     "products[].price.max": "Highest price in shekels (sizes); equals min when one price.",
     "products[].price.currency": "Always ILS.",
     "products[].price.unit": "What the price is per (unit, kg, pack...).",
-    "products[].allergens": "Allergens the business listed.",
+    "products[].allergens": (
+        "Allergens the business declared it contains; []: declared none; "
+        "null: not declared (unknown, ask the business)."
+    ),
+    "products[].diet": (
+        "Diet marks of this product (gluten_free, lactose_free, "
+        "no_added_sugar, vegan, vegetarian); gluten_free, lactose_free and "
+        "no_added_sugar are the business's declaration."
+    ),
+    "products[].may_contain": "Allergens it may contain (traces); null when not stated.",
+    "products[].gluten_detail": "The business's note on gluten (Hebrew); null when none.",
+    "products[].nuts_detail": "The business's note on nuts (Hebrew); null when none.",
+    "products[].ingredients": "Ingredients as the business wrote them (Hebrew); null when none.",
+    "products[].storage": "How to keep it (Hebrew); null when none.",
+    "products[].available_days": "Hebrew weekdays it is made; null: every day.",
+    "products[].lead_days": "Days of notice it needs; null for none.",
+    "products[].variants": "Sizes or flavours.",
+    "products[].variants[].name": "The size or flavour.",
+    "products[].variants[].price_ils": "Its price in shekels; null when not set.",
+    "products[].variants[].in_stock": "False: not available now.",
+    "products[].made_by": (
+        "Set when another business makes it and this one sells it: that "
+        "business's name and slug."
+    ),
+    "products[].made_by.name": "The maker's name.",
+    "products[].made_by.slug": "The maker's slug (get_business).",
+    "products[].kosher_stamp": "The kashrut supervisor named on its packaging; null when none.",
 }
 
 _BUYER_ORDER_FIELDS: Docs = {
@@ -105,20 +180,20 @@ _BUYER_ORDER_FIELDS: Docs = {
     "items[].name": "The product.",
     "items[].variant": "The size or flavour; null when none.",
     "items[].qty": "How many.",
-    "items[].unit_price": 'Price of one, as text with a ₪ sign (e.g. "12.50 ₪").',
+    "items[].unit_price": f'Price of one, as text with a {_CUR} sign (e.g. "12.50 {_CUR}").',
     "items[].price_is_estimate": (
         "True when the price depends on weight; the business sets the final price."
     ),
     "items[].note": "Her note on this item.",
-    "total": "The total, as text with a ₪ sign: the final one once set, else the estimate.",
-    "delivery_fee": 'The delivery fee, as text with a ₪ sign; null or "0 ₪" for a pickup.',
+    "total": f"The total, as text with a {_CUR} sign: the final one once set, else the estimate.",
+    "delivery_fee": f'The delivery fee, as text with a {_CUR} sign; null or "0 {_CUR}" for a pickup.',
     "can_cancel": "True while she can still cancel (before the business's cutoff).",
     "pickup_code": "The code she shows at pickup; null until confirmed.",
     "business_note": "A note the business wrote to her.",
     "proposal": "The change the business offers; null unless change_proposed.",
     "proposal.slot_start": "The new time it offers, start (ISO 8601 with a UTC offset; say it in Israel time).",
     "proposal.slot_end": "The new time it offers, end (ISO 8601 with a UTC offset; say it in Israel time).",
-    "proposal.total": "The new total it offers, as text with a ₪ sign.",
+    "proposal.total": f"The new total it offers, as text with a {_CUR} sign.",
     "proposal.note": "Why, in the business's words.",
     "orders_url": "Her orders page on Mehamakor.",
 }
@@ -134,25 +209,25 @@ _OWNER_ORDER_FIELDS: Docs = {
     "slot_start": "When the window starts (ISO 8601 with a UTC offset; say it in Israel time).",
     "slot_end": "When it ends (ISO 8601 with a UTC offset; say it in Israel time).",
     "customer_name": "The customer's name.",
-    "total": "Total, as text with a ₪ sign: final once set, else the estimate.",
+    "total": f"Total, as text with a {_CUR} sign: final once set, else the estimate.",
     "items": "What was ordered.",
     "items[]": "One line: quantity × product.",
     "items[].name": "The product.",
     "items[].variant": "The size or flavour; null when none.",
     "items[].qty": "How many.",
-    "items[].unit_price": 'Price of one, as text with a ₪ sign (e.g. "12.50 ₪").',
+    "items[].unit_price": f'Price of one, as text with a {_CUR} sign (e.g. "12.50 {_CUR}").',
     "items[].price_is_estimate": "True when the price depends on weight.",
     "items[].note": "The customer's note on this item.",
-    "estimated_total": "The total at ordering time, as text with a ₪ sign.",
-    "final_total": "The total you set, as text with a ₪ sign; null until set.",
-    "delivery_fee": "Delivery fee, as text with a ₪ sign; null for a pickup.",
+    "estimated_total": f"The total at ordering time, as text with a {_CUR} sign.",
+    "final_total": f"The total you set, as text with a {_CUR} sign; null until set.",
+    "delivery_fee": f"Delivery fee, as text with a {_CUR} sign; null for a pickup.",
     "delivery_city": "Delivery town; null for a pickup.",
     "customer_note": "The customer's note on the order.",
     "owner_note": "Your note to the customer.",
     "proposal": "The change you offered; null unless change_proposed.",
     "proposal.slot_start": "Offered time, start (ISO 8601 with a UTC offset; say it in Israel time).",
     "proposal.slot_end": "Offered time, end (ISO 8601 with a UTC offset; say it in Israel time).",
-    "proposal.total": "Offered total, as text with a ₪ sign.",
+    "proposal.total": f"Offered total, as text with a {_CUR} sign.",
     "proposal.note": "Your reason.",
     "contact_details": "How to reach the customer, once the order is confirmed.",
     "created_at": "When it was ordered (ISO 8601 with a UTC offset; say it in Israel time).",
@@ -196,6 +271,57 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "opening_hours": "Opening hours as the business wrote them (Hebrew).",
         "delivery": "Where it delivers, as the business declared.",
         "delivery.delivers": "Same as delivers.",
+        "delivery.fee": "Delivery fee in shekels; null when not stated (see area_details).",
+        "delivery.min_order": "Minimum order for delivery in shekels; null when none stated.",
+        "delivery.free_above": "Free delivery from this order total in shekels; null when none.",
+        "delivery.days_min": "Fewest days from order to delivery; null when not stated.",
+        "delivery.days_max": "Most days from order to delivery; null when not stated.",
+        "delivery.excluded_cities": "Towns it says it does NOT deliver to (Hebrew).",
+        "delivery.area_details": "Per town or zone, when the business set them (at most 50).",
+        "delivery.area_details[].city": "The town (Hebrew).",
+        "delivery.area_details[].zone": "Its zone name; null when none.",
+        "delivery.area_details[].days": "Hebrew weekdays it delivers there.",
+        "delivery.area_details[].fee": "Fee there in shekels; null: the general fee.",
+        "delivery.area_details[].min_order": "Minimum order there in shekels; null: none stated.",
+        "delivery.area_details[].free_above": "Free from this total there in shekels; null: none.",
+        "delivery.area_details[].order_by_day": "Hebrew weekday by which to order; null: none.",
+        "delivery.area_details[].order_by_time": "HH:MM (Israel time) on order_by_day; null: none.",
+        "delivery.area_details[].days_min": "Fewest days to deliver there; null: not stated.",
+        "delivery.area_details[].days_max": "Most days to deliver there; null: not stated.",
+        "gluten_free_kitchen": (
+            "dedicated: the business declares no gluten in its kitchen; shared: "
+            "gluten is handled there too; unknown: not stated. Its declaration."
+        ),
+        "lactose_free_kitchen": "Same as gluten_free_kitchen, for milk.",
+        "order_hours": (
+            "Hours it takes orders by message or phone, per English weekday: "
+            "lists of {open, close} in Israel time. null: not stated."
+        ),
+        "special_hours": (
+            "Date overrides (YYYY-MM-DD): ranges of {open, close}, [] = closed "
+            "that day, and an optional Hebrew note. null: none."
+        ),
+        "payment": (
+            "How it is paid, as the business declared: methods (bit, paybox, "
+            "bank_transfer, cash, credit_card), timing (advance, on_pickup, "
+            "deposit), a Hebrew note, and its own payment link. Mehamakor takes "
+            "no payment. null: not stated."
+        ),
+        "places": "Its places: branch (a store or site), pickup point or market stand (at most 20).",
+        "places[].kind": "branch, pickup or market_stand.",
+        "places[].main": "True for its main place.",
+        "places[].label": "Its name (Hebrew); null when none.",
+        "places[].city": "Its town (Hebrew).",
+        "places[].opening_hours": "Hours there as written (Hebrew); null when none.",
+        "places[].pickup_days": "Hebrew weekdays to collect there; null when not set.",
+        "places[].order_by_day": "Hebrew weekday by which to order; null: none.",
+        "places[].order_by_time": "HH:MM (Israel time) on order_by_day; null: none.",
+        "places[].note": "A pickup note (Hebrew); null when none.",
+        "sold_in_stores": "Stores that sell its products (Hebrew names).",
+        "external_order_form": "Its own order form URL, outside Mehamakor; null when none.",
+        "story": "The owner's story, shortened (Hebrew); null when none.",
+        "established_year": "Year it was founded; null when not stated.",
+        "video": "A video link about it; null when none.",
         "delivery.nationwide": "True when it says it delivers anywhere in Israel.",
         "delivery.areas": "Towns it says it delivers to (Hebrew, at most 50).",
         "delivery.offers_pickup": "Same as offers_pickup.",
@@ -320,6 +446,12 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "results[].price_per_unit.regular": "The business's usual price.",
         "results[].price_per_unit.group": "The group price now.",
         "results[].price_per_unit.currency": "Always ILS.",
+        "results[].bulk_price": (
+            "Quantity discount: a lower price for one order of at least"
+            " min_units; null when the business set none."
+        ),
+        "results[].bulk_price.min_units": "Units one order needs for this price.",
+        "results[].bulk_price.per_unit": "Price per unit for such an order, in shekels.",
         "results[].participants": "Who joined.",
         "results[].participants.joined": "How many joined so far.",
         "results[].participants.needed": "How many it needs to happen.",
@@ -441,6 +573,136 @@ OUTPUT_DOCS: dict[str, Docs] = {
         }
     ),
 }
+
+
+# Owner page tools (services/mcp_owner_page.py, 08/12/2026).
+_DAYS = ("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
+_RANGE: Docs = {"open": "Opens, HH:MM 24h, Israel time.", "close": "Closes, HH:MM 24h."}
+_ORDER_WINDOW: Docs = {
+    "order_window": (
+        "When she takes orders, per weekday. A day missing = no orders that "
+        "day; null = not stated."
+    ),
+    **{f"order_window.{d}": f"{d.capitalize()}'s time ranges." for d in _DAYS},
+    **{f"order_window.{d}[].{k}": text for d in _DAYS for k, text in _RANGE.items()},
+}
+_PRODUCT_FIELDS: Docs = {
+    "id": "The product's id, for update_product.",
+    "name": "Its name (Hebrew).",
+    "description": "Its description (Hebrew).",
+    "price_min_ils": "Price in shekels (or the low end of a range). Null = not stated.",
+    "price_max_ils": "The high end of a price range; null when one price.",
+    "price_unit": "What the price is for (unit, kg, 100g, jar, ...).",
+    "in_stock": "False = shown as out of stock.",
+    "ingredients": "Ingredients as she wrote them (Hebrew).",
+    "allergens": "Allergen codes it contains.",
+    "may_contain": "Allergen codes it may contain (cross-contact).",
+    "no_allergens": "True = she stated it has none of the listed allergens.",
+    "storage_info": "Storage and shelf life (Hebrew).",
+}
+OWNER_PAGE_DOCS: dict[str, Docs] = {
+    "get_my_page": {
+        "name": "Your business's name.",
+        "availability_state": (
+            "accepting_orders, or a pause/vacation state shown on the page."
+        ),
+        "vacation_until": "Date she is back (YYYY-MM-DD); null when none.",
+        **_ORDER_WINDOW,
+        "special_hours": "Dates whose order hours differ (holidays). Empty = none.",
+        "special_hours[].date": "The date, YYYY-MM-DD.",
+        "special_hours[].ranges": "Order hours that date; empty = closed.",
+        **{f"special_hours[].ranges[].{k}": t for k, t in _RANGE.items()},
+        "special_hours[].note": "Her note for that date (Hebrew).",
+        "payment": "How customers pay; null = not stated.",
+        "payment.methods": "bit, paybox, bank_transfer, cash, credit_card.",
+        "payment.timing": "advance, on_pickup or deposit; null = not stated.",
+        "payment.note": "Her note on payment (Hebrew).",
+        "payment.link": "Her own prepay link, when one.",
+        "offers_delivery": "True when she delivers.",
+        "delivery_fee_ils": "Delivery fee, whole shekels. 0 = free; null = not stated.",
+        "free_delivery_above_ils": "Free delivery from this order total; null = none.",
+        "delivery_min_order_ils": "Minimum order for delivery; null = none.",
+        "dashboard_url": "Where she edits the page herself.",
+    },
+    "list_my_products": {
+        "products": "Her products, in the order shown on the page.",
+        **_under("products[].", _PRODUCT_FIELDS),
+        "total": "How many in all.",
+        "shown": "How many are in this answer.",
+        "next_offset": NEXT_OFFSET_DOC,
+        "dashboard_url": "Where she edits products herself.",
+    },
+}
+_PAGE_WRITE_ENVELOPE: Docs = {k: v for k, v in _WRITE_ENVELOPE.items() if k != "order"}
+_PAGE_STATE: Docs = {
+    k: v
+    for k, v in OWNER_PAGE_DOCS["get_my_page"].items()
+    if k.split(".")[0].split("[")[0]
+    in {
+        "order_window",
+        "special_hours",
+        "payment",
+        "delivery_fee_ils",
+        "free_delivery_above_ils",
+        "delivery_min_order_ils",
+    }
+}
+_AVAILABILITY: Docs = {
+    "state": "accepting_orders, or on_vacation (a break shown on the page).",
+    "vacation_until": "Date she is back (YYYY-MM-DD); null when none.",
+}
+
+
+def _states(prefixes: tuple[str, ...], fields: Docs) -> Docs:
+    out: Docs = {}
+    for prefix in prefixes:
+        out[prefix] = {
+            "will_apply": "Exactly what confirm=true will save.",
+            "before": "These values on the page now.",
+            "after": "These values once saved.",
+        }.get(prefix, "")
+        out.update(_under(f"{prefix}.", fields))
+    return out
+
+
+_PRODUCT_STATE: Docs = {"product_id": "The product."} | {
+    k: v for k, v in _PRODUCT_FIELDS.items() if k != "id"
+}
+OWNER_PAGE_DOCS.update(
+    {
+        "update_page_details": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(("will_apply", "before", "after"), _PAGE_STATE),
+            "will_apply.clear": "Values it will remove from the page.",
+            "page": "The changed values as saved.",
+            **_under("page.", _PAGE_STATE),
+            "dashboard_url": "Where she edits the page herself.",
+        },
+        "set_availability": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(("will_apply", "before", "after"), _AVAILABILITY),
+            "availability": "Her availability as saved.",
+            **_under("availability.", _AVAILABILITY),
+        },
+        "update_product": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(("will_apply", "before", "after"), _PRODUCT_STATE),
+            "product": "The product as saved.",
+            **_under("product.", _PRODUCT_FIELDS),
+            "dashboard_url": "Where she edits products herself.",
+        },
+        "create_product": {
+            **_PAGE_WRITE_ENVELOPE,
+            **_states(("will_apply", "before", "after"), _PRODUCT_STATE),
+            "before.products": "How many products the page has now.",
+            "product": "The new product as saved.",
+            **_under("product.", _PRODUCT_FIELDS),
+            "dashboard_url": "Where she adds the photo.",
+            "photo_hint": "A reminder to add a photo.",
+        },
+    }
+)
+OUTPUT_DOCS.update(OWNER_PAGE_DOCS)
 
 
 def _node(tree: dict[str, Any], parts: list[str]) -> dict[str, Any]:

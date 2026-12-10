@@ -120,13 +120,17 @@ host:collectivecrop.com	none	a source link on an article
 host:data.gov.il	none	public business registry lookup (a business's licence, not a person)
 host:developer.chrome.com	none	docs link in a comment
 host:developers.facebook.com	none	a docs link
+host:developers.google.com	none	a link on /join to Google's own page on how search works (a source note); the visitor opens it, nothing is sent
+host:docs.google.com	none	catalog sync (ADR-044): the server reads a Google Sheet that its owner connected (CSV export, redirect to googleusercontent.com); a read, no personal data is sent
 host:docs.svix.com	none	a docs link in a comment (Resend webhooks)
+host:enterprise.perplexity.ai	ai_clients	an AI assistant the user connects (OAuth redirect)
 host:eu-assets.i.posthog.com	posthog	PostHog script, consent-gated
 host:eu.i.posthog.com	posthog	PostHog, consent-gated
 host:evil.com	none	an attacker example in a redirect check
 host:evil.example	none	an attacker example in a validation comment
 host:faq.whatsapp.com	none	links
 host:fb.watch	none	video link pattern
+host:gemini.google.com	ai_clients	an AI assistant the user connects (MCP origin)
 host:generativelanguage.googleapis.com	google	search-by-meaning (Gemini)
 host:github.com	none	links
 host:graph.facebook.com	meta	WhatsApp Cloud API
@@ -138,6 +142,9 @@ host:mehamakor.co.il	none	our own site
 host:modelcontextprotocol.io	none	protocol docs link
 host:nextjs.org	none	docs link in a comment
 host:nominatim.openstreetmap.org	osm	address search when no other provider answers
+host:oauth-redirect-sandbox.googleusercontent.com	ai_clients	Gemini's OAuth redirect relay (an AI assistant the user connects)
+host:oauth-redirect-test.googleusercontent.com	ai_clients	Gemini's OAuth redirect relay (an AI assistant the user connects)
+host:oauth-redirect.googleusercontent.com	ai_clients	Gemini's OAuth redirect relay (an AI assistant the user connects)
 host:oauth2.googleapis.com	google	Google sign-in token check
 host:orders.co.il	none	example of an ordering-site address in a pattern
 host:places.googleapis.com	google	address search and business ratings
@@ -146,7 +153,8 @@ host:py.sdk.modelcontextprotocol.io	none	docs link
 host:registries.health.gov.il	none	link to the public health registry
 host:res.cloudinary.com	cloudinary	photos
 host:schema.org	none	structured-data vocabulary, no request
-host:staging.mehamakor.co.il	none	our own staging site
+host:spiegel.medill.northwestern.edu	none	a source link in an owner guide (reviews study); the visitor opens it, nothing is sent
+host:support.google.com	none	source links to Google help pages in owner guides; the visitor opens them, nothing is sent
 host:tile.openstreetmap.org	osm	map tiles
 host:unpkg.com	none	CSP allowance for a static asset host; nothing of ours sent
 host:validator.schema.org	none	docs link
@@ -160,9 +168,12 @@ host:www.clarity.ms	clarity	Clarity script, consent-gated
 host:www.facebook.com	none	links
 host:www.google.com	none	links to Google Maps / search, opened by the user
 host:www.gov.il	none	links
+host:www.indexnow.org	none	a source link in the self-check guide; the visitor opens it, nothing is sent
 host:www.instagram.com	none	links
-host:www.mehamakor.co.il	none	our own site
+host:www.kolzchut.org.il	none	source links (exempt dealer, distance selling) in owner guides; the visitor opens them, nothing is sent
 host:www.openstreetmap.org	none	attribution link
+host:www.perplexity.ai	ai_clients	an AI assistant the user connects (OAuth redirect)
+host:www.sitemaps.org	none	XML namespace, no request
 host:www.sustainweb.org	none	a source link on an article
 host:www.tiktok.com	none	links
 host:www.w3.org	none	XML / SVG namespace, no request
@@ -172,7 +183,6 @@ host:www.youtube.com	none	a link to a business's YouTube, opened by the user
 host:x.com	none	links
 npm:@phosphor-icons/react	none	icons, bundled
 npm:@sentry/nextjs	sentry	Sentry SDK in the browser and Next.js server
-npm:@swc/helpers	none	compiler helpers
 npm:@t3-oss/env-nextjs	none	env validation
 npm:@vercel/speed-insights	infra	page speed metrics to Vercel
 npm:axios	none	HTTP client to our own API
@@ -205,6 +215,7 @@ pip:httpx	none	generic HTTP client; each outside host it calls has its own host:
 pip:joserfc	none	tokens
 pip:jsonschema-rs	none	validation
 pip:mcp	ai_clients	MCP servers that connected AI assistants call
+pip:phonenumberslite	none	phone number parsing (offline, no network; MEH-4449)
 pip:pillow	none	image processing on our server
 pip:psycopg2-binary	none	database driver
 pip:pydantic	none	validation

@@ -160,7 +160,13 @@ export default defineConfig({
     // MEH-484 — flake visibility: keep trace + video small by default,
     // capture rich evidence only when a test fails or retries.
     screenshot: "only-on-failure",
-    trace: "on-first-retry",
+    // MEH-4450: the trace is taken on the FIRST attempt and kept only when it
+    // fails. «on-first-retry» traced the retry, which is the run that passes,
+    // so every flaky test reached a thread with no trace of the failure, and
+    // the MEH-4365 root fix had nothing to read. Screenshots off: the DOM
+    // snapshots carry the evidence and are cheaper (measured ~10% on a spec,
+    // vs ~14% with screenshots). Held by __tests__/PlaywrightTraceGuard.test.js.
+    trace: { mode: "retain-on-first-failure", screenshots: false, snapshots: true },
     video: "retain-on-failure",
     // MEH-3629: past Vercel Deployment Protection with the host-only bypass
     // cookie global-setup.ts writes here (empty on a local target). The secret

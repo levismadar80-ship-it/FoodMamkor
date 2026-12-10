@@ -29,6 +29,23 @@ mismatches, 0 orphans.
 
 ---
 
+## Running the tests a change affects: one command (MEH-4453)
+
+`python scripts/test_related.py` runs the tests a change can affect: files
+changed vs `origin/staging` plus the working tree, or the files named. Frontend
+goes to `vitest related --run` (vitest walks imports itself); backend picks
+every `tests/test_*.py` that imports a changed `app.*` module or a module that
+imports one (`--deep`: any distance; `app.main` and `app.router_registry` never
+spread a change); a changed `tests/conftest.py` or other non-`test_*` file
+under `tests/` runs the whole backend suite; a changed `scripts/checks/*` runs
+`run-all.sh`; a backend or frontend file it cannot map is named, never
+skipped in silence. Paths are read from where the command runs. `--list`
+prints without running. Use it instead of grepping for tests by hand. It is a
+fast first pass, not the full suite: CI still runs everything, and a test that
+reaches the change only through the HTTP client is not picked.
+
+---
+
 ## Every new guard test must be shown failing (MEH-1619)
 
 - Every new/strengthened assertion ships with a **demonstrated failing run**:
@@ -303,7 +320,9 @@ mechanical checks, then one rule for the threads:
 - **Mutation testing on the money-and-permissions set** (`[tool.mutmut]
   only_mutate` in `backend/pyproject.toml`). A PR that changes one of those
   files runs `bash scripts/mutation/run.sh` (≈1 h) and pastes its table under
-  `## Mutation`; `mutation-guard.sh` fails without it. Every `NEW SURVIVOR` is
+  `## Mutation`; `mutation-guard.sh` fails without it, and since MEH-4448 also
+  fails a section with no `TOTAL |` line or with a VOID / INCOMPLETE verdict: a
+  run that did not run is fixed, never written up as «not measured». Every `NEW SURVIVOR` is
   killed by a new test or explained in `backend/mutation-survivors.txt`.
 - **Property tests for pure money and date math** (Hypothesis,
   `tests/test_meh3295_properties.py`). A new fee, rounding, cap or
@@ -320,7 +339,7 @@ Run `/adversarial-review` on all changed files; fix every REFEREE verdict before
 the PR. The independent pass is a **fresh reviewer subagent** given the diff and
 the card's acceptance_criteria; its findings are fixed or answered in the PR. Its
 brief always asks one more question: which docs describe what this diff changed
-(rule 11), and were they updated in it (MEH-3192 — no guard can see this). It
+(rule 11), and were they updated in it (MEH-3192 — no guard can see this); and which sentence a business or a customer reads on the site (the FAQs, /join, emails, the chat prompt) this diff makes untrue (MEH-4459, Sapir 08/12: «איך זה לא התבסס על הקוד?»). It
 also asks whether a new component or helper in the diff already exists under
 another name (`docs/CODE_INDEX.md`, the `frontend/components/CLAUDE.md` catalog),
 or shows a concept a second feature now shows, which the rule of two moves to

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
+import { FreshSwr } from "./helpers/fresh-swr";
 import he from "../messages/he.json";
 import AdminExperiencesPage from "@/app/[locale]/admin/experiences/page";
 
@@ -59,6 +60,13 @@ vi.mock("@/lib/api", () => ({ default: apiMock }));
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }));
 vi.mock("@/lib/toast", () => ({ showToast: toastMock }));
 
+// MEH-4467: the queue is read through useUserApi (lib/use-admin-list.js),
+// which waits for a signed-in user and caches per key. Each render gets an
+// admin and its own SWR cache, so no test sees another's answer.
+vi.mock("@/lib/auth-context", () => ({
+  useAuth: () => ({ user: { id: "admin-1", role: "admin" }, loading: false }),
+}));
+
 vi.mock("@/components/InfoTooltip", () => ({ default: () => null }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...p }) => (
@@ -82,9 +90,11 @@ const bodyRows = () => document.querySelectorAll("tbody tr");
 async function renderWith(rows) {
   apiMock.state.rows = rows;
   render(
-    <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
-      <AdminExperiencesPage />
-    </NextIntlClientProvider>,
+    <FreshSwr>
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+        <AdminExperiencesPage />
+      </NextIntlClientProvider>
+    </FreshSwr>,
   );
   // The loading copy is the gate that proves the fetch resolved before any
   // count below is read — a 0-row assertion taken during loading would pass
