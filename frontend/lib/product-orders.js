@@ -25,10 +25,10 @@ import {
   GetOrderHistoryProducersMeProductOrdersOrderIdHistoryGetResponse,
   GetOrderMenuProducersProducerIdOrderMenuGetResponse,
   ListBusinessOrdersProducersMeProductOrdersGetResponse,
+  OrderBoardProducersMeProductOrdersBoardGetResponse,
 } from "@/lib/generated/api.zod";
 import { agorotToShekels, shekelsToAgorot } from "@/lib/money";
 import { parseCostInput } from "@/lib/pricing-calculator"; // REUSES: how a money field reads «1,250.5»
-import { loadOwedOrders, withOwed } from "@/lib/order-paid";  // MEH-3962
 
 import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { localMobile } from "@/lib/phone";  // MEH-4465
@@ -40,17 +40,15 @@ const TZ = MARKET_TIME_ZONE;
 export const PAGE_LIMIT = 50;
 // Fired after any order action, so the tab counter re-reads (use-orders-tab).
 export const ORDERS_CHANGED_EVENT = "product-orders-changed";
-// Open orders are read in full, page by page, up to this many pages each.
+// Accepted orders are read in full, page by page, up to this many pages each.
 const MAX_OPEN_PAGES = 10;
 /** A day / week / month view pages further than an open status: 5,000 orders (MEH-3962). */
 const RANGE_PAGES = 100;
-const DONE_STATUSES = ["handed", "declined", "cancelled", "expired", "no_show"];
 const NOT_FOUND = 404;
 
 // The four lists of the tab (approved copy: מחכות לטיפול / מאושרות / היום /
 // הסתיימו). `today` is a time filter over the open statuses, not a status.
 export const LIST_KEYS = /** @type {const} */ (["waiting", "confirmed", "today", "done"]);
-const OPEN_STATUSES = ["pending", "change_proposed", "confirmed", "ready"];
 const GROUP_OF = {
   pending: "waiting",
   change_proposed: "waiting",
@@ -266,13 +264,9 @@ async function ordersPage(params) {
   return ListBusinessOrdersProducersMeProductOrdersGetResponse.parse(data);
 }
 
-/**
- * Every order of these statuses, soonest first, paged under the cap. One
- * request a page for all of them (MEH-4233: it was one per status).
- * @param {string[]} statuses
- */
-async function allOf(statuses) {
-  return allPages({ status: statuses }, MAX_OPEN_PAGES * statuses.length);
+/** Every order of one status, soonest first, paged under the cap (the day sheet's accepted orders). */
+async function allOf(/** @type {string} */ status) {
+  return allPages({ status });
 }
 
 /**
@@ -295,28 +289,14 @@ export async function loadPendingPage() {
 }
 
 /**
- * The latest closed orders, soonest first. MEH-4233: one request, newest
- * first from the server, where it was a count and a page for each of the
- * five closed statuses (10 requests on every load of the tab).
- */
-async function latestDone() {
-  const got = await ordersPage({ status: DONE_STATUSES, limit: PAGE_LIMIT, newest: true });
-  return [...got.orders].reverse();
-}
-
-/**
- * The orders the tab shows: every open one (pending, change_proposed,
- * confirmed, ready), and the latest closed ones. MEH-4233: three requests in
- * all (open, closed, owed), under the server's 120 a minute even when a few
- * people of one business reload the tab together.
+ * The orders the tab shows: every open one, the latest page of each closed
+ * status, and every owed one (MEH-3962), in one request (MEH-4518, GET
+ * /board). It was ~15 requests, one per status, and a few reloads in a minute
+ * passed the list's 120/minute.
  */
 export async function loadOrders() {
-  const [owed, open, done] = await Promise.all([
-    loadOwedOrders(), // MEH-3962: an owed handed order older than the latest page
-    allOf(OPEN_STATUSES),
-    latestDone(),
-  ]);
-  return withOwed([...open, ...done], owed);
+  const { data } = await api.get("/producers/me/product-orders/board");
+  return OrderBoardProducersMeProductOrdersBoardGetResponse.parse(data).orders;
 }
 
 /**
