@@ -76,6 +76,9 @@ import { cartSlots, cartWays, removeFromCart } from "@/lib/product-weekdays";
 import { removeShort, shortName, stockSlots, stockShortText } from "@/lib/daily-stock";
 import Checkbox from "@/components/ui/Checkbox";
 import { clearSavedCart } from "@/lib/order-cart-saved";
+import FreeLines from "@/components/dashboard/orders/FreeLines"; // MEH-4518
+import { clearFreeLines, useFreeLines } from "@/lib/manual-free-lines"; // MEH-4518
+import { useResetAfterSend } from "@/lib/use-reset-after-send"; // MEH-4518
 
 const QUOTE_DELAY_MS = 400;
 
@@ -99,6 +102,9 @@ function keptPart(form) {
 }
 const CONFLICT = 409;
 const UNPROCESSABLE = 422;
+/** @type {import("@/lib/manual-free-lines").FreeLine[]} */
+const NO_FREE = [];
+const keepOpen = () => {};
 
 /**
  * @param {{
@@ -124,6 +130,11 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   const auth = /** @type {any} */ (useOptionalAuth());
   const signedIn = auth?.user ?? null;
   const me = manual ? null : signedIn;
+  // MEH-4518: the owner's lines that are not on the menu (never a buyer's).
+  const allFree = useFreeLines();
+  const free = manual ? allFree : NO_FREE;
+  // Removing the last menu line closes the sheet only when no free line is left.
+  const closeWhenEmpty = free.length > 0 ? keepOpen : onClose;
   const [form, setForm] = useState(() => {
     const blank = {
       fulfilment: ways[0] ?? "pickup",
@@ -172,6 +183,12 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   // not wipe the send's message.
   const [quoteError, setQuoteError] = useState(/** @type {string | null} */ (null));
   const [busy, setBusy] = useState(false);
+  // MEH-4518: the page is kept alive after the send; leave it empty and closed.
+  const sentRef = useResetAfterSend(() => {
+    setBusy(false);
+    for (const key of Object.keys(picks)) onChange(key, 0);
+    onClose();
+  });
   /** @param {Partial<typeof form>} change */
   const set = (change) => setForm((old) => ({ ...old, ...change }));
 
@@ -195,7 +212,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
   // MEH-3618: a picked slot the cart no longer allows is dropped. MEH-3658: a
   // single slot is picked for her; with more she taps one.
   const slot = cityFirst ? "" : slots.some((s) => s.start === form.slot) ? form.slot : slots.length === 1 ? slots[0].start : "";
-  const body = JSON.stringify(quoteBody({ producerId: producer.id, picks, fulfilment, city: form.city }));
+  const body = JSON.stringify(quoteBody({ producerId: producer.id, picks, fulfilment, city: form.city, free }));
   const needsCity = delivery && !form.city.trim();
   // MEH-3746: the owner's preview asks no quote — the quote route refuses a
   // business whose ordering is off — and cannot send.
@@ -212,10 +229,12 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
     try {
       const send = manual ? addOwnerOrder : sendOrder; // MEH-4200
       const href = await send(
-        orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me), key }),
+        orderBody({ producerId: producer.id, picks, ...form, fulfilment, code: verified ? "" : form.code, slotStart: slot, pickupLocationId: place || undefined, ageDeclared: form.age, repeatWeekly: form.repeat && Boolean(me), key, free }),
       );
       drafts.delete(producer.id);
       clearSavedCart(producer.id); // the cart was sent; the next visit starts empty
+      if (manual) clearFreeLines(); // MEH-4518
+      sentRef.current = true;
       // The code proved her phone, and the server kept it on her account:
       // re-read it so the next sheet fills it in and asks no code.
       if (me && !verified) void auth?.refreshUser?.();
@@ -250,6 +269,7 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
         </IconButton>
       </div>
       <OrderSheetLines picks={picks} byId={byId} onChange={onChange} notes={form.lineNotes} onNote={(k, v) => set({ lineNotes: { ...form.lineNotes, [k]: v } })} />
+      {manual && <FreeLines lines={free} />}
       <div className="space-y-4 mt-4">
         <WayChoice ways={ways} value={fulfilment} onChange={(way) => set({ fulfilment: /** @type {typeof form.fulfilment} */ (way), slot: "" })} />
         {delivery && (
@@ -259,13 +279,13 @@ export default function OrderSheet({ producer, menu, picks, onStale = () => {}, 
           </>
         )}
         {limiting ? (
-          <OrderSheetDayConflict product={limiting} onRemove={() => removeFromCart(limiting.id, { picks, onChange, onClose })} />
+          <OrderSheetDayConflict product={limiting} onRemove={() => removeFromCart(limiting.id, { picks, onChange, onClose: closeWhenEmpty })} />
         ) : short ? (
           <div className="space-y-2">
             <InlineMessage tone="info">
               <span data-testid="order-sheet-stock-short">{stockShortText(short, byId, t)}</span>
             </InlineMessage>
-            <Button type="button" variant="outlined" size="sm" onClick={() => removeShort(short, { picks, onChange, onClose })} data-testid="order-sheet-stock-remove">
+            <Button type="button" variant="outlined" size="sm" onClick={() => removeShort(short, { picks, onChange, onClose: closeWhenEmpty })} data-testid="order-sheet-stock-remove">
               {t("day_conflict_remove", { name: shortName(short, byId) })}
             </Button>
           </div>

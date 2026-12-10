@@ -3,7 +3,7 @@ Module:   leads_sync
 Purpose:  One snapshot of every business on the site, shaped for the leads
           Google Sheet, so the sheet follows the site without anyone copying
           status by hand (MEH-4310).
-Touches:  producers, users, share_links (read only, a fixed number of queries
+Touches:  producers, users, share_links, outreach_leads (read only, a fixed number of queries
           whatever the number of businesses).
 Does NOT: check the caller's secret (routers/leads_sync.py does), write
           anything, or decide what a draft is missing —
@@ -12,7 +12,8 @@ Does NOT: check the caller's secret (routers/leads_sync.py does), write
 Related:  backend/app/services/admin_producer_reads.py:40 (attach_has_owner) ·
           backend/app/services/admin_draft_missing.py:28 ·
           backend/app/services/indexnow.py:51 (producer_urls, the live URL).
-History:  MEH-4310 (creation).
+History:  MEH-4310 (creation); MEH-4536 (leads_list: outreach leads, so a
+          lead that came in through the site reaches the sheet).
 """
 
 from __future__ import annotations
@@ -25,8 +26,9 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.auth import PRODUCER_CLAIM_TTL_DAYS
 from app.models import Producer
+from app.models.admin_ops import OutreachLead
 from app.models.share_links import ShareLink
-from app.schemas.leads_sync import LeadsSyncBusiness
+from app.schemas.leads_sync import LeadsSyncBusiness, LeadsSyncLead
 from app.services.admin_draft_missing import attach_draft_missing
 from app.services.admin_producer_reads import attach_has_owner
 from app.services.indexnow import producer_urls
@@ -158,3 +160,32 @@ def leads_snapshot(db: Session) -> list[LeadsSyncBusiness]:
     expiries = _claim_expiries(db, [p.id for p in producers])
     now = utc_now()
     return [_sheet_row(p, _claim_state(p, expiries.get(p.id), now)) for p in producers]
+
+
+def leads_list(db: Session) -> list[LeadsSyncLead]:
+    """Every outreach lead, oldest first, for the sheet (MEH-4536).
+
+    The sheet is the one place leads are worked; outreach_leads is where the
+    site's forms land. Nothing of the suggester (name, email, opt-in) and no
+    prefill token goes out: LeadsSyncLead has no field for them."""
+    # Any: Column[...] attributes read as plain values on an instance.
+    rows: list[Any] = (
+        db.query(OutreachLead).order_by(OutreachLead.created_at, OutreachLead.id).all()
+    )
+    return [
+        LeadsSyncLead(
+            id=str(r.id),
+            name=r.name,
+            city=r.city,
+            phones=[d for d in [_local_digits(r.phone)] if d],
+            instagram=r.instagram,
+            website=r.website,
+            source=r.source or "manual",
+            status=r.status or "new",
+            reason=r.suggestion_reason,
+            notes=r.notes,
+            created_at=_iso(r.created_at),
+            updated_at=_iso(r.updated_at),
+        )
+        for r in rows
+    ]

@@ -219,6 +219,16 @@ test.describe("MEH-217 — admin panel tabs", () => {
     await measureStrip(page, "/admin/outreach");
   });
 
+  test("phone: on a queue page the strip opens on that queue's tab (design pass 10/12)", async ({
+    page,
+  }, testInfo) => {
+    // eslint-disable-next-line playwright/no-skipped-test -- gated on the project, which the product cannot move
+    test.skip(testInfo.project.name !== "mobile", "the tab strip exists below md only");
+    // The current queue leads the strip, as a current «עוד» page does.
+    // /admin/reports is listed whatever its count (queues.js `always`).
+    await measureStrip(page, "/admin/reports");
+  });
+
   test("phone: the strip still opens on the current tab when the counts answer after its wait", async ({
     page,
   }, testInfo) => {

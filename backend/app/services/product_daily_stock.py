@@ -161,6 +161,9 @@ def refuse_over_limit(
     `exclude_order`: an existing order moving to `start` — its own units are
     not counted twice (a proposed or accepted change of slot)."""
     day = israel_day(start)
+    # MEH-4518: a line with no product (the owner's free line, or a product
+    # since deleted) has no limit to check.
+    lines = [line for line in lines if line.product_id is not None]
     ids = {line.product_id for line in lines}
     products = {p.id: p for p in db.query(Product).filter(Product.id.in_(ids)).all()}
     if not any(

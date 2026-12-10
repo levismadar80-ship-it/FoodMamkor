@@ -78,7 +78,10 @@ describe("OwnerNoteField on the order card", () => {
 
   it("no note × closed: only the add button", () => {
     card();
-    expect(screen.getByTestId("owner-note-add").textContent).toBe(T.order_add);
+    // MEH-4518: on the card it is a cell of the footer bar, so it carries the
+    // short title; the field's own «הוספת …» button is for the customer row.
+    expect(screen.getByTestId("owner-note-add").textContent).toBe(T.order_title);
+    expect(screen.getByTestId("owner-note-add").getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByTestId("owner-note-shown")).toBeNull();
     expect(screen.queryByTestId("owner-note-input")).toBeNull();
   });
