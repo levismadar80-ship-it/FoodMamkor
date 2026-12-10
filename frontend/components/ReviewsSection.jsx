@@ -149,10 +149,17 @@ export function shiftRatingCounts(counts, fromStars, toStars) {
 }
 
 function RatingDistribution({ counts, total, t }) {
+  // MEH-4452: null = the counts are still on their way; the rows hold their
+  // place unseen (the same five rows, so the same height).
+  const pending = counts === null;
   return (
-    <ul className="flex-1 min-w-0 max-w-xs space-y-1" data-testid="rating-distribution">
+    <ul
+      className={`flex-1 min-w-0 max-w-xs space-y-1${pending ? " invisible" : ""}`}
+      aria-hidden={pending || undefined}
+      data-testid="rating-distribution"
+    >
       {[5, 4, 3, 2, 1].map((n) => {
-        const c = Number(counts[String(n)]) || 0;
+        const c = pending ? 0 : Number(counts[String(n)]) || 0;
         const pct = total > 0 ? Math.round((c / total) * 100) : 0;
         return (
           <li
@@ -326,22 +333,30 @@ export default function ReviewsSection({
   isOwner = false,
   onTotalChange,
   producerName = "",
+  // MEH-4452: page 1 of the reviews, read on the server with the page
+  // ([slug]/page.js). With it the rows and the rating bars are in the first
+  // frame; the browser still reads page 1 once (for `is_mine`, which a read
+  // without the reader's session cannot know) and updates the rows in place.
+  initialPage = null,
 }) {
   const t = useTranslations("reviews");
   // MEH-848: shared generic error copy (collapsed from reviews.error_generic).
   const tError = useTranslations("error");
   const locale = useLocale();
   const { user, loading: authLoading } = useAuth();
-  const [reviews, setReviews] = useState([]);
-  const [total, setTotal] = useState(reviewCount);
-  const [pages, setPages] = useState(1);
+  const seeded = Array.isArray(initialPage?.reviews) ? initialPage : null;
+  const [reviews, setReviews] = useState(() => (seeded ? seeded.reviews : []));
+  const [total, setTotal] = useState(() => seeded?.total ?? reviewCount);
+  const [pages, setPages] = useState(() => seeded?.pages ?? 1);
   // MEH-1337: per-star counts from the server; null until it answers.
-  const [ratingCounts, setRatingCounts] = useState(null);
+  const [ratingCounts, setRatingCounts] = useState(() =>
+    seeded?.rating_counts && typeof seeded.rating_counts === "object" ? seeded.rating_counts : null,
+  );
   const [page, setPage] = useState(1);
   // Reviews render 3-at-a-time; "הצג עוד" reveals +3 and appends the next
   // server page when the local buffer runs out (replaces the old carousel).
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !seeded);
   const [stars, setStars] = useState(0);
   const [body, setBody] = useState("");
   const [showForm, setShowForm] = useState(false);
@@ -444,9 +459,12 @@ export default function ReviewsSection({
         // Append (was replace) so "הצג עוד" accumulates pages. id-dedupe guards
         // a double page-1 fetch (StrictMode / IO re-observe) from producing
         // duplicate React keys; an error keeps what's already loaded.
+        // MEH-4452: a row already shown (the server's page 1) takes the
+        // fresh copy in place, so the browser's `is_mine` reaches it.
         setReviews((prev) => {
+          const byId = new Map(fresh.map((x) => [x.id, x]));
           const seen = new Set(prev.map((x) => x.id));
-          return [...prev, ...fresh.filter((x) => !seen.has(x.id))];
+          return [...prev.map((x) => byId.get(x.id) ?? x), ...fresh.filter((x) => !seen.has(x.id))];
         });
         setTotal(r.data?.total ?? 0);
         setPages(r.data?.pages ?? 1);
@@ -558,7 +576,11 @@ export default function ReviewsSection({
   };
 
   const showSummary = total > 0 && avgRating > 0;
-  const showDistribution = showSummary && total >= DISTRIBUTION_MIN && ratingCounts !== null;
+  // MEH-4452: the layout follows the total, not the counts' arrival. Without
+  // the server's page the bars' column holds its place unseen while page 1 is
+  // read, instead of turning the one-line summary into a 96px block after the
+  // paint. A read that ends without counts (an error) drops it.
+  const showDistribution = showSummary && total >= DISTRIBUTION_MIN && (ratingCounts !== null || loading);
   const anonymousFallback = t("anonymous_fallback");
   // MEH-3053: at zero reviews (no heading, no summary, no list) the invite row
   // is the first thing in the section. Its hairline + mt-8 then framed an
@@ -620,7 +642,7 @@ export default function ReviewsSection({
           stand in for the list in place: one row per review that will show
           (up to the 3 the list opens with), and none for a business with no
           reviews — its empty state is drawn at once, and the read confirms it. */}
-      {loading && total > 0 ? (
+      {loading && reviews.length === 0 && total > 0 ? (
         <>
           {/* MEH-3871: rows in the real row's box, and the «הצג עוד» slot held
               when more reviews than the list opens with are coming, so the

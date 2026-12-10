@@ -5,6 +5,7 @@ import { useId, useRef, useState } from "react";
 import { CheckCircle, Crosshair, XCircle } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import NextDeliveryLine from "@/components/NextDeliveryLine";
+import { INERT_PRESENT } from "@/lib/inert-attr";
 import { daysOfRow, cutoffOfRow, upcomingOfRows } from "@/lib/next-delivery";
 import DeliveryTerms from "@/components/DeliveryTerms"; // MEH-3511
 import { formatPrice } from "@/lib/utils";
@@ -218,7 +219,10 @@ export default function DeliveryChecker({
           placeholder={t("checker.placeholder")}
           suggestion={userCity}
         />
-        {geoAvailable && (
+        {/* MEH-4452: the server cannot know whether the browser can locate, so
+            the button's place is held, unseen, until it can tell. Mounted only
+            after hydration, it pushed the rest of the business page down 48px. */}
+        {geoAvailable ? (
           <Button
             variant="text"
             size="sm"
@@ -230,6 +234,18 @@ export default function DeliveryChecker({
           >
             {locating ? tGeo("geo_loading") : t("checker.my_location")}
           </Button>
+        ) : (
+          <div className="invisible" aria-hidden="true" inert={INERT_PRESENT} data-testid="delivery-checker-locate-slot">
+            <Button
+              variant="text"
+              size="sm"
+              leadingIcon={<Crosshair size={16} weight="bold" />}
+              className="mt-1 -ms-3"
+              tabIndex={-1}
+            >
+              {t("checker.my_location")}
+            </Button>
+          </div>
         )}
         {geoError && <InlineMessage tone="error" className="mt-1">{geoError}</InlineMessage>}
       </div>

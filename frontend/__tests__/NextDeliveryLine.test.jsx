@@ -10,6 +10,8 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import DeliveryBlock from "@/components/DeliveryBlock";
 import DeliveryChecker from "@/components/DeliveryChecker";
+import NextDeliveryLine from "@/components/NextDeliveryLine";
+import { renderToString } from "react-dom/server";
 
 vi.mock("@/lib/api", () => ({
   default: { get: vi.fn(() => Promise.resolve({ data: [] })), post: vi.fn() },
@@ -123,5 +125,43 @@ describe("NextDeliveryLine in English (MEH-3485)", () => {
       </NextIntlClientProvider>,
     );
     expect(screen.getByTestId("next-delivery").textContent).toBe("Next delivery: Monday November 30");
+  });
+});
+
+// MEH-4452: the server HTML (what the first frame shows) holds the place of a
+// line that appears only after mount, so its arrival moves nothing below it.
+describe("the first frame holds the place (MEH-4452)", () => {
+  const serverHtml = (ui) => {
+    const host = document.createElement("div");
+    host.innerHTML = renderToString(
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}} timeZone="Asia/Jerusalem">
+        {ui}
+      </NextIntlClientProvider>,
+    );
+    return host;
+  };
+
+  it("a delivery day: an unseen one-line slot where the date will be", () => {
+    const html = serverHtml(<NextDeliveryLine days={["שני"]} producer={producer()} />);
+    const slot = html.querySelector('[data-testid="next-delivery-slot"]');
+    expect(slot).not.toBeNull();
+    expect(slot.className).toContain("invisible");
+    expect(slot.getAttribute("aria-hidden")).toBe("true");
+    expect(html.querySelector('[data-testid="next-delivery"]')).toBeNull();
+  });
+
+  it("no day: no slot (nothing will come)", () => {
+    const html = serverHtml(<NextDeliveryLine days={[]} producer={producer()} />);
+    expect(html.querySelector('[data-testid="next-delivery-slot"]')).toBeNull();
+  });
+
+  it("the delivery checker holds the «המיקום שלי» button's place", () => {
+    const html = serverHtml(
+      <DeliveryChecker offersDelivery areas={[{ city: "חיפה", delivery_days: ["שני"] }]} producer={producer()} />,
+    );
+    const slot = html.querySelector('[data-testid="delivery-checker-locate-slot"]');
+    expect(slot).not.toBeNull();
+    expect(slot.className).toContain("invisible");
+    expect(slot.hasAttribute("inert")).toBe(true);
   });
 });

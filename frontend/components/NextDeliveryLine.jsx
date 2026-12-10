@@ -13,6 +13,7 @@
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { nextDeliveryDate } from "@/lib/next-delivery";
+import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { isOnVacation } from "@/lib/availability";
 import { formatDate } from "@/lib/format-date";
 
@@ -56,6 +57,16 @@ export function useNextDateText() {
 }
 
 /**
+ * Whether the line will most likely print a date, without reading the clock.
+ * @param {string[] | null | undefined} days
+ * @param {import("@/lib/next-delivery").UpcomingDate[] | null | undefined} upcoming
+ */
+function mayHaveDate(days, upcoming) {
+  if (Array.isArray(upcoming)) return upcoming.length > 0;
+  return (days || []).some((d) => DELIVERY_DAYS.includes(d));
+}
+
+/**
  * @param {{ days?: string[] | null, producer?: any, city?: string | null,
  *   cutoff?: { dayIndex: number, close: string } | null, pickup?: boolean,
  *   upcoming?: import("@/lib/next-delivery").UpcomingDate[] | null,
@@ -80,7 +91,19 @@ export default function NextDeliveryLine({
   // browser would disagree on "now" (same idiom as ProducerCard.jsx:396).
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  if (!mounted) return null;
+  if (!mounted) {
+    // MEH-4452: the line's place is held, unseen, from the first frame when a
+    // date is all but certain (the rows carry days or the server's dates), so
+    // the date arriving after mount moves nothing below it (it pushed the
+    // business page down 24px). Decided without the clock, so the server and
+    // the browser agree; the rare row with no date after all (a business on
+    // vacation, every upcoming date closed) closes the slot once.
+    return mayHaveDate(days, upcoming) ? (
+      <p className={`${textClass} ${className} invisible`} aria-hidden="true" data-testid="next-delivery-slot">
+        {"\u00a0"}
+      </p>
+    ) : null;
+  }
   const next = nextDeliveryDate({
     days,
     orderWindow: producer?.order_window,

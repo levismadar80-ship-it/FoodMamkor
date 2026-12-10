@@ -15,7 +15,8 @@ import { pickProducer, openDetail, watchPageErrors } from "./_producer-fixture";
  *           business page). Read-only.
  * How:      the JS chunk that carries Leaflet is held 3 s, the page is
  *           scrolled so the fine print is on screen before it arrives, and the
- *           fine print's top is read before and after the map mounts. Holding
+ *           fine print's top is read before and after the map mounts, with
+ *           scroll anchoring off (it would hide a shift above the reader). Holding
  *           the chunk makes the late arrival happen on every run instead of on
  *           a slow runner only.
  * Does NOT: run on WebKit's layout-shift API (it has none); the position check
@@ -23,7 +24,10 @@ import { pickProducer, openDetail, watchPageErrors } from "./_producer-fixture";
  * Shown failing: on staging before MEH-4452 the fine print moved 369 → 737,
  *           and with the map fixed alone the footer still moved (load guard
  *           CLS 0.172 desktop / 0.353 mobile, /ariel-power) (PR body).
- * History:  MEH-4452 (creation).
+ * History:  MEH-4452 (creation). 10/12: measured with scroll anchoring off and
+ *           unrounded, after the 1px footer flake of run 48408439405 (four
+ *           parts above the fine print moved the page after the paint; the
+ *           anchoring hid them, and its rounding left the 1px).
  */
 
 const CHUNK_HOLD_MS = 3_000;
@@ -50,14 +54,42 @@ test("the business page's late parts fill reserved boxes: the fine print and the
     await route.fulfill({ response: res, body });
   });
 
+  // The live Google rating (a business with a mapped place) fills the slot the
+  // header holds for it, as on production with the server key. The E2E
+  // backend has no key and answers 204, which closes the slot by design
+  // (GoogleRatingLine.jsx «Does NOT»): a 44px jump that has nothing to do with
+  // the parts this spec is about, on whichever seed maps a place.
+  await page.route("**/producers/*/google-rating", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ rating: 4.6, user_rating_count: 120, google_maps_uri: "https://maps.google.com/?cid=1" }),
+    }),
+  );
+  // Chromium's scroll anchoring moves the scroll position to cancel a shift
+  // above the reader, so a late part ABOVE the fine print (the rating bars,
+  // the next delivery date) read as "nothing moved", except for the
+  // sub-pixel the integer scroll correction can leave, which rounding turned
+  // into a 1px footer move on some seeds (run 48408439405). Browsers without
+  // scroll anchoring correct nothing, so the check measures without it. On
+  // both elements: Chromium also reads the page scroller's setting from
+  // <body> (with <html> alone the scroll still jumped 71px, measured 10/12).
+  await page.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => {
+      document.documentElement.style.setProperty("overflow-anchor", "none");
+      document.body.style.setProperty("overflow-anchor", "none");
+    });
+  });
   await openDetail(page, producer, pageErrors);
   const finePrint = page.locator(FINE_PRINT);
   await finePrint.scrollIntoViewIfNeeded();
   await finePrint.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const tops = () =>
     page.evaluate((sel) => ({
-      finePrint: Math.round(document.querySelector(sel)!.getBoundingClientRect().top),
-      footer: Math.round(document.querySelector("footer")!.getBoundingClientRect().top),
+      // Unrounded: a sub-pixel move must not round into (or out of) a pixel.
+      finePrint: document.querySelector(sel)!.getBoundingClientRect().top,
+      footer: document.querySelector("footer")!.getBoundingClientRect().top,
+      scrollY: window.scrollY,
       // The band below the fine print: present from the first frame or never.
       band: document.querySelectorAll('[data-testid="other-businesses"]').length,
     }), FINE_PRINT);
@@ -77,7 +109,8 @@ test("the business page's late parts fill reserved boxes: the fine print and the
   const after = await tops();
 
   expect(held, "the Leaflet chunk was never held — this run did not test a late map").toBeGreaterThan(0);
-  expect(after.finePrint, `the map's arrival moved the fine print ${after.finePrint - before.finePrint}px`).toBe(before.finePrint);
+  expect(after.scrollY, "the scroll position moved: scroll anchoring is not off, the run measures nothing").toBe(before.scrollY);
+  expect(after.finePrint, `something that arrived after the paint moved the fine print ${after.finePrint - before.finePrint}px`).toBe(before.finePrint);
   expect(after.band, "the «other businesses» band arrived after the paint").toBe(before.band);
   expect(after.footer, `something that arrived after the paint moved the footer ${after.footer - before.footer}px`).toBe(before.footer);
 });
