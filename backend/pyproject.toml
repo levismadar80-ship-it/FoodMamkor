@@ -244,6 +244,8 @@ files = [
     "app/services/open_saturday.py",  # MEH-4475 «פתוח בשבת» rule
     "app/services/kashrut_status.py",  # MEH-4476 «בלי תעודת כשרות»
     "app/routers/mcp_customer.py",  # MEH-2109 customer MCP
+    "app/routers/mcp_admin.py",  # MEH-2109 admin MCP
+    "app/services/mcp_admin_tools.py",  # MEH-2109 admin MCP
     "app/services/mcp_activities.py",  # MEH-2109
     "app/services/mcp_orders.py",  # MEH-2109
     "app/services/product_order_menu_view.py",  # MEH-2109
