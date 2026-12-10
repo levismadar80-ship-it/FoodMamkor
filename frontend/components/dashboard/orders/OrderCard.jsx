@@ -28,6 +28,7 @@
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Clock, Phone, WhatsappLogo } from "@phosphor-icons/react";
+import Button from "@/components/ui/Button";
 
 import Link from "@/components/ui/Link";
 import ImageWithFallback from "@/components/ImageWithFallback";
@@ -292,8 +293,8 @@ function ContactRow({ order }) {
   );
 }
 
-const FOOT_BUTTON =
-  "flex-1 min-h-touch px-1 text-center text-sm font-semibold text-primary focus-ring aria-expanded:bg-background-alt";
+// ui/Button's pill, squared into one cell of the footer bar.
+const FOOT_BUTTON = "flex-1 !rounded-none !px-1 text-center font-semibold aria-expanded:bg-background-alt";
 
 /**
  * MEH-4518: the three things she opens now and then, as one bar at the foot
@@ -328,20 +329,20 @@ function CardFooter({ order, onChanged }) {
       <div className="-mx-4 -mb-4 border-t border-border">
         <div className="flex [&>*+*]:border-s [&>*+*]:border-border" data-testid="order-card-footer">
           {order.customer_phone && (
-            <button type="button" className={FOOT_BUTTON} aria-expanded={panel === "replies"} aria-controls={ids.replies}
+            <Button variant="text" size="sm" className={FOOT_BUTTON} aria-expanded={panel === "replies"} aria-controls={ids.replies}
               onClick={() => toggle("replies")} data-testid="order-quick-replies-toggle">
               {tReplies("title")}
-            </button>
+            </Button>
           )}
-          <button type="button" className={FOOT_BUTTON} aria-expanded={panel === "note"} aria-controls={ids.note}
+          <Button variant="text" size="sm" className={FOOT_BUTTON} aria-expanded={panel === "note"} aria-controls={ids.note}
             onClick={() => toggle("note")} data-testid={hasNote ? "order-note-toggle" : "owner-note-add"}>
             {tNote("order_title")}
-          </button>
+          </Button>
           <div className="flex flex-1" data-testid="order-history">
-            <button type="button" className={FOOT_BUTTON} aria-expanded={panel === "history"} aria-controls={ids.history}
+            <Button variant="text" size="sm" className={FOOT_BUTTON} aria-expanded={panel === "history"} aria-controls={ids.history}
               onClick={() => toggle("history")}>
               {tHistory("short")}
-            </button>
+            </Button>
           </div>
         </div>
         {/* MEH-4035 / MEH-4033: the panels, under the bar that opens them. */}
