@@ -72,7 +72,7 @@ describe("buildLlmsTxt (MEH-3953)", () => {
 
   it("many → one line each; no slug falls back to /producer/<id>; no name is skipped", () => {
     const txt = buildLlmsTxt([tasty, { id: "abc", name: "בלי סלאג" }, { id: "x" }]);
-    const section = txt.split("## בתי עסק")[1].trim().split("\n");
+    const section = txt.split("## בתי עסק")[1].split("\n## ")[0].trim().split("\n");
     expect(section).toHaveLength(2);
     expect(section[1]).toBe(`- [בלי סלאג](${SITE_URL}/producer/abc)`);
   });
