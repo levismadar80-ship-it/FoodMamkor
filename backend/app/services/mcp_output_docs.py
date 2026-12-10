@@ -18,7 +18,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.market import MARKET  # MEH-4444
-from app.services.mcp_paging import NEXT_OFFSET_DOC
+from app.services.mcp_paging import NEXT_CURSOR_DOC, NEXT_OFFSET_DOC
 
 # MEH-4444: the currency sign of the market, not a literal.
 _CUR = MARKET.currency_symbol
@@ -264,6 +264,7 @@ def _owner_write(extra: Docs) -> Docs:
 OUTPUT_DOCS: dict[str, Docs] = {
     "search_businesses": {
         **_ENVELOPE,
+        "next_cursor": NEXT_CURSOR_DOC,  # MEH-4548
         **_under("results[].", _BUSINESS_CARD),
     },
     "get_business": {

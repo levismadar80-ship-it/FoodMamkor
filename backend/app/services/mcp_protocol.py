@@ -28,7 +28,7 @@ from typing import Any
 
 import jsonschema_rs
 
-from app.services.mcp_paging import OFFSET_SCHEMA
+from app.services.mcp_paging import CURSOR_SCHEMA, OFFSET_SCHEMA
 from app.services.mcp_search_args import ARG_SCHEMAS as SEARCH_ARG_SCHEMAS
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services import (
@@ -40,7 +40,7 @@ from app.services import (
 )
 from app.services.mcp_directory import ToolInputError
 
-SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.2.0"}
+SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.3.0"}
 INSTRUCTIONS = (
     "Mehamakor (mehamakor.co.il) is a hand-curated Hebrew directory of local "
     "food businesses in Israel: farms, bakeries, home kitchens with a licence, "
@@ -133,6 +133,7 @@ TOOLS: list[dict[str, Any]] = [
                     "description": "How many businesses to return, 1 to 20. Default 10.",
                 },
                 "offset": OFFSET_SCHEMA,
+                "cursor": CURSOR_SCHEMA,  # MEH-4548
                 **SEARCH_ARG_SCHEMAS,
             },
             "additionalProperties": False,
