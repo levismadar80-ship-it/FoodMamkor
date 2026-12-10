@@ -7,11 +7,13 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, Response
-from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from app import problem_details
 from app.config import settings
 from app.body_limit import BodySizeLimitMiddleware
 from app.db_bulkhead import DbBulkheadMiddleware
@@ -292,10 +294,12 @@ def install_middlewares(app: FastAPI) -> None:
       that mistake was caught in code review and locked here.
     """
     app.state.limiter = limiter
-    app.add_exception_handler(
-        RateLimitExceeded,
-        _rate_limit_exceeded_handler,  # type: ignore[arg-type]  # slowapi types the handler for its own exception
-    )
+    # MEH-2109: each 4xx handler is FastAPI's / slowapi's own, answered as an
+    # RFC 9457 problem document only when the client sends
+    # `Accept: application/problem+json` (app/problem_details.py).
+    app.add_exception_handler(RateLimitExceeded, problem_details.rate_limited)
+    app.add_exception_handler(StarletteHTTPException, problem_details.http_error)
+    app.add_exception_handler(RequestValidationError, problem_details.validation_error)
     # MEH-2761: Starlette hands an `Exception` handler to ServerErrorMiddleware
     # (outermost), so this is the only way the 500 gets the security headers.
     app.add_exception_handler(Exception, server_error_with_headers)

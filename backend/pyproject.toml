@@ -656,6 +656,7 @@ files = [
     "app/services/prep_other_tools.py",  # MEH-4462
     "app/routers/admin_order_on_behalf.py",  # MEH-4022
     "app/schemas/admin_on_behalf.py",  # MEH-4022
+    "app/problem_details.py",  # MEH-2109
 ]
 explicit_package_bases = true
 # Stubs not yet available for these FastAPI-stack libs:
