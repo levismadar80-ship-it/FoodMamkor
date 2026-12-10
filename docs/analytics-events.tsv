@@ -15,6 +15,7 @@ ios_viewport_drift	diagnostic: the iPhone viewport shifted after load (once per 
 item_whatsapp_click	an off-site WhatsApp link on an event or workshop was tapped (main action, waitlist or question)
 join_cta_clicked	a «join as a business» link was clicked (with its placement)
 join_viewed	the /join page for businesses was viewed
+list_restore_scroll	A list (/producers or home) moved the page itself on a history return because the browser's own restore fell short by over 100 px; props list, delta_px. Only when the list was built again (after a reload or a return from another app), never on the common Back, where the list stays alive. On iOS a scroll set from code can flash the screen (WebKit 253171), so this counts how often that path runs (MEH-4167).
 login_prompt_action	the sign-in prompt was answered (google, login or dismiss), with why it was shown
 login_prompt_shown	the sign-in prompt was shown, with why
 map_pin_opened	a business pin was opened on the map (phone or desktop)
