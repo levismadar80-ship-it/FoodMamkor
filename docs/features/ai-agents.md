@@ -4,6 +4,7 @@
 
 **Routes**
 * `POST /mcp` בשרת (‏`https://mehamakor.co.il/api/mcp`) — שרת MCP: `search_businesses`, `get_business`, `list_categories`, ומ-03/12 גם `search_events`, `search_experiences`, `search_group_buys`, `search_rescue_bags`, `search_recipes` (MEH-2109), ומ-04/12 גם `get_order_menu` ו-`quote_order` (תפריט הזמנה והצעת מחיר, קריאה בלבד). פירוט: `docs/MCP.md`.
+* מדיניות גרסאות (MEH-4552): מה מותר לשנות ב-API הציבורי ובשרתי ה-MCP, 90 יום הודעה לפני שינוי ששובר, והעזר `backend/app/deprecation.py` שמוסיף `Deprecation` ו-`Sunset` לנתיב שיוצא משימוש: `docs/API_VERSIONING.md`.
 * `frontend/app/[locale]/mcp/page.js` — ‏`/mcp`, דף התיעוד הציבורי של השרת: הכתובת, איך מחברים, הכלים, מה השרת מראה, ומ-09/12 גם «ללקוחות» (כתובת `/api/mcp/customer`) ו«לבתי עסק» (כתובת `/api/mcp/owner`), שהקישור «מנהלים את העמוד מתוך Claude או ChatGPT» בטור «לבתי עסק» של הפוטר, ומ-09/12 גם «חיבור לעוזרי AI» בטור «עלינו», (`frontend/components/Footer.jsx`) מוביל אליו. הקישור בטור «עלינו» הולך ל-`/developers`, ו-`/developers`, `/docs` ו-`/api` (בלי המשך) מפנים ל-`/mcp` ב-`frontend/next.config.js`: אלה הנתיבים שסורקי סוכנים (ora.ai) בודקים כשהם מחפשים תיעוד API מקושר מהעמוד הראשי. זו כתובת התיעוד שמדריכי ה-connectors של Claude ו-ChatGPT מקבלים (MEH-2109).
 * `POST /mcp/owner` בשרת (‏`https://mehamakor.co.il/api/mcp/owner`) — שרת MCP של בעלת העסק, אחרי חיבור OAuth 2.1: הכלי `get_my_business`, כלי העמוד `get_my_page`, `list_my_products`, `update_page_details`, `set_availability`, `update_product`, `create_product` (08/12), וכלי ההזמנות `list_orders`, `get_order`, `confirm_order`, `decline_order`, `propose_order_change` (כל שינוי: תצוגה מקדימה ואז אישור). השרת שמאשר: `/oauth/register`, `/oauth/token`, `/oauth/revoke`, `/.well-known/oauth-*`.
 * `frontend/app/[locale]/oauth/authorize/` — ‏`/oauth/authorize`, מסך ההסכמה שבו בעלת העסק מאשרת את החיבור לעמוד שלה, או לקוחה מאשרת חיבור להזמנות שלה (‏`audience` מהבדיקה של השרת). השומר: `frontend/__tests__/OAuthAuthorizePage.test.jsx`.
@@ -32,6 +33,7 @@
 * `backend/app/rate_limit.py` — `apply_rate_limit_headers`: כותרות ה-rate limit וה-`API-Version` בכל תשובה של ה-API (טסט: `tests/test_meh2109_ratelimit_headers.py`).
 * `backend/app/services/list_cursor.py` — דפדוף ב-cursor ב-`GET /producers` (`X-Next-Cursor`, `Link`; טסט: `tests/test_meh2109_cursor_paging.py`).
 * `backend/app/services/list_changes.py` — מ-10/12: `GET /producers?updated_since=` מחזיר רק בתי עסק שהשתנו או נוספו מאז, לפי אותו אות של `<lastmod>` במפת האתר. השומר: `tests/test_meh2109_updated_since.py`.
+* אותו cursor גם בכלי `search_businesses` של שרת ה-MCP (MEH-4548): הארגומנט `cursor` והשדה `next_cursor`, ב-`backend/app/services/mcp_paging.py`; ‏`offset` ממשיך לעבוד. גרסת השרת 1.3.0. טסט: `tests/test_meh4548_mcp_cursor.py`.
 * `backend/app/services/mcp_protocol.py` — ההגדרות של הכלים, בדיקת הקלט מול הסכמה ורישום כל קריאה.
 * `backend/app/services/mcp_sdk.py` — הקובץ היחיד שמדבר עם ה-SDK הרשמי של MCP, שעונה על הפרוטוקול עצמו.
 * `backend/app/services/mcp_apps.py` — תצוגת MCP Apps: כרטיסי בתי עסק שמוצגים בצ'אט של Claude/ChatGPT במקום JSON. טסט: `tests/test_meh2109_mcp_apps.py`.
