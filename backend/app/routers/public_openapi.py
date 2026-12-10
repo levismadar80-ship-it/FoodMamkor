@@ -101,10 +101,10 @@ _VERSION_PARAMETER: dict[str, Any] = {
 
 _LIFECYCLE = (
     "Versioned by the API-Version header. A breaking change ships as a new "
-    "version next to the old one; the old version is announced as deprecated "
-    "in this spec and kept for at least 90 days before it is removed. Every "
-    "rate-limited response states its limit in X-RateLimit-Limit and "
-    "RateLimit-Policy; a 429 says when to retry in Retry-After."
+    "version next to the old one, and the old version is announced as "
+    "deprecated in this spec before it is removed. Every rate-limited "
+    "response states its limit in X-RateLimit-Limit and RateLimit-Policy; a "
+    "429 from the rate limiter says when to retry in Retry-After."
 )
 
 

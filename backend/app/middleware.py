@@ -78,6 +78,15 @@ def apply_security_headers(request: Request, response: Response) -> Response:
     return response
 
 
+def limiter_refusal(request: Request, exc: RateLimitExceeded) -> Response:
+    """slowapi's own 429, marked so `apply_rate_limit_headers` knows the
+    limiter refused it. A 429 a handler raises itself (the MEH-3372 login
+    lockout, the email-change guard) keeps its own Retry-After and is never
+    described with the route's window."""
+    request.state.refused_by_limiter = True
+    return _rate_limit_exceeded_handler(request, exc)
+
+
 async def add_security_headers(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
@@ -298,7 +307,7 @@ def install_middlewares(app: FastAPI) -> None:
     app.state.limiter = limiter
     app.add_exception_handler(
         RateLimitExceeded,
-        _rate_limit_exceeded_handler,  # type: ignore[arg-type]  # slowapi types the handler for its own exception
+        limiter_refusal,  # type: ignore[arg-type]  # slowapi types the handler for its own exception
     )
     # MEH-2761: Starlette hands an `Exception` handler to ServerErrorMiddleware
     # (outermost), so this is the only way the 500 gets the security headers.

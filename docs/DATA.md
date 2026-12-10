@@ -1330,8 +1330,8 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > (`X-RateLimit-Limit`, `RateLimit-Policy: "default";q=<n>;w=<seconds>`). Only a
 > response without a public `Cache-Control` adds the caller's own window
 > (`X-RateLimit-Remaining`, `X-RateLimit-Reset`, `RateLimit`), because an edge
-> cache would serve one caller's count to everyone after them. A 429 adds
-> `Retry-After`. The public OpenAPI (`/openapi.json`) documents an optional
+> cache would serve one caller's count to everyone after them. A 429 from the
+> limiter adds `Retry-After`; a 429 a handler raises keeps its own answer. The public OpenAPI (`/openapi.json`) documents an optional
 > `API-Version` header (only `1`) and the deprecation policy in
 > `info.x-api-lifecycle`.
 

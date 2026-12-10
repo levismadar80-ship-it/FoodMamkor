@@ -259,7 +259,9 @@ def apply_rate_limit_headers(request: Request, response: Response) -> Response:
     request. Every limited response states its policy (`X-RateLimit-Limit`,
     and `RateLimit-Policy` of the IETF httpapi draft). Only a response no
     shared cache keeps also states what is left of the caller's window, since
-    an edge cache would hand one caller's count to everyone after them.
+    an edge cache would hand one caller's count to everyone after them. With
+    several limits on one route, slowapi records the one it refused on, or
+    else the finest-grained one, so that is the one described.
     """
     current = getattr(request.state, "view_rate_limit", None)
     if not limiter.enabled or not current:
@@ -269,6 +271,12 @@ def apply_rate_limit_headers(request: Request, response: Response) -> Response:
     response.headers["X-RateLimit-Limit"] = str(item.amount)
     response.headers["RateLimit-Policy"] = f'"default";q={item.amount};w={window}'
     if "public" in response.headers.get("Cache-Control", ""):
+        return response
+    if response.status_code == 429 and not getattr(
+        request.state, "refused_by_limiter", False
+    ):
+        # A 429 the handler raised itself (e.g. the MEH-3372 login lockout)
+        # has its own window; the route's budget would say the wrong thing.
         return response
     try:
         reset_at, remaining = limiter.limiter.get_window_stats(item, *keys)
