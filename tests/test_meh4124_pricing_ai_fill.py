@@ -108,6 +108,13 @@ def test_hours_in_reads_the_ways_owners_write_time():
         assert pricing_reader.hours_in(text) == want, text
 
 
+def test_words_that_mean_monday_or_one_of_back_no_number():
+    for text in ("נאסוף ביום שני", "אחד מהם ביקש", "אופה אחת לשבוע"):
+        assert pricing_reader.numbers_in(text) == set(), text
+    assert pricing_reader.hours_in("איסוף שעה 10 בבוקר") == set()
+    assert pricing_reader.hours_in("שתי שעות") == {2.0}
+
+
 def test_a_rate_per_hour_is_not_a_working_time():
     text = "חומרים 30, עשר עוגיות, 60 ש״ח לשעה"
     assert pricing_reader.hours_in(text) == set()

@@ -174,10 +174,14 @@ _WORDS = {
     "תשעים": 90,
     "מאה": 100,
 }
+# «שני»/«שתי»/«אחד» mean Monday, «the second», «one of» in ordinary prose, so
+# they back nothing on their own (only «שתי שעות» through hours_in). «אחת»
+# counts unless it opens «אחת מ…» / «אחת ל…» / «אחת ו…» («once a week»).
+_AMBIGUOUS = {"שני", "שתי", "אחד"}
 _WORD = re.compile(
     r"(?<![א-ת])[ובלהשמכ]?("
-    + "|".join(sorted(_WORDS, key=len, reverse=True))
-    + r")(?![א-ת])"
+    + "|".join(sorted(set(_WORDS) - _AMBIGUOUS, key=len, reverse=True))
+    + r")(?![א-ת])(?!\s+[מלו])"
 )
 # Working time in words: «שעה», «שעתיים», «חצי שעה», «רבע שעה», «שלוש שעות»,
 # «2 שעות», each with an optional «וחצי» / «ורבע». No «ל»/«ב» prefix on the
@@ -186,7 +190,7 @@ _HOUR_BASE = (
     r"(?:(?P<half>חצי|רבע)\s+שעה"
     r"|(?P<two>שעתיים)"
     r"|(?P<num>\d+(?:[.,]\d+)?|[א-ת]+)\s+שעות"
-    r"|(?<![א-ת])(?:ו|ה)?(?P<one>שעה))"
+    r"|(?<![א-ת])(?:ו|ה)?(?P<one>שעה)(?!\s*\d))"  # «שעה 10» is a time of day
 )
 _HOURS = re.compile(_HOUR_BASE + r"(?:\s+ו(?P<frac>חצי|רבע))?(?![א-ת])")
 _FRACTION = {"חצי": 0.5, "רבע": 0.25}
