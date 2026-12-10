@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { useLayoutEffect } from "react";
 import { render, screen, cleanup, fireEvent, act } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -79,6 +80,32 @@ describe("ChatWidget publishes --chat-fab-clearance", () => {
     expect(root()).toBe("72px");
     fireEvent.click(screen.getByTestId("chat-launcher"));
     expect(root()).toBe("");
+  });
+
+  // MEH-4300 (spec 58): on Back to a kept page the reserve came in an effect
+  // after the page was painted, so one frame was 72px shorter. The reserve
+  // must already be on <html> in the layout phase of the commit that mounts
+  // the widget, which a component placed after it reads before any paint.
+  // Desktop only: on a phone the launcher waits for the step-aside observer
+  // (MEH-2835), so its reserve follows that answer by design.
+  it("desktop: the 72px reserve is set in the same commit, before paint", () => {
+    mockMatchMedia(true);
+    let seen = "unread";
+    function ReadsBeforePaint() {
+      useLayoutEffect(() => {
+        seen = root();
+      }, []);
+      return null;
+    }
+    render(
+      withIntl(
+        <>
+          <ChatWidget />
+          <ReadsBeforePaint />
+        </>,
+      ),
+    );
+    expect(seen).toBe("72px");
   });
 
   it("desktop business page (businessOnly, no launcher) → not published", () => {

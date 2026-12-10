@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChatCircleDots, X, PaperPlaneTilt } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -102,6 +102,14 @@ const ANSWERED_PROMPT_IDS = new Set(["register", "find_nearby"]);
 // MEH-2835: the mobile launcher is `w-12 h-12` (48px); + the 16px gap it keeps
 // above the BottomNav pill.
 const CHAT_FAB_CLEARANCE_VAR = "--chat-fab-clearance";
+const DESKTOP_QUERY = "(min-width: 768px)";
+/** True where the viewport can be read now (the browser; jsdom with a matchMedia stub). */
+function canReadViewport() {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function";
+}
+function readDesktop() {
+  return canReadViewport() && window.matchMedia(DESKTOP_QUERY).matches;
+}
 const CHAT_FAB_CLEARANCE = "64px";
 // MEH-4300: from md up the launcher sits 24px from the bottom and is 48px tall
 // (DESKTOP_BOTTOM below), and it covered the footer's last row («צרו קשר»,
@@ -153,14 +161,19 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   for (const id of SUGGESTED_PROMPT_IDS) promptIdByLabel[t(`prompts.${id}`)] = id;
 
   // ── Responsive: desktop vs mobile ──
-  const [isDesktop, setIsDesktop] = useState(false);
-  // MEH-2499: false until the matchMedia read below has run. Without it a
-  // desktop load painted one frame of the MOBILE launcher (isDesktop starts
-  // false) before jumping to the desktop pill.
-  const [viewportKnown, setViewportKnown] = useState(false);
+  // MEH-4300: read on the first render, not in an effect. The widget is
+  // client-only (ChatWidgetLazy, ssr:false), so there is no server render to
+  // match, and the clearance below can then land in the same commit as the
+  // page: on Back to a kept page the footer reserve came ~65 ms after the list
+  // was shown, and a frame painted 72px shorter (spec 58, page height).
+  const [isDesktop, setIsDesktop] = useState(() => readDesktop());
+  // MEH-2499: false until the viewport has been read. Without it a desktop load
+  // painted one frame of the MOBILE launcher (isDesktop starts false) before
+  // jumping to the desktop pill. Known from the first render where matchMedia exists.
+  const [viewportKnown, setViewportKnown] = useState(() => canReadViewport());
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const mq = window.matchMedia("(min-width: 768px)");
+    if (!canReadViewport()) return;
+    const mq = window.matchMedia(DESKTOP_QUERY);
     setIsDesktop(mq.matches);
     setViewportKnown(true);
     const h = (e) => setIsDesktop(e.matches);
@@ -264,7 +277,9 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   const launcherOnMobile = viewportKnown && !isDesktop && !hideOnMobile && !open && !steppedAside;
   const launcherOnDesktop = viewportKnown && isDesktop && !businessOnly && !open; // MEH-4300
   const clearance = launcherOnMobile ? CHAT_FAB_CLEARANCE : launcherOnDesktop ? CHAT_FAB_CLEARANCE_DESKTOP : null;
-  useEffect(() => {
+  // MEH-4300: a layout effect, so the reserve is on <html> before the browser
+  // paints the commit that shows the page (an effect runs after that paint).
+  useLayoutEffect(() => {
     if (typeof document === "undefined") return;
     const root = document.documentElement;
     if (!clearance) {
