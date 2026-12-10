@@ -191,6 +191,11 @@ describe("MEH-4544 — a pickup point shows its name field", () => {
     expect(details().contains(screen.getByTestId("location-label"))).toBe(true);
   });
 
+  it("editing a pickup point that has no name yet opens with the name field", async () => {
+    await openEditForm(sibling({ kind: "pickup", label: "" }));
+    expect(isOpen()).toBe(true);
+  });
+
   it("picking a market stand leaves them shut", async () => {
     await openAddForm();
     fireEvent.change(screen.getByTestId("location-kind"), { target: { value: "market_stand" } });

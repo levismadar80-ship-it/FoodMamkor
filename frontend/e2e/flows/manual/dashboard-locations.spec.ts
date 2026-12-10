@@ -268,7 +268,7 @@ test.describe("locations editor — the same-town label rule", () => {
   });
 
   // MT:MEH-1421:7 · MT:MEH-1421:8 — the message is IN the form, under the label field, and it persists until she types.
-  test("the message renders inside the form, survives waiting, and clears on typing in «תווית»", async ({ page }) => {
+  test("the message renders inside the form, survives waiting, and clears on typing in «שם»", async ({ page }) => {
     await stubEdit(page, { postFails: sameCity({ city: "חיפה", existing_count: 1, existing_label: "החנות" }) });
     await openLocations(page);
     await startAdding(page, "חיפה");
