@@ -73,6 +73,26 @@ describe("back first frame", () => {
     expect(report).toHaveBeenCalledTimes(MAX_REPORTS);
   });
 
+  it("keeps a reading of exactly 10 s and drops 10.001 s", () => {
+    const w = fakeWindow();
+    const report = vi.fn();
+    installBackFirstFrame(w.win, report);
+    w.pop(0);
+    w.frame(10000);
+    w.pop(20000);
+    w.frame(30001);
+    expect(report.mock.calls).toEqual([[{ ms: 10000 }]]);
+  });
+
+  it("caps at the frame too when many Backs queue before one frame", () => {
+    const w = fakeWindow();
+    const report = vi.fn();
+    installBackFirstFrame(w.win, report);
+    for (let i = 0; i < MAX_REPORTS + 5; i++) w.pop(i);
+    for (let i = 0; i < MAX_REPORTS + 5; i++) w.frame(100);
+    expect(report).toHaveBeenCalledTimes(MAX_REPORTS);
+  });
+
   it("removes its listener on uninstall", () => {
     const w = fakeWindow();
     const off = installBackFirstFrame(w.win, vi.fn());

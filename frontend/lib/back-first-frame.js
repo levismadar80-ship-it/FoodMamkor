@@ -10,8 +10,13 @@
  * Does NOT: run on a bfcache restore or a cross-document Back (no popstate),
  *           a Back before hydration, or time async work after the first frame
  *           (a transition, Suspense data). A Forward is counted too: it is the
- *           same traversal. A reading whose frame started before the event
- *           (negative) is dropped, so the data leans slow.
+ *           same traversal, and so is a same-page Back that only undoes a
+ *           pushed history entry (the category pick on /producers): read the
+ *           heavy case (Back from a business page) by $pathname together with
+ *           the previous page. A reading whose frame started before the event
+ *           (negative) is dropped, so the data leans slow. The first reading
+ *           of a page load waits for the lazy PostHog import, so its
+ *           $current_url can already be the next page.
  *           Sends nothing by itself: `report` decides (trackEvent, consent-gated).
  */
 
