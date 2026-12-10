@@ -57,6 +57,8 @@
 * `frontend/app/[locale]/producer/dashboard/edit/LocationHoursField.jsx` — שעות הפתיחה של מיקום. «אותן שעות לכל הימים הפתוחים» מעתיק את הטווחים של היום הפתוח הראשון לכל יום אחר שמסומן כפתוח (MEH-3438). הטסט `frontend/__tests__/MEH3438LessTyping.test.jsx`.
 * `frontend/components/producer/CommunityRow.jsx` — שורת «קבוצת העדכונים לבתי עסק» בבית לוח הבקרה, מעל «מה חדש במהמקור» (ספיר 27/11): קישור ההצטרפות לקהילת הוואטסאפ של בתי העסק, נפתח בלשונית חדשה. הקישור מגיע מ-`GET /producers/me/dashboard` (`community_invite_url`, ‏`backend/app/routers/producer_me.py`), רק לבית עסק מאושר שאינו מארגן, ורק כשבשרת מוגדר `WHATSAPP_COMMUNITY_INVITE_URL`; בלי קישור אין שורה. הטסטים `tests/test_business_community_row.py` · `frontend/__tests__/CommunityRow.test.jsx`.
 
+**פוסט באינסטגרם של מהמקור.** מתג מתחת לשדה האינסטגרם בכרטיס «ערוצי קשר»: [brand-posts.md](./brand-posts.md).
+
 **Flags.** `PRODUCT_ORDERS_ENABLED` (צד שרת) — מדליק את לשונית «הזמנות» ואת השורה שלה בכרטיס «מה ממתין לטיפול».
 
 **טסטים**

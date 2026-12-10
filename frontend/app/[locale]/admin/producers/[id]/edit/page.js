@@ -26,6 +26,7 @@ import TestBusinessToggle from "@/components/admin/TestBusinessToggle"; // MEH-2
 import DraftPreviewLinkPanel from "@/components/admin/DraftPreviewLinkPanel";
 import ReviewLinkPanel from "@/components/admin/ReviewLinkPanel";
 import PublishWithConsentPanel from "@/components/admin/PublishWithConsentPanel";
+import AdminSocialConsentToggle from "@/components/admin/AdminSocialConsentToggle"; // MEH-3326
 
 import { SkeletonForm } from "@/components/Skeleton";
 import BackLink from "@/components/ui/BackLink";
@@ -262,6 +263,15 @@ export default function EditProducerPage() {
           admin can send it to her ready-made. Approved only — the server
           answers any other status with 409. */}
       {producer.status === "approved" && <ReviewLinkPanel producerId={id} />}
+      {/* MEH-3326: a «כן» on WhatsApp to a post on Mehamakor's Instagram and
+          Facebook. Shown for every status: the post is queued only once the
+          page is live (chunk C), but the yes often comes before that. */}
+      <AdminSocialConsentToggle
+        key={`social-${id}-${producer.social_consent_at ?? "none"}`}
+        producerId={String(id)}
+        consentAt={producer.social_consent_at ?? null}
+        source={producer.social_consent_source ?? null}
+      />
       {/* MEH-3377: the screenshot attached on «פרסום בהסכמה», read back so the
           record can be checked later. Admin-only data (it shows a private
           person's chat) — the public and owner shapes do not carry it. */}

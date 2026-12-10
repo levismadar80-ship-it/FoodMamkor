@@ -64,6 +64,7 @@ from app.routers import (
     producer_access_request,
     producer_identity_check,
     producer_name_requests,
+    producer_social,
     producer_video,
     producer_owner_invite,
     producer_owner_invite_existing,
@@ -296,6 +297,7 @@ def _include_moderated_owner_edits(app: FastAPI) -> None:
     # producer_me — that router's writable-field set is what MEH-1851 closed.
     app.include_router(producer_name_requests.router)
     # MEH-339: the business video (owner + admin).
+    app.include_router(producer_social.router)
     app.include_router(producer_video.router)
 
 
