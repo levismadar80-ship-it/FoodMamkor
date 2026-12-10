@@ -18,7 +18,13 @@ def _client() -> TestClient:
     @app.get(
         "/old",
         deprecated=True,
-        dependencies=[Depends(deprecated_route(since=date(2027, 1, 1), sunset=date(2027, 4, 1), successor="/new"))],
+        dependencies=[
+            Depends(
+                deprecated_route(
+                    since=date(2027, 1, 1), sunset=date(2027, 4, 1), successor="/new"
+                )
+            )
+        ],
     )
     def old() -> dict:
         return {"ok": True}
@@ -50,7 +56,12 @@ def test_unmarked_route_sends_none_of_them():
 def test_no_successor_means_no_link():
     app = FastAPI()
 
-    @app.get("/gone", dependencies=[Depends(deprecated_route(since=date(2027, 1, 1), sunset=date(2027, 6, 1)))])
+    @app.get(
+        "/gone",
+        dependencies=[
+            Depends(deprecated_route(since=date(2027, 1, 1), sunset=date(2027, 6, 1)))
+        ],
+    )
     def gone() -> dict:
         return {}
 
@@ -61,6 +72,9 @@ def test_no_successor_means_no_link():
 
 def test_notice_shorter_than_the_policy_is_refused():
     with pytest.raises(ValueError, match="90 days"):
-        deprecated_route(since=date(2027, 1, 1), sunset=date(2027, 1, 1) + MIN_NOTICE - date.resolution)
+        deprecated_route(
+            since=date(2027, 1, 1),
+            sunset=date(2027, 1, 1) + MIN_NOTICE - date.resolution,
+        )
     # Exactly the minimum is allowed.
     deprecated_route(since=date(2027, 1, 1), sunset=date(2027, 1, 1) + MIN_NOTICE)
