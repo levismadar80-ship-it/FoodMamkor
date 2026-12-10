@@ -16,7 +16,7 @@ Normal → Low. The card description is the full spec (§4 = the XML prompt);
 authority is ADR-032: **§2.5** RED items stop before merge until the
 adversarial reviewer (the fresh reviewer subagent, rule 5a) runs; **§2.6**
 exploit-proving tests assert **behaviour**, never that the prescribed change
-was applied. (These read §3.5/§3.6 until 08/11; ADR-032 numbers them §2.5/§2.6.)
+was applied.
 
 ### Lane A — `In Progress`: opt-in only
 
@@ -167,8 +167,8 @@ comment blocks nothing and is never waited for. The reviewer is rule 5a.
     HANDOFF.md (last PR, branch state, next task + first step, decisions,
     unfiled issues) **in its own docs-only PR** (rule 31), then run `/retro`
     (proposes; Smadar approves `go <N>`; an empty retro is valid).
-14. **Context reset protocol.** <40% context keep working; 40–60% `/compact`
-    (dump plan + todos first); ≥60% or a natural boundary → `/session-save`,
+14. **Context reset protocol.** When the context fills up, or at a natural
+    boundary → dump plan + todos, then `/compact`, or `/session-save`,
     `/clear`, `/session-resume`.
 15. **Prompt compression (Caveman style).** See [prompting.md](./prompting.md).
 17. **New Claude Code features in workflow.** Post-merge: `Monitor` Vercel logs
