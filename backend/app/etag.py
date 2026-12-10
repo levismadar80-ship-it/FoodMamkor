@@ -8,9 +8,10 @@ Does:     buffers a GET response with no `Authorization` header, hashes
           the body (before GZip, so the tag does not depend on the encoding)
           and adds a weak `ETag`. A matching `If-None-Match` turns the answer
           into a 304 with the same headers and no body.
-Does NOT: tag a signed-in read (the bearer is per person), a status other
-          than 200, a response that already has an ETag, an event stream, or
-          a body past `MAX_BUFFERED` (that one streams through untagged).
+Does NOT: tag a signed-in read (the bearer is per person), a response that
+          sets a cookie or says no-store/private, a status other than 200,
+          a response that already has an ETag, an event stream, or a body
+          past `MAX_BUFFERED` (that one streams through untagged).
           It saves bytes on the wire, not work on the server: the handler
           still runs.
 Related:  app/middleware.py install_middlewares (position: innermost, inside
@@ -30,7 +31,12 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 MAX_BUFFERED = 2 * 1024 * 1024
 
 # Headers a 304 keeps (RFC 9110 §15.4.5); the body's own headers are dropped.
-_DROPPED_ON_304 = ("content-length", "content-type", "content-encoding")
+_DROPPED_ON_304 = (
+    "content-length",
+    "content-type",
+    "content-encoding",
+    "transfer-encoding",
+)
 
 
 def etag_for(body: bytes) -> str:
@@ -56,12 +62,92 @@ def _wants_tag(scope: Scope) -> bool:
 
 
 def _taggable(start: Message) -> bool:
+    """A 200 that is the same for everyone: no Set-Cookie, not no-store or
+    private (GET /auth/verify-email answers 200 with both and a one-time
+    token), no tag of its own, not an event stream."""
     headers = Headers(raw=start["headers"])
+    cache_control = headers.get("cache-control", "").lower()
     return (
         start["status"] == 200
         and "etag" not in headers
+        and "set-cookie" not in headers
+        and "no-store" not in cache_control
+        and "private" not in cache_control
         and not headers.get("content-type", "").startswith("text/event-stream")
     )
+
+
+class _Responder:
+    """Holds one response until its last body chunk, then tags it."""
+
+    def __init__(self, send: Send, request_headers: Headers) -> None:
+        self.send = send
+        self.request_headers = request_headers
+        self.start: Message | None = None
+        self.chunks: list[bytes] = []
+        self.size = 0
+        self.passing_through = False
+
+    async def __call__(self, message: Message) -> None:
+        if self.passing_through:
+            await self.send(message)
+        elif message["type"] == "http.response.start":
+            await self._on_start(message)
+        elif self.start is None:
+            await self.send(message)
+        elif message["type"] != "http.response.body":
+            # Not a plain body (pathsend, trailers): send what is held,
+            # untagged, and pass the rest through.
+            await self._flush_untagged()
+            await self.send(message)
+        else:
+            await self._on_body(message)
+
+    async def _on_start(self, message: Message) -> None:
+        if _taggable(message):
+            self.start = message
+        else:
+            self.passing_through = True
+            await self.send(message)
+
+    async def _on_body(self, message: Message) -> None:
+        body = message.get("body", b"")
+        self.chunks.append(body)
+        self.size += len(body)
+        if not message.get("more_body", False):
+            assert self.start is not None
+            await self._finish(self.start, b"".join(self.chunks))
+        elif self.size > MAX_BUFFERED:
+            await self._flush_untagged()
+
+    async def _flush_untagged(self) -> None:
+        self.passing_through = True
+        assert self.start is not None
+        await self.send(self.start)
+        body = b"".join(self.chunks)
+        self.chunks.clear()
+        await self.send({"type": "http.response.body", "body": body, "more_body": True})
+
+    async def _finish(self, start: Message, body: bytes) -> None:
+        etag = etag_for(body)
+        headers = MutableHeaders(raw=list(start["headers"]))
+        headers["ETag"] = etag
+        if_none_match = self.request_headers.get("if-none-match")
+        if if_none_match is not None and _matches(if_none_match, etag):
+            for name in _DROPPED_ON_304:
+                if name in headers:
+                    del headers[name]
+            await self.send(
+                {"type": "http.response.start", "status": 304, "headers": headers.raw}
+            )
+            await self.send(
+                {"type": "http.response.body", "body": b"", "more_body": False}
+            )
+            return
+        await self.send({**start, "headers": headers.raw})
+        await self.send(
+            {"type": "http.response.body", "body": body, "more_body": False}
+        )
 
 
 class ETagMiddleware:
@@ -72,69 +158,4 @@ class ETagMiddleware:
         if not _wants_tag(scope):
             await self.app(scope, receive, send)
             return
-        request_headers = Headers(scope=scope)
-
-        start: Message | None = None
-        chunks: list[bytes] = []
-        size = 0
-        passing_through = False
-
-        async def flush_untagged() -> None:
-            nonlocal passing_through
-            passing_through = True
-            assert start is not None
-            await send(start)
-            await send(
-                {
-                    "type": "http.response.body",
-                    "body": b"".join(chunks),
-                    "more_body": True,
-                }
-            )
-            chunks.clear()
-
-        async def buffered_send(message: Message) -> None:
-            nonlocal start, size, passing_through
-            if passing_through:
-                await send(message)
-                return
-            if message["type"] == "http.response.start":
-                if not _taggable(message):
-                    passing_through = True
-                    await send(message)
-                    return
-                start = message
-                return
-            if message["type"] != "http.response.body" or start is None:
-                await send(message)
-                return
-            body = message.get("body", b"")
-            chunks.append(body)
-            size += len(body)
-            if message.get("more_body", False):
-                if size > MAX_BUFFERED:
-                    await flush_untagged()
-                return
-            await self._finish(start, b"".join(chunks), request_headers, send)
-
-        await self.app(scope, receive, buffered_send)
-
-    @staticmethod
-    async def _finish(
-        start: Message, body: bytes, request_headers: Headers, send: Send
-    ) -> None:
-        etag = etag_for(body)
-        headers = MutableHeaders(raw=list(start["headers"]))
-        headers["ETag"] = etag
-        if_none_match = request_headers.get("if-none-match")
-        if if_none_match is not None and _matches(if_none_match, etag):
-            for name in _DROPPED_ON_304:
-                if name in headers:
-                    del headers[name]
-            await send(
-                {"type": "http.response.start", "status": 304, "headers": headers.raw}
-            )
-            await send({"type": "http.response.body", "body": b"", "more_body": False})
-            return
-        await send({**start, "headers": headers.raw})
-        await send({"type": "http.response.body", "body": body, "more_body": False})
+        await self.app(scope, receive, _Responder(send, Headers(scope=scope)))

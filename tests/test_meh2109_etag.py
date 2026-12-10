@@ -6,6 +6,9 @@ middleware for the message shape GZip depends on.
 
 import asyncio
 
+import pytest
+
+from app import etag
 from app.etag import ETagMiddleware, _matches
 from tests.conftest import make_producer
 
@@ -94,3 +97,69 @@ def test_etag_layer_hands_gzip_one_body_message():
     assert len(bodies) == 1
     assert bodies[0]["body"] == b"abcd"
     assert bodies[0]["more_body"] is False
+
+
+def _run(handler, request_headers=()):
+    sent = []
+
+    async def send(message):
+        sent.append(message)
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    scope = {"type": "http", "method": "GET", "headers": list(request_headers)}
+    asyncio.run(ETagMiddleware(handler)(scope, receive, send))
+    return sent
+
+
+def _answer(headers, chunks=(b"same for everyone",)):
+    async def handler(scope, receive, send):
+        await send({"type": "http.response.start", "status": 200, "headers": headers})
+        for i, chunk in enumerate(chunks):
+            last = i == len(chunks) - 1
+            await send(
+                {"type": "http.response.body", "body": chunk, "more_body": not last}
+            )
+
+    return handler
+
+
+def _start(sent):
+    return dict(sent[0]["headers"]) if sent[0]["type"] == "http.response.start" else {}
+
+
+@pytest.mark.parametrize(
+    "header",
+    [
+        (b"set-cookie", b"refresh_token=x; HttpOnly"),
+        (b"cache-control", b"no-store"),
+        (b"cache-control", b"private, max-age=0"),
+    ],
+    ids=["set-cookie", "no-store", "private"],
+)
+def test_a_per_person_answer_gets_no_tag(header):
+    sent = _run(_answer([header]))
+    assert b"etag" not in _start(sent)
+
+
+def test_a_304_keeps_vary_and_cache_control():
+    headers = [(b"cache-control", b"public, s-maxage=30"), (b"vary", b"Accept")]
+    tag = _start(_run(_answer(headers)))[b"etag"]
+    sent = _run(_answer(headers), [(b"if-none-match", tag)])
+    start = _start(sent)
+    assert sent[0]["status"] == 304
+    assert start[b"vary"] == b"Accept"
+    assert start[b"cache-control"] == b"public, s-maxage=30"
+    assert b"content-length" not in start
+
+
+def test_a_body_past_the_buffer_streams_through_untagged(monkeypatch):
+    monkeypatch.setattr(etag, "MAX_BUFFERED", 4)
+    sent = _run(_answer([], chunks=(b"abc", b"def", b"ghi")))
+    starts = [m for m in sent if m["type"] == "http.response.start"]
+    assert len(starts) == 1
+    assert b"etag" not in dict(starts[0]["headers"])
+    body = b"".join(m["body"] for m in sent if m["type"] == "http.response.body")
+    assert body == b"abcdefghi"
+    assert sent[-1]["more_body"] is False

@@ -159,6 +159,9 @@ inventory.
    Claude answers.
    A request body above 6 MB is refused with 413 before it reaches the
    bulkhead (`backend/app/body_limit.py`), so it never holds a slot.
+   An anonymous GET answered 200 carries an ETag, and a repeat with
+   `If-None-Match` gets an empty 304 (`backend/app/etag.py`, MEH-2109). That
+   saves bandwidth only: the handler still runs and still holds its slot.
    Every statement on the app's connections is cancelled after 15 s
    (`STATEMENT_TIMEOUT_MS` in `backend/app/database.py`, MEH-4223), so one
    stuck query frees its slot instead of holding it; the migrations connect
