@@ -44,6 +44,7 @@
 * `backend/app/services/oauth_refusals.py` — עוזר שלא ברשימה ניסה להתחבר: שורה בלוג ובסיכום של 08:00.
 * `backend/app/services/mcp_owner_tools.py` — הכלים של בעלת העסק.
 * `backend/app/routers/mcp_customer.py` · `backend/app/services/mcp_customer_tools.py` — השרת של הלקוחה (`/api/mcp/customer`, MEH-2109): הזמנה מתוך הצ'אט, כבוי עד `MCP_CUSTOMER_ENABLED`. השומר: `tests/test_meh2109_customer_server.py`.
+* `backend/app/routers/mcp_admin.py` · `backend/app/services/mcp_admin_tools.py` — השרת של המנהלת (`/api/mcp/admin`, 10/12/2026): Claude מחובר לחשבון הניהול וקורא את תור האישורים, בתי העסק, הלידים ויומן הפעולות. רק חשבון מנהלת עם passkey, כבוי עד `MCP_ADMIN_ENABLED`. השומר: `tests/test_admin_mcp.py`.
 * `backend/app/services/mcp_customer_orders.py` — כלי ההזמנות של הלקוחה (MEH-2109 שלב 3): ההזמנות שלה, שליחת הזמנה, ביטול ואישור שינוי. כל פעולה היא תצוגה ואז אישור עם טוקן. השומר: `tests/test_meh2109_customer_order_tools.py`.
 * `backend/app/services/mcp_owner_orders.py` — כלי ההזמנות של בעלת העסק.
 * `backend/app/services/mcp_owner_page.py` · `backend/app/services/mcp_owner_page_writes.py` — כלי העמוד של בעלת העסק: קריאה, ושינוי שעות, תשלום, משלוח, הפסקה ומוצרים דרך השמירה של לוח הבקרה (`backend/app/services/owner_page_writes.py`).

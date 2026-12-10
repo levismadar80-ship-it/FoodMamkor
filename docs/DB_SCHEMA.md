@@ -853,7 +853,7 @@
 
 **CHECK**
 
-- `oauth_grants_audience_check`: `audience IN ('owner', 'customer')`
+- `oauth_grants_audience_check`: `audience IN ('owner', 'customer', 'admin')`
 - `oauth_grants_audience_producer_check`: `(audience = 'owner') = (producer_id IS NOT NULL)`
 
 **UNIQUE**

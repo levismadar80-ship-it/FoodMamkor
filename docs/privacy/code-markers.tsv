@@ -36,6 +36,7 @@ env:JWT_SECRET_KEY	none	JWT signing secret
 env:LEADS_SYNC_TOKEN	google	the leads Google Sheet pushes to /leads-sync
 env:LOG_FORMAT	none	log format
 env:LOG_LEVEL	none	log level
+env:MCP_ADMIN_ENABLED	ai_clients	switches the admin MCP server on
 env:MCP_CUSTOMER_ENABLED	ai_clients	switches the customer MCP server on
 env:MIGRATION_DATABASE_URL	infra	the database on Railway, for migrations
 env:NEXT_PHASE	none	build phase

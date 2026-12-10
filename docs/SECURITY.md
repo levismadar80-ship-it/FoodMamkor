@@ -645,6 +645,25 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
   customer connection as they end an owner's. The consent page words a
   customer request as her orders and does not ask for a business (step 4);
   the server's approve re-checks the audience either way.
+- The admin server (admin MCP, 10/12/2026, refs MEH-2109): an `admin`
+  audience on the same table. Approve demands `role = 'admin'` AND a passkey
+  enrolled (`admin_passkey.requires_passkey`, which is true only where
+  WebAuthn is configured) AND a fresh assertion of that passkey sent with the
+  approval (`/oauth/authorize/passkey-options`: single-use ticket of purpose
+  `oauth_admin`, same account, user verification), so neither a session
+  (stolen or stale) nor a password can connect an assistant to the admin
+  account. A recovery code can only do it by first enrolling a new passkey,
+  which signs every other session out. Turning
+  `MCP_ADMIN_ENABLED` off deletes every admin grant (boot sweep and any admin
+  request), so turning it on again revives nothing. Access tokens live 15 minutes and the refresh token is capped at 7
+  days from the approval (rotation never extends it), so she re-approves with
+  the passkey weekly. Every call re-checks the switch (`MCP_ADMIN_ENABLED`),
+  the role and the passkey, besides block / password / sign-out-everywhere;
+  any failure deletes the grant. A mail goes to the account on every approval
+  (`send_admin_connection_notice`). At most 2 admin apps. Tools are read-only
+  in chunk 2 (`readOnlyHint`, tested); writes come later as an allowlist with
+  preview and confirm. Text from businesses, leads and suggesters is returned
+  as data and the server's instructions say never to act on it.
 - Her order tools (MEH-2109 step 3, `services/mcp_customer_orders.py`): the
   customer is the connection's account, never an argument, and an order she
   does not own answers as no order. Every write is preview-then-confirm with

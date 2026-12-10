@@ -414,6 +414,14 @@ status = "active"
 set_in = []
 purpose = "Log format and level; code defaults used."
 
+[vars.MCP_ADMIN_ENABLED]
+owner = "api"
+integration = "feature-flag"
+secret = false
+status = "active"
+set_in = []
+purpose = "Turns on the admin MCP server (/mcp/admin) and admin OAuth grants (admin MCP, 10/12/2026, refs MEH-2109). Off when unset; turning it off ends every admin connection. Sapir approved the new variable 10/12."
+
 [vars.MCP_CUSTOMER_ENABLED]
 owner = "api"
 integration = "feature-flag"

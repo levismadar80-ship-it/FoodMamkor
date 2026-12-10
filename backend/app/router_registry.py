@@ -47,6 +47,7 @@ from app.routers import (
     holiday_mode,
     marketing,
     mcp,
+    mcp_admin,
     mcp_customer,
     mcp_owner,
     newsletter_one_click,
@@ -168,6 +169,8 @@ def _include_search(app: FastAPI) -> None:
     app.include_router(oauth.router)
     app.include_router(mcp_owner.router)
     app.include_router(mcp_customer.router)
+    # Admin MCP (10/12/2026, refs MEH-2109): off unless MCP_ADMIN_ENABLED.
+    app.include_router(mcp_admin.router)
 
 
 def _include_admin(app: FastAPI) -> None:

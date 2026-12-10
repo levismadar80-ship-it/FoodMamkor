@@ -79,6 +79,8 @@ graph LR
     McpTransport -.->|then| McpSdk[services/mcp_sdk<br/>official MCP SDK 2.x, stateless, one manager per request]
     App --> McpCustomer[mcp_customer.router<br/>POST /mcp/customer — the customer MCP server, OAuth bearer token of a customer grant<br/>off unless MCP_CUSTOMER_ENABLED · 120/min per connection, MEH-2109]
     McpCustomer -.-> McpTransport
+    App --> McpAdmin[mcp_admin.router<br/>POST /mcp/admin — the admin MCP server, OAuth bearer token of an admin grant (role + passkey)<br/>read-only tools · off unless MCP_ADMIN_ENABLED · 120/min per conn]
+    McpAdmin -.-> McpTransport
     App --> OAuth[oauth.router<br/>/.well-known/oauth-* · /oauth/register · /oauth/authorize/check·approve·deny · /oauth/token · /oauth/revoke · /oauth/connections (list, disconnect)<br/>OAuth 2.1 for the owner MCP, table oauth_grants]
     App --> Admin[admin_decisions.router then admin.router<br/>/admin/producers/* (decisions first: its static /pending and /rejection-presets must match before /:producer_id, MEH-3267)]
     App --> AdminLocations[admin_producer_locations.router<br/>/admin/producers/:producer_id/locations (MEH-3333, invariants imported from producer_me_locations)]
