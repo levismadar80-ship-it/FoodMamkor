@@ -140,7 +140,11 @@ def pickup_address(db: Session, order: ProductOrder) -> str | None:
             )
             .first()
         )
-        return _location_text(loc)
+        # MEH-4186 pilot: the point by its name, as the buyer picked it and the
+        # business sees it («צרכניית כרמל, חיפה»), not its city alone. The
+        # street stays as public as the point is (order_places.point_text).
+        if loc is not None:
+            return order_places.point_text(loc) or None
     if order.place_label:
         return str(order.place_label)
     return primary_pickup_address(db, order.producer_id)
