@@ -513,10 +513,9 @@ test.describe("edit tab — required/optional chip", () => {
     await expect(page.getByTestId("section-chip-images")).toBeVisible();
     const filled = await page.getByTestId("section-chip-images").innerText();
 
-    // No unrouteAll: Playwright runs the newest matching route first, so the
-    // second stub wins. unrouteAll also dropped the fixture's email-status
-    // stub and the unstubbed-me guard; the 401 that read then drew ended the
-    // fake session at random (dashboard-edit-cards, train 3; PR #6228, 10/12).
+    // No unrouteAll: the newest matching route runs first, so the second stubEdit wins.
+    // unrouteAll also dropped the fixture's email-status stub; its 401 ended the fake
+    // session at random (flaky on #6226, 10/12; same cause as dashboard-edit-cards).
     await stubEdit(page, { profile: EMPTY });
     await openAt(page, "images");
     await expect(page.getByTestId("section-chip-images")).toBeVisible();

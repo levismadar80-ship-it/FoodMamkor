@@ -22,6 +22,12 @@ import { pricingCopyValues } from "@/lib/pricing";
 /** @type {Record<string, any>} */
 const MESSAGES = { he, en };
 
+// The section nav (a client component) reads the locale; the page renders
+// inside the locale layout's provider in the app.
+vi.mock("next-intl", async (importOriginal) => ({
+  ...(await importOriginal()),
+  useLocale: () => "he",
+}));
 vi.mock("next-intl/server", () => ({
   setRequestLocale: vi.fn(),
   getTranslations: async (/** @type {any} */ { locale, namespace }) =>
@@ -93,6 +99,17 @@ describe.each(["he", "en"])("/join/orders in %s", (locale) => {
       expect(existsSync(join(ROOT, "frontend", "public", src)), src).toBe(true);
       expect((img.getAttribute("alt") ?? "").length, src).toBeGreaterThan(5);
     }
+  });
+
+  // Design pass 09/12: a row of the page's own section titles; each tab is a
+  // link to a section that exists, in page order.
+  it("opens with a section nav whose every tab reaches a section on the page", async () => {
+    const { doc } = await page(locale);
+    const nav = doc.querySelector("nav");
+    expect(nav).not.toBeNull();
+    const hrefs = [...(nav?.querySelectorAll("a") ?? [])].map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(["#customer", "#owner", "#after", "#setup", "#faq"]);
+    for (const href of hrefs) expect(doc.getElementById(String(href).slice(1))).not.toBeNull();
   });
 
   it("starts with every question closed", async () => {

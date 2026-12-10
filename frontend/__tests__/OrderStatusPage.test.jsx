@@ -358,6 +358,35 @@ describe("a note on a dish (MEH-4073)", () => {
   });
 });
 
+describe("a photo beside each dish (MEH-4518)", () => {
+  const PHOTO = "https://res.cloudinary.com/demo/image/upload/v1/challah.jpg";
+  const dish = (name, image_url) => ({ name, qty: 1, unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false, image_url });
+  const cells = () => [...screen.getByTestId("order-lines").querySelectorAll('[data-testid="product-thumb"]')];
+
+  it("no photo: the line keeps its initial cell, hidden from screen readers", () => {
+    show(order({ items: [dish("חלה", null)] }));
+    expect(cells()).toHaveLength(1);
+    expect(cells()[0].querySelector("img")).toBeNull();
+    expect(cells()[0].textContent).toContain("ח");
+    expect(cells()[0].querySelector('[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it("the photo is decorative, and a dish's note stays in its own row beside it", () => {
+    show(order({ items: [{ ...dish("חלה", PHOTO), note: "בלי שומשום" }] }));
+    const [cell] = cells();
+    expect(cell.querySelector("img").getAttribute("alt")).toBe("");
+    expect(cell.closest("li").querySelector('[data-testid="order-line-note"]')).not.toBeNull();
+  });
+
+  it("1 and many: each line shows its own product's photo, a line without one its initial", () => {
+    show(order({ items: [dish("חלה", PHOTO), dish("עוגה", null), dish("לחמניה", PHOTO.replace(".jpg", "-2.jpg"))] }));
+    const [first, second, third] = cells();
+    expect(first.querySelector("img")).not.toBeNull();
+    expect(second.querySelector("img")).toBeNull();
+    expect(third.querySelector("img")?.getAttribute("src")).toContain(encodeURIComponent("-2.jpg"));
+  });
+});
+
 describe("a custom request (MEH-4389)", () => {
   const custom = (over = {}) => order({ items: [], estimated_total_agorot: 0, is_custom: true, guests: 40, note: "עוגת שוקולד ליום הולדת", time_coordinated: true, ...over });
 

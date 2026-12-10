@@ -8036,6 +8036,36 @@
         "title": "FormFillOut",
         "type": "object"
       },
+      "FreeLineIn": {
+        "additionalProperties": false,
+        "description": "MEH-4518: one line the business adds that is not on its menu.",
+        "properties": {
+          "name": {
+            "maxLength": 80,
+            "title": "Name",
+            "type": "string"
+          },
+          "qty": {
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Qty",
+            "type": "integer"
+          },
+          "unit_price_agorot": {
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Unit Price Agorot",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "qty",
+          "unit_price_agorot"
+        ],
+        "title": "FreeLineIn",
+        "type": "object"
+      },
       "GoogleAuthRequest": {
         "properties": {
           "id_token": {
@@ -10562,6 +10592,128 @@
         "title": "LeadsSyncBusiness",
         "type": "object"
       },
+      "LeadsSyncLead": {
+        "additionalProperties": false,
+        "description": "A prospect from outreach_leads (MEH-4536): a visitor's suggestion\n(«community»), a business asking for its own page («self_request») or one\ntyped in the admin («manual»). The suggester's name and email are a\nprivate person's, not the lead's, so they have no field here.",
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "instagram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instagram"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "phones": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Phones",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "city",
+          "phones",
+          "instagram",
+          "website",
+          "source",
+          "status",
+          "reason",
+          "notes",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "LeadsSyncLead",
+        "type": "object"
+      },
       "LeadsSyncOut": {
         "properties": {
           "businesses": {
@@ -10578,12 +10730,25 @@
           "generated_at": {
             "title": "Generated At",
             "type": "string"
+          },
+          "leads": {
+            "items": {
+              "$ref": "#/components/schemas/LeadsSyncLead"
+            },
+            "title": "Leads",
+            "type": "array"
+          },
+          "leads_count": {
+            "title": "Leads Count",
+            "type": "integer"
           }
         },
         "required": [
           "generated_at",
           "count",
-          "businesses"
+          "businesses",
+          "leads_count",
+          "leads"
         ],
         "title": "LeadsSyncOut",
         "type": "object"
@@ -12154,6 +12319,17 @@
           "contains_alcohol": {
             "title": "Contains Alcohol",
             "type": "boolean"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
           },
           "name": {
             "title": "Name",
@@ -14297,6 +14473,154 @@
         "title": "OwnerNoteIn",
         "type": "object"
       },
+      "OwnerOrderCreateIn": {
+        "additionalProperties": false,
+        "description": "The order the business adds: menu lines, free lines, or both.",
+        "properties": {
+          "age_declared": {
+            "default": false,
+            "title": "Age Declared",
+            "type": "boolean"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "customer_name": {
+            "maxLength": 120,
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "delivery_address": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Address"
+          },
+          "delivery_city": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery City"
+          },
+          "delivery_zone_name": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Zone Name"
+          },
+          "free_items": {
+            "items": {
+              "$ref": "#/components/schemas/FreeLineIn"
+            },
+            "maxItems": 30,
+            "title": "Free Items",
+            "type": "array"
+          },
+          "fulfilment": {
+            "enum": [
+              "pickup",
+              "delivery"
+            ],
+            "title": "Fulfilment",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "format": "uuid",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLineIn"
+            },
+            "maxItems": 30,
+            "title": "Items",
+            "type": "array"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "phone": {
+            "maxLength": 20,
+            "minLength": 9,
+            "title": "Phone",
+            "type": "string"
+          },
+          "pickup_location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pickup Location Id"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "repeat_weekly": {
+            "default": false,
+            "title": "Repeat Weekly",
+            "type": "boolean"
+          },
+          "slot_start": {
+            "format": "date-time",
+            "title": "Slot Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "producer_id",
+          "fulfilment",
+          "slot_start",
+          "customer_name",
+          "phone",
+          "idempotency_key"
+        ],
+        "title": "OwnerOrderCreateIn",
+        "type": "object"
+      },
       "OwnerOrderCreatedOut": {
         "description": "MEH-4200: an order the business added. The token is shown once, so\nthe business can send the buyer her order page.",
         "properties": {
@@ -14624,6 +14948,59 @@
           "status_token"
         ],
         "title": "OwnerOrderCreatedOut",
+        "type": "object"
+      },
+      "OwnerOrderQuoteIn": {
+        "additionalProperties": false,
+        "description": "The price the business sees before it adds the order.",
+        "properties": {
+          "delivery_city": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery City"
+          },
+          "free_items": {
+            "items": {
+              "$ref": "#/components/schemas/FreeLineIn"
+            },
+            "maxItems": 30,
+            "title": "Free Items",
+            "type": "array"
+          },
+          "fulfilment": {
+            "enum": [
+              "pickup",
+              "delivery"
+            ],
+            "title": "Fulfilment",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLineIn"
+            },
+            "maxItems": 30,
+            "title": "Items",
+            "type": "array"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "producer_id",
+          "fulfilment"
+        ],
+        "title": "OwnerOrderQuoteIn",
         "type": "object"
       },
       "OwnerPhotoOut": {
@@ -42968,7 +43345,7 @@
     },
     "/internal/leads-sync": {
       "get": {
-        "description": "Every business on the site with its status, owner and claim-link state.\n\nHeader `X-Leads-Sync-Token` must equal `LEADS_SYNC_TOKEN`. No email and no\nowner name in the answer; phones are there because the sheet matches rows\nby phone.",
+        "description": "Every business on the site with its status, owner and claim-link state,\nand every outreach lead (MEH-4536) without its suggester.\n\nHeader `X-Leads-Sync-Token` must equal `LEADS_SYNC_TOKEN`. No email and no\nowner name in the answer; phones are there because the sheet matches rows\nby phone.",
         "operationId": "leads_sync_internal_leads_sync_get",
         "parameters": [
           {
@@ -47020,7 +47397,7 @@
     },
     "/producers/me/product-orders": {
       "get": {
-        "description": "The business's orders, the soonest slot first (`newest`: the latest).\n`from` / `to` (Israel dates, both ends included) keep the orders whose slot\nstarts on those days: the day / week / month view of the board.",
+        "description": "The business's orders, the soonest slot first (`newest`: the latest).\n`from` / `to` (Israel dates, both ends included) keep the orders whose slot\nstarts on those days: the day / week / month view of the board. A search\n(`q`, name or phone) lists every status, the newest slot first (MEH-4518).",
         "operationId": "list_business_orders_producers_me_product_orders_get",
         "parameters": [
           {
@@ -47079,6 +47456,24 @@
               "default": false,
               "title": "Newest",
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
             }
           },
           {
@@ -47168,6 +47563,33 @@
           }
         ],
         "summary": "List Business Orders",
+        "tags": [
+          "product-orders"
+        ]
+      }
+    },
+    "/producers/me/product-orders/board": {
+      "get": {
+        "description": "MEH-4518: everything the orders tab shows, in one response.\n\nEvery open order, soonest first; the latest page of each closed status;\nand every order still owed (an owed handed order can be older than that\npage). An order in two of these comes once. `total` is how many came.",
+        "operationId": "order_board_producers_me_product_orders_board_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessOrdersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Order Board",
         "tags": [
           "product-orders"
         ]
@@ -47282,7 +47704,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OrderCreateIn"
+                "$ref": "#/components/schemas/OwnerOrderCreateIn"
               }
             }
           },
@@ -47329,7 +47751,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OrderQuoteIn"
+                "$ref": "#/components/schemas/OwnerOrderQuoteIn"
               }
             }
           },

@@ -112,6 +112,8 @@ export default function CookieBanner() {
       // (the MEH-2835 mechanism) instead of stacking over the page above it.
       data-chat-hide=""
       data-prehydration={mounted ? undefined : ""}
+      // Not drawn until its last child is parsed (globals.css [data-parse-whole]).
+      data-parse-whole=""
       aria-label={t("aria_label")}
     >
       <div className="max-w-5xl mx-auto px-4 py-3 flex flex-col items-stretch gap-2 md:flex-row md:items-center md:justify-between md:gap-3">
@@ -145,6 +147,7 @@ export default function CookieBanner() {
           </Button>
         </div>
       </div>
+      <span data-parse-end="" hidden />
     </div>
     {/* MEH-3820: the server-HTML copy publishes its own height before the first
         paint, so /map reserves the banner's strip from the start instead of

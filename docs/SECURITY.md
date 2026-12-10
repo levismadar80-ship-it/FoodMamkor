@@ -1131,7 +1131,10 @@ clicked) and writes `email_events`. The Svix signature is the gate.
 
 `GET /internal/leads-sync` (`backend/app/routers/leads_sync.py`) gives the
 leads Google Sheet's Apps Script every non-test business: status, phones,
-owner yes/no, claim-link state, live URL. It writes nothing.
+owner yes/no, claim-link state, live URL, and since MEH-4536 every outreach
+lead (business name, city, phone, Instagram, website, source, status, the
+recommendation text) without the suggester's name, email or opt-in and
+without the prefill token. It writes nothing.
 
 - **Why not the admin JWT:** an Apps Script cannot pass the fingerprint
   binding `get_current_user` enforces, so the route has its own gate.
