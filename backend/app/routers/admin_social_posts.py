@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -33,6 +33,8 @@ from app.models import Producer, User
 from app.models.social_posts import SocialPost
 from app.rate_limit import limiter
 from app.schemas.social_posts import SocialPostOut, SocialPostOutcomeIn
+from app.services.content_notifications import notify_owner_brand_post
+from app.services.social_post_queue import page_path
 
 log = logging.getLogger(__name__)
 
@@ -92,10 +94,11 @@ def list_social_posts(
 
 @router.post("/{post_id}/outcome", response_model=SocialPostOut)
 @limiter.limit("60/minute")
-def record_social_post_outcome(
+def record_social_post_outcome(  # noqa: PLR0913 — +background_tasks, the owner mail
     request: Request,
     post_id: UUID,
     body: SocialPostOutcomeIn,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> SocialPostOut:
@@ -146,4 +149,28 @@ def record_social_post_outcome(
         if row.producer_id
         else None
     )
+    if body.status == "published" and not late_publish and producer is not None:
+        _queue_owner_mail(db, background_tasks, row, producer)
     return _post_out(row, producer)
+
+
+def _queue_owner_mail(
+    db: Session,
+    background_tasks: BackgroundTasks,
+    row: SocialPost,
+    producer: Producer,
+) -> None:
+    """Sapir 10/12: the owner hears the post is live, to accept the Collab and
+    share it. Not for a late publish: that business left or withdrew."""
+    owner = db.query(User).filter(User.producer_id == producer.id).first()
+    if owner is None or not owner.email or not producer.slug:
+        return
+    background_tasks.add_task(
+        notify_owner_brand_post,
+        owner.email,  # type: ignore[arg-type]
+        producer.name,  # type: ignore[arg-type]
+        row.post_url,  # type: ignore[arg-type]
+        row.collaborator,  # type: ignore[arg-type]
+        page_path(producer),
+        test_cause=bool(producer.is_test or owner.is_test),
+    )

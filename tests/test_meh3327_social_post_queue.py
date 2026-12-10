@@ -164,7 +164,26 @@ def test_one_a_day_takes_the_next_free_day(db):
         row = queue.queue_for_producer(db, _biz(db, n=n))
         db.commit()
         days.append(row.scheduled_for.astimezone(ISRAEL_TZ).date())
-    assert days == [TODAY + timedelta(days=d) for d in (1, 2, 3)]
+    # Thursday 10/12: Friday, then Sunday and Monday. Saturday is skipped.
+    assert days == [TODAY + timedelta(days=d) for d in (1, 3, 4)]
+
+
+def test_shabbat_is_never_a_post_day(db):
+    days = set()
+    for n in range(1, 9):
+        row = queue.queue_for_producer(db, _biz(db, n=n))
+        db.commit()
+        days.add(row.scheduled_for.astimezone(ISRAEL_TZ).date())
+    assert len(days) == 8
+    assert all(d.weekday() != 5 for d in days)  # 5 = Saturday
+
+
+def test_a_festival_day_is_skipped(db, monkeypatch):
+    # Wednesday 21/04/2027; Thursday 22/04 is the first day of Pesach.
+    monkeypatch.setattr(queue, "israel_today", lambda: date(2027, 4, 21))
+    row = queue.queue_for_producer(db, _biz(db, n=1))
+    db.commit()
+    assert row.scheduled_for.astimezone(ISRAEL_TZ).date() == date(2027, 4, 23)
 
 
 def test_a_gap_left_by_a_cancelled_post_is_filled(db):
@@ -188,7 +207,8 @@ def test_a_published_post_still_holds_its_day(db):
     db.commit()
     b = queue.queue_for_producer(db, _biz(db, n=2))
     db.commit()
-    assert b.scheduled_for.astimezone(ISRAEL_TZ).date() == TODAY + timedelta(days=2)
+    # Friday is held by the published post; Saturday is Shabbat.
+    assert b.scheduled_for.astimezone(ISRAEL_TZ).date() == TODAY + timedelta(days=3)
 
 
 def test_a_day_taken_between_read_and_insert_moves_to_the_next(db, monkeypatch):
@@ -204,7 +224,8 @@ def test_a_day_taken_between_read_and_insert_moves_to_the_next(db, monkeypatch):
     row = queue.queue_for_producer(db, other)
     db.commit()
     assert first.scheduled_for.astimezone(ISRAEL_TZ).date() == TODAY + timedelta(days=1)
-    assert row.scheduled_for.astimezone(ISRAEL_TZ).date() == TODAY + timedelta(days=2)
+    # Saturday is skipped before the insert is tried.
+    assert row.scheduled_for.astimezone(ISRAEL_TZ).date() == TODAY + timedelta(days=3)
     assert len(_rows(db)) == 2
 
 
@@ -624,3 +645,97 @@ def test_draft_published_with_consent_queues(client, db):
     )
     assert r.status_code == 200, r.text
     assert [x.status for x in _rows(db, p.id)] == ["queued"]
+
+
+# --- the owner mail when the post is live (Sapir 10/12) ---------------------------
+
+
+@pytest.fixture
+def sent(monkeypatch):
+    from app.services import content_notifications
+
+    box = []
+    monkeypatch.setattr(
+        content_notifications,
+        "send_email",
+        lambda to, subject, body, **kw: box.append((to, subject, body, kw)),
+    )
+    return box
+
+
+def _owned(db, n=1, **cols):
+    p, row = _queued(db, n)
+    for k, v in cols.items():
+        setattr(row, k, v)
+    owner = make_user(db, email=f"owner{n}@example.com", role="producer")
+    owner.producer_id = p.id
+    db.commit()
+    return p, row, owner
+
+
+PUBLISHED = {
+    "status": "published",
+    "via": "metricool",
+    "post_url": "https://www.instagram.com/p/AbC/",
+}
+
+
+def test_owner_hears_the_post_is_live(client, db, sent):
+    _p, row, _o = _owned(db, collaborator="farm.one")
+    r = client.post(
+        f"{LIST}/{row.id}/outcome", json=PUBLISHED, headers=auth_header(_admin(db))
+    )
+    assert r.status_code == 200, r.text
+    [(to, subject, body, kw)] = sent
+    assert to == "owner1@example.com"
+    assert subject == "מהמקור — הפוסט על משק 1 עלה"
+    assert "לפוסט: https://www.instagram.com/p/AbC/" in body
+    assert "@farm.one" in body
+    [page] = [ln for ln in body.splitlines() if ln.startswith("העמוד שלכם: ")]
+    assert page.endswith("/farm-1")
+    assert kw["kind"] == "brand_post_live"
+    assert kw["test_cause"] is False
+
+
+def test_no_collab_line_without_a_collaborator(client, db, sent):
+    _p, row, _o = _owned(db, collaborator=None)
+    client.post(
+        f"{LIST}/{row.id}/outcome", json=PUBLISHED, headers=auth_header(_admin(db))
+    )
+    [(_to, _s, body, _kw)] = sent
+    assert "Collab" not in body
+    assert "לפוסט:" in body
+
+
+@pytest.mark.parametrize(
+    "body", [{"status": "skipped"}, {"status": "failed", "error": "Metricool 500"}]
+)
+def test_no_owner_mail_unless_published(client, db, sent, body):
+    _p, row, _o = _owned(db)
+    r = client.post(
+        f"{LIST}/{row.id}/outcome", json=body, headers=auth_header(_admin(db))
+    )
+    assert r.status_code == 200, r.text
+    assert sent == []
+
+
+def test_no_owner_mail_on_a_late_publish(client, db, sent):
+    p, row, _o = _owned(db)
+    queue.cancel_queued(db, p.id)
+    db.commit()
+    r = client.post(
+        f"{LIST}/{row.id}/outcome", json=PUBLISHED, headers=auth_header(_admin(db))
+    )
+    assert r.status_code == 200, r.text
+    assert sent == []
+
+
+def test_a_test_business_mail_is_marked_test(client, db, sent):
+    p, row, _o = _owned(db)
+    p.is_test = True
+    db.commit()
+    client.post(
+        f"{LIST}/{row.id}/outcome", json=PUBLISHED, headers=auth_header(_admin(db))
+    )
+    [(_to, _s, _b, kw)] = sent
+    assert kw["test_cause"] is True

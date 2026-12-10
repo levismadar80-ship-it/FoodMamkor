@@ -32,6 +32,7 @@ from app.models.social_posts import SocialPost
 from app.cloudinary_utils import _looks_like_cloudinary_upload
 from app.market import MARKET
 from app.services.business_identity import instagram_key
+from app.services.hebrew_calendar import is_rest_day
 from app.utils.clock import ISRAEL_TZ, israel_today
 
 log = logging.getLogger(__name__)
@@ -66,8 +67,13 @@ def page_address(producer: Producer) -> str:
     production host on every environment (the post is only ever published
     from production). An organizer's page lives under /organizers/ (MEH-2461).
     """
-    prefix = "organizers/" if producer.kind == "organizer" else ""
-    return f"{MARKET.site_domain}/{prefix}{producer.slug}"
+    return f"{MARKET.site_domain}{page_path(producer)}"
+
+
+def page_path(producer: Producer) -> str:
+    """The business page path: /<slug>, or /organizers/<slug> (MEH-2461)."""
+    prefix = "/organizers" if producer.kind == "organizer" else ""
+    return f"{prefix}/{producer.slug}"
 
 
 def build_caption(producer: Producer) -> str:
@@ -205,7 +211,9 @@ def queue_for_producer(db: Session, producer: Producer) -> SocialPost | None:
     taken = _taken_days(db, first)
     day = first
     for _ in range(MAX_DAYS_AHEAD):
-        if day in taken:
+        # Shabbat and festivals are skipped (Sapir 10/12): part of the
+        # audience and of the businesses keep them.
+        if day in taken or is_rest_day(day):
             day += timedelta(days=1)
             continue
         row = SocialPost(
