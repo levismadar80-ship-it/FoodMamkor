@@ -28,8 +28,10 @@ class ProducerNotificationColumns:
     # stopped from a «להפסקת…» link (services/owner_email_prefs.py KINDS:
     # tips, info_reminders, customer_activity). Empty = everything on, the
     # default. The weekly summary keeps weekly_summary_opt_out above.
-    email_opt_outs = Column(
-        ARRAY(Text), nullable=False, default=[], server_default=text("'{}'::text[]")
+    # No annotation: SQLAlchemy reads one on a declarative mixin as a Mapped[]
+    # declaration and refuses a plain Column (MappedAnnotationError).
+    email_opt_outs = Column(  # type: ignore[var-annotated]
+        ARRAY(Text), nullable=False, default=list, server_default=text("'{}'::text[]")
     )
     # When the kashrut-expiry WhatsApp (routers/admin_kashrut.py) last went to
     # this business. A second press of the admin button within 7 days skips it.

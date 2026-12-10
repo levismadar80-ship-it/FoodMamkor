@@ -24,7 +24,6 @@ export default function OwnerUnsubscribeClient({ token, kind }) {
   const tt = (key) => {
     if (SHARED.has(key)) return tWeekly(key);
     if (key !== "success_title") return tOwner(key);
-    if (kind === "summaries") return tWeekly("success_title");
     return KINDS.has(kind) ? tOwner(`title_${kind}`) : tOwner("success_title");
   };
   return (

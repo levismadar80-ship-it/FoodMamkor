@@ -7799,7 +7799,7 @@
       },
       "weekly_summary": {
         "heading": "Weekly summary by email",
-        "helper": "Every week your page had views, we'll send you a short email with the numbers.",
+        "helper": "Every week your page had views, we'll send you a short email with the numbers. When Sunday is a holiday, that week's email is skipped.",
         "label": "Get the weekly summary"
       },
       "closed_day_orders": {

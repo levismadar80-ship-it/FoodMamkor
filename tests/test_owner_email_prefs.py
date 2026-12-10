@@ -137,18 +137,6 @@ def test_two_categories_stack(client, db):
     assert producer.email_opt_outs == sorted([prefs.INFO, prefs.TIPS])
 
 
-def test_the_summaries_category_sets_the_weekly_column(client, db):
-    producer = make_producer(db)
-    token = prefs.create_token(producer.id, prefs.SUMMARIES)
-    assert (
-        client.post("/owner-emails/unsubscribe", json={"token": token}).status_code
-        == 200
-    )
-    db.refresh(producer)
-    assert producer.weekly_summary_opt_out is True
-    assert producer.email_opt_outs == []
-
-
 def test_a_bad_token_is_400_and_changes_nothing(client, db):
     producer = make_producer(db)
     resp = client.post(
@@ -317,17 +305,42 @@ def test_kashrut_reminder_goes_once_a_week(client, db, monkeypatch):
     assert len(calls) == 2
 
 
-def test_tips_wait_two_days_between_steps(db, sent):
+def test_tips_wait_44_hours_between_steps(db, sent):
     """A business past every window (approved after a month in review) gets
     step 3 two days after step 2, not the next day. 22 h is past the daily
-    cap, so only the step gap can hold this."""
+    cap, so only the step gap can hold it; 48 h minus a minute is «two days
+    later» at the daily tick and must go."""
     producer = _owner_business(db, days_old=30)
     producer.email_followup_2_sent_at = datetime.now(timezone.utc) - timedelta(hours=22)
     db.commit()
     assert onboarding_followup.send_due_followups(db) == {2: 0, 3: 0, 4: 0, 5: 0}
 
     producer.email_followup_2_sent_at = datetime.now(timezone.utc) - timedelta(
-        days=2, hours=1
+        hours=48, minutes=-1
     )
     db.commit()
     assert onboarding_followup.send_due_followups(db) == {2: 0, 3: 1, 4: 0, 5: 0}
+
+
+def test_every_catalog_kind_is_a_real_category_with_a_stop_line():
+    assert set(prefs.CATALOG.values()) == set(prefs.KINDS)
+    assert set(prefs.STOP_LINE) == set(prefs.KINDS)
+
+
+def test_the_new_review_mail_carries_its_stop_link(monkeypatch):
+    from app.services import content_notifications
+
+    log: list[dict] = []
+    monkeypatch.setattr(
+        content_notifications,
+        "send_email",
+        lambda to, subject, body, **kw: log.append({"body": body, **kw}),
+    )
+    producer_id = uuid.uuid4()
+    content_notifications.notify_owner_new_review(
+        "owner@example.com", "חוות הניסוי", 5, "/he/test", producer_id=producer_id
+    )
+    (mail,) = log
+    assert prefs.STOP_LINE[prefs.CUSTOMER_ACTIVITY] in mail["body"]
+    token = mail["headers"]["List-Unsubscribe"].strip("<>").split("token=", 1)[1]
+    assert prefs.decode_token(token) == (producer_id, prefs.CUSTOMER_ACTIVITY)

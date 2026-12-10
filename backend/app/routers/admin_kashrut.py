@@ -436,8 +436,12 @@ def kashrut_expiry_reminders(
         row.sent = ok
         if ok:
             sent_count += 1
-            producer.kashrut_reminder_sent_at = now  # type: ignore[assignment]
-            db.commit()
+            try:
+                producer.kashrut_reminder_sent_at = now  # type: ignore[assignment]
+                db.commit()
+            except Exception as exc:  # noqa: BLE001 — the WhatsApp went; the batch goes on
+                db.rollback()
+                capture_background_exception(exc, task="kashrut_reminder_stamp")
         else:
             # send_template is fail-open and returns False on a Meta error —
             # including 132001 (template not approved yet), which is the

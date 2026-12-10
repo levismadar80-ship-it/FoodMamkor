@@ -89,6 +89,7 @@ def _earlier_steps_sent(db, producer, *, through: int = 4, days_ago: int = 3) ->
         setattr(producer, f"email_followup_{step}_sent_at", when)
     db.commit()
 
+
 def test_step2_due_after_two_days(db, sent_log):
     """A 2-day-old producer with no follow-up sent yet → step 2 fires once."""
     producer, user = _make_producer_user(db, days_old=2)

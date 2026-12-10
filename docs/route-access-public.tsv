@@ -65,3 +65,5 @@ POST /webhook/resend	Resend webhook; Svix signature verified in the handler
 POST /webhook/whatsapp	Meta webhook; X-Hub-Signature verified in the handler
 POST /weekly-summary/unsubscribe	the e-mailed token is the credential
 POST /weekly-summary/unsubscribe/one-click	RFC 8058 one-click unsubscribe; the token is the credential
+POST /owner-emails/unsubscribe	the e-mailed token is the credential
+POST /owner-emails/unsubscribe/one-click	RFC 8058 one-click unsubscribe; the token is the credential

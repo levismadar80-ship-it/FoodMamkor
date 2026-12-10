@@ -10,9 +10,8 @@ Touches:  producers.email_opt_outs (read here, written by
           on the producer row.
 Does NOT: send anything, or cover transactional mail (an order, a
           registration, approve / reject): those have no off switch, as on
-          every big site. The weekly summary keeps its own column and toggle
-          (weekly_summary_opt_out, MEH-3079 / MEH-3212); its kind here only
-          routes the generic link to that column.
+          every big site. The weekly summary keeps its own column, link and
+          toggle (weekly_summary_opt_out, MEH-3079 / MEH-3212).
 Related:  services/onboarding_followup.py, services/pending_nudge.py,
           services/page_freshness.py (the three senders),
           routers/owner_email_unsubscribe.py (the link's target),
@@ -37,8 +36,10 @@ from app.services.hebrew_calendar import is_rest_day
 from app.utils.clock import israel_today
 
 # The categories a business can stop, modelled on Google Business Profile's
-# notification settings («Features and tips», «Business info alerts»,
-# «Customer activity», plus our weekly numbers). A handful of categories, not
+# notifications settings («Features and tips», «Business info alerts»,
+# «Customer activity»), plus the weekly numbers, which keep their own column,
+# link and dashboard switch (weekly_summary_opt_out, MEH-3079 / MEH-3212) and
+# so are not repeated here. A handful of categories, not
 # one switch per email: that is what GBP and Airbnb do, and it keeps a future
 # settings screen to four rows. What is NOT here cannot be stopped: account
 # notices (approve / reject, password, claim), orders, bookings and
@@ -46,13 +47,12 @@ from app.utils.clock import israel_today
 TIPS = "tips"  # onboarding series + reminders to finish the signup
 INFO = "info_reminders"  # keep your details current (monthly update)
 CUSTOMER_ACTIVITY = "customer_activity"  # a new review on the page
-SUMMARIES = "summaries"  # the weekly numbers (its own column, MEH-3079)
-KINDS: tuple[str, ...] = (TIPS, INFO, CUSTOMER_ACTIVITY, SUMMARIES)
+KINDS: tuple[str, ...] = (TIPS, INFO, CUSTOMER_ACTIVITY)
 
 # Which category each non-transactional send belongs to (the `kind=` its
 # send_email carries). One place to look up «can this email be stopped, and
-# by which switch». tests/test_owner_email_prefs.py fails when a sender
-# below stops consulting its category.
+# by which switch». tests/test_owner_email_prefs.py fails when a sender sends
+# a kind that is not here, or without its category's stop link.
 CATALOG: dict[str, str] = {
     "onboarding_2": TIPS,
     "onboarding_3": TIPS,
@@ -61,14 +61,12 @@ CATALOG: dict[str, str] = {
     "pending_nudge": TIPS,
     "page_freshness": INFO,
     "review_new": CUSTOMER_ACTIVITY,
-    "weekly_summary": SUMMARIES,
 }
 
 STOP_LINE: dict[str, str] = {
     TIPS: "להפסקת הטיפים והתזכורות להשלמת הדף",
     INFO: "להפסקת התזכורות לעדכון פרטי העסק",
     CUSTOMER_ACTIVITY: "להפסקת ההתראות על ביקורות חדשות",
-    SUMMARIES: "להפסקת הסיכום השבועי",
 }
 
 UNSUBSCRIBE_PATH = "/unsubscribe/owner"
@@ -128,8 +126,6 @@ def decode_token(token: str) -> tuple[UUID, str] | None:
 
 
 def has_stopped(producer: Any, kind: str) -> bool:
-    if kind == SUMMARIES:
-        return bool(getattr(producer, "weekly_summary_opt_out", False))
     return kind in (getattr(producer, "email_opt_outs", None) or [])
 
 
@@ -137,10 +133,7 @@ def opt_out(producer: Any, kind: str) -> bool:
     """Stop one category for this business. True when something changed."""
     if has_stopped(producer, kind):
         return False
-    if kind == SUMMARIES:
-        producer.weekly_summary_opt_out = True
-    else:
-        producer.email_opt_outs = sorted({*(producer.email_opt_outs or []), kind})
+    producer.email_opt_outs = sorted({*(producer.email_opt_outs or []), kind})
     return True
 
 

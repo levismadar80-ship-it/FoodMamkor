@@ -71,15 +71,17 @@ _ELIGIBLE_STATUS = "approved"
 # MEH-539: step → (days_old threshold, Producer column attribute name).
 # Column is by step number (the 2nd / 3rd / 4th / 5th email of the sequence),
 # the days-old number is the wait window. See migration b504e4be4225.
-# Notifications audit 10/12: the least time between two steps of the series.
-STEP_GAP = timedelta(days=2)
-
 _FOLLOWUP_STEPS: list[tuple[int, int, str]] = [
     (2, 2, "email_followup_2_sent_at"),
     (3, 5, "email_followup_3_sent_at"),
     (4, 10, "email_followup_4_sent_at"),
     (5, 30, "email_followup_5_sent_at"),
 ]
+
+# Notifications audit 10/12: the least time between two steps of the series.
+# 44 h, not 48: the stamp lands seconds after the daily tick, so 48 h would
+# make «two days later» fail by those seconds and wait a third day.
+STEP_GAP = timedelta(hours=44)
 
 
 # ---------- email bodies (Hebrew, approved 16-May-2026 — Drive folder

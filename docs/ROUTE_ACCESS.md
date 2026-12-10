@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-465 routes. admin: 155 · verified business owner: 7 · business owner: 85 · signed in: 93 · anyone (sign-in optional): 20 · anyone: 105
+468 routes. admin: 155 · verified business owner: 7 · business owner: 85 · signed in: 93 · anyone (sign-in optional): 20 · anyone: 108
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -284,6 +284,9 @@
 | GET | `/openapi-public.json` | anyone | 60 per 1 minute |
 | GET | `/organizers` | anyone | 120 per 1 minute |
 | GET | `/organizers/{slug}` | anyone | 120 per 1 minute |
+| POST | `/owner-emails/unsubscribe` | anyone | 20 per 1 hour |
+| GET | `/owner-emails/unsubscribe/one-click` | anyone | 60 per 1 hour |
+| POST | `/owner-emails/unsubscribe/one-click` | anyone | 300 per 1 hour |
 | POST | `/page-freshness/confirm` | anyone | 20 per 1 hour |
 | GET | `/partner-stores` | anyone | 60 per 1 minute |
 | POST | `/pricing/ai-fill` | anyone | 300 per 1 day; 15 per 1 day; 5 per 1 hour |
