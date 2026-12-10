@@ -59,6 +59,11 @@ from app.services.product_order_history import order_history
 from app.services.product_order_paid import only_unpaid, set_order_paid  # MEH-3962
 from app.services.product_order_payments import payments_by_order  # MEH-3962
 from app.services.product_order_repeat import stop_repeat  # MEH-3933
+from app.services.product_order_search import (
+    SEARCH_MAX,
+    SEARCH_MIN,
+    matching_orders,
+)  # MEH-4518
 from app.services.product_order_state import Actor
 from app.services.order_access import OrderAccess, require_order_access, visible_orders
 from app.services.product_order_views import business_view
@@ -129,6 +134,7 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
     payment: Literal["unpaid"] | None = Query(default=None),
     # MEH-4233: newest slot first, for «the latest page» of closed orders.
     newest: bool = Query(default=False),
+    q: str | None = Query(default=None, min_length=SEARCH_MIN, max_length=SEARCH_MAX),
     limit: int = Query(default=20, ge=1, le=MAX_PAGE),
     offset: int = Query(default=0, ge=0, le=100_000),
     slot_from: date | None = Query(default=None, alias="from"),
@@ -138,22 +144,30 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
 ) -> Any:
     """The business's orders, the soonest slot first (`newest`: the latest).
     `from` / `to` (Israel dates, both ends included) keep the orders whose slot
-    starts on those days: the day / week / month view of the board."""
+    starts on those days: the day / week / month view of the board. A search
+    (`q`, name or phone) lists every status, the newest slot first (MEH-4518)."""
     query = visible_orders(db.query(ProductOrder), access)
     query = _in_days(query, slot_from, slot_to)
+    if q is not None:
+        query = matching_orders(query, q)
     if status_filter:
         query = query.filter(ProductOrder.status.in_(status_filter))
     if payment == "unpaid":
         query = only_unpaid(query)
     total = query.count()
+    newest_first = newest or q is not None
+    slot = (
+        ProductOrder.slot_start.desc()
+        if newest_first
+        else ProductOrder.slot_start.asc()
+    )
+    made = (
+        ProductOrder.created_at.desc()
+        if newest_first
+        else ProductOrder.created_at.asc()
+    )
     orders = (
-        query.order_by(
-            *(
-                (ProductOrder.slot_start.desc(), ProductOrder.created_at.desc())
-                if newest
-                else (ProductOrder.slot_start.asc(), ProductOrder.created_at.asc())
-            )
-        )
+        query.order_by(slot, made)
         # MEH-4518: the lines and their products in two reads for the page,
         # not one per order and one per product (each line names its photo).
         .options(

@@ -7399,6 +7399,15 @@
         },
         "empty": "No orders yet. When the first one arrives, we will let you know on WhatsApp and by email.",
         "empty_list": "No orders here right now.",
+        "search": {
+          "label": "Search orders",
+          "placeholder": "Name or phone",
+          "loading": "Searching…",
+          "empty": "No order found. You can also search by part of the name or the end of the number.",
+          "failed": "The search didn't work. Try again in a moment.",
+          "count": "{count, plural, =0 {No orders found} one {One order found} other {# orders found}}",
+          "more": "Showing {shown} of {total}. Type more to narrow it down."
+        },
         "load_error": "We could not load the orders. Please try again.",
         "retry": "Try again",
         "card": {
