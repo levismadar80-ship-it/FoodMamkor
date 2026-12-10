@@ -95,17 +95,18 @@ def validate_transition(current_state: str | None, new_state: str) -> None:
 def resolve_vacation_until(new_state: str, vacation_until: date | None) -> date | None:
     """Validate + normalize the return date for a write.
 
-    - `on_vacation` requires `vacation_until` and it must not be in the past
-      (compared against Israel local date, not the server's UTC date).
+    - `on_vacation` with a date: the date must not be in the past (compared
+      against Israel local date, not the server's UTC date).
+    - `on_vacation` with no date is «סגור זמנית» (MEH-4571, Google's
+      «temporarily closed»): paused with no return date. Accepted.
     - Any other state clears `vacation_until` to `None`.
 
-    Raises `AvailabilityValidationError(kind="return_date")` on a missing or
-    past date.
+    Raises `AvailabilityValidationError(kind="return_date")` on a past date.
     """
     if new_state != ON_VACATION:
         return None
     if vacation_until is None:
-        raise AvailabilityValidationError("תאריך חזרה לחופשה נדרש", kind="return_date")
+        return None
     if vacation_until < israel_today():
         raise AvailabilityValidationError(
             "תאריך החזרה לחופשה חייב להיות עתידי", kind="return_date"

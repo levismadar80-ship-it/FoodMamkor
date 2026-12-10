@@ -1122,7 +1122,7 @@
         "status": {
           "closed": "לא מקבל הזמנות כרגע",
           "vacation": "בחופשה · חוזרים ב־{date}",
-          "vacation_no_date": "בחופשה",
+          "vacation_no_date": "סגור זמנית",
           "orders_closed": "ההזמנות סגורות עכשיו · נפתחות {day} ב־{time}",
           "preorder": "הזמנה מראש · שעות ההזמנות מ{day} ב־{time}",
           "preorder_no_time": "הזמנה מראש",
@@ -2423,7 +2423,7 @@
           "opening_hours_placeholder": "Sun-Thu 09:00-18:00, Fri 09:00-14:00",
           "avail_accepting": "פתוח להזמנות",
           "avail_vacation": "בהפסקה",
-          "vacation_until": "תאריך חזרה (אופציונלי)",
+          "vacation_until": "תאריך חזרה (ריק = «סגור זמנית»)",
           "as_draft": "טיוטה שבעלת העסק תקבל בקישור הזמנה",
           "as_draft_hint": "העסק נשמר כטיוטה בלי בעלים. אחרי השמירה אפשר ליצור קישור הזמנה ולשלוח לבעלת העסק.",
           "owner_bio": "מאחורי העסק — משפט של בעלת העסק",
@@ -6501,12 +6501,14 @@
         "vacation_return_label": "חזרה ב:",
         "remove_vacation_date_aria": "הסירו תאריך חזרה",
         "vacation_confirm": "שמרו",
-        "vacation_date_required": "בחרו תאריך חזרה כדי לעבור להפסקה",
+        "vacation_date_required": "בחרו תאריך חזרה, או סמנו שעוד אין תאריך",
         "saved": "מצב הזמינות עודכן",
         "saved_vacation": "נשמר — בהפסקה עד {date}",
         "still_right_question": "הזמינות עדיין נכונה?",
         "still_right": "עדיין נכון",
-        "still_right_thanks": "תודה, עודכן."
+        "still_right_thanks": "תודה, עודכן.",
+        "no_return_date": "עוד אין תאריך חזרה",
+        "saved_temporarily_closed": "נשמר — הדף מציג «סגור זמנית»"
       },
       "quick_links": {
         "locked_until_approved": "ייפתח אחרי אישור העסק",

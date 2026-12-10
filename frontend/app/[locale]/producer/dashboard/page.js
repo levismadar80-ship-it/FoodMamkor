@@ -140,6 +140,9 @@ export default function ProducerDashboardPage() {
   // rendered once the server already carried state === "on_vacation".
   const [vacationSelected, setVacationSelected] = useState(false);
   const [vacationDateError, setVacationDateError] = useState("");
+  // MEH-4571: «עוד אין תאריך חזרה» — a pause with no return date, shown on
+  // the page as «סגור זמנית».
+  const [noReturnDate, setNoReturnDate] = useState(false);
   // MEH-1355: support-contact modal, opened from the rejected + inactive banners.
   const [supportOpen, setSupportOpen] = useState(false);
 
@@ -156,6 +159,9 @@ export default function ProducerDashboardPage() {
     api.get("/producers/me/dashboard").then((r) => {
       setData(r.data);
       setVacationUntil(r.data?.producer?.vacation_until || "");
+      setNoReturnDate(
+        r.data?.producer?.availability_state === "on_vacation" && !r.data?.producer?.vacation_until,
+      );
     }).catch(() => setLoadError(true));
   }, [user, authLoading]);
 
@@ -217,7 +223,8 @@ export default function ProducerDashboardPage() {
     // MEH-999: client guard — on_vacation must carry a return date. Block the
     // POST here and surface an inline message instead of a 422 round-trip
     // (mirrors availability_validation.resolve_vacation_until:85-86 intent).
-    if (state === "on_vacation" && !vacationUntil) {
+    // MEH-4571: …unless she ticked «עוד אין תאריך חזרה» (= «סגור זמנית»).
+    if (state === "on_vacation" && !vacationUntil && !noReturnDate) {
       setVacationDateError(t("availability.vacation_date_required"));
       return;
     }
@@ -243,7 +250,11 @@ export default function ProducerDashboardPage() {
       // MEH-1445: confirm the successful write with a toast (mirrors the
       // error-path showToast.error below). Vacation carries the return date.
       if (state === "on_vacation") {
-        showToast.success(t("availability.saved_vacation", { date: vacationUntil }));
+        showToast.success(
+          vacationUntil
+            ? t("availability.saved_vacation", { date: vacationUntil })
+            : t("availability.saved_temporarily_closed"),
+        );
         // MEH-3770: orders she already accepted on the days she is away.
         warnClosedDayOrders(
           // eslint-disable-next-line no-restricted-syntax -- MEH-3861: inside the save handler, after hydration; nothing is drawn from it
@@ -258,7 +269,10 @@ export default function ProducerDashboardPage() {
       // (on failure we intentionally keep it set below, so the form stays open
       // for the producer to correct the date rather than vanishing).
       setVacationSelected(false);
-      if (state !== "on_vacation") setVacationUntil("");
+      if (state !== "on_vacation") {
+        setVacationUntil("");
+        setNoReturnDate(false);
+      }
       markConfirmed(new Date().toISOString()); // MEH-2697: saving the state confirms it
     } catch (err) {
       // MEH-989: surface the backend's Hebrew detail (e.g. missing vacation
@@ -852,12 +866,13 @@ export default function ProducerDashboardPage() {
                 // vacation_until against israel_today(), so the UTC date
                 // offered a value the server would then reject.
                 min={today}
+                disabled={noReturnDate}
                 onChange={(e) => { setVacationUntil(e.target.value); setVacationDateError(""); }}
                 dir="ltr"
                 aria-invalid={vacationDateError ? "true" : undefined}
                 aria-describedby={vacationDateError ? "vacation-until-error" : undefined}
               />
-              {vacationUntil && (
+              {vacationUntil && !noReturnDate && (
                 <IconButton
                   onClick={() => { setVacationUntil(""); setVacationDateError(""); }}
                   className="text-fg-muted hover:text-danger-600 transition inline-flex"
@@ -874,6 +889,21 @@ export default function ProducerDashboardPage() {
                 {t("availability.vacation_confirm")}
               </Button>
             </div>
+            {/* MEH-4571: a pause with no return date = «סגור זמנית». */}
+            <label className="mt-3 inline-flex items-center gap-2 min-h-touch text-sm text-fg-muted cursor-pointer">
+              <input
+                type="checkbox"
+                data-testid="availability-no-return-date"
+                checked={noReturnDate}
+                onChange={(e) => {
+                  setNoReturnDate(e.target.checked);
+                  if (e.target.checked) setVacationUntil("");
+                  setVacationDateError("");
+                }}
+                className="h-4 w-4 accent-primary"
+              />
+              {t("availability.no_return_date")}
+            </label>
             {vacationDateError && (
               <p id="vacation-until-error" role="alert" className="mt-2 text-sm text-danger-600">
                 {vacationDateError}

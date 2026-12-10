@@ -2106,7 +2106,7 @@ POST   /producers/me/availability-state            producer  — MEH-291 enum wr
                                                               {code:"invalid_availability_state", params:{allowed:[...]}}. Both are the only values (MEH-2782).
                                                               a refused transition → 400 {code:"invalid_availability_transition",
                                                               params:{from, to}} (MEH-1943; unreachable while every state may move to both)
-                                                              vacation_until REQUIRED when state="on_vacation" (422 with "תאריך חזרה לחופשה נדרש")
+                                                              vacation_until optional: none = «סגור זמנית» (MEH-4571; was REQUIRED, 422)
                                                               the ONLY availability write endpoint — the legacy POST /availability and
                                                               /availability-status are deleted (MEH-2758). PUT /admin/producers/{id} refuses
                                                               a CHANGE into a non-writable state (422, same code); an unchanged legacy value

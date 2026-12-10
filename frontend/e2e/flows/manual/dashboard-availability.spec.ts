@@ -109,7 +109,7 @@ const pauseSwitch = (page: Page) => page.getByRole("switch", { name: "בהפסק
 const dateInput = (page: Page) => page.getByLabel("חזרה ב:");
 const saveVacation = (page: Page) => page.getByRole("button", { name: "שמרו" });
 const futureIso = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
-const REQUIRED_DATE = "בחרו תאריך חזרה כדי לעבור להפסקה";
+const REQUIRED_DATE = "בחרו תאריך חזרה, או סמנו שעוד אין תאריך";
 
 async function expectPaused(page: Page, on: boolean) {
   await expect(pauseSwitch(page)).toHaveAttribute("aria-checked", on ? "true" : "false");

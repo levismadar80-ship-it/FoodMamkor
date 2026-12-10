@@ -606,7 +606,7 @@ OWNER_PAGE_DOCS: dict[str, Docs] = {
         "availability_state": (
             "accepting_orders, or a pause/vacation state shown on the page."
         ),
-        "vacation_until": "Date she is back (YYYY-MM-DD); null when none.",
+        "vacation_until": "Date she is back (YYYY-MM-DD); null on a pause = «סגור זמנית» (temporarily closed).",
         **_ORDER_WINDOW,
         "special_hours": "Dates whose order hours differ (holidays). Empty = none.",
         "special_hours[].date": "The date, YYYY-MM-DD.",
@@ -649,7 +649,7 @@ _PAGE_STATE: Docs = {
 }
 _AVAILABILITY: Docs = {
     "state": "accepting_orders, or on_vacation (a break shown on the page).",
-    "vacation_until": "Date she is back (YYYY-MM-DD); null when none.",
+    "vacation_until": "Date she is back (YYYY-MM-DD); null on a pause = «סגור זמנית» (temporarily closed).",
 }
 
 
