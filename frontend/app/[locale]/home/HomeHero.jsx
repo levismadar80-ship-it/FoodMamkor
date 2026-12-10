@@ -81,11 +81,14 @@ const EASE_QUART = [0.25, 1, 0.5, 1];
 // produce photo still reads there. Tuned against the probe, not by eye.
 // DO NOT edit `.scrim-ink` to fix this — it is shared, and the bottom band it
 // draws is still correct; this is additive and local to the hero.
+const HEADLINE_SCRIM =
+  "linear-gradient(to top, rgb(28 26 23 / 0.40) 0%, rgb(28 26 23 / 0.40) 70%, rgb(28 26 23 / 0) 100%)";
+
 /**
  * Render-blocking marker for the hero (flaky spec 64, 10/12/2026).
  *
  * The band's flow content is bottom-anchored (`justify-end` in a min-height
- * band, see the docblock below), so where the headline sits depends on the
+ * band, see the HomeHero docblock), so where the headline sits depends on the
  * pill and the chips AFTER it. Chrome paints a half-parsed document when the
  * parser yields (a slow phone, a loaded CI runner): with the pill or the chips
  * not parsed yet the headline was drawn 50–160px lower and jumped up a frame
@@ -102,9 +105,6 @@ const EASE_QUART = [0.25, 1, 0.5, 1];
  * link and its target together.
  */
 export const HERO_END_ID = "home-hero-end";
-
-const HEADLINE_SCRIM =
-  "linear-gradient(to top, rgb(28 26 23 / 0.40) 0%, rgb(28 26 23 / 0.40) 70%, rgb(28 26 23 / 0) 100%)";
 
 // MEH-1684: the ONE chip style for the hero row. Shared as a constant (not
 // duplicated per button) so a future chip cannot drift into a second style,
