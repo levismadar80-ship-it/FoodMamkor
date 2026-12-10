@@ -10,7 +10,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-102 send sites · 99 on a single channel.
+103 send sites · 100 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -31,6 +31,7 @@
 | `routers/whatsapp_webhook.py` | `_maybe_process_optout` | וואטסאפ | בלי שורת עסק |
 | `services/access_request.py` | `request_access` | מייל | בעלת העסק |
 | `services/admin_digest.py` | `send_morning_digest` | מייל | בלי שורת עסק |
+| `services/auth_emails.py` | `send_admin_connection_notice` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_deletion_email` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_duplicate_attempt_email` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_email_changed_notice` | מייל | משתמשת (חשבון) |
