@@ -105,11 +105,13 @@ const ANSWERED_PROMPT_IDS = new Set(["register", "find_nearby"]);
 // above the BottomNav pill.
 const CHAT_FAB_CLEARANCE_VAR = "--chat-fab-clearance";
 const CHAT_FAB_CLEARANCE = "64px";
-// MEH-4300: from md up the launcher sits 24px from the bottom and is 48px tall
-// (DESKTOP_BOTTOM below), and it covered the footer's last row («צרו קשר»,
-// «הגדרות עוגיות», «הצהרת נגישות») at the end of every page, 768–1440 and a
-// phone turned sideways. The same reserve, at the desktop size.
-const CHAT_FAB_CLEARANCE_DESKTOP = "72px";
+// MEH-4300: from md up the launcher (24px from the bottom, 48px tall) covered
+// the footer's last row at the end of every page. That reserve is NOT published
+// from here: globals.css gives the footer a fixed 72px from md up. This widget
+// is loaded lazily and mounted again on a route change (Back from a business
+// page mounts a new instance), so a reserve set from here came a frame or more
+// after the page was shown, and the page grew 72px after Back (spec 58, staging
+// 10/12). Static CSS is there in the first frame of every page.
 
 const canObservePage = () => typeof window !== "undefined" && typeof window.IntersectionObserver !== "undefined";
 
@@ -271,10 +273,9 @@ export default function ChatWidget({ hideOnMobile = false, businessOnly = false 
   const steppedAside = hiddenByPage !== false && !isDesktop && !open && canObservePage();
 
   const launcherOnMobile = viewportKnown && !isDesktop && !hideOnMobile && !open && !steppedAside;
-  const launcherOnDesktop = viewportKnown && isDesktop && !businessOnly && !open; // MEH-4300
-  const clearance = launcherOnMobile ? CHAT_FAB_CLEARANCE : launcherOnDesktop ? CHAT_FAB_CLEARANCE_DESKTOP : null;
-  // MEH-4300: a layout effect, so the reserve is on <html> before the browser
-  // paints the commit that shows the page (an effect runs after that paint).
+  const clearance = launcherOnMobile ? CHAT_FAB_CLEARANCE : null;
+  // A layout effect, so the reserve is on <html> before the browser paints the
+  // commit that shows the launcher (an effect runs after that paint).
   useLayoutEffect(() => {
     if (typeof document === "undefined") return;
     const root = document.documentElement;
