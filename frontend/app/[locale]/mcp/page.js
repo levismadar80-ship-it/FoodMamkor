@@ -114,11 +114,26 @@ const SECTIONS = [
     renderBody: (tr) => (
       <>
         <p className="mb-3">{tr("sections.tools.intro")}</p>
-        <ul className="space-y-3" data-testid="mcp-tools">
-          {TOOL_NAMES.map((name) => (
-            <li key={name} className="flex flex-col">
-              <span>{ltrCode(name)}</span>
-              <span>{tr(`sections.tools.item_${name}`)}</span>
+        {/* Design pass 3 (10/12): what the tool does first (that is what a
+            reader looks for), its name under it for the assistant; two
+            columns from sm. At 390 two columns would wrap every line. */}
+        <ul className="grid gap-x-6 sm:grid-cols-2" data-testid="mcp-tools">
+          {TOOL_NAMES.map((name, i) => (
+            <li
+              key={name}
+              // A line under every row but the last one; in two columns, also
+              // none under the other cell of the last row.
+              className={`flex flex-col gap-1 py-3 border-border ${
+                i === TOOL_NAMES.length - 1
+                  ? ""
+                  : i === TOOL_NAMES.length - 2 && TOOL_NAMES.length % 2 === 0
+                    ? "border-b sm:border-b-0"
+                    : "border-b"
+              }`}
+              data-testid={`mcp-tool-${name}`}
+            >
+              <span className="text-text">{tr(`sections.tools.item_${name}`)}</span>
+              <span className="text-fg-muted">{ltrCode(name)}</span>
             </li>
           ))}
         </ul>
