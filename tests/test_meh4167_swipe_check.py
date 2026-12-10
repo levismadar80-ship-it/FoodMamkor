@@ -151,3 +151,17 @@ def test_back_check_combine_keeps_a_found_flash():
     assert swipe_host.combine(2, 1) == 1
     assert swipe_host.combine(0, 2) == 2
     assert swipe_host.combine(0, 0) == 0
+
+
+def test_verdict_a_gap_on_home_events_or_rescue_counts():
+    import swipe_host
+    full = [0] * swipe_host.ROUNDS
+    reps = [_rep("default-site", full), _rep("default-page-events", [0, 7])]
+    assert swipe_host.verdict(reps) == 1
+
+
+def test_verdict_a_page_with_no_card_today_does_not_make_the_run_void():
+    import swipe_host
+    full = [0] * swipe_host.ROUNDS
+    reps = [_rep("default-site", full), _rep("default-page-rescue", [])]
+    assert swipe_host.verdict(reps) == 0

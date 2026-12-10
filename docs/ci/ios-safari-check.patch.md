@@ -38,7 +38,10 @@ iPhone's own is Safari in Apple's iOS Simulator, which needs macOS.
 - **The Safari rounds do not swipe.** Their Back is `history.back()`. The
   native swipe Back is measured separately, before them, by
   `scripts/ios-sim/swipe_host.py` in a WKWebView host app (MEH-4167, 10/12),
-  not in Safari itself.
+  not in Safari itself. It swipes Back from a business page to `/producers`
+  (4 rounds, which decide «proves nothing»), and 2 rounds each on home,
+  `/events` and `/rescue`. A gap there counts, but a page with no card that
+  day (no live bag) does not void the run.
 - **Public URLs only.** The address bar is in the video, so a Vercel bypass
   secret in a URL would be published in the artifact. Staging and previews are
   out until there is a way in without a URL secret.

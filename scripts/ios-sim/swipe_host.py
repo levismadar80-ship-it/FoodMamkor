@@ -230,9 +230,16 @@ def one_device(label, udid, env, app, origin, share, out, deadline=None):
     card = '[data-testid="producer-card"]'
     # site-cache: the same pages with every Intl formatter built once (an
     # A/B of lib/intl-cache.js on the live site, MEH-4167)
+    # MEH-4167 (Sapir 10/12): the same Back on home, events and surprise bags,
+    # 2 rounds each. They count for a found gap (1) but not for "proves
+    # nothing" (2): a page with no card today (no live bag) is not a failure.
+    # Before site-cache, which only matters until #6246 is on prod.
     for name, url, rounds, sel, mode in (
         ("baseline", BASELINE[0], 2, BASELINE[1], "plain"),
         ("site", site, ROUNDS, card, "plain"),
+        ("page-home", origin + "/", 2, f'main {card}, main a[href*="/events/"]', "plain"),
+        ("page-events", origin + "/events", 2, 'main a[href*="/events/"]', "plain"),
+        ("page-rescue", origin + "/rescue", 2, 'main a[href*="/rescue/"]', "plain"),
         ("site-cache", site, ROUNDS, card, "cache"),
     ):
         if deadline is not None and time.monotonic() > deadline:
@@ -301,8 +308,9 @@ def verdict(reports):
     """1 = a gap or a blank frame after a swipe; 2 = the run proves nothing;
     0 = every swipe of every site session was timed and none had a gap."""
     sites = [r for r in reports if "-site" in r["name"]]
-    timed = [sw for r in sites for sw in r["webkit"] if "gap_ms" in sw]
-    if any(r["after_swipe"] for r in sites) or any(sw["gap_ms"] > 0 for sw in timed):
+    pages = sites + [r for r in reports if "-page-" in r["name"]]
+    timed = [sw for r in pages for sw in r["webkit"] if "gap_ms" in sw]
+    if any(r["after_swipe"] for r in pages) or any(sw["gap_ms"] > 0 for sw in timed):
         return 1
     # A session that timed out or lost swipes must not hide behind another
     # session's timings: each one needs all ROUNDS swipes timed.
