@@ -1972,6 +1972,119 @@
         "title": "AppleAuthResponse",
         "type": "object"
       },
+      "AuthorizeApproveIn": {
+        "description": "The approve body: the authorize request, plus the passkey proof that an\nadmin connection needs (ignored for owner and customer connections).",
+        "properties": {
+          "client_id": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "code_challenge": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Challenge"
+          },
+          "code_challenge_method": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Challenge Method"
+          },
+          "passkey": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PasskeyProof"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "redirect_uri": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redirect Uri"
+          },
+          "resource": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource"
+          },
+          "response_type": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Response Type"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          }
+        },
+        "title": "AuthorizeApproveIn",
+        "type": "object"
+      },
       "AuthorizeCheckOut": {
         "description": "ok → show the consent; otherwise either redirect_to (back to the app\nwith an error) or neither (show our own error).",
         "properties": {
@@ -15610,6 +15723,27 @@
           "last_used_at"
         ],
         "title": "PasskeyOut",
+        "type": "object"
+      },
+      "PasskeyProof": {
+        "description": "A fresh passkey assertion (ticket + credential from\n/oauth/authorize/passkey-options), asked when an admin approves a\nconnection: the session alone or a password never connects one (admin\nMCP, Fable reviews 10/12).",
+        "properties": {
+          "credential": {
+            "additionalProperties": true,
+            "title": "Credential",
+            "type": "object"
+          },
+          "ticket": {
+            "maxLength": 2048,
+            "title": "Ticket",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "credential"
+        ],
+        "title": "PasskeyProof",
         "type": "object"
       },
       "PasskeyRequired": {
@@ -32258,6 +32392,26 @@
         ]
       }
     },
+    "/.well-known/oauth-protected-resource/api/mcp/admin": {
+      "get": {
+        "description": "Admin MCP (10/12/2026): the admin server's metadata; 404 while it is off.",
+        "operationId": "protected_resource_admin__well_known_oauth_protected_resource_api_mcp_admin_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Protected Resource Admin",
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
     "/.well-known/oauth-protected-resource/api/mcp/customer": {
       "get": {
         "description": "MEH-2109 step 2b: the customer server's metadata; 404 while it is off.",
@@ -43612,6 +43766,43 @@
         ]
       }
     },
+    "/mcp/admin": {
+      "get": {
+        "description": "No server-sent stream; the spec's answer for that is 405.",
+        "operationId": "mcp_admin_get_mcp_admin_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mcp Admin Get",
+        "tags": [
+          "mcp"
+        ]
+      },
+      "post": {
+        "operationId": "mcp_admin_post_mcp_admin_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mcp Admin Post",
+        "tags": [
+          "mcp"
+        ]
+      }
+    },
     "/mcp/customer": {
       "get": {
         "description": "No server-sent stream; the spec's answer for that is 405.",
@@ -43902,7 +44093,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AuthorizeParams"
+                "$ref": "#/components/schemas/AuthorizeApproveIn"
               }
             }
           },
@@ -44019,6 +44210,33 @@
           }
         },
         "summary": "Authorize Deny",
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
+    "/oauth/authorize/passkey-options": {
+      "post": {
+        "description": "The passkey ceremony the consent page runs before an admin approval.",
+        "operationId": "authorize_passkey_options_oauth_authorize_passkey_options_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CeremonyOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Authorize Passkey Options",
         "tags": [
           "oauth"
         ]
@@ -45514,6 +45732,40 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "updated_since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Updated Since"
             }
           },
           {
