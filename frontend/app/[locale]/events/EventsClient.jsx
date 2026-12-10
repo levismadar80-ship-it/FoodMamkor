@@ -607,8 +607,13 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
           visitor read it before the first date, for the end of the list. The
           empty experiences shelf already carries its own add button
           (EmptyState), so the end line is left out there. An admin gets no
-          button (HostAddCta returns null), and empty:hidden drops the strip. */}
-      {!(datasetEmpty && isExp) && (
+          button (HostAddCta returns null), and empty:hidden drops the strip.
+          Not drawn while the list loads: under a skeleton taller than the
+          result it would sit below the fold and then jump up into view when
+          the rows land, a layout shift the load guard (MEH-3809) measured at
+          0.375 on /events?city=… at 390. Drawn with the rows, it is inserted,
+          not moved. */}
+      {!busy && !(datasetEmpty && isExp) && (
         <div className="max-w-5xl mx-auto px-4 pt-8 pb-4 flex justify-center empty:hidden" data-testid="events-add-footer">
           {/* MEH-3969: owner → the dashboard form; anyone else → a short
               dialog to business sign-up. */}
