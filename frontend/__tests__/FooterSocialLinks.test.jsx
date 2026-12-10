@@ -47,6 +47,9 @@ const PROFILES = {
   tiktok: "https://www.tiktok.com/@mehamakor",
   youtube: "https://www.youtube.com/@Mehamakor",
   linkedin: "https://www.linkedin.com/company/mehamakor", // MEH-2109: sameAs only
+  threads: "https://www.threads.com/@meha_makor", // sameAs only
+  pinterest: "https://www.pinterest.com/mehamakor/", // sameAs only
+  youtubeChannel: "https://www.youtube.com/channel/UCh8a2GIqOtUprieBd6Fxpgw", // sameAs only
 };
 
 const APPROVED = {
@@ -74,13 +77,16 @@ function outboundLinks(locale, messages) {
 }
 
 describe("Footer social links (MEH-2311)", () => {
-  it("sameAs holds the five canonical profiles, in order (MEH-2109 added LinkedIn)", () => {
+  it("sameAs holds the eight canonical profiles, in order (MEH-2109 added LinkedIn, Threads, Pinterest, the YouTube channel id)", () => {
     expect(BRAND_SAME_AS).toEqual([
       PROFILES.instagram,
       PROFILES.facebook,
       PROFILES.tiktok,
       PROFILES.youtube,
       PROFILES.linkedin,
+      PROFILES.threads,
+      PROFILES.pinterest,
+      PROFILES.youtubeChannel,
     ]);
   });
 

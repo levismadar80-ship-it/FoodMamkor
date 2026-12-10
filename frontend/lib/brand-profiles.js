@@ -12,7 +12,8 @@
 // Nothing else spells these URLs.
 // MEH-2311 (25/10): Facebook, TikTok and YouTube joined Instagram once each had
 // a fixed handle. LinkedIn (10/12) is in sameAs only: the footer row keeps its
-// four icons. Do not add a profile here until its URL is permanent and was
+// four icons. Threads, Pinterest and the YouTube channel id (10/12, each opened
+// and its page title read as «מהמקור») are sameAs only too. Do not add a profile here until its URL is permanent and was
 // opened: an unresolvable sameAs is worse than an absent one, because it
 // asserts an identity nobody can verify.
 export const BRAND_PROFILES = Object.freeze([
@@ -21,6 +22,9 @@ export const BRAND_PROFILES = Object.freeze([
   { network: "tiktok", url: "https://www.tiktok.com/@mehamakor", footer: true },
   { network: "youtube", url: "https://www.youtube.com/@Mehamakor", footer: true },
   { network: "linkedin", url: "https://www.linkedin.com/company/mehamakor", footer: false },
+  { network: "threads", url: "https://www.threads.com/@meha_makor", footer: false },
+  { network: "pinterest", url: "https://www.pinterest.com/mehamakor/", footer: false },
+  { network: "youtube-channel", url: "https://www.youtube.com/channel/UCh8a2GIqOtUprieBd6Fxpgw", footer: false },
 ]);
 
 export const BRAND_SAME_AS = BRAND_PROFILES.map((profile) => profile.url);
