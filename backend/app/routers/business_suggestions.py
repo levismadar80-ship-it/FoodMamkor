@@ -26,6 +26,7 @@ from app.models.models import OutreachLead, User
 from app.rate_limit import limiter
 from app.schemas.schemas import BusinessSuggestionAck, BusinessSuggestionCreate
 from app.services.auth_notifications import notify_admin_new_business_suggestion
+from app.utils.clock import utc_now
 
 router = APIRouter(tags=["business-suggestions"])
 
@@ -259,6 +260,7 @@ def _update_existing_for_own_request(
     lead.source = SELF_REQUEST_SOURCE  # type: ignore[assignment]
     if lead.status == "declined":
         lead.status = "new"  # type: ignore[assignment]
+        lead.status_changed_at = utc_now()  # type: ignore[assignment]  # MEH-2638
     note = OWN_REQUEST_NOTE
     if not lead.phone:
         lead.phone = body.phone  # type: ignore[assignment]
