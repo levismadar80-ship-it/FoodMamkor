@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 import api from "@/lib/api";
@@ -100,7 +100,9 @@ export default function CitiesAutocomplete({
   // MEH-4541: what the document listener and late callbacks read, always
   // the latest render's (no stale list after an await or a timer).
   const latest = useRef({ value, query, suggestions });
-  latest.current = { value, query, suggestions, onChange };
+  useLayoutEffect(() => {
+    latest.current = { value, query, suggestions, onChange };
+  });
   const pressTimerRef = useRef(null);
   const { pasteResult, onPaste, clearPasteResult } = useCitiesPaste({ value, onChange });
 
