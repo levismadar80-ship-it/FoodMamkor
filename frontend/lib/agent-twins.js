@@ -25,15 +25,35 @@ const CATEGORY_NAMES = { he: he.category_names ?? {}, en: en.category_names ?? {
 /** Owner-written text as plain Markdown text: no heading, quote or list of its own. */
 const asText = (s) => oneLine(s).replace(/^([#>*+-]|\d+\.)/, "\\$1");
 
-/** Message markup to Markdown: <code> becomes backticks, any other tag is dropped. */
+/**
+ * Message markup to Markdown: <code> and </code> become backticks, any other
+ * tag is dropped, and no angle bracket survives. A character scan, not a tag
+ * regex, so a nested tag ("<scr<b>ipt>") cannot reassemble (CodeQL
+ * js/incomplete-multi-character-sanitization).
+ */
 function plain(text) {
-  return String(text)
-    .replace(/<code>(.*?)<\/code>/g, "`$1`")
-    // One pass that drops every tag and every stray angle bracket, so a
-    // nested tag ("<scr<b>ipt>") cannot leave a new one behind (CodeQL
-    // js/incomplete-multi-character-sanitization).
-    .replace(/<\/?[a-z]+>|[<>]/g, "")
-    .replace(/‏/g, "");
+  const src = String(text);
+  let out = "";
+  let i = 0;
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === "<") {
+      const close = src.indexOf(">", i + 1);
+      const next = src.indexOf("<", i + 1);
+      const tag = close === -1 ? "" : src.slice(i + 1, close);
+      // Only a bare tag name is a tag; "a < b and c > d" keeps its words.
+      if (close !== -1 && (next === -1 || close < next) && /^\/?[a-z]+$/.test(tag)) {
+        if (tag === "code" || tag === "/code") out += "`";
+        i = close + 1;
+        continue;
+      }
+      i += 1;
+      continue;
+    }
+    if (ch !== ">" && ch !== "\u200F") out += ch;
+    i += 1;
+  }
+  return out;
 }
 
 /** The server address each section of /mcp names, shown after its text. */
