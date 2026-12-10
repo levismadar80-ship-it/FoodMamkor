@@ -8,6 +8,7 @@
  */
 import { THEME_CHOICES, applyThemeChoice } from "@/lib/theme-choice";
 import { useThemeChoice } from "@/lib/use-theme-choice";
+import { ThemeIcon, ThemePreview, THEME_CARD_OPTION } from "@/components/ThemePicker";
 // MEH-2578: Link and useRouter from here too — next/link and next/navigation's
 // router dropped the /en prefix (the search button pushed /en readers to the
 // Hebrew /producers).
@@ -926,24 +927,35 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
               <LanguageNames />
             </LanguageToggle>
             )}
-            {/* MEH-4358: appearance, as menuitemradio rows (a radiogroup is not
-                allowed inside role="menu"). Same three choices as ThemePicker. */}
+            {/* MEH-4358: appearance, as menuitemradio items (a radiogroup is
+                not allowed inside role="menu"). Sapir 10/12: the three bare
+                text rows looked unfinished, so the desktop menu now shows
+                what the phone sheet shows (MEH-4315: one look for both):
+                a row with the half-circle icon, then the three page
+                previews of ThemePicker side by side. */}
             <div className="h-px bg-border my-1" role="separator" />
             <div role="group" aria-label={t("appearance.label")}>
-              <p className="px-2 pt-1 pb-0.5 text-xs text-muted m-0" aria-hidden="true">{t("appearance.label")}</p>
-              {THEME_CHOICES.map((value, k) => (
-                <Pressable
-                  key={value}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={themeChoice === value}
-                  tabIndex={items.length + langRows + k === activeItem ? 0 : -1}
-                  onClick={() => applyThemeChoice(value)}
-                  className={MENU_ROW + " text-text aria-checked:font-semibold aria-checked:text-primary"}
-                >
-                  {t(`appearance.${value}`)}
-                </Pressable>
-              ))}
+              <p className={MENU_ROW + " text-fg-muted m-0 hover:bg-transparent [&>svg]:text-primary [&>svg]:shrink-0"} aria-hidden="true">
+                <ThemeIcon />
+                {t("appearance.label")}
+              </p>
+              <div className="grid grid-cols-3 gap-2 px-2 pb-2">
+                {THEME_CHOICES.map((value, k) => (
+                  <Pressable
+                    key={value}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={themeChoice === value}
+                    data-choice={value}
+                    tabIndex={items.length + langRows + k === activeItem ? 0 : -1}
+                    onClick={() => applyThemeChoice(value)}
+                    className={THEME_CARD_OPTION}
+                  >
+                    <ThemePreview mode={value} />
+                    {t(`appearance.${value}`)}
+                  </Pressable>
+                ))}
+              </div>
             </div>
             <div className="h-px bg-border my-1" role="separator" />
             <Pressable
