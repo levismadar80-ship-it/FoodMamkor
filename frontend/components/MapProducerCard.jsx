@@ -13,7 +13,7 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 import { MAP_REFERRER } from "@/lib/map-view-state";
 import { styleForProducer } from "@/lib/category-registry";
 import { useUserLocation } from "@/lib/user-location";
-import { haversineKm, formatDistance } from "@/lib/distance";
+import { haversineKm, approxKm } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
 import RatingCompact from "@/components/ui/RatingCompact";
 import { hasCardRating } from "@/lib/rating-gate";
@@ -97,20 +97,19 @@ export default function MapProducerCard({ producer, active, onClick }) {
   // read from sessionStorage (useUserLocation); shows only for GPS users (null
   // otherwise). Mirrors ProducerCard.jsx.
   const userLoc = useUserLocation();
-  // MEH-1243 (🔒 §3): Hebrew unit, digits-first, no "ממך" suffix — rendered
-  // inside the <bdi dir="ltr"> below. e.g. "1.2 ק״מ". (MEH-1307 dropped the
+  // MEH-1243 (🔒 §3): digits-first, no "ממך" suffix — rendered inside the
+  // <bdi dir="ltr"> below, e.g. «כ-3 ק״מ». The unit follows the locale like
+  // every other card (MEH-1301, producers.distance_approx, MEH-3158). (MEH-1307 dropped the
   // "ממך" tail everywhere, so no per-call suffix flag is needed anymore.)
   // MEH-1938 chunk 3: distance to the CLOSEST point via producerPoints()
   // instead of Producer.lat/lng directly (mirrors ProducerCard.jsx). No
   // fallback to the columns since chunk 5a — no usable row, no distance.
   const points = producerPoints(p);
-  const distanceLabel =
+  const distanceKm =
     userLoc && points.length > 0
-      ? formatDistance(
-          Math.min(...points.map((pt) => haversineKm(userLoc.lat, userLoc.lng, pt.lat, pt.lng))),
-          { unit: "he" },
-        )
+      ? approxKm(Math.min(...points.map((pt) => haversineKm(userLoc.lat, userLoc.lng, pt.lat, pt.lng))))
       : null;
+  const distanceLabel = distanceKm != null ? tRoot("producers.distance_approx", { n: distanceKm }) : null;
 
   // MEH-1243 (Direction B): body tap SELECTS an unselected card (pin-sync,
   // MEH-1010 — two-way, via onClick) and NAVIGATES a card that is already
@@ -127,6 +126,7 @@ export default function MapProducerCard({ producer, active, onClick }) {
   };
 
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- bare-surface tap only; the chevron <Link> is the keyboard path to the page, and pin-sync select stays pointer-only, like hover
     <article
       onClick={handleRootClick}
       data-testid="map-card"

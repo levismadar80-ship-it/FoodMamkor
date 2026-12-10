@@ -24,7 +24,7 @@ import { topCategoryList } from "@/lib/top-categories";
 
 
 /** One line of free text: collapse whitespace, so a description never breaks the list. */
-const oneLine = (s) => String(s || "").replace(/\s+/g, " ").trim();
+export const oneLine = (s) => String(s || "").replace(/\s+/g, " ").trim();
 
 /**
  * @param {Array<{ id?: string, slug?: string|null, name?: string, city?: string|null, short_description?: string|null, categories?: Array<{ slug?: string }> }>|null} producers

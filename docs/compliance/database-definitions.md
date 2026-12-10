@@ -27,7 +27,7 @@
 |---|---|---|
 | משתמשות | שם, אימייל, טלפון, עיר, תמונה, מזהי Google/Apple, הסכמות | `users` |
 | בתי עסק | שם, איש קשר, טלפון, כתובת, מיקום, רשתות, תמונות | `producers`, `producer_locations`, `producer_staff` |
-| הזמנות והרשמות | שם, טלפון, כתובת משלוח, פריטים, סכומים, הערות | `product_orders`, `product_order_items`, `registrations`, `rescue_orders`, `group_buy_commits` |
+| הזמנות והרשמות | שם, טלפון, כתובת משלוח, פריטים, סכומים, הערות | `product_orders`, `product_order_items`, `product_order_payments`, `registrations`, `rescue_orders`, `group_buy_commits` |
 | הערות בית עסק על לקוחה | טלפון, הערה חופשית | `producer_customer_notes` |
 | לידים | שם עסק, טלפון, רשתות, הערות, מי הציע | `outreach_leads` |
 | תכתובת | הודעות WhatsApp נכנסות ויוצאות, פניות מהאתר | `inbound_messages`, `outbound_messages`, `contact_messages` |

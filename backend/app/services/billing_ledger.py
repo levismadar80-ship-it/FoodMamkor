@@ -38,7 +38,7 @@ from app.sentry import capture_background_exception
 from app.services.group_buy_pricing import (
     committed_units,
     freeze_final_price,
-    group_buy_unit_price,
+    participant_unit_price,
 )
 from app.models.models import Registration
 from app.utils.clock import israel_today
@@ -160,8 +160,11 @@ def record_group_buy_fulfilled(db: Session, group_buy: Any, commits: Any) -> Non
     # the page all read the same price from now on (a no-op when frozen or
     # without tiers).
     freeze_final_price(group_buy, units)
-    unit = shekels_to_agorot(group_buy_unit_price(group_buy, units))
     for commit in commits:
+        # MEH-4439: each order at its own price (big-buyer price when reached).
+        unit = shekels_to_agorot(
+            participant_unit_price(group_buy, units, int(commit.quantity or 1))
+        )
         base = unit * max(commit.quantity or 1, 1)
         _record(
             db,

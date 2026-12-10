@@ -19,6 +19,7 @@ import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import HomeSeasonalNow from "@/app/[locale]/home/HomeSeasonalNow";
+import HomeSeasonalRecipes from "@/app/[locale]/home/HomeSeasonalRecipes";
 import HomeHolidayStory from "@/app/[locale]/home/HomeHolidayStory";
 import { useTranslations } from "next-intl";
 import { useHomePage } from "@/lib/use-home-page";
@@ -59,6 +60,7 @@ export default function HomeClient({
   // of useHomePage's state — nothing on this page mutates the set, and the
   // module below hides itself when there are fewer than three of them.
   initialInSeason = null,
+  initialSeasonalRecipes = null,
   // MEH-3860: the nationwide Friday-delivery list, fetched by the server shell
   // so the strip's first paint is its real cards (or nothing, when empty).
   initialFriday = null,
@@ -333,6 +335,7 @@ export default function HomeClient({
           the explanatory blocks — rather than above the producer grid, which is
           the browse path. Self-hides below 3 businesses (ADDENDUM-4). */}
       <HomeSeasonalNow producers={initialInSeason} />
+      <HomeSeasonalRecipes recipes={initialSeasonalRecipes} />
 
       {/* MEH-2441 (Sapir 27/10): "איך זה עובד" and the comparison teaser left
           home. /about carries the full comparison (MEH-841) and

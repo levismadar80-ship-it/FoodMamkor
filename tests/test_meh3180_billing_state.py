@@ -12,6 +12,7 @@ import importlib
 import inspect
 import re
 from datetime import timedelta
+from uuid import uuid4
 
 import pytest
 
@@ -96,8 +97,18 @@ def test_an_unknown_state_is_an_error_not_a_silent_open(billing_on):
         capabilities.paid_tools_open("gold")
 
 
-def test_a_host_with_no_business_is_never_closed(billing_on, db):
-    capabilities.require_paid_tool(db, None, "paid_signup")  # does not raise
+def test_a_host_with_no_business_is_never_closed(billing_on, db, monkeypatch):
+    # Control: without billing on, the early return passes for the wrong
+    # reason and the None branch is never reached.
+    assert pricing.billing_is_on() is True
+    # The None branch must answer before any state lookup: the launch state
+    # is open, so a lookup would also pass today and close the host later.
+    looked_up: list = []
+    monkeypatch.setattr(
+        capabilities, "billing_state", lambda *a: looked_up.append(a) or "closed"
+    )
+    assert capabilities.require_paid_tool(db, None, "paid_signup") is None
+    assert looked_up == []
 
 
 def test_an_unknown_tool_is_an_error(db):
@@ -109,6 +120,8 @@ def test_an_unknown_tool_is_an_error(db):
     ("price", "method", "paid"),
     [
         (100, "site_form", True),
+        # MEH-4448: the cheapest paid price is still paid (kills `> 0` → `> 1`).
+        (1, "site_form", True),
         (0, "site_form", False),
         (None, "site_form", False),
         (100, "whatsapp", False),
@@ -117,6 +130,27 @@ def test_an_unknown_tool_is_an_error(db):
 )
 def test_only_a_priced_site_form_signup_is_a_paid_tool(price, method, paid):
     assert capabilities.is_paid_site_signup(price, method) is paid
+
+
+def test_with_billing_off_a_paid_tool_check_reads_nothing():
+    # MEH-4448: "Costs no query while billing is off" — with no db at all the
+    # check still returns. Kills `or` → `and`, which goes on to billing_state().
+    assert not pricing.billing_is_on()
+    assert capabilities.require_paid_tool(None, uuid4(), "paid_signup") is None
+
+
+def test_an_edit_that_does_not_say_it_was_running_counts_as_not_running(monkeypatch):
+    # MEH-4448: `was_running` defaults to False, so a caller that passes the
+    # old price and method but not whether it was running is asked, never
+    # waved through as "already open" (kills the default flipped to True).
+    asked: list[str] = []
+    monkeypatch.setattr(
+        capabilities, "require_paid_tool", lambda db, pid, tool: asked.append(tool)
+    )
+    capabilities.require_paid_signup(
+        None, 1, price=100, method="site_form", was_price=100, was_method="site_form"
+    )
+    assert asked == ["paid_signup"]
 
 
 # ---------- every listed route asks the authority ----------
@@ -137,7 +171,12 @@ def test_each_listed_route_asks_about_its_own_tool(tool, target):
 # to — named one by one (reviewer: a module-wide prefix would admit any
 # sibling whose text happens to carry the check).
 SHARED_WRITERS = frozenset(
-    {"create_event_for", "update_event_row", "submit_experience_for", "update_experience_row"}
+    {
+        "create_event_for",
+        "update_event_row",
+        "submit_experience_for",
+        "update_experience_row",
+    }
 )
 
 

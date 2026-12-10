@@ -60,6 +60,7 @@ import OrderProgress from "./OrderProgress";  // MEH-4119
 import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 
 const Skeleton = /** @type {any} */ (SkeletonList);
+import PageTitle from "@/components/ui/PageTitle";
 
 /** @param {{ start: string, end: string, kind: string, address?: string | null, open?: boolean }} props
  *   open: a day order whose hour is not agreed yet (MEH-4012) — the day only. */
@@ -428,7 +429,7 @@ export default function OrderStatusClient({ orderId }) {
   if (missing) notFound();
   return (
     <div className="max-w-xl mx-auto px-4 py-8 space-y-6" data-testid="order-status-page">
-      <h1 className="font-headline-md text-xl font-black text-text">{t("title")}</h1>
+      <PageTitle kind="tool">{t("title")}</PageTitle>
       {failed && <InlineMessage tone="error">{t("failed")}</InlineMessage>}
       {/* data-route-loader: the footer waits while this shows (MEH-3878, globals.css). */}
       {!ready && !failed && (

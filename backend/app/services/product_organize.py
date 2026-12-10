@@ -26,6 +26,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.models import Producer, Product
+from app.services.owner_products import not_owner_removed  # ADR-044 §7
 from app.schemas.product_organize import ProductGroupsIn
 
 ORDER_CHANGED_DETAIL = "רשימת המוצרים השתנתה בינתיים. כדאי לרענן את הדף ולנסות שוב."
@@ -73,6 +74,7 @@ def set_order(
     """`product_ids` must be exactly the products in scope, each once — a
     partial list would leave two products sharing a position."""
     q = db.query(Product).filter(Product.producer_id == producer_id)
+    q = q.filter(not_owner_removed())  # ADR-044 §7: the owner deleted it
     if not include_drafts:
         q = q.filter(Product.is_draft.is_(False))  # MEH-2312
     by_id = {p.id: p for p in q.all()}
@@ -109,6 +111,7 @@ def assign_group(
         Product.id == product_id,
         Product.producer_id == producer.id,
     )
+    q = q.filter(not_owner_removed())  # ADR-044 §7: the owner deleted it
     if not include_drafts:
         q = q.filter(Product.is_draft.is_(False))  # MEH-2312
     product = q.first()
@@ -141,6 +144,7 @@ def assign_many(
     q = db.query(Product).filter(
         Product.producer_id == producer.id, Product.id.in_(wanted)
     )
+    q = q.filter(not_owner_removed())  # ADR-044 §7: the owner deleted it
     if not include_drafts:
         q = q.filter(Product.is_draft.is_(False))  # MEH-2312
     # Row locks too: a product deleted between this read and the commit would
@@ -162,6 +166,7 @@ def ungrouped_in_scope(
     in the order the owner set (position, then id)."""
     known = {g["id"] for g in groups_of(producer)}
     q = db.query(Product).filter(Product.producer_id == producer.id)
+    q = q.filter(not_owner_removed())  # ADR-044 §7: the owner deleted it
     if not include_drafts:
         q = q.filter(Product.is_draft.is_(False))  # MEH-2312
     rows = q.order_by(Product.position.asc().nulls_last(), Product.id.asc()).all()

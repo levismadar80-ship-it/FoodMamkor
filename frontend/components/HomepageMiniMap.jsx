@@ -43,6 +43,7 @@ import { styleForProducer } from "@/lib/category-registry";
 import { primaryPoint } from "@/lib/producer-points";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
+import { MARKET } from "@/lib/site-region";
 
 // MEH-538: Tel Aviv (population center) initial frame. MEH-856: this is now
 // only the PRE-FIT initial/fallback — FitToBusinesses fitBounds()es to the real
@@ -53,8 +54,9 @@ import { SkeletonBlock } from "@/components/Skeleton";
 // MEH-932 producer band [32.4, 34.95]; this pre-fit fallback is independent of
 // that change and stays [32.0853, 34.7818].)
 /** @type {[number, number]} */
-const ISRAEL_CENTER = [32.0853, 34.7818];
-const ISRAEL_ZOOM = 8;
+// MEH-4443: both from the market table (Israel: [32.0853, 34.7818], zoom 8).
+const ISRAEL_CENTER = MARKET.map.homeCenter;
+const ISRAEL_ZOOM = MARKET.map.zoom;
 
 // MEH-856: fitBounds tuning — padding (px) around the marker cluster + a zoom
 // cap so a single/few producers don't over-zoom to street level.
@@ -321,7 +323,7 @@ export default function HomepageMiniMap() {
         <div className="mt-3 text-center">
           <Link
             href="/map"
-            className="inline-flex items-center gap-1 text-primary hover:text-primary-dark text-sm font-medium"
+            className="tap-area inline-flex items-center gap-1 text-primary hover:text-primary-dark text-sm font-medium"
           >
             {t("open_full")}
             {/* MEH-877: bidi-correct CTA arrow (Footer MEH-867 pattern) —
