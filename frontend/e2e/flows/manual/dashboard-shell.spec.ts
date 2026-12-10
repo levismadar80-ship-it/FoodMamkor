@@ -484,10 +484,9 @@ test.describe("dashboard shell — tab nav", () => {
       new RegExp(`/producer/${PRODUCER_ID}$`),
     );
 
-    // No unrouteAll: Playwright runs the newest matching route first, so the
-    // second stub wins. unrouteAll also dropped the fixture's email-status
-    // stub and the unstubbed-me guard; the 401 that read then drew ended the
-    // fake session at random (dashboard-edit-cards, train 3; PR #6228, 10/12).
+    // No unrouteAll: the newest matching route runs first, so the second
+    // stubSession wins. unrouteAll also dropped the fixture's email-status stub;
+    // its 401 ended the fake session at random (same cause as #6232).
     await stubSession(page, { producerId: null });
     await openOverview(page);
     await expect(tabNav(page).getByRole("link", { name: "צפייה בעמוד" })).toHaveCount(0);
@@ -683,10 +682,7 @@ test.describe("dashboard shell — insights", () => {
     await openInsights(page);
     await expect(page.getByTestId("city-bar")).toHaveCount(3);
 
-    // No unrouteAll: Playwright runs the newest matching route first, so the
-    // second stub wins. unrouteAll also dropped the fixture's email-status
-    // stub and the unstubbed-me guard; the 401 that read then drew ended the
-    // fake session at random (dashboard-edit-cards, train 3; PR #6228, 10/12).
+    // No unrouteAll: the newest matching route runs first (see the link test).
     await stubSession(page, { topCities: [{ city: "חיפה", count: 2 }] });
     await openInsights(page);
     // Same list, no bars — the substitution is what the row is about.

@@ -186,6 +186,12 @@ run it locally: `npx playwright test <spec> --project=desktop
   entity; a call that only a `page.route` stub answers takes `guard-ok:
   <reason>`. It cannot see an id held in a constant.
 
+- **Swap stubs by adding a route, never with `page.unrouteAll()` (MEH-3880).**
+  It also removes the fixture's routes (the unstubbed-`/me` guard, the
+  email-status answer, Cloudinary); the 401 that follows ends a fake session at
+  random. The newest matching route wins, so registering the new stub is the
+  whole swap. `scripts/checks/e2e-unroute-all-guard.sh` fails a call.
+
 **A flaky warning on staging gets a Linear card the same day; CI opens it (MEH-4374, `scripts/ci/flaky-to-linear.mjs`, due in 14 days, or a comment on the open card; without `LINEAR_API_KEY` it only logs and the card is opened by hand).** From the
 MEH-2972 workflow change on, a test that passes only on retry no longer fails a
 staging or nightly run; `e2e-report` prints a `::warning::` with the count
