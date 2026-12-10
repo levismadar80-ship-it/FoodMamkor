@@ -1,12 +1,13 @@
 // @ts-check
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Dialog from "@/components/ui/Dialog";
 import { Heart, Lock } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
 import api from "@/lib/api";
+import { useAdminList } from "@/lib/use-admin-list";
 import { useAuth } from "@/lib/auth-context";
 import { useAdminAction } from "@/lib/use-admin-action";
 import AdminRowMenu from "@/components/admin/AdminRowMenu";
@@ -16,26 +17,19 @@ import { SkeletonTable } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { showToast } from "@/lib/toast";
+import PageTitle from "@/components/ui/PageTitle";
+import Select from "@/components/ui/Select";
+import Pressable from "@/components/ui/Pressable";
 
 export default function AdminUsersPage() {
   const t = useTranslations("admin");
   const locale = useLocale();
   const { user: me } = useAuth();
   const { run, isBusy } = useAdminAction();
-  const [users, setUsers] = useState([]);
-  // MEH-1656: the page had no loading state at all, so the "אין משתמשים" row
-  // flashed during every fetch. Gated like admin/reviews/page.jsx (!loading &&).
-  const [loading, setLoading] = useState(true);
-  // MEH-2096: a failed fetch used to call setUsers([]), which renders the very
-  // same "no users" row as a genuinely empty result. The two are now distinct.
-  const [loadError, setLoadError] = useState(false);
-  // MEH-4168: the skeleton is for the first read only. A reload (a filter, a
-  // search, a block or a role change) keeps the rows on screen, dimmed, until
-  // the answer replaces them: swapping 25 rows for a 5-row skeleton shrank the
-  // table, pulled the footer and the pager up, and pushed them back down when
-  // the rows returned (CLS 0.25, load guard).
-  const [loadedOnce, setLoadedOnce] = useState(false);
   const [search, setSearch] = useState("");
+  // The search box filters on submit (Enter / the button), not per keystroke:
+  // the read's key holds the submitted text.
+  const [submitted, setSubmitted] = useState("");
   const [role, setRole] = useState("all");
   const [expanded, setExpanded] = useState(null);
   const [favorites, setFavorites] = useState({});
@@ -51,28 +45,21 @@ export default function AdminUsersPage() {
   const [pageSize, setPageSize] = useState(25);
 
 
-  useEffect(() => {
-    setPage(1); // role filter changed (or first mount — already 1)
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [role]);
-
-  const load = () => {
-    const params = {};
-    if (search) params.search = search;
-    if (role !== "all") params.role = role;
-    setLoading(true);
-    // MEH-4168: the error row stays (dimmed) during a retry and goes when the
-    // answer arrives, like the rows do.
-    api.get("/admin/users", { params })
-      .then((r) => { setUsers(r.data); setLoadError(false); })
-      .catch(() => setLoadError(true))
-      .finally(() => {
-        setLoading(false);
-        setLoadedOnce(true);
-      });
-  };
-  const firstLoad = loading && !loadedOnce;
+  /** @type {Record<string, string>} */
+  const params = {};
+  if (submitted) params.search = submitted;
+  if (role !== "all") params.role = role;
+  // MEH-1656 / MEH-2096 / MEH-4168, now on the shared read (MEH-4467):
+  // `loading` = a request in flight, so the rows dim during a reload;
+  // `firstLoad` = no answer yet at all, the only time the skeleton shows
+  // (keepPreviousData keeps the old rows on screen while a filter loads);
+  // a failed read is its own row, never the "no users" row.
+  const list = useAdminList("/admin/users", { params, keepPreviousData: true });
+  const users = list.rows;
+  const loading = list.validating;
+  const loadError = Boolean(list.error);
+  const load = list.reload;
+  const firstLoad = list.loading;
 
   // MEH-228: role change routes through useAdminAction — per-key in-flight
   // lock (no double-promote) + central error toast (previously the failure was
@@ -143,7 +130,8 @@ export default function AdminUsersPage() {
   // MEH-1046: search submit (Enter / button) resets to page 1.
   const searchUsers = () => {
     setPage(1);
-    load();
+    if (search === submitted) load();
+    else setSubmitted(search);
   };
 
   // Clamp so a shrinking result set (e.g. after a reload) never strands the
@@ -160,7 +148,7 @@ export default function AdminUsersPage() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t("users.title")}</h1>
+        <PageTitle kind="tool">{t("users.title")}</PageTitle>
         <span className="text-sm text-muted">{t("users.count", { count: users.length })}</span>
       </div>
 
@@ -172,17 +160,22 @@ export default function AdminUsersPage() {
           onKeyDown={(e) => e.key === "Enter" && searchUsers()}
           className="flex-1"
         />
-        <select
+        <Select inline size="sm"
           value={role}
-          onChange={(e) => setRole(e.target.value)}
+          onChange={(e) => {
+            // A role change reads with the text in the box, as before, and
+            // starts from page 1.
+            setRole(e.target.value);
+            setSubmitted(search);
+            setPage(1);
+          }}
           aria-label={t("users.columns.role")}
-          className="border border-border rounded-sm px-3 py-2 bg-surface focus-ring"
         >
           <option value="all">{t("users.role_filter.all")}</option>
           <option value="consumer">{t("users.role_filter.consumer")}</option>
           <option value="producer">{t("users.role_filter.producer")}</option>
           <option value="admin">{t("users.role_filter.admin")}</option>
-        </select>
+        </Select>
         <Button onClick={searchUsers} variant="primary" size="sm">
           {t("common.search")}
         </Button>
@@ -250,7 +243,7 @@ export default function AdminUsersPage() {
                             </span>
                           )
                         ) : (
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">
+                          <span className="text-xs px-2 py-0.5 rounded-full bg-background-alt text-fg-muted">
                             {u.role === "producer" ? t("users.roles.producer") : t("users.roles.consumer")}
                           </span>
                         )}
@@ -261,6 +254,15 @@ export default function AdminUsersPage() {
                             data-testid="admin-user-rescue-blocked"
                           >
                             {t("users.rescue.blocked_badge", { count: u.rescue_active_no_shows })}
+                          </span>
+                        )}
+
+                        {u.email_undeliverable && (
+                          <span
+                            className="text-xs px-2 py-0.5 rounded-full bg-warning-100 text-accent"
+                            data-testid="admin-user-email-bounced"
+                          >
+                            {t("users.email_bounced_badge")}
                           </span>
                         )}
 
@@ -284,10 +286,10 @@ export default function AdminUsersPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3 text-muted text-xs" data-label={t("users.columns.favorites")}>
-                      <button onClick={() => toggleExpand(u)} className="inline-flex items-center gap-1 hover:text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-muted/35 hover:decoration-current">
+                      <Pressable tapArea onClick={() => toggleExpand(u)} className="inline-flex items-center gap-1 hover:text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-muted/35 hover:decoration-current">
                         {u.favorites_count}
                         <Heart size={14} weight="fill" className="text-danger-500" aria-hidden="true" />
-                      </button>
+                      </Pressable>
                     </td>
                     <td className="px-4 py-3 text-muted text-xs" data-label={t("users.columns.joined")}>
                       {formatEventDate(u.created_at, locale, { day: "numeric", month: "numeric", year: "numeric" })}
@@ -295,7 +297,7 @@ export default function AdminUsersPage() {
                     <td className="px-4 py-3" data-cell="actions">
                       <div className="flex items-center gap-2">
                         {/* Routine action stays inline */}
-                        <button
+                        <Pressable
                           // MEH-3375: unblocking stays one click; blocking asks first.
                           onClick={() => (u.is_blocked ? toggleBlock(u.id) : setBlockTarget(u))}
                           disabled={isBusy(`block:${u.id}`)}
@@ -306,7 +308,7 @@ export default function AdminUsersPage() {
                           }`}
                         >
                           {u.is_blocked ? t("users.actions.unblock") : t("users.actions.block")}
-                        </button>
+                        </Pressable>
                         {/* Privilege-escalation actions in the overflow menu (MEH-1023).
                             Guards reuse isSuperAdmin/isMe — same conditions as before. */}
                         <AdminRowMenu
@@ -390,34 +392,33 @@ export default function AdminUsersPage() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-sm">
           <label className="flex items-center gap-2 text-muted">
             {t("users.pagination.page_size")}
-            <select
+            <Select inline size="xs"
               value={pageSize}
               onChange={(e) => changePageSize(Number(e.target.value))}
-              className="border border-border rounded-sm px-2 py-1 bg-surface focus-ring"
             >
               <option value={25}>25</option>
               <option value={50}>50</option>
               <option value={100}>100</option>
-            </select>
+            </Select>
           </label>
           <div className="flex items-center gap-3">
-            <button
+            <Pressable
               onClick={() => setPage(currentPage - 1)}
               disabled={currentPage === 1}
               className="px-3 py-1.5 rounded-md border border-border disabled:opacity-50 disabled:cursor-not-allowed hover:bg-background-alt transition"
             >
               {t("users.pagination.prev")}
-            </button>
+            </Pressable>
             <span className="text-muted">
               {t("users.pagination.page_of", { page: currentPage, total: totalPages })}
             </span>
-            <button
+            <Pressable
               onClick={() => setPage(currentPage + 1)}
               disabled={currentPage === totalPages}
               className="px-3 py-1.5 rounded-md border border-border disabled:opacity-50 disabled:cursor-not-allowed hover:bg-background-alt transition"
             >
               {t("users.pagination.next")}
-            </button>
+            </Pressable>
           </div>
         </div>
       )}
@@ -479,12 +480,12 @@ export default function AdminUsersPage() {
               {/* Deliberately NOT guarded by isBusy: an explicit cancel stays
                   available while the PUT is open. The guard belongs on the
                   ambiguous dismissal (Escape), not on the deliberate one. */}
-              <button data-autofocus
+              <Pressable data-autofocus
                 onClick={() => setConfirm(null)}
                 className="px-4 py-2 rounded-full text-sm border border-border text-muted hover:bg-background-alt transition"
               >
                 {t("common.cancel")}
-              </button>
+              </Pressable>
             </div>
         </Dialog>
       )}

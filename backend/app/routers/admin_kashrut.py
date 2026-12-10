@@ -39,6 +39,7 @@ from app.services.trust_tier import CERT_BADGE_CODES, REQUESTABLE_BADGE_CODES
 from app.services.whatsapp import send_template
 from app.services.whatsapp_templates import KashrutExpiryReminderV1
 from app.utils.pii import mask_phone
+from app.utils.phone import whatsapp_destination
 from app.utils.clock import ISRAEL_TZ, israel_today, utc_now
 
 router = APIRouter(prefix="/admin", tags=["admin-kashrut"])
@@ -335,15 +336,8 @@ def revoke_kashrut_badge(
     return {"detail": "התג בוטל"}
 
 
-def _normalize_il_phone(phone: str) -> str:
-    """Strip hyphens/whitespace; prepend +972 if local 0… format.
-    # REUSES: backend/app/services/auth_notifications.py:39 — same
-    # normalization every other producer-facing template send uses.
-    """
-    phone = phone.replace("-", "").strip()
-    if not phone.startswith("+"):
-        phone = "+972" + phone.lstrip("0")
-    return phone
+# MEH-4449: one helper for every WhatsApp send (utils/phone.py).
+_normalize_il_phone = whatsapp_destination
 
 
 @router.post("/kashrut/expiry-reminders", response_model=KashrutExpiryReminderOut)

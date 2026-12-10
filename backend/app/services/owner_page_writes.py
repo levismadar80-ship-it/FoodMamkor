@@ -39,7 +39,7 @@ from app.services.availability_validation import (
     validate_transition,
 )
 from app.services.image_ownership import assert_own_new_images, assert_own_upload
-from app.services.owner_products import apply_product_update
+from app.services.owner_products import apply_product_update, not_owner_removed
 from app.services.packaging_stamp import refresh_stamp_status, stamp_snapshot
 from app.services.producer_owner_update import _test_cause
 from app.services.product_tags import sync_owner_tags, tag_columns
@@ -52,7 +52,9 @@ def create_owner_product(
     """POST /producers/me/products, end to end (commits)."""
     # MEH-3022: per-business cap (app/limits.py).
     enforce_cap(
-        db.query(Product).filter(Product.producer_id == user.producer_id).count(),
+        db.query(Product)
+        .filter(Product.producer_id == user.producer_id, not_owner_removed())
+        .count(),
         "products",
     )
     assert_own_new_images(user, data.image_url)  # MEH-3247

@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * Module:   LocationsEditor
  * Purpose:  Owner CRUD for producer_locations (branch / pickup / market_stand)
@@ -47,13 +48,14 @@ import {
 } from "@phosphor-icons/react";
 
 import api from "@/lib/api";
+import { useKeyedRead } from "@/lib/use-keyed-read";
 import { detailToMessage, sameCityLabelParams } from "@/lib/errors";
 import SHARED from "@/lib/server-constants.json";
 
 // MEH-1943: codes this editor maps to settings.locations.errors.<code>.
 const LOCATION_ERROR_CODES = new Set(["one_primary_required", "primary_must_be_branch"]);
 import { showToast } from "@/lib/toast";
-import { LocationInputSchema } from "@/lib/schemas";
+import { LocationInputSchema, LOCATION_INPUT_ERROR_KEYS } from "@/lib/schemas";
 import EmptyState from "@/components/ui/EmptyState";
 import CitySearch from "@/components/CitySearch";
 import AddressSearch from "@/components/AddressSearch";
@@ -62,6 +64,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import Input from "@/components/ui/Input";
 import Checkbox from "@/components/ui/Checkbox";
 import IconButton from "@/components/ui/IconButton";
+import Select from "@/components/ui/Select";
 import { addressLine } from "@/lib/address-line"; // MEH-3959
 
 // Leaflet touches `window` at import time, so the confirmation map is loaded
@@ -70,6 +73,7 @@ import { addressLine } from "@/lib/address-line"; // MEH-3959
 // MEH-4452: MiniMapLazy reserves the map's box in the server HTML, so the
 // map's late arrival moves nothing below it.
 import MiniMap from "@/components/MiniMapLazy";
+import Pressable from "@/components/ui/Pressable";
 
 // Street-level framing for an "is this the right spot?" check, matching the
 // register confirmation. MiniMap's own default (neighbourhood) is for reading a
@@ -209,9 +213,14 @@ export default function LocationsEditor({
 } = {}) {
   const t = useTranslations("settings.locations");
   const tKind = useTranslations("settings.locations.kind");
-  const [locations, setLocations] = useState(null);
-  const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  // One read per (path, reload, parent refresh); a retry starts without the
+  // old error, and the list on screen stays while a re-read after a save runs.
+  const list = useKeyedRead(`${basePath}|${reloadKey}|${refreshKey}`, () =>
+    api.get(basePath).then((r) => r.data),
+  );
+  const locations = list.data;
+  const loadError = Boolean(list.error);
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -313,14 +322,6 @@ export default function LocationsEditor({
     [],
   );
 
-  useEffect(() => {
-    setLoadError(false);
-    api
-      .get(basePath)
-      .then((r) => setLocations(r.data))
-      .catch(() => setLoadError(true));
-  }, [reloadKey, basePath, refreshKey]);
-
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
   // MEH-2937: the accordion summary on the edit page («מיקום אחד») read the
@@ -339,9 +340,14 @@ export default function LocationsEditor({
     const payload = buildPayload(form);
     if (hoursElsewhere) delete payload.opening_hours;
     const parsed = LocationInputSchema.safeParse(payload);
-    if (!parsed.success) return { error: parsed.error.issues[0].message };
+    if (!parsed.success) {
+      const message = parsed.error.issues[0].message;
+      return {
+        error: LOCATION_INPUT_ERROR_KEYS.includes(message) ? t(`form.errors.${message}`) : message,
+      };
+    }
     return { data: parsed.data };
-  }, [hoursElsewhere]);
+  }, [hoursElsewhere, t]);
 
   const handleCreate = useCallback(
     async (form) => {
@@ -430,9 +436,9 @@ export default function LocationsEditor({
     return (
       <div className="text-sm text-fg-muted">
         {t("load_failed")}{" "}
-        <button type="button" onClick={reload} className="text-primary underline">
+        <Pressable type="button" onClick={reload} className="text-primary underline">
           {t("load_retry_cta")}
-        </button>
+        </Pressable>
       </div>
     );
   }
@@ -527,7 +533,7 @@ export default function LocationsEditor({
           }}
         />
       ) : locations.length > 0 ? (
-        <button
+        <Pressable
           type="button"
           onClick={() => {
             clearSaveError();
@@ -539,7 +545,7 @@ export default function LocationsEditor({
         >
           <Plus size={16} weight="bold" />
           {t("add_cta")}
-        </button>
+        </Pressable>
       ) : null}
     </div>
   );
@@ -579,13 +585,13 @@ function LocationRow({ loc, kindLabel, deleting, onEdit, onDelete, onSetPrimary 
       </div>
       <div className="ms-auto flex shrink-0 items-center" data-testid="location-row-actions">
         {!loc.is_primary ? (
-          <button
+          <Pressable
             type="button"
             onClick={onSetPrimary}
             className="min-h-touch px-2 text-xs font-medium text-primary underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current"
           >
             {t("set_primary_cta")}
-          </button>
+          </Pressable>
         ) : null}
         <IconButton
           onClick={onEdit}
@@ -871,10 +877,10 @@ function LocationForm({
           is unchanged. */}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Field label={tForm("kind_label")} hint={tForm("kind_helper")}>
-          <select
+          <Select inline size="sm"
             value={form.kind}
             onChange={set("kind")}
-            className="w-full rounded-sm border border-border bg-surface px-3 py-2 text-sm focus-ring"
+            className="w-full"
             data-testid="location-kind"
           >
             {KINDS.map((k) => (
@@ -882,7 +888,7 @@ function LocationForm({
                 {tKind(k)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         {/* MEH-1940: sits directly under the תווית field — the field the
             same-city 422 asks her to fill — instead of in the bottom strip
@@ -1058,7 +1064,7 @@ function LocationForm({
             />
           )}
           <Field label={tForm("precision_label")} hint={tForm("precision_helper")}>
-            <select
+            <Select inline size="sm"
               value={form.location_precision}
               // MEH-1936: the manual select stays authoritative. One deliberate
               // change here and the auto-derivation stops writing to this field
@@ -1068,12 +1074,12 @@ function LocationForm({
                 setPrecisionTouched(true);
                 set("location_precision")(e);
               }}
-              className="w-full rounded-sm border border-border bg-surface px-3 py-2 text-sm focus-ring"
+              className="w-full"
               data-testid="location-precision"
             >
               <option value="exact">{tForm("precision_exact")}</option>
               <option value="approximate">{tForm("precision_approximate")}</option>
-            </select>
+            </Select>
           </Field>
           {/* MEH-2144: hidden when the business has NO locations yet. The
               server forces the first row primary regardless
@@ -1151,13 +1157,13 @@ function LocationForm({
         >
           {saving ? t("saving") : t("save_cta")}
         </Button>
-        <button
+        <Pressable
           type="button"
           onClick={onCancel}
           className="rounded-full px-4 py-1.5 text-sm font-medium text-fg-muted hover:text-text"
         >
           {t("cancel_cta")}
-        </button>
+        </Pressable>
       </div>
     </form>
   );
@@ -1242,6 +1248,7 @@ function AddressState({ geocoded, unresolved, confirmLabel, lat, lng, name }) {
 // so an in-label hint would make a screen reader announce the select as
 // "דיוק מדויק — הלקוחות יראו סיכה…". REUSES: edit/cards.jsx:801-802 — same
 // label/`*_where`-sibling split.
+/** @param {{ label: any, hint?: any, children: any }} props */
 function Field({ label, hint, children }) {
   return (
     <div className="text-xs">
@@ -1260,7 +1267,11 @@ function Field({ label, hint, children }) {
 // the disclosure. Written on React 18.3.1, where `ref` was not a plain prop, so
 // forwardRef was required; on 19 (MEH-1522) it still works and is kept. Every
 // existing call site passes no ref and is unaffected.
-const TextInput = forwardRef(function TextInput(
+/**
+ * @typedef {{ value?: any, onChange?: (e: any) => void, type?: string,
+ *   inputMode?: any, testid?: string, placeholder?: string, maxLength?: number }} TextInputProps
+ */
+const TextInput = forwardRef(/** @type {(props: TextInputProps, ref: any) => any} */ (function TextInput(
   { value, onChange, type = "text", inputMode, testid, placeholder, maxLength },
   ref,
 ) {
@@ -1277,4 +1288,4 @@ const TextInput = forwardRef(function TextInput(
       className="w-full"
     />
   );
-});
+}));

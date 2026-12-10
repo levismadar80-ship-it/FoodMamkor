@@ -34,7 +34,7 @@ vi.mock("next-intl", () => ({
 // style="..." attribute, so a quote closes it and everything after becomes
 // sibling attributes on the pin element.
 const PAYLOAD = '#fff" onload="alert(1)';
-const HOSTILE_CATEGORY = "בדיקה-עוינת";
+const HOSTILE_CATEGORY = "hostile-test"; // a throwaway slug
 
 const recorder = vi.hoisted(() => ({ icons: [] }));
 
@@ -82,7 +82,7 @@ import MiniMap from "@/components/MiniMap";
 const producer = {
   id: "p-1",
   name: "עסק בדיקה",
-  categories: [{ id: 99, name: HOSTILE_CATEGORY }],
+  categories: [{ id: 99, name: "בדיקה-עוינת", slug: HOSTILE_CATEGORY }], // MEH-4467: styles are keyed by slug
 };
 
 const locations = [

@@ -65,7 +65,7 @@ export default function DashboardFooter({ year }) {
                   WCAG 2.5.5 tap target via vertical padding, not layout. */}
               <Link prefetch={false}
                 href={link.href}
-                className="inline-flex items-center min-h-touch text-sm text-green-100 hover:text-white transition"
+                className="inline-flex items-center justify-center min-h-touch min-w-touch text-sm text-green-100 hover:text-white transition"
               >
                 {link.label}
               </Link>
@@ -75,7 +75,7 @@ export default function DashboardFooter({ year }) {
           <li>
             <CookieSettingsButton
               testId="dashboard-footer-cookie-settings"
-              className="inline-flex items-center min-h-touch text-sm text-green-100 hover:text-white transition"
+              className="inline-flex items-center justify-center min-h-touch min-w-touch text-sm text-green-100 hover:text-white transition"
             />
           </li>
         </ul>

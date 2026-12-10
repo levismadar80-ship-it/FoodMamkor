@@ -18,6 +18,7 @@ import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import api from "@/lib/api";
 import ProducersPage from "@/app/[locale]/admin/producers/page";
+import { FreshSwr } from "./helpers/fresh-swr";
 import AdminLayout from "@/app/[locale]/admin/AdminLayoutClient";
 import { QUEUES } from "@/app/[locale]/admin/queues";
 
@@ -54,7 +55,7 @@ beforeEach(() => {
 describe("MEH-3818 — /admin/producers", () => {
   it("shows the skeleton, not an empty table, until the list answers", async () => {
     api.get.mockImplementation((url) => (url === "/admin/producers" ? held() : Promise.resolve({ data: [] })));
-    render(intl(<ProducersPage />));
+    render(intl(<ProducersPage />), { wrapper: FreshSwr });
     await act(async () => {});
     expect(screen.queryByText(EMPTY)).toBeNull();
     expect(screen.queryByTestId("admin-freshness-stale-toggle")).toBeNull();
@@ -68,7 +69,7 @@ describe("MEH-3818 — /admin/producers", () => {
     api.get.mockImplementation((url) =>
       url === "/admin/producers" ? Promise.reject(new Error("down")) : Promise.resolve({ data: [] }),
     );
-    render(intl(<ProducersPage />));
+    render(intl(<ProducersPage />), { wrapper: FreshSwr });
     expect(await screen.findByTestId("admin-freshness-stale-toggle")).toBeInTheDocument();
     expect(screen.queryByText(EMPTY)).toBeNull();
   });

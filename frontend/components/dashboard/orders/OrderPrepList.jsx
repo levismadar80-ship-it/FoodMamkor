@@ -10,12 +10,13 @@
  * Touches:  GET /producers/me/orders/prep (re-read whenever the orders change).
  * Does NOT: count the orders itself — the server does, on the Israel day, with
  *           the same statuses that hold stock (services/product_daily_stock.py).
- *           Renders nothing when no order is booked for the week.
+ *           Renders nothing when the week has no order, group buy or bag.
  * Related:  lib/daily-stock-owner.js (the read), OrderProductsCard.jsx (the limits)
  * History:  MEH-3216 gaps (creation: today, confirmed, summed in the browser);
  *           daily stock (27/11/2026: a week of days from the server, waiting
  *           requests apart, limits, sizes); MEH-4201 (a link to the day's
- *           whole sheet, orders/day)
+ *           whole sheet, orders/day); MEH-4462 (the day's group buys and
+ *           surprise bags under the products, PrepToolLines.jsx)
  */
 
 import { useEffect, useState } from "react";
@@ -28,6 +29,8 @@ import { loadPrepList, prepDayName, prepRows } from "@/lib/daily-stock-owner";
 import { orderLineName } from "@/lib/product-variants";
 import { isolate } from "@/lib/bidi";  // MEH-3978
 import { Link } from "@/i18n/navigation";  // MEH-4201
+import PrepToolLines from "./PrepToolLines"; // MEH-4462
+import WhatsThis from "@/components/WhatsThis"; // MEH-4462
 
 /** @param {{ line: any }} props */
 function PrepLine({ line }) {
@@ -64,6 +67,7 @@ function PrepFailed({ onRetry }) {
 /** @param {{ orders: any[] }} props  orders: the page's list, read again when it changes */
 export default function OrderPrepList({ orders }) {
   const t = useTranslations("dashboard.producer.orders.prep");
+  const tWhat = useTranslations("whats_this"); // MEH-4462
   const tOrders = useTranslations("dashboard.producer.orders");
   const locale = useLocale();
   const [days, setDays] = useState(/** @type {any[] | null} */ (null));
@@ -92,6 +96,9 @@ export default function OrderPrepList({ orders }) {
       <summary className="cursor-pointer list-none min-h-touch flex items-center focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
         <Heading level={2} variant="sans" id="orders-prep-title" className="font-bold text-lg text-text">{t("title")}</Heading>
       </summary>
+      {/* MEH-4462 (Sapir 8/12): what the list sums up, for an owner who
+          doesn't know the words «קבוצת רכישה» / «סל הפתעה». */}
+      <WhatsThis content={tWhat("prep_list")} testId="whats-this-prep-list" />
       {days.length > 1 && (
         <div role="group" aria-label={t("days")} className="flex flex-wrap gap-2">
           {days.map((d) => (
@@ -113,6 +120,8 @@ export default function OrderPrepList({ orders }) {
         {prepRows(day.lines).map((/** @type {any} */ line) => (
           <PrepLine key={`${line.product_id}-${line.variant_id}-${line.name}`} line={line} />
         ))}
+        {/* MEH-4462: the day's group buys and surprise bags, under the products. */}
+        <PrepToolLines day={day} />
       </ul>
       {/* MEH-4201: the whole day — by place, the deliveries, to print. */}
       <Link

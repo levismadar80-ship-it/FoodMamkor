@@ -170,6 +170,12 @@ class Product(Base):
     # day is at least today + lead_days. NULL = no product rule (the
     # business's lead_time_hours still applies). services/product_lead_days.py.
     lead_days = Column(SmallInteger, nullable=True)
+    # MEH-3962: what one unit costs the business (materials and packaging, and
+    # her own work), agorot, the calculator's split. NULL = not entered; no
+    # «נשאר לכם» on an order with such a product. Owner-only (OwnerProductOut).
+    # CHECK 0..1,000,000 in revision c6d3c555b20c.
+    cost_materials_agorot = Column(Integer, nullable=True)
+    cost_labour_agorot = Column(Integer, nullable=True)
     # MEH-2312: an imported product lands as a draft. A draft is invisible to
     # every public read (producer page, search, sitemap, counts) until an
     # admin approves it. Owner-created products never set it.
@@ -282,6 +288,15 @@ class Product(Base):
         CheckConstraint(
             "lead_days >= 1 AND lead_days <= 30",  # MEH-4012 (revision f4b8d2a6c1e9)
             name="products_lead_days_check",
+        ),
+        # MEH-3962 (revision c6d3c555b20c): a cost is 0..10,000 shekels in agorot (a price caps at 10,000 too).
+        CheckConstraint(
+            "cost_materials_agorot >= 0 AND cost_materials_agorot <= 1000000",
+            name="products_cost_materials_agorot_check",
+        ),
+        CheckConstraint(
+            "cost_labour_agorot >= 0 AND cost_labour_agorot <= 1000000",
+            name="products_cost_labour_agorot_check",
         ),
         CheckConstraint(
             "packaging_stamp_status IN ('pending', 'approved', 'rejected')",  # MEH-4254
