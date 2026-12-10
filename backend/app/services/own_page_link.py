@@ -16,11 +16,12 @@ from urllib.parse import urlsplit
 
 from fastapi import HTTPException
 
+from app.market import MARKET  # MEH-4443
 from app.models import Producer
 
 # MEH-3999: the fields whose value becomes a link OUT of the business page.
 OWN_PAGE_LINK_FIELDS = ("website", "external_order_form")
-_MEHAMAKOR_HOSTS = ("mehamakor.co.il", "mehamakor.online")
+_MEHAMAKOR_HOSTS = (MARKET.site_domain, "mehamakor.online")
 
 # MEH-3999: copy approved by Sapir with the mockup, 29/11.
 OWN_PAGE_LINK_DETAIL = {

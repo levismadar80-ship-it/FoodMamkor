@@ -23,7 +23,6 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import BackLink from "@/components/ui/BackLink";
 import Button from "@/components/ui/Button";
 import BusinessQrCard from "@/components/producer/BusinessQrCard";
 import ShareKitSection from "@/components/producer/ShareKitSection";
@@ -31,6 +30,7 @@ import HandoverWeekShareCard from "@/components/producer/HandoverWeekShareCard";
 import VanityLinkCard from "@/components/producer/VanityLinkCard";
 import { LockSimple } from "@phosphor-icons/react";
 import { producerCompleteness } from "@/lib/producer-completeness";
+import PageHeader from "@/components/ui/PageHeader";
 
 /**
  * Profile + status for the page; `error` is a failed load, kept apart from
@@ -99,8 +99,7 @@ export default function ProducerDashboardSharePage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-10" data-testid="share-page">
-      <BackLink href="/producer/dashboard/tools" label={tEvents("back_to_tools")} />
-      <h1 className="font-headline-lg text-xl font-bold text-text mt-1 mb-6">{tShare("quiet_label")}</h1>
+      <PageHeader back={{ href: "/producer/dashboard/tools", label: tEvents("back_to_tools") }} title={tShare("quiet_label")} />
       {error && (
         <div role="alert" data-testid="share-page-error" className="bg-surface border border-border rounded-lg p-5 text-center">
           <p className="text-fg-muted mb-3">{t("section_errors.profile")}</p>

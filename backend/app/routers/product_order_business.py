@@ -20,6 +20,7 @@ History:  MEH-3263 (creation; stage 2b of MEH-3216); MEH-3561 (GET /customers);
           GET ?payment=unpaid)
 """
 
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Literal
 from uuid import UUID
 
@@ -30,7 +31,9 @@ from app.auth import require_producer
 from app.database import get_db
 from app.models.models import Producer, User
 from app.models.product_orders import ProductOrder
+from app.api_errors import api_error_detail
 from app.rate_limit import limiter
+from app.utils.clock import ISRAEL_TZ
 from app.routers.product_orders import (
     NO_BUSINESS_DETAIL,
     require_product_orders_enabled,
@@ -50,9 +53,10 @@ from app.schemas.product_order_buy import (
 from app.services import order_places  # MEH-4205
 from app.services import product_order_actions as actions
 from app.services.product_order_customer_messages import customer_messages
-from app.services.product_order_customers import list_customers
+from app.services.product_order_customers import customer_order_counts, list_customers
 from app.services.product_order_history import order_history
 from app.services.product_order_paid import only_unpaid, set_order_paid  # MEH-3962
+from app.services.product_order_payments import payments_by_order  # MEH-3962
 from app.services.product_order_repeat import stop_repeat  # MEH-3933
 from app.services.product_order_state import Actor
 from app.services.order_access import OrderAccess, require_order_access, visible_orders
@@ -76,6 +80,8 @@ StatusFilter = Literal[
     "no_show",
 ]
 MAX_PAGE = 50
+# The month view shows six calendar weeks at most.
+MAX_RANGE_DAYS = 42
 _ACTION_LIMIT = "240/hour"
 
 
@@ -95,10 +101,12 @@ def _own_order_id(db: Session, order_id: UUID, access: OrderAccess) -> Any:
     return found[0]
 
 
-def _done(db: Session, response: Response, order: ProductOrder) -> dict[str, Any]:
+def _done(
+    db: Session, response: Response, order: ProductOrder, access: OrderAccess
+) -> dict[str, Any]:
     db.commit()
     response.headers["Cache-Control"] = "no-store"
-    return business_view(db, order)
+    return business_view(db, order, owner=access.is_owner)
 
 
 @router.get("", response_model=BusinessOrdersOut)
@@ -110,11 +118,16 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
     payment: Literal["unpaid"] | None = Query(default=None),
     limit: int = Query(default=20, ge=1, le=MAX_PAGE),
     offset: int = Query(default=0, ge=0, le=100_000),
+    slot_from: date | None = Query(default=None, alias="from"),
+    slot_to: date | None = Query(default=None, alias="to"),
     access: OrderAccess = Depends(require_order_access),
     db: Session = Depends(get_db),
 ) -> Any:
-    """The business's orders, the soonest slot first."""
+    """The business's orders, the soonest slot first. `from` / `to` (Israel
+    dates, both ends included) keep the orders whose slot starts on those days:
+    the day / week / month view of the board."""
     query = visible_orders(db.query(ProductOrder), access)
+    query = _in_days(query, slot_from, slot_to)
     if status_filter is not None:
         query = query.filter(ProductOrder.status == status_filter)
     if payment == "unpaid":
@@ -129,12 +142,65 @@ def list_business_orders(  # noqa: PLR0913 — FastAPI dependencies, not argumen
     response.headers["Cache-Control"] = "no-store"
     # MEH-4205: each business's single places, read once, not once per order.
     only: dict[Any, dict[str, str]] = {}
+    # Refs MEH-3962: every buyer's order count on this page, in one query.
+    counts = customer_order_counts(
+        db, access.producer_id, (order.customer_phone for order in orders)
+    )
+    # MEH-3962: the page's payment logs in one query, not one per order.
+    paid = payments_by_order(db, (o.id for o in orders))
     views = []
     for order in orders:
         if order.producer_id not in only:
             only[order.producer_id] = order_places.only_places(db, order.producer)
-        views.append(business_view(db, order, only[order.producer_id]))
+        views.append(
+            business_view(
+                db,
+                order,
+                only[order.producer_id],
+                counts=counts,
+                payments=paid,
+                owner=access.is_owner,
+            )
+        )
     return {"orders": views, "total": total}
+
+
+def _in_days(query: Any, slot_from: date | None, slot_to: date | None) -> Any:
+    """Orders whose slot starts between two Israel days, both included."""
+    if slot_from is None and slot_to is None:
+        return query
+    # date.max has no next day; nobody books an order in year 9999.
+    if (
+        slot_from is None
+        or slot_to is None
+        or slot_to < slot_from
+        or slot_to >= date.max
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=api_error_detail(
+                "orders_range_invalid",
+                "צריך לבחור תאריך התחלה ותאריך סיום, והסיום לא יכול להיות לפני ההתחלה",
+            ),
+        )
+    if (slot_to - slot_from).days >= MAX_RANGE_DAYS:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=api_error_detail(
+                "orders_range_too_long",
+                "אפשר להציג עד {days} ימים בבת אחת",
+                days=MAX_RANGE_DAYS,
+            ),
+        )
+    start = israel_midnight_utc(slot_from)
+    end = israel_midnight_utc(slot_to + timedelta(days=1))
+    return query.filter(ProductOrder.slot_start >= start, ProductOrder.slot_start < end)
+
+
+def israel_midnight_utc(day: date) -> datetime:
+    """00:00 of an Israel day as the naive UTC instant slot_start is stored in."""
+    local = datetime.combine(day, time.min, tzinfo=ISRAEL_TZ)
+    return local.astimezone(UTC).replace(tzinfo=None)
 
 
 @router.get("/customers", response_model=BusinessCustomersOut)
@@ -212,7 +278,7 @@ def confirm_order(  # noqa: PLR0913
         body.final_total_agorot,
         (body.handover_from, body.handover_to),  # MEH-4012
     )
-    return _done(db, response, order)
+    return _done(db, response, order, access)
 
 
 @router.post("/{order_id}/propose-change", response_model=BusinessOrderOut)
@@ -235,7 +301,7 @@ def propose_order_change(  # noqa: PLR0913
         body.note,
         (body.handover_from, body.handover_to),
     )
-    return _done(db, response, order)
+    return _done(db, response, order, access)
 
 
 @router.post("/{order_id}/handed", response_model=BusinessOrderOut)
@@ -250,7 +316,7 @@ def hand_order_over(  # noqa: PLR0913
 ) -> Any:
     own = _own_order_id(db, order_id, access)
     order = actions.business_hand_over(db, own, _actor(access), body.pickup_code)
-    return _done(db, response, order)
+    return _done(db, response, order, access)
 
 
 @router.post("/{order_id}/no-show", response_model=BusinessOrderOut)
@@ -263,7 +329,9 @@ def report_no_show(
     db: Session = Depends(get_db),
 ) -> Any:
     own = _own_order_id(db, order_id, access)
-    return _done(db, response, actions.business_no_show(db, own, _actor(access)))
+    return _done(
+        db, response, actions.business_no_show(db, own, _actor(access)), access
+    )
 
 
 def _simple_move(  # noqa: PLR0913
@@ -276,7 +344,7 @@ def _simple_move(  # noqa: PLR0913
 ) -> Any:
     own = _own_order_id(db, order_id, access)
     order = actions.business_simple_move(db, own, _actor(access), to_status, body.note)
-    return _done(db, response, order)
+    return _done(db, response, order, access)
 
 
 # decline, ready, cancel: one shape — a move with an optional note. Written as
@@ -336,7 +404,7 @@ def stop_order_repeat(
     order = db.get(ProductOrder, own)
     assert order is not None  # _own_order_id found it
     stop_repeat(db, order, "business")
-    return _done(db, response, order)
+    return _done(db, response, order, access)
 
 
 @router.post("/{order_id}/paid", response_model=BusinessOrderOut)
@@ -352,4 +420,4 @@ def mark_order_paid(  # noqa: PLR0913
     """MEH-3962: the business got the money (or takes the mark back). Its own
     record; the site moves no money."""
     own = _own_order_id(db, order_id, access)
-    return _done(db, response, set_order_paid(db, own, body.paid))
+    return _done(db, response, set_order_paid(db, own, body.paid), access)

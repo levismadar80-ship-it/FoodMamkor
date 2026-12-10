@@ -563,8 +563,8 @@ def _business_text(
 def _buyer_template(
     kind: str, order: ProductOrder, name: str, link: str, place: str | None = None
 ) -> wt.WhatsAppTemplate:
-    """place: the pickup address (pickup_place), named in «confirmed» and
-    «ready» only — the day-before reminder keeps the bare word."""
+    """place: the pickup address (pickup_place), named in «confirmed»,
+    «ready» and (MEH-4343) the day-before reminder."""
     if kind == "confirmed":
         return wt.ProductOrderConfirmedV1(
             business_name=name,
@@ -578,9 +578,10 @@ def _buyer_template(
     if kind == "change_proposed":
         return wt.ProductOrderChangeV2(business_name=name, link=link)
     if kind == "day_before":
-        return wt.ProductOrderTomorrowV1(
-            fulfilment=_FULFILMENT[str(order.fulfilment)],
+        # MEH-4343: v2, no «לא מסתדר? אפשר לבטל כאן», with the pickup address.
+        return wt.ProductOrderTomorrowV2(
             business_name=name,
+            fulfilment=_fulfilment_text(order, place),
             starts=_hhmm(_starts(order)),
             ends=_hhmm(_ends(order)),
             link=link,
@@ -896,7 +897,11 @@ def _compose(
     link = buyer_link(order)
     if not order.customer_phone or link is None:
         return "no_address"
-    place = pickup_place(db, order) if row.kind in ("confirmed", "ready") else None
+    place = (
+        pickup_place(db, order)
+        if row.kind in ("confirmed", "ready", "day_before")
+        else None
+    )
     template = _buyer_template(
         str(row.kind), order, wa_param(str(producer.name)), link, place
     )
@@ -937,9 +942,9 @@ def _still_relevant(
         in_state = str(order.status) in _RELEVANT_WHILE[str(row.kind)]
         return in_state and (row.kind not in _SLOT_BOUND or bool(order.slot_end > now))
     if row.kind == "day_before":
-        return str(order.status) in ("confirmed", "ready") and bool(
-            order.slot_start > now
-        )
+        # MEH-4343: once «מוכנה» went out it already said when to come; a
+        # reminder after it repeats it. Only «confirmed» still needs one.
+        return str(order.status) == "confirmed" and bool(order.slot_start > now)
     return True
 
 

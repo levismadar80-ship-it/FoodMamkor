@@ -42,7 +42,9 @@ describe("MEH-3003 · /about/for-businesses FAQ starts fully closed", () => {
     // The count comes from the catalog, not a literal, so a question added
     // later (MEH-3000) cannot slip in open, and a dropped one cannot pass as
     // "all closed" on an empty list.
-    const questionCount = Object.keys(he.about_business.faq).length;
+    // Only entries with a question count: the namespace also holds the «?»
+    // texts the answers use (MEH-4459).
+    const questionCount = Object.values(he.about_business.faq).filter((v) => v && typeof v === "object" && v.q).length;
     expect(questionCount).toBeGreaterThan(0);
     expect(items).toHaveLength(questionCount);
     expect(items.filter((d) => d.open).map((d) => d.querySelector("summary").textContent)).toEqual([]);

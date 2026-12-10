@@ -10,7 +10,8 @@ import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 //     applied-filters row is gone, as on /producers.
 
 vi.mock("next-intl", () => ({
-  useTranslations: () => (k, v) => (v ? `${k}:${JSON.stringify(v)}` : k),
+  // `has` → false: a category is named by its DB name here (lib/category-label.js).
+  useTranslations: () => Object.assign((k, v) => (v ? `${k}:${JSON.stringify(v)}` : k), { has: () => false }),
 }));
 vi.mock("next/link", () => ({
   default: ({ children, href, ...p }) => <a href={href} {...p}>{children}</a>,
@@ -53,9 +54,9 @@ const baseProps = {
   // Two departments (lib/map-chips.js CATEGORY_CHIPS): dairy, and bread with
   // two DB categories in one chip.
   categories: [
-    { id: 3, name: "חלב וגבינות" },
-    { id: 4, name: "לחם" },
-    { id: 5, name: "לחמים ואפייה" },
+    { id: 3, name: "חלב וגבינות", slug: "dairy" },
+    { id: 4, name: "לחמים ואפייה", slug: "bread" },
+    { id: 5, name: "עוגות וקינוחים", slug: "cakes-desserts" },
   ],
   showNewUserHint: false,
   fridayMode: false,

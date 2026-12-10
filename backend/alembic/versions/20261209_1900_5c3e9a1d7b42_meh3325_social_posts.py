@@ -1,7 +1,7 @@
 """meh3325 social posts: owner consent on producers + social_posts queue
 
 Revision ID: 5c3e9a1d7b42
-Revises: fc48a0f70c23
+Revises: e1c7a3f9b5d2
 Create Date: 2026-12-09 19:00:00.000000+00:00
 
 MEH-3325 (chunk A of MEH-3324; Sapir 09/12/2026 «מאשרת»). A business that
@@ -33,7 +33,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "5c3e9a1d7b42"
-down_revision: Union[str, None] = "fc48a0f70c23"
+down_revision: Union[str, None] = "e1c7a3f9b5d2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

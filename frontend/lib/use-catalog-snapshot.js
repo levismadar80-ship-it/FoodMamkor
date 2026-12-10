@@ -71,9 +71,10 @@ export function fetchCatalogSnapshot() {
 
 /**
  * MEH-4088: hand the snapshot a catalog the server already read. That list is
- * the card list (slimCardList keeps one delivery_areas row per distinct fee),
- * so no reader of this snapshot may count delivery cities; today every reader
- * takes flags, hours and locations only. The home
+ * the card list (slimCardList keeps one delivery_areas row per distinct fee,
+ * the first photo only, no long description, and no null location fields),
+ * so no reader of this snapshot may count delivery cities, read a description
+ * or a second photo; today every reader takes flags, hours and locations only. The home
  * page fetches the same unfiltered GET /producers for its first paint
  * (app/[locale]/page.js) — so the browser does not ask for it again. Only a
  * catalog the server called complete, that parses, and only when nothing is

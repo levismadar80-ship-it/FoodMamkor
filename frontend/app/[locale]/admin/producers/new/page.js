@@ -12,6 +12,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import ExtensionPhotoPicker from "@/components/admin/ExtensionPhotoPicker";
 import { toFormPrefill } from "@/lib/extension-import";
 import useExtensionImport, { SOURCE_KEY, importNotes } from "@/components/admin/useExtensionImport";
+import PageTitle from "@/components/ui/PageTitle";
 
 export default function NewProducerPage() {
   const { user, loading } = useAuth();
@@ -39,7 +40,7 @@ export default function NewProducerPage() {
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="mb-6">
         <BackLink href="/admin?tab=producers" label={t("common.back")} />
-        <h1 className="text-2xl font-bold mt-2">{t("producers.new.title")}</h1>
+        <PageTitle kind="tool" className="mt-2">{t("producers.new.title")}</PageTitle>
         <p className="text-muted text-sm mt-1">
           {t("producers.new.subtitle")}
         </p>
