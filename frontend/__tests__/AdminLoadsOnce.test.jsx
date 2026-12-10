@@ -91,7 +91,9 @@ describe("MEH-3818 — the phone nav strip", () => {
     const links = stripLinks();
     expect(links).toContain("/admin/kashrut");
     expect(links).not.toContain("/admin/category-requests");
-    expect(links).toContain("/admin/settings");
+    // Design pass 10/12: «עוד» screens (settings…) left the strip for its «עוד»
+    // panel; reports is the last inline tab, drawn only with the queues.
+    expect(links).toContain("/admin/producers");
     expect(placeholder()).toBeNull();
   });
 
@@ -100,14 +102,14 @@ describe("MEH-3818 — the phone nav strip", () => {
     api.get.mockImplementation(() => Promise.reject(new Error("down")));
     render(intl(<AdminLayout><div /></AdminLayout>));
     expect(await screen.findByTestId("admin-mobile-logout")).toBeInTheDocument();
-    expect(stripLinks()).toContain("/admin/settings");
+    expect(stripLinks()).toContain("/admin/reports");
   });
 
   it("keeps its tabs while a refetch after a failure is in flight", async () => {
     api.get.mockImplementation(() => Promise.reject(new Error("down")));
     const { rerender } = render(intl(<AdminLayout><div /></AdminLayout>));
     await act(async () => {});
-    expect(stripLinks()).toContain("/admin/settings");
+    expect(stripLinks()).toContain("/admin/reports");
 
     api.get.mockImplementation(() => held());
     nav.pathname = "/admin/settings";
@@ -128,7 +130,7 @@ describe("MEH-3818 — the phone nav strip", () => {
       await act(async () => { vi.advanceTimersByTime(2499); });
       expect(stripLinks()).toEqual([]);
       await act(async () => { vi.advanceTimersByTime(1); });
-      expect(stripLinks()).toContain("/admin/settings");
+      expect(stripLinks()).toContain("/admin/reports");
     } finally {
       vi.useRealTimers();
     }
