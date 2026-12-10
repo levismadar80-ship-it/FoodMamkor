@@ -122,8 +122,9 @@ def _common(order: ProductOrder) -> dict[str, Any]:
 
 
 def pickup_address(db: Session, order: ProductOrder) -> str | None:
-    """Where to pick a confirmed order up: the business's primary location,
-    as public as she made it. An `approximate` location gives the city only
+    """Where to pick a confirmed order up: the order's pickup point by its
+    name (MEH-4186), else the business's primary location, as public as she
+    made it. An `approximate` location gives the city only
     (a home business that keeps her street off the site keeps it off here
     too; the buyer can ask her). None for a delivery, or before the order is
     confirmed."""
