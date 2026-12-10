@@ -390,10 +390,16 @@ export default function OrderCard({ order, onChanged, payLink = null }) {
           {t(order.is_custom ? "custom_expires" : "expires", { when: `${dayLabel(order.expires_at, locale)} ${hhmm(order.expires_at)}` })}
         </p>
       )}
-      <OrderRepeatControl order={order} onChanged={onChanged} />
-      <OrderPaidControl order={order} onChanged={onChanged} payLink={payLink} />
-      <OrderActions order={order} onChanged={onChanged} />
-      <ContactRow order={order} />
+      {/* Design pass 10/12 (arrange): what the order is, above; what she does
+          with it, below a hairline, in tighter steps, so the card reads as
+          two groups and not ten equal rows. An order with nothing to do
+          (ended, no phone) renders no hairline. */}
+      <div className="space-y-2 border-t border-border pt-3 empty:hidden" data-testid="order-card-do">
+        <OrderRepeatControl order={order} onChanged={onChanged} />
+        <OrderPaidControl order={order} onChanged={onChanged} payLink={payLink} />
+        <OrderActions order={order} onChanged={onChanged} />
+        <ContactRow order={order} />
+      </div>
       <CardFooter order={order} onChanged={onChanged} />
     </li>
   );

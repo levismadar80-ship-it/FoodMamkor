@@ -136,6 +136,24 @@ describe("contact and the footer bar", () => {
   );
 });
 
+describe("two groups: what the order is, then what she does", () => {
+  it("an open order: payment, status buttons and contact sit together under the hairline", () => {
+    renderCard();
+    const zone = screen.getByTestId("order-card-do");
+    expect(zone.className).toContain("border-t");
+    expect(zone.contains(screen.getByTestId("order-actions"))).toBe(true);
+    expect(zone.contains(screen.getByTestId("order-whatsapp"))).toBe(true);
+    expect(zone.contains(screen.getByTestId("order-lines"))).toBe(false);
+  });
+
+  it("nothing to do (declined, no phone): the group is empty, so «empty:hidden» drops the hairline", () => {
+    renderCard({ status: "declined", customer_phone: null });
+    const zone = screen.getByTestId("order-card-do");
+    expect(zone.className).toContain("empty:hidden");
+    expect(zone.childNodes).toHaveLength(0);
+  });
+});
+
 describe("the status buttons", () => {
   it("cancel is a quiet text button in the danger tone; the next steps stay pills", () => {
     renderCard();
