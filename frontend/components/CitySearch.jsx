@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { ISRAEL_CITIES } from "@/data/cities";
 import api from "@/lib/api";
 import Pressable from "@/components/ui/Pressable";
+import { collator } from "@/lib/intl-cache";
 
 /**
  * CitySearch — autocomplete input for Israeli cities.
@@ -59,7 +60,7 @@ const MIN_QUERY_LENGTH = 2;
 const MAX_MATCHES = 8;
 // Sorted once at module load — the static list never changes, so the merge
 // below only re-sorts when fetched results actually join it.
-const STATIC_CITIES_SORTED = [...ISRAEL_CITIES].sort((a, b) => a.localeCompare(b, "he"));
+const STATIC_CITIES_SORTED = [...ISRAEL_CITIES].sort(collator("he").compare);
 const NO_FETCHED = Object.freeze([]);
 
 // MEH-2318: the static list and the /cities table spell some names differently
@@ -173,7 +174,7 @@ export default function CitySearch({
       extra.push(name);
     }
     if (extra.length === 0) return STATIC_CITIES_SORTED;
-    return [...STATIC_CITIES_SORTED, ...extra].sort((a, b) => a.localeCompare(b, "he"));
+    return [...STATIC_CITIES_SORTED, ...extra].sort(collator("he").compare);
   }, [fetched]);
 
   // Known by key, not by exact string: a value already saved in the table's

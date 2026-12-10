@@ -512,11 +512,10 @@ test.describe("edit tab — required/optional chip", () => {
     await expect(page.getByTestId("section-chip-images")).toBeVisible();
     const filled = await page.getByTestId("section-chip-images").innerText();
 
-    await page.unrouteAll({ behavior: "ignoreErrors" });
-    // MEH-3448: unrouteAll drops the beforeEach order-settings stub (MEH-3446); re-add it.
-    await page.route("**/producers/me/order-settings", (r) =>
-      r.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ detail: "Not Found" }) }),
-    );
+    // No unrouteAll: Playwright runs the newest matching route first, so the
+    // second stub wins. unrouteAll also dropped the fixture's email-status
+    // stub and the unstubbed-me guard; the 401 that read then drew ended the
+    // fake session at random (dashboard-edit-cards, train 3; PR #6228, 10/12).
     await stubEdit(page, { profile: EMPTY });
     await openAt(page, "images");
     await expect(page.getByTestId("section-chip-images")).toBeVisible();

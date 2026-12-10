@@ -45,6 +45,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import ExternalLink from "@/components/ui/ExternalLink";
 import Pressable from "@/components/ui/Pressable";
 import Button from "@/components/ui/Button";
+import { numberFormat } from "@/lib/intl-cache";
 
 export default function ProducerDashboardInsightsPage() {
   const router = useRouter();
@@ -476,7 +477,7 @@ function WindowedMetricCard({ label, icon: Icon, windows, previous, tooltip, per
           breakpoint, which is what MEH-1433's compact notation was working
           around when three values shared the row. */}
       <p className="font-headline-lg text-4xl font-bold text-primary tabular-nums" data-testid="windowed-value">
-        {new Intl.NumberFormat(locale).format(windows?.[period] ?? 0)}
+        {numberFormat(locale).format(windows?.[period] ?? 0)}
       </p>
       <PeriodChange current={windows?.[period]} previous={previous} period={period} />
     </div>

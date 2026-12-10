@@ -107,10 +107,12 @@ describe("/mcp.md text from messages (MEH-2109)", () => {
   it("leaves no angle bracket from a nested tag, and keeps <code> as backticks", async () => {
     const { buildMcpMd } = await import("@/lib/agent-twins");
     const md = buildMcpMd(
-      { heading: "H", date_label: "D", sections: { intro: { title: "T", body: "a <scr<b>ipt>x</script> <code>tools/list</code>" } } },
+      { heading: "H", date_label: "D", sections: { intro: { title: "T", body: "a <scr<b>ipt>x</script> <code>tools/list</code> 3 < 4 and 5 > 2" } } },
       "he",
     );
     expect(md).not.toMatch(/[<>]/);
     expect(md).toContain("`tools/list`");
+    // A comparison is not a tag: its words stay.
+    expect(md).toContain("3  4 and 5  2");
   });
 });
