@@ -3593,7 +3593,16 @@
           "repeat_buyers": "קונים שחזרו",
           "donated": "נמסרו בחינם"
         }
-      }
+      },
+      "liquidity_title": "פניות לבתי העסק השבוע",
+      "liquidity_hint": "צפיות בדף ולחיצות על יצירת קשר ב-7 הימים האחרונים. בסוגריים: 7 הימים שלפני. מי שקיבלו הכי מעט פניות מופיעים למעלה.",
+      "liquidity_summary": "{contacts} פניות השבוע ({prev} בשבוע שלפני) · {none} בתי עסק בלי אף פנייה · {noOwner} בלי חשבון בעלים",
+      "liquidity_empty": "אין עדיין בתי עסק באוויר.",
+      "liquidity_col_city": "עיר",
+      "liquidity_col_contacts": "פניות",
+      "liquidity_col_owner": "חשבון בעלים",
+      "liquidity_owner_yes": "יש",
+      "liquidity_owner_no": "אין"
     },
     "help": {
       "intro": "תשובות קצרות לשאלה «איך עושים…», לפי סדר התפריט.",

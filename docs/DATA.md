@@ -2603,6 +2603,7 @@ PUT    /admin/pages/{slug}                     admin
 
 # Analytics + settings + dashboard
 GET    /admin/analytics                        admin — MEH-4098: + search_misses [{query, count, last_at}], zero-result /producers?q= searches, 30 days, top 20. Refs MEH-2109 (07/12): + agent_usage {days, requests, active_days, clients:[{name,count}], tools:[{name,count}]}, from `agent_usage_daily`, last 30 Israel days
+GET    /admin/analytics/liquidity              admin — MEH-4553: per live business {id, name, slug, city, has_owner, views, views_prev, contacts, contacts_prev} (last 7 days vs the 7 before; contacts = WhatsApp + other channels; same counting as producer_insights), fewest contacts first; + totals {businesses, views, contacts, contacts_prev, no_contacts, no_owner}
 GET    /admin/settings                         admin
 PUT    /admin/settings                         admin
 GET    /admin/settings/vacation                admin — typed vacation-mode read (MEH-509 PR2a)
