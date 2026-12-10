@@ -179,7 +179,7 @@ export default async function JoinPage({ params }) {
         {/* MEH-2597: a person at work, under the CTA so the CTA stays in the
             first screen at 375. Swap for a Wave 1 business photo when one lands. */}
         <EditorialPhoto
-          src="https://res.cloudinary.com/dfzpscjks/image/upload/login/hero-produce-crate.jpg"
+          src="https://res.cloudinary.com/dfzpscjks/image/upload/v1781201314/login/hero-produce-crate.jpg"
           testId="join-photo"
           // MEH-2233: on a phone this photo is the page's LCP (3.8s on
           // staging 20/11 while it waited as a lazy image); it is in the

@@ -20,8 +20,8 @@ import Pressable from "@/components/ui/Pressable";
 // the 4032 original (never upscales). f_auto,q_auto via the helper.
 // REUSES: components/ProducerCard.jsx (optimizeCloudinary aspectRatio + g_auto)
 const HERO_MAX_WIDTH = 1920;
-const HERO_SRC = "https://res.cloudinary.com/dfzpscjks/image/upload/home/hero-produce.jpg";
-const HERO_IMAGE = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: HERO_MAX_WIDTH });
+const HERO_SRC = "https://res.cloudinary.com/dfzpscjks/image/upload/v1781214583/home/hero-produce.jpg";
+const HERO_IMAGE = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: HERO_MAX_WIDTH, wide: true });
 // MEH-2850 (Sapir 08/11: shrink the home page, nothing visible may change):
 // on /he below 640px the photo is shown ≤704 CSS px wide (cover of a 16:9
 // image in a layer ≤396px tall: the band ≤360px plus the -5% inset each side —
@@ -38,13 +38,18 @@ const HERO_IMAGE = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: HE
 // value does not fall back, it computes to none (no photo at all), and the
 // prefixed form is the one every Chrome/Safari and Firefox 90+ accept.
 // Each width is explicit at its call (MEH-2010: every c_fill site is capped).
-const HERO_PHONE_1X = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 828 });
+const HERO_PHONE_1X = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 828, wide: true });
 // MEH-3748: a 1.75x step between them. A 1.5x–1.75x phone needs ≤746 × 1.75
 // = 1306 device px, so w_1320 covers it by the same arithmetic as above, and
 // it no longer downloads w_1600 (~55 KB more). 2x and 3x phones are unchanged.
 // Lighthouse's mobile profile is one of those phones (DPR 1.75).
-const HERO_PHONE_175X = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 1320 });
-const HERO_PHONE_2X = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 1600 });
+// MEH-4190: served from our R2 copies, which exist at 1200 and 1920 only, so
+// the phone steps collapse onto those: 1x and 1.75x get w1200 (a 1.75x phone
+// shows ≤1306 device px, 8% more than 1200: not visible on the moving cover),
+// 2x and 3x get w1920. R2 delivery is free; every step used to be a
+// Cloudinary download on each home visit.
+const HERO_PHONE_175X = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 1200, wide: true });
+const HERO_PHONE_2X = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 1600, wide: true });
 // The values data-greeting can take (lib/prehydration-flags-inline.js);
 // HomeGreetingBeforePaint.test.jsx holds the two lists equal.
 export const GREETING_KEYS = ["morning", "afternoon", "evening", "shana_tova", "chag", "chanuka", "purim", "tu_bishvat"];

@@ -72,23 +72,33 @@ const PLAIN_UPLOAD = new RegExp(
   "i"
 );
 
+// The backend also writes w1920 for these two shapes when the source is wider
+// than 1200 (WIDE_WIDTH / WIDE_RATIOS in image_mirror.py). Uploads are capped
+// at 1200, so only the site's own photos (the home hero) have one.
+const R2_WIDE_WIDTH = 1920;
+const R2_WIDE_CROPS = new Set(["16x9", "o"]);
+
 // Smallest stored width that covers the request; null above 1200. Uploads
 // are stored at most 1200 wide, so a wider request has no copy: it stays on
 // Cloudinary exactly as before (a w1920 key would 302 to an upscaling
-// c_fill, MEH-2001's bandwidth shape).
-function r2Width(width) {
+// c_fill, MEH-2001's bandwidth shape). `wide` is the caller's word that the
+// source is wider than 1920 (a site photo, never an upload): then a request
+// above 1200 gets the w1920 copy.
+function r2Width(width, crop, wide) {
   const want = width ?? DEFAULT_MAX_WIDTH;
-  return R2_WIDTHS.find((w) => w >= want) ?? null;
+  const stored = R2_WIDTHS.find((w) => w >= want);
+  if (stored) return stored;
+  return wide && R2_WIDE_CROPS.has(crop) && want <= R2_WIDE_WIDTH ? R2_WIDE_WIDTH : null;
 }
 
-/** @param {string} url @param {{aspectRatio?: string, width?: number}} opts */
+/** @param {string} url @param {{aspectRatio?: string, width?: number, wide?: boolean}} opts */
 function r2Url(url, opts = {}) {
   const m = PLAIN_UPLOAD.exec(url);
   if (!m || /\.\.|\/\/|\/kashrut\//.test(m[1])) return null;
   const ar = opts.aspectRatio;
   const crop = ar ? R2_CROPS[ar] : "o";
   if (!crop) return null;
-  const width = r2Width(usableWidth(opts.width));
+  const width = r2Width(usableWidth(opts.width), crop, opts.wide === true);
   return width ? `${R2_IMAGE_HOST}/${crop}/w${width}/${m[1]}` : null;
 }
 
