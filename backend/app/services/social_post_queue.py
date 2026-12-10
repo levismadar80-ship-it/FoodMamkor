@@ -30,6 +30,7 @@ from sqlalchemy.types import Date
 from app.models import Producer, User
 from app.models.social_posts import SocialPost
 from app.cloudinary_utils import _looks_like_cloudinary_upload
+from app.market import MARKET
 from app.services.business_identity import instagram_key
 from app.utils.clock import ISRAEL_TZ, israel_today
 
@@ -60,9 +61,20 @@ _INDEX_TZ = (
 _IG_HOSTS = ("instagram.com/", "www.instagram.com/", "m.instagram.com/")
 
 
+def page_address(producer: Producer) -> str:
+    """The business page as the caption shows it, without a scheme: the
+    production host on every environment (the post is only ever published
+    from production). An organizer's page lives under /organizers/ (MEH-2461).
+    """
+    prefix = "organizers/" if producer.kind == "organizer" else ""
+    return f"{MARKET.site_domain}/{prefix}{producer.slug}"
+
+
 def build_caption(producer: Producer) -> str:
-    """Copy 3 of MEH-3324, word for word. No short description → that line
-    is left out; no city → the name stands alone."""
+    """Copy 3 of MEH-3324 as Sapir amended it on 10/12 (the page address on
+    its own line instead of «בקישור בביו»), word for word. No short
+    description → that line is left out; no city → the name stands alone.
+    skip_reason guarantees a slug before a post is queued."""
     name = (producer.name or "").strip()
     city = (producer.city or "").strip()
     head = (
@@ -74,7 +86,8 @@ def build_caption(producer: Producer) -> str:
     short = (producer.short_description or "").strip()
     if short:
         lines.append(short)
-    lines.append("העמוד המלא, עם המוצרים ודרכי ההזמנה, בקישור בביו")
+    lines.append("העמוד המלא, עם המוצרים ודרכי ההזמנה:")
+    lines.append(page_address(producer))
     lines.append("#מהמקור")
     return "\n".join(lines)
 

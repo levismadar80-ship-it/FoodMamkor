@@ -61,27 +61,41 @@ def _noon(d):
 
 
 def test_caption_is_copy_three_word_for_word():
-    p = Producer(name="משק הגליל", city="כרמיאל", short_description="ביצים מהחצר")
+    p = Producer(
+        name="משק הגליל",
+        city="כרמיאל",
+        short_description="ביצים מהחצר",
+        slug="meshek-hagalil",
+        kind="producer",
+    )
     assert queue.build_caption(p) == (
         "בית עסק חדש במהמקור: משק הגליל, כרמיאל\n"
         "ביצים מהחצר\n"
-        "העמוד המלא, עם המוצרים ודרכי ההזמנה, בקישור בביו\n"
+        "העמוד המלא, עם המוצרים ודרכי ההזמנה:\n"
+        "mehamakor.co.il/meshek-hagalil\n"
         "#מהמקור"
+    )
+
+
+def test_caption_links_an_organizer_under_organizers():
+    p = Producer(name="קטיף עצמי", slug="katif-atzmi", kind="organizer")
+    assert "mehamakor.co.il/organizers/katif-atzmi" in queue.build_caption(p).split(
+        "\n"
     )
 
 
 @pytest.mark.parametrize(
     "short, city, first, lines",
     [
-        ("", "כרמיאל", "בית עסק חדש במהמקור: משק הגליל, כרמיאל", 3),
-        ("   ", "כרמיאל", "בית עסק חדש במהמקור: משק הגליל, כרמיאל", 3),
-        (None, None, "בית עסק חדש במהמקור: משק הגליל", 3),
+        ("", "כרמיאל", "בית עסק חדש במהמקור: משק הגליל, כרמיאל", 4),
+        ("   ", "כרמיאל", "בית עסק חדש במהמקור: משק הגליל, כרמיאל", 4),
+        (None, None, "בית עסק חדש במהמקור: משק הגליל", 4),
     ],
     ids=["empty-short", "blank-short", "no-city-no-short"],
 )
 def test_caption_drops_missing_parts(short, city, first, lines):
     cap = queue.build_caption(
-        Producer(name="משק הגליל", city=city, short_description=short)
+        Producer(name="משק הגליל", city=city, short_description=short, slug="x")
     )
     assert cap.split("\n")[0] == first
     assert len(cap.split("\n")) == lines
@@ -105,7 +119,9 @@ def test_only_a_cloudinary_upload_counts_as_a_photo(url):
     assert queue.post_image_url(Producer(images=[url])) is None
 
 
-@pytest.mark.parametrize("images", [[], None, ["", "  "]], ids=["empty", "none", "blank"])
+@pytest.mark.parametrize(
+    "images", [[], None, ["", "  "]], ids=["empty", "none", "blank"]
+)
 def test_no_photo_no_image(images):
     assert queue.post_image_url(Producer(images=images)) is None
 
@@ -179,7 +195,9 @@ def test_a_day_taken_between_read_and_insert_moves_to_the_next(db, monkeypatch):
     """The read misses the row (a parallel request); the unique index catches
     it, the savepoint rolls back and the next day is tried."""
     _biz(db, n=1)
-    first = queue.queue_for_producer(db, db.query(Producer).filter_by(slug="farm-1").one())
+    first = queue.queue_for_producer(
+        db, db.query(Producer).filter_by(slug="farm-1").one()
+    )
     db.commit()
     monkeypatch.setattr(queue, "_taken_days", lambda *_: set())
     other = _biz(db, n=2)
@@ -238,7 +256,9 @@ def _admin(db):
 
 
 def test_approval_queues_the_post(client, db, monkeypatch):
-    monkeypatch.setattr(admin_decisions, "notify_producer_approved", lambda *a, **k: None)
+    monkeypatch.setattr(
+        admin_decisions, "notify_producer_approved", lambda *a, **k: None
+    )
     p = _biz(db, status="pending", slug=None)
     r = client.post(
         f"/admin/producers/{p.id}/approve?slug=farm-approved",
@@ -251,7 +271,9 @@ def test_approval_queues_the_post(client, db, monkeypatch):
 
 
 def test_approval_without_consent_queues_nothing(client, db, monkeypatch):
-    monkeypatch.setattr(admin_decisions, "notify_producer_approved", lambda *a, **k: None)
+    monkeypatch.setattr(
+        admin_decisions, "notify_producer_approved", lambda *a, **k: None
+    )
     p = _biz(db, status="pending", slug=None, consent=False)
     r = client.post(
         f"/admin/producers/{p.id}/approve?slug=farm-approved",
@@ -262,7 +284,9 @@ def test_approval_without_consent_queues_nothing(client, db, monkeypatch):
 
 
 def test_approval_survives_a_queue_failure(client, db, monkeypatch):
-    monkeypatch.setattr(admin_decisions, "notify_producer_approved", lambda *a, **k: None)
+    monkeypatch.setattr(
+        admin_decisions, "notify_producer_approved", lambda *a, **k: None
+    )
 
     def boom(*_a, **_k):
         raise RuntimeError("queue down")
@@ -284,10 +308,14 @@ def test_pause_cancels_and_unpause_queues_again(client, db):
     queue.queue_for_producer(db, p)
     db.commit()
     admin = _admin(db)
-    r = client.post(f"/admin/producers/{p.id}/toggle-status", headers=auth_header(admin))
+    r = client.post(
+        f"/admin/producers/{p.id}/toggle-status", headers=auth_header(admin)
+    )
     assert r.json()["status"] == "inactive"
     assert [x.status for x in _rows(db, p.id)] == ["cancelled"]
-    r = client.post(f"/admin/producers/{p.id}/toggle-status", headers=auth_header(admin))
+    r = client.post(
+        f"/admin/producers/{p.id}/toggle-status", headers=auth_header(admin)
+    )
     assert r.json()["status"] == "approved"
     assert sorted(x.status for x in _rows(db, p.id)) == ["cancelled", "queued"]
 
@@ -299,7 +327,9 @@ def test_a_published_post_is_not_cancelled_by_a_pause(client, db):
     row.published_via = "meta"
     row.published_at = datetime.now(timezone.utc)
     db.commit()
-    client.post(f"/admin/producers/{p.id}/toggle-status", headers=auth_header(_admin(db)))
+    client.post(
+        f"/admin/producers/{p.id}/toggle-status", headers=auth_header(_admin(db))
+    )
     assert [x.status for x in _rows(db, p.id)] == ["published"]
 
 
@@ -420,12 +450,21 @@ def test_record_published(client, db):
         {"status": "failed", "error": "  "},
         {"status": "cancelled"},
     ],
-    ids=["no-via", "bad-via", "foreign-url", "http-url", "failed-no-error",
-         "failed-blank-error", "cancelled-not-an-outcome"],
+    ids=[
+        "no-via",
+        "bad-via",
+        "foreign-url",
+        "http-url",
+        "failed-no-error",
+        "failed-blank-error",
+        "cancelled-not-an-outcome",
+    ],
 )
 def test_bad_outcome_is_422(client, db, body):
     _p, row = _queued(db)
-    r = client.post(f"{LIST}/{row.id}/outcome", json=body, headers=auth_header(_admin(db)))
+    r = client.post(
+        f"{LIST}/{row.id}/outcome", json=body, headers=auth_header(_admin(db))
+    )
     assert r.status_code == 422, r.text
     db.expire_all()
     assert db.get(SocialPost, row.id).status == "queued"
@@ -441,7 +480,9 @@ def test_record_failed_then_no_second_outcome(client, db):
     )
     assert r.status_code == 200, r.text
     again = client.post(
-        f"{LIST}/{row.id}/outcome", json={"status": "skipped"}, headers=auth_header(admin)
+        f"{LIST}/{row.id}/outcome",
+        json={"status": "skipped"},
+        headers=auth_header(admin),
     )
     assert again.status_code == 409, again.text
 
@@ -493,10 +534,18 @@ def test_marking_test_cancels_and_unmarking_queues(client, db):
     queue.queue_for_producer(db, p)
     db.commit()
     admin = _admin(db)
-    r = client.put(f"/admin/test-businesses/{p.id}", json={"hidden": True}, headers=auth_header(admin))
+    r = client.put(
+        f"/admin/test-businesses/{p.id}",
+        json={"hidden": True},
+        headers=auth_header(admin),
+    )
     assert r.status_code == 200, r.text
     assert [x.status for x in _rows(db, p.id)] == ["cancelled"]
-    r = client.put(f"/admin/test-businesses/{p.id}", json={"hidden": False}, headers=auth_header(admin))
+    r = client.put(
+        f"/admin/test-businesses/{p.id}",
+        json={"hidden": False},
+        headers=auth_header(admin),
+    )
     assert r.status_code == 200, r.text
     assert sorted(x.status for x in _rows(db, p.id)) == ["cancelled", "queued"]
 
@@ -508,7 +557,11 @@ def test_a_post_that_went_out_before_the_cancel_can_still_be_recorded(client, db
     admin = _admin(db)
     r = client.post(
         f"{LIST}/{row.id}/outcome",
-        json={"status": "published", "via": "meta", "post_url": "https://www.instagram.com/p/Z/"},
+        json={
+            "status": "published",
+            "via": "meta",
+            "post_url": "https://www.instagram.com/p/Z/",
+        },
         headers=auth_header(admin),
     )
     assert r.status_code == 200, r.text
@@ -520,7 +573,11 @@ def test_a_post_that_went_out_before_the_cancel_can_still_be_recorded(client, db
     _p2, row2 = _queued(db, 2)
     queue.cancel_queued(db, row2.producer_id)
     db.commit()
-    r = client.post(f"{LIST}/{row2.id}/outcome", json={"status": "skipped"}, headers=auth_header(admin))
+    r = client.post(
+        f"{LIST}/{row2.id}/outcome",
+        json={"status": "skipped"},
+        headers=auth_header(admin),
+    )
     assert r.status_code == 409
 
 
@@ -543,7 +600,12 @@ def test_blank_fields_are_stored_as_null(client, db):
     _p, row = _queued(db)
     r = client.post(
         f"{LIST}/{row.id}/outcome",
-        json={"status": "published", "via": "metricool", "external_post_id": "  ", "post_url": ""},
+        json={
+            "status": "published",
+            "via": "metricool",
+            "external_post_id": "  ",
+            "post_url": "",
+        },
         headers=auth_header(_admin(db)),
     )
     assert r.status_code == 200, r.text
