@@ -11,6 +11,7 @@
 * `frontend/app/llms.txt/route.js` — ‏`/llms.txt`, כל בתי העסק המאושרים (MEH-3953).
 * `frontend/public/.well-known/mcp/server-card.json` — כרטיס השרת (SEP-2127): הכתובת, הגרסאות, שם, תיאור, אייקון, ומ-07/12 גם `tools` (שם, כותרת ותיאור של כל כלי; `tests/test_meh2109_agent_site.py` מחזיק אותו שווה לשרת).
 * `backend/app/routers/public_openapi.py` · `frontend/app/openapi.json/route.js` — ‏‎/openapi.json, מפרט OpenAPI של נתיבי הקריאה הציבוריים בלבד (רשימה סגורה), לסוכנים ולכלי API (07/12, שלב 1 של ציון ora). מ-09/12 מכריז גם על סכמת OAuth (‏`mehamakorOAuth`) עם ארבעת ה-scopes מ-`oauth_server.py`, וכל נתיב ציבורי אומר `security: []`. השומר: `tests/test_meh2109_public_openapi.py`.
+* `backend/app/problem_details.py` — שגיאות בפורמט RFC 9457 ‏(`application/problem+json`) לסוכן שמבקש אותו בכותרת `Accept`; כל לקוח אחר מקבל את `{"detail": ...}` הרגיל, בלי שינוי (10/12). השומר: `tests/test_meh2109_problem_details.py`.
 * `frontend/middleware.js` (`isAgentMcpRequest`) — ‏`/mcp` עונה לסוכן כשרת MCP ולאדם כדף התיעוד (07/12). השומר: `frontend/__tests__/MiddlewareAgentMcp.test.js`.
 * `frontend/public/.well-known/ard.json` ו-`frontend/public/.well-known/ai-catalog.json` — קטלוג משאבים לסוכנים (ARD): השרת, `llms.txt` ודף הבית.
 * `frontend/app/pricing.md/route.js` — ‏/pricing.md, המחירון בטקסט Markdown, מאותם טקסטים ומספרים של `/join/pricing`.

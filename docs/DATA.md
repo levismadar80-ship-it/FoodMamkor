@@ -1355,6 +1355,17 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > no new bytes or 300 s in total; **413** «הבקשה גדולה מדי.» above 10 MB
 > (declared or received). 408 / 413 close the connection.
 
+> **MEH-2109 — RFC 9457 problem documents, on request**
+> (`backend/app/problem_details.py`). A client that sends
+> `Accept: application/problem+json` gets every 4xx that a handler answers
+> (an `HTTPException`, a 422 validation error, a slowapi 429) as
+> `{"type":"about:blank","title","status","detail"}` with that content type.
+> An `api_error_detail` answer keeps `code` and `params` as extension members
+> and its Hebrew `message` becomes `detail`; a 422 keeps its list under
+> `errors`. Headers (`Retry-After`, rate-limit headers) are kept. Without that
+> header the answer is the usual `{"detail": ...}`, unchanged. A 500 and the
+> answers above that run before the route (503 / 408 / 413) are not converted.
+
 > **MEH-3022 — per-business caps.** Creates answer **409** with a Hebrew
 > `detail` once a business holds the maximum: products 100 (MEH-2312: drafts count), recipes 50,
 > locations 60, upcoming events 30, upcoming/recurring experiences 30, open or

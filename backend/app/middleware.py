@@ -7,11 +7,13 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import PlainTextResponse, Response
-from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from app import problem_details
 from app.config import settings
 from app.body_limit import BodySizeLimitMiddleware
 from app.db_bulkhead import DbBulkheadMiddleware
@@ -84,7 +86,8 @@ def limiter_refusal(request: Request, exc: RateLimitExceeded) -> Response:
     lockout, the email-change guard) keeps its own Retry-After and is never
     described with the route's window."""
     request.state.refused_by_limiter = True
-    return _rate_limit_exceeded_handler(request, exc)
+    # MEH-2109: a problem document when the client asks for one.
+    return problem_details.rate_limited(request, exc)
 
 
 async def add_security_headers(
@@ -305,10 +308,17 @@ def install_middlewares(app: FastAPI) -> None:
       that mistake was caught in code review and locked here.
     """
     app.state.limiter = limiter
+    # MEH-2109: each 4xx handler is FastAPI's / slowapi's own, answered as an
+    # RFC 9457 problem document only when the client sends
+    # `Accept: application/problem+json` (app/problem_details.py). The 429 goes
+    # through limiter_refusal first, so the rate-limit headers still know the
+    # limiter refused it.
     app.add_exception_handler(
         RateLimitExceeded,
         limiter_refusal,  # type: ignore[arg-type]  # slowapi types the handler for its own exception
     )
+    app.add_exception_handler(StarletteHTTPException, problem_details.http_error)
+    app.add_exception_handler(RequestValidationError, problem_details.validation_error)
     # MEH-2761: Starlette hands an `Exception` handler to ServerErrorMiddleware
     # (outermost), so this is the only way the 500 gets the security headers.
     app.add_exception_handler(Exception, server_error_with_headers)
