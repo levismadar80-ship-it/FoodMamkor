@@ -95,7 +95,6 @@ duplicate	2	החזון שלנו — על מהמקור
 duplicate	2	החיוב פעיל
 duplicate	2	החיפוש נכשל, נסי שוב
 duplicate	2	היי! אני רוצה להירשם ל-"{title}"
-duplicate	2	היסטוריה
 duplicate	2	הכי מדורגים
 duplicate	2	הכנו לכם עמוד במהמקור
 duplicate	2	הכתובת אינה תקינה — התחילו ב-https://
