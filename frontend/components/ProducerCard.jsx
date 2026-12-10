@@ -756,6 +756,21 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               data-testid="card-rating"
             />
           )}
+          {/* 11/12 (Sapir): no rating → the same row, invisible, below sm
+              only (stacked under the name there; from sm it sits beside the
+              name and takes no height). The category line then sits at one
+              height across a phone grid row, as on the map card (MEH-1243),
+              and a Google rating can fill the slot later without a shift. An empty
+              line of the rating's text size: no star, no «0.0», even hidden. */}
+          {!hasRating && (
+            <span
+              aria-hidden="true"
+              className="invisible sm:hidden text-sm"
+              data-testid="card-rating-slot"
+            >
+              {"\u00A0"}
+            </span>
+          )}
         </div>
 
         {hasLocationText && (

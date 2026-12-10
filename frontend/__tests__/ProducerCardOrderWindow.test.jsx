@@ -243,6 +243,27 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
     expect(who.contains(screen.getByRole("heading", { name: "מאפיית רוח השדה" }))).toBe(true);
   });
 
+  // 11/12 (Sapir): the rating row keeps its height on a card with no rating,
+  // so the category line sits at one height across a phone grid row (the
+  // map card's rule, MEH-1243). Hidden from sight and from screen readers;
+  // from sm up the rating sits beside the name and needs no slot.
+  it("holds an invisible rating slot when the card has no rating", () => {
+    vi.setSystemTime(SUNDAY_1000_ISRAEL);
+    render(<ProducerCard producer={{ ...base, reviews_count: 0 }} />);
+    const slot = screen.getByTestId("card-rating-slot");
+    expect(slot.getAttribute("aria-hidden")).toBe("true");
+    expect(slot.className).toContain("invisible");
+    expect(slot.className).toContain("sm:hidden");
+    expect(screen.queryByTestId("card-rating")).toBeNull();
+  });
+
+  it("draws the real rating and no slot when the card has one", () => {
+    vi.setSystemTime(SUNDAY_1000_ISRAEL);
+    render(<ProducerCard producer={{ ...base, avg_rating: 4.7, reviews_count: 3 }} />);
+    expect(screen.getByTestId("card-rating")).toBeTruthy();
+    expect(screen.queryByTestId("card-rating-slot")).toBeNull();
+  });
+
   it("draws no vacation line for a business that takes orders", () => {
     vi.setSystemTime(SUNDAY_1000_ISRAEL);
     render(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW }} />);
