@@ -107,7 +107,7 @@ export const HEBREW = /[א-ת]/;
  * engine with no CDP). Returns false there, so the caller can fall back to
  * the DOM-event drag.
  */
-export async function cdpDrag(page: Page, from: { x: number; y: number }, dy: number): Promise<boolean> {
+async function cdpDrag(page: Page, from: { x: number; y: number }, dy: number): Promise<boolean> {
   let cdp;
   try {
     cdp = await page.context().newCDPSession(page);
@@ -137,7 +137,7 @@ export async function cdpDrag(page: Page, from: { x: number; y: number }, dy: nu
  * code only: no handler may treat a moved finger as a tap. Native scrolling
  * on WebKit is left to the iPhone simulator gate (ios-release-gate).
  */
-export async function domDrag(page: Page, from: { x: number; y: number }, dy: number): Promise<void> {
+async function domDrag(page: Page, from: { x: number; y: number }, dy: number): Promise<void> {
   await page.evaluate(
     async ({ x, y, dy }) => {
       const el = document.elementFromPoint(x, y);
