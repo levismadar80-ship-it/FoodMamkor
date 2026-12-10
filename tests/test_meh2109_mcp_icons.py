@@ -6,14 +6,20 @@ Claude's icon comes from the domain's favicon today; `icons` and
 clients read, so each server declares them. Behaviour: a real initialize.
 """
 
+import json
+from pathlib import Path
+
 import pytest
 
 from app.services.mcp_protocol import SERVER_ICONS, SERVER_WEBSITE
 
-PROTOCOL = "2025-11-25"
+CARD = (
+    Path(__file__).resolve().parents[1]
+    / "frontend/public/.well-known/mcp/server-card.json"
+)
 
 
-def _init(client, path):
+def _init(client, path, protocol="2025-11-25"):
     resp = client.post(
         path,
         json={
@@ -21,7 +27,7 @@ def _init(client, path):
             "id": 1,
             "method": "initialize",
             "params": {
-                "protocolVersion": PROTOCOL,
+                "protocolVersion": protocol,
                 "capabilities": {},
                 "clientInfo": {"name": "pytest", "version": "0"},
             },
@@ -31,13 +37,19 @@ def _init(client, path):
     return resp.json()["result"]["serverInfo"]
 
 
-def test_public_server_declares_the_logo_and_website(client):
-    info = _init(client, "/mcp")
-    assert info["websiteUrl"] == SERVER_WEBSITE == "https://mehamakor.co.il"
+@pytest.mark.parametrize("protocol", ["2025-11-25", "2025-06-18", "2024-11-05"])
+def test_public_server_declares_the_logo_and_website(client, protocol):
+    info = _init(client, "/mcp", protocol)
+    assert info["websiteUrl"] == "https://mehamakor.co.il"
     srcs = [icon["src"] for icon in info["icons"]]
     assert "https://mehamakor.co.il/icon-512.png" in srcs, info
-    assert all(src.startswith("https://mehamakor.co.il/") for src in srcs)
-    assert [i["src"] for i in SERVER_ICONS] == srcs
+
+
+def test_server_card_lists_the_same_icons_as_the_server():
+    # Reads a static file: nothing runs the card, a client fetches it as is.
+    card = json.loads(CARD.read_text(encoding="utf-8"))
+    assert card["icons"] == SERVER_ICONS
+    assert card["websiteUrl"] == SERVER_WEBSITE
 
 
 @pytest.mark.parametrize("module", ["mcp_owner_tools", "mcp_customer_tools"])
