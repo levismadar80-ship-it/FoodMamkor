@@ -20,7 +20,7 @@ from app.models.catalog import ProductVariant
 from app.models.product_orders import ProductOrder, ProductOrderItem
 from app.services import product_daily_stock as ds
 from app.services import product_order_outbox as outbox
-from app.routers import product_order_offer
+from app.routers import product_order_buyer, product_order_offer
 from app.utils.clock import ISRAEL_TZ, israel_now
 from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     OTHER_PHONE,
@@ -516,7 +516,10 @@ def _menu_read_at(monkeypatch, weekday, at):
     day = now.date() + timedelta(days=1)
     day += timedelta(days=(weekday - day.weekday()) % 7)
     frozen = datetime.combine(day, at, tzinfo=ISRAEL_TZ).astimezone(timezone.utc)
-    monkeypatch.setattr(product_order_offer, "utc_now", lambda: frozen.replace(tzinfo=None))
+    # The buyer routes (change a pending order) read their own copy of the
+    # clock; patch it too, so the whole flow sees one time (test_monkeypatch_targets).
+    for module in (product_order_offer, product_order_buyer):
+        monkeypatch.setattr(module, "utc_now", lambda: frozen.replace(tzinfo=None))
 
 
 # MEH-3948: reported red on Friday 27/11 at 18:10 Israel. The menu is read at

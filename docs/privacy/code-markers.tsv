@@ -173,6 +173,7 @@ host:www.instagram.com	none	links
 host:www.kolzchut.org.il	none	source links (exempt dealer, distance selling) in owner guides; the visitor opens them, nothing is sent
 host:www.openstreetmap.org	none	attribution link
 host:www.perplexity.ai	ai_clients	an AI assistant the user connects (OAuth redirect)
+host:www.sitemaps.org	none	XML namespace, no request
 host:www.sustainweb.org	none	a source link on an article
 host:www.tiktok.com	none	links
 host:www.w3.org	none	XML / SVG namespace, no request
