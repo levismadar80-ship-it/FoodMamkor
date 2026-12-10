@@ -51,7 +51,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3598_env_map.py -->
 
-56 Settings fields · 24 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling) · 37 ops scripts · 20 GitHub Actions.
+56 Settings fields · 24 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling) · 38 ops scripts · 20 GitHub Actions.
 
 ### שרת: שדות `Settings` (`backend/app/config.py`)
 
@@ -227,6 +227,7 @@
 | `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py` |
 | `GITHUB_RUN_ID` | `.github/scripts/staging_smoke.py` |
 | `GITHUB_TOKEN` | `scripts/ci/staging_health.py` |
+| `IOS_GATE` | `scripts/ios-sim/swipe_host.py` |
 | `IOS_SAFARI_SWIPE` | `scripts/ios-sim/back_check.py` |
 | `KNOWLEDGE_TODAY` | `scripts/docs/knowledge_freshness.py` |
 | `MEH_EVAL_ANTHROPIC_API_KEY` | `scripts/oneoff/eval_meh2335_moderation.py` |
@@ -269,9 +270,9 @@
 | `secrets.SMOKE_ADMIN_EMAIL` | `staging-smoke.yml` |
 | `secrets.SMOKE_ADMIN_PASSWORD` | `staging-smoke.yml` |
 | `secrets.STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml` |
-| `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `placeholder-search-cron.yml` +1 |
+| `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `ios-safari-check.yml` +2 |
 | `secrets.VERCEL_TOKEN` | `post-deploy-checks.yml` |
-| `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +17 |
+| `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +16 |
 | `vars.RAILWAY_SERVICE_NAME` | `deploy.yml`, `staging-smoke.yml` |
 
 <!-- END GENERATED -->
