@@ -194,7 +194,7 @@ describe("«שעות» states × disclosure (MEH-2803)", () => {
 
   // Design pass 09/12 (Sapir chose it): two readable weekly sets that differ
   // are ONE table — a row per day, a column per set — not two cards.
-  it("both-different (the demo seed, Friday differs): one table, a row per day, orders column first", () => {
+  it("both-different (the demo seed, Friday differs): one table, matching days merged, orders column first", () => {
     const { onError } = renderPage({
       order_window: SEED_ORDER_WINDOW,
       opening_hours: SEED_STORE,
@@ -205,6 +205,15 @@ describe("«שעות» states × disclosure (MEH-2803)", () => {
     const table = screen.getByTestId("hours-table");
     const heads = within(table).getAllByRole("columnheader").map((h) => h.textContent);
     expect(heads).toEqual([HOURS.label_orders, HOURS.label_visit]);
+    // Closed: Sunday–Thursday match in both columns → one row; Friday its own.
+    const merged = within(table).getAllByTestId("hours-table-row");
+    expect(merged.map((r) => [r.dataset.day, r.dataset.dayTo])).toEqual([["0", "4"], ["5", undefined]]);
+    expect(merged[0].children[1].textContent).toContain("7:00–14:00");
+    // Open: «כל השבוע» shows a row per day (MEH-1917's second layer).
+    const toggle = within(table.parentElement).getByTestId("hours-table-week-toggle");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
     const rows = within(table).getAllByTestId("hours-table-row");
     expect(rows.map((r) => r.dataset.day)).toEqual(["0", "1", "2", "3", "4", "5"]);
     const [, orders, visit] = rows[5].children; // Friday: day · orders · visit
@@ -222,6 +231,7 @@ describe("«שעות» states × disclosure (MEH-2803)", () => {
       order_window: { ...SEED_ORDER_WINDOW, saturday: range("09:00", "12:00") },
       opening_hours: SEED_STORE,
     });
+    fireEvent.click(screen.getByTestId("hours-table-week-toggle"));
     const rows = within(screen.getByTestId("hours-table")).getAllByTestId("hours-table-row");
     const sat = rows.find((r) => r.dataset.day === "6");
     expect(sat.children[1].textContent).toContain("9:00–12:00");

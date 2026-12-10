@@ -420,6 +420,33 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
   const days = [0, 1, 2, 3, 4, 5, 6].filter(
     (d) => (ordersMap?.[d]?.length ?? 0) > 0 || (visitMap?.[d]?.length ?? 0) > 0,
   );
+  // The same two layers as the hours cards (MEH-1917): consecutive days whose
+  // BOTH columns match merge into one row («ראשון–חמישי»), and the full week,
+  // a row per day, sits behind the same «כל השבוע» disclosure.
+  const sameCell = (a, b) =>
+    (a?.length ?? 0) === (b?.length ?? 0) &&
+    (a ?? []).every((r, i) => r.open === b[i].open && r.close === b[i].close);
+  const groups = [];
+  for (const d of days) {
+    const prev = groups[groups.length - 1];
+    if (
+      prev &&
+      prev.to === d - 1 &&
+      sameCell(ordersMap?.[prev.to], ordersMap?.[d]) &&
+      sameCell(visitMap?.[prev.to], visitMap?.[d])
+    ) {
+      prev.to = d;
+    } else {
+      groups.push({ from: d, to: d });
+    }
+  }
+  const hasMergedRows = groups.length < days.length;
+  const [expanded, setExpanded] = useState(false);
+  const rows = expanded || !hasMergedRows ? days.map((d) => ({ from: d, to: d })) : groups;
+  const dayLabel = ({ from, to }) =>
+    from === to
+      ? tDays(DAY_LABEL_KEYS[from])
+      : `${tDays(DAY_LABEL_KEYS[from])}–${tDays(DAY_LABEL_KEYS[to])}`;
   const cell = (ranges) =>
     ranges?.length ? (
       // dir="ltr" keeps the digits in order; items-end puts each range
@@ -456,19 +483,21 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
           </tr>
         </thead>
         <tbody>
-          {days.map((d) => {
-            const isToday = d === todayIndex;
+          {rows.map((row) => {
+            const d = row.from;
+            const isToday = todayIndex >= row.from && todayIndex <= row.to;
             return (
               <tr
-                key={d}
+                key={`${row.from}-${row.to}`}
                 data-testid="hours-table-row"
                 data-day={d}
+                data-day-to={row.to !== row.from ? row.to : undefined}
                 data-today={isToday ? "true" : undefined}
                 className={`align-top ${isToday ? "font-medium text-text" : "text-fg-muted"}`}
               >
                 <th scope="row" className={`px-3.5 py-1.5 text-start ${isToday ? "font-medium" : "font-normal"}`}>
                   <span className="flex items-center gap-1.5">
-                    {tDays(DAY_LABEL_KEYS[d])}
+                    {dayLabel(row)}
                     {/* The same «היום» chip the week list carries, so today
                         is said in words, not by weight alone. */}
                     {isToday && (
@@ -488,6 +517,18 @@ function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel,
           })}
         </tbody>
       </table>
+      {hasMergedRows && (
+        <Pressable
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          data-testid="hours-table-week-toggle"
+          className="flex min-h-touch w-full items-center justify-center gap-1 border-t border-border px-3.5 py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          {expanded ? tWindow("hide_week") : tWindow("show_week")}
+          <CaretDown size={12} aria-hidden="true" className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
+        </Pressable>
+      )}
     </div>
   );
 }
