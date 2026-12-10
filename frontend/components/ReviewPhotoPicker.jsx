@@ -100,7 +100,7 @@ export default function ReviewPhotoPicker({ value, onChange, onBusy }) {
             <IconButton
               label={tImg("image_remove_aria")}
               onClick={() => onChange(value.filter((u) => u !== url))}
-              className="absolute -top-2 -start-2 h-6 w-6 min-h-0 min-w-0 rounded-full bg-background text-text ring-1 ring-border shadow-sm"
+              className="absolute top-1 start-1 h-6 w-6 min-h-0 min-w-0 rounded-full bg-background text-text ring-1 ring-border shadow-sm"
               data-testid="review-photo-remove"
             >
               <X size={12} weight="bold" aria-hidden="true" />
