@@ -1,4 +1,4 @@
-> **Status: PENDING — as-of 10/12/2026.** Ready to commit. Chrome keeper applies it (security.md: `.github/**` is not written from the shell).
+> **✅ Status: APPLIED — as-of 10/12/2026.** Committed by the Chrome keeper as ece766daf on PR #6293; sha256 of `pr-checks.yml` measured `93d24c9f…261f`, equal to the prepared file.
 
 # `Paths filter` reuse — a timed-out label run must not turn a green code run red (MEH-4545)
 
