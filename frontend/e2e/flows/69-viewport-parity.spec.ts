@@ -1,0 +1,236 @@
+import { test, expect } from "./_cloudinary-stub";
+import type { Browser } from "@playwright/test";
+import { stableCatalog } from "./_stable-catalog";
+
+/**
+ * MEH-4547 — the phone and the desktop show the same page.
+ *
+ * WHAT IT CATCHES. A link, a heading or a button inside <main> that is painted
+ * at one width and missing at the other: the desktop business page had no
+ * section jump row while the phone had one (Sapir 10/12, «יש עוד הבדלים שלא
+ * צריך להיות בין הפלאפון למחשב?»). Layout may differ: a side column, a sticky
+ * bar, a grid instead of a rail. What a visitor can reach may not, unless a row
+ * in KNOWN says why. The site chrome (<header>, <nav>, <footer>) is out: its
+ * links are held by lib/nav-registry.js and NavRegistryParity.test.jsx, and the
+ * phone footer folds its columns by design.
+ *
+ * HOW. The same path is opened in two fresh contexts, 390×844 with touch and
+ * 1280×800, real backend, signed out. After the page is quiet the page is
+ * scrolled to the bottom (lazy parts mount on scroll) and every painted
+ * a[href], h1–h3, button and select in <main> is read as a key:
+ * `link <path#hash>`, `h2 <text>`, `button <name>`, `select <name>`. The two key sets must be equal, minus KNOWN.
+ * A list inside [data-parity-trim] is skipped: it is a rail on the phone and
+ * its first three items on desktop, with a «see all» link both widths share.
+ *
+ * NOT COVERED: text inside paragraphs, images, a signed-in visitor, pages
+ * outside PAGES and the three per-record pages below.
+ */
+
+const PAGES = [
+  "/",
+  "/producers",
+  "/map",
+  "/events",
+  "/experiences",
+  "/group-buys",
+  "/about",
+  "/join",
+  "/join/orders",
+  "/join/pricing",
+  "/recommend",
+  "/login",
+  "/register",
+];
+
+type Known = { page: RegExp; side: "phone" | "desktop"; key: RegExp; reason: string; card: string };
+
+/** Differences that are the design, not a gap. A new difference gets a fix,
+ *  or a row here that says why the other width does not need it. */
+const KNOWN: readonly Known[] = [
+  {
+    page: /^\/map$/,
+    side: "desktop",
+    key: /^button (תצוגה 50\/50|תצוגה 25\/75)$/,
+    reason: "The split between list and map exists only where both are on screen together.",
+    card: "MEH-4547",
+  },
+  {
+    page: /^\/map$/,
+    side: "desktop",
+    key: /^button (מרכזו את המפה על המיקום שלי|קטגוריות)$/,
+    reason: "The phone has the labelled «קרוב אליי» pill and the category chips row for the same two jobs (MapClient.jsx, MEH-2014).",
+    card: "MEH-4547",
+  },
+  {
+    page: /^\/map$/,
+    side: "phone",
+    key: /^button הצגת בתי עסק קרובים למיקום שלי$/,
+    reason: "The phone's «קרוב אליי» pill; desktop centres from the map control above.",
+    card: "MEH-4547",
+  },
+  {
+    page: /^\/map$/,
+    side: "desktop",
+    key: /^h1 /,
+    reason: "On the phone the map fills the screen and the heading is the sheet's own title.",
+    card: "MEH-4547",
+  },
+  {
+    page: /^\/\[slug\]$/,
+    side: "desktop",
+    key: /^button (הגדילו תמונה \d+|כל התמונות \(\d+\))$/,
+    reason: "Desktop shows a photo grid with a «כל התמונות» button; the phone shows one swipeable photo that opens the same gallery on tap (ImageGallery.jsx).",
+    card: "MEH-4547",
+  },
+  {
+    page: /^\/\[slug\]$/,
+    side: "desktop",
+    key: /^button (שמירה|שיתוף), /,
+    reason: "The same save and share actions; desktop names them with a visible word, the phone draws them as icons over the photo.",
+    card: "MEH-4547",
+  },
+  {
+    page: /^\/\[slug\]$/,
+    side: "phone",
+    key: /^button (שתפו לינק לעסק|הוסיפו למועדפים)$/,
+    reason: "The phone's icon save and share buttons over the photo (see the desktop row above).",
+    card: "MEH-4547",
+  },
+  {
+    page: /^\/(events\/\[id\]|\[slug\])$/,
+    side: "desktop",
+    key: /^link \/(events)?$/,
+    reason: "The breadcrumb is desktop only; the phone has «חזרה» in its place (MEH-2989, ProducerDetail.jsx producer-breadcrumb-block).",
+    card: "MEH-2989",
+  },
+];
+
+type Side = "phone" | "desktop";
+
+async function readKeys(browser: Browser, path: string, side: Side): Promise<string[]> {
+  const ctx = await browser.newContext(
+    side === "phone"
+      ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
+      : { viewport: { width: 1280, height: 800 } },
+  );
+  try {
+    const page = await ctx.newPage();
+    const res = await page.goto(path);
+    expect(res?.ok(), `${path} must load 2xx (${side})`).toBeTruthy();
+    await page.locator("main").first().waitFor();
+    // Lazy parts mount when scrolled into view, and a list loads more as its
+    // end comes near: walk down a screen at a time, and stop once no list
+    // says it has more ([data-has-more], ProducersClient.jsx) and the page
+    // height has stayed put through three network-length pauses.
+    let height = -1;
+    let still = 0;
+    let more = true;
+    for (let round = 0; round < 40 && (more || still < 3); round++) {
+      const now = await page.evaluate(async () => {
+        const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
+        // From the top every round: a list's trigger that went by before
+        // the page hydrated is only seen again on the way down.
+        for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight) {
+          // instant: the site scrolls smoothly, and a smooth scroll cut short
+          // by the next step can jump past a list's load trigger.
+          scrollTo({ top: y, behavior: "instant" });
+          for (let f = 0; f < 8; f++) await frame();
+        }
+        scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+        for (let f = 0; f < 8; f++) await frame();
+        return { h: document.documentElement.scrollHeight, more: !!document.querySelector("[data-has-more]") };
+      });
+      more = now.more;
+      still = now.h === height ? still + 1 : 0;
+      height = now.h;
+      await page.waitForLoadState("networkidle", { timeout: 1_500 }).catch(() => {});
+    }
+    expect(more, `${path}: a list was still loading more after 40 rounds (${side})`).toBe(false);
+    return await page.evaluate(() => {
+      const norm = (s: string | null) => (s || "").replace(/\s+/g, " ").trim().slice(0, 60);
+      const keys = new Set<string>();
+      for (const main of document.querySelectorAll("main")) {
+        for (const el of main.querySelectorAll<HTMLElement>("a[href], h1, h2, h3, button, select, [role=button], [role=tab]")) {
+          // Leaflet draws its own zoom buttons and attribution links, and a
+          // map mounts when scrolled to: its DOM is the library's, not ours.
+          if (el.closest("[data-parity-trim], [aria-hidden='true'], .leaflet-container")) continue;
+          if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+          // A floating button (back to top, a chat launcher) follows the
+          // scroll position, not the page's content.
+          if (getComputedStyle(el).position === "fixed") continue;
+          const box = el.getBoundingClientRect();
+          if (box.width === 0 || box.height === 0) continue;
+          const tag = el.tagName.toLowerCase();
+          if (tag === "a") {
+            const url = new URL((el as HTMLAnchorElement).href, location.href);
+            keys.add(`link ${url.origin === location.origin ? url.pathname.replace(/^\/he(?=\/|$)/, "") || "/" : url.origin}${url.hash}`);
+          } else if (/^h[1-3]$/.test(tag)) {
+            keys.add(`${tag} ${norm(el.innerText)}`);
+          } else if (tag === "select") {
+            keys.add(`select ${norm(el.getAttribute("aria-label"))}`);
+          } else {
+            keys.add(`button ${norm(el.getAttribute("aria-label") || el.innerText)}`);
+          }
+        }
+      }
+      return [...keys].sort();
+    });
+  } finally {
+    await ctx.close();
+  }
+}
+
+function unexplained(keys: string[], knownAs: string, side: Side) {
+  return keys.filter((k) => !KNOWN.some((r) => r.side === side && r.page.test(knownAs) && r.key.test(k)));
+}
+
+async function expectSamePage(browser: Browser, path: string, knownAs = path) {
+  const phone = await readKeys(browser, path, "phone");
+  const desktop = await readKeys(browser, path, "desktop");
+  // Control for the probe: a dead selector reads nothing at both widths and
+  // the sets would be equal. Every page here has links in <main>.
+  expect(phone.filter((k) => k.startsWith("link ")).length, `${path}: the phone read must find links`).toBeGreaterThan(0);
+  expect(desktop.filter((k) => k.startsWith("link ")).length, `${path}: the desktop read must find links`).toBeGreaterThan(0);
+  const onlyPhone = unexplained(phone.filter((k) => !desktop.includes(k)), knownAs, "phone");
+  const onlyDesktop = unexplained(desktop.filter((k) => !phone.includes(k)), knownAs, "desktop");
+  expect(onlyPhone, `${path}: shown on the phone and missing on desktop`).toEqual([]);
+  expect(onlyDesktop, `${path}: shown on desktop and missing on the phone`).toEqual([]);
+}
+
+test.describe("MEH-4547 the phone and the desktop show the same page", () => {
+  // The test opens both widths itself, so one project is enough.
+  test.beforeEach(({ browserName: _ }, info) => {
+    test.skip(info.project.name !== "desktop", "opens both widths itself; runs in the desktop project only");
+  });
+
+  for (const path of PAGES) {
+    test(`${path}: nothing is on one width only`, async ({ browser }) => {
+      test.setTimeout(120_000);
+      await expectSamePage(browser, path);
+    });
+  }
+
+  test("a business page: nothing is on one width only", async ({ browser, request }) => {
+    test.setTimeout(120_000);
+    const res = await request.get("/api/producers");
+    expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
+    const slug = stableCatalog((await res.json()) as Array<{ id: string; name?: string; slug?: string }>)
+      .map((p) => p.slug)
+      .find((s): s is string => !!s);
+    expect(slug, "the seeded backend must list a business with a slug").toBeTruthy();
+    await expectSamePage(browser, `/${slug}`, "/[slug]");
+  });
+
+  for (const kind of ["events", "group-buys"] as const) {
+    test(`one record page of /${kind}: nothing is on one width only`, async ({ browser, request }) => {
+      test.setTimeout(120_000);
+      const res = await request.get(`/api/${kind}`);
+      expect(res.ok(), `GET /${kind} must respond 2xx`).toBeTruthy();
+      const id = stableCatalog((await res.json()) as Array<{ id?: string | number; title?: string }>)
+        .map((r) => r.id)
+        .find((v) => v != null);
+      expect(id, `the seeded backend must list at least one public ${kind} record`).toBeTruthy();
+      await expectSamePage(browser, `/${kind}/${id}`, `/${kind}/[id]`);
+    });
+  }
+});

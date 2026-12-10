@@ -55,7 +55,7 @@ export default function SectionAnchorNav({ items, ariaLabel, className = "" }) {
   const pillRefs = useRef(new Map());
 
   // Publish the bar's live height for the targets' scroll-margin-top.
-  // display:none (desktop) measures 0, which the md: scroll-margins ignore.
+  // MEH-4547: shown at every width now, so the height is always real.
   useEffect(() => {
     const el = navRef.current;
     if (!el || typeof ResizeObserver === "undefined") return undefined;

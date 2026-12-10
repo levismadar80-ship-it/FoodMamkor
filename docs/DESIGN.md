@@ -912,8 +912,9 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   "0 ביקורות"); a producer with only rating-only reviews shows the pill but no
   excerpt. Numerals stay Latin + bidi-isolated. RTL logical props only.
 - **Producer section anchor-nav (`SectionAnchorNav`, MEH-1207 — replaces the
-  MEH-1168 P2 tab bar):** the **mobile-only** (`md:hidden`) section nav on
-  `/producer/[id]` — a sticky, horizontally scrolling row of pills styled like the
+  MEH-1168 P2 tab bar):** the section nav on
+  `/producer/[id]`, at every width since MEH-4547 (Sapir 10/12; it was
+  mobile-only until then, and the desktop sidebar now sticks below it) — a sticky, horizontally scrolling row of pills styled like the
   `ChipScrollRow` chips (`rounded-md` · `px-4 py-2.5` · `text-sm` · border; active
   = solid `bg-state-selected` + white, Phosphor glyph in fill weight), for about ·
   products · delivery · reviews · location
