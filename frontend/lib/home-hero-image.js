@@ -49,19 +49,20 @@ export const HERO_IMAGE_SET_PHONE = `-webkit-image-set(url("${HERO_PHONE_1X}") 1
 export const HERO_PHONE_SRCSET = `${HERO_PHONE_1X} 1x, ${HERO_PHONE_175X} 1.75x, ${HERO_PHONE_2X} 2x, ${HERO_IMAGE} 3x`;
 
 /**
- * The media queries the hero layer's classes compile to (Tailwind 3
- * `max-[639px]:` = `not all and (min-width: 639px)`), so a preload never
- * fetches the image the CSS does not use.
+ * The media query the hero layer's phone class compiles to (Tailwind 3
+ * `max-[639px]:` = `@media (max-width: 639px)`, 639px itself included) and its
+ * exact complement, so a preload never fetches the image the CSS does not use.
+ * HomeHeroPreloadMEH4519.test.js compiles the real class and compares.
  */
-export const HERO_PHONE_MEDIA = "not all and (min-width: 639px)";
-export const HERO_WIDE_MEDIA = "(min-width: 639px)";
+export const HERO_PHONE_MEDIA = "(max-width: 639px)";
+export const HERO_WIDE_MEDIA = "not all and (max-width: 639px)";
 
 /**
  * MEH-4519: the hero photo is the LCP element, and as a CSS background it is
  * found only after the stylesheet (PageSpeed 11/12: «LCP request discovery»,
  * resource load delay 670 ms mobile, 1,170 ms desktop). Preload the very URL
  * the hero layer's CSS picks, with high priority, and nothing else: on /he the
- * phone image-set below 639px and w_1920 above it; /en has no phone set.
+ * phone image-set up to 639px and w_1920 above it; /en has no phone set.
  * @param {string} locale
  */
 export function preloadHeroImage(locale) {
