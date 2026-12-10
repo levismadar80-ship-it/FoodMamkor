@@ -17,11 +17,11 @@
 
 import { useEffect } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import BackLink from "@/components/ui/BackLink";
 import { ReleaseLines } from "@/components/producer/WhatsNewCard";
 import { markAllSeen } from "@/hooks/useWhatsNew";
 import { formatDate } from "@/lib/format-date";
 import { visibleReleases } from "@/lib/whats-new";
+import PageHeader from "@/components/ui/PageHeader";
 
 export default function ProducerDashboardWhatsNewPage() {
   const t = useTranslations("dashboard.producer.whats_new");
@@ -35,9 +35,11 @@ export default function ProducerDashboardWhatsNewPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10" data-testid="whats-new-page">
-      <BackLink href="/producer/dashboard" label={tQr("back")} />
-      <h1 className="font-headline-lg text-3xl font-bold text-text mt-1 mb-2">{t("page_title")}</h1>
-      <p className="text-sm text-fg-muted mb-6">{t("page_subtitle")}</p>
+      <PageHeader
+        back={{ href: "/producer/dashboard", label: tQr("back") }}
+        title={t("page_title")}
+        description={t("page_subtitle")}
+      />
       {releases.length === 0 ? (
         <p data-testid="whats-new-empty" className="text-sm text-fg-muted">{t("empty")}</p>
       ) : (

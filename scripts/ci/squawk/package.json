@@ -1,0 +1,8 @@
+{
+  "name": "mehamakor-squawk",
+  "private": true,
+  "description": "MEH-4275: squawk-cli pinned by lockfile for scripts/ci/squawk-new-revisions.sh",
+  "dependencies": {
+    "squawk-cli": "2.75.0"
+  }
+}

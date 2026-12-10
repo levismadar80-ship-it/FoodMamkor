@@ -39,7 +39,15 @@ const QUOTE_EXAMPLES = new Set([
   "הקופסאות במקרר ליד הדלת",
   "הדוכן השלישי מהכניסה",
   "אשמח להזמין לאיסוף ב״שוק הנמל״ ביום שלישי 8.12",
+  // MEH-3429 self-check guide: what a customer types into Google.
+  "לחם מחמצת חיפה",
+  "איפה קונים [מה שאתם מוכרים] ב[עיר]?",
 ]);
+
+// A guide's own title is the heading of a real page, so another guide may
+// quote it by name (MEH-3429: «בדיקה עצמית: איפה העסק שלכם מופיע»). Only the
+// title counts, never the guide's body, so a renamed guide still goes red.
+const GUIDE_TITLE = /^guides\.[a-z_]+\.title$/;
 
 /** @param {string} s */
 const plain = (s) => {
@@ -57,7 +65,7 @@ const plain = (s) => {
 /** @param {Record<string,string>} flat */
 function brokenQuotes(flat) {
   const others = Object.entries(flat)
-    .filter(([k]) => !EXPLAINER.test(k))
+    .filter(([k]) => !EXPLAINER.test(k) || GUIDE_TITLE.test(k))
     .map(([, v]) => plain(v));
   const broken = [];
   for (const [key, value] of Object.entries(flat)) {
@@ -75,6 +83,16 @@ describe("every «label» an explainer quotes is a real string on the site", () 
   it("self-test: a renamed button is caught", () => {
     const flat = { "guides.x": "לוחצים «כפתור שלא קיים»", "dashboard.y": "כפתור אחר" };
     expect(brokenQuotes(flat)).toEqual(["guides.x: «כפתור שלא קיים»"]);
+  });
+
+  it("self-test: another guide's title passes, a renamed one is caught", () => {
+    // guides.getting_found.body.b10 quotes guides.self_check.title (MEH-3429).
+    const title = HE["guides.self_check.title"];
+    expect(HE["guides.getting_found.body.b10"]).toContain(`«${title}»`);
+    expect(brokenQuotes({ "guides.a.body.b1": `קראו את «${title}»`, "guides.self_check.title": title })).toEqual([]);
+    expect(brokenQuotes({ "guides.a.body.b1": `קראו את «${title}»`, "guides.self_check.title": "שם אחר" })).toEqual([
+      `guides.a.body.b1: «${title}»`,
+    ]);
   });
 
   it("self-test: a label that exists passes, anchored to a real key", () => {

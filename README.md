@@ -25,7 +25,7 @@ Tools: search the businesses, read one business, list the categories, and find
 their upcoming events, experiences and workshops, open group buys, surplus-food
 rescue bags and recipes. Every answer carries the page URL on the site. Details:
 [docs/MCP.md](./docs/MCP.md). Registry entry:
-[docs/mcp/server.json](./docs/mcp/server.json) (`io.github.levismadar80-ship-it/mehamakor`).
+[docs/mcp/server.json](./docs/mcp/server.json) (`il.co.mehamakor/mehamakor`, domain-verified through `/.well-known/mcp-registry-auth`).
 
 ## Stack
 

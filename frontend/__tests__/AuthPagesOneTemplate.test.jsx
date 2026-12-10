@@ -1,7 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import fs from "node:fs";
-import path from "node:path";
 import ForgotPasswordClient from "@/app/[locale]/forgot-password/ForgotPasswordClient";
 import ResetPasswordClient from "@/app/[locale]/reset-password/ResetPasswordClient";
 
@@ -16,7 +14,8 @@ import ResetPasswordClient from "@/app/[locale]/reset-password/ResetPasswordClie
  *   - forgot + reset (form and done states) render inside AuthSplitLayout's
  *     form pane, with the photo pane hidden below lg, and no `bg-surface` card
  *     wrapped around the form;
- *   - /register's photo pane is `hidden lg:block` like /login's.
+ *   - /register's photo pane is `hidden lg:block` like /login's: since
+ *     MEH-4417 rendered in SeedMarkBesideText.test.jsx.
  *
  * Shown failing (MEH-1619): with the old ForgotPasswordClient /
  * ResetPasswordClient restored from origin/staging, the four render cases fail
@@ -52,6 +51,16 @@ function expectTemplate(container) {
   expect(pane.querySelector("h1"), "the page title is the template's h1").not.toBeNull();
   const hero = screen.getByTestId("auth-hero-pane");
   expect(hero.className.split(/\s+/)).toEqual(expect.arrayContaining(["hidden", "lg:block"]));
+  // MEH-4417: the photo pane follows the form pane in the DOM. When it came
+  // first (moved behind the form with `lg:order-*`), a frame painted while
+  // the HTML was still arriving drew it in the form's column and it jumped
+  // 720 px when the form was parsed (CLS 0.400 on /forgot-password).
+  const formColumn = pane.parentElement;
+  expect(formColumn.parentElement, "form column and photo pane are siblings in the grid").toBe(hero.parentElement);
+  expect(
+    formColumn.compareDocumentPosition(hero) & Node.DOCUMENT_POSITION_FOLLOWING,
+    "the photo pane comes after the form column in the DOM",
+  ).toBeTruthy();
   const cards = [...container.querySelectorAll(".bg-surface")].filter((el) => el.contains(pane) || pane.contains(el) && el.querySelector("form"));
   expect(cards, "no white card around the form").toHaveLength(0);
 }
@@ -75,14 +84,8 @@ describe("account pages share the /login template (MEH-2568)", () => {
     expectTemplate(container);
   });
 
-  it("/register has no photo band on phones, like /login", () => {
-    const src = fs.readFileSync(
-      path.join(__dirname, "..", "app", "[locale]", "register", "RegisterClient.jsx"),
-      "utf8",
-    );
-    const line = src.split("\n").find((l) => l.includes('data-testid="register-hero-pane"'));
-    expect(line, "register-hero-pane exists").toBeTruthy();
-    expect(line).toContain("hidden lg:block");
-    expect(line).not.toContain("h-[30vh]");
-  });
+  // MEH-4417: /register (and /login) now draw the photo pane through
+  // AuthHeroPane; the rendered check of both pages, phone class and DOM order
+  // included, is in SeedMarkBesideText.test.jsx ("puts the photo pane after
+  // the form"). This case replaced a source-text read of RegisterClient.
 });

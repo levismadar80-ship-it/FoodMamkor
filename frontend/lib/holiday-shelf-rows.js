@@ -129,7 +129,7 @@ async function categoryIdFor(slug, get) {
  * @param {ShelfGet} get
  * @param {Record<string, any>} params
  * @param {(row: any) => boolean} [keep] read on the RAW row: the parsed card
- *   row drops `description` (lib/schemas.js ProducerSchema), which is where a
+ *   row drops `description` (lib/schemas.js ProducerDetailSchema), which is where a
  *   business most often names what it sells.
  */
 async function fetchFeed(get, params, keep) {

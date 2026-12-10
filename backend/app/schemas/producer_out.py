@@ -8,17 +8,20 @@ Split out of schemas/schemas.py (MEH-3270); the code is moved verbatim and
 every name is still importable from app.schemas.schemas.
 """
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from typing import Any, ClassVar, Literal, Self
 from uuid import UUID
 from pydantic import (
     ModelWrapValidatorHandler,
     BaseModel,
     EmailStr,
+    Field,
     field_validator,
     model_validator,
 )
-from app.utils.clock import israel_today, utc_now
+from app.services.open_saturday import opens_on_saturday
+from app.utils.clock import israel_today
+from app.services.kashrut_status import kashrut_current, kashrut_status  # MEH-4476
 from app.schemas.catalog import (
     CategoryOut,
     DeliveryAreaOut,
@@ -232,6 +235,11 @@ class ProducerListOut(BaseModel):
     # owner and admin outputs keep the raw value (_KASHRUT_DAIRY_RAW).
     kashrut_dairy: str | None = None
     _KASHRUT_DAIRY_RAW: ClassVar[bool] = False
+    # MEH-4476: «בלי תעודת כשרות». The owner's date is read in (never sent:
+    # exclude) and only the derived yes/no goes out, for the filter's chip
+    # count and the owner's switch. Never a tag on the page (Sapir 08/12).
+    kashrut_none_declared_at: datetime | None = Field(default=None, exclude=True)
+    no_kashrut_certificate: bool = False
     # MEH-4368: «סגנון מטבח», codes from app/cuisine_styles.py; [] = not said.
     cuisine_styles: list[str] = []
     # MEH-1672: which badges have a servable certificate photo. Carries the
@@ -372,6 +380,17 @@ class ProducerListOut(BaseModel):
         return self
 
     @model_validator(mode="after")
+    def _derive_no_kashrut_certificate(self) -> Self:
+        # MEH-4476: same rule as ?no_kashrut_certificate (kashrut_status.py).
+        status = kashrut_status(
+            self.kashrut_none_declared_at,
+            self.kashrut_verified_at,
+            self.kashrut_expires_at,
+        )
+        self.no_kashrut_certificate = status == "no_certificate"
+        return self
+
+    @model_validator(mode="after")
     def _gate_kashrut_dairy(self) -> Self:
         # MEH-4379 (חוק איסור הונאה בכשרות, MEH-986): a dairy / meat / parve
         # mark next to no verified kashrut would read as a kashrut claim. Same
@@ -379,14 +398,8 @@ class ProducerListOut(BaseModel):
         # no expiry or an expiry still ahead (naive UTC, like the columns).
         if self._KASHRUT_DAIRY_RAW:
             return self
-        expires = self.kashrut_expires_at
-        if expires is not None and expires.tzinfo is not None:
-            # An aware value is converted to UTC, not just stripped.
-            expires = expires.astimezone(timezone.utc).replace(tzinfo=None)
-        verified = self.kashrut_verified_at is not None and (
-            expires is None or expires > utc_now()
-        )
-        if not verified:
+        # MEH-4476: the one Python copy of the rule (kashrut_status.py).
+        if not kashrut_current(self.kashrut_verified_at, self.kashrut_expires_at):
             self.kashrut_dairy = None
         return self
 
@@ -440,6 +453,15 @@ class ProducerListOut(BaseModel):
         else:
             model.verification_tier = None
         return model
+
+    # MEH-4475: «פתוח בשבת» — derived, never stored (services/open_saturday.py,
+    # the same three sources as ?open_saturday). The chip counts this flag.
+    open_saturday: bool = False
+
+    @model_validator(mode="after")
+    def _derive_open_saturday(self) -> Self:
+        self.open_saturday = opens_on_saturday(self)
+        return self
 
     @model_validator(mode="after")
     def _derive_lat_lng_from_primary_location(self) -> Self:

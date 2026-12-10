@@ -688,6 +688,9 @@ _OWNER_DECLARED_FLAGS = {
     "allergens",
     "may_contain",  # MEH-3439
     "storage_info",  # MEH-3444
+    # MEH-3962: what a unit costs her is hers alone; an admin draft never sets it.
+    "cost_materials_agorot",
+    "cost_labour_agorot",
     "gluten_detail",  # MEH-3442
     "nuts_detail",  # MEH-3442
     # MEH-4254: the package stamp is the business's own submission, reviewed later.

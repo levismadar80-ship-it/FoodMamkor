@@ -6,7 +6,9 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
+import NextDeliveryLine from "@/components/NextDeliveryLine";
 import he from "../messages/he.json";
 import DeliveryBlock from "@/components/DeliveryBlock";
 import DeliveryChecker from "@/components/DeliveryChecker";
@@ -123,5 +125,20 @@ describe("NextDeliveryLine in English (MEH-3485)", () => {
       </NextIntlClientProvider>,
     );
     expect(screen.getByTestId("next-delivery").textContent).toBe("Next delivery: Monday November 30");
+  });
+});
+
+// MEH-4452 follow-up: the date comes from the render moment (useNow), so it
+// is in the server HTML instead of arriving after the paint and pushing the
+// page down.
+describe("NextDeliveryLine in the server HTML", () => {
+  it("the line is rendered on the server, with the date", () => {
+    const html = renderToString(
+      <NextIntlClientProvider locale="he" messages={he} onError={() => {}} timeZone="Asia/Jerusalem">
+        <NextDeliveryLine days={["חמישי"]} producer={producer()} />
+      </NextIntlClientProvider>,
+    );
+    expect(html).toContain('data-testid="next-delivery"');
+    expect(html).toContain("26.11");
   });
 });

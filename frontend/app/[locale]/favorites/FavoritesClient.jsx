@@ -28,6 +28,8 @@ import { EMPTY_SAVED, loadSavedItems, splitByTime } from "./savedItems";
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import useIsraelToday from "@/lib/use-israel-today";
+import PageTitle from "@/components/ui/PageTitle";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-2560: the chips, in order. "all" mixes every type in sections headed by
 // the same labels; the others show one type.
@@ -74,7 +76,7 @@ function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
             heart the top-end one, so the no-photo plate drops its seed. */}
         <ProducerCard producer={fav.producer} startCornerControl />
       </div>
-      <button
+      <Pressable
         ref={bellRef}
         onClick={onToggle}
         // MEH-2526: the accessible name starts with the visible bell_label
@@ -107,7 +109,7 @@ function FavoriteCardWrapper({ fav, open, onToggle, onClose }) {
       >
         <Bell size={18} weight={open ? "fill" : "regular"} aria-hidden="true" className="shrink-0" />
         <span className="text-xs font-medium min-w-0 truncate">{t("bell_label")}</span>
-      </button>
+      </Pressable>
       {open && (
         // MEH-1359: out of flow. Mobile → fixed bottom-sheet above BottomNav
         // (z clears BottomNav:1000 + cookie:1100, below filter-sheet:1200).
@@ -482,14 +484,14 @@ export default function FavoritesClient() {
     return (
       <div className="text-center py-12" role="alert" data-testid="favorites-saved-error">
         <p className="text-fg-muted">{tError("generic")}</p>
-        <button
+        <Pressable
           type="button"
           onClick={handleSavedRetry}
           data-testid="favorites-saved-retry"
           className="mt-4 text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
         >
           {tError("retry")}
-        </button>
+        </Pressable>
       </div>
     );
   }
@@ -502,10 +504,10 @@ export default function FavoritesClient() {
         items={[{ href: "/", label: t("breadcrumb_home") }, { label: t("breadcrumb_favorites") }]}
         className="mb-4"
       />
-      <h1 className="font-headline-lg text-3xl font-bold mb-8 text-text inline-flex items-center gap-2">
+      <PageTitle kind="page" className="mb-8 inline-flex items-center gap-2">
         <Heart size={24} weight="fill" className="text-primary" aria-hidden="true" />
         {t("title")}
-      </h1>
+      </PageTitle>
 
       {loading || savedLoading ? (
         <SkeletonProducerGrid count={6} />
@@ -514,14 +516,14 @@ export default function FavoritesClient() {
         // text, mirroring SectionFetchError (dashboard/page.js:88).
         <div className="text-center py-20" role="alert">
           <p className="text-fg-muted">{tError("generic")}</p>
-          <button
+          <Pressable
             type="button"
             onClick={handleRetry}
             data-testid="favorites-retry"
             className="mt-4 text-sm text-primary font-medium underline decoration-[1.5px] underline-offset-[5px] decoration-primary/35 hover:decoration-current rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             {tError("retry")}
-          </button>
+          </Pressable>
         </div>
       ) : counts.all === 0 && !savedError ? (
         // MEH-2560: nothing saved of any type. Same block as the businesses

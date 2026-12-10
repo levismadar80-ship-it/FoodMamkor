@@ -45,7 +45,7 @@ const EASE_QUART = [0.25, 1, 0.5, 1];
  * the glyph paths (CategoryIcons.jsx).
  *
  * Props:
- *   categoryCards: card[] joined with API category IDs (card.key/name/categoryId).
+ *   categoryCards: card[] joined with API category IDs (card.key/slug/categoryId).
  *
  * History: PREMIUM_DESIGN (photo cards); MEH-643 (Assembly-v2 flat redesign);
  * MEH-1080 (buttons → links, 1:1 card↔category split); MEH-1183 (bridge
@@ -88,14 +88,14 @@ export function HomeCategoryGrid({ categoryCards }) {
         ref={railRef}
       >
         {categoryCards.map((card, idx) => {
-          // MEH-683: the glyph map is keyed by canonical DB name. Cards carry
+          // MEH-683: the glyph map is keyed by slug (MEH-4467). Cards carry
           // photos (MEH-1183) so this glyph is the no-photo fallback only.
           // MEH-2163: total lookup — `LineArt` is never undefined; `isFallback`
           // says whether it is the registry fallback (rendered lighter, below).
           const { glyph: LineArt, isFallback: glyphIsFallback } =
             resolveCategoryGlyph(card);
           // MEH-3076: the shown name comes from the messages (en has its own,
-          // approved by Sapir 21/11); `card.name` stays the DB match key.
+          // approved by Sapir 21/11); `card.slug` is the DB match key.
           const label = categoryLabel(t, card);
           const cardClassName = [
             // MEH-3061 (Sapir 13/11): no card frame — a photo with its name under
