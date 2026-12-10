@@ -10274,6 +10274,7 @@
     "cancel": "Cancel the order",
     "ready": "Your order is ready for pickup",
     "code": "Say this code at pickup",
+    "code_delivery": "Say this code when the order arrives",
     "to_pay": "To pay the business: ₪{total}",
     "to_pay_estimate": "To pay the business: up to ₪{total}. The final price is set when the business confirms.",
     "declined": "The business can't fill this order.",

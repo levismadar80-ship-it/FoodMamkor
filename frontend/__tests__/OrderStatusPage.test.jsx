@@ -176,6 +176,16 @@ describe("what each status shows", () => {
     expect(screen.getByText("לתשלום לבית העסק: 71 ₪")).toBeTruthy();
   });
 
+  // MEH-4542 (pilot 10/12): a delivery order has no pickup, so its code line
+  // says when to say it, and never «באיסוף».
+  it("confirmed delivery: the code with the delivery line, not the pickup one", () => {
+    show(order({ status: "confirmed", fulfilment: "delivery", pickup_code: "4821" }));
+    const box = screen.getByTestId("order-code");
+    expect(box.textContent).toContain("4821");
+    expect(box.textContent).toContain(he.order_status.code_delivery);
+    expect(box.textContent).not.toContain(he.order_status.code);
+  });
+
   it("past the cutoff: no cancel button, the approved line instead", () => {
     show(order({ status: "confirmed", can_cancel: false }));
     expect(screen.queryByTestId("order-cancel")).toBeNull();
