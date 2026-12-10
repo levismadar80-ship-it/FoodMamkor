@@ -252,8 +252,10 @@ class TestOrganizerPresentThroughEvents:
         assert by_owner[str(business.id)]["owner_slug"] == BUSINESS_SLUG
 
     def test_events_carry_owner_first_image_or_null(self, client, db):
-        """MEH-2546: rows fall back to the owner's first photo — present
-        when the owner has photos, null (never an error) when it has none."""
+        """MEH-2546: rows fall back to an owner photo — present when the
+        owner has photos, null (never an error) when it has none. With two
+        photos the cover (o1) heads the owner's page, so the event takes o2
+        (event_fallback_image)."""
         organizer = _organizer(db)
         business = _business(db)
         organizer.images = [
@@ -267,7 +269,7 @@ class TestOrganizerPresentThroughEvents:
         by_owner = {ev["producer_id"]: ev for ev in client.get("/events").json()}
         assert (
             by_owner[str(organizer.id)]["owner_image_url"]
-            == "https://res.cloudinary.com/x/o1.jpg"
+            == "https://res.cloudinary.com/x/o2.jpg"
         )
         assert by_owner[str(business.id)]["owner_image_url"] is None
 

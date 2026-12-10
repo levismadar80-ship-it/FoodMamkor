@@ -50,7 +50,7 @@ import localFont from "next/font/local";
 // Google's `hebrew` subset range, verbatim from the emitted CSS this replaced.
 // Google's `latin` subset range, likewise, appears on the latin calls below.
 
-export const frankRuhlLibre = localFont({
+const frankRuhlLibre = localFont({
   src: [
     { path: "./fonts/frank-ruhl-libre-hebrew.woff2", weight: "400", style: "normal" },
     { path: "./fonts/frank-ruhl-libre-hebrew.woff2", weight: "700", style: "normal" },
@@ -68,7 +68,7 @@ export const frankRuhlLibre = localFont({
   adjustFontFallback: false,
 });
 
-export const frankRuhlLibreLatin = localFont({
+const frankRuhlLibreLatin = localFont({
   src: [
     { path: "./fonts/frank-ruhl-libre-latin.woff2", weight: "400", style: "normal" },
     { path: "./fonts/frank-ruhl-libre-latin.woff2", weight: "700", style: "normal" },
@@ -112,7 +112,7 @@ export const frankRuhlLibreLatin = localFont({
 // Hebrew still reached Heebo (measured: `qa-meh2029-font-resolution.mjs [deleted probe, docs/media-archive.md]`).
 // On a machine that HAS real Arial it would load, which is the case MEH-1831
 // was written about and which cannot be measured from this sandbox.
-export const dmSans = localFont({
+const dmSans = localFont({
   src: [
     { path: "./fonts/dm-sans-latin.woff2", weight: "400", style: "normal" },
     { path: "./fonts/dm-sans-latin.woff2", weight: "500", style: "normal" },
@@ -140,7 +140,7 @@ export const dmSans = localFont({
 // MEH-2029 dropped weight 300. `grep -rnE "font-light|font-weight: ?300"` over
 // every .js/.jsx/.css/.json under frontend/ returned exactly one hit — the old
 // declaration itself. Nothing on the site ever asked for it.
-export const heebo = localFont({
+const heebo = localFont({
   src: [
     { path: "./fonts/heebo-hebrew.woff2", weight: "400", style: "normal" },
     { path: "./fonts/heebo-hebrew.woff2", weight: "500", style: "normal" },
@@ -162,7 +162,7 @@ export const heebo = localFont({
 // the body stack. It is still the face Hebrew body text swaps FROM — a fallback
 // with no unicode-range covers Hebrew regardless of which call emitted it — so
 // the zero-CLS win MEH-1831 placed on Heebo has not moved.
-export const heeboLatin = localFont({
+const heeboLatin = localFont({
   src: [
     { path: "./fonts/heebo-latin.woff2", weight: "400", style: "normal" },
     { path: "./fonts/heebo-latin.woff2", weight: "500", style: "normal" },
@@ -190,7 +190,7 @@ export const heeboLatin = localFont({
 // styles fit in a single call because `style` distinguishes their faces where a
 // second `unicode-range` could not. The italic is in use: it sets the LTR
 // numerals in HomeClient, EventsClient and RegisterProducerClient.
-export const cormorantGaramond = localFont({
+const cormorantGaramond = localFont({
   src: [
     { path: "./fonts/cormorant-garamond-latin.woff2", weight: "400", style: "normal" },
     { path: "./fonts/cormorant-garamond-latin.woff2", weight: "600", style: "normal" },

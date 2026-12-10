@@ -13,6 +13,7 @@ import BackLink from "@/components/ui/BackLink";
 import BillingYearCard from "@/components/admin/BillingYearCard";
 import BillingCsvButton from "@/components/admin/BillingCsvButton";
 import { formatAgorot } from "@/lib/money";
+import PageTitle from "@/components/ui/PageTitle";
 
 /**
  * Module:   admin/billing/page
@@ -226,9 +227,9 @@ export default function AdminBillingPage() {
   const header = (
     <div className="mb-6">
       <BackLink href="/admin" label={t("common.back_to_dashboard")} />
-      <h1 className="mt-1 font-headline-md text-2xl font-bold text-text">
+      <PageTitle kind="tool" className="mt-1">
         {t("billing.title")}
-      </h1>
+      </PageTitle>
       <p className="mt-1 text-sm text-fg-muted">{t("billing.lead")}</p>
     </div>
   );

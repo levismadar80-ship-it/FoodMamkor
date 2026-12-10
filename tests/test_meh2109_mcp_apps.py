@@ -78,6 +78,8 @@ def test_the_view_is_listed_and_read_with_the_app_mime(client):
     ]
     assert view["text"].startswith("<!DOCTYPE html>")
     assert 'dir="rtl"' in view["text"]
+    # MEH-2109 09/12 (ora `color-scheme`): the host may draw it dark.
+    assert '<meta name="color-scheme" content="light dark">' in view["text"]
     # Source text on purpose: pytest runs no browser JS. The view's behaviour
     # (hostile name/url/image) was run in Chromium for the PR, see its body.
     assert "fetch(" not in view["text"]
