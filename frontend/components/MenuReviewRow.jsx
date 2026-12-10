@@ -64,7 +64,7 @@ function CheckFlag({ flag }) {
  * choice: it becomes the product's own price, as the reader reads one size.
  * @param {MenuDraftRow} row @param {number} index @returns {Partial<MenuDraftRow>}
  */
-export function withoutSize(row, index) {
+function withoutSize(row, index) {
   const left = (row.variants ?? []).filter((_, j) => j !== index);
   const prices = left.map((v) => v.price).filter((p) => p != null).map(Number);
   const patch = left.length < 2 ? { variants: [] } : { variants: left };
