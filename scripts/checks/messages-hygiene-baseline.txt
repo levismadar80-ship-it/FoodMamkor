@@ -307,6 +307,7 @@ duplicate	2	פירות
 duplicate	2	פניתי
 duplicate	2	פעולות נוספות
 duplicate	2	פעילות אחרונה
+duplicate	2	פרטי העסק
 duplicate	2	פרטי מפעיל האתר
 duplicate	2	פרטים
 duplicate	2	פתוחה
@@ -354,6 +355,7 @@ duplicate	2	שעות
 duplicate	2	שעות פעילות
 duplicate	2	תבלינים וצמחי תיבול
 duplicate	2	תגובת בית העסק
+duplicate	2	תגים
 duplicate	2	תדעו מה עובד
 duplicate	2	תהליך הקבלה
 duplicate	2	תהליך הקבלה של בתי עסק
@@ -386,7 +388,6 @@ duplicate	3	הוסיפו מוצר
 duplicate	3	הוספה
 duplicate	3	הועתק ✓
 duplicate	3	הושלמה
-duplicate	3	הזמנות
 duplicate	3	החלפת חשבון
 duplicate	3	היי! הגעתי דרך מהמקור — {name}
 duplicate	3	הסטטוס עודכן
@@ -472,6 +473,7 @@ duplicate	4	בשעות קבועות
 duplicate	4	בתוקף עד {date}
 duplicate	4	דגים
 duplicate	4	דחייה
+duplicate	4	הזמנות
 duplicate	4	המועדפים שלי
 duplicate	4	הסרת תמונה
 duplicate	4	הקישור הועתק
@@ -535,7 +537,6 @@ duplicate	7	סגירה
 duplicate	7	סיסמה
 duplicate	7	שם מלא
 duplicate	8	איסוף עצמי
-duplicate	8	מוצרים
 duplicate	8	מחיקה
 duplicate	8	סלי הפתעה
 duplicate	8	פעולות
@@ -544,6 +545,7 @@ duplicate	8	קטגוריה
 duplicate	8	קטגוריות
 duplicate	9	בתי עסק
 duplicate	9	חוויות
+duplicate	9	מוצרים
 duplicate	9	סגור
 duplicate	9	קבוצות רכישה
 duplicate	9	שמרו

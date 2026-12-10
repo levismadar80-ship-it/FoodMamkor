@@ -927,6 +927,9 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   (`--chrome-top` + the bar's live height `--section-nav-h`), no JS offset math.
   The active pill follows the scroll (IntersectionObserver, `aria-current`);
   `prefers-reduced-motion` → instant jump. RTL logical props only.
+  Optional `stickyTop` (default `var(--chrome-top, 82px)`): the admin business
+  edit page passes `calc(var(--chrome-top) + var(--admin-strip-h))` so the row
+  sticks below the admin phone strip (design pass 2, 10/12).
 
 ### Home page — section rhythm (MEH-2441, Sapir 27/10)
 
