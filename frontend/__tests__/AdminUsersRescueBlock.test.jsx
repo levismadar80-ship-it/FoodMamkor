@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import heMessages from "@/messages/he.json";
 import AdminUsersPage from "@/app/[locale]/admin/users/page";
+import { FreshSwr } from "./helpers/fresh-swr";
 
 // MEH-3226 (D4 of the 14/11 grill retro) — a buyer blocked from rescue bags
 // after two no-shows is visible on /admin/users, and «שחרור חסימת סלים» in
@@ -91,7 +92,7 @@ describe("admin users — rescue-bag block (MEH-3226)", () => {
 
   it("0 blocked rows: no badge, no release item", async () => {
     USERS = [row({ id: "a", email: "a@example.com" }), row({ id: "b", email: "b@example.com" })];
-    render(<AdminUsersPage />);
+    render(<AdminUsersPage />, { wrapper: FreshSwr });
     await screen.findByText("a@example.com");
     expect(screen.queryByTestId("admin-user-rescue-blocked")).toBeNull();
     expect(screen.queryByRole("button", { name: RELEASE })).toBeNull();
@@ -102,7 +103,7 @@ describe("admin users — rescue-bag block (MEH-3226)", () => {
       row({ id: "a", email: "a@example.com" }),
       row({ id: "b", email: "b@example.com", rescue_active_no_shows: 2, rescue_blocked: true }),
     ];
-    render(<AdminUsersPage />);
+    render(<AdminUsersPage />, { wrapper: FreshSwr });
     await screen.findByText("b@example.com");
     const badges = screen.getAllByTestId("admin-user-rescue-blocked");
     expect(badges.map((b) => b.textContent)).toEqual(["חסומה לסלים (2 אי-הגעות)"]);
@@ -115,7 +116,7 @@ describe("admin users — rescue-bag block (MEH-3226)", () => {
       row({ id: "b", email: "b@example.com", rescue_active_no_shows: 2, rescue_blocked: true }),
       row({ id: "c", email: "c@example.com", rescue_active_no_shows: 1 }),
     ];
-    render(<AdminUsersPage />);
+    render(<AdminUsersPage />, { wrapper: FreshSwr });
     await screen.findByText("c@example.com");
     expect(screen.getAllByTestId("admin-user-rescue-blocked").map((b) => b.textContent)).toEqual([
       "חסומה לסלים (3 אי-הגעות)",
@@ -126,7 +127,7 @@ describe("admin users — rescue-bag block (MEH-3226)", () => {
 
   it("the item releases the block, toasts, and reloads the list", async () => {
     USERS = [row({ id: "b", email: "b@example.com", rescue_active_no_shows: 2, rescue_blocked: true })];
-    render(<AdminUsersPage />);
+    render(<AdminUsersPage />, { wrapper: FreshSwr });
     await screen.findByText("b@example.com");
     const loadsBefore = apiMock.get.mock.calls.length;
     fireEvent.click(screen.getByRole("button", { name: RELEASE }));

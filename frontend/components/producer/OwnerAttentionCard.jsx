@@ -31,10 +31,10 @@ const SIGNUP_HREF = {
  * sign-ups, funded group buys, no products yet (MEH-3430), products with no allergens
  * marked (MEH-3445). At most 6: «menu» needs 0 products and «allergens» needs some.
  * @param {any} attention
- * @param {boolean} [isOrganizer]
+ * @param {{ isOrganizer?: boolean, hasWorkshops?: boolean }} [who]
  * @returns {{ key: string, text: [string, Record<string, any>], cta: string, href: string }[]}
  */
-function attentionRows(attention, isOrganizer = false) {
+function attentionRows(attention, { isOrganizer = false, hasWorkshops = false } = {}) {
   if (!attention) return [];
   /** @type {{ key: string, text: [string, Record<string, any>], cta: string, href: string }[]} */
   const rows = [];
@@ -69,7 +69,9 @@ function attentionRows(attention, isOrganizer = false) {
   }
   // MEH-3430: exactly 0 — the backend sends -1 when the count failed, and an
   // old backend sends nothing; neither must tell her she has no products.
-  if (!isOrganizer && attention.products === 0) {
+  // MEH-4467: a workshop is the offering (as in the checklist and the submit
+  // gate, MEH-4423), so a host with workshops and no products is not nagged.
+  if (!isOrganizer && !hasWorkshops && attention.products === 0) {
     rows.push({ key: "menu", text: ["menu", {}], cta: "menu_cta", href: "/producer/dashboard/edit#products" });
   }
   // MEH-3445: products whose sheet says «בית העסק לא ציין אלרגנים».
@@ -85,10 +87,10 @@ function attentionRows(attention, isOrganizer = false) {
   return rows;
 }
 
-/** @param {{ attention: any, isOrganizer?: boolean }} props */
-export default function OwnerAttentionCard({ attention, isOrganizer = false }) {
+/** @param {{ attention: any, isOrganizer?: boolean, hasWorkshops?: boolean }} props */
+export default function OwnerAttentionCard({ attention, isOrganizer = false, hasWorkshops = false }) {
   const t = useTranslations("dashboard.producer.attention");
-  const rows = attentionRows(attention, isOrganizer);
+  const rows = attentionRows(attention, { isOrganizer, hasWorkshops });
   if (rows.length === 0) return null;
   return (
     <section

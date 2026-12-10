@@ -13,11 +13,11 @@ const COFFEE = { id: 99, name: "קפה", slug: "coffee" };
 
 describe("MEH-3401 coffee category", () => {
   it("resolves its own glyph, not the fallback", () => {
-    expect(resolveCategoryGlyph(COFFEE.name).isFallback).toBe(false);
+    expect(resolveCategoryGlyph(COFFEE).isFallback).toBe(false); // the DB row (MEH-4467: by slug)
   });
 
   it("lands in exactly one /map group, the pantry", () => {
-    const hits = CATEGORY_CHIPS.filter((g) => g.matches)
+    const hits = CATEGORY_CHIPS.filter((g) => g.slugs)
       .filter((g) => resolveCategoryIds(g, [COFFEE]).includes(COFFEE.id))
       .map((g) => g.key);
     expect(hits).toEqual(["pantry"]);

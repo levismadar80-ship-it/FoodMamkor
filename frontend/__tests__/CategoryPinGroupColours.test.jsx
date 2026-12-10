@@ -10,6 +10,7 @@ import {
   CATEGORY_GROUP_STYLES,
   CATEGORY_LEGEND,
   CATEGORY_GLYPHS,
+  DEFAULT_CATEGORY_STYLE,
   styleForProducer,
 } from "@/lib/category-registry";
 import { CATEGORY_GROUPS, CATEGORY_TAXONOMY } from "@/lib/category-taxonomy";
@@ -31,10 +32,9 @@ describe("map pins — colour by group, glyph by category (MEH-3076)", () => {
     }
   });
 
-  it("a row without a slug finds the same pin by its Hebrew name", () => {
-    const veg = CATEGORY_TAXONOMY.find((c) => c.slug === "veg");
-    expect(pinOf({ name: veg.name })).toBe(pinOf({ slug: "veg" }));
-    expect(pinOf({ name: veg.name }).color).toBe(CATEGORY_GROUP_STYLES.produce.color);
+  it("MEH-4467: the pin follows the slug, never the Hebrew name", () => {
+    expect(pinOf({ name: "ירקות" })).toBe(DEFAULT_CATEGORY_STYLE);
+    expect(pinOf({ name: "ירקות", slug: "veg" }).color).toBe(CATEGORY_GROUP_STYLES.produce.color);
   });
 
   it("two categories of one group share the colour and differ by glyph", () => {

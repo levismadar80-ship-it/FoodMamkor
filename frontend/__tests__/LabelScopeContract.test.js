@@ -285,7 +285,7 @@ describe("MEH-1507 Label Scope Contract — every label declares scope + evidenc
         key: "vegan",
         label: "מתאים לטבעונים",
         // MEH-1508 (Sapir 09/11): + the milk/egg allergy sentence.
-        tooltip: "לעסק יש מוצרים טבעוניים מסומנים בקטלוג. אם יש אלרגיה לחלב או לביצים, כדאי לוודא ישירות מול בית העסק.",
+        tooltip: "לעסק יש מוצרים טבעוניים מסומנים בקטלוג. אם יש אלרגיה לחלב או לביצים, כדאי לשאול אותם ישירות.",
         color: "muted",
         aboutHref: null,
       },
@@ -294,7 +294,7 @@ describe("MEH-1507 Label Scope Contract — every label declares scope + evidenc
       vegan_all: {
         key: "vegan_all",
         label: "טבעוני",
-        tooltip: "לפי הצהרת בית העסק. אם יש אלרגיה לחלב או לביצים, כדאי לוודא ישירות מול בית העסק.",
+        tooltip: "לפי הצהרת בית העסק. אם יש אלרגיה לחלב או לביצים, כדאי לשאול אותם ישירות.",
         color: "muted",
         aboutHref: null,
       },

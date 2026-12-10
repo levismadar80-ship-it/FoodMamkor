@@ -82,6 +82,8 @@ from app.services.producer_owner_update import (  # noqa: F401 — MEH-3841: mov
 from app.services.owner_products import (  # MEH-3569
     apply_product_update,  # noqa: F401 — kept importable from here (MEH-3569)
     own_product_or_404,
+    remove_synced_product,  # ADR-044 §7
+    synced_from_live_source,
 )
 from app.services.owner_page_writes import (  # refs MEH-2109 (owner MCP page tools)
     create_owner_product,
@@ -443,6 +445,14 @@ def delete_my_product(
 ) -> None:
     product = own_product_or_404(db, user.producer_id, product_id)  # type: ignore[arg-type]  # MEH-3569
 
+    if synced_from_live_source(db, product):
+        # ADR-044 §7: a source keeps sending this item; deleting the row would
+        # bring it back as a new draft on the next sync. Hide it, keep the
+        # row and its photo.
+        remove_synced_product(product)
+        db.commit()
+        return
+
     # MEH-375 (YF-2): capture image_url BEFORE db.delete; destroy after
     # commit per the external-cleanup rule. Truthy guard skips the
     # logger spam for products that never had an image.
@@ -455,7 +465,7 @@ def delete_my_product(
         from app.cloudinary_utils import destroy_image
 
         destroy_image(
-            old_image_url,  # type: ignore[arg-type]
+            old_image_url,  # type: ignore[arg-type, unused-ignore]
             context="producer_me.delete_my_product image",
             db=db,  # MEH-3247
         )

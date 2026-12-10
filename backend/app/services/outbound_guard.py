@@ -27,6 +27,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 
 from app.config import settings
+from app.utils.phone import international_digits
 
 logger = logging.getLogger(__name__)
 
@@ -169,11 +170,10 @@ def route_email(to: str, subject: str, reply_to: str | None) -> EmailRoute:
 
 
 def _digits(phone: str) -> str:
-    """Comparable form of a phone: digits only, Israeli `0…` as `972…`."""
-    d = re.sub(r"\D", "", phone or "")
-    if d.startswith("0"):
-        d = "972" + d[1:]
-    return d
+    """Comparable form of a phone: calling code + national digits («972…»),
+    whatever the notation (MEH-4449: libphonenumber, app/utils/phone.py).
+    Input that is not a phone number stays its bare digits, as before."""
+    return international_digits(phone) or re.sub(r"\D", "", phone or "")
 
 
 def phone_allowed(to: str) -> bool:

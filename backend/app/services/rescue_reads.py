@@ -117,7 +117,9 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
         .join(ProducerLocation, RescueOffer.producer_location_id == ProducerLocation.id)
         .join(Producer, ProducerLocation.producer_id == Producer.id)
         .options(
-            selectinload(RescueOffer.location).selectinload(ProducerLocation.producer),
+            selectinload(RescueOffer.location)
+            .selectinload(ProducerLocation.producer)
+            .selectinload(Producer.categories),
             selectinload(RescueOffer.product),  # MEH-4421
         )
         .filter(
@@ -190,6 +192,16 @@ def public_offers(  # noqa: PLR0913 — keyword-only inputs the router reads (ME
     return out
 
 
+def kosher_verified(producer: Producer) -> bool:
+    """The certificate test of `producer_listing._kosher_condition`, on one
+    loaded row: verified by an admin and not past its expiry (legacy rows
+    without an expiry stay valid). Naive UTC, as that condition compares."""
+    if producer.kashrut_verified_at is None:
+        return False
+    expires: datetime | None = producer.kashrut_expires_at  # type: ignore[assignment]
+    return expires is None or expires > utc_now()
+
+
 def _public_row(
     offer: RescueOffer,
     location: ProducerLocation,
@@ -222,6 +234,15 @@ def _public_row(
             "location_address": location.address,
             # MEH-3704: the list sorts by it; the bag page shows it (MEH-3586).
             "avg_rating": producer.avg_rating or None,
+            "reviews_count": producer.reviews_count or 0,
+            # The list's filter chips (rescue-filters): kosher is the verified
+            # certificate only, never the free-text `kosher` column; vegan is
+            # «הכל טבעוני» only, because «חלק» says nothing about this bag.
+            "kosher_verified": kosher_verified(producer),
+            "vegan_all": producer.vegan_scope == "all",
+            "category_slug": producer.categories[0].slug
+            if producer.categories
+            else None,
         },
         "typical_items": [] if offer.item_name else list(typical[0] or []),
         "allergens": _allergens(offer, typical),
@@ -315,7 +336,6 @@ def offer_detail(
     out["lng"] = location.lng if exact else None
     # MEH-3593: the point's own; withheld with the pin on an approximate point.
     out["pickup_note"] = location.pickup_note if exact else None
-    out["producer"]["reviews_count"] = producer.reviews_count or 0
     out["producer"]["short_description"] = (
         producer.short_description or ""
     ).strip() or None
@@ -586,6 +606,66 @@ def business_offers_today(
     )
     now = utc_now()
     return [owner_offer_row(o, now) for o in offers]
+
+
+# MEH-4461: how far back «סלים קודמים» reaches, and a bound on one response
+# (a business publishing several bags a day for a month stays well under it).
+OWNER_HISTORY_DAYS = 30
+OWNER_HISTORY_MAX_ROWS = 300
+
+
+def business_offer_history(
+    db: Session, *, producer_id: Any, today: date
+) -> list[dict[str, Any]]:
+    """The business's bags of the last OWNER_HISTORY_DAYS days, newest first.
+
+    Yesterday back to today - 30, by the Israel clock: today and tomorrow are
+    on the counter screen already (`business_offers_today`). Counts come from
+    the reservations, not from `qty_left`, because a cancelled offer does not
+    restore `qty_left` (MEH-2737). `reserved` counts every reservation that
+    stood (not cancelled); `handed` and `no_show` are its marked parts, so a
+    reservation the business never marked is `reserved - handed - no_show`.
+
+    No buyer identity is returned, as on the counter screen.
+    """
+    offers = (
+        db.query(RescueOffer)
+        .options(selectinload(RescueOffer.orders))
+        .join(
+            ProducerLocation,
+            RescueOffer.producer_location_id == ProducerLocation.id,
+        )
+        .filter(
+            ProducerLocation.producer_id == producer_id,
+            RescueOffer.date.between(
+                today - timedelta(days=OWNER_HISTORY_DAYS),
+                today - timedelta(days=1),
+            ),
+        )
+        .order_by(RescueOffer.date.desc(), RescueOffer.pickup_start.desc())
+        .limit(OWNER_HISTORY_MAX_ROWS)
+        .all()
+    )
+    rows = []
+    for offer in offers:
+        stood = [o for o in offer.orders if o.status != "cancelled"]
+        rows.append(
+            {
+                "id": offer.id,
+                "producer_location_id": offer.producer_location_id,
+                "date": offer.date,
+                "status": offer.status,
+                "pickup_start": offer.pickup_start,
+                "pickup_end": offer.pickup_end,
+                "item_name": offer.item_name,
+                "qty_total": offer.qty_total,
+                "reserved": sum(o.qty for o in stood),
+                "handed": sum(o.qty for o in stood if o.status == "handed"),
+                "no_show": sum(o.qty for o in stood if o.status == "no_show"),
+                "donated": offer.qty_donated or 0,
+            }
+        )
+    return rows
 
 
 def pilot_numbers(db: Session, *, today: date, days: int) -> dict[str, Any]:

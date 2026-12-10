@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Bread } from "@phosphor-icons/react";
 import { useTranslations, useLocale } from "next-intl";
 import { formatEventDate } from "@/lib/format-date";
@@ -10,6 +10,10 @@ import { detailToMessage } from "@/lib/errors";
 import { showToast } from "@/lib/toast";
 import { SkeletonTable } from "@/components/Skeleton";
 import AdminFeedbackModal from "@/components/admin/AdminFeedbackModal";
+import PageTitle from "@/components/ui/PageTitle";
+import { useAdminList } from "@/lib/use-admin-list";
+import Pressable from "@/components/ui/Pressable";
+import Button from "@/components/ui/Button";
 
 /**
  * Admin recipes moderation queue (MEH-997 seed fix).
@@ -34,9 +38,13 @@ export default function AdminRecipesPage() {
   const t = useTranslations("admin");
   const locale = useLocale();
   const [tab, setTab] = useState("pending");
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  // MEH-4467: the queue is a cached read (useAdminList), not a load() that
+  // an effect calls; `reload` after a write.
+  const list = useAdminList("/admin/recipes", { params: { moderation_status: tab } });
+  const { rows, loading } = list;
+  const error = list.error
+    ? detailToMessage(list.error.response?.data?.detail) || t("recipes.error_loading")
+    : "";
 
   // Modal state for request-changes / reject
   const [modalRecipe, setModalRecipe] = useState(null);
@@ -44,23 +52,7 @@ export default function AdminRecipesPage() {
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(() => {
-    setLoading(true);
-    api
-      .get("/admin/recipes", { params: { moderation_status: tab } })
-      .then((r) => {
-        setRows(r.data);
-        setError("");
-      })
-      .catch((e) =>
-        setError(detailToMessage(e.response?.data?.detail) || t("recipes.error_loading"))
-      )
-      .finally(() => setLoading(false));
-  }, [tab, t]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const load = list.reload;
 
   const approve = async (recipe) => {
     setBusy(true);
@@ -116,12 +108,9 @@ export default function AdminRecipesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1
-            data-testid="admin-recipes-title"
-            className="font-headline-md text-2xl font-bold text-text"
-          >
+          <PageTitle kind="tool" data-testid="admin-recipes-title">
             {t("recipes.title")}
-          </h1>
+          </PageTitle>
           <p className="text-fg-muted text-sm mt-1">
             {t("recipes.subtitle")}
           </p>
@@ -217,7 +206,7 @@ export default function AdminRecipesPage() {
 // on the producer dashboard (pending=gray, needs_revision=yellow,
 // approved=green, rejected=red).
 const STATUS_BADGE = {
-  pending: "bg-gray-100 text-gray-600",
+  pending: "bg-background-alt text-fg-muted",
   needs_revision: "bg-warning-100 text-warning-800",
   approved: "bg-green-50 text-primary",
   rejected: "bg-danger-50 text-danger-700",
@@ -234,12 +223,12 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
         className="border-t border-border hover:bg-green-50/30"
       >
         <td className="p-3">
-          <button
+          <Pressable
             onClick={() => setExpanded((v) => !v)}
             className="font-medium text-text hover:text-primary text-start"
           >
             {recipe.title}
-          </button>
+          </Pressable>
         </td>
         <td className="p-3 text-fg-muted" data-label={t("recipes.columns.created")}>{shortDate(recipe.created_at, locale)}</td>
         <td className="p-3 text-fg-muted" data-label={t("recipes.columns.published")}>
@@ -253,31 +242,29 @@ function RecipeRow({ recipe, busy, t, locale, onApprove, onChanges, onReject }) 
         <td className="p-3" data-cell="actions">
           <div className="flex gap-1 flex-wrap">
             {status !== "approved" && (
-              <button
+              <Button variant="primary" size="sm"
                 onClick={() => onApprove(recipe)}
                 disabled={busy}
-                className="bg-primary text-white px-3 py-1 rounded-full text-xs hover:bg-primary-dark disabled:opacity-50"
               >
                 {t("recipes.actions.approve")}
-              </button>
+              </Button>
             )}
             {status !== "needs_revision" && (
-              <button
+              <Pressable
                 onClick={() => onChanges(recipe)}
                 disabled={busy}
                 className="bg-accent text-white px-3 py-1 rounded-full text-xs hover:opacity-90 disabled:opacity-50"
               >
                 {t("recipes.actions.changes")}
-              </button>
+              </Pressable>
             )}
             {status !== "rejected" && (
-              <button
+              <Button variant="danger" size="sm"
                 onClick={() => onReject(recipe)}
                 disabled={busy}
-                className="bg-danger-600 text-white px-3 py-1 rounded-full text-xs hover:bg-danger-700 disabled:opacity-50"
               >
                 {t("recipes.actions.reject")}
-              </button>
+              </Button>
             )}
           </div>
         </td>

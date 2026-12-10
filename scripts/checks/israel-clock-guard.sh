@@ -147,7 +147,10 @@ while IFS=: read -r file line _; do
   is_excluded "$file" && continue
   suppressed "$file" "$line" && continue
   report "$file" "$line" 'A second private implementation of the Israel-clock primitive. lib/israel-date.js owns the DATE (israelToday) and lib/order-window-status.js owns the CLOCK-TIME parts (israelNowParts) — import one of them instead of building a formatter here.'
-done < <(grep -rnE 'timeZone:[[:space:]]*"Asia/Jerusalem"' "$SCAN_DIR" \
+# MEH-4444: the zone now comes from lib/site-region.js (MARKET_TIME_ZONE), so
+# the named constant is matched too — otherwise moving the literal behind a
+# name would have let a new private formatter through.
+done < <(grep -rnE 'timeZone:[[:space:]]*("Asia/Jerusalem"|MARKET_TIME_ZONE)' "$SCAN_DIR" \
            --include='*.js' --include='*.jsx' --include='*.ts' --include='*.tsx' \
            --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=out 2>/dev/null)
 

@@ -276,9 +276,16 @@ describe("ChipScrollRow — desktop edge scroll arrows (MEH-1383/MEH-1391)", () 
   let mqChangeListeners;
   let savedMatchMedia;
 
+  let desktopMatches;
+
+  // Like a real MediaQueryList: `matches` is live, and `change` fires after
+  // it moved (useScrollAffordance re-reads it, MEH-4467).
   function mockMatchMedia(matchesDesktop) {
+    desktopMatches = matchesDesktop;
     window.matchMedia = vi.fn().mockImplementation((query) => ({
-      matches: matchesDesktop && query === "(hover: hover) and (pointer: fine)",
+      get matches() {
+        return desktopMatches && query === "(hover: hover) and (pointer: fine)";
+      },
       media: query,
       addEventListener: (evt, cb) => {
         if (evt === "change") mqChangeListeners.push(cb);
@@ -424,7 +431,10 @@ describe("ChipScrollRow — desktop edge scroll arrows (MEH-1383/MEH-1391)", () 
     setOverflowMid(container);
     expect(getArrows(container).end).not.toBeNull();
     expect(mqChangeListeners.length).toBeGreaterThan(0);
-    act(() => mqChangeListeners.forEach((cb) => cb({ matches: false })));
+    act(() => {
+      desktopMatches = false;
+      mqChangeListeners.forEach((cb) => cb({ matches: false }));
+    });
     expect(getArrows(container).start).toBeNull();
     expect(getArrows(container).end).toBeNull();
   });

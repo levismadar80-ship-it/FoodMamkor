@@ -13,6 +13,7 @@
  */
 
 import { useTranslations } from "next-intl";
+import Pressable from "@/components/ui/Pressable";
 
 const LATIN = /[a-z]/i;
 
@@ -49,7 +50,7 @@ export default function SearchCorrectionNote({ corrected, original, onSearchAsTy
             })}{" "}
           </>
         )}
-        <button
+        <Pressable
           type="button"
           onMouseDown={(event) => event.preventDefault()}
           onClick={onSearchAsTyped}
@@ -59,7 +60,7 @@ export default function SearchCorrectionNote({ corrected, original, onSearchAsTy
             original,
             bdi: (chunks) => <bdi>{chunks}</bdi>,
           })}
-        </button>
+        </Pressable>
       </p>
     </div>
   );

@@ -198,3 +198,4 @@ Sitemap: https://mehamakor.co.il/sitemap.xml
 
 # MEH-2109: the agent resource catalog (Agentic Resource Discovery).
 Agentmap: https://mehamakor.co.il/.well-known/ard.json
+Schemamap: https://mehamakor.co.il/schemamap.xml

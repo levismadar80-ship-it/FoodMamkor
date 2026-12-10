@@ -14,8 +14,12 @@
  * History:  MEH-3200 (creation).
  */
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { WHATS_NEW_SEEN_KEY, newToolHrefs, unseenRelease } from "@/lib/whats-new";
+import { useMountMoment } from "@/lib/use-client-store";
+
+/** @type {Set<string>} */
+const NO_TOOLS = new Set();
 
 const SEEN_EVENT = "mehamakor:whats-new-seen";
 
@@ -79,14 +83,16 @@ export function useUnseenRelease() {
  * @returns {Set<string>}
  */
 export function useNewTools() {
-  const [tools, setTools] = useState(() => new Set());
-  useEffect(() => {
-    // Keep the first empty Set when nothing is new: no extra render of
-    // every dashboard page on mount (it re-ran the layout's /login effect).
-    const fresh = newToolHrefs(Date.now());
-    if (fresh.size > 0) setTools(fresh);
-  }, []);
-  return tools;
+  // The clock is read once, on the mount moment (null on the server and in
+  // the hydration render). The same empty Set when nothing is new, so no
+  // consumer sees a changed value on mount (it re-ran the layout's /login
+  // effect).
+  const moment = useMountMoment();
+  return useMemo(() => {
+    if (!moment) return NO_TOOLS;
+    const fresh = newToolHrefs(moment.getTime());
+    return fresh.size > 0 ? fresh : NO_TOOLS;
+  }, [moment]);
 }
 
 /** Mark every release as seen — the archive page calls this on open. */

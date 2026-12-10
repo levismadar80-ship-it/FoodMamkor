@@ -5,7 +5,7 @@ import EventDetailClient from "./EventDetailClient";
 import { EventMetadataSchema } from "@/lib/schemas"; // MEH-1885: minimal metadata contract
 import { fetchSsrEntity } from "@/lib/ssr-entity-fetch";
 import { buildUntranslatedEntityMeta, buildEntityTitle, OG_LOCALE } from "@/lib/i18n-seo";
-import { buildEventJsonLd, serializeJsonLd } from "@/lib/seo"; // MEH-1062: Event + Breadcrumb JSON-LD
+import { buildEventJsonLd, serializeJsonLd, clampDescription } from "@/lib/seo"; // MEH-1062: Event + Breadcrumb JSON-LD
 import { brandNameFor } from "@/lib/constants";
 import { siteOgImageUrl } from "@/lib/og-site-image";
 
@@ -74,10 +74,14 @@ export async function generateMetadata(props) {
   const cover = event?.image_url || event?.owner_image_url;
   const shareImage = cover ? [cover] : [siteOgImageUrl(locale)];
 
+  // MEH-4459: one clean line, cut on a word (the owner's text kept its line
+  // breaks and was cut mid-word in the snippet).
+  const description = clampDescription(event?.description) || t("description_fallback");
+
   return {
     // MEH-2853: plain title — the layout template `%s | <brand>` adds the brand.
     title: entityName,
-    description: event?.description || t("description_fallback"),
+    description,
     openGraph: {
       type: "article",
       // MEH-1060 (SEO-15): add og:url (self canonical) + siteName, mirroring the
@@ -92,7 +96,7 @@ export async function generateMetadata(props) {
     twitter: {
       card: "summary_large_image",
       title: buildEntityTitle(entityName, locale),
-      description: event?.description || t("description_fallback"),
+      description,
       images: shareImage,
     },
     alternates,

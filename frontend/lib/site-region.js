@@ -23,16 +23,80 @@
  */
 
 /**
+ * @typedef {object} Region
+ * @property {string} timeZone IANA zone
+ * @property {string} currency ISO 4217; money is stored in its minor unit
+ * @property {string} currencySymbol
+ * @property {string} phoneCountryCode E.164 calling code, digits only
+ * @property {string} geocodeCountry ISO 3166-1 alpha-2, lower case (Nominatim countrycodes)
+ * @property {string} locale BCP 47, for number and date formatting
+ * @property {number[]} weekend the days nobody works, as `Date#getDay()` numbers (Sunday = 0)
+ * @property {{ center: [number, number], zoom: number, homeCenter: [number, number] }} map
+ *   where a map opens before it knows any marker: `center`/`zoom` for /map, `homeCenter` for the
+ *   home page's mini map (both zoom `zoom`)
+ * @property {string} siteDomain the production host, without scheme
+ * @property {PhoneRules} phone how a phone number of this market is written (MEH-4465)
+ */
+
+/**
+ * MEH-4465: the phone rules of a market. Each pattern is a national
+ * significant number (no calling code, no trunk prefix), as a RegExp source,
+ * and names the one question it answers. lib/phone.js reads them.
+ * @typedef {object} PhoneRules
+ * @property {string} trunkPrefix dialled before a national number at home («0»)
+ * @property {string} any any number of the market (schema.org telephone)
+ * @property {string} whatsapp a number a wa.me link may open
+ * @property {string} mobile a mobile, the key two notations are matched by
+ * @property {string} signup a number the sign-up forms accept
+ * @property {number[]} localGroups digit groups of a mobile as people read it at home
+ */
+
+/**
  * ISO 3166-1 alpha-2 code → the region's settings.
- * @type {Record<string, { timeZone: string }>}
+ * MEH-4444: the same values as backend/app/market.py (MARKETS); held equal by
+ * backend tests/test_meh4444_market.py.
+ * @type {Record<string, Region>}
  */
 export const REGIONS = {
-  // guard-ok: a zone name in the region table, not a formatter; the date is calendarDayIn (lib/israel-date.js).
-  IL: { timeZone: "Asia/Jerusalem" },
+  IL: {
+    // guard-ok: a zone name in the region table, not a formatter; the date is calendarDayIn (lib/israel-date.js).
+    timeZone: "Asia/Jerusalem",
+    currency: "ILS",
+    currencySymbol: "₪",
+    phoneCountryCode: "972",
+    geocodeCountry: "il",
+    locale: "he-IL",
+    // MEH-4465: the rules each frontend phone helper had of its own, by name.
+    // Backend twin: backend/app/utils/phone.py (libphonenumber with "IL").
+    phone: {
+      trunkPrefix: "0",
+      any: "[2-9]\\d{7,8}",
+      whatsapp: "[5-9]\\d{8}",
+      mobile: "5\\d{8}",
+      signup: "(?:5\\d|7[2-9])\\d{7}",
+      localGroups: [2, 3, 4],
+    },
+    // Friday and Saturday. Business days, «this weekend» and the no-send days follow it.
+    weekend: [5, 6],
+    // MEH-932 producer band for /map; the home page's mini map keeps its own Tel Aviv frame (MEH-939).
+    map: { center: [32.4, 34.95], zoom: 8, homeCenter: [32.0853, 34.7818] },
+    siteDomain: "mehamakor.co.il",
+  },
 };
 
 /** The market this site serves. */
 export const SITE_REGION = "IL";
+
+/**
+ * MEH-4444: the settings of the market this site serves. Read a market value
+ * from here; a literal (a zone, a currency, a calling code) anywhere else is
+ * counted by scripts/checks/market-hardcode-guard.sh.
+ * @type {Region}
+ */
+export const MARKET = REGIONS[SITE_REGION];
+
+/** The market's IANA time zone, for `Intl.DateTimeFormat({ timeZone })`. */
+export const MARKET_TIME_ZONE = MARKET.timeZone;
 
 /**
  * The IANA time zone of a region, or null for an unknown code.
