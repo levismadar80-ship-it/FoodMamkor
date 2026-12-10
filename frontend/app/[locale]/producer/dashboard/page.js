@@ -45,6 +45,7 @@ import { SwitchTrack } from "@/components/ui/Switch";
 import { copyOrThrow } from "@/lib/clipboard";
 import { getWhatsAppChatHref } from "@/lib/utils";
 import Input from "@/components/ui/Input";
+import Checkbox from "@/components/ui/Checkbox"; // MEH-4571
 import IconButton from "@/components/ui/IconButton";
 import AvailabilityStillRight from "@/components/dashboard/AvailabilityStillRight"; // MEH-2697
 import { useOwnerPageUpdated } from "@/lib/owner-page-updated"; // MEH-3902
@@ -890,20 +891,18 @@ export default function ProducerDashboardPage() {
               </Button>
             </div>
             {/* MEH-4571: a pause with no return date = «סגור זמנית». */}
-            <label className="mt-3 inline-flex items-center gap-2 min-h-touch text-sm text-fg-muted cursor-pointer">
-              <input
-                type="checkbox"
-                data-testid="availability-no-return-date"
-                checked={noReturnDate}
-                onChange={(e) => {
-                  setNoReturnDate(e.target.checked);
-                  if (e.target.checked) setVacationUntil("");
-                  setVacationDateError("");
-                }}
-                className="h-4 w-4 accent-primary"
-              />
+            <Checkbox
+              className="mt-3 text-sm text-fg-muted"
+              data-testid="availability-no-return-date"
+              checked={noReturnDate}
+              onChange={(e) => {
+                setNoReturnDate(e.target.checked);
+                if (e.target.checked) setVacationUntil("");
+                setVacationDateError("");
+              }}
+            >
               {t("availability.no_return_date")}
-            </label>
+            </Checkbox>
             {vacationDateError && (
               <p id="vacation-until-error" role="alert" className="mt-2 text-sm text-danger-600">
                 {vacationDateError}
