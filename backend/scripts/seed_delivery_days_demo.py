@@ -266,7 +266,7 @@ def _seeded_orders(db, producer: Producer) -> None:
     """The four orders flows/61 and flows/62 read (SEEDED_*), added as the
     owner adds an order (create_order with the business as actor: born
     confirmed, nothing sent to the buyer). Skipped when the day's set is
-    already there."""
+    already there; a set an older seed left half made is completed."""
     from app.models.product_orders import ProductOrder
 
     day = israel_today() + timedelta(days=SEEDED_ORDERS_AHEAD)
@@ -274,14 +274,14 @@ def _seeded_orders(db, producer: Producer) -> None:
         n.format(day=day)
         for n in (SEEDED_PICKUP, SEEDED_DELIVERY, SEEDED_PICKUP_B, SEEDED_KRAYOT)
     )
-    if (
-        db.query(ProductOrder)
-        .filter(
+    there = {
+        name
+        for (name,) in db.query(ProductOrder.customer_name).filter(
             ProductOrder.producer_id == producer.id,
             ProductOrder.customer_name.in_(names),
         )
-        .count()
-    ):
+    }
+    if there == set(names):
         return
     owner = db.query(User).filter(User.email == MANY_OWNER).one()
     point = {
@@ -331,6 +331,8 @@ def _seeded_orders(db, producer: Producer) -> None:
             "delivery_address": "העצמאות 7",
         },
     ):
+        if extra["customer_name"] in there:
+            continue
         body = OrderCreateIn(**common, **extra, idempotency_key=uuid.uuid4())
         create_order(db, body, owner, owner=Actor("business", owner.id))
     db.commit()

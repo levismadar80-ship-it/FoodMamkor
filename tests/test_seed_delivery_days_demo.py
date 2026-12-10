@@ -128,3 +128,25 @@ def test_the_orders_flows_61_and_62_read_are_seeded_once(db, category, monkeypat
     assert a.pickup_location_id != b.pickup_location_id
     assert (carmel.delivery_zone_name, krayot.delivery_zone_name) == (None, "הקריות")
     assert {r.slot_start.astimezone(ISRAEL_TZ).date() for r in rows} == {day}
+    # flows/62 reads these as they are (SEEDED_PRODUCT, the driver's address).
+    assert {i.name for r in rows for i in r.items} == {seed.PRODUCTS[0]["name"]}
+    assert carmel.delivery_address == "הנביאים 3"
+
+
+def test_a_set_an_older_seed_left_half_made_is_completed(db, category, monkeypatch):
+    """A local DB seeded earlier the same day by the two-order seed holds only
+    the first pair; the next seed adds the other two, not nothing."""
+    from datetime import timedelta
+
+    from app.models.product_orders import ProductOrder
+    from app.utils.clock import israel_today
+
+    monkeypatch.setattr(product_order_menu.settings, "product_orders_enabled", True)
+    seed = _load()
+    many, _ = seed.seed_delivery_days(db, "pw-4186-x")
+    day = israel_today() + timedelta(days=seed.SEEDED_ORDERS_AHEAD)
+    for name in (seed.SEEDED_PICKUP_B, seed.SEEDED_KRAYOT):
+        db.query(ProductOrder).filter_by(customer_name=name.format(day=day)).delete()
+    db.commit()
+    seed.seed_delivery_days(db, "pw-4186-y")
+    assert db.query(ProductOrder).filter_by(producer_id=many.id).count() == 4
