@@ -36,6 +36,7 @@ beforeEach(() => {
   window.sessionStorage.setItem("home_scroll_y", "1500");
   window.sessionStorage.setItem("home_visible_count", "16");
   scrollToSpy = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  vi.mocked(trackEvent).mockClear();
   vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => setTimeout(cb, 0));
 });
 afterEach(() => vi.restoreAllMocks());
@@ -74,7 +75,7 @@ describe("useHomePage back-navigation restore (MEH-2714)", () => {
     expect(scrollToSpy).toHaveBeenCalledWith(0, 1500);
     expect(scrollToSpy).toHaveBeenCalledTimes(1);
     // MEH-4167: the scroll from code is counted (WebKit 253171 risk on iOS).
-    expect(trackEvent).toHaveBeenCalledWith("list_restore_scroll", expect.objectContaining({ list: "home" }));
+    expect(trackEvent).toHaveBeenCalledWith("list_restore_scroll", { list: "home", delta_px: 1100 });
     expect(result.current.visibleCount).toBe(16);
   });
 
