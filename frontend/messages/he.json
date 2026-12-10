@@ -609,6 +609,7 @@
       "catalog_no_items": "לא מצאנו מוצרים. מתחת לשורת הכותרות צריכה להיות שורה לכל מוצר.",
       "catalog_sheet_too_big": "הגיליון גדול מדי. כדאי להשאיר בלשונית רק את רשימת המוצרים.",
       "review_photo_rejected": "אי אפשר לפרסם את התמונה הזו. אפשר לבחור תמונה אחרת.",
+      "review_not_found": "ביקורת לא נמצאה",
       "review_photo_not_found": "התמונה לא נמצאה",
       "review_photo_unhide_full": "בביקורת כבר יש 3 תמונות מוצגות. אפשר להסתיר אחת מהן ואז להחזיר את זו.",
       "upload_image_format": "רק תמונות JPG/PNG/WebP/GIF/HEIC מותרות",

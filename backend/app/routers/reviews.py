@@ -839,7 +839,7 @@ def delete_review(
     # row is the record that stops the photo coming back; deleting the review
     # would delete it with the review.
     if not is_admin and any(p.is_hidden for p in review.photos):
-        raise HTTPException(status_code=404, detail="ביקורת לא נמצאה")
+        raise HTTPException(status_code=404, detail=_ADMIN_REVIEW_NOT_FOUND)
     producer_id = review.producer_id
     photo_urls = review_photos.all_urls(review)
     db.delete(review)

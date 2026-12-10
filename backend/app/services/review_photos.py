@@ -263,7 +263,10 @@ def lock_review(db: Session, review: ProducerReview) -> None:
         .first()
     )
     if locked is None:
-        raise HTTPException(status_code=404, detail="ביקורת לא נמצאה")
+        raise HTTPException(
+            status_code=404,
+            detail=api_error_detail("review_not_found", "ביקורת לא נמצאה"),
+        )
     db.expire(review, ["photos"])
 
 
