@@ -7,7 +7,11 @@
  *           simulator measured 366–504 ms on /producers before the Intl cache
  *           (PR #6246); this tells us what real phones see, and whether a
  *           release brings it back.
- * Does NOT: run on a bfcache restore (no JS work to time) or a first load.
+ * Does NOT: run on a bfcache restore or a cross-document Back (no popstate),
+ *           a Back before hydration, or time async work after the first frame
+ *           (a transition, Suspense data). A Forward is counted too: it is the
+ *           same traversal. A reading whose frame started before the event
+ *           (negative) is dropped, so the data leans slow.
  *           Sends nothing by itself: `report` decides (trackEvent, consent-gated).
  */
 
@@ -34,6 +38,9 @@ export function installBackFirstFrame(win, report) {
     // time minus the event's is the freeze.
     win.requestAnimationFrame((/** @type {number} */ ts) => {
       const ms = Math.round(ts - t0);
+      // Hidden between the event and the frame: the frame waited for the tab,
+      // not for the page.
+      if (win.document?.visibilityState === "hidden") return;
       if (ms < 0 || ms > MAX_MS || sent >= MAX_REPORTS) return;
       sent += 1;
       report({ ms });

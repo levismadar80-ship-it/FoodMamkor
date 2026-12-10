@@ -3,7 +3,7 @@
 # tests/test_meh4456_analytics_events.py fails when a trackEvent() call names an
 # event missing here, or a row names an event no code sends. Renaming an event
 # breaks every PostHog insight that uses the old name: update them too.
-back_first_frame	diagnostic: ms from a Back (popstate) to the first frame after it, i.e. how long the page froze; at most 20 per page load (MEH-4167)
+back_first_frame	diagnostic: ms from a Back or Forward (popstate) to the first frame after it, i.e. how long the page froze; async work after that frame is not in it; at most 20 per page load (MEH-4167)
 business_page_viewed	a business page was opened, once per load (the ?from= tag and the entry source only, never the business)
 consumer_signup_submitted	a customer submitted the sign-up form
 contact_clicked	a visitor tapped a contact channel of a business (the channel only, never the business or the user)

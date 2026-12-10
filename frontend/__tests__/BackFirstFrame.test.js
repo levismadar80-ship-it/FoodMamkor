@@ -41,6 +41,16 @@ describe("back first frame", () => {
     expect(report).not.toHaveBeenCalled();
   });
 
+  it("sends nothing when the tab hides between the Back and the frame", () => {
+    const w = fakeWindow();
+    const report = vi.fn();
+    installBackFirstFrame(w.win, report);
+    w.pop(1000);
+    w.win.document.visibilityState = "hidden";
+    w.frame(4000);
+    expect(report).not.toHaveBeenCalled();
+  });
+
   it("drops a reading on another clock (negative or over 10 s)", () => {
     const w = fakeWindow();
     const report = vi.fn();
