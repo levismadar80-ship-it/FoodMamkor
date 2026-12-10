@@ -53,6 +53,7 @@ from app.services.producer_queries import (
 from app.services.store_condition import on_site_condition as _on_site_condition
 from app.services.cuisine_filter import apply_declared_filters  # MEH-4372, MEH-4368
 from app.services.listing_extra_filters import apply_extra_filters
+from app.services.list_changes import apply_time_window
 from app.services.store_condition import walk_in_store_condition
 from app.services.verification_status import verified_current_condition
 from app.utils.clock import israel_now, israel_today, utc_now
@@ -1466,11 +1467,8 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
         if exclude is not None:
             q = q.filter(Producer.id != exclude)
             count_q = count_q.filter(Producer.id != exclude)
-        # MEH-2109: a cursor pins the list to the moment its first page was read.
-        created_before = filters.get("created_before")
-        if created_before is not None:
-            q = q.filter(Producer.created_at <= created_before)
-            count_q = count_q.filter(Producer.created_at <= created_before)
+        # MEH-2109: the cursor's snapshot (services/list_changes.py).
+        q, count_q = apply_time_window(q, count_q, filters)
         return q, count_q
 
     q, count_q = _queries(search_q)

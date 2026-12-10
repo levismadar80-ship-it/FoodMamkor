@@ -127,13 +127,14 @@ def _raw_cursor(payload):
 def test_a_hand_made_cursor_out_of_bounds_is_a_hebrew_422(client, payload):
     reply = client.get(f"/producers?cursor={_raw_cursor(payload)}")
     assert reply.status_code == 422
-    assert "הסמן" in reply.json()["detail"]
+    assert reply.json()["detail"]["code"] == "bad_cursor"
+    assert "הסמן" in reply.json()["detail"]["message"]
 
 
 def test_a_broken_cursor_is_a_hebrew_422(client):
     reply = client.get("/producers?cursor=not-a-cursor")
     assert reply.status_code == 422
-    assert any("֐" <= ch <= "׿" for ch in reply.json()["detail"])
+    assert any("֐" <= ch <= "׿" for ch in reply.json()["detail"]["message"])
 
 
 def test_the_public_spec_offers_the_cursor(client):

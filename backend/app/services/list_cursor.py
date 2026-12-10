@@ -20,7 +20,8 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
 
-_BAD_CURSOR = "הסמן לדף הבא לא תקין. התחילו מהדף הראשון, בלי cursor."
+from app.api_errors import api_error_detail
+
 _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 # Far past any real walk (100 rows a page), and inside Postgres' bigint: a
 # hand-made offset of 10**30 was a 500 before this cap (reviewer probe).
@@ -52,4 +53,9 @@ def decode(cursor: str) -> tuple[int, datetime]:
             raise ValueError
         return offset, _EPOCH + timedelta(microseconds=stamp)
     except (binascii.Error, ValueError, KeyError, TypeError, OverflowError, OSError):
-        raise HTTPException(status_code=422, detail=_BAD_CURSOR) from None
+        raise HTTPException(
+            status_code=422,
+            detail=api_error_detail(
+                "bad_cursor", "הסמן לדף הבא לא תקין. התחילו שוב מהדף הראשון."
+            ),
+        ) from None
