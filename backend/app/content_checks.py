@@ -603,6 +603,14 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "app.services.review_photos.moderate_photo",
         ),
     ),
+    "POST /producers/me/testimonials": (
+        d(
+            "admin_review",
+            "<file>",
+            "MEH-4271: a praise screenshot shows nowhere until an admin approves "
+            "it in /admin/testimonials",
+        ),
+    ),
     "POST /upload/kashrut-cert": (
         d(
             "admin_review",

@@ -533,6 +533,20 @@ class ProducerDetailOut(ProducerListOut):
     def _null_groups_are_empty(cls, v: Any) -> Any:
         return v or []
 
+    # MEH-4271: customer-praise screenshots, admin-APPROVED URLs only. The
+    # column holds pending/rejected too; this filter is the one public gate
+    # (same rule as services/testimonials.approved_urls). Never a review.
+    testimonial_images: list[str] = []
+
+    @field_validator("testimonial_images", mode="before")
+    @classmethod
+    def _approved_testimonials_only(cls, v: Any) -> list[str]:
+        return [
+            str(e["url"])
+            for e in (v or [])
+            if isinstance(e, dict) and e.get("status") == "approved" and e.get("url")
+        ]
+
     delivery_areas: list[DeliveryAreaOut] = []
     report_count: int = 0
     created_at: datetime | None = None

@@ -138,6 +138,8 @@ export const BUSINESS_FEATURES = [
   { id: "reservist_diet_tags", group: "trust", status: "live", codeRef: ["frontend/app/[locale]/producer/[id]/components/ProducerHeader.jsx", "frontend/lib/badges.js", "frontend/app/[locale]/producer/dashboard/edit/ReservistOwnedCard.jsx", "frontend/app/[locale]/producer/dashboard/edit/TagsCard.jsx"] },
   { id: "reviews_contacted", group: "trust", status: "live", tile: { icon: "Star" }, codeRef: ["backend/app/routers/reviews.py", "frontend/components/ReviewsSection.jsx", "frontend/components/ReviewReportMenu.jsx", "frontend/app/[locale]/producer/dashboard/reviews/page.js"], dashboard: { home: "tools", href: "/producer/dashboard/reviews" } },
   { id: "review_request", group: "trust", status: "live", codeRef: ["frontend/components/producer/RequestReviewCard.jsx"] },
+  // MEH-4271: customer-praise screenshots, admin-approved, under «עליי».
+  { id: "testimonial_screenshots", group: "trust", status: "live", codeRef: ["frontend/components/producer/TestimonialsCard.jsx", "frontend/app/[locale]/producer/[id]/components/TestimonialShots.jsx", "backend/app/routers/testimonials.py"] },
 
   // ── insights ────────────────────────────────────────────────────────────
   { id: "views", group: "insights", status: "live", tile: { icon: "Eye" }, codeRef: ["frontend/app/[locale]/producer/dashboard/insights/page.js", "backend/app/routers/producer_me.py"] },

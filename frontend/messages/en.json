@@ -588,6 +588,8 @@
       "video_pending_changed": "The business changed the link meanwhile. Refresh and check the new video.",
       "oauth_request_invalid": "The connection request is not valid. Start the connection again from the assistant.",
       "oauth_no_business": "This connection is for business owners, and this account is not linked to any business.",
+      "testimonial_cap": "You can upload up to {max} praise screenshots. To add a new one, delete one first.",
+      "testimonial_not_found": "The screenshot was not found.",
       "oauth_not_admin": "This connection is for the admin account only.",
       "oauth_admin_needs_passkey": "To connect an assistant to the admin account, first add a passkey in the security settings.",
       "oauth_admin_passkey_failed": "We could not confirm with the passkey. Please try again.",
@@ -1333,6 +1335,11 @@
         "manual_send_total_estimate": "Add the order · up to ₪{total}",
         "manual_after_send": "The order goes on your list as confirmed. The site sends no messages about it.",
         "seller_law_source": "What the law asks of a business selling online (Kol Zchut, Hebrew)"
+      },
+      "testimonials": {
+        "heading": "What customers wrote to us",
+        "label": "Screenshots the business chose to show. Mehamakor does not verify what they say.",
+        "open": "Open praise screenshot {n} of {count}"
       }
     },
     "card": {
@@ -2162,6 +2169,7 @@
         "settings": "Settings",
         "help": "Help",
         "name_change_requests": "Name changes",
+        "testimonials": "Praise screenshots",
         "videos": "Videos"
       },
       "nav_sections": {
@@ -3873,6 +3881,14 @@
             "You can cancel an open group or one that reached its goal, and mark a group that reached its goal as fulfilled. A cancelled or fulfilled group stays that way."
           ]
         },
+        "testimonials": {
+          "q": "How do I approve a praise screenshot?",
+          "steps": [
+            "Each business shows the screenshots it uploaded that are waiting.",
+            "Check that no customer name or photo is visible.",
+            "«Approve» shows it on the business page under «About». «Reject» tells the business it was not approved."
+          ]
+        },
         "videos": {
           "q": "How do I approve a business's video?",
           "steps": [
@@ -3945,6 +3961,22 @@
       "shown_of": "Showing {shown} of {count}",
       "more_rows": "{count} more in this group. Narrow the search.",
       "empty": "No copy matches the search"
+    },
+    "testimonials": {
+      "subtitle": "{count, plural, one {One business waiting} other {# businesses waiting}}",
+      "empty": "No screenshots waiting for approval",
+      "hint": "Approve only a screenshot that shows no customer name or photo.",
+      "open_full": "Open the screenshot full size",
+      "approved_toast": "Approved. It now appears on the business page",
+      "rejected_toast": "Screenshot rejected",
+      "load_error": "Couldn't load the screenshots",
+      "update_error": "Couldn't update the screenshot",
+      "view_label": "What to show",
+      "view_pending": "Waiting for approval",
+      "view_approved": "Live on pages",
+      "take_down": "Remove from page",
+      "empty_approved": "No screenshots are live on pages",
+      "taken_down_toast": "Removed from the business page"
     },
     "videos": {
       "title": "Videos to approve",
@@ -8060,6 +8092,16 @@
         "copied": "Message copied. Paste it into any chat.",
         "copy_failed": "Couldn't copy. Select the text above and copy it."
       },
+      "testimonials": {
+        "title": "Praise you received",
+        "hint": "Up to {max} screenshots. Under privacy law, hide the customer's name and photo before uploading. We approve every screenshot.",
+        "upload_cta": "Upload a screenshot",
+        "pending": "Waiting for our approval",
+        "approved": "On your page",
+        "rejected": "Not approved: a customer's name or photo is visible",
+        "nudge": "Want it to count as a review? Send her the link to write one.",
+        "image_alt": "Screenshot of customer praise"
+      },
       "video": {
         "label": "Video",
         "where": "Shown on the main photo of your business page",
@@ -10090,6 +10132,9 @@
       },
       "google_profile": {
         "label": "Link your Google profile and check its details match"
+      },
+      "testimonial_screenshots": {
+        "label": "Screenshots of customer praise, on your page"
       },
       "video": {
         "label": "A video on your page: paste a link from YouTube, Instagram or Facebook"

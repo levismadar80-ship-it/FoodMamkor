@@ -1,0 +1,150 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   admin/testimonials/page
+ * Purpose:  The admin's queue of customer-praise screenshots: per business,
+ *           each screenshot waiting, approve or reject. An approved one shows
+ *           on the business page under «עליי» (MEH-4271). The second view,
+ *           «מופיעים בדפים», lists the live ones so she can take one down.
+ * Touches:  GET /admin/testimonials?status=pending|approved (read);
+ *           PUT /admin/producers/{id}/testimonials/{tid} (write — the ONLY
+ *           path that makes a screenshot public).
+ * Does NOT: upload or delete (the owner does, TestimonialsCard.jsx), or touch
+ *           reviews and the rating — a screenshot is never a review.
+ * Related:  app/[locale]/admin/name-change-requests/page.js (the queue idiom
+ *           this mirrors: drop a decided item, toast);
+ *           backend/app/routers/testimonials.py (admin_router).
+ * History:  MEH-4271 (creation, chunk 4).
+ */
+
+import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import api from "@/lib/api";
+import { showToast } from "@/lib/toast";
+import { AdminTestimonialQueueSchema } from "@/lib/api-responses";
+import { SkeletonList } from "@/components/Skeleton";
+import Button from "@/components/ui/Button";
+import Heading from "@/components/ui/Heading";
+import Link from "@/components/ui/Link";
+import PillChoice from "@/components/ui/PillChoice";
+
+/** @typedef {{ id: string, url: string }} QueueShot */
+/** @typedef {{ producer_id: string, producer_name: string, items: QueueShot[] }} Row */
+/** @typedef {"pending" | "approved"} View */
+
+/** @param {{ shot: QueueShot, busy: boolean, live: boolean, onDecide: (status: "approved" | "rejected") => void }} props */
+function ShotTile({ shot, busy, live, onDecide }) {
+  const t = useTranslations("admin.testimonials");
+  const tName = useTranslations("admin.name_change_requests");
+  return (
+    <li className="w-40 shrink-0 space-y-2" data-testid="testimonial-queue-shot">
+      {/* The admin must read the screenshot at full size to see a name or a face. */}
+      <Link href={shot.url} variant="muted" target="_blank" rel="noopener noreferrer" aria-label={t("open_full")} className="block rounded-md">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={shot.url} alt="" className="w-40 h-56 object-contain rounded-md border border-border bg-surface" />
+      </Link>
+      {live ? (
+        <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => onDecide("rejected")} data-testid="testimonial-take-down">
+          {t("take_down")}
+        </Button>
+      ) : (
+        <div className="flex gap-2">
+          <Button type="button" variant="primary" size="sm" disabled={busy} onClick={() => onDecide("approved")} data-testid="testimonial-approve">
+            {tName("approve")}
+          </Button>
+          <Button type="button" variant="outlined" size="sm" disabled={busy} onClick={() => onDecide("rejected")} data-testid="testimonial-reject">
+            {tName("reject")}
+          </Button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+export default function AdminTestimonialsPage() {
+  const t = useTranslations("admin.testimonials");
+  const tc = useTranslations("admin");
+  const [view, setView] = useState(/** @type {View} */ ("pending"));
+  const [rows, setRows] = useState(/** @type {Row[] | null} */ (null));
+  const [busyId, setBusyId] = useState(/** @type {string | null} */ (null));
+  const live = view === "approved";
+
+  useEffect(() => {
+    api
+      .get("/admin/testimonials", { params: { status: view } })
+      .then((r) => {
+        const parsed = AdminTestimonialQueueSchema.safeParse(r.data); // rule 19
+        if (!parsed.success) throw new Error("bad testimonial queue payload");
+        setRows(/** @type {Row[]} */ (parsed.data));
+      })
+      .catch(() => {
+        setRows([]);
+        showToast.error(t("load_error"));
+      });
+  }, [t, view]);
+
+  /** @param {string} producerId @param {string} shotId @param {"approved" | "rejected"} status */
+  const decide = async (producerId, shotId, status) => {
+    setBusyId(shotId);
+    try {
+      await api.put(`/admin/producers/${producerId}/testimonials/${shotId}`, { status });
+      // Drop the decided screenshot, and the business once nothing waits.
+      setRows((prev) =>
+        (prev || [])
+          .map((r) => (r.producer_id === producerId ? { ...r, items: r.items.filter((s) => s.id !== shotId) } : r))
+          .filter((r) => r.items.length > 0),
+      );
+      const toast = { approved: "approved_toast", rejected: live ? "taken_down_toast" : "rejected_toast" }[status];
+      showToast.success(t(toast));
+    } catch {
+      showToast.error(t("update_error"));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <div className="space-y-6" dir="rtl">
+      <div>
+        <Heading level={1} size={2}>{tc("layout.nav.testimonials")}</Heading>
+        {rows && !live && <p className="text-muted text-sm mt-1">{t("subtitle", { count: rows.length })}</p>}
+        <p className="text-sm mt-1">{t("hint")}</p>
+      </div>
+      <PillChoice
+        label={t("view_label")}
+        hideLabel
+        value={view}
+        onChange={(v) => {
+          setRows(null); // skeleton until the other view loads
+          setView(/** @type {View} */ (v));
+        }}
+        testId="testimonial-view"
+        options={[
+          { value: "pending", label: t("view_pending") },
+          { value: "approved", label: t("view_approved") },
+        ]}
+      />
+
+      {!rows && <SkeletonList count={3} label={tc("common.loading_f")} />}
+      {rows && rows.length === 0 && (
+        <div className="bg-surface border border-border rounded-md p-8 text-center text-fg-muted" data-testid="testimonial-queue-empty">
+          {live ? t("empty_approved") : t("empty")}
+        </div>
+      )}
+
+      {rows?.map((r) => (
+        <section key={r.producer_id} className="bg-surface border border-border rounded-md p-5 space-y-3" data-testid="testimonial-queue-row">
+          <Link href={`/admin/producers/${r.producer_id}/edit`} className="font-semibold">
+            {r.producer_name}
+          </Link>
+          <ul className="flex gap-4 overflow-x-auto pb-2">
+            {r.items.map((s) => (
+              <ShotTile key={s.id} shot={s} busy={busyId === s.id} live={live} onDecide={(status) => decide(r.producer_id, s.id, status)} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}

@@ -560,6 +560,9 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
     .array(z.object({ id: z.string(), name: z.string() }))
     .nullable()
     .optional(),
+  // MEH-4271: admin-approved praise screenshots (URLs only). Declared for the
+  // same reason: an undeclared key is stripped and the block would never show.
+  testimonial_images: z.array(z.string()).nullable().optional(),
   // MEH-339: the approved video (ProducerDetailOut.video, VideoOut). Declared
   // because z.object strips undeclared keys: without it the «סרטון» chip
   // never reaches the page.

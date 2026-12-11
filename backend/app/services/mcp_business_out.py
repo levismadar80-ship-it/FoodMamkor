@@ -316,6 +316,8 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "product_groups": "Menu sections; each product is listed on its own.",
     "custom_questions": "Questions asked at order time; the site order form shows them.",
     "by_arrangement": "A card label; order_hours and get_order_menu say when it takes orders.",
+    # MEH-4271: screenshots the business chose; the site does not verify them.
+    "testimonial_images": "Unverified praise screenshots, not reviews; rating answers quality.",
 }
 
 PRODUCT_FIELDS_SHOWN: frozenset[str] = frozenset(

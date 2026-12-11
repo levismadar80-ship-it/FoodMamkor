@@ -74,6 +74,7 @@ from app.routers import (
     public_openapi,
     billing,
     product_organize,
+    testimonials,
     producer_google_profile,
     product_describe,
     menu_import,
@@ -126,6 +127,10 @@ def _include_producer_me(app: FastAPI) -> None:
     app.include_router(review_reply_suggest.router)
     # MEH-3483: «ספרו לנו על העסק» — owner + admin draft of the page fields
     app.include_router(page_fill.router)
+    # MEH-4271: praise screenshots, owner (/producers/me/testimonials) + admin
+    # queue (/admin/testimonials); here to keep register_routers short.
+    app.include_router(testimonials.router)
+    app.include_router(testimonials.admin_router)
     # owner assistant (26/11): POST /chat/owner, the dashboard's own assistant
     app.include_router(chat_owner.router)
     # MEH-4013: POST /chat/owner/product-photo, a product photo in the assistant

@@ -605,6 +605,7 @@ producers.price_range	business	a business page
 producers.primary_contact_method	business	a business page
 producers.producer_license_number	business	a business page
 producers.product_groups	business	a business page
+producers.testimonial_images	business	a business page: screenshots of customer praise the business uploads; the business must hide the customer's name and photo, and an admin approves each before it is public (MEH-4271)
 producers.recommended_at	business	a business page
 producers.recommended_note	business	a business page
 producers.referral_source	business	a business page

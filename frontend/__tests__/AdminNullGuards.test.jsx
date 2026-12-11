@@ -27,6 +27,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Trash: (p) => <span {...p} />,
   Truck: (p) => <span {...p} />,
   Users: (p) => <span {...p} />,
+  Quotes: (p) => <span {...p} />,
   VideoCamera: (p) => <span {...p} />,
   Warning: (p) => <span {...p} />,
 }));

@@ -161,6 +161,7 @@ def build() -> dict[str, object]:
         "max_products": limits.MAX_PRODUCTS,
         "max_variants_per_product": limits.MAX_VARIANTS_PER_PRODUCT,
         "max_delivery_zones": limits.MAX_DELIVERY_ZONES,
+        "max_testimonial_images": limits.MAX_TESTIMONIAL_IMAGES,  # MEH-4271
         # Form fields.
         "max_delivery_money": schemas.MAX_DELIVERY_MONEY,
         "max_producer_categories": schemas.MAX_PRODUCER_CATEGORIES,
