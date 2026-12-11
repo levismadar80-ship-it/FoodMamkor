@@ -581,6 +581,20 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
     })
     .nullable()
     .optional(),
+  // MEH-4569: the live updates the business wrote (ProducerDetailOut.posts,
+  // newest first). Declared because z.object strips undeclared keys: without
+  // it the «עדכונים מבית העסק» card never reaches the page.
+  posts: z
+    .array(
+      z.object({
+        id: z.string(),
+        body: z.string(),
+        image_url: z.string().nullable().optional(),
+        created_at: z.string(),
+        expires_at: z.string(),
+      }),
+    )
+    .optional(),
 });
 
 // MEH-779: response shape of GET /producers — an array of producers.

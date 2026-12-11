@@ -1495,6 +1495,40 @@
       "done_closed": "Updated. Your page will show «Not accepting orders» on these days.",
       "done_stop": "Updated.",
       "already_set": "The holiday days are already set on your page. You can change them under «Other hours»."
+    },
+    "posts": {
+      "page_title": "Updates and offers",
+      "tile_sub": "A short update for followers, and an offer for customers",
+      "card_title": "Updates",
+      "intro": "Something new customers should know? Write a few words. The update shows on your page, and people who saved your business get a notification.",
+      "not_approved_note": "Your business isn't on the site yet. An update you post now shows on your page once it's approved.",
+      "cap_reached": "You already have {max} live updates. To post a new one, delete one of them.",
+      "body_label": "What would you like to share?",
+      "body_placeholder": "For example: the first goat cheese of the season is out",
+      "counter": "{count}/{max}",
+      "uploading": "Uploading image…",
+      "image_cta": "Add an image (optional)",
+      "image_replace_cta": "Replace image",
+      "image_remove_cta": "Remove image",
+      "days_label": "How long to show it?",
+      "days_7": "A week",
+      "days_30": "A month",
+      "days_90": "3 months",
+      "closed_hint": "Closed for a holiday or vacation? Better to set <hours>special hours</hours> or turn on <vacation>vacation mode</vacation>, so the opening hours on your page are right too.",
+      "publish_cta": "Post the update",
+      "published": "The update is posted",
+      "list_heading": "Live updates",
+      "load_error": "We couldn't load your updates.",
+      "retry_cta": "Try again",
+      "loading": "Loading updates…",
+      "empty": "No live updates yet.",
+      "shown_until": "Shown until {date}",
+      "delete_confirm_cta": "Yes, delete",
+      "delete_cancel_cta": "Cancel",
+      "delete_cta": "Delete",
+      "upload_error": "The image didn't upload. Try again.",
+      "publish_error": "The update wasn't posted. Try again.",
+      "delete_error": "Couldn't delete it. Try again."
     }
   },
   "recipes": {
@@ -8272,6 +8306,7 @@
       "row_new_recipe": "New recipes",
       "row_new_group_buy": "New group buys",
       "row_new_rescue": "Surprise bags",
+      "row_new_post": "Updates from the business",
       "row_whatsapp_opt_in": "Send via WhatsApp",
       "phone_required_prompt": "To get WhatsApp updates we'll need your phone number",
       "phone_save_cta": "Save and enable",
@@ -10139,6 +10174,10 @@
       "offer": {
         "label": "An offer for customers, with an end date",
         "tip": "A deal shown on your page, for example a discount on a first order. You choose how long it runs."
+      },
+      "posts": {
+        "label": "Short updates on your page",
+        "tip": "A few words and a photo about what's new. The update shows on your page, and people who saved your business get a notification."
       },
       "group_buys": {
         "label": "Group buys",
