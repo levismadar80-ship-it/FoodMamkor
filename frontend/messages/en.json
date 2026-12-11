@@ -6389,7 +6389,7 @@
         "s6": {
           "i0": "Address. It stays with you and your team, and people who sign up get it after they register.",
           "i1": "You can also set a minimum number of participants for the meeting to go ahead. A free meeting? Leave the price empty.",
-          "i2": "For an experience, remove the date, and everyone who signed up for it gets an email about the cancellation. For an event, tap «Cancel» next to it in your events list.",
+          "i2": "For an experience, remove the date, and everyone who signed up for it gets an email about the cancellation. For an event, open the ⋮ menu next to it in your events list and choose «Cancel».",
           "i3": "When someone signs up, it shows under «Waiting for you» in the overview."
         }
       }
