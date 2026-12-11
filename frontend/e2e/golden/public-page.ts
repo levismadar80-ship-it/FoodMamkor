@@ -21,7 +21,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 /** The page's 60 s revalidate, then one stale serve while Next rebuilds it
  * (~120 s worst case): 150 s is that window with room, not a runner-speed
  * budget. `/producers/by-slug` sets no Cache-Control, so no edge window adds. */
-export const PUBLIC_PAGE_FRESHNESS_MS = 150_000;
+const PUBLIC_PAGE_FRESHNESS_MS = 150_000;
 
 export async function expectOnPublicPage(
   page: Page,
