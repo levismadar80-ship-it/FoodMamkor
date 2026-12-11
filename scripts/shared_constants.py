@@ -172,6 +172,7 @@ def build() -> dict[str, object]:
         "max_order_ranges_per_day": schemas.MAX_ORDER_RANGES_PER_DAY,
         "max_special_dates": schemas.MAX_SPECIAL_DATES,
         "special_note_max": schemas.SPECIAL_NOTE_MAX_LENGTH,
+        "extra_hours_kinds": list(schemas.EXTRA_HOURS_KINDS),  # MEH-4563
         "recipe_max_servings": recipes_outreach.RECIPE_MAX_SERVINGS,
         "claim_code_length": share_links.CODE_LENGTH,
         "latin_slug_max": LATIN_SLUG_MAX,

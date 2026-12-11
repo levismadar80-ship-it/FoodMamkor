@@ -302,6 +302,41 @@ OUTPUT_DOCS: dict[str, Docs] = {
             "Date overrides (YYYY-MM-DD): ranges of {open, close}, [] = closed "
             "that day, and an optional Hebrew note. null: none."
         ),
+        "more_hours": (
+            "Services with hours of their own beside the opening hours, e.g. a "
+            "self-service fridge or a restaurant's kitchen: kind, always_open "
+            "(true = 24/7), and hours per English weekday as lists of {open, "
+            "close} when not always open. The business may be closed while one "
+            "is open. Returned as stored, also while the business is on "
+            "vacation (then nothing is open). null: none."
+        ),
+        "more_hours[].kind": (
+            "One of self_service (a fridge or stand in self service), kitchen, "
+            "takeout, delivery, breakfast, brunch, lunch, dinner, happy_hours "
+            "(schemas.EXTRA_HOURS_KINDS)."
+        ),
+        "more_hours[].always_open": "true: open 24 hours, every day.",
+        "more_hours[].hours": (
+            "When not always open: per English weekday, lists of {open, close} "
+            "in Israel time; a day absent = closed. null when always_open."
+        ),
+        **{
+            f"more_hours[].hours.{d}{tail}": text
+            for d in (
+                "sunday",
+                "monday",
+                "tuesday",
+                "wednesday",
+                "thursday",
+                "friday",
+                "saturday",
+            )
+            for tail, text in (
+                ("", f"{d.capitalize()}'s time ranges."),
+                ("[].open", "Opens, HH:MM 24h, Israel time."),
+                ("[].close", "Closes, HH:MM 24h."),
+            )
+        },
         "payment": (
             "How it is paid, as the business declared: methods (bit, paybox, "
             "bank_transfer, cash, credit_card), timing (advance, on_pickup, "

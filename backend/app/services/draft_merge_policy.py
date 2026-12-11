@@ -78,6 +78,7 @@ OWNER_WINS = (
     "payment_info",
     "order_window",
     "special_hours",
+    "extra_hours",
     "custom_questions",
     "coverage_cta_enabled",
     "weekly_summary_opt_out",

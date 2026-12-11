@@ -127,7 +127,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "delivery_zones.delivery_days delivery_zones.order_cutoff_day "
             "delivery_zones.order_cutoff_time delivery_zones.previous_name "
             "primary_contact_method vegan_scope vegetarian_scope "
-            "gluten_free_facility lactose_free_facility order_window images "
+            "gluten_free_facility lactose_free_facility order_window extra_hours images "
             "logo_url owner_photo_url website instagram facebook whatsapp_group "
             "external_order_form producer_license_number contact_name",
             "fixed values, cities, times, URLs (a swapped link pings the admin: "

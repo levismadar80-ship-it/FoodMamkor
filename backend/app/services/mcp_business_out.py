@@ -118,6 +118,8 @@ def detail_extra(detail: Any, clip: Any) -> dict[str, Any]:
         "lactose_free_kitchen": detail.lactose_free_facility,
         "order_hours": detail.order_window,
         "special_hours": detail.special_hours,
+        # MEH-4563: a service with hours of its own (a 24/7 self-service fridge).
+        "more_hours": detail.extra_hours,
         "payment": detail.payment_info,
         "places": [_place(loc) for loc in detail.locations[:20]],
         "sold_in_stores": list(detail.partner_stores)[:30],
@@ -237,6 +239,7 @@ BUSINESS_FIELDS_SHOWN: frozenset[str] = frozenset(
         "lactose_free_facility",
         "order_window",
         "special_hours",
+        "extra_hours",
         "payment_info",
         "locations",
         "partner_stores",

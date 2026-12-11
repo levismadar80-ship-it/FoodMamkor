@@ -427,6 +427,30 @@ def _cutoff(day: Any, time: Any) -> str | None:
     return f"{day} {time}" if day and time else None
 
 
+def extra_open_now(producer: Any, state: str | None, now: datetime) -> list[str]:
+    """MEH-4563: the kinds of «שעות נוספות» open at `now` (Israel time). The
+    site's rule (frontend/lib/extra-hours.js extraOpenAt): vacation or pause,
+    or a date marked closed in special_hours, closes every service; other
+    special hours are the business's, not the service's."""
+    if state not in (None, "accepting_orders") or not isinstance(
+        producer.extra_hours, list
+    ):
+        return []
+    today = (producer.special_hours or {}).get(now.date().isoformat())
+    if isinstance(today, dict) and today.get("ranges") == []:
+        return []
+    clock, day = now.strftime("%H:%M"), now.strftime("%A").lower()
+    return [
+        item["kind"]
+        for item in producer.extra_hours
+        if item.get("always_open")
+        or any(
+            r["open"] <= clock < r["close"]
+            for r in (item.get("hours") or {}).get(day, [])
+        )
+    ]
+
+
 def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_days
     producer: Any,
     question: str,
@@ -476,6 +500,11 @@ def facts(  # noqa: PLR0913 — keyword-only page context, MEH-4198 adds point_d
         if is_open or state not in (None, "accepting_orders")
         else next_opening(hours, now),
         "special_hours": producer.special_hours,
+        # MEH-4563: a service with hours of its own (self_service = a fridge or
+        # stand in self service; always_open = 24/7), and which of them is
+        # open now: it can be open while the business is closed.
+        "extra_hours": producer.extra_hours,
+        "extra_services_open_now": extra_open_now(producer, state, now),
         "order_window": producer.order_window,
         "on_vacation_until": until,
         "taking_orders": state,
@@ -552,7 +581,9 @@ PREAMBLE = (
     "על משלוח לעיר: delivers_to_asked_city הוא התשובה (null = משלוחים בתיאום "
     "מראש, בלי רשימת ערים: כתבי את זה והציעי לשאול את בית העסק); אל תנחשי. "
     "על שעות: open_now הוא התשובה (null = השעות כתובות בצורה שאי אפשר לחשב, "
-    "ציטטי את opening_hours). מתי נפתחים שוב: next_opening הוא התשובה; "
+    "ציטטי את opening_hours). extra_services_open_now: שירותים עם שעות משלהם "
+    "(extra_hours, למשל מקרר בשירות עצמי) שפתוחים עכשיו גם כשהעסק סגור; "
+    "אם יש בה משהו, אמרי שהשירות פתוח עכשיו. מתי נפתחים שוב: next_opening הוא התשובה; "
     "אל תחשבי ימים או שעות בעצמך, ובדקי ב-special_hours אם יש שינוי באותו יום. "
     "מתי המשלוח הבא לעיר: next_delivery של אותה עיר הוא התשובה (null = אין "
     "תאריך שאפשר לחשב); אל תחשבי תאריכים בעצמך. "

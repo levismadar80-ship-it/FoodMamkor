@@ -625,6 +625,7 @@ producers.secondary_phone_label	business	a business page
 producers.short_description	business	a business page
 producers.slug	business	a business page
 producers.special_hours	business	a business page
+producers.extra_hours	business	a business page
 producers.status	business	a business page
 producers.story_card_url	business	a business page
 producers.submitted_for_review_at	business	a business page

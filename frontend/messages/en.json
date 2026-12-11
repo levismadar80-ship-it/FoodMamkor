@@ -1408,6 +1408,51 @@
       "save_error": "Save failed. Please try again.",
       "card_free_above": "free over {amount}",
       "card_delivery_sr": "Delivery"
+    },
+    "extra_hours": {
+      "heading": "More hours",
+      "kinds": {
+        "self_service": "Self-service fridge",
+        "kitchen": "Kitchen",
+        "takeout": "Pickup and takeout",
+        "delivery": "Delivery hours",
+        "breakfast": "Breakfast",
+        "brunch": "Brunch",
+        "lunch": "Lunch",
+        "dinner": "Dinner",
+        "happy_hours": "Happy hour"
+      },
+      "kind_options": {
+        "self_service": "Self-service fridge or stand"
+      },
+      "always_open": "Open 24 hours, every day",
+      "add_link": "+ Add hours for another service",
+      "kind_label": "What is open at these hours",
+      "summary_always_open": {
+        "self_service": "Fridge 24/7",
+        "kitchen": "Kitchen 24/7",
+        "takeout": "Pickup 24/7",
+        "delivery": "Delivery 24/7",
+        "breakfast": "Breakfast 24/7",
+        "brunch": "Brunch 24/7",
+        "lunch": "Lunch 24/7",
+        "dinner": "Dinner 24/7",
+        "happy_hours": "Happy hour 24/7"
+      },
+      "save_success": "More hours saved",
+      "no_days": "Pick at least one day, or mark it open 24 hours",
+      "open_now_card": {
+        "self_service": "The fridge is open now",
+        "kitchen": "The kitchen is open now",
+        "takeout": "Pickup is open now",
+        "delivery": "Delivering now",
+        "breakfast": "Serving breakfast now",
+        "brunch": "Serving brunch now",
+        "lunch": "Serving lunch now",
+        "dinner": "Serving dinner now",
+        "happy_hours": "Happy hour now"
+      },
+      "orders_reopen": "Orders open {day} at {time}"
     }
   },
   "recipes": {
@@ -9819,7 +9864,7 @@
         "label": "Pick one product to show first on your page"
       },
       "hours": {
-        "label": "Opening hours, order hours and special hours for holidays",
+        "label": "Opening hours, order hours, special hours for holidays and more hours for a service such as a self-service fridge",
         "tile_title": "Hours",
         "tile_line": "Opening, ordering and holidays"
       },

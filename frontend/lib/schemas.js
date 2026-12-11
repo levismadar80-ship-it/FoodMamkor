@@ -437,6 +437,23 @@ export const ProducerListSchema = z.object({
     )
     .nullable()
     .optional(),
+  // MEH-4563: «שעות נוספות» — the search card reads it for «המקרר פתוח עכשיו»,
+  // so it is declared here (z.object strips undeclared keys). Permissive for the
+  // same all-or-nothing-feed reason as order_window: lib/extra-hours.js skips an
+  // entry it cannot read, never the whole business.
+  extra_hours: z
+    .array(
+      z.object({
+        kind: z.string(),
+        always_open: z.boolean().nullable().optional(),
+        hours: z
+          .record(z.string(), z.union([OrderWindowRange, z.array(OrderWindowRange)]).nullable())
+          .nullable()
+          .optional(),
+      }),
+    )
+    .nullable()
+    .optional(),
   // MEH-1678: the producer-level pair from ProducerListOut
   // (backend/app/schemas/schemas.py:2125-2135) — DISTINCT from
   // `delivery_areas[].delivery_fee` above, which is a per-area OVERRIDE of
