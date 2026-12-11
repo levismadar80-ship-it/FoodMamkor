@@ -15,7 +15,6 @@
     "instagram": { "dashboard": "contact-channels" },
     "website": { "dashboard": "contact-channels" },
     "external_order_form": { "dashboard": "contact-channels" },
-    "reservation_url": { "dashboard": "contact-channels" },
     "primary_contact_method": { "dashboard": "contact-channels" },
     "contact_email": { "dashboard": "contact-channels" },
     "kind": { "system": "the route: /register/producer or /register/organizer" },
