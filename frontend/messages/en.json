@@ -6919,6 +6919,29 @@
           "sub": "People who ticked “happy to host” when they signed up for updates. You can reach them by email."
         },
         "group_buy_joins": "{people, plural, one {1 person} other {# people}} joined your group buys in the last 30 days ({units, plural, one {1 unit} other {# units}})",
+        "suggestions": {
+          "title": "Suggestions for you",
+          "no_contacts": {
+            "text": "{views} people opened your page in the last 30 days, and nobody has contacted you yet. Check that your WhatsApp number is there and correct.",
+            "action": "Check your details"
+          },
+          "search_few_clicks": {
+            "text": "People searched “{term}” and you appeared {shown} times, but almost nobody opened your page. A clear main photo and a line saying what you sell help.",
+            "action": "Edit your page"
+          },
+          "ai_not_opened": {
+            "text": "AI assistants showed you {shown} times without asking for your full details. A full description, with your products and hours, helps them recommend you.",
+            "action": "Complete your description"
+          },
+          "share_link": {
+            "text": "No visit has come from a link you shared yet. Sharing your page in a WhatsApp status or group brings new visitors.",
+            "action": "Share your page"
+          },
+          "ask_reviews": {
+            "text": "{contacts} people contacted you this month, and you have no reviews yet. You can ask them to write a few words.",
+            "action": "Ask for a review"
+          }
+        },
         "traffic_sources": {
           "title": "Where your visitors came from",
           "tooltip": "How many different visitors reached the page from each place. Someone who came from two places on the same day counts in both, so there is no total. Direct means a typed address, a bookmark, or an app that does not say where the visit came from.",

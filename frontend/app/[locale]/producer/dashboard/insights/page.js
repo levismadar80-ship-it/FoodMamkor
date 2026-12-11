@@ -40,6 +40,7 @@ import { copyOrThrow } from "@/lib/clipboard";
 import TrafficSourcesCard from "@/components/producer/TrafficSourcesCard";
 import AiAppearancesCard from "@/components/producer/AiAppearancesCard";
 import SearchTermsCard from "@/components/producer/SearchTermsCard";
+import SuggestionsCard from "@/components/producer/SuggestionsCard";
 import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
@@ -281,6 +282,9 @@ function DeepAnalyticsSection({ analytics, profile }) {
       </div>
       <GroupBuyJoinsLine joins={group_buy_joins_30d} />
       </div>
+
+      {/* MEH-4614: next steps worked out from the numbers above; hidden when none applies. */}
+      <SuggestionsCard analytics={analytics} onShare={shareUrl ? shareFollowersPage : null} />
 
       {/* MEH-4609: where the visits came from, for the same period (30 days
           under «הכל»: raw views are kept 90 days). Under the numbers, above
