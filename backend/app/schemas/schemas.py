@@ -339,7 +339,7 @@ def _special_hours_validator(v: Any) -> dict[str, Any] | None:
 # The display name derives from `kind` (approved copy «מקרר בשירות עצמי»), so
 # there is no free text and each kind appears at most once; the list is capped
 # at the number of kinds.
-EXTRA_HOURS_KINDS = (
+EXTRA_HOURS_KINDS: tuple[str, ...] = (
     "self_service",
     # 10/12 Sapir («תחקור מה גוגל עושים ותעשה גם», restaurants may join):
     # Google's food «More hours» types (support.google.com/business/answer/9876800,
