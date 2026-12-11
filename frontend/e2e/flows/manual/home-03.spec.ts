@@ -51,6 +51,8 @@ import {
   gotoWithFeed,
   cards,
   heroSearch,
+  openSearch,
+  searchSheet,
   box,
   strangersBetweenGridAndMap,
   pinWeekdayNoon,
@@ -764,8 +766,9 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     const stored = ["לחם", "גבינה", "ירקות", "דבש", "יין"];
     await seedStorage(page, "mehamakor_recent_searches", JSON.stringify([...stored, "שישי-שביעי"]));
     await gotoWithFeed(page);
+    await openSearch(page);
     await heroSearch(page).click();
-    const history = scope(page).getByTestId("hero-search-history");
+    const history = searchSheet(page).getByTestId("hero-search-history");
     await expect(history).toBeVisible(FIRST_PAINT);
     await expect(history).toContainText(HERO_SEARCH.recent_heading);
     await expect(history.getByRole("option"), "MAX_RECENT = 5 (HeroSearch.jsx:24)").toHaveCount(5);
@@ -785,9 +788,10 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     const trendingCall = page
       .waitForRequest(/\/api\/search\/trending/, { timeout: 1500 })
       .then(() => "requested", () => "none");
+    await openSearch(page);
     await heroSearch(page).click();
     expect(await trendingCall, "no /search/trending request after focus").toBe("none");
-    await expect(scope(page).getByTestId("hero-search-history")).toHaveCount(0);
+    await expect(searchSheet(page).getByTestId("hero-search-history")).toHaveCount(0);
   });
 
   // MT:MEH-99:3 + MT:MEH-99:8 — one character fires NOTHING; two characters fire
@@ -799,6 +803,7 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     await stubTiles(page);
     const seen = await mockApi(page);
     await gotoHome(page);
+    await openSearch(page);
     await heroSearch(page).fill("ל");
     // Inverted bounded wait (testing.md): await the UNWANTED event and require
     // that it times out. Deterministic in both worlds, dependent on no network
@@ -836,8 +841,9 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
       },
     });
     await gotoHome(page);
+    await openSearch(page);
     await heroSearch(page).fill("לחם");
-    const dropdown = scope(page).getByTestId("hero-search-dropdown");
+    const dropdown = searchSheet(page).getByTestId("hero-search-dropdown");
     await expect(dropdown).toBeVisible(FIRST_PAINT);
     for (const heading of [HERO_SEARCH.section_producers, HERO_SEARCH.section_categories, HERO_SEARCH.section_cities]) {
       await expect(dropdown).toContainText(heading);
@@ -858,8 +864,9 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
       },
     });
     await gotoHome(page);
+    await openSearch(page);
     await heroSearch(page).fill("לחם");
-    const dropdown = scope(page).getByTestId("hero-search-dropdown");
+    const dropdown = searchSheet(page).getByTestId("hero-search-dropdown");
     await expect(dropdown).toBeVisible(FIRST_PAINT);
     // The rows arrive after the 300ms debounce; `aria-activedescendant` is only
     // set once there ARE rows, so reading it before they land returns "" — which
@@ -886,8 +893,9 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
   test("a submitted term is stored most-recent-first and capped at five", async ({ page }) => {
     await seedStorage(page, "mehamakor_recent_searches", JSON.stringify(["a", "b", "c", "d", "e"]));
     await gotoWithFeed(page);
+    await openSearch(page);
     await heroSearch(page).fill("מחמצת");
-    await scope(page).getByTestId("hero-search-submit").click();
+    await searchSheet(page).getByTestId("hero-search-submit").click();
     await expect(page).toHaveURL(/\/producers\?q=/);
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("mehamakor_recent_searches") || "[]"));
     expect(stored[0], "the newest term leads").toBe("מחמצת");
@@ -914,8 +922,9 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
       return route.fulfill({ json: { producers: [{ id: P1.id, name: P1.name }], categories: [], cities: [] } });
     });
     await gotoHome(page);
+    await openSearch(page);
     await heroSearch(page).fill("לחם");
-    await expect(scope(page).getByTestId("hero-search-dropdown")).toBeVisible(FIRST_PAINT);
+    await expect(searchSheet(page).getByTestId("hero-search-dropdown")).toBeVisible(FIRST_PAINT);
     await heroSearch(page).fill("ל");
     release();
     // The stale payload must never appear in the dropdown.

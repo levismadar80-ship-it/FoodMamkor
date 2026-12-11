@@ -37,7 +37,9 @@ import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
-import { useHeroSearchInView } from "@/lib/use-hero-search-in-view";
+import dynamic from "next/dynamic";
+// MEH-3080: the search sheet (HeroSearch + its suggestions) loads on first open.
+const HeaderSearchSheet = dynamic(() => import("@/components/HeaderSearchSheet"), { ssr: false });
 
 /**
  * MEH-1703 chunk 2 — ORDER stays here, identity comes from the registry.
@@ -227,6 +229,17 @@ export default function Header() {
   // so at scrollY 0 nothing looks different with the band always on.
   // DO NOT bring back a scroll-driven surface here: what the header looks like
   // must not depend on JS having seen the latest scroll position.
+  // MEH-3080 (Sapir 11/12, Airbnb): the header holds the site's one search.
+  // A tap opens HeaderSearchSheet; on /producers, which has its own field, it
+  // focuses that field instead. The sheet is open only on the path it was
+  // opened on, so any navigation (a search, a business) closes it with no
+  // effect to run.
+  const [searchOpenOn, setSearchOpenOn] = useState(/** @type {string | null} */ (null));
+  const searchOpen = searchOpenOn !== null && searchOpenOn === pathname;
+  const openSearch = () => {
+    if (pathname === "/producers") router.push("/producers?focus=1");
+    else setSearchOpenOn(pathname);
+  };
   // Press "/" outside an input to open search.
   useEffect(() => {
     const onKey = (e) => {
@@ -236,11 +249,12 @@ export default function Header() {
       const active = document.activeElement;
       if (active instanceof HTMLElement && active.isContentEditable) return;
       e.preventDefault();
-      router.push("/producers?focus=1");
+      if (pathname === "/producers") router.push("/producers?focus=1");
+      else setSearchOpenOn(pathname);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [router]);
+  }, [router, pathname]);
 
   // MEH-907: the add-business CTA (and its MEH-669 producer/admin role-gate)
   // was removed from the Header — see the action-cluster comment below. The
@@ -311,10 +325,6 @@ export default function Header() {
     }));
 
   const isHomepage = pathname === "/";
-  // Sapir 11/12: on home the hero owns the search field; the header's search
-  // icon steps aside (keeping its space) until that field scrolls away.
-  const heroSearchInView = useHeroSearchInView(isHomepage);
-  const headerSearchHidden = heroSearchInView ? " invisible" : "";
   // MEH-732: hide the guest login link on /login (locale-stripped pathname).
   const isLoginPage = pathname === "/login";
   // MEH-1964: same idea for the register link — no CTA pointing at the page
@@ -517,17 +527,19 @@ export default function Header() {
             </div>
           </div>
 
-          {/* ACTION CLUSTER — end of the row (visual left in RTL). */}
-          <div className="flex items-center gap-1.5 md:gap-2">
+          {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
+              takes the rest of the row, for the search pill (MEH-3080). */}
+          <div className="flex flex-1 md:flex-none min-w-0 justify-end items-center gap-1.5 md:gap-2">
             {/* Desktop search — MEH-789: quiet icon-only affordance (was the
                 MEH-732 filled-primary action). The hero owns the prominent
                 search field, so a filled green search here was redundant +
                 competed with the add-business CTA + lengthened the pill. Same
                 route + a11y as the mobile circle (:261). */}
             <Pressable
-              onClick={() => router.push("/producers?focus=1")}
+              onClick={openSearch}
               aria-label={t("nav.search_label")}
-              className={`hidden md:flex items-center justify-center w-11 h-11 rounded-full transition-colors duration-fast ease-quart focus-ring text-fg-muted hover:bg-primary/5${headerSearchHidden}`}
+              aria-haspopup="dialog"
+              className="hidden md:flex items-center justify-center w-11 h-11 rounded-full transition-colors duration-fast ease-quart focus-ring text-fg-muted hover:bg-primary/5"
               data-testid="header-search"
             >
               <MagnifyingGlass size={24} weight="regular" aria-hidden="true" />
@@ -580,19 +592,25 @@ export default function Header() {
                 global header pill frees the prime real-estate for the
                 consumer's primary action ("magazine, not marketplace"). */}
 
-            {/* Mobile: search (44px circle) — nav lives in BottomNav (MEH-789 PR-A) */}
+            {/* Mobile: the search field look (MEH-3080, Sapir 11/12, Airbnb's
+                phone header): a labelled pill, not a bare magnifier, opening the
+                full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
             <Pressable
-              onClick={() => router.push("/producers?focus=1")}
+              onClick={openSearch}
               aria-label={t("nav.search_label")}
-              className={`md:hidden flex items-center justify-center w-11 h-11 rounded-full focus-ring text-fg-muted${headerSearchHidden}`}
+              aria-haspopup="dialog"
+              className="md:hidden flex flex-1 min-w-0 items-center gap-2 h-11 rounded-full border border-border bg-surface ps-3 pe-4 focus-ring text-fg-muted"
               data-testid="header-search-mobile"
             >
-              <MagnifyingGlass size={24} weight="regular" aria-hidden="true" />
+              <MagnifyingGlass size={20} weight="regular" aria-hidden="true" className="shrink-0" />
+              <span className="truncate text-sm">{t("nav.search_label")}</span>
             </Pressable>
           </div>
         </nav>
       </div>
     </header>
+    {/* Rendered only once opened, so its chunk is not fetched on load. */}
+    {searchOpen && <HeaderSearchSheet open onClose={() => setSearchOpenOn(null)} />}
     </>
   );
 }

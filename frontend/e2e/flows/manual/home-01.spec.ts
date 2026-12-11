@@ -54,6 +54,7 @@ import {
   sheetPanel,
   counter,
   heroSearch,
+  openSearch,
   backToTop,
   box,
   overlaps,
@@ -197,73 +198,9 @@ test.describe("manual › hero — produce photo + Ken Burns (MEH-788)", () => {
     }
   });
 
-  // MT:788:3 — typing 2+ chars opens the dropdown FULLY; it overflows past the
-  //   hero's bottom edge rather than being clipped by it.
-  test("the hero search dropdown opens past the hero's bottom edge and is not clipped", async ({ page }) => {
-    await consent(page);
-    await stubTiles(page);
-    // A POPULATED result set, not the default empty one. With no rows the dropdown
-    // is the three-line "no results" block, and whether that clears the hero's
-    // bottom edge depends on where the band happens to end — measured both ways
-    // across runs (bottom 462.8 vs a hero ending at 504). The row is about a FULL
-    // dropdown overflowing the band, so the fixture has to make it full.
-    await mockApi(page, PRODUCERS, {
-      search: {
-        producers: PRODUCERS.slice(0, 3).map((p) => ({ id: p.id, name: p.name, city: CITY, slug: p.slug })),
-        categories: CATEGORIES.slice(0, 2),
-        cities: [CITY, CITY_SIBLING],
-      },
-    });
-    await gotoHome(page);
-    const hero = scope(page).getByTestId("home-hero");
-    await heroSearch(page).fill("לח");
-    const dropdown = scope(page).getByTestId("hero-search-dropdown");
-    await expect(dropdown).toBeVisible(FIRST_PAINT);
-    // Gate on the rows before measuring — the box grows as they land.
-    await expect(dropdown.getByRole("option")).toHaveCount(7, FIRST_PAINT);
-    const geometry = await page.evaluate(() => {
-      const d = document.querySelector('[data-testid="hero-search-dropdown"]')!.getBoundingClientRect();
-      const h = document.querySelector('[data-testid="home-hero"]')!.getBoundingClientRect();
-      const el = document.querySelector('[data-testid="hero-search-dropdown"]') as HTMLElement;
-      const cs = getComputedStyle(el);
-      // The last pixel row of the box that is on screen. Whatever paints there
-      // must be the dropdown itself: an ancestor with overflow hidden (the hero
-      // band) would leave the hero's own pixels there instead. Page chrome that
-      // is position:fixed (BottomNav, cookie banner, chat launcher) floats over
-      // everything at the viewport bottom by design, so it is skipped: the
-      // first IN-FLOW element under the point is the one that counts.
-      const probeY = Math.min(d.bottom, window.innerHeight) - 2;
-      const inFixedLayer = (n: Element | null): boolean => {
-        for (let a = n; a && a !== el; a = a.parentElement) {
-          if (getComputedStyle(a).position === "fixed") return true;
-        }
-        return false;
-      };
-      const atProbe = document
-        .elementsFromPoint(d.left + d.width / 2, probeY)
-        .find((n) => el.contains(n) || !inFixedLayer(n));
-      return {
-        dropBottom: d.top + d.height,
-        heroBottom: h.top + h.height,
-        clipped: el.scrollHeight - el.clientHeight,
-        // MEH-3164 / MEH-3431: the box is capped at max-h-[70vh] and scrolls
-        // inside past that, by design. On a 664 px viewport (iPhone 13) the 7
-        // rows are taller than 70vh, so the content scrolls — that is the cap,
-        // not a clip.
-        atCap: Math.abs(el.offsetHeight - parseFloat(cs.maxHeight)) <= 2,
-        scrolls: cs.overflowY === "auto" || cs.overflowY === "scroll",
-        bottomIsOwn: Boolean(atProbe && el.contains(atProbe)),
-      };
-    });
-    expect(geometry.dropBottom, "the dropdown extends below the hero band").toBeGreaterThan(geometry.heroBottom);
-    expect(geometry.bottomIsOwn, "nothing paints over the dropdown's bottom edge (no ancestor clips it)").toBe(true);
-    // Not clipped: its painted height matches its own scroll height — or it is
-    // at its 70vh cap and scrolls inside.
-    if (geometry.clipped > 1) {
-      expect(geometry.atCap, "a dropdown shorter than its content is at its max-height cap").toBe(true);
-      expect(geometry.scrolls, "a capped dropdown scrolls inside").toBe(true);
-    }
-  });
+  // MT:788:3 — RETIRED by MEH-3080: the search field left the hero for the
+  //   header's sheet, so there is no hero edge for the dropdown to cross. The
+  //   sheet's own rows are in home-03 («hero search» describe).
 
   // MT:788:5 — no horizontal overflow. Runs on BOTH projects: the row names
   //   375, and the mobile project is 393 wide, which is the same claim one
@@ -288,6 +225,9 @@ test.describe("manual › hero search placeholders (MEH-1800)", () => {
     await stubTiles(page);
     await mockApi(page);
     await gotoHome(page);
+    await openSearch(page);
+    // The sheet opens with the field focused, which pauses the rotation.
+    await heroSearch(page).blur();
     const pool = [SEARCH_PH.q1, SEARCH_PH.q2, SEARCH_PH.q3, SEARCH_PH.q4];
     expect(new Set(pool).size, "the pool must hold four DISTINCT strings or rotation is unobservable").toBe(4);
     // The first paint is q1 (HeroSearch.jsx: phIdx starts at 0, SSR-stable).
@@ -314,9 +254,10 @@ test.describe("manual › hero search placeholders (MEH-1800)", () => {
     await gotoHome(page);
     const pool = [SEARCH_PH.q1, SEARCH_PH.q2, SEARCH_PH.q3, SEARCH_PH.q4];
     expect(pool, "the MEH-1800 regression string must stay out of the pool").not.toContain(PLACEHOLDER_DENY);
-    // …and it is not the static fallback either (HomeHero passes both).
+    // …and it is not the static fallback either (the search sheet passes both).
     expect(he.home.search.placeholder).not.toBe(PLACEHOLDER_DENY);
     // The live pool is what the field actually shows — asserted, not assumed.
+    await openSearch(page);
     expect(pool).toContain(await heroSearch(page).getAttribute("placeholder"));
   });
 });

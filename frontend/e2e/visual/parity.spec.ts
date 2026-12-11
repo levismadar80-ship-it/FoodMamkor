@@ -657,12 +657,8 @@ test.describe("Visual parity — MEH-991", () => {
   test("home", async ({ page }) => {
     await preparePage(page);
     await page.goto("/");
-    // Scoped to the hero's role="search" card — the header mounts a second
-    // (hidden) HeroSearch instance, so the bare testid is ambiguous under
-    // strict mode.
-    await expect(
-      page.getByRole("search").locator('[data-testid="hero-search"]')
-    ).toBeVisible({ timeout: 20_000 });
+    // MEH-3080: the hero has no search field; its chips row is the last block.
+    await expect(page.getByTestId("hero-chips-row")).toBeVisible({ timeout: 20_000 });
     await settle(page);
     // MEH-1765 — the two home strings, asserted BEFORE the shot so a copy
     // regression names itself instead of arriving as an unexplained pixel diff.

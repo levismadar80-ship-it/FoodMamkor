@@ -34,16 +34,14 @@ describe("HomeHero holds the first paint until the whole hero is parsed", () => 
     expect(links[0].getAttribute("blocking")).toBe("render");
   });
 
-  it("the marker is the last element of the band, after the search pill and the chips row", () => {
+  it("the marker is the last element of the band, after the chips row", () => {
     renderHero();
     const marker = document.querySelector(`#${HERO_END_ID}`);
     expect(marker, "the expect link's target must be in the hero").not.toBeNull();
     const band = marker.parentElement;
     expect(band.lastElementChild).toBe(marker);
     const chips = screen.getByTestId("hero-chips-row");
-    const pill = screen.getByRole("search");
     expect(chips.compareDocumentPosition(marker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(pill.compareDocumentPosition(marker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(marker.hidden).toBe(true);
   });
 });

@@ -144,6 +144,7 @@ export default function HeroSearch({
   placeholders,
   srLabel,
   className = "",
+  takeFocus = false,
 }) {
   const t = useTranslations("search.hero");
   const tRoot = useTranslations();
@@ -396,6 +397,9 @@ export default function HeroSearch({
         ref={inputRef}
         id={inputId}
         data-testid="hero-search"
+        // MEH-3080: the header's search sheet opens with the field ready to
+        // type in; useDialogFocus moves focus to [data-autofocus].
+        data-autofocus={takeFocus ? "" : undefined}
         type="text"
         value={value}
         onChange={(e) => {

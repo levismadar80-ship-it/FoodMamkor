@@ -74,6 +74,10 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+// MEH-3080: the search sheet's own behaviour is HeaderSearchSheet.test.jsx.
+vi.mock("@/components/HeaderSearchSheet", () => ({
+  default: () => <div data-testid="mock-search-sheet" />,
+}));
 vi.mock("next/image", () => ({
   // eslint-disable-next-line @next/next/no-img-element
   default: ({ src, alt, ...props }) => <img src={src} alt={alt} {...props} />,
@@ -158,26 +162,39 @@ describe("Header", () => {
     });
   });
 
-  describe("search entry → /producers (MEH-819)", () => {
-    // /search was a second, thinner results page. Every header entry now lands
-    // on the one results page with the box focused. Against the old code all
-    // three go red (push("/search?focus=1")).
-    it("desktop + mobile search buttons push /producers?focus=1", () => {
+  describe("search entry (MEH-819 · MEH-3080)", () => {
+    // MEH-3080 (Sapir 11/12, Airbnb): the header holds the site's one search.
+    // Off /producers a tap opens the search sheet; on /producers, which has its
+    // own field, it focuses that field (MEH-819's ?focus=1). Against the old
+    // code the sheet tests go red (it pushed /producers?focus=1 everywhere).
+    it("off /producers, desktop and mobile search open the search sheet", async () => {
+      pathnameRef.current = "/about";
       render(<Header />);
       const buttons = screen.getAllByRole("button", { name: "חיפוש" });
       expect(buttons).toHaveLength(2);
-      for (const b of buttons) fireEvent.click(b);
-      expect(mockPush).toHaveBeenCalledTimes(2);
-      for (const call of mockPush.mock.calls) expect(call[0]).toBe("/producers?focus=1");
+      for (const b of buttons) expect(b.getAttribute("aria-haspopup")).toBe("dialog");
+      fireEvent.click(buttons[1]);
+      expect(await screen.findByTestId("mock-search-sheet")).toBeTruthy();
+      expect(mockPush).not.toHaveBeenCalled();
     });
 
-    it('the "/" shortcut pushes /producers?focus=1', () => {
+    it('the "/" shortcut opens the search sheet', async () => {
       render(<Header />);
       fireEvent.keyDown(document, { key: "/" });
-      expect(mockPush).toHaveBeenCalledWith("/producers?focus=1");
+      expect(await screen.findByTestId("mock-search-sheet")).toBeTruthy();
+    });
+
+    it("on /producers, search focuses the page's own field (/producers?focus=1)", () => {
+      pathnameRef.current = "/producers";
+      render(<Header />);
+      for (const b of screen.getAllByRole("button", { name: "חיפוש" })) fireEvent.click(b);
+      expect(mockPush).toHaveBeenCalledTimes(2);
+      for (const call of mockPush.mock.calls) expect(call[0]).toBe("/producers?focus=1");
+      expect(screen.queryByTestId("mock-search-sheet")).toBeNull();
     });
 
     it("never pushes the retired /search route", () => {
+      pathnameRef.current = "/producers";
       render(<Header />);
       for (const b of screen.getAllByRole("button", { name: "חיפוש" })) fireEvent.click(b);
       fireEvent.keyDown(document, { key: "/" });

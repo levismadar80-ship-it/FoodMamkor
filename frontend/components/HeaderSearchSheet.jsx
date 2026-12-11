@@ -1,0 +1,100 @@
+// @ts-check
+"use client";
+
+import { useEffect, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
+import { X } from "@phosphor-icons/react";
+import useDialogFocus, { useDialogEscape } from "@/hooks/useDialogFocus";
+import HeroSearch from "@/components/HeroSearch";
+import EnSearchNotice from "@/components/EnSearchNotice";
+import IconButton from "@/components/ui/IconButton";
+
+/**
+ * HeaderSearchSheet — the site's one search, opened from the header (MEH-3080).
+ *
+ * Module:   HeaderSearchSheet
+ * Purpose:  Sapir 11/12 chose search in the header, as Airbnb: the header shows
+ *           a search button on every page, and a tap opens this sheet with the
+ *           autocomplete field (HeroSearch: recent searches, businesses,
+ *           categories, cities) focused. Full screen on a phone, so the iOS
+ *           keyboard never pushes a sticky header around; a panel under the
+ *           top edge from md up. The home hero no longer has its own field.
+ *           Portalled to <body>: the header is sticky + z (its own stacking
+ *           context), so a fixed overlay inside it would rank only there
+ *           (rtl.md «Modal overlays are portalled», HeaderPointerEvents).
+ * Does NOT: route — HeroSearch pushes /producers?q= or a business page; the
+ *           Header closes the sheet when the path changes.
+ * Related:  components/Header.jsx (opens it), components/HeroSearch.jsx,
+ *           hooks/useDialogFocus.js (the modal contract, DialogContractGuard).
+ *
+ * @param {{ open: boolean, onClose: () => void }} props
+ */
+export default function HeaderSearchSheet({ open, onClose }) {
+  const t = useTranslations();
+  const ref = useRef(null);
+  useDialogFocus(ref, open);
+  useDialogEscape(open, onClose);
+  // The page behind a modal does not scroll (same as ui/Dialog.jsx).
+  useEffect(() => {
+    if (!open) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+  // Memoised so HeroSearch's placeholder rotation is not re-armed every render.
+  const placeholders = useMemo(
+    () => [
+      t("home.search.placeholders.q1"),
+      t("home.search.placeholders.q2"),
+      t("home.search.placeholders.q3"),
+      t("home.search.placeholders.q4"),
+    ],
+    [t]
+  );
+  if (!open) return null;
+
+  return createPortal(
+    <div
+      role="presentation"
+      className="fixed inset-0 z-modal md:bg-black/40"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("home.hero.search_area_label")}
+        data-testid="header-search-sheet"
+        className="h-full w-full bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] md:h-auto md:max-w-xl md:mx-auto md:mt-20 md:rounded-xl md:bg-surface md:p-4 md:shadow-xl"
+      >
+        <div role="search" className="flex items-center gap-2">
+          <div className="relative flex-1 min-w-0 bg-surface border border-border shadow-md rounded-full px-1.5 py-1.5">
+            <HeroSearch
+              placeholder={t("home.search.placeholder")}
+              placeholders={placeholders}
+              srLabel={t("home.search.sr_label")}
+              className="w-full"
+              takeFocus
+            />
+          </div>
+          <IconButton
+            onClick={onClose}
+            label={t("common.aria.close")}
+            className="shrink-0 flex items-center justify-center w-11 h-11 rounded-full focus-ring text-fg-muted hover:bg-primary/5"
+            data-testid="header-search-sheet-close"
+          >
+            <X size={22} weight="regular" aria-hidden="true" />
+          </IconButton>
+        </div>
+        {/* MEH-1812: /en visitors learn before typing that listings are Hebrew. */}
+        <EnSearchNotice className="mt-3 px-2 text-fg-muted" />
+      </div>
+    </div>,
+    document.body
+  );
+}

@@ -1,12 +1,9 @@
 // @ts-check
 "use client";
 
-import { useMemo } from "react";
 import FadeInSection from "@/components/FadeInSection";
 import { Crosshair } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
-import HeroSearch from "@/components/HeroSearch";
-import EnSearchNotice from "@/components/EnSearchNotice";
 import ButtonSpinner from "@/components/ButtonSpinner";
 import Pressable from "@/components/ui/Pressable";
 import { HERO_IMAGE, HERO_IMAGE_SET_PHONE, HERO_IMAGE_SET_NARROW } from "@/lib/home-hero-image";
@@ -180,17 +177,6 @@ export function HomeHero({
   userCity,
 }) {
   const t = useTranslations();
-  // MEH-1684: rotating placeholder pool. Memoised so HeroSearch's rotation
-  // effect isn't torn down and re-armed on every parent render.
-  const searchPlaceholders = useMemo(
-    () => [
-      t("home.search.placeholders.q1"),
-      t("home.search.placeholders.q2"),
-      t("home.search.placeholders.q3"),
-      t("home.search.placeholders.q4"),
-    ],
-    [t]
-  );
   return (
     /* 01 · HERO — full-bleed IMG-02 + --scrim-ink, with the search zone INSIDE
        the band. `relative` and deliberately WITHOUT z-index/isolate — see the
@@ -241,7 +227,7 @@ export function HomeHero({
           keeps the old bottom-anchored composition; min-h preserves MEH-788's
           capped band as a FLOOR, so a short viewport still gets the full photo
           while a wrapped chip row can grow it instead of spilling out. */}
-      <div className="relative flex flex-col justify-end min-h-[clamp(300px,44svh,360px)] md:min-h-[clamp(380px,44svh,440px)] pt-20 pb-6 md:pb-8">
+      <div className="relative flex flex-col justify-end min-h-[clamp(240px,36svh,290px)] md:min-h-[clamp(320px,38svh,380px)] pt-20 pb-6 md:pb-8">
         {/* Text — centered mobile, start (RTL right) desktop. */}
         <div className="px-4 md:px-12 text-white">
           <div className="max-w-2xl mx-auto md:mx-0 text-center md:text-start">
@@ -295,43 +281,9 @@ export function HomeHero({
           </div>
         </div>
 
-        {/* Search pill — MEH-99 HeroSearch routes to /producers?q=. No longer
-            rides a seam: it is an in-flow child of the band, so it cannot cross
-            the photo's bottom edge. `z-10` is retained verbatim from the
-            pre-MEH-1690 sibling so the dropdown's stacking is unchanged. */}
-        <FadeInSection
-          immediate
-          fade={false}
-          y={16}
-          duration={0.42}
-          delay={0.2}
-          ease={EASE_QUART}
-          role="search"
-          aria-label={t("home.hero.search_area_label")}
-          // MEH-991 (HOME-05) put a cream card (radius 16) around a white inner
-          // field here. MEH-1684 collapses the two back into ONE white pill:
-          // rounded-full, one soft shadow, a hairline border — the circular
-          // submit is the only thing inside it that carries fill.
-          // Padding is SYMMETRIC (px-1.5) on purpose: HeroSearch's dropdown is
-          // `inset-x-0` against its own container, so any asymmetry here lands
-          // directly in the dropdown's alignment under the pill. The text's inset
-          // from the pill edge comes from the input's own `ps-3.5` instead.
-          // (Measured before this was symmetric: 7px vs 21px — visibly off-centre.)
-          className="relative z-10 mx-auto mt-6 bg-surface border border-border shadow-lg rounded-full px-1.5 py-1.5"
-          style={{ width: "min(580px, calc(100% - 2rem))" }}
-        >
-          <HeroSearch
-            placeholder={t("home.search.placeholder")}
-            placeholders={searchPlaceholders}
-            srLabel={t("home.search.sr_label")}
-            className="w-full"
-          />
-        </FadeInSection>
-
-        {/* MEH-1812: /en visitors are told BEFORE typing that listings are
-            Hebrew-only. Renders nothing on /he. `text-green-50` is the on-scrim
-            tone the chips row below uses — plain muted fails AA over the photo. */}
-        <EnSearchNotice className="mt-3 px-4 text-green-50" />
+        {/* MEH-3080 (Sapir 11/12, Airbnb): the search field left the hero for
+            the header (HeaderSearchSheet), the site's one search. The band
+            keeps the welcome and the two ways in below. */}
 
         {/* Chips row — MEH-1070: centered at every breakpoint, superseding
             HOME-06 alignment per Sapir 09/07. MEH-1476: surprise-me left the
@@ -347,7 +299,7 @@ export function HomeHero({
           delay={0.34}
           ease={EASE_QUART}
           data-testid="hero-chips-row"
-          className="mt-3 px-4 flex flex-wrap items-center justify-center gap-2.5"
+          className="mt-6 px-4 flex flex-wrap items-center justify-center gap-2.5"
         >
           {/* MEH-41 geolocation — behaviour unchanged, chip styling only. */}
           <Pressable

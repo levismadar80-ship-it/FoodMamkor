@@ -272,7 +272,7 @@ test.describe("load guard self-test (MEH-3809)", () => {
     test.skip(browserName !== "chromium", "layout-shift entries exist only in Chromium");
     const state = await installLoadGuard(page);
     await page.goto("/");
-    await expect(page.getByTestId("hero-search")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("hero-chips-row")).toBeVisible({ timeout: 15_000 });
     expect(state.ready.some((r) => r.supported), "observer never reported installed on /").toBe(true);
   });
 });

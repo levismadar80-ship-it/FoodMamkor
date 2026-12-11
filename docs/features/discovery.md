@@ -13,7 +13,7 @@
 * `frontend/app/[locale]/` — עמוד הבית והחיפוש בגיבור.
 
 **קבצים מרכזיים**
-* `frontend/components/HeroSearch.jsx` — החיפוש בעמוד הבית.
+* `frontend/components/HeroSearch.jsx` — שדה החיפוש עם ההצעות (חיפושים אחרונים, בתי עסק, קטגוריות, ערים). מאז MEH-3080 הוא יושב במסך החיפוש שנפתח מהכותרת, `frontend/components/HeaderSearchSheet.jsx`, בכל דף: בנייד כפתור «חיפוש» בצורת שדה, במחשב זכוכית מגדלת. בדף `/producers` הכפתור מעביר לשדה של הדף עצמו (`?focus=1`). בתמונת הפתיחה של דף הבית כבר אין שדה חיפוש. השומרים: `frontend/__tests__/Header.test.jsx` · `frontend/__tests__/HomeHeroSearchZone.test.jsx`.
 * `frontend/components/SearchCorrectionNote.jsx` — שורת «מציגים תוצאות עבור…» כשהחיפוש תיקן מקלדת הפוכה, ו«לחפש בכל זאת» (MEH-3415).
 * `frontend/components/FilterSheet.jsx` — גיליון הסינון בנייד.
 * `frontend/lib/use-catalog-snapshot.js` — הקטלוג הלא-מסונן שהמסננים בדף הבית וב-/producers סופרים עליו. בדף הבית הוא מקבל את הרשימה שהשרת כבר קרא לציור הראשון (כשהשרת אמר שהיא מלאה, ורק בכתובת בלי סינון: כתובת עם סינון נטענת בדפדפן בכל מקרה), והמפה הקטנה `frontend/components/HomepageMiniMap.jsx` קוראת מאותו מקום. כך דף הבית לא שולח עוד שתי בקשות `GET /producers` מהדפדפן (~34KB כל אחת, MEH-4088). הטסטים `frontend/__tests__/useCatalogSnapshot.test.jsx` · `frontend/__tests__/HomepageMiniMap.test.jsx`.

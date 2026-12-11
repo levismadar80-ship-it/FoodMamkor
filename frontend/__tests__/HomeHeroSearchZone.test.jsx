@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, act, fireEvent } from "@testing-library/react";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
+import HeaderSearchSheet from "@/components/HeaderSearchSheet";
 
 // MEH-1812: HomeHero now mounts EnSearchNotice, which calls useLocale() and
 // pulls in LanguageToggle -> @/i18n/navigation. This spec covers HomeHero's own
@@ -82,6 +83,8 @@ const baseProps = {
   userCity: null,
 };
 
+const renderSheet = () => render(<HeaderSearchSheet open onClose={() => {}} />);
+
 /** Elements carrying the fill token as a standalone class (not `hover:` etc). */
 function filledPrimaryControls(container) {
   return [...container.querySelectorAll("*")].filter(
@@ -92,11 +95,13 @@ function filledPrimaryControls(container) {
 }
 
 describe("MEH-1684 — hero zone removal assertions (numeric)", () => {
-  it("holds EXACTLY 1 filled-primary control, and it is the search submit", () => {
+  // MEH-3080 (Sapir 11/12, Airbnb): the search field moved to the header's
+  // search sheet; the hero keeps no field and no filled-primary control.
+  it("holds NO search field and NO filled-primary control (search is in the header)", () => {
     const { container } = render(<HomeHero {...baseProps} />);
-    const filled = filledPrimaryControls(container);
-    expect(filled).toHaveLength(1);
-    expect(filled[0]).toHaveAttribute("data-testid", "hero-search-submit");
+    expect(screen.queryByRole("search")).toBeNull();
+    expect(screen.queryByTestId("hero-search")).toBeNull();
+    expect(filledPrimaryControls(container)).toHaveLength(0);
   });
 
   it("holds 0 occurrences of the solid \"גלו בתי עסק\" control anywhere in the zone", () => {
@@ -160,36 +165,27 @@ describe("MEH-1684 — the zone speaks one affordance language", () => {
     expect(screen.queryByText("איך זה עובד")).not.toBeInTheDocument();
   });
 
-  it("renders the chips row INSIDE the hero image section, under the pill", () => {
+  it("renders the chips row INSIDE the hero image section", () => {
     const { container } = render(<HomeHero {...baseProps} />);
     const section = container.querySelector("section");
-    const pill = screen.getByRole("search");
     const chips = screen.getByTestId("hero-chips-row");
-    // Both inside the banded section — the composition fix. If either were to
-    // regress to a sibling of the section (the pre-MEH-1690 shape), this reds.
-    expect(section.contains(pill)).toBe(true);
+    // Inside the banded section — the composition fix. If it were to regress to
+    // a sibling of the section (the pre-MEH-1690 shape), this reds.
     expect(section.contains(chips)).toBe(true);
-    // Chips follow the pill in document order.
-    expect(pill.compareDocumentPosition(chips) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The section itself must not clip, or the search dropdown would be cut off
-    // by the very band it now sits inside.
-    expect(section.className).not.toContain("overflow-hidden");
   });
 
-  it("wraps the search in a full pill (rounded-full), not the old radius-16 card", () => {
-    render(<HomeHero {...baseProps} />);
-    const pill = screen.getByRole("search");
-    expect(pill.className).toContain("rounded-full");
+  it("the header's search sheet wraps the field in a full pill with the one filled submit", () => {
+    renderSheet();
+    const pill = screen.getByTestId("hero-search").closest(".rounded-full.border");
+    expect(pill, "the field sits in a full pill").not.toBeNull();
     expect(pill.className).not.toContain("rounded-2xl");
     const submit = screen.getByTestId("hero-search-submit");
     expect(submit.className).toContain("rounded-full");
-    // MEH-1369: the circular submit still holds the zone's ONE primary fill —
-    // the half of the invariant HomeHeroDeliveryCta.test.jsx cannot see (it
-    // mocks HeroSearch). Load-bearing now that the chips took a surface fill.
     expect(submit.className).toContain("bg-action-primary");
   });
 });
 
+// MEH-3080: the rotating placeholder now runs in the header's search sheet.
 describe("MEH-1684 — rotating placeholder", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
@@ -200,7 +196,9 @@ describe("MEH-1684 — rotating placeholder", () => {
   // — product / category / city / business-name — instead of four product-ish
   // marketing phrases, three of which returned zero results against staging.
   it("starts on the first example and swaps on the interval", () => {
-    render(<HomeHero {...baseProps} />);
+    renderSheet();
+    // The sheet opens with the field focused, which pauses the rotation.
+    fireEvent.blur(screen.getByTestId("hero-search"));
     expect(placeholderOf()).toBe("לחם מחמצת");
     act(() => vi.advanceTimersByTime(3500));
     expect(placeholderOf()).toBe("לחמים ואפייה");
@@ -211,7 +209,7 @@ describe("MEH-1684 — rotating placeholder", () => {
   });
 
   it("pauses while the field is focused and resumes on blur", () => {
-    render(<HomeHero {...baseProps} />);
+    renderSheet();
     const input = screen.getByTestId("hero-search");
     fireEvent.focus(input);
     const frozen = placeholderOf();
@@ -223,7 +221,7 @@ describe("MEH-1684 — rotating placeholder", () => {
   });
 
   it("pauses while the field holds text", () => {
-    render(<HomeHero {...baseProps} />);
+    renderSheet();
     const input = screen.getByTestId("hero-search");
     fireEvent.change(input, { target: { value: "גבינה" } });
     fireEvent.blur(input);
@@ -244,12 +242,37 @@ describe("MEH-1684 — rotating placeholder", () => {
       dispatchEvent: vi.fn(),
     }));
     try {
-      render(<HomeHero {...baseProps} />);
+      renderSheet();
       expect(placeholderOf()).toBe("לחם מחמצת");
       act(() => vi.advanceTimersByTime(3500 * 4));
       expect(placeholderOf()).toBe("לחם מחמצת");
     } finally {
       window.matchMedia = prev;
     }
+  });
+});
+
+// MEH-3080: the header's search sheet is a modal — portalled out of the sticky
+// header, opens with the field focused, and closes on Escape and on its X.
+describe("MEH-3080 — the header's search sheet", () => {
+  it("renders into <body> as a modal dialog with the field focused", () => {
+    const { container } = renderSheet();
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    expect(container.contains(dialog), "portalled, not inside the caller's tree").toBe(false);
+    expect(document.activeElement).toBe(screen.getByTestId("hero-search"));
+  });
+
+  it("closes on Escape and on the close button", () => {
+    const onClose = vi.fn();
+    render(<HeaderSearchSheet open onClose={onClose} />);
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(screen.getByTestId("header-search-sheet-close"));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("renders nothing while closed", () => {
+    render(<HeaderSearchSheet open={false} onClose={() => {}} />);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
