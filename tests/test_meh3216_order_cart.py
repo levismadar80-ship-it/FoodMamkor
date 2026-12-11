@@ -7,12 +7,13 @@ a per-IP limit the whole E2E suite shares.
 """
 
 import uuid
+from datetime import time
 
 import pytest
 
 from app.config import settings
 from app.models.catalog import Product
-from app.models.product_orders import ProducerOrderSettings
+from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
 from tests.conftest import make_producer
 
 
@@ -43,6 +44,16 @@ def _business(
                 producer_id=producer.id,
                 enabled=enabled,
                 business_id_number=business_id_number,
+            )
+        )
+        # MEH-4561: a way to hand the order over.
+        db.add(
+            ProducerOrderWindow(
+                producer_id=producer.id,
+                weekday=0,
+                start_time=time(10),
+                end_time=time(12),
+                fulfilment="delivery",
             )
         )
     if on_menu:

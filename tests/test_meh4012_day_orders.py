@@ -41,7 +41,7 @@ from _test_meh3263_order_route__common import (  # noqa: F401 — fixtures
     sent,
     valid_order_payload,
 )
-from tests.conftest import make_producer
+from tests.conftest import add_main_address, make_producer
 
 SUN, MON, TUE, WED, THU, FRI, SAT = range(7)
 # Sunday 13/12/2026, 06:00 Israel (04:00 UTC).
@@ -446,6 +446,7 @@ def test_a_day_business_without_windows_is_open_on_a_weekday(db, monkeypatch):
     db.add(
         Product(producer_id=producer.id, name="עוגה", price_min=80, is_orderable=True)
     )
+    add_main_address(db, producer, commit=False)  # MEH-4561: where pickup happens
     db.commit()
     day = israel_today() + timedelta(days=3)
     while israel_weekday(day) == SAT:

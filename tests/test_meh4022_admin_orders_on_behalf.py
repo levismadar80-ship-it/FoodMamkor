@@ -21,7 +21,7 @@ import app.routers.product_orders as orders_module
 from app.models.admin_ops import AdminAuditLog
 from app.models.models import Product
 from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
-from conftest import auth_header, make_producer, make_user
+from conftest import add_main_address, auth_header, make_producer, make_user
 
 SUN_TO_THU = [
     {"weekday": d, "start_time": "09:00", "end_time": "20:00", "fulfilment": "pickup"}
@@ -49,6 +49,7 @@ def _shop(db, *, business_id: str | None = "512345678", priced=2, unpriced=1):
         db.add(Product(producer_id=producer.id, name=f"עוגה {i}", price_min=100 + i, is_orderable=False))
     for i in range(unpriced):
         db.add(Product(producer_id=producer.id, name=f"סדנה {i}", is_orderable=False))
+    add_main_address(db, producer, commit=False)  # MEH-4561: where pickup happens
     db.commit()
     return producer
 
