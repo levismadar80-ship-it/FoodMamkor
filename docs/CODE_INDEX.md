@@ -744,7 +744,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `recipe-draft.js` | Put a «יש לכם מתכון כתוב?» draft (MEH-3740) into the recipe form's state: a field the draft fills replaces the form's value, a field it leaves empty keeps … |
 | `recipe-lines.js` | MEH-2540: one recipe line-splitter for the page and its JSON-LD. |
 | `recipe-scale.js` | Scale the amount at the start of a free-text ingredient line when the reader changes the number of servings (MEH-3121; NYT Cooking / Allrecipes do the same). |
-| `region-pages.js` | Single owner of the category x region landing pages (MEH-2790) — the threshold, the path shape, and the region lookup. … |
+| `region-pages.js` | Single owner of the category x region landing pages (MEH-2790) — the threshold, the path shape, the region lookup, and the link for a category (categoryHref, … |
 | `register-draft.js` | Own the on-disk shape of the producer-registration draft — what is written, what counts as content worth resuming, and when a stored draft is too old to offer … |
 | `register-route.js` | The ONE predicate for "is this pathname inside the registration flow", shared by every surface that has to stay out of its way. |
 | `render-time.js` | The moment the server rendered this HTML, written into <head> by the root layout, so a component that shows something by the clock can hydrate with the … |

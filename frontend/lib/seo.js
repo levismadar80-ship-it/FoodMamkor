@@ -44,6 +44,7 @@ import { variantsOf } from "@/lib/product-variants";  // MEH-3617
 import { agorotToShekels } from "./money";
 import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { dateTimeFormat } from "@/lib/intl-cache";
+import { categoryHref } from "./region-pages"; // MEH-4605
 export { SITE_URL };
 
 // HOT-006 (MEH-778): JSON-LD must declare the page's actual locale instead of
@@ -536,13 +537,18 @@ export function producerEventRefs(activities) {
   return [...pick(activities.events, "events"), ...pick(activities.experiences, "experiences")];
 }
 
-export function buildJsonLd(producer, locale = "he", activities = null) {
+// MEH-4605: `categoryTotals` — the national business count per category id
+// (lib/landing-listing.js categoryTotals), so the category crumb can name the
+// category page (/producers/<slug>) when it exists. Left out, the crumb keeps
+// the always-200 /producers?category=<id>.
+export function buildJsonLd(producer, locale = "he", activities = null, categoryTotals = null) {
   if (!producer) return null;
 
   const isDeliveryOnly = producer.has_physical_location === false && producer.offers_delivery;
   const pageUrl = buildPageUrl(producer);
   const title = buildTitle(producer, locale);
-  const category = producer.categories?.[0]?.name || "";
+  const primaryCategory = producer.categories?.[0];
+  const category = primaryCategory?.name || "";
   const city = producer.city || "";
 
   // FoodEstablishment ----------------------------------------------------
@@ -696,10 +702,13 @@ export function buildJsonLd(producer, locale = "he", activities = null) {
   const crumbs = [
     { name: countryLabel(locale), item: SITE_URL },
   ];
-  if (category) {
+  // MEH-4605: the crumb used to carry the category NAME as `?category=`, a
+  // value the list does not read (it filters by id) — the crumb pointed at
+  // the unfiltered hub. Now the one helper the visible breadcrumb uses.
+  if (category && primaryCategory?.id != null) {
     crumbs.push({
       name: category,
-      item: `${SITE_URL}/producers?category=${encodeURIComponent(category)}`,
+      item: `${SITE_URL}${categoryHref(primaryCategory, categoryTotals?.[String(primaryCategory.id)])}`,
     });
   }
   if (city) {

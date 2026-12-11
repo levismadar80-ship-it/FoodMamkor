@@ -855,7 +855,7 @@ count only go down. The owner table is `frontend/components/CLAUDE.md`.
   עיר · מאז 1998» — the rating anchor opens it **only when reviews exist**
   (at zero reviews the slot is empty — the MEH-1411/1746 «אין ביקורות עדיין»
   pill is retired, Sapir 30/10: Wolt / Booking / Airbnb show nothing there
-  until a review exists), the primary category is a `<Link>` to `/producers?category=<id>`
+  until a review exists), the primary category is a `<Link>` to its category page `/producers/<slug>` when that page exists, else `/producers?category=<id>` (MEH-4605, `categoryHref`)
   in `text-text` with the category's own **registry glyph + colour** before it
   (`lib/category-registry`, the same pair as its map pin; an unknown category
   gets no glyph), city, then «מאז»; the **status** stays alone on the next line

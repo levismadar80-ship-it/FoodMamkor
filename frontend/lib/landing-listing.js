@@ -76,6 +76,24 @@ export function siblingTotal(query, label) {
     });
 }
 
+/**
+ * MEH-4605: the national total of each category, keyed by id, for
+ * lib/region-pages.js categoryHref(). The SAME read (and cache entry) as the
+ * category page's own chips above, so the business page and the category
+ * page agree on which category pages exist. Fails open to 0 per category,
+ * which keeps that link on the always-200 /producers?category=<id>.
+ *
+ * @param {Array<{ id?: number | string | null, slug?: string | null } | null | undefined>} categories
+ * @returns {Promise<Record<string, number>>}
+ */
+export async function categoryTotals(categories) {
+  const rows = (categories || []).filter((c) => c?.id != null && c.slug);
+  const totals = await Promise.all(
+    rows.map((c) => siblingTotal(`category=${encodeURIComponent(String(c?.id))}`, String(c?.slug))),
+  );
+  return Object.fromEntries(rows.map((c, i) => [String(c?.id), totals[i]]));
+}
+
 /** The category list. Throws on failure: no page can resolve without it. */
 export async function fetchLandingCategories() {
   const res = await serverFetch(`${API_URL}/categories`, { next: { revalidate: 300 } });
