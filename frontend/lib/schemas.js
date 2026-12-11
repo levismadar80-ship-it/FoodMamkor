@@ -373,6 +373,9 @@ export const ProducerListSchema = z.object({
   // UTC); null = never. Declared now so z.object does not strip it before the
   // «אושר ע״י בית העסק» tag that reads it ships.
   availability_confirmed_at: z.string().nullable().optional(),
+  // MEH-4571: «נפתח בקרוב» date (YYYY-MM-DD) → the card's status line.
+  // Declared so z.object does not strip it before ProducerCard reads it.
+  opening_date: z.string().nullable().optional(),
   has_physical_location: z.boolean().nullable().optional(),  // → "משלוחים בלבד" pill, ProducerCard.jsx:356
   // MEH-3968: the card reads it to leave a nationwide business's zones out of
   // its fee, as DeliveryBlock's top line does (MEH-3511). Undeclared, it was
@@ -434,6 +437,23 @@ export const ProducerListSchema = z.object({
           note: z.string().nullable().optional(),
         })
         .nullable(),
+    )
+    .nullable()
+    .optional(),
+  // MEH-4563: «שעות נוספות» — the search card reads it for «המקרר פתוח עכשיו»,
+  // so it is declared here (z.object strips undeclared keys). Permissive for the
+  // same all-or-nothing-feed reason as order_window: lib/extra-hours.js skips an
+  // entry it cannot read, never the whole business.
+  extra_hours: z
+    .array(
+      z.object({
+        kind: z.string(),
+        always_open: z.boolean().nullable().optional(),
+        hours: z
+          .record(z.string(), z.union([OrderWindowRange, z.array(OrderWindowRange)]).nullable())
+          .nullable()
+          .optional(),
+      }),
     )
     .nullable()
     .optional(),
@@ -542,6 +562,9 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
     .array(z.object({ id: z.string(), name: z.string() }))
     .nullable()
     .optional(),
+  // MEH-4271: admin-approved praise screenshots (URLs only). Declared for the
+  // same reason: an undeclared key is stripped and the block would never show.
+  testimonial_images: z.array(z.string()).nullable().optional(),
   // MEH-339: the approved video (ProducerDetailOut.video, VideoOut). Declared
   // because z.object strips undeclared keys: without it the «סרטון» chip
   // never reaches the page.

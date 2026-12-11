@@ -513,6 +513,7 @@
     "api": {
       "orders_range_invalid": "Both a start and an end date are needed, and the end can't be before the start",
       "orders_range_too_long": "Up to {days} days can be shown at once",
+      "bad_cursor": "The next-page cursor is not valid. Start again from the first page.",
       "claim_phone_code_daily_cap": "We've already sent several codes for this page today. Try again tomorrow, or write to us.",
       "claim_phone_code_wrong": "Wrong or expired code. Try again.",
       "claim_phone_code_needed": "Enter the code you got on WhatsApp.",
@@ -587,6 +588,11 @@
       "video_pending_changed": "The business changed the link meanwhile. Refresh and check the new video.",
       "oauth_request_invalid": "The connection request is not valid. Start the connection again from the assistant.",
       "oauth_no_business": "This connection is for business owners, and this account is not linked to any business.",
+      "testimonial_cap": "You can upload up to {max} praise screenshots. To add a new one, delete one first.",
+      "testimonial_not_found": "The screenshot was not found.",
+      "oauth_not_admin": "This connection is for the admin account only.",
+      "oauth_admin_needs_passkey": "To connect an assistant to the admin account, first add a passkey in the security settings.",
+      "oauth_admin_passkey_failed": "We could not confirm with the passkey. Please try again.",
       "campaign_not_found": "Campaign not found",
       "oauth_connection_not_found": "Connection not found",
       "campaign_not_draft": "Only a draft campaign can be changed",
@@ -607,7 +613,16 @@
       "catalog_bad_file": "We couldn't read the file. In Excel choose «Save As», then «CSV UTF-8», and upload it again.",
       "catalog_no_name_column": "We didn't find a product name column. The first row needs the heading «name». You can also add «price», «unit», «in stock», «description» and «sku».",
       "catalog_no_items": "We didn't find any products. Under the heading row there should be one row per product.",
-      "catalog_sheet_too_big": "The sheet is too big. Keep only the product list in the tab."
+      "catalog_sheet_too_big": "The sheet is too big. Keep only the product list in the tab.",
+      "review_photo_rejected": "This photo can't be published. Choose another one.",
+      "review_not_found": "Review not found",
+      "review_photo_not_found": "Photo not found",
+      "review_photo_unhide_full": "This review already shows 3 photos. Hide one of them first, then show this one.",
+      "upload_image_format": "Only JPG/PNG/WebP/GIF/HEIC images are allowed",
+      "upload_failed": "The upload failed. Try again in a moment",
+      "social_post_not_found": "Post not found",
+      "social_post_not_queued": "This post is no longer queued — refresh the list",
+      "social_post_day_taken": "Another post already holds that day — tell Claude"
     }
   },
   "home": {
@@ -1122,11 +1137,13 @@
         "status": {
           "closed": "Not taking orders right now",
           "vacation": "On break · back on {date}",
-          "vacation_no_date": "On break",
+          "vacation_no_date": "Temporarily closed",
           "orders_closed": "Orders are closed now · reopening {day} at {time}",
+          "orders_closed_short": "Orders open {day} at {time}",
           "preorder": "Pre-order · Order hours from {day} at {time}",
           "preorder_no_time": "Pre-order",
-          "orders_open": "Open for orders · until {time}"
+          "orders_open": "Open for orders · until {time}",
+          "opening_soon": "Opens {date}"
         },
         "excerpt_footer": "From the reviews",
         "excerpt_all": "All reviews",
@@ -1171,7 +1188,9 @@
         "email_copy_failed_toast": "We couldn't open your email app or copy — please try again",
         "reveal_phone": "Show phone number",
         "report_info_link": "Wrong info? Let us know",
-        "secondary_phone_default_label": "Second phone"
+        "secondary_phone_default_label": "Second phone",
+        "more": "More",
+        "more_aria": "More ways to get in touch"
       },
       "sticky_bar": {
         "vacation_msg": "Send a message"
@@ -1318,6 +1337,11 @@
         "manual_send_total_estimate": "Add the order · up to ₪{total}",
         "manual_after_send": "The order goes on your list as confirmed. The site sends no messages about it.",
         "seller_law_source": "What the law asks of a business selling online (Kol Zchut, Hebrew)"
+      },
+      "testimonials": {
+        "heading": "What customers wrote to us",
+        "label": "Screenshots the business chose to show. Mehamakor does not verify what they say.",
+        "open": "Open praise screenshot {n} of {count}"
       }
     },
     "card": {
@@ -1400,6 +1424,50 @@
       "save_error": "Save failed. Please try again.",
       "card_free_above": "free over {amount}",
       "card_delivery_sr": "Delivery"
+    },
+    "extra_hours": {
+      "heading": "More hours",
+      "kinds": {
+        "self_service": "Self-service fridge",
+        "kitchen": "Kitchen",
+        "takeout": "Pickup and takeout",
+        "delivery": "Delivery hours",
+        "breakfast": "Breakfast",
+        "brunch": "Brunch",
+        "lunch": "Lunch",
+        "dinner": "Dinner",
+        "happy_hours": "Happy hour"
+      },
+      "kind_options": {
+        "self_service": "Self-service fridge or stand"
+      },
+      "always_open": "Open 24 hours, every day",
+      "add_link": "+ Add hours for another service",
+      "kind_label": "What is open at these hours",
+      "summary_always_open": {
+        "self_service": "Fridge 24/7",
+        "kitchen": "Kitchen 24/7",
+        "takeout": "Pickup 24/7",
+        "delivery": "Delivery 24/7",
+        "breakfast": "Breakfast 24/7",
+        "brunch": "Brunch 24/7",
+        "lunch": "Lunch 24/7",
+        "dinner": "Dinner 24/7",
+        "happy_hours": "Happy hour 24/7"
+      },
+      "save_success": "More hours saved",
+      "no_days": "Pick at least one day, or mark it open 24 hours",
+      "open_now_card": {
+        "self_service": "The fridge is open now",
+        "kitchen": "The kitchen is open now",
+        "takeout": "Pickup is open now",
+        "delivery": "Delivering now",
+        "breakfast": "Serving breakfast now",
+        "brunch": "Serving brunch now",
+        "lunch": "Serving lunch now",
+        "dinner": "Serving dinner now",
+        "happy_hours": "Happy hour now"
+      }
     }
   },
   "recipes": {
@@ -2098,9 +2166,11 @@
         "analytics": "Analytics",
         "billing": "Billing",
         "audit_log": "Audit log",
+        "social_posts": "Social posts",
         "settings": "Settings",
         "help": "Help",
         "name_change_requests": "Name changes",
+        "testimonials": "Praise screenshots",
         "videos": "Videos"
       },
       "nav_sections": {
@@ -2134,6 +2204,17 @@
       }
     },
     "producers": {
+      "social_consent": {
+        "label": "Consent to a post on Mehamakor's Instagram and Facebook",
+        "hint": "Tick only after the business wrote that it agrees.",
+        "given": "Consent from {date}, {source}",
+        "source": {
+          "register": "at registration",
+          "claim": "when claiming the page",
+          "dashboard": "in page settings",
+          "whatsapp_admin": "on WhatsApp"
+        }
+      },
       "list": {
         "title": "Businesses",
         "records_count": "{count} records"
@@ -2307,7 +2388,15 @@
           "logo_only": "This business is no longer a draft, so only the profile picture was added, as its logo. It is saved only when you save the changes.",
           "photos_hint": "Pick up to 3 photos of the business itself. They are added after the photos already in the gallery. A product photo goes on its product card above."
         },
-        "last_confirmed": "Last checked: {date}"
+        "last_confirmed": "Last checked: {date}",
+        "nav_label": "Jump to section",
+        "nav_products": "Products",
+        "nav_owner": "Owner & publishing",
+        "nav_badges": "Badges",
+        "nav_details": "Business details",
+        "nav_delivery": "Delivery & payment",
+        "nav_events": "Events & experiences",
+        "nav_orders": "Orders"
       },
       "form": {
         "errors": {
@@ -2335,7 +2424,7 @@
           "hours": "Opening hours",
           "availability": "Availability",
           "admin_notes": "Internal notes (not visible to users)",
-          "availability_tooltip": "Mark the business owner as on vacation. Shows a 'vacation' badge on their page and hides the WhatsApp button until the return date.",
+          "availability_tooltip": "Mark the business as on a break. With a return date the page shows “On vacation · back on…”, without one “Temporarily closed”. A future opening date shows “Opens on…”.",
           "availability_tooltip_label": "Vacation mode info",
           "owner_story": "Behind the business"
         },
@@ -2425,7 +2514,7 @@
           "opening_hours_placeholder": "Sun-Thu 09:00-18:00, Fri 09:00-14:00",
           "avail_accepting": "Accepting orders",
           "avail_vacation": "On break",
-          "vacation_until": "Return date (optional)",
+          "vacation_until": "Return date (empty = “Temporarily closed”)",
           "as_draft": "Draft the owner will receive by invite link",
           "as_draft_hint": "The business is saved as a draft with no owner. After saving you can create an invite link and send it to the owner.",
           "owner_bio": "Behind the business — a line from the owner",
@@ -2434,7 +2523,8 @@
           "secondary_phone": "Second phone (optional)",
           "secondary_phone_label": "What is this number for? (e.g. orders)",
           "primary_contact_reservation": "Table booking",
-          "reservation_url": "Table booking (link)"
+          "reservation_url": "Table booking (link)",
+          "opening_date_hint": "Until this date the page shows “Opens …” and takes no orders. Empty = already open"
         },
         "duplicate": {
           "title": "This business may already have a page",
@@ -3225,7 +3315,9 @@
       "hide_aria": "Hide {user}'s review",
       "unhide_aria": "Unhide {user}'s review",
       "hidden_toast": "Review hidden",
-      "unhidden_toast": "Review is back on the site"
+      "unhidden_toast": "Review is back on the site",
+      "photo_hide": "Hide photo",
+      "photo_unhide": "Restore photo"
     },
     "settings": {
       "title": "Settings",
@@ -3419,6 +3511,48 @@
         "OTHER": "Action"
       }
     },
+    "social_posts": {
+      "subtitle": "A post on Mehamakor's Instagram and Facebook for every approved business that agreed. One a day, at 12:00. Claude publishes only after approval and records here what happened.",
+      "tabs": {
+        "open": "Queued",
+        "done": "Past posts"
+      },
+      "empty_open": "No posts waiting to go out.",
+      "empty_done": "No posts in the history yet.",
+      "load_error": "Could not load the posts",
+      "deleted_business": "Deleted business",
+      "no_collab": "No tag",
+      "view_post": "View post",
+      "columns": {
+        "photo": "Post photo",
+        "business": "Business",
+        "when": "When",
+        "caption": "Text",
+        "collab": "Tag",
+        "status": "Outcome"
+      },
+      "status": {
+        "queued": "Queued",
+        "published": "Published",
+        "failed": "Failed",
+        "skipped": "Not to be published",
+        "cancelled": "Cancelled: the business left the site or withdrew consent"
+      },
+      "via": {
+        "metricool": "Metricool",
+        "meta": "Meta"
+      },
+      "actions": {
+        "published": "Mark published",
+        "failed": "Mark failed",
+        "skipped": "Don't publish"
+      },
+      "fields": {
+        "via": "Via",
+        "post_url": "Link to the post (optional)",
+        "error": "What went wrong"
+      }
+    },
     "group_buys": {
       "title": "Group buys",
       "status": {
@@ -3526,7 +3660,16 @@
           "repeat_buyers": "Repeat buyers",
           "donated": "Given away free"
         }
-      }
+      },
+      "liquidity_title": "Contacts per business this week",
+      "liquidity_hint": "Page views and contact clicks in the last 7 days. In brackets: the 7 days before. Businesses with the fewest contacts are on top.",
+      "liquidity_summary": "{contacts} contacts this week ({prev} the week before) · {none} businesses with no contact · {noOwner} without an owner account",
+      "liquidity_empty": "No live businesses yet.",
+      "liquidity_col_city": "City",
+      "liquidity_col_contacts": "Contacts",
+      "liquidity_col_owner": "Owner account",
+      "liquidity_owner_yes": "Yes",
+      "liquidity_owner_no": "No"
     },
     "help": {
       "intro": "Short answers to “how do I…”, in menu order.",
@@ -3697,6 +3840,14 @@
             "Names, phone numbers and free text are not stored in the log, and its rows cannot be edited or deleted."
           ]
         },
+        "social_posts": {
+          "q": "How do the social posts work?",
+          "steps": [
+            "When a business that agreed to be posted is approved, a post with its main photo and the fixed text joins the list. One post a day, at 12:00, from the day after approval.",
+            "If the business withdraws its consent, is hidden or is rejected before the post goes out, the post is cancelled on its own.",
+            "Claude publishes through Metricool, or through Meta when Metricool's monthly quota is spent, only after approval. It then marks here whether the post went out, failed or is not to be published."
+          ]
+        },
         "copy": {
           "q": "How do I find where a piece of text appears on the site?",
           "steps": [
@@ -3731,6 +3882,14 @@
           "q": "How do I change a group buy's status?",
           "steps": [
             "You can cancel an open group or one that reached its goal, and mark a group that reached its goal as fulfilled. A cancelled or fulfilled group stays that way."
+          ]
+        },
+        "testimonials": {
+          "q": "How do I approve a praise screenshot?",
+          "steps": [
+            "Each business shows the screenshots it uploaded that are waiting.",
+            "Check that no customer name or photo is visible.",
+            "«Approve» shows it on the business page under «About». «Reject» tells the business it was not approved."
           ]
         },
         "videos": {
@@ -3805,6 +3964,22 @@
       "shown_of": "Showing {shown} of {count}",
       "more_rows": "{count} more in this group. Narrow the search.",
       "empty": "No copy matches the search"
+    },
+    "testimonials": {
+      "subtitle": "{count, plural, one {One business waiting} other {# businesses waiting}}",
+      "empty": "No screenshots waiting for approval",
+      "hint": "Approve only a screenshot that shows no customer name or photo.",
+      "open_full": "Open the screenshot full size",
+      "approved_toast": "Approved. It now appears on the business page",
+      "rejected_toast": "Screenshot rejected",
+      "load_error": "Couldn't load the screenshots",
+      "update_error": "Couldn't update the screenshot",
+      "view_label": "What to show",
+      "view_pending": "Waiting for approval",
+      "view_approved": "Live on pages",
+      "take_down": "Remove from page",
+      "empty_approved": "No screenshots are live on pages",
+      "taken_down_toast": "Removed from the business page"
     },
     "videos": {
       "title": "Videos to approve",
@@ -4685,14 +4860,17 @@
       "cancel": "Cancel",
       "failed": "We couldn't suggest a reply this time. You can write it yourself.",
       "limit": "You've reached the number of suggestions for now. Try again later."
-    }
+    },
+    "photo_add": "Photo",
+    "photo_hint": "Up to 3 photos, optional",
+    "photo_alt": "Photo from {name}'s review"
   },
   "newsletter_unsubscribe": {
     "meta_title": "Unsubscribe from the newsletter",
     "loading": "Unsubscribing…",
     "success_title": "You've been unsubscribed",
     "success_body": "You won't receive the newsletter anymore. You're always welcome back.",
-    "error_title": "This link isn't valid",
+    "error_title": "This link is no longer active",
     "error_body": "The link may have expired or opened only partway. Try again from the email, or get in touch.",
     "cta_home": "Back to home"
   },
@@ -4708,10 +4886,18 @@
     "loading": "Updating…",
     "success_title": "The weekly summary is off",
     "success_body": "We won't send this business's weekly summary any more. All the numbers are still on your dashboard, under Insights. Want it back? You can turn it on again there.",
-    "error_title": "This link isn't valid",
+    "error_title": "This link is no longer active",
     "error_body": "The link may have opened only partway. Try again from the email, or get in touch.",
     "cta_insights": "Go to Insights",
     "cta_home": "Back to home"
+  },
+  "owner_email_unsubscribe": {
+    "meta_title": "Stop emails from Mehamakor",
+    "success_title": "These emails are stopped",
+    "title_tips": "Tips and reminders are stopped",
+    "title_info_reminders": "Reminders to update your details are stopped",
+    "title_customer_activity": "New review alerts are stopped",
+    "success_body": "We won't send this kind of email to this business again. Messages about orders, registrations and approvals will keep arriving as usual."
   },
   "delivery_waitlist_host_confirm": {
     "meta_title": "Pickup point confirmation",
@@ -4719,7 +4905,7 @@
     "success_title": "Thanks! Your email was passed to {producer}.",
     "expired_resent_title": "This link has expired. We've emailed you a new one.",
     "expired_title": "This link has expired. A newer link was already sent to your email.",
-    "error_title": "This link is invalid or has expired.",
+    "error_title": "This link is no longer active",
     "cta_home": "Back to home"
   },
   "delivery_waitlist_unsubscribe": {
@@ -4727,7 +4913,7 @@
     "loading": "Removing you…",
     "success_title": "You've been removed from the waitlist",
     "success_body": "You won't get an update about these deliveries. You can always ask again from the business page.",
-    "error_title": "This link isn't valid",
+    "error_title": "This link is no longer active",
     "error_body": "The link may have expired or opened only partway. Try again from the email, or get in touch.",
     "cta_home": "Back to home"
   },
@@ -5290,7 +5476,7 @@
         "q": "Organizing a market, an event or a group buy?",
         "a": "Market and event organizers have their own sign-up. On the site only businesses open group buys, and you can join a business's group from its page."
       },
-      "chatgpt_how": "We give the search tools of ChatGPT, Claude and Perplexity permission to read every business page on the site. Gemini finds pages through Google, and Google reads them all too. That is how your page can show up in their answers. An order placed from the chat goes through a direct connection to the site (MCP), so the customer sees your current products and prices.",
+      "chatgpt_how": "We give the search tools of ChatGPT, Claude and Perplexity permission to read every business page on the site. Gemini finds pages through Google, and Google reads them all too. That is how your page can show up in their answers. An order placed from the chat goes through a direct connection to the site, so the customer sees your current products and prices.",
       "chatgpt_how_link": "Everything we do so you get found",
       "chatgpt_tip_after": "chat assistants like ChatGPT",
       "google_how": "Every page is linked from its town page and its food-type page. It is also sent to Google in the list of all the site's pages, and that list is updated with every change. Google takes time to find a new page, from a few days to a few weeks. A link to the page from your Instagram bio or your own site helps it find the page sooner.",
@@ -5395,7 +5581,7 @@
           },
           "ugc": {
             "label": "Content you create:",
-            "value": "Ratings, comments, and inquiries through contact forms. A review is published on the business page with your first name and the first letter of your last name."
+            "value": "Ratings, comments, photos, and inquiries through contact forms. A review is published on the business page with your first name, the first letter of your last name, and the photos you attached to it."
           },
           "registrations": {
             "label": "Signing up for an event or workshop:",
@@ -5407,7 +5593,7 @@
           },
           "ai_connect": {
             "label": "Connecting an AI assistant:",
-            "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and products. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
+            "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and products. The Mehamakor team can also connect an AI assistant to the admin account; it then sees, for admin work, details of businesses and of the leads we contact, such as name, phone, email and city. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
           },
           "payments": {
             "label": "Payments:",
@@ -5444,17 +5630,20 @@
         "title": "4. Third parties",
         "intro": "We use external service providers to operate the platform. Each is subject to its own privacy policy:",
         "items": {
-          "cloudinary": "<b>Cloudinary</b> — storage and processing of images uploaded by users.",
-          "cloudflare": "<b>Cloudflare</b> — storage of copies of images uploaded to the site, and showing them on the site.",
+          "cloudinary": "<b>Cloudinary</b> — an image storage service. We use it to store and process images uploaded to the site.",
+          "cloudflare": "<b>Cloudflare</b> — an internet infrastructure company. It stores copies of images uploaded to the site and serves them on the site.",
           "google": "<b>Google</b> — Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its city and its contact details (phone, email, website and social accounts), the status of its page on the site and what it is still missing. When someone recommends a business on the site, what she wrote in the recommendation goes into the sheet too, but not the name and email she entered in the form. And search by meaning (Gemini API): when a search on the site finds no results by its words, the search words are sent to Google to find businesses close in meaning. No identifying detail is sent. Google may use this text to improve its services.",
           "osm": "<b>OpenStreetMap</b> — the site's maps, and address search when no other provider is available. When a map loads, your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
-          "anthropic": "<b>Anthropic</b> — artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat — to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews) — for automated content moderation before publication; (3) business-registration details — for automated risk screening and to generate a business description (if you requested it). The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
-          "meta": "<b>Meta (WhatsApp Cloud API)</b> — operational WhatsApp messages (signup confirmations, status updates, notifications, order messages).",
-          "resend": "<b>Resend</b> — operational email (account verification, password reset, updates, order messages).",
-          "sentry": "<b>Sentry</b> — technical error monitoring for fixing issues.",
-          "clarity": "<b>Microsoft Clarity</b> — site usage analytics. Loaded only after analytics-cookie consent in the cookie banner.",
-          "posthog": "<b>PostHog</b> — product analytics (which screens were viewed, which registration steps were completed). Loaded only after analytics-cookie consent in the cookie banner, with data stored on EU servers by default.",
-          "infra": "<b>Vercel & Railway</b> — site infrastructure and servers; the database is hosted on Railway."
+          "anthropic": "<b>Anthropic</b> — artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat — to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews and the photos attached to them) — for automated content moderation before publication; (3) business-registration details — for automated risk screening and to generate a business description (if you requested it). The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
+          "meta": "<b>Meta (WhatsApp Cloud API)</b> — the company that runs WhatsApp. Operational WhatsApp messages go through it (signup confirmations, status updates, notifications, order messages).",
+          "resend": "<b>Resend</b> — an email sending service. Operational email goes through it (account verification, password reset, updates, order messages).",
+          "sentry": "<b>Sentry</b> — a service that records technical errors. When something on the site breaks, a technical report is sent to it so we can fix it.",
+          "clarity": "<b>Microsoft Clarity</b> — a Microsoft tool that shows how the site is used, such as where people click and how far they scroll. Loaded only after analytics-cookie consent in the cookie banner.",
+          "posthog": "<b>PostHog</b> — a tool for analysing site usage. It shows us which screens were viewed and which registration steps were completed. Loaded only after analytics-cookie consent in the cookie banner, with data stored on EU servers by default.",
+          "infra": "<b>Vercel & Railway</b> — companies that run websites and servers. The site itself runs on Vercel; the servers and the database run on Railway.",
+          "push": "<b>Web Push</b> — browser notifications, only for those who asked to receive them. A notification passes through the push service of the browser maker (Google, Apple or Mozilla). The service sees the address the browser issued for notifications, but not the notification content, which is sent encrypted.",
+          "youtube": "<b>YouTube</b> — a video a business added to its page. The video loads only after a tap, in YouTube's privacy-enhanced mode, and then YouTube sees the device's IP address.",
+          "hibp": "<b>Have I Been Pwned</b> — a public database of passwords leaked from other sites. When you choose a new password, we check that it is not in it. Only the first 5 characters of a hash of the password are sent, so the password itself is never sent anywhere."
         },
         "transfer": "Some of these providers store and process data outside Israel, mainly in the United States and the European Union. We pass them only what is needed to run the service, subject to each provider's terms of service and privacy policy.",
         "outro": "We do <b>not sell</b> your information to third parties for marketing purposes.",
@@ -5692,15 +5881,20 @@
         "packaging": "{packaging}₪ per unit",
         "packaging_event": "{packaging}₪ per unit + {delivery}₪ delivery",
         "waste": "waste {pct}%",
-        "fee": "card {pct}%"
+        "fee": "card {pct}%",
+        "packaging_pack": "Pack of {pack} · ₪{packaging} per pack",
+        "packaging_pack_event": "Pack of {pack} · ₪{packaging} per pack + ₪{delivery} delivery",
+        "materials_kg": "{ingredients}₪ · {units} kg",
+        "packaging_kg": "{packaging}₪ per kg",
+        "packaging_kg_event": "{packaging}₪ per kg + {delivery}₪ delivery"
       },
       "fields": {
         "ingredients": {
-          "label": "Ingredients for what you make in one go",
-          "helper": "For example a tray of cookies, a pot of jam or a crate of vegetables."
+          "label": "What the ingredients cost for one batch",
+          "helper": "For example for a tray of cookies, a pot of jam or a crate of vegetables."
         },
         "units": {
-          "label": "How many units for sale it makes",
+          "label": "How many units one batch makes",
           "helper": "Count what you sell: 20 cookies, 40 packs of cheese, 12 dozen eggs."
         },
         "wastePct": {
@@ -5708,11 +5902,15 @@
           "helper": "Units that break, get tasted or don't sell. 5% means one in every 20 doesn't sell."
         },
         "minutes": {
-          "label": "Minutes of work on that amount"
+          "label": "Minutes of work for one batch"
         },
         "hourlyRate": {
           "label": "Hourly wage",
           "helper": "What you would pay someone to do the work for you. Your own time costs money too."
+        },
+        "packSize": {
+          "label": "Units in a pack",
+          "helper": "1 if each unit is sold on its own. For example 6 muffins in a box."
         },
         "packaging": {
           "label": "Packaging per unit",
@@ -5720,7 +5918,7 @@
         },
         "delivery": {
           "label": "Delivery for this order",
-          "helper": "Fuel or a courier to the event. Split across all units."
+          "helper": "Fuel or a courier to the event. The amount is split across all units."
         },
         "quantity": {
           "label": "How many units in the order",
@@ -5750,7 +5948,7 @@
       },
       "result_label": "Suggested price per unit",
       "total_label": "Total for {qty, plural, one {one unit} other {# units}}",
-      "summary_title": "Where the price goes, per unit",
+      "summary_title": "Price breakdown, per unit",
       "parts": {
         "materials": "Ingredients (incl. waste)",
         "labour": "Your wage",
@@ -5758,10 +5956,11 @@
         "overhead": "Fixed costs",
         "fee": "Payment fee",
         "vat": "VAT",
-        "profit": "Profit"
+        "profit": "Profit",
+        "packaging_pack": "Packaging and delivery per pack"
       },
       "profit_share": "Profit is {pct}% of the price.",
-      "round_hint": "Feel free to round to a convenient price.",
+      "round_hint": "You can round it up to {price}.",
       "copy": "Copy price quote",
       "copied": "Copied",
       "copy_failed": "Couldn't copy. Select the price and copy it by hand.",
@@ -5769,16 +5968,20 @@
       "quote": {
         "unit": "Price quote: {price} per unit.",
         "event": "Price quote: {qty, plural, one {one unit} other {# units}}, {price} per unit. Total {total}.",
-        "vat_included": "Price includes VAT."
+        "vat_included": "Price includes VAT.",
+        "pack": "Quote: {price} for a pack of {pack}.",
+        "pack_event": "Quote: {qty, plural, one {one pack} other {# packs}} of {pack}, {price} per pack. Total {total}.",
+        "kg": "Quote: {price} per kilo.",
+        "kg_event": "Quote: {qty} kilos, {price} per kilo. Total {total}."
       },
       "invalid": "Numbers only, for example 12 or 2.5.",
-      "empty": "To see a price, fill in how many units for sale it makes.",
-      "empty_event": "To see a price, fill in how many units it makes and how many are in the order.",
-      "fix_fields": "One field has something that is not a number. Fix the field marked in red and the price comes back.",
+      "empty": "To see a price, fill in how many units one batch makes.",
+      "empty_event": "To see a price, fill in how many units one batch makes and how many are in the order.",
+      "fix_fields": "One field has something that is not a number. Fix the field marked in red to see a price.",
       "ai_fill": {
         "title": "Describe it in words, or paste the message",
-        "intro": "Write what things cost you and what was ordered, or paste the message you got. We put the numbers written in the text into the calculator and ask about what is missing.",
-        "fill_label": "Your costs and order in your words",
+        "intro": "Write what your ingredients cost, how much one batch makes and what was ordered. You can also paste the order message. We put the numbers into the calculator and ask about anything missing.",
+        "fill_label": "The details, in your words",
         "fill_placeholder": "For example: I was asked for 200 desserts for an event. One batch costs me 115 ILS and makes 40 desserts, takes two and a half hours. Box 1.5 ILS, delivery 80.",
         "fill_send": "Fill the calculator",
         "reading": "Reading the text…",
@@ -5786,14 +5989,54 @@
         "empty": "We found no numbers for the calculator in the text. Add a few more details and try again.",
         "filled": "{count, plural, one {We filled one detail from the text} other {We filled # details from the text}}. Worth checking the numbers.",
         "missing": "For an accurate price, we still need:",
-        "missing_hint": "Those steps are open below. Percentages the text did not give stay as they were.",
+        "missing_hint": "We opened those steps below. Percentages the text did not mention did not change.",
         "photo": "Or upload a photo of the message",
         "photo_reading": "Reading the photo…",
         "photo_failed": "We could not read the photo. You can paste or type the text instead.",
         "ask_label": "A question or a fix?",
         "ask_placeholder": "For example: delivery is actually 100. Or: what profit is usual for desserts?",
         "ask_send": "Send"
-      }
+      },
+      "fields_pack": {
+        "packaging": {
+          "label": "Packaging per pack",
+          "helper": "The box, label and ribbon of one pack."
+        },
+        "quantity": {
+          "label": "Packs in the order",
+          "helper": "For example 40 packs for an event."
+        }
+      },
+      "result_label_pack": "Suggested price for a pack of {pack}",
+      "per_unit": "{price} per unit",
+      "total_label_pack": "Total for {qty, plural, one {one pack} other {# packs}}",
+      "summary_title_pack": "Price breakdown, per pack",
+      "sell": {
+        "label": "How you sell",
+        "unit": "By the unit",
+        "kg": "By weight (kilo)"
+      },
+      "fields_kg": {
+        "units": {
+          "label": "How many kilos one batch makes",
+          "helper": "Weigh what you sell: 2.5 kilos of jam, 4 kilos of cheese."
+        },
+        "wastePct": {
+          "label": "Waste, in percent",
+          "helper": "What spills, is tasted or does not sell. 5% means one kilo in 20 does not sell."
+        },
+        "packaging": {
+          "label": "Packaging per kilo",
+          "helper": "The jars, bags and labels for one kilo."
+        },
+        "quantity": {
+          "label": "How many kilos in the order",
+          "helper": "For example 12 kilos for an event."
+        }
+      },
+      "result_label_kg": "Suggested price per kilo",
+      "summary_title_kg": "Price breakdown, per kilo",
+      "total_label_kg": "Total for {qty} kilos"
     },
     "index": {
       "meta_title": "Guides for businesses",
@@ -5814,6 +6057,7 @@
       "back": "Back to guides",
       "dashboard_link": "Open in your dashboard: {place}",
       "related_heading": "More guides",
+      "jump_label": "Jump to a section",
       "help_text": "Stuck, or have a question about this guide?",
       "help_link": "Write to us on WhatsApp, and we'll help."
     },
@@ -6255,6 +6499,11 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_44": {
+            "i0": "You can now add «extra hours» for a service with hours of its own, such as a self-service fridge open 24/7. When the business is closed and the fridge is open, its card in search shows «the fridge is open now».",
+            "i1": "You can now take a break with no return date (the page shows «temporarily closed»), and add an opening date for a business that has not opened yet («opening on…»).",
+            "i2": "Have screenshots of thank-you messages from customers? You can upload up to 10 in the «Reviews» tab. Before uploading, hide the customer's name and photo. Once we approve them, they appear on your page under «About»."
+          },
           "v1_5_40": {
             "i0": "You can now add a quantity discount to a group buy: anyone who orders at least the quantity you set in one order pays a lower price on all of their units."
           },
@@ -6401,6 +6650,11 @@
         },
         "close": "Close"
       },
+      "share_tabs": {
+        "aria": "Share page sections",
+        "link": "Link and QR",
+        "posts": "Ready posts"
+      },
       "section_errors": {
         "analytics": "We couldn't load your stats",
         "profile": "We couldn't load your business details",
@@ -6512,12 +6766,22 @@
         "vacation_return_label": "Returning on:",
         "remove_vacation_date_aria": "Remove return date",
         "vacation_confirm": "Save",
-        "vacation_date_required": "Pick a return date to switch to on break",
+        "vacation_date_required": "Pick a return date, or tick that there is none yet",
         "saved": "Availability updated",
         "saved_vacation": "Saved — on a break until {date}",
         "still_right_question": "Is your availability still right?",
         "still_right": "Still right",
-        "still_right_thanks": "Thanks, updated."
+        "still_right_thanks": "Thanks, updated.",
+        "no_return_date": "No return date yet",
+        "saved_temporarily_closed": "Saved — the page shows “Temporarily closed”",
+        "opening_date_reveal": "Not open yet? Add an opening date",
+        "opening_date_label": "Opening date",
+        "opening_date_hint": "Until this date the page shows “Opens …” and takes no orders",
+        "opening_date_remove": "Remove the opening date",
+        "opening_date_required": "Pick an opening date",
+        "opening_date_saved": "Saved. Until opening day the page shows “Opens …”",
+        "opening_date_removed": "Opening date removed",
+        "opening_date_error": "Couldn't save the opening date. Try again"
       },
       "quick_links": {
         "locked_until_approved": "Opens once your business is approved",
@@ -7799,7 +8063,7 @@
       },
       "weekly_summary": {
         "heading": "Weekly summary by email",
-        "helper": "Every week your page had views, we'll send you a short email with the numbers.",
+        "helper": "Every week your page had views, we'll send you a short email with the numbers. When Sunday is a holiday, that week's email is skipped.",
         "label": "Get the weekly summary"
       },
       "closed_day_orders": {
@@ -7901,6 +8165,16 @@
         "copy": "Copy the message",
         "copied": "Message copied. Paste it into any chat.",
         "copy_failed": "Couldn't copy. Select the text above and copy it."
+      },
+      "testimonials": {
+        "title": "Praise you received",
+        "hint": "Up to {max} screenshots. Under privacy law, hide the customer's name and photo before uploading. We approve every screenshot.",
+        "upload_cta": "Upload a screenshot",
+        "pending": "Waiting for our approval",
+        "approved": "On your page",
+        "rejected": "Not approved: a customer's name or photo is visible",
+        "nudge": "Want it to count as a review? Send her the link to write one.",
+        "image_alt": "Screenshot of customer praise"
       },
       "video": {
         "label": "Video",
@@ -8319,7 +8593,7 @@
       "form": {
         "kind_label": "Type",
         "kind_helper": "Branch — a fixed shop or point of sale. Pickup point — where customers collect an order. Market stand — a stall at a market on set days.",
-        "label_label": "Label",
+        "label_label": "Name",
         "label_hint": "The name customers see next to the point",
         "pickup_note_label": "Pickup instructions",
         "pickup_note_hint": "Shown to anyone collecting here, for example on the bag page and in the email after reserving. Not shown for an approximate point. You can leave it empty.",
@@ -8335,7 +8609,7 @@
         "place_hint_approximate": "The business page shows the town, and the map pin shows the area only. The full address is not shown.",
         "lat_label": "Latitude",
         "lng_label": "Longitude",
-        "more_summary": "More details — precision, label, phone, hours",
+        "more_summary": "More details — name, precision, phone, hours",
         "coords_summary": "Enter the exact location yourself",
         "coords_hint": "Optional. Fill these in only if the map pin isn't sitting in the right place.",
         "hours_label": "When you're open to visitors",
@@ -8412,8 +8686,9 @@
       },
       "connected_apps": {
         "heading": "Connected AI assistants",
-        "body": "These are the assistants you connected to your account. Each of them can search, order and see your orders. Once disconnected, it can no longer act for you on Mehamakor.",
+        "body": "These are the assistants you connected to your account. Each of them can do only what you approved when you connected it. Once disconnected, it can no longer act for you on Mehamakor.",
         "scope_owner": "Manages {business}",
+        "scope_admin": "The admin account",
         "connected_on": "Connected on {date}",
         "last_used": "last used on {date}",
         "never_used": "not used yet",
@@ -8439,7 +8714,7 @@
         "submit_cta": "Confirm deletion",
         "submit_deleting": "Deleting…",
         "business_warning": "Deleting your account also deletes {name}: the page, products, events, reviews and photos. Open group buys will be cancelled and participants notified. The page address will not be reused. This cannot be undone.",
-        "pause_offer": "Just need a break? Switch to \"On break\" until a date you choose. Your page stays up, marked as on break, and is hidden from search until you return.",
+        "pause_offer": "Just need a break? Switch to \"On break\", with or without a return date. Your page stays up, marked as on break, and is hidden from search until you return.",
         "pause_cta": "Go on break",
         "admin_blocked": "A system admin account can't be deleted from here. Another admin must first remove its admin permission.",
         "super_admin_blocked": "This is the site's main account and it can't be deleted.",
@@ -8824,7 +9099,7 @@
     "explainer": "The page is not on the site yet. Once it is yours, complete it and send it for review.",
     "explainer_live": "The page is already on the site. Once it is yours, you can update it from the dashboard.",
     "invalid": {
-      "title": "This link is not active",
+      "title": "This link is no longer active",
       "body": "It may be more than 14 days since it was sent, or it was copied only in part. Write to us and we will send a new link.",
       "contact": "Contact us",
       "new_link": "Send me a new link",
@@ -9550,7 +9825,8 @@
       "confirm": "Cancel the sign-up",
       "cancelling": "Cancelling…",
       "done": "Your sign-up was cancelled.",
-      "not_found": "This link isn't valid or has expired.",
+      "not_found": "This link is no longer active",
+      "home": "Back to home",
       "generic": "Something went wrong. Try again.",
       "back_event": "To the event page",
       "back_experience": "To the workshop page",
@@ -9730,12 +10006,12 @@
         "label": "Pick one product to show first on your page"
       },
       "hours": {
-        "label": "Opening hours, order hours and special hours for holidays",
+        "label": "Opening hours, order hours, special hours for holidays and more hours for a service such as a self-service fridge",
         "tile_title": "Hours",
         "tile_line": "Opening, ordering and holidays"
       },
       "vacation_mode": {
-        "label": "Vacation mode, with a return date"
+        "label": "A break with a return date, “Temporarily closed” or “Opening soon”"
       },
       "map_precision": {
         "label": "The map shows your exact address or just the area, your choice",
@@ -9934,6 +10210,9 @@
       },
       "google_profile": {
         "label": "Link your Google profile and check its details match"
+      },
+      "testimonial_screenshots": {
+        "label": "Screenshots of customer praise, on your page"
       },
       "video": {
         "label": "A video on your page: paste a link from YouTube, Instagram or Facebook"
@@ -10257,7 +10536,8 @@
     "cta_update": "I want to update",
     "sending": "Saving…",
     "done_title": "Thanks! We marked your page as checked today.",
-    "dead_title": "This link is no longer active. You can update your page from your dashboard."
+    "dead_title": "This link is no longer active",
+    "dead_body": "You can update your page from your dashboard."
   },
   "phone_verify": {
     "sends_to": "WhatsApp number to verify:",
@@ -10311,6 +10591,7 @@
     "cancel": "Cancel the order",
     "ready": "Your order is ready for pickup",
     "code": "Say this code at pickup",
+    "code_delivery": "Say this code when the order arrives",
     "to_pay": "To pay the business: ₪{total}",
     "to_pay_estimate": "To pay the business: up to ₪{total}. The final price is set when the business confirms.",
     "declined": "The business can't fill this order.",
@@ -10550,8 +10831,9 @@
     "guest_to": "To join, sign in or create an account with that address.",
     "register": "Create an account",
     "accept": "Join the team",
-    "invalid_title": "This link is not valid",
+    "invalid_title": "This link is no longer active",
     "invalid_body": "You can ask the business to send a new link.",
+    "home": "Back to home",
     "error": "We couldn't add you. You can try again."
   },
   "prepay": {
@@ -10764,7 +11046,10 @@
     "customer_login_body": "To approve, sign in to your Mehamakor account.",
     "customer_scope_read": "See your orders and their status",
     "customer_scope_write": "Prepare an order for you, cancel it, or answer a business about a change. Nothing is sent until you approve it in the chat.",
-    "customer_business_note": "The order reaches the business like an order from the site, and the business approves it."
+    "customer_business_note": "The order reaches the business like an order from the site, and the business approves it.",
+    "admin_title": "{app} wants to connect to the Mehamakor admin account",
+    "admin_login_body": "To approve, sign in to the admin account with its passkey.",
+    "admin_scope_read": "Read admin data: the review queue, businesses, leads and the audit log"
   },
   "appearance": {
     "label": "Appearance",
@@ -10912,5 +11197,10 @@
       "share_text": "My score in Mehamakor's presence check: {score} out of 100. The check:",
       "note": "The score comes only from your answers. We did not look your business up online and did not save your answers."
     }
+  },
+  "social_consent": {
+    "checkbox": "Mehamakor may post about my business on its Instagram and Facebook, tagging me",
+    "helper": "We use photos from your page only to promote your business. By ticking you confirm the photos are yours or that you may publish them. You can cancel any time in your page settings.",
+    "toggle": "Post on Mehamakor's Instagram"
   }
 }

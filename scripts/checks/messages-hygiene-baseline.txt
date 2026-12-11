@@ -125,7 +125,6 @@ duplicate	2	הצטרפו לאחרונה
 duplicate	2	הצטרפו ←
 duplicate	2	הצטרפות לרשימת ההמתנה
 duplicate	2	הקובץ גדול מדי — מקסימום 4MB
-duplicate	2	הקישור לא תקין או שפג תוקפו.
 duplicate	2	הקריטריונים שלנו
 duplicate	2	הרשמה למהמקור
 duplicate	2	השדה שמשנה הכל בפרופיל — איך לכתוב אותו פעם אחת, נכון, ובלי שייקרא כמו פרסומת.
@@ -223,6 +222,7 @@ duplicate	2	מה אומרים התגים
 duplicate	2	מה זה מהמקור?
 duplicate	2	מה חדש במהמקור
 duplicate	2	מה כדאי להכין
+duplicate	2	מה להציג
 duplicate	2	מה מחכה לטיפול
 duplicate	2	מה קורה אם לא אספתי?
 duplicate	2	מה שנשלח כאן מיועד לפרסום באתר, אחרי בדיקה.
@@ -308,6 +308,7 @@ duplicate	2	פירות
 duplicate	2	פניתי
 duplicate	2	פעולות נוספות
 duplicate	2	פעילות אחרונה
+duplicate	2	פרטי העסק
 duplicate	2	פרטי מפעיל האתר
 duplicate	2	פרטים
 duplicate	2	פתוחה
@@ -323,6 +324,7 @@ duplicate	2	קבלת עדכונים
 duplicate	2	קוד שגוי או שפג תוקפו. נסו שוב.
 duplicate	2	קליקים על טלפון, אתר ועוד
 duplicate	2	קנייה או איסוף אצלכם
+duplicate	2	קפיצה לסעיף
 duplicate	2	ראש השנה
 duplicate	2	ראשית
 duplicate	2	רישיון ייצור, אם הקטגוריה דורשת. אפשר להוסיף גם אחרי העלייה לאתר
@@ -355,6 +357,7 @@ duplicate	2	שעות
 duplicate	2	שעות פעילות
 duplicate	2	תבלינים וצמחי תיבול
 duplicate	2	תגובת בית העסק
+duplicate	2	תגים
 duplicate	2	תדעו מה עובד
 duplicate	2	תהליך הקבלה
 duplicate	2	תהליך הקבלה של בתי עסק
@@ -362,7 +365,6 @@ duplicate	2	תיאור
 duplicate	2	תיאור העסק
 duplicate	2	תיאור מלא
 duplicate	2	תיעוד ההסכמה
-duplicate	2	תמונה
 duplicate	2	תמונה הבאה
 duplicate	2	תמונה קודמת
 duplicate	2	תמונה ראשית
@@ -387,7 +389,6 @@ duplicate	3	הוסיפו מוצר
 duplicate	3	הוספה
 duplicate	3	הועתק ✓
 duplicate	3	הושלמה
-duplicate	3	הזמנות
 duplicate	3	החלפת חשבון
 duplicate	3	היי! הגעתי דרך מהמקור — {name}
 duplicate	3	הסטטוס עודכן
@@ -400,7 +401,6 @@ duplicate	3	הצגת פחות
 duplicate	3	הצהרת נגישות
 duplicate	3	הציגו סיסמה
 duplicate	3	הקישור
-duplicate	3	הקישור אינו תקין
 duplicate	3	הקלידו שם עיר…
 duplicate	3	חובה
 duplicate	3	חזרה
@@ -461,6 +461,7 @@ duplicate	3	שתפו בוואטסאפ
 duplicate	3	תג מאומת
 duplicate	3	תוכן
 duplicate	3	תיאור קצר
+duplicate	3	תמונה
 duplicate	4	7 הימים האחרונים
 duplicate	4	איך זה עובד
 duplicate	4	אלרגנים
@@ -473,6 +474,7 @@ duplicate	4	בשעות קבועות
 duplicate	4	בתוקף עד {date}
 duplicate	4	דגים
 duplicate	4	דחייה
+duplicate	4	הזמנות
 duplicate	4	המועדפים שלי
 duplicate	4	הסרת תמונה
 duplicate	4	הקישור הועתק
@@ -504,7 +506,6 @@ duplicate	4	שומרת…
 duplicate	4	תנאי שימוש
 duplicate	5	אודות
 duplicate	5	גראס פד
-duplicate	5	חזרה לדף הבית
 duplicate	5	חזרה לכלים
 duplicate	5	חינם
 duplicate	5	כותרת
@@ -532,12 +533,12 @@ duplicate	6	תאריך
 duplicate	7	אירועים
 duplicate	7	בתיאום מראש
 duplicate	7	הועתק
+duplicate	7	חזרה לדף הבית
 duplicate	7	מאומת
 duplicate	7	סגירה
 duplicate	7	סיסמה
 duplicate	7	שם מלא
 duplicate	8	איסוף עצמי
-duplicate	8	מוצרים
 duplicate	8	מחיקה
 duplicate	8	סלי הפתעה
 duplicate	8	פעולות
@@ -545,7 +546,9 @@ duplicate	8	צרו קשר
 duplicate	8	קטגוריה
 duplicate	8	קטגוריות
 duplicate	9	בתי עסק
+duplicate	9	הקישור הזה כבר לא פעיל
 duplicate	9	חוויות
+duplicate	9	מוצרים
 duplicate	9	סגור
 duplicate	9	קבוצות רכישה
 duplicate	9	שמרו

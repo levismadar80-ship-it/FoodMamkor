@@ -47,6 +47,7 @@ vi.mock("@/lib/toast", () => ({
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => <span />;
   return {
+    DotsThree: Stub,
     EnvelopeSimple: Stub, FacebookLogo: Stub, Globe: Stub,
     InstagramLogo: Stub, Phone: Stub, Receipt: Stub, CalendarCheck: Stub, WhatsappLogo: Stub, ChatCircle: Stub, Megaphone: Stub, UsersThree: Stub,
   };

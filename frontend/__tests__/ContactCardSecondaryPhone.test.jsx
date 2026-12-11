@@ -26,6 +26,7 @@ vi.mock("@/lib/contact-tracking", () => ({
 vi.mock("@phosphor-icons/react", () => {
   const Stub = () => <span />;
   return {
+    DotsThree: Stub,
     EnvelopeSimple: Stub, FacebookLogo: Stub, Globe: Stub, InstagramLogo: Stub, Phone: Stub,
     Receipt: Stub, CalendarCheck: Stub, WhatsappLogo: Stub, Megaphone: Stub, UsersThree: Stub, ChatCircle: Stub, CaretDown: Stub,
   };

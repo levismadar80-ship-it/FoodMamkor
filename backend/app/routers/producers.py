@@ -1,7 +1,7 @@
 from typing import Any, Literal
 from uuid import UUID
 
-from datetime import date
+from datetime import date, datetime, timezone
 
 import httpx  # noqa: F401 — tests patch producers_module.httpx.stream (MEH-3559)
 import structlog
@@ -54,6 +54,8 @@ from app.services.analytics import (
     record_analytics_event,
 )
 from app.cuisine_styles import CUISINE_STYLES, CuisineStyle  # MEH-4368
+from app.routers.public_openapi import PUBLIC_API_BASE  # MEH-2109
+from app.services import list_cursor  # MEH-2109
 from app.services.order_date_filter import validate_order_date  # MEH-4074
 from app.services.producer_listing import (
     is_business_row,
@@ -265,6 +267,15 @@ def list_producers(
     # so the frontend can render "X מתוך Y" and numbered pagination.
     limit: int = Query(100, ge=1, le=100),
     offset: int = Query(0, ge=0),
+    # MEH-2109 — cursor paging: the X-Next-Cursor / Link of the page before.
+    # Wins over `offset`; pins the walk to the first page's moment, so a
+    # business that joins mid-walk never pushes a row onto the next page.
+    cursor: str | None = Query(None, max_length=200),
+    # MEH-2109 — only businesses changed or added at or after this time
+    # (ISO 8601; no zone = UTC). The sitemap's <lastmod> signal: a change
+    # saved only on a product or a branch, or a business that left, is not
+    # seen, so a syncing client still re-reads the whole list now and then.
+    updated_since: datetime | None = Query(None),
     # MEH-102 — exclude a single producer by UUID (used by similar-producers widget).
     exclude: UUID | None = None,
     response: Response = None,  # type: ignore[assignment]  # FastAPI injects it; widening the annotation would change param parsing
@@ -282,6 +293,10 @@ def list_producers(
         allergen_free=allergen_free,
     )
     validate_order_date(order_date)  # MEH-4074
+    if cursor is not None:
+        offset, as_of = list_cursor.decode(cursor)
+    else:
+        as_of = datetime.now(timezone.utc)
     # MEH-4366: every business search goes through search_service.
     results, total_count = search_businesses(
         db,
@@ -335,6 +350,8 @@ def list_producers(
             limit=limit,
             offset=offset,
             exclude=exclude,
+            created_before=as_of if cursor is not None else None,
+            updated_since=updated_since,
         ),
     )
     if response is not None:
@@ -343,6 +360,18 @@ def list_producers(
         # the same guarded branch as X-Total-Count because `response` is an
         # optional injected param here (defaults to None in direct-call tests).
         response.headers["Cache-Control"] = _PUBLIC_CATALOG_CACHE
+        if offset + len(results) < total_count:
+            next_cursor = list_cursor.encode(offset + len(results), as_of)
+            response.headers["X-Next-Cursor"] = next_cursor
+            # The public address, not the internal host the proxy called.
+            query = (
+                request.url.remove_query_params(["offset", "cursor"])
+                .include_query_params(cursor=next_cursor)
+                .query
+            )
+            response.headers["Link"] = (
+                f'<{PUBLIC_API_BASE}/producers?{query}>; rel="next"'
+            )
     return results
 
 

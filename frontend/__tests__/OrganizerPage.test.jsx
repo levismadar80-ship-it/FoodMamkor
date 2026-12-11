@@ -346,6 +346,9 @@ describe("MEH-2461 organizer page", () => {
     expect(primary.getAttribute("href")).toBe("mailto:market@example.com");
     // never twice: the primary channel has no circle of its own
     expect(screen.queryByTestId("contact-channel-email")).not.toBeInTheDocument();
+    // Past four channels the card shows three and «עוד» (business-page pass,
+    // 10/12); every channel is one tap away, none is dropped.
+    fireEvent.click(screen.getByTestId("contact-channels-more"));
     expect(screen.getByTestId("contact-channel-whatsapp_group")).toBeInTheDocument();
     expect(screen.getByTestId("contact-channel-external_order").getAttribute("href")).toBe(
       "https://forms.example.com/stand",

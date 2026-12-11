@@ -80,6 +80,7 @@ function fieldProps(t) {
  *   fields?: string[],
  *   errorFor?: (field: string) => string | undefined,
  *   helpers?: boolean,
+ *   after?: Record<string, import("react").ReactNode>,
  * }} props
  */
 export default function ContactChannelFields({
@@ -88,6 +89,7 @@ export default function ContactChannelFields({
   fields = CONTACT_CHANNEL_FIELDS,
   errorFor = () => undefined,
   helpers = true,
+  after = {},
 }) {
   const t = useTranslations("contact_fields");
   const tWhat = useTranslations("whats_this");
@@ -110,6 +112,9 @@ export default function ContactChannelFields({
             {field === "external_order_form" && helpers && (
               <WhatsThis content={tWhat("order_form")} testId="whats-this-order-form" />
             )}
+            {/* MEH-3326: a caller's row under one field (the dashboard puts
+                the brand-post switch under Instagram). */}
+            {after[field]}
           </div>
         );
       })}

@@ -71,6 +71,8 @@ const DETAIL_ONLY = [
   // MEH-339: detail-only — the approved video, shown as the «סרטון» chip on
   // the page; on ProducerDetailOut, not ProducerListOut.
   "video",
+  // MEH-4271: detail-only — approved praise screenshots under «עליי».
+  "testimonial_images",
 ];
 
 const listKeys = () => Object.keys(ProducerListSchema.shape);
