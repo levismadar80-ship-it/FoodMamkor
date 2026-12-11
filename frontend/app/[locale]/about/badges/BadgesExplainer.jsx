@@ -31,7 +31,11 @@ const GROUP_LINKS = {
   "self-declared": "/contact?topic=correction",
 };
 
-const ITEM_CLASS = "grid gap-1.5 rounded-lg border border-border bg-surface-card p-4";
+// Design pass 3 (10/12): one card per group with a line between badges, not
+// a card per badge. Most badges are one line of text, and 20 separate boxes
+// made the page 4,700px at 390.
+const LIST_CLASS = "rounded-lg border border-border bg-surface-card divide-y divide-border";
+const ITEM_CLASS = "grid gap-1.5 p-4";
 const ITEM_TEXT_CLASS = "text-base leading-[1.7] text-text/85";
 
 // MEH-3667: the three badges /about used to explain in full cards keep that
@@ -159,7 +163,7 @@ export default function BadgesExplainer() {
                   ),
                 })}
               </p>
-              <ul className="grid gap-3">
+              <ul className={LIST_CLASS}>
                 {evidence === "system" && <CommunityLeaderItem />}
                 {badges.map((badge) => (
                   <li

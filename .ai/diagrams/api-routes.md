@@ -250,6 +250,7 @@ graph TD
     ReviewsAdmin --> RevClearReply[PUT /admin/reviews/{id}/clear-reply<br/>🛡️ MEH-3259 remove owner reply]
 
     Analytics[/admin/analytics page] --> AdminAnalytics[GET /admin/analytics<br/>🛡️ charts + heatmap + top producers<br/>+ zero-result searches MEH-4098]
+    Analytics --> AdminLiquidity[GET /admin/analytics/liquidity<br/>🛡️ views + contacts per business, 7d vs prior 7d MEH-4553]
 
     ExperiencesAdmin[/admin/experiences page] --> AdminExpList[GET /admin/experiences?status=<br/>🛡️ 5-tab queue]
     ExperiencesAdmin --> ExpApprove[POST /admin/experiences/{id}/approve<br/>🛡️]

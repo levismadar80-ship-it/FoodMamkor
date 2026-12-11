@@ -218,7 +218,7 @@ def authorize_approve(
             status_code=403,
             detail=api_error_detail(
                 "oauth_no_business",
-                "החיבור מיועד לבעלות בית עסק, והחשבון הזה לא מחובר לאף עסק.",
+                "החיבור מיועד לבעלי בתי עסק, והחשבון הזה לא מחובר לאף עסק.",
             ),
         )
     return AuthorizeDecisionOut(redirect_to=oauth_server.approve(db, user, req))

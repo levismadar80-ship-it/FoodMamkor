@@ -1176,7 +1176,9 @@
         "email_copy_failed_toast": "We couldn't open your email app or copy — please try again",
         "reveal_phone": "Show phone number",
         "report_info_link": "Wrong info? Let us know",
-        "secondary_phone_default_label": "Second phone"
+        "secondary_phone_default_label": "Second phone",
+        "more": "More",
+        "more_aria": "More ways to get in touch"
       },
       "sticky_bar": {
         "vacation_msg": "Send a message"
@@ -3591,7 +3593,16 @@
           "repeat_buyers": "Repeat buyers",
           "donated": "Given away free"
         }
-      }
+      },
+      "liquidity_title": "Contacts per business this week",
+      "liquidity_hint": "Page views and contact clicks in the last 7 days. In brackets: the 7 days before. Businesses with the fewest contacts are on top.",
+      "liquidity_summary": "{contacts} contacts this week ({prev} the week before) · {none} businesses with no contact · {noOwner} without an owner account",
+      "liquidity_empty": "No live businesses yet.",
+      "liquidity_col_city": "City",
+      "liquidity_col_contacts": "Contacts",
+      "liquidity_col_owner": "Owner account",
+      "liquidity_owner_yes": "Yes",
+      "liquidity_owner_no": "No"
     },
     "help": {
       "intro": "Short answers to “how do I…”, in menu order.",
@@ -4765,7 +4776,7 @@
     "loading": "Unsubscribing…",
     "success_title": "You've been unsubscribed",
     "success_body": "You won't receive the newsletter anymore. You're always welcome back.",
-    "error_title": "This link isn't valid",
+    "error_title": "This link is no longer active",
     "error_body": "The link may have expired or opened only partway. Try again from the email, or get in touch.",
     "cta_home": "Back to home"
   },
@@ -4781,7 +4792,7 @@
     "loading": "Updating…",
     "success_title": "The weekly summary is off",
     "success_body": "We won't send this business's weekly summary any more. All the numbers are still on your dashboard, under Insights. Want it back? You can turn it on again there.",
-    "error_title": "This link isn't valid",
+    "error_title": "This link is no longer active",
     "error_body": "The link may have opened only partway. Try again from the email, or get in touch.",
     "cta_insights": "Go to Insights",
     "cta_home": "Back to home"
@@ -4792,7 +4803,7 @@
     "success_title": "Thanks! Your email was passed to {producer}.",
     "expired_resent_title": "This link has expired. We've emailed you a new one.",
     "expired_title": "This link has expired. A newer link was already sent to your email.",
-    "error_title": "This link is invalid or has expired.",
+    "error_title": "This link is no longer active",
     "cta_home": "Back to home"
   },
   "delivery_waitlist_unsubscribe": {
@@ -4800,7 +4811,7 @@
     "loading": "Removing you…",
     "success_title": "You've been removed from the waitlist",
     "success_body": "You won't get an update about these deliveries. You can always ask again from the business page.",
-    "error_title": "This link isn't valid",
+    "error_title": "This link is no longer active",
     "error_body": "The link may have expired or opened only partway. Try again from the email, or get in touch.",
     "cta_home": "Back to home"
   },
@@ -5363,7 +5374,7 @@
         "q": "Organizing a market, an event or a group buy?",
         "a": "Market and event organizers have their own sign-up. On the site only businesses open group buys, and you can join a business's group from its page."
       },
-      "chatgpt_how": "We give the search tools of ChatGPT, Claude and Perplexity permission to read every business page on the site. Gemini finds pages through Google, and Google reads them all too. That is how your page can show up in their answers. An order placed from the chat goes through a direct connection to the site (MCP), so the customer sees your current products and prices.",
+      "chatgpt_how": "We give the search tools of ChatGPT, Claude and Perplexity permission to read every business page on the site. Gemini finds pages through Google, and Google reads them all too. That is how your page can show up in their answers. An order placed from the chat goes through a direct connection to the site, so the customer sees your current products and prices.",
       "chatgpt_how_link": "Everything we do so you get found",
       "chatgpt_tip_after": "chat assistants like ChatGPT",
       "google_how": "Every page is linked from its town page and its food-type page. It is also sent to Google in the list of all the site's pages, and that list is updated with every change. Google takes time to find a new page, from a few days to a few weeks. A link to the page from your Instagram bio or your own site helps it find the page sooner.",
@@ -5890,6 +5901,7 @@
       "back": "Back to guides",
       "dashboard_link": "Open in your dashboard: {place}",
       "related_heading": "More guides",
+      "jump_label": "Jump to a section",
       "help_text": "Stuck, or have a question about this guide?",
       "help_link": "Write to us on WhatsApp, and we'll help."
     },
@@ -6476,6 +6488,11 @@
           "cta": "See all stats"
         },
         "close": "Close"
+      },
+      "share_tabs": {
+        "aria": "Share page sections",
+        "link": "Link and QR",
+        "posts": "Ready posts"
       },
       "section_errors": {
         "analytics": "We couldn't load your stats",
@@ -8897,7 +8914,7 @@
     "explainer": "The page is not on the site yet. Once it is yours, complete it and send it for review.",
     "explainer_live": "The page is already on the site. Once it is yours, you can update it from the dashboard.",
     "invalid": {
-      "title": "This link is not active",
+      "title": "This link is no longer active",
       "body": "It may be more than 14 days since it was sent, or it was copied only in part. Write to us and we will send a new link.",
       "contact": "Contact us",
       "new_link": "Send me a new link",
@@ -9620,6 +9637,8 @@
       "cancelling": "Cancelling…",
       "done": "Your sign-up was cancelled.",
       "not_found": "This link isn't valid or has expired.",
+      "home": "Back to home",
+      "not_found": "This link is no longer active",
       "generic": "Something went wrong. Try again.",
       "back_event": "To the event page",
       "back_experience": "To the workshop page",
@@ -10326,7 +10345,8 @@
     "cta_update": "I want to update",
     "sending": "Saving…",
     "done_title": "Thanks! We marked your page as checked today.",
-    "dead_title": "This link is no longer active. You can update your page from your dashboard."
+    "dead_title": "This link is no longer active",
+    "dead_body": "You can update your page from your dashboard."
   },
   "phone_verify": {
     "sends_to": "WhatsApp number to verify:",
@@ -10620,8 +10640,9 @@
     "guest_to": "To join, sign in or create an account with that address.",
     "register": "Create an account",
     "accept": "Join the team",
-    "invalid_title": "This link is not valid",
+    "invalid_title": "This link is no longer active",
     "invalid_body": "You can ask the business to send a new link.",
+    "home": "Back to home",
     "error": "We couldn't add you. You can try again."
   },
   "prepay": {

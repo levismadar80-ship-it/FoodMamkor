@@ -29,7 +29,7 @@ from typing import Any
 import jsonschema_rs
 
 from app.market import MARKET
-from app.services.mcp_paging import OFFSET_SCHEMA
+from app.services.mcp_paging import CURSOR_SCHEMA, OFFSET_SCHEMA
 from app.services.mcp_search_args import ARG_SCHEMAS as SEARCH_ARG_SCHEMAS
 from app.schemas.schemas import DELIVERY_DAYS
 from app.services import (
@@ -41,7 +41,7 @@ from app.services import (
 )
 from app.services.mcp_directory import ToolInputError
 
-SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.2.0"}
+SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.3.0"}
 # MEH-2109: the logo and site every server names in its serverInfo (MCP
 # 2025-11-25 Implementation.icons / websiteUrl, SEP-973), so a client that
 # reads them shows the logo instead of a letter. Files: frontend/public/.
@@ -98,7 +98,7 @@ TOOLS: list[dict[str, Any]] = [
         "description": (
             "Find approved local food businesses in Israel. All filters are "
             "optional and combine with AND, except service and delivers_to, "
-            "which mean any of them. Returns at most 20 per call (next_offset gives the next page), each with its "
+            "which mean any of them. Returns at most 20 per call (next_cursor or next_offset gives the next page), each with its "
             "page URL. Text is Hebrew. takes_orders=true means the business "
             "takes orders on Mehamakor (see get_order_menu); walk_in_store "
             "means a walk-in store with opening hours. The filters are the "
@@ -152,6 +152,7 @@ TOOLS: list[dict[str, Any]] = [
                     "description": "How many businesses to return, 1 to 20. Default 10.",
                 },
                 "offset": OFFSET_SCHEMA,
+                "cursor": CURSOR_SCHEMA,  # MEH-4548
                 **SEARCH_ARG_SCHEMAS,
             },
             "additionalProperties": False,

@@ -223,7 +223,7 @@
 | `DATABASE_URL_PRODUCTION` | `scripts/restore_from_backup.py` |
 | `DEMO_ADMIN_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` |
 | `DEMO_CONSUMER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_demo_business.py` |
-| `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_delivery_days_demo.py` +2 |
+| `DEMO_OWNER_PASSWORD` | `backend/scripts/_seed_demo_business_p02.py`, `backend/scripts/reset_staging.py`, `backend/scripts/seed_delivery_days_demo.py` +3 |
 | `ENV` | `scripts/backup_production_db.py` |
 | `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py` |
 | `GITHUB_RUN_ID` | `.github/scripts/staging_smoke.py` |
@@ -249,7 +249,7 @@
 | `SMOKE_ADMIN_EMAIL` | `.github/scripts/staging_smoke.py` |
 | `SMOKE_ADMIN_PASSWORD` | `.github/scripts/staging_smoke.py` |
 | `STAGING_URL` | `.github/scripts/staging_smoke.py` |
-| `VERCEL_AUTOMATION_BYPASS_SECRET` | `scripts/check_api_contract.py`, `scripts/check_placeholder_search.py` |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | `scripts/ai_golden/run.py`, `scripts/check_api_contract.py`, `scripts/check_placeholder_search.py` |
 
 ### GitHub Actions: `secrets.*` ו-`vars.*` (`.github/workflows/`)
 

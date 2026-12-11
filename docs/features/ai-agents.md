@@ -4,16 +4,18 @@
 
 **Routes**
 * `POST /mcp` בשרת (‏`https://mehamakor.co.il/api/mcp`) — שרת MCP: `search_businesses`, `get_business`, `list_categories`, ומ-03/12 גם `search_events`, `search_experiences`, `search_group_buys`, `search_rescue_bags`, `search_recipes` (MEH-2109), ומ-04/12 גם `get_order_menu` ו-`quote_order` (תפריט הזמנה והצעת מחיר, קריאה בלבד). פירוט: `docs/MCP.md`.
+* מדיניות גרסאות (MEH-4552): מה מותר לשנות ב-API הציבורי ובשרתי ה-MCP, 90 יום הודעה לפני שינוי ששובר, והעזר `backend/app/deprecation.py` שמוסיף `Deprecation` ו-`Sunset` לנתיב שיוצא משימוש: `docs/API_VERSIONING.md`.
 * `frontend/app/[locale]/mcp/page.js` — ‏`/mcp`, דף התיעוד הציבורי של השרת: הכתובת, איך מחברים, הכלים, מה השרת מראה, ומ-09/12 גם «ללקוחות» (כתובת `/api/mcp/customer`) ו«לבתי עסק» (כתובת `/api/mcp/owner`), שהקישור «מנהלים את העמוד מתוך Claude או ChatGPT» בטור «לבתי עסק» של הפוטר, ומ-09/12 גם «חיבור לעוזרי AI» בטור «עלינו», (`frontend/components/Footer.jsx`) מוביל אליו. הקישור בטור «עלינו» הולך ל-`/developers`, ו-`/developers`, `/docs` ו-`/api` (בלי המשך) מפנים ל-`/mcp` ב-`frontend/next.config.js`: אלה הנתיבים שסורקי סוכנים (ora.ai) בודקים כשהם מחפשים תיעוד API מקושר מהעמוד הראשי. זו כתובת התיעוד שמדריכי ה-connectors של Claude ו-ChatGPT מקבלים (MEH-2109).
 * `POST /mcp/owner` בשרת (‏`https://mehamakor.co.il/api/mcp/owner`) — שרת MCP של בעלת העסק, אחרי חיבור OAuth 2.1: הכלי `get_my_business`, כלי העמוד `get_my_page`, `list_my_products`, `update_page_details`, `set_availability`, `update_product`, `create_product` (08/12), וכלי ההזמנות `list_orders`, `get_order`, `confirm_order`, `decline_order`, `propose_order_change` (כל שינוי: תצוגה מקדימה ואז אישור). השרת שמאשר: `/oauth/register`, `/oauth/token`, `/oauth/revoke`, `/.well-known/oauth-*`.
 * `frontend/app/[locale]/oauth/authorize/` — ‏`/oauth/authorize`, מסך ההסכמה שבו בעלת העסק מאשרת את החיבור לעמוד שלה, או לקוחה מאשרת חיבור להזמנות שלה (‏`audience` מהבדיקה של השרת). השומר: `frontend/__tests__/OAuthAuthorizePage.test.jsx`.
 * `GET /oauth/connections`, `DELETE /oauth/connections/{grant_id}` — הכרטיס «עוזרי AI מחוברים» בהגדרות, לשונית «אבטחה» (‏`frontend/components/ConnectedAiAppsCard.jsx`): רשימת העוזרים שחוברו לחשבון, וניתוק של כל אחד מהם באתר עצמו. השומרים: `tests/test_meh2109_connected_apps.py`, `frontend/__tests__/ConnectedAiAppsCard.test.jsx`.
 * `frontend/app/llms.txt/route.js` — ‏`/llms.txt`, כל בתי העסק המאושרים (MEH-3953).
+* `frontend/app/llms-full.txt/route.js` — ‏`/llms-full.txt` (MEH-4556): כל האתר לסוכן בקובץ אחד: `llms.txt`, תאום ה-Markdown של כל דף תוכן ותאום לכל בית עסק מאושר. הטקסט נבנה ב-`frontend/lib/llms-full.js` (תקרה של 2MB, נעצר בסוף פרק שלם ומפנה ל-`llms.txt`); התאומים מ-`frontend/lib/agent-md-twin.js`, שמשמש גם את `frontend/app/agent-md/[...path]/route.js`. ‏`llms.txt` מפנה אליו תחת `## Optional`. שומר: `frontend/__tests__/LlmsFullTxt.test.js`.
 * `frontend/public/.well-known/mcp/server-card.json` — כרטיס השרת (SEP-2127): הכתובת, הגרסאות, שם, תיאור, אייקון, ומ-07/12 גם `tools` (שם, כותרת ותיאור של כל כלי; `tests/test_meh2109_agent_site.py` מחזיק אותו שווה לשרת).
 * `backend/app/routers/public_openapi.py` · `frontend/app/openapi.json/route.js` — ‏‎/openapi.json, מפרט OpenAPI של נתיבי הקריאה הציבוריים בלבד (רשימה סגורה), לסוכנים ולכלי API (07/12, שלב 1 של ציון ora). מ-09/12 מכריז גם על סכמת OAuth (‏`mehamakorOAuth`) עם ארבעת ה-scopes מ-`oauth_server.py`, וכל נתיב ציבורי אומר `security: []`. השומר: `tests/test_meh2109_public_openapi.py`.
 * `backend/app/problem_details.py` — שגיאות בפורמט RFC 9457 ‏(`application/problem+json`) לסוכן שמבקש אותו בכותרת `Accept`; כל לקוח אחר מקבל את `{"detail": ...}` הרגיל, בלי שינוי (10/12). השומר: `tests/test_meh2109_problem_details.py`.
 * `frontend/middleware.js` (`isAgentMcpRequest`) — ‏`/mcp` עונה לסוכן כשרת MCP ולאדם כדף התיעוד (07/12). השומר: `frontend/__tests__/MiddlewareAgentMcp.test.js`.
-* `frontend/public/.well-known/ard.json` ו-`frontend/public/.well-known/ai-catalog.json` — קטלוג משאבים לסוכנים (ARD): השרת, `llms.txt` ודף הבית.
+* `frontend/public/.well-known/ard.json` ו-`frontend/public/.well-known/ai-catalog.json` — קטלוג משאבים לסוכנים (ARD): השרת, `llms.txt`, `llms-full.txt` ודף הבית.
 * `frontend/app/pricing.md/route.js` — ‏/pricing.md, המחירון בטקסט Markdown, מאותם טקסטים ומספרים של `/join/pricing`.
 * `frontend/app/index.md/route.js` ו-`frontend/app/llms.md/route.js` — אותו טקסט של `llms.txt` כ-Markdown.
 * `frontend/app/agent-md/[...path]/route.js` — תאום Markdown לדף תוכן: ‏/about.md, ‏/en/about.md, ‏/map.md, ‏/join/pricing.md, ומ-09/12 גם ‏/mcp.md, כל דף ש-`llms.txt` מונה (‏/events.md, ‏/producers.md עם רשימת בתי העסק) ובית עסק לפי ה-slug (‏/honey-farm.md לדוגמה) (כלל rewrite ב-`frontend/next.config.js`). נתיב `.md` אחר עונה 404 עם גוף Markdown. מ-10/12 כל תשובת Markdown (התאומים, ה-404, ‏/llms.md, ‏/index.md ו-‏/pricing.md) נושאת `X-Robots-Tag: noindex`, כדי שדף ה-HTML הוא שיופיע בחיפוש; ‏/llms.txt נשאר בר-אינדוקס.
@@ -31,6 +33,7 @@
 * `backend/app/rate_limit.py` — `apply_rate_limit_headers`: כותרות ה-rate limit וה-`API-Version` בכל תשובה של ה-API (טסט: `tests/test_meh2109_ratelimit_headers.py`).
 * `backend/app/services/list_cursor.py` — דפדוף ב-cursor ב-`GET /producers` (`X-Next-Cursor`, `Link`; טסט: `tests/test_meh2109_cursor_paging.py`).
 * `backend/app/services/list_changes.py` — מ-10/12: `GET /producers?updated_since=` מחזיר רק בתי עסק שהשתנו או נוספו מאז, לפי אותו אות של `<lastmod>` במפת האתר. השומר: `tests/test_meh2109_updated_since.py`.
+* אותו cursor גם בכלי `search_businesses` של שרת ה-MCP (MEH-4548): הארגומנט `cursor` והשדה `next_cursor`, ב-`backend/app/services/mcp_paging.py`; ‏`offset` ממשיך לעבוד. גרסת השרת 1.3.0. טסט: `tests/test_meh4548_mcp_cursor.py`.
 * `backend/app/services/mcp_protocol.py` — ההגדרות של הכלים, בדיקת הקלט מול הסכמה ורישום כל קריאה.
 * `backend/app/services/mcp_sdk.py` — הקובץ היחיד שמדבר עם ה-SDK הרשמי של MCP, שעונה על הפרוטוקול עצמו.
 * `backend/app/services/mcp_apps.py` — תצוגת MCP Apps: כרטיסי בתי עסק שמוצגים בצ'אט של Claude/ChatGPT במקום JSON. טסט: `tests/test_meh2109_mcp_apps.py`.
@@ -69,7 +72,7 @@
 * `frontend/__tests__/WebMcpTools.test.jsx` — רישום, ביטול ברישום, קריאה לשרת.
 * `tests/test_meh2109_agent_usage.py` · `frontend/__tests__/AdminAgentUsage.test.jsx` — הספירה: כל פנייה לפי עוזר, כל כלי, כלי לא מוכר לא נשמר, ספירה שנכשלת לא מפילה את הפנייה, 30 ימים בלבד, והכרטיס במצבי 0 / 1 / רבים.
 * `tests/test_meh2109_mcp_server.py` — הפרוטוקול, רק בתי עסק מאושרים, מגבלה של 60 בדקה.
-* `tests/test_bulkhead_mcp_cap.py` — קריאות MCP תקועות לא חוסמות את שאר האתר: עד 3 בבת אחת, ניתוק אחרי 20 שניות.
+* `tests/test_bulkhead_mcp_cap.py` — קריאות MCP תקועות לא חוסמות את שאר האתר: עד 3 בבת אחת, ניתוק אחרי 20 שניות; קריאה רביעית מחכה עד 3 שניות למקום (עד 16 ממתינות), כך שכמה קריאות במקביל מאותו עוזר עוברות (MEH-4560).
 * `tests/test_meh2109_mcp_core.py` — מה ששני השרתים עושים אותו דבר: ‏Origin, גרסה, בדיקת קלט, קריסה, שורת לוג.
 * `tests/test_owner_mcp_oauth.py` — כל החיבור מקצה לקצה: רישום, הסכמה, PKCE, רענון, ניתוק, ומה שמסיים חיבור.
 * `tests/test_meh2109_more_assistants.py` — ‏Perplexity ו-Gemini מתחברים, השם בא מכתובת החזרה, ועוזר שלא ברשימה מגיע לסיכום היומי.
