@@ -1,7 +1,7 @@
 """producers.reservation_url: the business's table-booking link
 
 Revision ID: d4b8e2f6a1c3
-Revises: a7c3e9d1f5b2
+Revises: d6b2f8a4c1e7
 Create Date: 2026-12-10 23:00:00.000000+00:00
 
 MEH-4564 (Sapir 10/12, research «מה לאמץ מפרופיל העסק של גוגל», item 2): a
@@ -25,7 +25,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "d4b8e2f6a1c3"
-down_revision: Union[str, None] = "a7c3e9d1f5b2"
+down_revision: Union[str, None] = "d6b2f8a4c1e7"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
