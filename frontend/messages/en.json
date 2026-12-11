@@ -6941,6 +6941,16 @@
             "other_site": "Other sites",
             "direct": "Direct"
           }
+        },
+        "agent_appearances": {
+          "title": "AI assistants showed you",
+          "tooltip": "AI assistants such as ChatGPT and Claude search Mehamakor for people. This shows how often your business appeared in their results and how often they asked for your full details. Tests and automated scripts are not counted.",
+          "shown": "Appeared in results",
+          "opened": "Asked for full details",
+          "by_assistant": "By assistant",
+          "other": "Other assistants",
+          "opened_count": "{count, plural, one {Full details opened once} other {Full details opened # times}}",
+          "empty": "No AI assistant has shown you yet. When an assistant like ChatGPT shows you to someone, it will appear here."
         }
       },
       "questions": {

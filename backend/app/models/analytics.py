@@ -266,3 +266,32 @@ class AgentUsageDaily(Base):
     kind = Column(String(10), primary_key=True)
     name = Column(String(60), primary_key=True)
     calls = Column(Integer, nullable=False, server_default="0")
+
+
+class ProducerAgentDaily(Base):
+    """How often AI assistants showed or opened one business, one row per
+    Israel day × business × kind × assistant family (11/12/2026, MEH-4610).
+
+    `shown` = the business was a result of the MCP `search_businesses` tool;
+    `opened` = the MCP `get_business` tool fetched its card. Written by
+    services/agent_usage.py only, read by the owner's insights card «עוזרי AI
+    הציגו אתכם». Bounded: `kind` is one of two words and `family` one of the
+    fixed families in agent_usage, never free text from the request.
+
+    # DO NOT add a per-request or per-person column (the search text, an IP,
+    #        a raw user-agent): the table's licence to keep rows with no purge
+    #        is that it holds counts and nothing else.
+    """
+
+    __tablename__ = "producer_agent_daily"
+
+    # Business first in the key: the owner's card reads one business's days.
+    producer_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producers.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    day = Column(Date, primary_key=True)
+    kind = Column(String(10), primary_key=True)
+    family = Column(String(20), primary_key=True)
+    calls = Column(Integer, nullable=False, server_default="0")

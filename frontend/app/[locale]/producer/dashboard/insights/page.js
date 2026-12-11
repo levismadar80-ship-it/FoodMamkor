@@ -38,6 +38,7 @@ import { showToast } from "@/lib/toast";
 import { shareOrCopy } from "@/lib/share-link";
 import { copyOrThrow } from "@/lib/clipboard";
 import TrafficSourcesCard from "@/components/producer/TrafficSourcesCard";
+import AiAppearancesCard from "@/components/producer/AiAppearancesCard";
 import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
@@ -206,6 +207,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
     pickup_hosts = [],
     // MEH-4609: absent on an older payload → the card stays hidden.
     traffic_sources,
+    agent_appearances,
     // Absent on an older payload → the line stays hidden.
     group_buy_joins_30d,
     // MEH-4036: absent on a pre-MEH-4036 payload → no comparison line.
@@ -283,6 +285,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
           the audience cards. Holds the shared-links count ShareVisitsLine
           used to show alone. */}
       <TrafficSourcesCard sources={traffic_sources} period={period} />
+      <AiAppearancesCard appearances={agent_appearances} period={period} />
 
       {/* Row 2: static cards (followers, reviews) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

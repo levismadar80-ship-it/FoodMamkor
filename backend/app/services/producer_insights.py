@@ -26,7 +26,7 @@ History:  MEH-3079 (extracted from producer_me.py, no behaviour change —
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any, TypedDict
 from uuid import UUID
 
@@ -36,6 +36,7 @@ from sqlalchemy.orm import Session
 from app.models import (
     ContactClick,
     Favorite,
+    ProducerAgentDaily,
     ProducerAnalyticsDaily,
     ProducerPageView,
     ProducerWhatsAppClick,
@@ -43,7 +44,7 @@ from app.models import (
 from app.models.events import GroupBuy, GroupBuyCommit
 from app.services.analytics import israel_day_of, unique_views_count
 from app.services.analytics_rollup import rollup_snapshot
-from app.utils.clock import utc_now
+from app.utils.clock import israel_today, utc_now
 
 # The three windows the dashboard shows for every metric.
 WINDOWS: tuple[tuple[str, int | None], ...] = (
@@ -412,4 +413,50 @@ def traffic_sources(
         out[label] = [
             {"key": key, "count": by_key[key]} for key in SOURCE_KEYS if by_key.get(key)
         ]
+    return out
+
+
+def agent_appearances(
+    db: Session, producer_id: UUID, today: date | None = None
+) -> dict[str, dict[str, Any]]:
+    """MEH-4610: how often AI assistants showed this business in the MCP search
+    results (`shown`) and opened its card (`opened`), for last_7d and
+    last_30d, in total and by assistant family, most shown first.
+
+    Israel days, today included (the counts reach the table within a minute,
+    services/agent_usage.py). No `total` arm: the card shows 7 or 30 days and
+    the counting started with MEH-4610, so «הכל» would only repeat 30 days."""
+    end = today or israel_today()
+    out: dict[str, dict[str, Any]] = {}
+    for label, days in WINDOWS:
+        if days is None:
+            continue
+        rows = (
+            db.query(
+                ProducerAgentDaily.family,
+                ProducerAgentDaily.kind,
+                func.sum(ProducerAgentDaily.calls),
+            )
+            .filter(
+                ProducerAgentDaily.producer_id == producer_id,
+                ProducerAgentDaily.day > end - timedelta(days=days),
+            )
+            .group_by(ProducerAgentDaily.family, ProducerAgentDaily.kind)
+            .all()
+        )
+        by_family: dict[str, dict[str, int]] = {}
+        for family, kind, calls in rows:
+            if kind not in ("shown", "opened"):
+                continue
+            entry = by_family.setdefault(family, {"shown": 0, "opened": 0})
+            entry[kind] += int(calls or 0)
+        assistants = sorted(
+            ({"name": name, **counts} for name, counts in by_family.items()),
+            key=lambda row: (-row["shown"], -row["opened"], row["name"]),
+        )
+        out[label] = {
+            "shown": sum(row["shown"] for row in assistants),
+            "opened": sum(row["opened"] for row in assistants),
+            "assistants": assistants,
+        }
     return out

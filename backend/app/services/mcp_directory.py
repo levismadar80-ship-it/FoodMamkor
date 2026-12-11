@@ -20,6 +20,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.market import MARKET  # MEH-4444
+from app.services import agent_usage  # MEH-4610
 from app.services.mcp_paging import cursor_of, next_cursor, next_offset, offset_of
 from app.config import settings
 from app.data.regions import REGION_WORDS, REGIONS, region_cities
@@ -219,6 +220,8 @@ def search_businesses(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     as_of = filters.get("created_before") or datetime.now(timezone.utc)
     rows, total = search(db, SearchFilters(**filters))
     results = [_summary(ProducerListOut.model_validate(p)) for p in rows]
+    # MEH-4610: each business on this page was shown to an assistant.
+    agent_usage.record_producers(agent_usage.SHOWN, (p.id for p in rows))
     return {
         "total": total,
         "returned": len(results),
@@ -280,6 +283,7 @@ def get_business(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     _reject_unknown(arguments, frozenset({"slug"}))
     producer = business_by_slug(db, arguments)
     detail = detail_payload(db, producer)
+    agent_usage.record_producers(agent_usage.OPENED, (producer.id,))  # MEH-4610
     summary = _summary(detail)
     summary["description"] = _clip(detail.description)
     return {

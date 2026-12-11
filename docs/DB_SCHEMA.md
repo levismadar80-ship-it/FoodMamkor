@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-83 tables, 1058 columns.
+84 tables, 1063 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -58,6 +58,7 @@
 | `outbound_messages` | 9 | — |
 | `outreach_leads` | 20 | — |
 | `phone_otp_tokens` | 9 | producers |
+| `producer_agent_daily` | 5 | producers |
 | `producer_analytics_daily` | 6 | producers |
 | `producer_categories` | 3 | categories, producers |
 | `producer_contact_clicks` | 6 | producers, users |
@@ -951,6 +952,16 @@
 **Indexes**
 
 - `ix_phone_otp_tokens_producer_id` (producer_id)
+
+### `producer_agent_daily`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | not-personal |
+| `day` | `DATE` | NOT NULL |  | PK | not-personal |
+| `kind` | `VARCHAR(10)` | NOT NULL |  | PK | not-personal |
+| `family` | `VARCHAR(20)` | NOT NULL |  | PK | not-personal |
+| `calls` | `INTEGER` | NOT NULL | server: `0` |  | not-personal |
 
 ### `producer_analytics_daily`
 

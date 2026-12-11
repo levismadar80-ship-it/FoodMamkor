@@ -28,6 +28,7 @@ from app.models import (
 import logging
 from app.services.analytics import israel_day_of, unique_views_count
 from app.services.producer_insights import (
+    agent_appearances,
     group_buy_joins,
     metric_windows,
     new_followers_since,
@@ -63,6 +64,9 @@ def producer_analytics(
       - group_buy_joins_30d: {people, units} joined to this business's group buys, 30 days
       - traffic_sources (MEH-4609): {last_7d, last_30d: [{key, count}]} unique
         views by where they came from (producer_insights.SOURCE_KEYS order)
+      - agent_appearances (MEH-4610): {last_7d, last_30d: {shown, opened,
+        assistants: [{name, shown, opened}]}} how often AI assistants showed
+        the business in their search results and opened its card
       - previous_windows (MEH-4036): {metric: {last_7d, last_30d}} for the four
         headline metrics — the same length immediately before each window
       - follower_count + new_followers_this_week
@@ -305,6 +309,7 @@ def producer_analytics(
         "group_buy_joins_30d": group_buy_joins(db, pid),
         "previous_windows": previous,  # MEH-4036
         "traffic_sources": traffic_sources(db, pid),  # MEH-4609
+        "agent_appearances": agent_appearances(db, pid),  # MEH-4610
         "follower_count": int(follower_count),
         "new_followers_this_week": int(new_followers_this_week),
         "average_rating": round(average_rating, 2),
