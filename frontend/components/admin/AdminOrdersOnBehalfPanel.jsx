@@ -191,7 +191,7 @@ export default function AdminOrdersOnBehalfPanel({ producerId }) {
   // (flag off → 404) shifts the page (MEH-3872 CLS ceiling).
   if (hidden || (!state && !loadFailed)) return null;
   return (
-    <section data-testid="orders-on-behalf-panel" className="bg-surface rounded-md border border-border p-6 mb-6 max-w-4xl">
+    <section data-testid="orders-on-behalf-panel" className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl">
       <Heading level={2} className="mb-2 text-primary flex items-center gap-2">
         <ShoppingBag size={20} aria-hidden="true" /> {t("title")}
       </Heading>

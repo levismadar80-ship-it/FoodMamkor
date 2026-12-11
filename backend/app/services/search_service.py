@@ -118,6 +118,8 @@ class SearchFilters:
     exclude: UUID | str | None = None
     # MEH-2109: cursor paging — leave out businesses created after this moment.
     created_before: datetime | None = None
+    # MEH-2109: only businesses changed or added at or after this moment.
+    updated_since: datetime | None = None
     # MEH-4369: internal — only these businesses. Set by the meaning-based
     # fallback, never read from a request.
     ids: list[UUID] | None = None

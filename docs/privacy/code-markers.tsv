@@ -36,6 +36,7 @@ env:JWT_SECRET_KEY	none	JWT signing secret
 env:LEADS_SYNC_TOKEN	google	the leads Google Sheet pushes to /leads-sync
 env:LOG_FORMAT	none	log format
 env:LOG_LEVEL	none	log level
+env:MCP_ADMIN_ENABLED	ai_clients	switches the admin MCP server on
 env:MCP_CUSTOMER_ENABLED	ai_clients	switches the customer MCP server on
 env:MIGRATION_DATABASE_URL	infra	the database on Railway, for migrations
 env:NEXT_PHASE	none	build phase
@@ -171,10 +172,13 @@ host:www.gov.il	none	links
 host:www.indexnow.org	none	a source link in the self-check guide; the visitor opens it, nothing is sent
 host:www.instagram.com	none	links
 host:www.kolzchut.org.il	none	source links (exempt dealer, distance selling) in owner guides; the visitor opens them, nothing is sent
+host:www.linkedin.com	none	our own profile link (sameAs)
 host:www.openstreetmap.org	none	attribution link
 host:www.perplexity.ai	ai_clients	an AI assistant the user connects (OAuth redirect)
+host:www.pinterest.com	none	our own profile link (sameAs)
 host:www.sitemaps.org	none	XML namespace, no request
 host:www.sustainweb.org	none	a source link on an article
+host:www.threads.com	none	our own profile link (sameAs)
 host:www.tiktok.com	none	links
 host:www.w3.org	none	XML / SVG namespace, no request
 host:www.x.co.il	none	placeholder example

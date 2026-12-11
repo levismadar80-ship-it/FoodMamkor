@@ -86,7 +86,8 @@ _FULFILMENT = {"pickup": "איסוף", "delivery": "משלוח"}
 # MEH-4337: a pickup names where (Sapir 05/12: «למה אין כתובת?»). The
 # approved WhatsApp templates carry it in their «אופן קבלה» parameter; the
 # emails in a line of their own. As public as the business made it: the city
-# only for an approximate location (product_order_views.pickup_address).
+# only for an approximate location, and a pickup point by its name first
+# (MEH-4186; product_order_views.pickup_address).
 PICKUP_AT = "איסוף מהכתובת {address}"
 ADDRESS_LINE = "כתובת לאיסוף: {address}\n"
 

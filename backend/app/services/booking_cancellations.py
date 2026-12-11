@@ -65,6 +65,7 @@ from app.services.product_order_actions import (  # MEH-3768
 from app.services.rescue_emails import send_delisted_cancel_email
 from app.utils.clock import israel_today, utc_now
 from app.services.address_line import address_line  # MEH-3959
+from app.services.social_post_queue import cancel_queued  # MEH-3327
 
 
 def _date_text(d: date | None) -> str:
@@ -466,6 +467,9 @@ def delist_business(
     mailed; with ``owner_notice`` "hidden" or "deleted" the owner is mailed
     too. Before any unlink or delete — it reads User.producer_id."""
     owners = owner_emails(db, producer) if owner_notice else []
+    # MEH-3327: a post that has not gone out yet does not introduce a business
+    # that is no longer on the site.
+    cancel_queued(db, producer.id)
     count = cancel_live_group_buys(db, producer, background_tasks)
     count += cancel_business_bookings(db, producer, background_tasks)
     orders, kept = release_unaccepted_orders(db, producer.id)  # MEH-3768

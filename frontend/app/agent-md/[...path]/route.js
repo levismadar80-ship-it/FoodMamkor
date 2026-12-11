@@ -27,7 +27,13 @@ async function catalog() {
   return producers;
 }
 
-const HEADERS = { "Content-Type": "text/markdown; charset=utf-8", Vary: "Accept" };
+// MEH-2109: a twin repeats its HTML page word for word; `noindex` keeps it
+// out of search results (the HTML page is the one to rank). Agents still read it.
+const HEADERS = {
+  "Content-Type": "text/markdown; charset=utf-8",
+  Vary: "Accept",
+  "X-Robots-Tag": "noindex",
+};
 
 /**
  * @param {"he" | "en"} locale

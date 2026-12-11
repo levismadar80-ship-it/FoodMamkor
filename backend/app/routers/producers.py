@@ -271,6 +271,11 @@ def list_producers(
     # Wins over `offset`; pins the walk to the first page's moment, so a
     # business that joins mid-walk never pushes a row onto the next page.
     cursor: str | None = Query(None, max_length=200),
+    # MEH-2109 — only businesses changed or added at or after this time
+    # (ISO 8601; no zone = UTC). The sitemap's <lastmod> signal: a change
+    # saved only on a product or a branch, or a business that left, is not
+    # seen, so a syncing client still re-reads the whole list now and then.
+    updated_since: datetime | None = Query(None),
     # MEH-102 — exclude a single producer by UUID (used by similar-producers widget).
     exclude: UUID | None = None,
     response: Response = None,  # type: ignore[assignment]  # FastAPI injects it; widening the annotation would change param parsing
@@ -346,6 +351,7 @@ def list_producers(
             offset=offset,
             exclude=exclude,
             created_before=as_of if cursor is not None else None,
+            updated_since=updated_since,
         ),
     )
     if response is not None:
