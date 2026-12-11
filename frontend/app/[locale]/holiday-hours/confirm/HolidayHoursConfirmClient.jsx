@@ -1,6 +1,15 @@
 // @ts-check
 "use client";
 
+/**
+ * Module:   HolidayHoursConfirmClient
+ * Purpose:  MEH-4568. The page the pre-holiday email links to: it saves
+ *           the owner's choice (as usual / closed / stop the reminders) for
+ *           the coming holiday days and shows the result.
+ * Touches:  POST /holiday-hours/confirm (backend/app/routers/holiday_hours.py).
+ * Does NOT: check the link (the server checks the signed token).
+ */
+
 import { LinkBreak } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 import StatusPage from "@/components/StatusPage";
