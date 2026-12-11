@@ -70,7 +70,7 @@ describe("// @ts-check files type-check", () => {
     // Anchor: these real files opted in on 13/11, so optedIn() must find them.
     // If the marker scan breaks, this goes red instead of checking nothing.
     for (const anchor of ["lib/dates.js", "lib/css-url.js", "lib/label-in-name.js"]) {
-      expect(files.map((f) => path.relative(ROOT, f))).toContain(anchor);
+      expect(files.map((f) => path.relative(ROOT, f).split(path.sep).join("/"))).toContain(anchor);
     }
     expect(diagnose(files)).toEqual([]);
     // 26-30 s locally, but over 120 s on a loaded CI runner: it timed out on

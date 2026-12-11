@@ -73,6 +73,10 @@ export function storeOpenStatus(producer, now = new Date()) {
     const left = clockToMinutes(status.closeTime) - israelNowParts(now).minutes;
     return { kind: left <= CLOSING_SOON_MIN ? "closing_soon" : "open", until: status.closeTime };
   }
-  if (status.nextTime && status.nextDayKey) return closedStatus(status, now);
+  const nextTime = status.nextTime;
+  const nextDayKey = status.nextDayKey;
+  if (nextTime && nextDayKey) {
+    return closedStatus({ nextTime, nextDayKey, nextIsTomorrow: Boolean(status.nextIsTomorrow) }, now);
+  }
   return null;
 }
