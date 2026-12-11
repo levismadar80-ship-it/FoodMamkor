@@ -697,7 +697,7 @@
       "explore_map": "Explore on map",
       "load_more": "{count, plural, one {Show one more business} other {Show # more businesses}}",
       "all_businesses": "All businesses →",
-      "all_businesses_count": "{count, plural, other {All # businesses →}}",
+      "all_businesses_count": "{count, plural, one {One business →} other {All # businesses →}}",
       "geo_chip": "Businesses near you",
       "city_chip": "Businesses in {city}",
       "day_chip_idle": "Delivery day",
