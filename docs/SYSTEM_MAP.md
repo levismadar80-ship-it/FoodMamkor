@@ -46,7 +46,7 @@ This page links to those and does not repeat their numbers.
 | Browser | Vercel | pages, `/api/*` | — |
 | Vercel (server components) | Backend | page data (`lib/server-fetch.js`) | 404 only for "not found"; anything else is a 5xx page, never a de-indexing 404 |
 | Browser | Cloudinary | images, through `next/image` | broken images, page still renders |
-| Browser | `img.mehamakor.co.il` (Cloudflare Worker `image-cache`, reads R2) | our images in the stored shapes and widths up to 1200, through `next/image` (`lib/cloudinary.js`, MEH-4190); no copy yet → 302 to Cloudinary | an R2 error also falls back to Cloudinary; the Worker down = broken images |
+| Browser | `img.mehamakor.co.il` (Cloudflare Worker `image-cache`, reads R2) | our images in the stored shapes and widths up to 1200 (plus w1920 of 16:9 and uncropped site photos wider than 1920, the home and hub heroes, `wide` in `optimizeCloudinary`), through `next/image` (`lib/cloudinary.js`, MEH-4190); no copy yet → 302 to Cloudinary | an R2 error also falls back to Cloudinary; the Worker down = broken images |
 | Browser | OpenStreetMap | map tiles (needs a Referer) | grey map |
 | Browser | Google Identity / Apple | sign-in tokens | password login still works |
 | Browser | Google Places or Nominatim | address autocomplete (`lib/places.js`) | falls back to settlement only |
