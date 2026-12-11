@@ -1884,8 +1884,8 @@ POST   /admin/producers/{id}/review-link           admin  — MEH-4026: the busi
 POST   /admin/producers/{id}/preview-link          admin  — 30/hour. Ownerless draft only (409 «אפשר רק לטיוטה שעוד אין לה בעלים»), 404 if missing.
                                                      → {url: {frontend_url}/v/<code>, expires_at}. MEH-3896: a 12-character random code, a share_links row
                                                      (scope "draft_preview", 14 days, sha256 stored). The old /draft-preview/<HS256 JWT scope:"producer_draft_preview">
-                                                     links still open until their exp. Either kind stops working the moment the draft is claimed, published, rejected or deleted.
-GET    /producer-preview/{token}                   public — 60/min. {token} = a short code or an old JWT. → ProducerDetailOut of the draft, hydrated like GET /producers/{id}.
+                                                     links no longer open (MEH-4072, decoder removed once the last one expired 11/12). A code stops working the moment the draft is claimed, published, rejected or deleted.
+GET    /producer-preview/{token}                   public — 60/min. {token} = a short code (an old JWT gets the 404 below, MEH-4072). → ProducerDetailOut of the draft, hydrated like GET /producers/{id}.
                                                      Unknown or bad code, bad signature, expired, wrong scope, no longer an ownerless draft → the same 404 «הקישור לא תקף או שפג תוקפו».
 GET    /producer-preview/{token}/events            public — 60/min. MEH-4181: the draft's events for the preview — active, today (Israel) onward, soonest first → list[EventOut].
                                                      Same 404 as above for a dead link. GET /events keeps leaving a draft's events out (approved businesses only).
