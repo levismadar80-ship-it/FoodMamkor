@@ -11,11 +11,12 @@
  * `mailto:` under the contact section (the twin case goes red on it).
  */
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 import ServerUrl, { urlParts } from "@/components/mcp/ServerUrl";
+import { COPIED_MS } from "@/components/ui/CopyButton";
 import { buildMcpMd } from "@/lib/agent-twins";
 
 const OWNER = "https://mehamakor.co.il/api/mcp/owner";
@@ -58,6 +59,14 @@ describe("ServerUrl", () => {
     expect(starts).toEqual(["/api", "/mcp", "/owner"]);
     // `break-all` would let the browser cut inside «owner» anyway.
     expect(box.className).not.toMatch(/\bbreak-all\b/);
+    // A piece never breaks inside (not even after its own "/"), and no <wbr>
+    // sits inside a nowrap piece, where it would offer no break.
+    const pieces = [...box.querySelectorAll("span")];
+    expect(pieces.map((s) => s.textContent)).toEqual(urlParts(OWNER));
+    for (const s of pieces) {
+      expect(s.className).toMatch(/\bwhitespace-nowrap\b/);
+      expect(s.querySelector("wbr")).toBeNull();
+    }
   });
 });
 
@@ -78,6 +87,32 @@ describe("ServerUrl copy button", () => {
     await waitFor(() => expect(button).toHaveTextContent(he.mcp_docs.copied));
     expect(writeText).toHaveBeenCalledWith(OWNER);
     expect(screen.queryByTestId("u-copy-failed")).toBeNull();
+    // A screen reader hears which address this button copies.
+    expect(button).toHaveAttribute("aria-describedby", "u");
+    expect(document.getElementById("u")).toHaveTextContent(OWNER);
+  });
+
+  it("goes back to «העתקה» after two seconds", async () => {
+    vi.useFakeTimers();
+    try {
+      stubClipboard(vi.fn().mockResolvedValue(undefined));
+      renderBox(OWNER);
+      const button = screen.getByTestId("u-copy");
+      await act(async () => {
+        fireEvent.click(button);
+      });
+      expect(button).toHaveTextContent(he.mcp_docs.copied);
+      await act(async () => {
+        vi.advanceTimersByTime(COPIED_MS - 1);
+      });
+      expect(button).toHaveTextContent(he.mcp_docs.copied);
+      await act(async () => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(button).toHaveTextContent(he.mcp_docs.copy);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("says the copy failed and how to copy by hand", async () => {
@@ -88,6 +123,10 @@ describe("ServerUrl copy button", () => {
     fireEvent.click(screen.getByTestId("u-copy"));
     expect(await screen.findByTestId("u-copy-failed")).toHaveTextContent(he.mcp_docs.copy_failed);
     expect(screen.getByTestId("u-copy")).toHaveTextContent(he.mcp_docs.copy);
+    // A later copy that works clears the failure line.
+    stubClipboard(vi.fn().mockResolvedValue(undefined));
+    fireEvent.click(screen.getByTestId("u-copy"));
+    await waitFor(() => expect(screen.queryByTestId("u-copy-failed")).toBeNull());
   });
 });
 

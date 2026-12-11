@@ -85,7 +85,9 @@ test("/he/mcp wraps the server addresses only before a /", async ({ page }) => {
       }
       return out;
     });
-    expect(starts.length, id).toBeGreaterThan(0);
+    // The owner address is the longest; at 390 it must wrap, or this test
+    // checks nothing (MEH-2109 review).
+    expect(starts.length, id).toBeGreaterThan(id === "mcp-owner-url" ? 1 : 0);
     expect(starts[0], id).toBe("h");
     for (const ch of starts.slice(1)) expect(ch, id).toBe("/");
   }
