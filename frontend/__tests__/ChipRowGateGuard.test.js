@@ -30,9 +30,8 @@ const REGISTRY = {
   "components/ProducersClient.jsx::sheetChips": { gate: "visibleAxisChips" },
   // categories with no live business are dropped (visibleCategories, MEH-2131)
   "components/ProducersClient.jsx::categoryChips": { gate: "visibleCategories" },
-  // MEH-3080: home's sticky category row, from the same builder, gated on the
-  // unfiltered catalog snapshot (visibleCategories in HomeProducersGrid)
-  "app/[locale]/home/HomeProducersGrid.jsx::categoryChips": { gate: "visibleCategories" },
+  // MEH-3080: home's sticky category row (07/12) left home on 11/12; the ten
+  // tiles (HomeCategoryGrid, links, not a chip row) are its one category list.
   "app/[locale]/map/components/FilterChipsBar.jsx::categoryChipsWithIcons": { gate: "visibleCategoryChips" },
   "app/[locale]/map/components/FilterChipsBar.jsx::visibleToggleChips": { gate: "visibleToggleChips" },
   // the reader's own saved items: a type with 0 saved has no chip; «הכל»,

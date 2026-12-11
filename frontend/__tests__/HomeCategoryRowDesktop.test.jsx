@@ -19,7 +19,7 @@ beforeEach(() => {
 });
 
 const renderRail = () => {
-  const cards = CATEGORY_CARDS.map((c, i) => ({ ...c, categoryId: i + 1 }));
+  const cards = CATEGORY_CARDS.map((c, i) => ({ ...c, categoryId: i + 1, href: `/producers?category=${i + 1}` }));
   const { getByTestId, getAllByTestId } = render(<HomeCategoryGrid categoryCards={cards} />);
   return { rail: getByTestId("home-category-rail"), frames: getAllByTestId("home-category-image-frame") };
 };
@@ -40,7 +40,7 @@ describe("home categories — one row on desktop (MEH-3061)", () => {
   });
 
   it("cards carry no frame — the photo is a rounded square, not a circle", () => {
-    const cards = CATEGORY_CARDS.map((c, i) => ({ ...c, categoryId: i + 1 }));
+    const cards = CATEGORY_CARDS.map((c, i) => ({ ...c, categoryId: i + 1, href: `/producers?category=${i + 1}` }));
     const { getAllByTestId } = render(<HomeCategoryGrid categoryCards={cards} />);
     for (const c of getAllByTestId("home-category-card")) {
       expect(c.className).not.toMatch(/(^|\s)border(\s|$)/);

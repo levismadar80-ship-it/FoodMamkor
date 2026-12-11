@@ -5,10 +5,13 @@ import api from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 
-// MEH-3080 (Sapir 07/12) — home's sticky category row filters the grid in
-// place. A tap hands a LIST of ids (a chip is a department of several
-// categories); every other axis the reader set must survive it, the URL must
-// carry it as repeated keys, and an old single ?category= link still loads.
+// MEH-3080 — a category filter of the home grid. From 07/12 a sticky
+// department chip row set it in place; since 11/12 (improvement 2) the ten
+// tiles are home's one category list and link away, so the filter comes only
+// from the URL (`?category=`, repeated keys for an old department link) and is
+// removed by its applied-filter tag (handleRemoveCategory, one id) or the
+// empty state's clear (handleClearCategory). Every other axis the reader set
+// must survive either, and the URL must follow.
 
 const router = { replace: vi.fn(), push: vi.fn() };
 const localeRouter = { replace: vi.fn(), push: vi.fn() };
@@ -19,6 +22,7 @@ const LNG = 34.7818;
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ href, children, prefetch, ...p }) => <a href={typeof href === "string" ? href : href?.pathname} {...p}>{children}</a>,  useRouter: () => localeRouter }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+import { trackEvent } from "@/lib/analytics";
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
 vi.mock("@/lib/auth-context", () => ({ useAuth: () => ({ user: null }) }));
 vi.mock("@/lib/use-user-city", () => ({
@@ -91,23 +95,43 @@ const activateGeo = async (result) => {
   await waitFor(() => expect(result.current.geoActive).toBe(true));
 };
 
-describe("MEH-3080 — the category row filters home in place", () => {
-  it("0 → many: the request and the URL carry every id of the group", async () => {
+const mountAt = async (search) => {
+  window.history.replaceState(null, "", `/${search}`);
+  const hook = renderHook(() => useHomePage());
+  await waitFor(() => expect(producerCalls().length).toBeGreaterThan(0));
+  return hook;
+};
+
+describe("MEH-3080 — a category filter of the home grid, from the URL", () => {
+  it("an old single ?category= link loads as a list of one", async () => {
     rows = [producerRow(1)];
-    const { result } = renderHook(() => useHomePage());
-    await waitFor(() => expect(producerCalls().length).toBeGreaterThan(0));
-    await act(async () => {
-      result.current.handleCategorySelect(["4", "5"]);
-    });
+    const { result } = await mountAt("?category=7");
+    await waitFor(() => expect(lastProducerParams()?.category).toEqual(["7"]));
+    expect(result.current.filters.category).toEqual(["7"]);
+  });
+
+  it("an old department link (repeated keys) loads every id", async () => {
+    rows = [producerRow(1)];
+    const { result } = await mountAt("?category=4&category=5");
     await waitFor(() => expect(lastProducerParams()?.category).toEqual(["4", "5"]));
-    expect(new URLSearchParams(window.location.search).getAll("category")).toEqual(["4", "5"]);
     expect(result.current.filters.category).toEqual(["4", "5"]);
   });
 
-  it("a city and its day survive a category tap", async () => {
+  it("a tag ✕ drops its own id only, and the request and the URL follow", async () => {
     rows = [producerRow(1)];
-    const { result } = renderHook(() => useHomePage());
-    await waitFor(() => expect(producerCalls().length).toBeGreaterThan(0));
+    const { result } = await mountAt("?category=4&category=5");
+    await act(async () => {
+      result.current.handleRemoveCategory("4");
+    });
+    await waitFor(() => expect(lastProducerParams()?.category).toEqual(["5"]));
+    expect(new URLSearchParams(window.location.search).getAll("category")).toEqual(["5"]);
+    expect(result.current.filters.category).toEqual(["5"]);
+    expect(trackEvent).toHaveBeenLastCalledWith("home_category_filter", { category: ["5"], source: "tag" });
+  });
+
+  it("a city and its day survive a tag ✕", async () => {
+    rows = [producerRow(1)];
+    const { result } = await mountAt("?category=3&category=4");
     await act(async () => {
       result.current.handleCitySelected("חיפה");
     });
@@ -115,7 +139,7 @@ describe("MEH-3080 — the category row filters home in place", () => {
       result.current.handleDaySelected(DELIVERY_DAYS[2]);
     });
     await act(async () => {
-      result.current.handleCategorySelect(["3"]);
+      result.current.handleRemoveCategory("4");
     });
     await waitFor(() => expect(lastProducerParams()?.category).toEqual(["3"]));
     const params = lastProducerParams();
@@ -125,11 +149,7 @@ describe("MEH-3080 — the category row filters home in place", () => {
 
   it("a city choice keeps the category (it used to be dropped from the fetch)", async () => {
     rows = [producerRow(1)];
-    const { result } = renderHook(() => useHomePage());
-    await waitFor(() => expect(producerCalls().length).toBeGreaterThan(0));
-    await act(async () => {
-      result.current.handleCategorySelect(["3"]);
-    });
+    const { result } = await mountAt("?category=3");
     await act(async () => {
       result.current.handleCitySelected("חיפה");
     });
@@ -137,14 +157,14 @@ describe("MEH-3080 — the category row filters home in place", () => {
     expect(lastProducerParams().category).toEqual(["3"]);
   });
 
-  it("near-me survives a category tap, with no radius widening or toast", async () => {
+  it("near-me survives a tag ✕, with no radius widening or toast", async () => {
     rows = [producerRow(1)];
-    const { result } = renderHook(() => useHomePage());
+    const { result } = await mountAt("?category=3&category=4");
     await activateGeo(result);
     rows = [];
     const before = producerCalls().length;
     await act(async () => {
-      result.current.handleCategorySelect(["3"]);
+      result.current.handleRemoveCategory("4");
     });
     await waitFor(() => expect(lastProducerParams()?.category).toEqual(["3"]));
     const params = lastProducerParams();
@@ -159,13 +179,9 @@ describe("MEH-3080 — the category row filters home in place", () => {
 
   it("clearing keeps the city (it used to reload with the chips alone)", async () => {
     rows = [producerRow(1)];
-    const { result } = renderHook(() => useHomePage());
-    await waitFor(() => expect(producerCalls().length).toBeGreaterThan(0));
+    const { result } = await mountAt("?category=3");
     await act(async () => {
       result.current.handleCitySelected("חיפה");
-    });
-    await act(async () => {
-      result.current.handleCategorySelect(["3"]);
     });
     await act(async () => {
       result.current.handleClearCategory();
@@ -175,25 +191,35 @@ describe("MEH-3080 — the category row filters home in place", () => {
     expect(new URLSearchParams(window.location.search).getAll("category")).toEqual([]);
   });
 
-  it("an attribute chip keeps a group of several ids", async () => {
+  it("an attribute chip keeps a list of several ids", async () => {
     rows = [producerRow(1)];
-    const { result } = renderHook(() => useHomePage());
-    await waitFor(() => expect(producerCalls().length).toBeGreaterThan(0));
-    await act(async () => {
-      result.current.handleCategorySelect(["4", "5"]);
-    });
+    const { result } = await mountAt("?category=4&category=5");
     await act(async () => {
       result.current.handleToggleChip("vegan");
     });
     await waitFor(() => expect(lastProducerParams()?.vegan).toBe(true));
     expect(lastProducerParams().category).toEqual(["4", "5"]);
   });
+});
 
-  it("an old single ?category= link loads as a list of one", async () => {
-    window.history.replaceState(null, "", "/?category=7");
-    rows = [producerRow(1)];
-    const { result } = renderHook(() => useHomePage());
-    await waitFor(() => expect(lastProducerParams()?.category).toEqual(["7"]));
-    expect(result.current.filters.category).toEqual(["7"]);
+// MEH-3080 (improvement 7): the tiles take their links from the server's list
+// of live category pages; without it they keep the query form.
+describe("MEH-3080 — the tiles' links", () => {
+  const CATS = [
+    { id: 5, name: "לחמים ואפייה", slug: "bread" },
+    { id: 7, name: "ירקות", slug: "veg" },
+  ];
+  it("a slug in initialCategoryPages → /producers/<slug>; the rest → ?category=<id>", () => {
+    const { result } = renderHook(() =>
+      useHomePage({ initialCategories: CATS, initialProducers: [], initialCategoryPages: ["bread"] }),
+    );
+    const href = (slug) => result.current.categoryCards.find((c) => c.slug === slug).href;
+    expect(href("bread")).toBe("/producers/bread");
+    expect(href("veg")).toBe("/producers?category=7");
+    expect(href("meat")).toBeNull();
+  });
+  it("no initialCategoryPages → every resolved tile keeps the query form", () => {
+    const { result } = renderHook(() => useHomePage({ initialCategories: CATS, initialProducers: [] }));
+    expect(result.current.categoryCards.find((c) => c.slug === "bread").href).toBe("/producers?category=5");
   });
 });

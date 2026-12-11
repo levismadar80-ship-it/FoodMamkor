@@ -9,8 +9,6 @@ import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
 import ProducerCard from "@/components/ProducerCard";
-import ChipScrollRow from "@/components/ChipScrollRow";
-import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
 import { useMemo, useState } from "react";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
@@ -101,7 +99,8 @@ function deliveryDaysForCity(producer, city) {
 
 /**
  * Producers grid section — heading + map link,
- * sticky filter bar (categories since MEH-3080), "showing X of Y" counter,
+ * sticky filter bar (no category chips: since MEH-3080 on 11/12 the tiles above,
+ * HomeCategoryGrid, are the page's one category list), "showing X of Y" counter,
  * new-user-hint banner, the producer grid itself, the empty-state,
  * and the "load more" button.
  *
@@ -144,8 +143,8 @@ export function HomeProducersGrid({
   onToggleFilterSheet,
   onCloseFilterSheet,
   onClearCategory,
-  // MEH-3080: the sticky category row — called with the selection after a tap.
-  onCategorySelect,
+  // MEH-3080: one active category's tag ✕ — drops that id, keeps the rest.
+  onRemoveCategory,
   onClearLocation,
   onLoadMore,
   onSurprise,
@@ -230,46 +229,20 @@ export function HomeProducersGrid({
   // The sheet gets the gated list plus its group metadata (MEH-1862's seam).
   const sheetChips = useMemo(() => withChipGroups(gatedChips), [gatedChips]);
 
-  // MEH-3080 (Sapir 07/12, «כמו בדף כל בתי העסק»): the category row of
-  // /producers, from the same builder. A category is offered when the
-  // UNFILTERED catalog has a business in it (MEH-1088's dead-end rule, over the
-  // snapshot the chip gate above already reads); until that snapshot is
-  // complete every category is offered, and a selected one always is.
-  const visibleCategories = useMemo(() => {
-    if (!catalogSnapshot.complete || !catalogSnapshot.catalog) return categories;
-    const loaded = new Set();
-    for (const p of catalogSnapshot.catalog) for (const c of p?.categories ?? []) loaded.add(String(c.id));
-    return categories.filter((c) => loaded.has(String(c.id)) || filters.category.includes(String(c.id)));
-  }, [catalogSnapshot, categories, filters.category]);
-  const categoryRow = useCategoryChips({ categories, visibleCategories, selected: filters.category });
-  const categoryChips = categoryRow.chips;
-  // MEH-3080: a tap on the STUCK bar, deep in the grid, would leave the reader
-  // below a list that just got shorter (measured at 390: the map and the stories
-  // under the grid filled the screen). Bring the section's top back under the
-  // header, as Wolt's sticky category bar does; a tap with the section's top
-  // still on screen moves nothing. Below lg only, where the bar sticks (at lg+
-  // the row is in flow beside the heading, so a tap there is never "deep").
-  // Reduced motion jumps instead of gliding, as BackToTop does.
-  const backToResultsTop = () => {
-    if (!window.matchMedia("(max-width: 1023.98px)").matches) return;
-    const section = document.getElementById("producers-grid");
-    if (!section) return;
-    const chromeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--chrome-top")) || 0;
-    const top = section.getBoundingClientRect().top - chromeTop;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (top < 0) window.scrollTo({ top: window.scrollY + top, behavior: reduce ? "auto" : "smooth" });
-  };
-  // MEH-1174: the heading names the category. One category id (an old
-  // ?category= link) → its own name, as before; one lit chip of several ids →
-  // the chip's name; two lit chips → the default, since naming one of them
-  // would be a half truth.
-  const singleCategory =
-    filters.category.length === 1 ? categories.find((c) => String(c.id) === filters.category[0]) : null;
-  const headingCategory = singleCategory
-    ? categoryLabel(t, singleCategory)
-    : categoryRow.activeKeys.size === 1
-      ? categoryRow.activeLabel
-      : null;
+  // MEH-3080 (11/12, improvement 2): no category chip row here any more. Home
+  // showed two category lists one above the other: the ten tiles (DB
+  // categories, links) and the six departments of /producers (chips that
+  // filtered this grid). The tiles stay as the one list. A category filter of
+  // this grid now comes only from the URL (`?category=`, an old or shared
+  // link), and each active category is a removable tag in the applied-filter
+  // row below (MEH-1174's tag, back), so every active filter is still visible
+  // and removable.
+  const activeCategories = filters.category
+    .map((id) => categories.find((c) => String(c.id) === id))
+    .filter(Boolean);
+  // MEH-1174: the heading names the category when exactly one is active; with
+  // several (an old department link) naming one would be a half truth.
+  const headingCategory = activeCategories.length === 1 ? categoryLabel(t, activeCategories[0]) : null;
   // MEH-2173: the applied-filter strip carries the NON-promoted active axes
   // only. A promoted axis shows its active state on its own chip, which is
   // still on screen — tagging it too would print the same filter twice in
@@ -409,10 +382,10 @@ export function HomeProducersGrid({
             gutter strip beside it, so chips pass under it there too, and
             -start-4 (not start-0) because a sticky box is held inside the
             rail's PADDING edge: start-0 pinned it 16px in, over «מאומת».
-            MEH-3080: z-10 since the category row joined the rail —
-            ChipScrollRow's root is `relative`, so as a later positioned
-            sibling it would paint OVER this trigger (as on /producers);
-            lg:z-auto keeps the lg+ anchored sheet out of a z-10 context. */}
+            MEH-3080: z-10 since the category row joined the rail (07/12);
+            kept after it left (11/12) so a later positioned chip can never
+            paint over this trigger; lg:z-auto keeps the lg+ anchored sheet
+            out of a z-10 context. */}
         <div className="sticky z-10 -start-4 -ms-4 ps-4 shrink-0 bg-background lg:relative lg:z-auto lg:start-auto lg:ms-0 lg:ps-0">
           <Pressable
             type="button"
@@ -450,30 +423,6 @@ export function HomeProducersGrid({
             align="start"
           />
         </div>
-        {/* MEH-3080: the categories ride the same rail, after «סינון» and
-            before a hairline and the service chips — /producers' order
-            (MEH-3075), held in the DOM at every width (VisualOrderGuard). */}
-        {categories.length > 0 && (
-          <div className="relative shrink-0 lg:shrink lg:flex-1 lg:min-w-0" data-testid="home-category-row">
-            <p className="sr-only">{t("producers.filters.category_label")}</p>
-            <ChipScrollRow
-              variant="category"
-              chips={categoryChips}
-              activeKeys={categoryRow.activeKeys}
-              onChipClick={(key) => {
-                onCategorySelect(categoryRow.nextSelection(key));
-                backToResultsTop();
-              }}
-              className="max-lg:-mb-1"
-            />
-          </div>
-        )}
-        {categories.length > 0 && (
-          <span aria-hidden="true" className="shrink-0 self-stretch my-1.5 w-px bg-border lg:hidden" />
-        )}
-        {categories.length > 0 && (
-          <span aria-hidden="true" className="hidden lg:block lg:basis-full lg:h-0" />
-        )}
         {/* MEH-2598: the shared promoted trio. `gatedChips`, not CHIPS_CONFIG:
             on_site is data-gated (a new axis), and a promoted chip that
             returns nothing would look broken. An active axis survives every
@@ -506,10 +455,10 @@ export function HomeProducersGrid({
       {/* MEH-1174: single applied-filters summary row — the active category
           now lives here as a removable "× {name}" tag alongside the chip
           summary (replacing the old separate "מציג:" row). */}
-      {/* MEH-3080: the category is no longer a tag here — its chip in the
-          sticky row above is lit, as on /producers, and two marks for one
-          filter is what MEH-2173 removed for the promoted chips. */}
-      {tagChips.length > 0 && (
+      {/* MEH-3080 (11/12): the category is a tag here again. The department
+          chip row that marked it (07/12) left home with improvement 2, and a
+          filter that arrives from a link must stay visible and removable. */}
+      {(activeCategories.length > 0 || tagChips.length > 0) && (
         <div className="mb-6 flex flex-wrap items-center gap-2" aria-live="polite">
           <span className="text-xs text-fg-muted">{t("home.producers.filter_prefix")}</span>
           {/* MEH-2130: each active attribute is now a REMOVABLE tag, matching
@@ -525,11 +474,26 @@ export function HomeProducersGrid({
               colours. The aria-label is the one addition: the /producers pill's
               accessible name is just "× {label}", which does not say what the
               button does. It reuses an existing key, so no new i18n twin. */}
-          {tagChips.map(withChipCopy).map((chip) => (
+          {[
+            // MEH-3080: the active categories lead the row, then the attribute
+            // tags; one pill for both, so the two kinds cannot drift apart.
+            ...activeCategories.map((c) => ({
+              key: `category-${c.id}`,
+              label: categoryLabel(t, c),
+              remove: () => onRemoveCategory(String(c.id)),
+              testId: "home-active-category",
+            })),
+            ...tagChips.map(withChipCopy).map((chip) => ({
+              key: chip.key,
+              label: chip.label,
+              remove: () => onRemoveChip(chip.key),
+              testId: `home-active-filter-${chip.key}`,
+            })),
+          ].map((chip) => (
               <Pressable
                 key={chip.key}
                 type="button"
-                onClick={() => onRemoveChip(chip.key)}
+                onClick={chip.remove}
                 // The label MUST carry the chip name. `aria-label` overrides the
                 // computed accessible name outright, so a bare "נקה סינון" here
                 // both makes every tag announce identically AND hides chip.label
@@ -538,7 +502,7 @@ export function HomeProducersGrid({
                 // keeps the existing i18n key (no new he/en twin) while giving
                 // each button a distinct name. Caught by the CI reviewer.
                 aria-label={`${t("home.producers.clear_filter")} ${chip.label}`}
-                data-testid={`home-active-filter-${chip.key}`}
+                data-testid={chip.testId}
                 className="inline-flex items-center gap-1 bg-surface text-primary border border-primary rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap shrink-0"
               >
                 <span aria-hidden="true" className="text-2xs font-bold">×</span>

@@ -629,13 +629,11 @@ export async function gotoWithFeed(
 export const cards = (page: Page) => scope(page).getByTestId("producer-card");
 
 /**
- * MEH-3080: the sticky category row (the /producers row). Its lit chip is the
- * mark of an active category, and «כל הקטגוריות» clears it — the applied-filters
- * row carries no category tag any more.
+ * MEH-3080 (11/12): home has no category chip row (the ten tiles are its one
+ * category list). A category from the URL is marked by a removable tag in the
+ * applied-filters row, one per category, and its ✕ clears it.
  */
-export const categoryRow = (page: Page) => scope(page).getByTestId("home-category-row");
-export const categoryAllChip = (page: Page) =>
-  categoryRow(page).getByRole("button", { name: he.producers.filters.category_all, exact: true });
+export const categoryTag = (page: Page) => scope(page).getByTestId("home-active-category");
 
 // ── the SSR first paint, and how these rows get out from under it ───────────
 // Read the ⚠️ block in the file header first; this is the machinery it names.
