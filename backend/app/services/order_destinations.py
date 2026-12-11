@@ -58,7 +58,9 @@ OPTED_OUT_DETAIL = api_error_detail(
 
 # Deliberately loose: one «@», a dot in the domain, no spaces. The send is the
 # real test; a failed address pauses the destination (ADR-045 §3).
-_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# Domain labels exclude the dot, so the dots split the domain one way only
+# and a long run of «!.» cannot make the match backtrack (CodeQL py/polynomial-redos).
+_EMAIL = re.compile(r"^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$")
 
 
 def get_live(
