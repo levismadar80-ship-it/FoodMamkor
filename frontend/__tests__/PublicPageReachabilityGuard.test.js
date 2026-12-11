@@ -147,6 +147,7 @@ const ROUTES = {
   "/favorites": { kind: "noindex" },
   "/forgot-password": { kind: "noindex" },
   "/freshness/confirm": { kind: "noindex" },
+  "/holiday-hours/confirm": { kind: "noindex" },
   "/login": { kind: "noindex" },
   "/messages": { kind: "noindex" },
   "/my-group-buys": { kind: "redirect" }, // MEH-3698: → /my-orders (MEH-3609 page)
