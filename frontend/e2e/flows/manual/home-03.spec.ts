@@ -24,7 +24,6 @@ import {
   HOME_CHIPS,
   PROMOTED,
   I18N_KEY_PATH,
-  CARDS,
   CAT_A,
   CATEGORIES,
   CITY,
@@ -51,8 +50,9 @@ import {
   gotoWithFeed,
   cards,
   heroSearch,
+  openSearch,
+  searchSheet,
   box,
-  strangersBetweenGridAndMap,
   pinWeekdayNoon,
   WEEKDAY_NOON,
 } from "./_home-shared";
@@ -102,7 +102,7 @@ test.beforeAll(() => {
 });
 
 // ════════════════════════════════════════════════════════════════════════════
-test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-607)", () => {
+test.describe("manual › home sections + trust band (MEH-604 · MEH-607; mini-map removed MEH-3080)", () => {
   // MEH-2979: Thu 18:00 → Fri 14:00 Israel the friday-delivery-strip mounts
   // between the hero and the trust band (lib/friday-mode.js). It shifted the
   // trust band by 219px against the 60px budget (:2383) and appeared on one
@@ -114,40 +114,10 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
     await page.clock.setFixedTime(new Date("2026-07-15T09:00:00Z")); // Wed 12:00 IDT
   });
 
-  // MT:604:1 — REVISED by MEH-2747 (Sapir 6/11, option א׳): the map comes
-  //   right AFTER the businesses grid on phone and desktop alike. MEH-604's
-  //   "second block, right under the hero" is retired. Asserted as DOM order
-  //   AND as painted order on both projects — MEH-2635 had moved it with CSS
-  //   `order-last` on phones only, which this row could not see in the DOM
-  //   while the painted half of it disagreed.
-  test("the mini-map comes right after the businesses grid, in the DOM and on screen", async ({ page }) => {
-    await consent(page);
-    await stubTiles(page);
-    await mockApi(page);
-    await gotoHome(page);
-    for (const id of ["home-hero", "home-minimap", "home-trust-band"]) {
-      await expect(scope(page).getByTestId(id), `${id} renders exactly once`).toHaveCount(1, FIRST_PAINT);
-    }
-    expect(
-      (await strangersBetweenGridAndMap(page)).join(" | "),
-      "the mini-map is the businesses grid's next block; these sat between them",
-    ).toBe("");
-    // …and on screen the trust band (above the grid) is above it, not below.
-    // `home-minimap` is a `dynamic({ ssr:false, loading })` slot: the skeleton is
-    // REPLACED by the live map, which detaches the node a boundingBox() read was
-    // about to measure (observed on the mobile project: "element has no box").
-    // Both offsets in one evaluate, off the document rather than the viewport.
-    const tops = await page.evaluate(() => {
-      const y = (id: string) => {
-        const el = document.querySelector(`[data-testid="${id}"]`);
-        return el ? el.getBoundingClientRect().top + window.scrollY : NaN;
-      };
-      return { map: y("home-minimap"), trust: y("home-trust-band") };
-    });
-    expect(Number.isNaN(tops.map) || Number.isNaN(tops.trust), "both blocks are in the document").toBe(false);
-    expect(tops.trust, "the trust band is above the mini-map").toBeLessThan(tops.map);
-  });
-
+  // MT:604:1 — RETIRED by MEH-3080 (Sapir 11/12, «את הכל»): the home mini-map
+  //   is gone. «הצגה במפה» next to the businesses heading and the «מפה» tab are
+  //   the two ways into the map, as Airbnb's "Show map". The rows below hold
+  //   that the section does not come back.
   // MEH-2747 — one page order, phone and desktop. The same homepage at 375
   //   and at 1440 must show the SAME top-level sections, and on each viewport
   //   the painted order must equal the DOM order (what VoiceOver / the keyboard
@@ -171,7 +141,7 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
         await stubTiles(page);
         await mockApi(page);
         await gotoHome(page);
-        await expect(scope(page).getByTestId("home-minimap")).toHaveCount(1, FIRST_PAINT);
+        await expect(scope(page).getByTestId("home-trust-band")).toHaveCount(1, FIRST_PAINT);
         // MEH-4504: the server renders by the real date and the page then moves
         // to this context's pinned clock. On a holiday (Hanukkah, 09/12) the
         // holiday story and shelf are in the server HTML and leave once the
@@ -221,8 +191,10 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
     };
     const phone = await read({ width: 375, height: 812 });
     const desk = await read({ width: 1440, height: 900 });
-    // Control: the reader saw real sections, including the map this ticket moved.
-    expect(phone.dom, "control: the reader found the mini-map on the phone").toContain("home-minimap");
+    // Control: the reader saw real sections, the trust band among them.
+    expect(phone.dom, "control: the reader found the trust band on the phone").toContain("home-trust-band");
+    // MEH-3080: the mini-map left home on both viewports.
+    expect([...phone.dom, ...desk.dom], "no home mini-map on either viewport").not.toContain("home-minimap");
     expect(desk.dom.length, "control: more than a couple of sections were read").toBeGreaterThan(3);
     // MEH-2986 control: the pinned weekday clock reached both contexts. Without
     // the pin, this reds Thu 18:00 → Fri 14:00 Israel, when the strip mounts.
@@ -237,117 +209,6 @@ test.describe("manual › above-the-fold mini-map + trust band (MEH-604 · MEH-6
     expect(phone.painted, "375: painted order = DOM order (no CSS reorder)").toEqual(phone.dom);
     expect(desk.painted, "1440: painted order = DOM order (no CSS reorder)").toEqual(desk.dom);
     expect(phone.dom, "the same sections, in the same order, on phone and desktop").toEqual(desk.dom);
-  });
-
-  /**
-   * SELF-TEST for the reader above, run against the REAL function on three
-   * inputs whose answers are known — the testing.md rule for an assertion that
-   * is a classifier. It exercises `strangersBetweenGridAndMap`, never a copy,
-   * so the two cannot drift.
-   *
-   * Without it the skip-list is a green of unknown wiring: a reader that
-   * returned `[]` unconditionally would satisfy the order row above just as
-   * well as a correct one, and nothing in that row's output would say which it
-   * was. Case 3 is what discriminates — it is the case a broken reader fails.
-   */
-  test("the block-order reader skips non-rendering placeholders and still catches a real block", async ({
-    page,
-  }) => {
-    await consent(page);
-    await stubTiles(page);
-    const seen = await mockApi(page);
-    await gotoHome(page);
-    await expect(scope(page).getByTestId("home-minimap")).toHaveCount(1, FIRST_PAINT);
-    // HYDRATED before anything is injected. `home-minimap` and the grid are in
-    // the SERVER html, so the gate above can return while that region is still
-    // dehydrated — and a node injected there is one React's hydration did not
-    // render: React error #418, the region is client-rendered from scratch,
-    // and the injected node goes with the discarded DOM (~0.5-0.7 s after injection). Measured on a local
-    // production build of staging @ 89bc3b411 under 4x CPU throttling, 32 runs
-    // each: injecting at the old gate drew #418 in 9 runs, one of them red at
-    // the precondition below; gated here, 0 of 32. That is the shape of CI run
-    // 42845330925's red (attached at the check, reader then saw ""), and of
-    // run 33943227079's before it. `mountEffectRan` is this file's own
-    // post-hydration signal (see its doc comment).
-    await mountEffectRan(seen);
-    // The witness for the gate above: a hydration error raised from here on
-    // means an injection below landed in a region React had not hydrated yet.
-    // React 19 reports it through reportError (an uncaught error) and the
-    // console; both are collected and asserted empty at the end.
-    const hydrationErrors: string[] = [];
-    const isHydrationError = (text: string) => /#418\b|Hydration failed/.test(text);
-    page.on("pageerror", (e) => {
-      if (isHydrationError(e.message)) hydrationErrors.push(`pageerror: ${e.message.slice(0, 160)}`);
-    });
-    page.on("console", (m) => {
-      if (m.type() === "error" && isHydrationError(m.text())) hydrationErrors.push(`console: ${m.text().slice(0, 160)}`);
-    });
-
-    const insert = (tag: string, testid?: string) =>
-      page.evaluate(
-        ([t, id]) => {
-          const hero = document.getElementById("producers-grid")!;
-          const el = document.createElement(t as string);
-          if (id) el.setAttribute("data-testid", id as string);
-          hero.after(el);
-        },
-        [tag, testid ?? ""] as const,
-      );
-    const remove = (selector: string) =>
-      page.evaluate((sel) => document.querySelector(sel)?.remove(), selector);
-
-    // 1 — the settled page: nothing between them.
-    expect(await strangersBetweenGridAndMap(page), "control: the settled page has no strangers").toEqual([]);
-
-    // 2 — the measured flake, injected deterministically: React's streaming
-    //     placeholder renders nothing, so it must not count as a block.
-    await insert("template");
-    expect(
-      await strangersBetweenGridAndMap(page),
-      "a <template> renders nothing and must not read as a block",
-    ).toEqual([]);
-    await remove("section[data-testid] + template, template");
-
-    // 3 — a REAL block in the same position must be caught, and must name
-    //     itself. This is the case that fails against a reader that skips
-    //     everything, which is the way the fix above could be inert.
-    await insert("div", "interloper");
-
-    // PRECONDITION ON THE FIXTURE, not on the subject. This row went flaky in
-    // CI (run 33943227079) reporting «a real element between the two must be
-    // reported by name» with an empty result — a message that blames the
-    // reader for what may be a fixture that did not survive to sample time.
-    // The two are different defects and must not share a failure. Injecting
-    // is now gated on `mountEffectRan` above, so React should no longer replace
-    // the hero's subtree (and an injected sibling with it) after this point —
-    // but "should" is the gate's claim, not a fact this line can take on trust.
-    // So assert the injected node is attached AND still sits between the two
-    // sections before reading anything into what the reader returns, and
-    // (below) that no hydration error fired. If this line is what goes red,
-    // the reader is not the suspect.
-    await expect(
-      page.locator('[data-testid="interloper"]'),
-      "fixture precondition: the injected block must survive to sample time — if THIS fails the reader is not implicated",
-    ).toHaveCount(1);
-    // …and it must still sit right after the grid, read by a check that is NOT
-    // the reader (one sibling hop, no skip-list). The comment above always
-    // claimed this half; until now only the attachment half was asserted.
-    expect(
-      await page.evaluate(
-        () => document.getElementById("producers-grid")?.nextElementSibling?.getAttribute("data-testid") ?? null,
-      ),
-      "fixture precondition: the injected block must still be the grid's next sibling — if THIS fails the reader is not implicated",
-    ).toBe("interloper");
-
-    const caught = await strangersBetweenGridAndMap(page);
-    expect(caught.join(" | "), "a real element between the two must be reported by name").toContain(
-      "div[interloper]",
-    );
-    await remove('[data-testid="interloper"]');
-    expect(
-      hydrationErrors,
-      "no React hydration error (#418) after the mountEffectRan gate — one here means the gate let an injection into an unhydrated region",
-    ).toEqual([]);
   });
 
   // MT:604:3 — REVERSED by MEH-2861. The head used to preconnect to the OSM
@@ -585,27 +446,28 @@ test.describe("manual › static home blocks (overnight design batch)", () => {
     await expect(scope(page).locator("table"), "the full comparison table moved to /about (MEH-841)").toHaveCount(0);
   });
 
-  // MT:CCI adjacent — the live category grid, asserted so that section's seven
-  //   STALE rows leave a live successor rather than a hole: TEN cards, each
-  //   named by lib/home-categories.js, and NO tint layer over any photo (the
-  //   65% green scrim MEH-1183 forbade).
-  test("the category grid renders the ten declared cards with no tint over the photos", async ({ page }) => {
+  // MT:CCI adjacent — the live category tiles (Sapir 11/12: one row, the chip
+  //   row's department groups, filtering in place), and NO tint layer over any
+  //   photo (the 65% green scrim MEH-1183 forbade). The old «גלו לפי קטגוריה»
+  //   heading is gone with its section.
+  test("the category tiles carry no tint over the photos, and the old categories section is gone", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
     await mockApi(page);
     await gotoHome(page);
     const grid = scope(page).getByTestId("home-category-grid");
     await expect(grid).toHaveCount(1, FIRST_PAINT);
-    const names = await grid.getByTestId("home-category-card").getByRole("heading", { level: 3 }).allTextContents();
-    expect(names, "one card per declaration in lib/home-categories.js").toEqual(CARDS.map((c) => c.name));
-    await expect(grid.getByRole("heading", { level: 2, name: CATS_COPY.heading })).toBeVisible();
+    await expect(grid.getByTestId("home-category-card").first()).toBeVisible();
+    await expect(scope(page).getByRole("heading", { level: 2, name: CATS_COPY.heading })).toHaveCount(0);
     // The forbidden scrim would be an absolutely-positioned sibling INSIDE the
     // image frame; there is exactly one child (the <img>) per frame.
     const overlays = await grid
       .getByTestId("home-category-image-frame")
       .evaluateAll((els) => els.map((el) => el.childElementCount));
+    expect(overlays.length).toBeGreaterThan(0);
     for (const n of overlays) expect(n, "no scrim/tint layer inside an image frame").toBe(1);
   });
+
 });
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -619,7 +481,7 @@ test.describe("manual › recently viewed (task 13)", () => {
   //   grid and calls it «ביקרת לאחרונה». MEH-912 demoted it to a band just above
   //   the closing CTA (BELOW the grid), and the live heading is
   //   `home.recent.heading`. Both are asserted as they live.
-  test("the recently-viewed band renders from storage, below the grid, and its cards navigate", async ({ page }) => {
+  test("the recently-viewed band renders from storage, above the grid, and its cards navigate", async ({ page }) => {
     await seedStorage(page, "recently_viewed", stamped([P1.id, P2.id]));
     await gotoWithFeed(page);
     const band = scope(page).getByTestId("home-recently-viewed");
@@ -629,18 +491,19 @@ test.describe("manual › recently viewed (task 13)", () => {
     await expect(items).toHaveCount(2);
     await expect(items.first()).toContainText(P1.name);
     await expect(items.first()).toContainText(String(P1.city));
-    // Position: BELOW the producer grid (MEH-912), ABOVE the closing CTA.
-    const [g, b, c] = [
-      await box(scope(page).getByTestId("home-producers-grid")),
+    // Position (MEH-3080, 11/12): right under the hero, ABOVE the categories
+    // and the producer grid (MEH-912 had it at the foot).
+    const [b, k, g] = [
       await box(band),
-      await box(scope(page).getByTestId("home-cta")),
+      await box(scope(page).getByTestId("home-category-grid")),
+      await box(scope(page).getByTestId("home-producers-grid")),
     ];
-    expect(b.y, "the band sits below the producer grid").toBeGreaterThan(g.y + g.height - 1);
-    expect(b.y, "…and above the closing CTA").toBeLessThan(c.y);
+    expect(b.y + b.height, "the band ends above the categories").toBeLessThanOrEqual(k.y + 1);
+    expect(b.y, "…and so above the producer grid").toBeLessThan(g.y);
     // MEH-3486 (WebKit, 20/11, passed on retry): the click left the page on «/».
-    // The band sits at the foot of a page whose grid is still settling, so the
-    // card can move between mousedown and mouseup and the click is lost with no
-    // error (MEH-3449). Scroll it in and wait for it to be still first.
+    // The card can move between mousedown and mouseup while the page settles,
+    // and the click is lost with no error (MEH-3449). Scroll it in and wait
+    // for it to be still first.
     await items.first().scrollIntoViewIfNeeded();
     await layoutSettled(items.first());
     await items.first().click();
@@ -764,8 +627,9 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     const stored = ["לחם", "גבינה", "ירקות", "דבש", "יין"];
     await seedStorage(page, "mehamakor_recent_searches", JSON.stringify([...stored, "שישי-שביעי"]));
     await gotoWithFeed(page);
+    await openSearch(page);
     await heroSearch(page).click();
-    const history = scope(page).getByTestId("hero-search-history");
+    const history = searchSheet(page).getByTestId("hero-search-history");
     await expect(history).toBeVisible(FIRST_PAINT);
     await expect(history).toContainText(HERO_SEARCH.recent_heading);
     await expect(history.getByRole("option"), "MAX_RECENT = 5 (HeroSearch.jsx:24)").toHaveCount(5);
@@ -785,9 +649,10 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     const trendingCall = page
       .waitForRequest(/\/api\/search\/trending/, { timeout: 1500 })
       .then(() => "requested", () => "none");
+    await openSearch(page);
     await heroSearch(page).click();
     expect(await trendingCall, "no /search/trending request after focus").toBe("none");
-    await expect(scope(page).getByTestId("hero-search-history")).toHaveCount(0);
+    await expect(searchSheet(page).getByTestId("hero-search-history")).toHaveCount(0);
   });
 
   // MT:MEH-99:3 + MT:MEH-99:8 — one character fires NOTHING; two characters fire
@@ -799,6 +664,7 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
     await stubTiles(page);
     const seen = await mockApi(page);
     await gotoHome(page);
+    await openSearch(page);
     await heroSearch(page).fill("ל");
     // Inverted bounded wait (testing.md): await the UNWANTED event and require
     // that it times out. Deterministic in both worlds, dependent on no network
@@ -836,8 +702,9 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
       },
     });
     await gotoHome(page);
+    await openSearch(page);
     await heroSearch(page).fill("לחם");
-    const dropdown = scope(page).getByTestId("hero-search-dropdown");
+    const dropdown = searchSheet(page).getByTestId("hero-search-dropdown");
     await expect(dropdown).toBeVisible(FIRST_PAINT);
     for (const heading of [HERO_SEARCH.section_producers, HERO_SEARCH.section_categories, HERO_SEARCH.section_cities]) {
       await expect(dropdown).toContainText(heading);
@@ -858,8 +725,9 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
       },
     });
     await gotoHome(page);
+    await openSearch(page);
     await heroSearch(page).fill("לחם");
-    const dropdown = scope(page).getByTestId("hero-search-dropdown");
+    const dropdown = searchSheet(page).getByTestId("hero-search-dropdown");
     await expect(dropdown).toBeVisible(FIRST_PAINT);
     // The rows arrive after the 300ms debounce; `aria-activedescendant` is only
     // set once there ARE rows, so reading it before they land returns "" — which
@@ -886,8 +754,9 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
   test("a submitted term is stored most-recent-first and capped at five", async ({ page }) => {
     await seedStorage(page, "mehamakor_recent_searches", JSON.stringify(["a", "b", "c", "d", "e"]));
     await gotoWithFeed(page);
+    await openSearch(page);
     await heroSearch(page).fill("מחמצת");
-    await scope(page).getByTestId("hero-search-submit").click();
+    await searchSheet(page).getByTestId("hero-search-submit").click();
     await expect(page).toHaveURL(/\/producers\?q=/);
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("mehamakor_recent_searches") || "[]"));
     expect(stored[0], "the newest term leads").toBe("מחמצת");
@@ -914,8 +783,9 @@ test.describe("manual › smart search dropdown (MEH-99)", () => {
       return route.fulfill({ json: { producers: [{ id: P1.id, name: P1.name }], categories: [], cities: [] } });
     });
     await gotoHome(page);
+    await openSearch(page);
     await heroSearch(page).fill("לחם");
-    await expect(scope(page).getByTestId("hero-search-dropdown")).toBeVisible(FIRST_PAINT);
+    await expect(searchSheet(page).getByTestId("hero-search-dropdown")).toBeVisible(FIRST_PAINT);
     await heroSearch(page).fill("ל");
     release();
     // The stale payload must never appear in the dropdown.

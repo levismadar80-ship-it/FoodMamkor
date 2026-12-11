@@ -2,9 +2,11 @@ from typing import Any, Literal
 from uuid import UUID
 
 from datetime import date, datetime, timezone
+from urllib.parse import quote
 
 import httpx  # noqa: F401 — tests patch producers_module.httpx.stream (MEH-3559)
 import structlog
+
 from fastapi import (
     APIRouter,
     BackgroundTasks,
@@ -41,6 +43,7 @@ from app.schemas.schemas import (
     ProducerListOut,
     ProducerRandomOut,
     ProducerViewIn,
+    SearchImpressionsIn,
     WhatsAppClickIn,
 )
 from app.services.delivery_waitlist_requests import (  # MEH-3537
@@ -50,19 +53,22 @@ from app.services.delivery_waitlist_requests import (  # MEH-3537
 )
 from app.services.analytics import (
     EventContext,
+    is_bot_user_agent,
     is_internal_viewer,
     record_analytics_event,
 )
+from app.services.search_terms import record_shown  # MEH-4613
 from app.cuisine_styles import CUISINE_STYLES, CuisineStyle  # MEH-4368
 from app.routers.public_openapi import PUBLIC_API_BASE  # MEH-2109
 from app.services import list_cursor  # MEH-2109
 from app.services.order_date_filter import validate_order_date  # MEH-4074
 from app.services.producer_listing import (
+    is_business,
     is_business_row,
 )
 from app.services.search_service import (  # MEH-4366
     SearchFilters,
-    search as search_businesses,
+    search_result as search_businesses,  # MEH-4562: carries the correction
 )
 from app.services.producer_queries import (
     get_producer_or_404,
@@ -278,6 +284,9 @@ def list_producers(
     updated_since: datetime | None = Query(None),
     # MEH-102 — exclude a single producer by UUID (used by similar-producers widget).
     exclude: UUID | None = None,
+    # MEH-4562: «לחפש בכל זאת» — the query exactly as typed, with no spelling
+    # correction (MEH-4562; unlike GET /search it does not skip the layout re-read).
+    as_typed: bool = Query(False),
     response: Response = None,  # type: ignore[assignment]  # FastAPI injects it; widening the annotation would change param parsing
     db: Session = Depends(get_db),
 ) -> list[ProducerListOut] | list[Producer]:
@@ -298,7 +307,7 @@ def list_producers(
     else:
         as_of = datetime.now(timezone.utc)
     # MEH-4366: every business search goes through search_service.
-    results, total_count = search_businesses(
+    found = search_businesses(
         db,
         SearchFilters(
             lat=lat,
@@ -353,9 +362,19 @@ def list_producers(
             created_before=as_of if cursor is not None else None,
             updated_since=updated_since,
         ),
+        as_typed=as_typed,
     )
+    results, total_count = found.rows, found.total
     if response is not None:
         response.headers["X-Total-Count"] = str(total_count)
+        # MEH-4562: the query the rows are for, when a misspelt word was
+        # corrected («שמן זיית» → «שמן זית»). Percent-encoded: a header is
+        # Latin-1, and the query is Hebrew. The results page shows it with
+        # «מציגים תוצאות עבור …».
+        if found.corrected_query:
+            response.headers["X-Corrected-Query"] = quote(
+                found.corrected_query, safe=""
+            )
         # MEH-1833: public catalog listing — safe to cache at the edge. Set on
         # the same guarded branch as X-Total-Count because `response` is an
         # optional injected param here (defaults to None in direct-call tests).
@@ -499,8 +518,34 @@ def record_producer_view(
         db,
         event="page_view",
         producer_id=producer_id,
-        ctx=EventContext(request=request, viewer=current_user, referrer=data.referrer),
+        ctx=EventContext(
+            request=request,
+            viewer=current_user,
+            referrer=data.referrer,
+            search_term=data.search_term,  # MEH-4613
+        ),
     )
+
+
+@router.post("/producers/search-impressions", status_code=204)
+@limiter.limit("30/minute")
+def record_search_impressions(
+    request: Request,
+    data: SearchImpressionsIn,
+    db: Session = Depends(get_db),
+) -> None:
+    """MEH-4613: the businesses a /producers search showed, for the owner's
+    «מה חיפשו כשמצאו אתכם». Only approved businesses count; a bot's beacon,
+    an empty or unsafe term (search_terms.normalize_term) counts nothing."""
+    if is_bot_user_agent(request.headers.get("user-agent")) or not data.producer_ids:
+        return
+    ids = [
+        pid
+        for (pid,) in db.query(Producer.id)
+        .filter(Producer.id.in_(data.producer_ids), is_business())
+        .all()
+    ]
+    record_shown(db, ids, data.search_term)
 
 
 @router.post("/producers/{producer_id}/whatsapp-click", response_model=None)
@@ -554,7 +599,10 @@ def record_whatsapp_click(
         event="whatsapp_click",
         producer_id=producer_id,
         ctx=EventContext(
-            request=request, viewer=current_user, city=data.city if data else None
+            request=request,
+            viewer=current_user,
+            city=data.city if data else None,
+            search_term=data.search_term if data else None,  # MEH-4613
         ),
     )
     return {"detail": "logged"}
@@ -616,7 +664,12 @@ def record_contact_click(
         db,
         event="contact_click",
         producer_id=producer_id,
-        ctx=EventContext(request=request, viewer=current_user, method=data.method),
+        ctx=EventContext(
+            request=request,
+            viewer=current_user,
+            method=data.method,
+            search_term=data.search_term,  # MEH-4613
+        ),
     )
 
 

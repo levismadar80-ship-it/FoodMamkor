@@ -57,7 +57,8 @@ import Pressable from "@/components/ui/Pressable";
  * open panel instead of leaving it on pre-write values. A failed prefs GET
  * leaves the button disabled rather than assuming OFF.
  */
-const BASE_TYPES = ["notify_new_event", "notify_new_product", "notify_delivery_area", "notify_new_recipe", "notify_new_group_buy"];
+// MEH-4569: notify_new_post (an update the business wrote) is a base type.
+const BASE_TYPES = ["notify_new_event", "notify_new_product", "notify_delivery_area", "notify_new_recipe", "notify_new_group_buy", "notify_new_post"];
 // MEH-3117: the rescue type counts only where the pilot is on. With it off the
 // panel shows no rescue row, so counting it would let the button read ON with
 // every visible switch off (reviewer, 14/11). Off → the field is not sent and

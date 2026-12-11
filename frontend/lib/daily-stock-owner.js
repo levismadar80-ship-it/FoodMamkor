@@ -42,6 +42,21 @@ export function prepDayName(day, locale, t, now = new Date()) {
 }
 
 /**
+ * MEH-4572: a prep line's add-ons as the kitchen reads them, «מלא ×2, ביצה
+ * ×4»: every unit ordered (`all`), or only the confirmed ones (the packing
+ * sheet). Options with none in that count are left out.
+ * @param {{ add_ons?: { name: string, confirmed: number, waiting: number }[] }} line
+ * @param {"all" | "confirmed"} which
+ */
+export function addOnsText(line, which) {
+  return (line.add_ons ?? [])
+    .map((a) => ({ name: a.name, n: which === "all" ? a.confirmed + a.waiting : a.confirmed }))
+    .filter((a) => a.n > 0)
+    .map((a) => `${a.name}\u00a0×${a.n}`)
+    .join(", ");
+}
+
+/**
  * A day's lines, with one more after the sizes of a product that has a limit
  * for all its sizes together: their sum against that limit.
  * @param {any[]} lines the server's lines (sizes of one product are adjacent)

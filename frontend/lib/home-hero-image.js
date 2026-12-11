@@ -18,8 +18,11 @@ import { optimizeCloudinary } from "@/lib/cloudinary";
 // the 4032 original (never upscales). f_auto,q_auto via the helper.
 // REUSES: components/ProducerCard.jsx (optimizeCloudinary aspectRatio + g_auto)
 const HERO_MAX_WIDTH = 1920;
-const HERO_SRC = "https://res.cloudinary.com/dfzpscjks/image/upload/home/hero-produce.jpg";
-export const HERO_IMAGE = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: HERO_MAX_WIDTH });
+// MEH-4190: served from our R2 copies (16x9 at w1200 / w1920); `wide: true`
+// lets optimizeCloudinary map a 16:9 hero onto them. The version segment is
+// what the R2 key is built from (cloudinary-versioned-url-guard.sh).
+const HERO_SRC = "https://res.cloudinary.com/dfzpscjks/image/upload/v1781214583/home/hero-produce.jpg";
+export const HERO_IMAGE = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: HERO_MAX_WIDTH, wide: true });
 // MEH-2850 (Sapir 08/11: shrink the home page, nothing visible may change):
 // on /he below 640px the photo is shown ≤704 CSS px wide (cover of a 16:9
 // image in a layer ≤396px tall: the band ≤360px plus the -5% inset each side —
@@ -36,13 +39,13 @@ export const HERO_IMAGE = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", wi
 // value does not fall back, it computes to none (no photo at all), and the
 // prefixed form is the one every Chrome/Safari and Firefox 90+ accept.
 // Each width is explicit at its call (MEH-2010: every c_fill site is capped).
-const HERO_PHONE_1X = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 828 });
+const HERO_PHONE_1X = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 828, wide: true });
 // MEH-3748: a 1.75x step between them. A 1.5x–1.75x phone needs ≤746 × 1.75
 // = 1306 device px, so w_1320 covers it by the same arithmetic as above, and
 // it no longer downloads w_1600 (~55 KB more). 2x and 3x phones are unchanged.
 // Lighthouse's mobile profile is one of those phones (DPR 1.75).
-const HERO_PHONE_175X = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 1320 });
-const HERO_PHONE_2X = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 1600 });
+const HERO_PHONE_175X = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 1200, wide: true });
+const HERO_PHONE_2X = optimizeCloudinary(HERO_SRC, { aspectRatio: "16:9", width: 1600, wide: true });
 export const HERO_IMAGE_SET_PHONE = `-webkit-image-set(url("${HERO_PHONE_1X}") 1x, url("${HERO_PHONE_175X}") 1.75x, url("${HERO_PHONE_2X}") 2x, url("${HERO_IMAGE}") 3x)`;
 
 /** The same four candidates as srcset text, for <link rel=preload imagesrcset>. */

@@ -23,6 +23,7 @@ import { useTranslations } from "next-intl";
 import { trackEvent } from "@/lib/analytics";
 import { CaretLeft } from "@phosphor-icons/react";
 import DismissHintMenu from "@/components/DismissHintMenu";
+import DismissHintNotice from "@/components/DismissHintNotice";
 import Heading from "@/components/ui/Heading";
 
 const EDIT_HUB = "/producer/dashboard/edit";
@@ -50,8 +51,6 @@ export default function CustomerQuestions({ producer, dh }) {
   // The business page's «שאלות נפוצות» already asks «איך משלמים?» — one key.
   const tChips = useTranslations("whatsapp.question_chips");
   const question = (/** @type {string} */ id) => (id === "payment" ? tChips("payment_q") : t(`items.${id}.q`));
-  // «ביטול» right after hiding — the site's existing undo word, one key.
-  const tUndo = useTranslations("rescue.dashboard");
   // The question whose reason was already given, so the reason row closes.
   const [reasonGiven, setReasonGiven] = useState(/** @type {string | null} */ (null));
   if (!producer) return null;
@@ -68,12 +67,7 @@ export default function CustomerQuestions({ producer, dh }) {
       </Heading>
       <p className="text-sm text-fg-muted mt-1">{t("sub")}</p>
       {justHidden && (
-        <p role="status" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-text" data-testid="customer-question-hidden">
-          {t("hidden")}
-          <button type="button" onClick={dh.undo} className="min-h-touch px-1 text-primary underline underline-offset-2 focus-ring rounded">
-            {tUndo("leftover_undo")}
-          </button>
-        </p>
+        <DismissHintNotice text={t("hidden")} onUndo={dh.undo} testId="customer-question-hidden" />
       )}
       {justHidden && reasonGiven !== justHidden && (
         // Statistics only, to refine the question list; ignoring it costs nothing.

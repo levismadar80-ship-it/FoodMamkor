@@ -33,7 +33,8 @@ import { useOrderCart } from "@/lib/use-order-cart";
 import { useProducerData } from "./hooks/useProducerData";
 import { useProducerActivities } from "./hooks/useProducerActivities";
 import { useStickyBar } from "./hooks/useStickyBar";
-import { buildShareUrl, categoryListingHref, getRenderableImages } from "./lib/producer-format";
+import { buildShareUrl, getRenderableImages } from "./lib/producer-format";
+import { categoryHref } from "@/lib/region-pages"; // MEH-4605
 import { getSectionNavItems } from "./lib/section-nav";
 import { isOnVacation } from "@/lib/availability";
 import BackLink from "@/components/ui/BackLink";
@@ -76,9 +77,13 @@ const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : us
  * server so the band below the fine print is in the first frame; null → the
  * browser reads them (useProducerData).
  *
- * @param {{ initialOtherBusinesses?: { similar: any[], nearby: any[] } | null, initialProducer?: object | null, initialActivities?: { events: any[], experiences: any[], groupBuys: any[] } | null, activitiesFixed?: boolean, fetchPath?: string | null, hideHistoryBack?: boolean, initialReviewExcerpt?: string | null, initialReviewsPage?: object | null }} props
+ * `initialCategoryTotals` (MEH-4605): national business count per category
+ * id, read on the server ([slug]/page.js), so the category links name the
+ * category page when it exists; null → /producers?category=<id>.
+ *
+ * @param {{ initialCategoryTotals?: Record<string, number> | null, initialOtherBusinesses?: { similar: any[], nearby: any[] } | null, initialProducer?: object | null, initialActivities?: { events: any[], experiences: any[], groupBuys: any[] } | null, activitiesFixed?: boolean, fetchPath?: string | null, hideHistoryBack?: boolean, initialReviewExcerpt?: string | null, initialReviewsPage?: object | null }} props
  */
-export default function ProducerDetail({ initialProducer = null, initialActivities = null, activitiesFixed = false, fetchPath = null, hideHistoryBack = false, initialReviewExcerpt = undefined, initialOtherBusinesses = null, initialReviewsPage = null }) {
+export default function ProducerDetail({ initialProducer = null, initialActivities = null, activitiesFixed = false, fetchPath = null, hideHistoryBack = false, initialReviewExcerpt = undefined, initialOtherBusinesses = null, initialReviewsPage = null, initialCategoryTotals = null }) {
   const params = useParams();
   const { user } = useAuth();
   const t = useTranslations();
@@ -209,6 +214,10 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
   const images = getRenderableImages(producer.images);
   const hasImages = images.length > 0;
   const primaryCategory = producer.categories?.[0];
+  // MEH-4605: one target for the breadcrumb crumb and the header meta line.
+  const primaryCategoryHref = primaryCategory
+    ? categoryHref(primaryCategory, initialCategoryTotals?.[String(primaryCategory.id)])
+    : null;
 
   // MEH-2593: ImageGallery's phone hero bleeds out of this px-4 with a
   // matching -mx-4 — change the two together. MEH-2592: so does the
@@ -243,11 +252,14 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
         <Breadcrumb
           // MEH-3836: room at the line's end for «חזרה למפה», always, so a
           // long name never runs under it and the link never re-wraps the line.
-          className="hidden lg:block lg:pe-40"
+          // Desktop-only is the component's own rule; the phone's «→ חזרה» is
+          // the line above (it knows about ?from=map), so not the component's.
+          className="lg:pe-40"
+          phoneBack={false}
           items={[
             { href: "/", label: t("producer.detail.breadcrumb_home") },
             ...(primaryCategory
-              ? [{ href: categoryListingHref(primaryCategory.id), label: categoryLabel(t, primaryCategory) }]
+              ? [{ href: primaryCategoryHref, label: categoryLabel(t, primaryCategory) }]
               : []),
             { label: producer.name },
           ]}
@@ -330,6 +342,7 @@ export default function ProducerDetail({ initialProducer = null, initialActiviti
             producer={producer}
             isVacation={isVacation}
             primaryCategory={primaryCategory}
+            primaryCategoryHref={primaryCategoryHref}
             hasImages={hasImages}
             shareUrl={shareUrl}
             alertsOpen={alertsOpen}

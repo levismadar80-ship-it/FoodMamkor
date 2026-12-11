@@ -4,7 +4,7 @@
  *
  * WHY THIS FILE EXISTS. MEH-1998 put a colour validator inside
  * MapComponent.jsx, which left the two other consumers of the same registry
- * value — MiniMap's `locationIcon` and HomepageMiniMap's `createPreviewMarker`
+ * value — MiniMap's `locationIcon` and the former home mini-map's `createPreviewMarker` (removed in MEH-3080)
  * — interpolating it into raw markup with no guard at all. The validator now
  * lives on `styleForProducer` (lib/category-registry.js), so this asserts the
  * property at a consumer that never had its own copy.

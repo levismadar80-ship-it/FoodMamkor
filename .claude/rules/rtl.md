@@ -106,7 +106,7 @@ brackets (`z-1010`), or the sync test counts a phantom owner (MEH-2115).
 | `chat` | 9999 | 3 | `components/ChatWidget.jsx` (inline style) · `components/owner-assistant/OwnerAssistantPanel.jsx` | chat panel + DESKTOP launcher; the dashboard assistant's panel (MEH-3902 — the site chat is off on the dashboard, so the two never share a screen) |
 | `install-prompt` | 9997 | 1 | `components/InstallPrompt.jsx` | PWA install prompt |
 | `modal-interrupt` | 9500 | 1 | `components/LoginPromptModal.jsx` | **interrupt modals** — must sit above an ordinary modal; 6 → 1 in MEH-3096, which moved the outreach dialogs and the group-buy cancel dialog onto the shared `ui/Dialog` (ordinary tier) |
-| `modal` | 9000 | 7 | `components/ui/Dialog.jsx` · `LocationModal.jsx` · `Lightbox.jsx` | **ordinary modals.** MEH-2093 chunk B moved 14 dialogs here from `z-50`; the tier grew to 24 through MEH-2137 / 2435 / 2518 / 3043 and fell to 7 in MEH-3096, which moved the centred dialogs onto the one shared shell `components/ui/Dialog.jsx` |
+| `modal` | 9000 | 8 | `components/ui/Dialog.jsx` · `LocationModal.jsx` · `Lightbox.jsx` · `HeaderSearchSheet.jsx` | **ordinary modals.** MEH-2093 chunk B moved 14 dialogs here from `z-50`; the tier grew to 24 through MEH-2137 / 2435 / 2518 / 3043 and fell to 7 in MEH-3096, which moved the centred dialogs onto the one shared shell `components/ui/Dialog.jsx` |
 | `toast` | 2000 | 1 | `components/Toaster.jsx` | toast stack — **below** both modal tiers, deliberately |
 | `popover-sheet` | 1210 | 1 | `components/ui/Popover.jsx` | Popover mobile bottom sheet |
 | `filter-sheet` | 1200 | 2 | `components/FilterSheet.jsx` | filter sheet scrim + sheet; portaled to `<body>` below lg (MEH-1075) |

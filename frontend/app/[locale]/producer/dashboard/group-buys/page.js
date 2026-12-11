@@ -45,6 +45,7 @@ import GroupBuyBulkPriceFields, { bulkPricePayload } from "@/components/group-bu
 import InlineMessage from "@/components/ui/InlineMessage";
 import { israelWallClockToIso, parseNaiveUtc } from "@/lib/dates";
 import StruckPrice from "@/components/ui/StruckPrice";
+import AdminRowMenu from "@/components/admin/AdminRowMenu"; // MEH-4467: the ⋮ for cancel next to «סימון שנמסר»
 import FormFillBox from "@/components/FormFillBox";
 import { applyGroupBuyDraft } from "@/lib/group-buy-draft";
 
@@ -522,6 +523,7 @@ export default function ProducerGroupBuysPage() {
   const [actionError, setActionError] = useState("");
   const [actionStale, setActionStale] = useState(false);
   const tActions = useTranslations("group_buys.dashboard.actions");
+  const tQ = useTranslations("dashboard.producer.questions"); // «אפשרויות עבור: …»
   const tError = useTranslations("error");
   // MEH-4462: «מה להכין» opens one group buy (?gb=<id>) — its codes are here.
   const linked = useLinkedCard("gb", items ? items.length : null);
@@ -643,20 +645,23 @@ export default function ProducerGroupBuysPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
+      {/* MEH-4467: the heading gets its own full-width row (at 390 it
+          wrapped beside the button); the guide link and the create button
+          share the row under it. */}
+      <div className="mb-2">
+        {/* MEH-999: entered from the Tools tab (tools/page.js:92). */}
+        <BackLink href="/producer/dashboard/tools" label={t("back")} />
+        <h1 className="font-headline-lg text-3xl font-bold text-text mt-1">
+          {t("heading")}
+        </h1>
+        {/* MEH-1115: what a group buy is, under the page heading. */}
+        <WhatsThis content={tWhat("group_buy")} testId="whats-this-group-buy" />
+      </div>
       {/* MEH-1655: min-h pins the row at CTA height so it doesn't shrink
           when the button unmounts. */}
-      <div className="flex items-center justify-between mb-6 min-h-touch">
-        <div>
-          {/* MEH-999: entered from the Tools tab (tools/page.js:92). */}
-          <BackLink href="/producer/dashboard/tools" label={t("back")} />
-          <h1 className="font-headline-lg text-3xl font-bold text-text mt-1">
-            {t("heading")}
-          </h1>
-          {/* MEH-1115: what a group buy is, under the page heading. */}
-          <WhatsThis content={tWhat("group_buy")} testId="whats-this-group-buy" />
-          {/* MEH-4316: how group buys work, in plain words (/join/group-buys). */}
-          <ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" className="mt-2" />
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 min-h-touch">
+        {/* MEH-4316: how group buys work, in plain words (/join/group-buys). */}
+        <ToolGuideLink href={GROUP_BUYS_GUIDE_PATH} label={tJoin("guide_links.group_buys")} testId="group-buys-guide-link" />
         {/* MEH-1420: hide the header toggle in the approved empty state so the
             EmptyState CTA is the single create entry point (mirrors MEH-1097 F14
             in recipes/page.js:85). The button returns once a group exists, or
@@ -820,9 +825,12 @@ export default function ProducerGroupBuysPage() {
                 {actions.length > 0 && (
                   <div
                     data-testid="group-buy-actions"
-                    className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-border"
+                    className="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-border"
                   >
-                    {actions.map((action) => (
+                    {/* MEH-4467: with «סימון שנמסר» on the card, the other moves
+                        («ביטול הקבוצה») sit in a ⋮ beside it, as on the order
+                        card; a lone cancel/close stays a visible button. */}
+                    {(actions.includes("deliver") ? ["deliver"] : actions).map((action) => (
                       <button
                         key={action}
                         type="button"
@@ -837,6 +845,28 @@ export default function ProducerGroupBuysPage() {
                         {tActions(action)}
                       </button>
                     ))}
+                    {actions.includes("deliver") && actions.length > 1 && (
+                      <AdminRowMenu
+                        touch
+                        ariaLabel={tQ("menu_aria", { item: gb.title })}
+                        items={actions
+                          .filter((a) => a !== "deliver")
+                          .map((a) => ({
+                            key: a,
+                            label: tActions(a),
+                            // The item unmounts with the menu, so the dialog
+                            // would record <body> as its opener; put focus
+                            // back on this card's ⋮ first so «חזרה» returns there.
+                            onSelect: () => {
+                              /** @type {HTMLElement | null} */ (
+                                document.querySelector(`[data-group-buy-card="${gb.id}"] [aria-haspopup="menu"]`)
+                              )?.focus();
+                              openAction(gb, a);
+                            },
+                            tone: /** @type {"danger"} */ ("danger"),
+                          }))}
+                      />
+                    )}
                   </div>
                 )}
               </div>

@@ -50,7 +50,7 @@ def _count_selects():
 
 
 def _shop(db, approved: bool):
-    shop = Shop(db)
+    shop = Shop(db, home=False)
     shop.producer.images = [PHOTO]
     # A handed order gets a review link only for a live business.
     shop.producer.status = "approved" if approved else "pending"

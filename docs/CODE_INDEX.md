@@ -52,6 +52,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `models/home_products.py` | Home-kitchen products posted by neighbours, their WhatsApp clicks and ratings. |
 | `models/models.py` | The core tables every other model module points at: City, Producer, User, RetiredSlug, AdminSetting, StaticPage, Category, ProducerCategory. |
 | `models/oauth.py` | The table behind «חיבור עוזרת AI»: a business owner lets Claude or ChatGPT reach her own page through the owner MCP server (/api/mcp/owner), by OAuth 2.1 as … |
+| `models/order_destinations.py` | Where else a business's new orders go besides its own route ('producers.phone' + the owner's email): a staff member's phone, a second location's inbox, a … |
 | `models/producer_staff.py` | Who besides the owner may handle a business's orders. One row per invite; an accepted invite is the staff member's access. |
 | `models/product_order_notes.py` | A business's private note on one of its customers (MEH-4038), e.g. «אלרגיה לאגוזים». … |
 | `models/product_order_repeats.py` | A buyer's weekly repeat of an order (MEH-3933, Fischgrund bakery 27/11): the same lines, the same weekday and time on the Israel clock, the same way to get … |
@@ -74,6 +75,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/admin_extra.py` | Extended admin endpoints for the full dashboard: users management, content (categories + static pages), analytics, settings. |
 | `routers/admin_holiday_campaigns.py` | Admin routes to write, approve and cancel a holiday email campaign (MEH-4210), and to see how many subscribers have proven consent. … |
 | `routers/admin_kashrut.py` | MEH-51: Admin endpoints for kashrut badge review + ambassador toggle. |
+| `routers/admin_order_destinations.py` | Admin list / add / remove / resume of a business's order destinations (ADR-045 phase 1): the extra places a new order is copied to besides the owner's own … |
 | `routers/admin_order_on_behalf.py` | An admin switches a business's site orders on (or off) for it, after the owner agreed: the switch, the pickup week and opening its priced products, in one … |
 | `routers/admin_outreach.py` | Admin outreach lead management (MEH-22). |
 | `routers/admin_owned_merge.py` | Two pages of one business, each with its own account (the Farmerim case, 26/11): the admin sees, on a business's edit page, every page that shares a phone, … |
@@ -117,6 +119,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/my_orders_any.py` | MEH-3698 — whether «ההזמנות שלי» has anything to show the caller: a product order, a group buy or a surprise bag. … |
 | `routers/newsletter_one_click.py` | The RFC 8058 one-click target of the holiday campaign's List-Unsubscribe header (MEH-4210): a mail client's own «unsubscribe» button removes the address with … |
 | `routers/oauth.py` | The HTTP face of the OAuth 2.1 server that lets a business owner connect Claude or ChatGPT to her page (owner MCP): GET … |
+| `routers/order_destination_unsubscribe.py` | The way out for an inbox that gets a business's order copies (MEH-4429): the link in the email body (the page POSTs here) and the RFC 8058 one-click target of … |
 | `routers/organizers.py` | The public face of a markets / events organizer (kind='organizer', ADR-036): its page (/organizers/{slug}) and the slug list the sitemap reads. … |
 | `routers/page_fill.py` | «ספרו לנו על העסק» (MEH-3483): the owner (or the admin, for a business) sends free text and gets a draft of the page fields back. |
 | `routers/page_freshness.py` | POST /page-freshness/confirm — the «כן, הכול נכון» button behind the monthly email. … |
@@ -129,6 +132,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/producer_me.py` | — אין כותרת — |
 | `routers/producer_me_analytics.py` | The owner's own traffic numbers under /producers/me/analytics: views, WhatsApp clicks and favourites per window, measured on the Israel calendar day. |
 | `routers/producer_me_locations.py` | The owner's branches and sale points under /producers/me/locations: list, add, edit (which also sets the primary), delete. |
+| `routers/producer_me_order_destinations.py` | The owner's own order destinations (ADR-045 phase 2): list, add, remove, and a fresh confirmation code; plus the public POST the email confirmation page sends. |
 | `routers/producer_me_review.py` | The steps that put an owner's page in front of an admin, under /producers/me: WhatsApp phone verification (OTP), the kashrut certificate request, the … |
 | `routers/producer_me_weekly_summary.py` | Lets a business turn the weekly summary email back on after it was stopped (MEH-3212). … |
 | `routers/producer_name_check.py` | Tell the registration form whether a LIVE business already carries the name being typed, so its owner asks for the existing page instead of opening a second … |
@@ -192,6 +196,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `schemas/my_orders_any.py` | The answer of GET /users/me/orders/any (MEH-3698): whether «ההזמנות שלי» has anything to show the caller. |
 | `schemas/oauth.py` | The bodies our own consent page sends: the authorize request it read from its address (check and approve), and what the check answers. |
 | `schemas/order_cutoff.py` | One rule for «מזמינים עד יום X בשעה HH:MM» wherever a row carries its own cutoff (a pickup point, MEH-3512; … |
+| `schemas/order_destinations.py` | Request and response shapes of the order-destination routes, admin and owner (ADR-045). |
 | `schemas/owner_chat.py` | The owner-dashboard assistant's request and answer: her chat, the screen she is on and her interface language; … |
 | `schemas/owner_detach.py` | Request body for the admin's «ניתוק בעלים» (MEH-3256, grill retro D9). |
 | `schemas/owner_invite_existing.py` | Request bodies for accepting an owner invite on an account that already exists (MEH-3256, grill retro D8). |
@@ -290,6 +295,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/email_change_guard.py` | The password gate on an account-email change (PATCH /users/me): a per-ACCOUNT cap on wrong passwords, and the messages for an account that has no password at … |
 | `services/email_failure_digest.py` | A business owner whose email bounced, was marked as spam or is on Resend's suppression list becomes one line in the admin's morning digest, so a business that … |
 | `services/email_layout.py` | The ONE branded frame every email is sent in (MEH-3587). Logo on the public origin, white card on the site's warm background, RTL, viewport, the green heading … |
+| `services/email_link_token.py` | Signed, scope-bound tokens for links in emails (an unsubscribe link, and anything like it). Stateless, so the link needs no DB column. |
 | `services/email_outbox.py` | The durable email queue. A caller writes the email with 'enqueue_email' in the same transaction as the thing that caused it; … |
 | `services/experience_interest.py` | MEH-4019 — a workshop «בתיאום מראש» (no fixed date). While it has no upcoming date, «אני רוצה להשתתף» stores an 'interested' row instead of a sign-up, and the … |
 | `services/experience_moderation.py` | AI pre-moderation for community-submitted experiences. |
@@ -368,6 +374,9 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/order_access.py` | Who may handle a business's orders: its owner, or a staff member with an active 'producer_staff' row on a business that still has an owner. … |
 | `services/order_date_filter.py` | «למתי?» on the businesses list (MEH-4074): which businesses a buyer can really order from for one Israel date — they take orders on the site and the slot … |
 | `services/order_delivery_days.py` | MEH-4207: which delivery slots reach the buyer's city. A city in a zone with hours of its own gets only those; … |
+| `services/order_destination_outbox.py` | The messages an order owes a business's extra destinations (a staff phone, a branch inbox, a backup): written with the move that causes them, sent later with … |
+| `services/order_destination_verify.py` | The person on a destination an owner added confirms it before any order reaches it (ADR-045 §2): on WhatsApp by sending us a code, by email by opening a link … |
+| `services/order_destinations.py` | The one way a business's order destination is added or removed, for the admin routes (verified at once, the admin attests) and the owner's routes (waits for … |
 | `services/order_places.py` | The place of an order slot (MEH-4180): which pickup point or delivery zone a slot and an order belong to, the points the order menu lists, and the text kept … |
 | `services/outbound_guard.py` | Outside production, no message reaches a real person. Every channel that can reach a person asks this module first, so the protection comes from the … |
 | `services/outreach_lead_registration.py` | Mark an outreach lead «registered» when its owner signs up through the lead's prefill link (MEH-3026 F11) — until now the pipeline status never moved, so the … |
@@ -681,6 +690,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `order-date.js` | The dates «למתי?» offers on the businesses list (MEH-4074): today, tomorrow, and the last day a buyer may pick, as 'YYYY-MM-DD' on the Israel clock — the form … |
 | `order-day.js` | The owner's day sheet, as data: which days have accepted orders, the orders of one day, and how they split into pickup places and delivery zones, the … |
 | `order-delivery-days.js` | MEH-4207: the delivery slots that reach the buyer's city. A city in a zone with hours of its own gets only those; … |
+| `order-destinations.js` | The owner's extra order addresses (ADR-045): the API calls behind «לשלוח הזמנות גם למישהו נוסף», each response parsed, and the status a row shows. |
+| `order-link.js` | A link that opens a business page with the cart already filled: '/<slug>?cart=<key>:<qty>,<key>:<qty>'. … |
 | `order-paid.js` | MEH-3962 — the business's «שולם» mark on an on-site order: which orders can carry it, which are still owed for, and the call that sets or clears it. |
 | `order-reminder.js` | The ready reminder a business sends a customer of an order she added herself (MEH-4202, MEH-4200): which day (today, tomorrow or a dated weekday), the slot, … |
 | `order-repeat.js` | A buyer's weekly repeat of an order (MEH-3933): the weekday and time it repeats on, on the Israel clock, and the two ways to stop it — the buyer from her … |
@@ -744,7 +755,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `recipe-draft.js` | Put a «יש לכם מתכון כתוב?» draft (MEH-3740) into the recipe form's state: a field the draft fills replaces the form's value, a field it leaves empty keeps … |
 | `recipe-lines.js` | MEH-2540: one recipe line-splitter for the page and its JSON-LD. |
 | `recipe-scale.js` | Scale the amount at the start of a free-text ingredient line when the reader changes the number of servings (MEH-3121; NYT Cooking / Allrecipes do the same). |
-| `region-pages.js` | Single owner of the category x region landing pages (MEH-2790) — the threshold, the path shape, and the region lookup. … |
+| `region-pages.js` | Single owner of the category x region landing pages (MEH-2790) — the threshold, the path shape, the region lookup, and the link for a category (categoryHref, … |
 | `register-draft.js` | Own the on-disk shape of the producer-registration draft — what is written, what counts as content worth resuming, and when a stored draft is too old to offer … |
 | `register-route.js` | The ONE predicate for "is this pathname inside the registration flow", shared by every surface that has to stay out of its way. |
 | `render-time.js` | The moment the server rendered this HTML, written into <head> by the root layout, so a component that shows something by the clock can hydrate with the … |
@@ -909,6 +920,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `EditAccordionCard.jsx` | Accordion shell for the producer edit-tab cards (MEH-1116). The edit page was one long page with 6+ expanded cards; … |
 | `EditHubCard.jsx` | Hub-view group tile for the producer edit tab (MEH-1408). The edit tab moved from one flat accordion list to hub-and-spoke: a hub of 4 group tiles, each … |
 | `EditorialPhoto.jsx` | — אין כותרת — |
+| `EmailLinkConfirm.jsx` | The one landing for a «confirm» link in an email: the newsletter double opt-in and a business's order destination. … |
 | `EmailLinkUnsubscribe.jsx` | — אין כותרת — |
 | `EmailTypoHint.jsx` | «אולי התכוונו ל־noa@gmail.com?» under an email field whose domain looks mistyped (MEH-3123; copy approved by Sapir 14/11). … |
 | `EnSearchNotice.jsx` | — אין כותרת — |
@@ -942,9 +954,6 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `HistoryBackLink.jsx` | MEH-2857 — «→ חזרה» on an item page (group buy, event, experience, recipe) that returns to the exact page the visitor came from, with its scroll and filters … |
 | `HolidayIcon.jsx` | — אין כותרת — |
 | `HomeWhatsOn.jsx` | MEH-2859 — one home strip for everything date-bound at the businesses: events, experiences, group buys and surprise baskets. … |
-| `HomepageMiniMap.jsx` | Lazy-loaded mini-map preview on the homepage — discovery prominence per MEH-538. Click anywhere → /map. |
-| `HomepageMiniMapLazy.jsx` | Fetch the homepage mini-map (Leaflet + its tiles) only when the visitor scrolls near it. … |
-| `HomepageMiniMapSkeleton.jsx` | SSR-able loading fallback for the HomepageMiniMap dynamic import on the homepage. Reserves height on first paint (before JS hydrates) so the above-the-fold … |
 | `HostAddCta.jsx` | The «הוסיפו חוויה / אירוע» call to action on a public list. A business owner goes straight to the dashboard form; … |
 | `HoursText.jsx` | MEH-2604: free-text hours as the owner typed them («א׳–ה׳ 9:00–17:00»), rendered inside the RTL page with every time RANGE isolated left-to-right. |
 | `HubAlertHint.jsx` | MEH-3117 — the way out of an empty hub tab (/rescue, /group-buys): one line saying how to hear about the next one (save a business, turn on its alert) and a … |
@@ -960,7 +969,6 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `LanguageToggle.jsx` | — אין כותרת — |
 | `Lightbox.jsx` | — אין כותרת — |
 | `ListingHubTabs.jsx` | MEH-2859 — the one tab row for everything date-bound at the businesses: «אירועים» · «חוויות» · «קבוצות רכישה» · «סלי הפתעה». … |
-| `LocationBanner.jsx` | — אין כותרת — |
 | `LocationModal.jsx` | — אין כותרת — |
 | `LoginPromptGoogle.jsx` | — אין כותרת — |
 | `LoginPromptModal.jsx` | — אין כותרת — |
@@ -1141,6 +1149,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `dashboard/orders/OrderCustomersCard.jsx` | «הלקוחות שלכם» in the «הזמנות» tab: who ordered through the site, how many times and when last, «לקוח חוזר» from two orders, and a CSV download so the … |
 | `dashboard/orders/OrderDayRow.jsx` | One order on the day sheet: who, when, what to hand over, and for a delivery where to drive, with a call button and Waze / Google. |
 | `dashboard/orders/OrderDaySheet.jsx` | One order day on one page, to pack from and to drive with: what to pack (the day's confirmed counts), the pickups by place, and the deliveries in driving … |
+| `dashboard/orders/OrderDestinationForm.jsx` | The add form of «לשלוח הזמנות גם למישהו נוסף» (WhatsApp or email, an optional name), and what the owner does next once it is added: forward the confirm link … |
+| `dashboard/orders/OrderDestinationsCard.jsx` | «לשלוח הזמנות גם למישהו נוסף» in Orders → «הגדרות»: the extra WhatsApp numbers and emails that get a copy of each new order, their state, and the add form. … |
 | `dashboard/orders/OrderDialogs.jsx` | The four forms an order action may need: a final price after weighing, a decline reason, a proposed change, a hand-over code, and a cancel note. … |
 | `dashboard/orders/OrderHistory.jsx` | «היסטוריית ההזמנה» — a closed disclosure at the foot of the order card; opening it reads who moved the order and when. |
 | `dashboard/orders/OrderPaidControl.jsx` | On the business's order card (MEH-3962): «סמנו כשולם», or, once marked, «✓ שולם» with an undo; … |
@@ -1365,8 +1375,9 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/home/HomeCategoryGrid.jsx` | — אין כותרת — |
 | `[locale]/home/HomeClient.jsx` | — אין כותרת — |
 | `[locale]/home/HomeHero.jsx` | — אין כותרת — |
-| `[locale]/home/HomeHolidayShelf.jsx` | The homepage holiday shelf (MEH-3993): around a holiday, an editorial row of 3–5 businesses that match the holiday's search (chanuka → «שמן זית»), with an … |
-| `[locale]/home/HomeHolidayStory.jsx` | The home page's story card (MEH-3994): while a holiday is up and a published story is tied to it, one editorial card — cover, eyebrow, serif heading, one-line … |
+| `[locale]/home/HomeHolidayShelf.jsx` | The home page's ONE seasonal section (MEH-3080, 11/12): the holiday's heading, its story as one line (HomeHolidayStory.jsx), the holiday shelf below and … |
+| `[locale]/home/HomeHolidayStory.jsx` | The holiday's story on the home page, as ONE line inside the seasonal section (MEH-3080, 11/12): the story's eyebrow and its title, linking to … |
+| `[locale]/home/HomeLocationControl.jsx` | The home page's ONE place that asks where the visitor is (MEH-3080, 11/12): a short row right above the businesses list, «איפה אתם?» with a city button and … |
 | `[locale]/home/HomeProducersGrid.jsx` | — אין כותרת — |
 | `[locale]/home/HomeReviewNudge.jsx` | «איך היה אצל X?» on home for a visitor who contacted a business 2–14 days ago, with «כתבו ביקורת» to that business's review form (MEH-4092: 17 of 18 live … |
 | `[locale]/home/HomeSeasonalNow.jsx` | The "עכשיו בעונה" homepage module — an editorially curated strip of businesses whose seasonal mark has not expired. … |
@@ -1394,6 +1405,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/newsletter/confirm/ConfirmClient.jsx` | — אין כותרת — |
 | `[locale]/newsletter/unsubscribe/UnsubscribeClient.jsx` | — אין כותרת — |
 | `[locale]/oauth/authorize/OAuthAuthorizeClient.jsx` | The consent page of the MCP servers: Claude or ChatGPT sends a business owner here to connect to her page, or a customer to connect to her own orders … |
+| `[locale]/order-destinations/verify/VerifyClient.jsx` | MEH-4432: the email address a business added confirms it wants the business's new orders (ADR-045 §2), by a button click, never on open. |
 | `[locale]/order/[id]/OrderAccountOffer.jsx` | On the order page of a buyer who ordered as a guest: a short offer to open an account, so her next orders wait in one place and she can repeat an order every … |
 | `[locale]/order/[id]/OrderBusinessLinks.jsx` | MEH-3755 — on the buyer's order page: the business's name as a link to its page, its contact button (the channel it chose), and Waze / Google Maps for the … |
 | `[locale]/order/[id]/OrderProblemHelp.jsx` | MEH-4118 — «יש בעיה בהזמנה?» on the buyer's order page, closed by default. Open, it sends her to the business first (its own contact button, with a WhatsApp … |
@@ -1490,6 +1502,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/share/ShareClient.jsx` | — אין כותרת — |
 | `[locale]/staff-invite/StaffInviteClient.jsx` | What someone a business invited to its order team opens from the email (MEH-3526): sign in with the invited address, tap once, land on the business's orders … |
 | `[locale]/staff-invite/staff-invite-metadata.js` | Page metadata for the order-staff invite page: never indexed, no alternates, no referrer, because on /staff-invite/[token] the path IS the credential. |
+| `[locale]/unsubscribe/order-copies/UnsubscribeClient.jsx` | MEH-4429: stop a business's order copies to this inbox (the link in every order copy email to an extra destination). |
 | `[locale]/unsubscribe/weekly/UnsubscribeClient.jsx` | — אין כותרת — |
 | `[locale]/verify-email/VerifyEmailClient.jsx` | — אין כותרת — |
 | `fonts.js` | The four brand typefaces, self-hosted from files committed in this repo. |

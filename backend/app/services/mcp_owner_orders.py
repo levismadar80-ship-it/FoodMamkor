@@ -137,6 +137,16 @@ def _order_summary(order: ProductOrder) -> dict[str, Any]:
     }
 
 
+def line_options(stored: Any) -> list[dict[str, Any]]:
+    """MEH-4572: the add-ons picked for one unit of a line, as the copy
+    stored with the order (a menu edit later does not change it)."""
+    return [
+        {"group": o.get("group"), "name": o.get("name"), "qty": int(o.get("qty") or 1)}
+        for o in (stored or [])
+        if isinstance(o, dict)
+    ]
+
+
 def _order_detail(order: ProductOrder) -> dict[str, Any]:
     proposal = None
     if order.status == "change_proposed":
@@ -152,6 +162,7 @@ def _order_detail(order: ProductOrder) -> dict[str, Any]:
             {
                 "name": line.name,
                 "variant": line.variant_name,
+                "options": line_options(line.options),
                 "qty": line.qty,
                 "unit_price": _shekels(line.unit_price_agorot),
                 "price_is_estimate": bool(line.price_is_estimate),

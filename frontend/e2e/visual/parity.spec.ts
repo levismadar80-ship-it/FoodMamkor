@@ -657,12 +657,9 @@ test.describe("Visual parity — MEH-991", () => {
   test("home", async ({ page }) => {
     await preparePage(page);
     await page.goto("/");
-    // Scoped to the hero's role="search" card — the header mounts a second
-    // (hidden) HeroSearch instance, so the bare testid is ambiguous under
-    // strict mode.
-    await expect(
-      page.getByRole("search").locator('[data-testid="hero-search"]')
-    ).toBeVisible({ timeout: 20_000 });
+    // MEH-3080: the hero has no chips any more; the one location control
+    // above the business list is the first block the server renders after it.
+    await expect(page.getByTestId("home-location-control")).toBeVisible({ timeout: 20_000 });
     await settle(page);
     // MEH-1765 — the two home strings, asserted BEFORE the shot so a copy
     // regression names itself instead of arriving as an unexplained pixel diff.
@@ -671,14 +668,15 @@ test.describe("Visual parity — MEH-991", () => {
     // green). MEH-2634 deleted that row's `chips_prefix` label, so the guard
     // moved to `near_me` — the first chip in the same row, still rendered, so
     // the row keeps a named copy assertion rather than losing one.
+    // MEH-3080 (first screen): the hero chips were removed; the near-me button
+    // now lives in the one location control, so the guard follows it there.
     await expectCopy(page, "home.hero.title");
-    await expectCopy(page, "home.hero.near_me");
+    await expectCopy(page, "home.location.near_me");
     await expect(page).toHaveScreenshot("home.png", {
       ...SHOT,
-      // Live data: featured grid + events preview + homepage mini-map.
+      // Live data: featured grid + events preview (the mini-map left home in MEH-3080).
       mask: [
         page.locator("#producers-grid"),
-        page.locator(".leaflet-container"),
         page.locator('[data-testid="producer-card"]'),
       ],
     });

@@ -4,6 +4,8 @@
  *           lib/copy-screens.json (scripts/build-copy-screens.mjs) and
  *           lib/generated/ (orval, from ../backend/openapi.json, MEH-4440).
  * Touches:  writes lib/copy-screens.json and lib/generated/ only.
+ *           On a local install only (no CI / VERCEL_ENV) it also runs
+ *           ../scripts/check-skill-links.mjs, which only reads and warns.
  * Does NOT: regenerate backend/openapi.json (that needs the backend venv:
  *           bash ../scripts/checks/openapi-codegen-drift-guard.sh --write).
  * Related:  orval.config.js, vercel.json installCommand and every CI install
@@ -44,4 +46,17 @@ if (!existsSync(spec)) {
   skip("orval is not installed");
 } else {
   run([orval, "--config", "orval.config.js"]);
+}
+
+// 11/12/2026: on a Windows PC without Developer Mode, git writes every symlink
+// as a text file, and local Claude Code silently loads none of the project
+// skills. Warn here, since npm install / dev / build is what runs on that PC.
+// Never fails the install. CI and Vercel are Linux, where links always work.
+const linkCheck = join(root, "../scripts/check-skill-links.mjs");
+if (!strict && existsSync(linkCheck)) {
+  try {
+    run([linkCheck, join(root, "..")]);
+  } catch {
+    /* the checker already printed the fix */
+  }
 }

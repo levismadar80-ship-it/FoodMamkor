@@ -21,8 +21,8 @@
 #   No `attributionControl={false}` anywhere under frontend/. Deleting the prop
 #   is the fix: react-leaflet's default is `true`, so absence renders the
 #   control. There is no legitimate map surface on this site that may omit
-#   attribution — every one of the three (MiniMap, HomepageMiniMap,
-#   MapComponent) serves OSM tiles.
+#   attribution — every one of them (MiniMap and
+#   MapComponent; the home mini-map left in MEH-3080) serves OSM tiles.
 #
 #   Scope is deliberately ONE pattern. It does not check that an `attribution`
 #   string is present, correct, or non-empty — a grep cannot tell a valid ODbL

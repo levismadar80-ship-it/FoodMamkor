@@ -11,6 +11,7 @@ import pytest
 
 from app.models.models import User
 from app.models.producer_staff import ProducerStaff
+from app.models.product_orders import ProductOrderItem
 from app.routers import producer_staff as staff_module
 from app.services import order_access
 from app.services.staff_membership import end_staff_membership
@@ -478,3 +479,23 @@ def test_order_emails_still_go_to_the_owner(db, flag_on, mails, client, monkeypa
     assert not isinstance(message, str), message
     message.send()
     assert sent_to == [shop.owner.email]
+
+
+def test_a_staff_decline_marks_nothing_sold_out(client, db, flag_on, mails):
+    # MEH-4572 chunk E: the menu is the owner's; staff move the order only.
+    shop = Shop(db)
+    order = stored_order(db, shop)
+    db.add(ProductOrderItem(order_id=order.id, product_id=shop.bread.id, name="לחם", unit_price_agorot=2800, qty=1))
+    db.commit()
+    person = _staff(client, db, shop, mails)
+    h = auth_header(person)
+    listed = client.get(ORDERS, headers=h).json()["orders"]
+    assert listed[0]["can_mark_sold_out"] is False
+    moved = client.post(
+        f"{ORDERS}/{order.id}/decline",
+        json={"sold_out_product_ids": [str(shop.bread.id)]},
+        headers=h,
+    )
+    assert moved.status_code == 200 and moved.json()["status"] == "declined"
+    db.expire_all()
+    assert shop.bread.in_stock is True

@@ -1,0 +1,72 @@
+// @ts-check
+/**
+ * MEH-3080 (11/12): «צפית לאחרונה» sits right under the hero, so it must not
+ * push the page down when it arrives. Like the favorites strip (MEH-2743) it
+ * is a hidden frame in the server HTML that an inline script shows before the
+ * first paint when storage holds a recent view, and it keeps empty frames
+ * until the businesses load.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, cleanup } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
+
+vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
+vi.mock("@/i18n/navigation", () => ({ Link: ({ children, ...p }) => <a {...p}>{children}</a> }));
+vi.mock("next/image", () => ({
+  // eslint-disable-next-line @next/next/no-img-element
+  default: ({ alt, src }) => <img alt={alt} src={src} />,
+}));
+vi.mock("@/hooks/useScrollAffordance", () => ({
+  default: () => ({ scrollRef: { current: null }, canScrollStart: false, canScrollEnd: false }),
+  ScrollArrows: () => null,
+}));
+
+import { HomeRecentlyViewed, RECENT_PREPAINT_SCRIPT } from "@/app/[locale]/home/HomeStaticBlocks";
+import { STORAGE_KEY, TTL_MS } from "@/lib/recently-viewed";
+
+const store = (entries) => localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+
+beforeEach(() => localStorage.clear());
+afterEach(() => cleanup());
+
+describe("HomeRecentlyViewed near the top (MEH-3080)", () => {
+  it("server HTML: a hidden frame with the pre-paint script after it", () => {
+    const html = renderToString(<HomeRecentlyViewed items={[]} settled={false} />);
+    expect(html).toContain('data-testid="home-recent-placeholder"');
+    expect(html).toMatch(/<section[^>]*hidden/);
+    expect(html).toContain("<script>");
+  });
+
+  it("the script reads the same key and TTL as lib/recently-viewed.js", () => {
+    expect(RECENT_PREPAINT_SCRIPT).toContain(JSON.stringify(STORAGE_KEY));
+    expect(RECENT_PREPAINT_SCRIPT).toContain(String(TTL_MS));
+  });
+
+  it("the script shows the frame for a view inside the TTL, not for an old one", () => {
+    const run = () => {
+      document.body.innerHTML = "<section hidden></section>";
+      const section = document.body.firstElementChild;
+      // The script reads document.currentScript.previousElementSibling.
+      const fn = new Function("document", RECENT_PREPAINT_SCRIPT);
+      fn({ currentScript: { previousElementSibling: section } });
+      return section.hidden;
+    };
+    store([{ id: 1, viewedAt: Date.now() - 1000 }]);
+    expect(run()).toBe(false);
+    store([{ id: 1, viewedAt: Date.now() - TTL_MS - 1000 }]);
+    expect(run()).toBe(true);
+    localStorage.clear();
+    expect(run()).toBe(true);
+  });
+
+  it("with a stored view, empty frames hold the place until the businesses load", () => {
+    store([{ id: 1, viewedAt: Date.now() }]);
+    render(<HomeRecentlyViewed items={[]} settled={false} />);
+    expect(screen.getByTestId("home-recent-placeholder")).toBeTruthy();
+  });
+
+  it("nothing stored → nothing on screen after mount", () => {
+    const { container } = render(<HomeRecentlyViewed items={[]} settled />);
+    expect(container.querySelector("section")).toBeNull();
+  });
+});

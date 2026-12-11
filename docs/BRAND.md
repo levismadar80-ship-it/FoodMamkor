@@ -32,8 +32,8 @@ Uniformity where a machine reads, variety where a person reads. Three approved s
 | Sentence | Job | Where |
 |---|---|---|
 | **במהמקור מוצאים אוכל מבתי עסק מקומיים קרוב לבית, במקום אחד.** | What the site is (`SITE_DESCRIPTION`) | Google meta description, Organization JSON-LD `description`, `llms.txt`, PWA manifest (the /en manifest-en.json carries the English `seo.site.description`, MEH-4380) |
-| **אוכל מבתי עסק מקומיים שבחרנו אישית — קרוב לבית, בלי לחפש שעות.** | The promise to someone looking for food (`CANONICAL_SENTENCE`) | Home hero subheading, the shared-link card (og/twitter), JSON-LD `slogan` |
-| **מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.** | The promise to a business owner (§2) | Footer; presenting the site to a business |
+| **אוכל מבתי עסק מקומיים שבחרנו אישית — קרוב לבית, בלי לחפש שעות.** | The promise to someone looking for food (`CANONICAL_SENTENCE`) | Home hero subheading, the shared-link card (og/twitter), JSON-LD `slogan`, the footer brand column (`nav.footer.brand_line`, MEH-3080) |
+| **מהמקור — הבית הראשון של העסק שלך. המקום שבו הסיפור מתחיל.** | The promise to a business owner (§2) | Footer, «לבתי עסק» group (MEH-3080); presenting the site to a business |
 
 - The descriptor leads with **finding** («מוצאים»), because the problem the site solves is not knowing where to find local food. Approved word for word by Sapir, 18/11/2026.
 - **Do not** replace it with a category noun. «מדריך» was read as "a guide for businesses" (MEH-3424 research).
@@ -53,7 +53,7 @@ Surfaces may use clause 1 alone where space forbids the full version. Clause 2 m
 
 ### Tagline vs hero subtitle — different decisions
 
-The **tagline** is specced for: footer brand line, `/about` narrative. **Not the OpenGraph card or the Hebrew meta description** since 2026-11-18: the meta description carries the descriptor and the OpenGraph card the brand sentence (§1b, [ADR-043](./decisions/ADR-043-site-descriptor.md)). Before that, from 2026-11-12, the meta description carried the canonical sentence (`CANONICAL_SENTENCE`), because ChatGPT read the tagline there as the site's self-description ([ADR-041](./decisions/ADR-041-home-meta-description-canonical-sentence.md), MEH-2968). The footer renders it from `nav.footer.brand_tagline` (MEH-2364; pinned by `frontend/__tests__/adr011-tagline.test.js`). The **hero subtitle** is a separate decision (MEH-620 winner copy from PR #690, 2026-05-16; `עסקים` → `בתי עסק` per ADR-024): `"ישר מהמקור אלייך. בתי עסק שכבר בדקנו בשבילך."` (`he.json` `…subtitle`) — punchy CTA-supporting copy, not the brand tagline. Both are canonical; they serve different surfaces. Don't conflate.
+The **tagline** is specced for: the footer's «לבתי עסק» group (the brand column above it carries the brand sentence since MEH-3080, 11/12), `/about` narrative. **Not the OpenGraph card or the Hebrew meta description** since 2026-11-18: the meta description carries the descriptor and the OpenGraph card the brand sentence (§1b, [ADR-043](./decisions/ADR-043-site-descriptor.md)). Before that, from 2026-11-12, the meta description carried the canonical sentence (`CANONICAL_SENTENCE`), because ChatGPT read the tagline there as the site's self-description ([ADR-041](./decisions/ADR-041-home-meta-description-canonical-sentence.md), MEH-2968). The footer renders it from `nav.footer.brand_tagline` (MEH-2364; pinned by `frontend/__tests__/adr011-tagline.test.js`). The **hero subtitle** is a separate decision (MEH-620 winner copy from PR #690, 2026-05-16; `עסקים` → `בתי עסק` per ADR-024): `"ישר מהמקור אליכם. את כל בתי העסק כאן בחרנו ואישרנו אחד אחד."` (`he.json` `…subtitle`; MEH-3080 replaced «בתי עסק שכבר בדקנו בשבילכם», an over-claim) — punchy CTA-supporting copy, not the brand tagline. Both are canonical; they serve different surfaces. Don't conflate.
 
 ## 3 · Brand LOCKs (cannot change without formal discussion)
 

@@ -11,9 +11,11 @@
  * Related:  components/dashboard/orders/OrderWeekShareCard.jsx («מה יש
  *           השבוע»), components/producer/HandoverWeekShareCard.jsx («הימים
  *           הקרובים»).
- * History:  MEH-3931 (inside OrderWeekShareCard); MEH-4157 (moved here when
+ * History:  MEH-4573 (copyOnly, 10/12/2026); MEH-3931 (inside OrderWeekShareCard); MEH-4157 (moved here when
  *           a second card needed it, rule of two); MEH-4200 (`phone`: to one
- *           customer, after the business added her order).
+ *           customer, after the business added her order); MEH-4432 (`phone`:
+ *           the confirm link a business forwards to someone on its team,
+ *           OrderDestinationForm.jsx).
  */
 
 import { useState } from "react";
@@ -25,8 +27,10 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import { copyOrThrow } from "@/lib/clipboard";
 import { getWhatsAppHref } from "@/lib/utils";
 
-/** @param {{ text: string, testIdPrefix: string, phone?: string }} props */
-export default function ShareMessageActions({ text, testIdPrefix, phone = "" }) {
+/** @param {{ text: string, testIdPrefix: string, phone?: string, copyOnly?: boolean }} props
+ *  copyOnly (MEH-4573): only «העתקה», for a text she pastes into a setting,
+ *  not one she sends to anybody. */
+export default function ShareMessageActions({ text, testIdPrefix, phone = "", copyOnly = false }) {
   const t = useTranslations("dashboard.producer.share_message");
   const [note, setNote] = useState(/** @type {"copied" | "copy_failed" | null} */ (null));
   const copy = () =>
@@ -39,9 +43,11 @@ export default function ShareMessageActions({ text, testIdPrefix, phone = "" }) 
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={send} leadingIcon={<WhatsappLogo size={18} aria-hidden="true" />} data-testid={`${testIdPrefix}-whatsapp`}>
-          {t("send")}
-        </Button>
+        {!copyOnly && (
+          <Button size="sm" onClick={send} leadingIcon={<WhatsappLogo size={18} aria-hidden="true" />} data-testid={`${testIdPrefix}-whatsapp`}>
+            {t("send")}
+          </Button>
+        )}
         <Button variant="outlined" size="sm" onClick={copy} leadingIcon={<Copy size={18} aria-hidden="true" />} data-testid={`${testIdPrefix}-copy`}>
           {t("copy")}
         </Button>

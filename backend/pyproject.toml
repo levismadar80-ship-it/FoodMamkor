@@ -197,9 +197,15 @@ plugins = ["pydantic.mypy"]
 # STOP-condition (a) triggered: auth.py + schemas/ = 57 errors > 50 threshold.
 # Scoped to auth.py only per MEH-562 spec §STOP-a. schemas/ deferred to follow-up ticket.
 files = [
+    "app/services/agent_gaps.py",  # MEH-4616 unanswered AI questions
+    "app/services/search_terms.py",  # MEH-4613 search terms per business
     "app/services/owner_email_prefs.py",  # notifications audit 10/12
     "app/routers/owner_email_unsubscribe.py",  # notifications audit 10/12
     "app/models/producer_notifications.py",  # notifications audit 10/12
+    "app/models/producer_posts.py",  # MEH-4569
+    "app/schemas/producer_posts.py",  # MEH-4569
+    "app/services/producer_posts.py",  # MEH-4569
+    "app/routers/producer_posts.py",  # MEH-4569
     "app/market.py",  # MEH-4444
     "app/services/catalog_sources.py",  # ADR-044 phase 2
     "app/routers/catalog_connections.py",  # ADR-044 phase 2
@@ -234,6 +240,15 @@ files = [
     "app/services/mcp_apps.py",  # MEH-2109 MCP Apps view
     "app/content_checks.py",  # MEH-4242
     "app/models/oauth.py",  # MEH-2109 owner MCP
+    "app/models/order_destinations.py",  # MEH-4424
+    "app/services/order_destination_outbox.py",  # MEH-4424
+    "app/routers/admin_order_destinations.py",  # MEH-4424
+    "app/schemas/order_destinations.py",  # MEH-4424
+    "app/services/order_destinations.py",  # MEH-4432
+    "app/services/order_destination_verify.py",  # MEH-4432
+    "app/routers/producer_me_order_destinations.py",  # MEH-4432
+    "app/services/email_link_token.py",  # MEH-4429
+    "app/routers/order_destination_unsubscribe.py",  # MEH-4429
     "app/schemas/oauth.py",  # MEH-2109 owner MCP
     "app/services/oauth_clients.py",  # MEH-2109 owner MCP
     "app/services/oauth_refusals.py",  # MEH-2109 refused assistants → digest
@@ -259,6 +274,8 @@ files = [
     "app/routers/mcp_admin.py",  # MEH-2109 admin MCP
     "app/services/mcp_admin_tools.py",  # MEH-2109 admin MCP
     "app/services/mcp_admin_writes.py",  # MEH-2109 admin MCP
+    "app/services/mcp_admin_draft_sections.py",  # MEH-2109 admin MCP
+    "app/services/mcp_admin_outward.py",  # MEH-2109 admin MCP
     "app/services/mcp_activities.py",  # MEH-2109
     "app/services/mcp_orders.py",  # MEH-2109
     "app/services/product_order_menu_view.py",  # MEH-2109
@@ -583,6 +600,11 @@ files = [
     "app/services/product_order_sweeper.py",
     "app/services/product_order_views.py",
     "app/services/product_order_month.py",
+    "app/routers/product_options.py",
+    "app/schemas/product_options.py",
+    "app/services/product_options.py",
+    "app/services/product_group_hours.py",
+    "app/services/popular_products.py",
     "app/services/review_invite.py",
     "app/services/review_ordered_here.py",
     "app/services/review_photos.py",

@@ -1214,6 +1214,7 @@ from app.schemas.site import (  # noqa: E402
     PasswordChange as PasswordChange,
     ProducerHit as ProducerHit,
     ProducerViewIn as ProducerViewIn,
+    SearchImpressionsIn as SearchImpressionsIn,  # MEH-4613
     ProductHit as ProductHit,
     ProfileUpdate as ProfileUpdate,
     SavedEventOut as SavedEventOut,

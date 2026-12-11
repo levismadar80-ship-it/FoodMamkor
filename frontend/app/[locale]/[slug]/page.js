@@ -14,6 +14,8 @@ import { isSlugShaped, decodeSlugParam } from "@/lib/slug";
 import ProducerGone from "./ProducerGone";
 // MEH-4452: the «other businesses» band, read with the page.
 import { getOtherBusinesses } from "./get-other-businesses";
+// MEH-4605: whether the primary category's own page exists, for its links.
+import { categoryTotals } from "@/lib/landing-listing";
 import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
 import { routePageMessages } from "@/lib/client-messages";
 
@@ -199,9 +201,9 @@ export async function generateMetadata(props) {
   };
 }
 
-function ProducerJsonLd({ producer, locale, activities }) {
+function ProducerJsonLd({ producer, locale, activities, categoryCounts }) {
   // MEH-3953: the page's events and experiences become `event` references.
-  const jsonLd = buildJsonLd(producer, locale, activities);
+  const jsonLd = buildJsonLd(producer, locale, activities, categoryCounts);
   if (!jsonLd) return null;
   return (
     <script
@@ -217,10 +219,13 @@ export default async function ProducerSlugPage(props) {
   const producer = await getProducerBySlug(slug);
   if (!producer) notFound();
   if (producer === GONE) return <ProducerGone />;
-  const [activities, reviewsPage, otherBusinesses] = await Promise.all([
+  const [activities, reviewsPage, otherBusinesses, categoryCounts] = await Promise.all([
     getProducerActivities(producer.id, producer.slug),
     getFirstReviewsPage(producer),
     getOtherBusinesses(producer),
+    // MEH-4605: one cached count (the category page's own chip read); a failed
+    // read is 0, which keeps the links on /producers?category=<id>.
+    categoryTotals(producer.categories?.slice(0, 1) ?? []),
   ]);
   // null = no reviews (no quote), undefined = not read (the browser reads it).
   const reviewExcerpt = reviewsPage ? excerptFromReviewsPage(reviewsPage) : reviewsPage;
@@ -228,7 +233,7 @@ export default async function ProducerSlugPage(props) {
   return (
     <>
       {/* MEH-2952 chunk 3: no structured data for a test business. */}
-      {producer.noindex ? null : <ProducerJsonLd producer={producer} locale={params.locale} activities={activities} />}
+      {producer.noindex ? null : <ProducerJsonLd producer={producer} locale={params.locale} activities={activities} categoryCounts={categoryCounts} />}
       {/*
         MEH-1151: `key={params.slug}` forces a full remount on slug→slug
         navigation within this same [slug] route segment. Without it, React
@@ -246,6 +251,7 @@ export default async function ProducerSlugPage(props) {
           initialReviewExcerpt={reviewExcerpt}
           initialReviewsPage={reviewsPage ?? null}
           initialOtherBusinesses={otherBusinesses}
+          initialCategoryTotals={categoryCounts}
           fetchPath={`/producers/by-slug/${encodeURIComponent(slug)}`}
         />
       </RouteMessagesProvider>

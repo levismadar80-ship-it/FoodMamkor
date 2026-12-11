@@ -211,7 +211,7 @@ export default async function FaqForBusinessesPage({ params }) {
 
         {/* MEH-2597: a packed order, between the header CTA and the questions. */}
         <EditorialPhoto
-          src="https://res.cloudinary.com/dfzpscjks/image/upload/register/hero-box-produce.jpg"
+          src="https://res.cloudinary.com/dfzpscjks/image/upload/v1781214835/register/hero-box-produce.jpg"
           testId="for-businesses-photo"
           className="mb-10 sm:mb-14"
         />
