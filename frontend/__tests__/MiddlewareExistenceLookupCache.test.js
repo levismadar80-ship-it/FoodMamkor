@@ -7,7 +7,7 @@
  *
  * DISCRIMINATION: against the pre-MEH-4605 middleware, the "one GET" cases
  * count two or three fetches and fail, and the breaker case fetches again
- * after a timeout. The controls (a 5xx is not kept, a miss still 404s, the
+ * after two timeouts. The controls (a 5xx is not kept, a miss still 404s, the
  * cache expires, the breaker closes) stop "never fetch" from passing.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -29,7 +29,7 @@ vi.mock("next/server", () => ({
 vi.mock("@sentry/nextjs", () => ({ captureMessage: vi.fn() }));
 
 import middleware from "@/middleware";
-import { BREAKER_OPEN_MS, LOOKUP_TTL_MS, cachedLookup } from "@/lib/existence-lookup";
+import { BREAKER_OPEN_MS, BREAKER_THRESHOLD, LOOKUP_TTL_MS, cachedLookup } from "@/lib/existence-lookup";
 
 const requestFor = (pathname) => {
   const nextUrl = {
@@ -118,20 +118,29 @@ describe("middleware existence lookups — cache (MEH-4605)", () => {
 describe("middleware existence lookups — timeout breaker (MEH-4605)", () => {
   const timeout = () => Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" });
 
-  it("after a timeout, other slugs fail open at once without a GET, and it is logged once", async () => {
+  it("after two timeouts, other slugs fail open at once without a GET, and only the timeouts are logged", async () => {
     global.fetch = vi.fn(async () => { throw timeout(); });
-    const first = await middleware(requestFor("/pri-teva"));
-    const second = await middleware(requestFor("/meshek-dvir"));
-    const third = await middleware(requestFor("/producer/42"));
-    expect(global.fetch).toHaveBeenCalledTimes(1);
-    for (const res of [first, second, third]) expect(is404(res)).toBe(false);
-    expect(errors).toHaveBeenCalledTimes(1);
+    const results = [];
+    for (const path of ["/pri-teva", "/avigail", "/meshek-dvir", "/producer/42"]) {
+      results.push(await middleware(requestFor(path)));
+    }
+    expect(global.fetch).toHaveBeenCalledTimes(BREAKER_THRESHOLD);
+    for (const res of results) expect(is404(res)).toBe(false);
+    expect(errors).toHaveBeenCalledTimes(BREAKER_THRESHOLD);
+  });
+
+  it("one timeout alone does not pause the other checks (control)", async () => {
+    global.fetch = vi.fn(async () => { throw timeout(); });
+    await middleware(requestFor("/pri-teva"));
+    global.fetch = vi.fn(async () => answer(404));
+    expect(is404(await middleware(requestFor("/no-such-farm")))).toBe(true);
   });
 
   it("closes after BREAKER_OPEN_MS and checks again (control)", async () => {
     vi.useFakeTimers();
     global.fetch = vi.fn(async () => { throw timeout(); });
     await middleware(requestFor("/pri-teva"));
+    await middleware(requestFor("/avigail"));
     vi.advanceTimersByTime(BREAKER_OPEN_MS + 1);
     global.fetch = vi.fn(async () => answer(404));
     expect(is404(await middleware(requestFor("/no-such-farm")))).toBe(true);

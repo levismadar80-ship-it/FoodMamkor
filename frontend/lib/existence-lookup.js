@@ -7,7 +7,8 @@
  *           1. A short cache of ANSWERED lookups, per warm instance, with
  *              in-flight sharing: the same slug asked twice at once costs one
  *              backend GET, and asked again within LOOKUP_TTL_MS costs none.
- *           2. A breaker: once a lookup times out or cannot connect, every
+ *           2. A breaker: once lookups time out or cannot connect twice
+ *              within 10 s, every
  *              existence check fails open at once for BREAKER_OPEN_MS instead
  *              of each request waiting its own 3 s for a backend that is down.
  * Does NOT: decide what a status means — the callers keep their own mapping
@@ -24,8 +25,14 @@
 
 /** How long an answered lookup is reused (the same 60 s the hint asked for). */
 export const LOOKUP_TTL_MS = 60_000;
-/** How long existence checks are skipped after a timeout or a failed connect. */
+/** How long existence checks are skipped once the breaker opens. */
 export const BREAKER_OPEN_MS = 30_000;
+/**
+ * It opens on the second timeout or failed connect within BREAKER_WINDOW_MS,
+ * so one slow GET (say a single /categories read) does not pause every check.
+ */
+export const BREAKER_THRESHOLD = 2;
+const BREAKER_WINDOW_MS = 10_000;
 /**
  * The cache is keyed by URL, and the URL space is reachable by anyone (every
  * slug-shaped path is a key). On reaching the cap the cache is cleared, as
@@ -48,12 +55,15 @@ const cache = new Map();
 /** @type {Map<string, Promise<unknown>>} */
 const inflight = new Map();
 let breakerOpenUntil = 0;
+/** @type {number[]} times of the recent throws, newest last */
+let recentThrows = [];
 
 /** Test hook (called from __tests__/setup.js before every test). */
 export function _resetExistenceLookup() {
   cache.clear();
   inflight.clear();
   breakerOpenUntil = 0;
+  recentThrows = [];
 }
 
 /** @param {number} [now] */
@@ -64,7 +74,8 @@ function isBreakerOpen(now = Date.now()) {
 /**
  * fetch with the 3 s bound. While the breaker is open it throws
  * ExistenceBreakerOpen without a request; a throw from fetch itself (timeout,
- * refused connection) opens the breaker and is re-thrown. An HTTP answer of
+ * refused connection) is re-thrown, and the second one within
+ * BREAKER_WINDOW_MS opens the breaker. An HTTP answer of
  * any status is returned as is — a 5xx is an answer, not an outage of reach.
  * @param {string} url
  * @param {RequestInit & { next?: unknown }} [init]
@@ -75,7 +86,12 @@ export async function existenceFetch(url, init = {}) {
   try {
     return await fetch(url, { ...init, signal: AbortSignal.timeout(EXISTENCE_TIMEOUT_MS) });
   } catch (err) {
-    breakerOpenUntil = Date.now() + BREAKER_OPEN_MS;
+    const now = Date.now();
+    recentThrows = [...recentThrows.filter((t) => now - t < BREAKER_WINDOW_MS), now];
+    if (recentThrows.length >= BREAKER_THRESHOLD) {
+      breakerOpenUntil = now + BREAKER_OPEN_MS;
+      recentThrows = [];
+    }
     throw err;
   }
 }
