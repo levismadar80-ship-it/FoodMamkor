@@ -6514,6 +6514,11 @@
         "latest_label": "New",
         "empty": "No updates yet. When something changes, it will show up here.",
         "releases": {
+          "v1_5_44": {
+            "i0": "You can now add «extra hours» for a service with hours of its own, such as a self-service fridge open 24/7. When the business is closed and the fridge is open, its card in search shows «the fridge is open now».",
+            "i1": "You can now take a break with no return date (the page shows «temporarily closed»), and add an opening date for a business that has not opened yet («opening on…»).",
+            "i2": "Have screenshots of thank-you messages from customers? You can upload up to 10 in the «Reviews» tab. Before uploading, hide the customer's name and photo. Once we approve them, they appear on your page under «About»."
+          },
           "v1_5_40": {
             "i0": "You can now add a quantity discount to a group buy: anyone who orders at least the quantity you set in one order pays a lower price on all of their units."
           },
