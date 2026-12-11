@@ -40,8 +40,9 @@ export default function AdminProductSizesButton({ product, onSaved }) {
   const text = count > 0 ? `${label} (${count})` : label;
   const editorId = `admin-product-sizes-${productId}`;
   // The editor stays mounted while closed (`hidden`), so sizes typed and not
-  // yet saved survive closing and reopening the row. `order-last` keeps it
-  // under the row's buttons (delete included) at every width.
+  // yet saved survive closing and reopening the row. Callers render this
+  // last in the row, so the full-width editor wraps under every button
+  // without a CSS reorder (VisualOrderGuard, MEH-2747).
   return (
     <>
       <Button
@@ -56,7 +57,7 @@ export default function AdminProductSizesButton({ product, onSaved }) {
       >
         {text}
       </Button>
-      <div id={editorId} className="basis-full order-last" hidden={!open} data-testid="admin-product-sizes-editor">
+      <div id={editorId} className="basis-full" hidden={!open} data-testid="admin-product-sizes-editor">
         <ProductVariantsField productId={productId} variants={variants} onSaved={onSaved} />
       </div>
     </>

@@ -174,7 +174,6 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                 productId={p.id}
                 initialSource={p.source_producer ?? null}
               />
-              <AdminProductSizesButton product={p} onSaved={(variants) => patchRow(p.id, { variants })} />
               {confirmId === p.id ? (
                 <span className="flex items-center gap-2" data-testid="draft-product-confirm">
                   <span className="text-sm">{tConfirm("title", { name: p.name })}</span>
@@ -207,6 +206,9 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                   {tConfirm("confirm")}
                 </Pressable>
               )}
+              {/* Last in the row, so its editor opens under every button
+                  without reordering with CSS (VisualOrderGuard, MEH-2747). */}
+              <AdminProductSizesButton product={p} onSaved={(variants) => patchRow(p.id, { variants })} />
             </li>
           ))}
         </ul>
