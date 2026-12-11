@@ -1,0 +1,48 @@
+# Every analytics event the site sends to PostHog (MEH-4456), and what it measures.
+# <event>\t<what it measures — enough for someone reading a dashboard>
+# tests/test_meh4456_analytics_events.py fails when a trackEvent() call names an
+# event missing here, or a row names an event no code sends. Renaming an event
+# breaks every PostHog insight that uses the old name: update them too.
+back_first_frame	diagnostic: ms from a Back or Forward (popstate) to the first frame after it, i.e. how long the page froze; async work after that frame is not in it; at most 20 per page load (MEH-4167)
+business_page_viewed	a business page was opened, once per load (the ?from= tag and the entry source only, never the business)
+consumer_signup_submitted	a customer submitted the sign-up form
+contact_clicked	a visitor tapped a contact channel of a business (the channel only, never the business or the user)
+customer_question_not_relevant	an owner hid a customer question on the dashboard and picked why it does not fit (the question id and the reason only)
+delivery_days_filter	the delivery-days filter was used, on the home page or the business list
+home_category_filter	a category was picked on the home page
+home_chip_navigate	a home-page chip that leads to the business list was tapped
+home_chip_toggle	a home-page filter chip was switched on or off
+ios_viewport_drift	diagnostic: the iPhone viewport shifted after load (once per page load, with the readings)
+item_whatsapp_click	an off-site WhatsApp link on an event or workshop was tapped (main action, waitlist or question)
+join_cta_clicked	a «join as a business» link was clicked (with its placement)
+join_viewed	the /join page for businesses was viewed
+list_restore_scroll	a list (/producers or home) scrolled the page from code on a history return, because the browser's own restore fell short (over 100 px; 120 on home); props list, delta_px. Only when the list was built again (reload, return from another app), never on the common Back. On iOS a scroll from code can flash the screen (WebKit 253171), so this counts how often it runs (MEH-4167).
+login_prompt_action	the sign-in prompt was answered (google, login or dismiss), with why it was shown
+login_prompt_shown	the sign-in prompt was shown, with why
+map_pin_opened	a business pin was opened on the map (phone or desktop)
+order_again_clicked	«order again» was clicked on an order's status page
+order_change_confirmed	a customer confirmed changing her own order (the order is cancelled and its lines reopen the business menu; line count only)
+order_date_filter	the order-date filter was used on the business list
+own_page_requested	a business owner asked for a sample page of their own business (the /join funnel)
+owner_assistant_ask	a business owner asked the dashboard assistant a question
+owner_assistant_card	the dashboard assistant answered with something to apply (fields, products, photos or an action)
+owner_assistant_open	the dashboard assistant was opened
+owner_assistant_photo	a business owner sent photos to the dashboard assistant
+owner_assistant_saved	a business owner saved what the dashboard assistant suggested
+owner_assistant_unanswered	the dashboard assistant could not answer (with the topic)
+personal_match_apply	a visitor set their personal preferences (only that they were set; the answers stay on the device)
+personal_match_clear	a visitor cleared their personal preferences
+presence_check_completed	the online-presence check on /join was finished (score and band)
+presence_check_cta	the call to action after the presence check was clicked (score and band)
+producer_register_error	business sign-up failed on submit (with the step the error surfaced on)
+producer_register_step_viewed	a step of the business sign-up form was viewed
+producer_register_submitted	the business sign-up form was submitted
+producers_category_filter	a category was picked on the business list
+producers_chip_toggle	a filter chip on the business list was switched on or off
+producers_chips_clear	the filter chips on the business list were cleared
+producers_city_filter	a city was picked on the business list
+producers_clear_all	«clear all» was used on the business list
+producers_empty_category_pick	from an empty result, a suggested category was picked
+producers_filter_results	how many businesses a filter change returned
+producers_sort_change	the business list sort order was changed
+video_click	a business video was opened (with the provider)

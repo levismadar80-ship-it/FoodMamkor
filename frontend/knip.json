@@ -12,6 +12,7 @@
     "playwright.config.ts",
     "e2e/**/*.spec.ts",
     "vitest.config.js",
+    "e2e/self-skip.eslint.config.mjs",
     "__tests__/**/*.{js,jsx,ts,tsx}"
   ],
   "project": [
@@ -27,5 +28,17 @@
     "autoprefixer",
     "postcss",
     "tailwindcss"
-  ]
+  ],
+  "ignoreIssues": {
+    "lib/generated/**": [
+      "exports",
+      "types"
+    ],
+    "lib/env.server.js": [
+      "files"
+    ],
+    "components/ui/index.js": [
+      "exports"
+    ]
+  }
 }

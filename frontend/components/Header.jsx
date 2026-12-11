@@ -8,6 +8,7 @@
  */
 import { THEME_CHOICES, applyThemeChoice } from "@/lib/theme-choice";
 import { useThemeChoice } from "@/lib/use-theme-choice";
+import { ThemeIcon, ThemePreview, THEME_CARD_OPTION } from "@/components/ThemePicker";
 // MEH-2578: Link and useRouter from here too — next/link and next/navigation's
 // router dropped the /en prefix (the search button pushed /en readers to the
 // Hebrew /producers).
@@ -35,6 +36,7 @@ import { useMyOrdersNavGate } from "@/lib/use-my-orders-nav-gate"; // MEH-3525
 import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * MEH-1703 chunk 2 — ORDER stays here, identity comes from the registry.
@@ -201,9 +203,13 @@ export default function Header() {
 
   // Close the avatar dropdown on route change so it doesn't look stuck
   // during the fade. (MEH-789 PR-B: the drawer's menuOpen reset left with it.)
-  useEffect(() => {
+  // Adjusted during render when the path changes, not in an effect
+  // (react-hooks/set-state-in-effect).
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
     setUserMenuOpen(false);
-  }, [pathname]);
+  }
 
   // MEH-4059 (06/12): the header has NO scroll listener and no scroll state.
   // Until then the band was `transparent` on the home page while scrollY < 60
@@ -513,13 +519,13 @@ export default function Header() {
                 search field, so a filled green search here was redundant +
                 competed with the add-business CTA + lengthened the pill. Same
                 route + a11y as the mobile circle (:261). */}
-            <button
+            <Pressable
               onClick={() => router.push("/producers?focus=1")}
               aria-label={t("nav.search_label")}
               className="hidden md:flex items-center justify-center w-11 h-11 rounded-full transition-colors duration-fast ease-quart focus-ring text-fg-muted hover:bg-primary/5"
             >
               <MagnifyingGlass size={24} weight="regular" aria-hidden="true" />
-            </button>
+            </Pressable>
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
                 sheet); a signed-out visitor switches from the footer link.
@@ -569,13 +575,13 @@ export default function Header() {
                 consumer's primary action ("magazine, not marketplace"). */}
 
             {/* Mobile: search (44px circle) — nav lives in BottomNav (MEH-789 PR-A) */}
-            <button
+            <Pressable
               onClick={() => router.push("/producers?focus=1")}
               aria-label={t("nav.search_label")}
               className="md:hidden flex items-center justify-center w-11 h-11 rounded-full focus-ring text-fg-muted"
             >
               <MagnifyingGlass size={24} weight="regular" aria-hidden="true" />
-            </button>
+            </Pressable>
           </div>
         </nav>
       </div>
@@ -756,6 +762,13 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
   // MEH-2199: the roving tab stop. Reset to the first item on every open, so a
   // reopened menu always starts at the top rather than wherever it was left.
   const [activeItem, setActiveItem] = useState(0);
+  // Adjusted during render on the closed→open change, not in the focus effect
+  // below (react-hooks/set-state-in-effect).
+  const [seenOpen, setSeenOpen] = useState(open);
+  if (seenOpen !== open) {
+    setSeenOpen(open);
+    if (open) setActiveItem(0);
+  }
   // MEH-4358: the theme choice, kept in step with every picker on the page.
   const themeChoice = useThemeChoice() ?? "light";
   const triggerRef = useRef(null);
@@ -779,7 +792,6 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
   // wait for it. Keyed on `open` rather than done inline in the handler.
   useEffect(() => {
     if (!open) return;
-    setActiveItem(0);
     const intent = openIntentRef.current;
     openIntentRef.current = null;
     if (!intent) return;
@@ -847,7 +859,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
     // mobile account, so the top-bar avatar is gated off mobile (was a
     // double account entry; matches the :47 docstring "logo + search only").
     <div ref={menuRef} className="relative hidden md:block">
-      <button
+      <Pressable
         type="button"
         ref={triggerRef}
         onClick={() => setOpen((v) => !v)}
@@ -859,7 +871,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
       >
         {/* MEH-3069: the shared circle (photo or one initial). */}
         <Avatar src={user.avatar_url} name={user.name} size={34} />
-      </button>
+      </Pressable>
 
       {open && (
         // MEH-4315 (Sapir 04/12): the same look as the phone AccountSheet —
@@ -880,6 +892,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
               <p className="text-xs text-fg-muted mt-0.5 m-0">{t("account.sheet.connected")}</p>
             </div>
           </div>
+          {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- APG menu: the menu only routes arrow keys; each menuitem is the (roving) tab stop */}
           <div role="menu" ref={menuListRef} onKeyDown={onMenuKeyDown}>
             {items.map((item, i) => {
               const Icon = ACCOUNT_MENU_ICONS[item.id];
@@ -914,27 +927,38 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
               <LanguageNames />
             </LanguageToggle>
             )}
-            {/* MEH-4358: appearance, as menuitemradio rows (a radiogroup is not
-                allowed inside role="menu"). Same three choices as ThemePicker. */}
+            {/* MEH-4358: appearance, as menuitemradio items (a radiogroup is
+                not allowed inside role="menu"). Sapir 10/12: the three bare
+                text rows looked unfinished, so the desktop menu now shows
+                what the phone sheet shows (MEH-4315: one look for both):
+                a row with the half-circle icon, then the three page
+                previews of ThemePicker side by side. */}
             <div className="h-px bg-border my-1" role="separator" />
             <div role="group" aria-label={t("appearance.label")}>
-              <p className="px-2 pt-1 pb-0.5 text-xs text-muted m-0" aria-hidden="true">{t("appearance.label")}</p>
-              {THEME_CHOICES.map((value, k) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={themeChoice === value}
-                  tabIndex={items.length + langRows + k === activeItem ? 0 : -1}
-                  onClick={() => applyThemeChoice(value)}
-                  className={MENU_ROW + " text-text aria-checked:font-semibold aria-checked:text-primary"}
-                >
-                  {t(`appearance.${value}`)}
-                </button>
-              ))}
+              <p className="flex items-center gap-3 w-full min-h-[40px] px-2 text-start text-sm font-medium text-fg-muted m-0 [&>svg]:text-primary [&>svg]:shrink-0" aria-hidden="true">
+                <ThemeIcon />
+                {t("appearance.label")}
+              </p>
+              <div className="grid grid-cols-3 gap-2 px-2 pb-2">
+                {THEME_CHOICES.map((value, k) => (
+                  <Pressable
+                    key={value}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={themeChoice === value}
+                    data-choice={value}
+                    tabIndex={items.length + langRows + k === activeItem ? 0 : -1}
+                    onClick={() => applyThemeChoice(value)}
+                    className={THEME_CARD_OPTION}
+                  >
+                    <ThemePreview mode={value} />
+                    {t(`appearance.${value}`)}
+                  </Pressable>
+                ))}
+              </div>
             </div>
             <div className="h-px bg-border my-1" role="separator" />
-            <button
+            <Pressable
               type="button"
               role="menuitem"
               tabIndex={items.length + langRows + THEME_CHOICES.length === activeItem ? 0 : -1}
@@ -943,7 +967,7 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
             >
               <LogoutIcon size={20} weight="regular" className="text-error shrink-0" aria-hidden="true" data-icon="logout" />
               {t("account.menu.logout")}
-            </button>
+            </Pressable>
           </div>
         </div>
       )}

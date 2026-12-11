@@ -23,7 +23,7 @@
  *           MEH-4199 (the business's prepay link, PrepayButton)
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { notFound } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -49,6 +49,7 @@ import { useOptionalAuth } from "@/lib/auth-context";  // MEH-4111
 
 // MEH-4066: the business photo beside the headline, drawn at 56px (w-14) as in the «ההזמנות שלי» row.
 const THUMB_PX = 56;
+const LINE_THUMB_PX = 40;  // MEH-4518: the product photo beside each line
 // MEH-4332: how long the change dialog waits for the menu before it lets go.
 const NAV_GRACE_MS = 8000;
 import OrderBusinessLinks, { useOrderBusiness } from "./OrderBusinessLinks";  // MEH-3755
@@ -59,6 +60,7 @@ import OrderProgress from "./OrderProgress";  // MEH-4119
 import OrderProblemHelp from "./OrderProblemHelp";  // MEH-4118
 
 const Skeleton = /** @type {any} */ (SkeletonList);
+import PageTitle from "@/components/ui/PageTitle";
 
 /** @param {{ start: string, end: string, kind: string, address?: string | null, open?: boolean }} props
  *   open: a day order whose hour is not agreed yet (MEH-4012) — the day only. */
@@ -96,11 +98,16 @@ function Lines({ order }) {
     );
   }
   return (
-    <ul className="text-sm text-text space-y-0.5">
+    <ul className="text-sm text-text space-y-2" data-testid="order-lines">
       {order.items.map((line, index) => (
-        <li key={`${line.name}-${index}`}>
-          {t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
-          {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{t("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
+        <li key={`${line.name}-${index}`} className="flex items-center gap-3">
+          {/* MEH-4518 (Sapir 09/12, «כן, בשניהם»): each line with the product's
+              photo, as in the order sheet she filled (OrderSheetLines). */}
+          <ProductThumb src={line.image_url} name={line.name} px={LINE_THUMB_PX} className="w-10 h-10 rounded-md" initialClassName="text-base" decorative />
+          <span className="min-w-0">
+            {t("line", { qty: line.qty, name: isolate(orderLineName(line)) })}
+            {line.note && <span className="block text-xs text-fg-muted" data-testid="order-line-note">{t("line_note", { note: isolate(line.note) })}</span>}{/* MEH-4073 */}
+          </span>
         </li>
       ))}
     </ul>
@@ -299,7 +306,7 @@ export function OrderStatusView({ order, onChange, refOf }) {
       {view.code && (
         <div className="rounded-lg border border-border bg-surface p-4 text-center" data-testid="order-code">
           <p className="text-3xl font-black tracking-widest text-text" dir="ltr">{order.pickup_code}</p>
-          <p className="text-sm text-fg-muted">{t("code")}</p>
+          <p className="text-sm text-fg-muted">{t(order.fulfilment === "delivery" ? "code_delivery" : "code")}</p>
         </div>
       )}
       {view.proposal && (
@@ -383,6 +390,16 @@ export default function OrderStatusClient({ orderId }) {
   const [missing, setMissing] = useState(false);
   const [failed, setFailed] = useState(false);
 
+  // MEH-4543: Next scrolls to a hash's element and, when there is none (the
+  // `#t=` token is not one), leaves the scroll where the last page had it
+  // (layout-router.js: «A missing hash target is still a handled scroll
+  // intent»). From the order sheet that was the business page's footer. A
+  // child's layout effect runs before Next's scroll handler, which then has
+  // nothing to do.
+  useLayoutEffect(() => {
+    if (tokenFromHash(window.location.hash)) window.scrollTo(0, 0);
+  }, []);
+
   useEffect(() => {
     const body = buyerRef(orderId, tokenFromHash(window.location.hash));
     ref.current = body;
@@ -422,7 +439,7 @@ export default function OrderStatusClient({ orderId }) {
   if (missing) notFound();
   return (
     <div className="max-w-xl mx-auto px-4 py-8 space-y-6" data-testid="order-status-page">
-      <h1 className="font-headline-md text-xl font-black text-text">{t("title")}</h1>
+      <PageTitle kind="tool">{t("title")}</PageTitle>
       {failed && <InlineMessage tone="error">{t("failed")}</InlineMessage>}
       {/* data-route-loader: the footer waits while this shows (MEH-3878, globals.css). */}
       {!ready && !failed && (

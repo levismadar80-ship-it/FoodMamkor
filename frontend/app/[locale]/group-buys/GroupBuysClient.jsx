@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import { distinctFrom } from "@/lib/distinct-text";
 import HubFaqLink from "@/components/HubFaqLink"; // MEH-3949
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
@@ -101,7 +102,8 @@ function GroupBuyCard({ gb }) {
           {gb.title}
         </h2>
         {/* MEH-2472: what is being bought. */}
-        {gb.product_name && (
+        {/* MEH-4451: hidden when it only repeats the title. */}
+        {distinctFrom(gb.product_name, gb.title) && (
           <p className="text-sm text-text" data-testid="group-buy-product-name">
             {gb.product_name}
           </p>
@@ -157,9 +159,12 @@ function GroupBuyCard({ gb }) {
           )
             .filter(([, , note]) => note)
             .map(([kind, Icon, note]) => (
-              <span key={kind} className="inline-flex items-center gap-1.5 min-w-0" data-testid={`group-buy-card-${kind}`}>
-                <Icon size={16} aria-hidden="true" className="shrink-0" />
-                <span className="truncate">{note}</span>
+              <span key={kind} className="inline-flex items-start gap-1.5 min-w-0" data-testid={`group-buy-card-${kind}`}>
+                <Icon size={16} aria-hidden="true" className="shrink-0 mt-0.5" />
+                {/* Design pass 09/12: two lines, not one. A pickup note usually
+                    ends with its hours («…יום ה' שאחרי סגירת הקבוצה, 17:00»),
+                    and one truncated line cut exactly them off at 390. */}
+                <span className="line-clamp-2">{note}</span>
               </span>
             ))}
         </div>

@@ -60,6 +60,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `models/recipes.py` | Recipes a business publishes on its page, and their moderation state. |
 | `models/rescue.py` | The rescue-bags pilot: offers, orders, reviews and the typical items a business lists for its bags. |
 | `models/share_links.py` | A short link an admin sends a business (MEH-3896): a random 12-character code that opens one draft's preview or claim page, instead of a ~250-character JWT … |
+| `models/social_posts.py` | The queue of «בית עסק חדש במהמקור» posts on Mehamakor's own Instagram and Facebook: one row per business that consented, made when the business is approved, … |
 | `owner_sections.py` | The one list of owner-dashboard screens the owner assistant knows: each screen's path, name and what is on it, and the edit-page cards it may send the owner … |
 | `pricing.py` | The server's copy of the price list (ADR-042) and the two fee calculations the billing ledger needs. Money is in agorot, as ints. |
 | `rate_limit.py` | Shared rate limiter instance used across all routers. |
@@ -136,6 +137,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `routers/producer_owner_invite.py` | Owner invite — an admin builds a business's page end to end, after written consent from its owner, then hands it over: a one-time link on which the owner sets … |
 | `routers/producer_owner_invite_existing.py` | Accept an owner invite on an account that ALREADY EXISTS (MEH-3256, grill retro D8). … |
 | `routers/producer_recipes.py` | Producer-self CRUD + public read for producer-owned recipes (MEH-589 chunk 2/4 of the producer-recipes epic). |
+| `routers/producer_social.py` | The owner's toggle «פרסום באינסטגרם של מהמקור» and the admin's record of a «כן» given over WhatsApp (MEH-3326). |
 | `routers/producer_staff.py` | A business invites up to 5 people by email to handle its orders; the invited person signs in with their own account and accepts; … |
 | `routers/producer_video.py` | The business video (MEH-339): the owner sets or removes one link, the admin approves, rejects, or sets it directly. |
 | `routers/producers.py` | — אין כותרת — |
@@ -174,7 +176,6 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `schemas/cities_match.py` | Body and answer of POST /cities/match — a pasted list of city names checked against the canonical city list in one request (MEH-3867). |
 | `schemas/community.py` | Users, favourites and reports. |
 | `schemas/delivery_time.py` | One rule for «מגיע תוך 3–5 ימי עסקים» wherever it is stored (the business, a delivery zone — MEH-3511): whole business days within bounds, and the shorter end … |
-| `schemas/dismissed_hints.py` | MEH-4463: request and response of PUT /producers/me/dismissed-hints (ADR-006 R1). |
 | `schemas/events.py` | Events, organisers and the event filters. |
 | `schemas/experiences.py` | Workshops (experiences) and their registrations. |
 | `schemas/form_fill.py` | The shared «fill the form from text» route (MEH-3740): the owner's free text in, a draft of one dashboard form out. Nothing is saved. |
@@ -219,6 +220,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `schemas/reviews.py` | Reviews, review invites, owner replies and listing removal. |
 | `schemas/schemas.py` | — אין כותרת — |
 | `schemas/site.py` | Everything else the site sends or receives: users admin, static pages, profile, search, alerts, chat, stats, newsletter, contact, click tracking, delivery … |
+| `schemas/social_consent.py` | Request and response shapes for a business's consent to a post on Mehamakor's Instagram and Facebook (MEH-3326). |
 | `sentry.py` | MEH-500: backend Sentry SDK init. |
 | `services/access_request.py` | «בקשת גישה» on the sign-up warning: email the owner of the page the warning named, with the requester's name and address and where to add her to the team … |
 | `services/account_guards.py` | MEH-3248 — who may be deleted, and through which door. |
@@ -271,7 +273,6 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/course_meetings.py` | MEH-3898 — a course: one experience that meets several times (a 5-meeting cheese-making course), with ONE sign-up for all of them. … |
 | `services/credential_probes.py` | Ask WhatsApp Cloud API and Resend, on a schedule, whether the keys the product sends with still work, so a dead or missing key is seen by the uptime cron … |
 | `services/cuisine_filter.py` | The «סגנון מטבח» listing condition (?cuisine= on GET /producers, MEH-4368): a business that declared ANY of the asked styles (OR within the axis, AND with … |
-| `services/customer_questions.py` | The questions customers usually ask a business of a given category (is it kosher, what does it cost, how do I pay, allergens, ingredients, storage), and which … |
 | `services/date_rules.py` | One rule for "an event or experience date may not be in the past" (D6 of the 14/11 grill retro, MEH-3224), read by both routers. |
 | `services/delivery_validation.py` | Guard the MEH-1255 delivery-exclusion invariant on PATCH-style producer updates: an exclusion list ("לכל הארץ חוץ מ:") is only legal while delivery_nationwide … |
 | `services/delivery_waitlist.py` | The one owner of the waitlist's two writes — adding an entry (POST /producers/{id}/delivery-waitlist, routers/producers.py) and the once-only email fan-out … |
@@ -279,7 +280,6 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/delivery_zones.py` | Write a business's named delivery zones and copy each zone's days, minimum, fee and free-delivery threshold onto the delivery_areas rows of its cities. |
 | `services/description_writer.py` | Suggest a short Hebrew description for one product from what the owner already typed (name, group, price, current description). … |
 | `services/dietary_scope_conflict.py` | MEH-3982 — name the categories that contradict a business's «טבעוני / צמחוני: כן» answer (honey, dairy, eggs, meat, fish are animal products) or «אין גלוטן … |
-| `services/dismissed_hints.py` | Dashboard tips an owner marked «לא רלוונטי לעסק שלנו» (MEH-4463). |
 | `services/draft_merge_emails.py` | The two emails of the draft-twin flow (MEH-3865): the admin hears that a business sent for review looks like a draft she prepared, and the owner hears that … |
 | `services/draft_merge_policy.py` | What survives when an admin-prepared draft is moved to the owner who registered the same business herself (MEH-3865): column by column of 'producers', and … |
 | `services/draft_preview.py` | The signed token behind a draft business's read-only preview link (MEH-3377): decode only. Since MEH-3896 the app sends short codes and mints no JWT; … |
@@ -475,6 +475,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `services/share_links.py` | Mint and resolve the short code behind a draft's preview link (/v/<code>) and claim link (/c/<code>) — MEH-3896. … |
 | `services/signup_fill_digest.py` | Once a week (Sunday, Israel clock) check what share of the businesses that signed up in the last 7 days have a referral source («מאיפה שמעתם») and a location, … |
 | `services/signup_race.py` | Commit a brand-new account (email signup or first Google / Apple login) and, when a parallel request with the same email committed first, answer from the … |
+| `services/social_consent.py` | Turn a business's consent to a post on Mehamakor's own Instagram and Facebook on or off (MEH-3326), from the four places that can: registration, the claim … |
 | `services/spelling.py` | Correct a misspelt search word to a word that is in the catalog («גבינע» → «גבינה», «עזים» → «עיזים», «שוקולט» → «שוקולד»), for a search that found nothing. … |
 | `services/staff_emails.py` | The email a business sends to invite someone to handle its orders. |
 | `services/staff_membership.py` | When an account becomes a business owner, end its active order-staff membership and the pending staff invites sent to its address, so no team list or 5-seat … |
@@ -843,7 +844,6 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | קובץ | מה הוא עושה (מהכותרת) |
 |---|---|
 | `useDialogFocus.js` | The focus half of a modal dialog's contract, in one place: focus moves into the dialog when it opens, Tab and Shift+Tab stay inside it, and focus returns to … |
-| `useDismissedHints.js` | The dashboard tips an owner marked «לא רלוונטי לעסק שלנו» — the questions customers ask (CustomerQuestions.jsx) and the recommended «לשפר את העמוד» rows … |
 | `useFirstMoment.js` | The «רגע ראשון» due on the dashboard home right now, if any (MEH-3200 part 2). Wraps lib/first-moments.js with storage. |
 | `useMyProducts.js` | The signed-in business's own products (GET /producers/me/products, drafts already left out by the route), for a picker that fills a form from one of them. … |
 | `useNearViewport.js` | True once an element comes within 'margin' of the viewport, and true from then on — so a below-the-fold section sends its request only when the reader is … |
@@ -896,7 +896,6 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `CourseMeetingsList.jsx` | MEH-3898 — the meetings of a course on the experience page, one line each: «מפגש 2 · יום שלישי, 12 בינואר 2027 · 18:00». … |
 | `CoverageRequestCta.jsx` | — אין כותרת — |
 | `CustomCursor.jsx` | — אין כותרת — |
-| `CustomerQuestions.jsx` | «שאלות שלקוחות שואלים» — up to 3 questions customers usually ask a business of this category that the page does not answer yet, most important first. … |
 | `DashboardFooter.jsx` | MEH-2578: locale-aware Link — next/link dropped the /en prefix, and with localeDetection off an /en reader landed on the Hebrew page. |
 | `DateTile.jsx` | The small month/day calendar tile that leads the date row of the event and experience details cards (Luma's date-row icon). … |
 | `DeliveryBlock.jsx` | — אין כותרת — |
@@ -906,7 +905,6 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `DeliveryWaitlistForm.jsx` | — אין כותרת — |
 | `DietaryScopeNotes.jsx` | MEH-3982 — under a «האם כל מה שהעסק מוכר טבעוני / צמחוני?» question: one line that says what the word means, and a soft warning when «כן» contradicts the … |
 | `DirectoryDisclaimer.jsx` | Directory-only disclaimer — required by Israeli consumer protection law. |
-| `DismissHintMenu.jsx` | The ⋮ at the end of a dashboard suggestion row, holding one item, «לא רלוונטי לעסק שלנו». … |
 | `EditAccordionCard.jsx` | Accordion shell for the producer edit-tab cards (MEH-1116). The edit page was one long page with 6+ expanded cards; … |
 | `EditHubCard.jsx` | Hub-view group tile for the producer edit tab (MEH-1408). The edit tab moved from one flat accordion list to hub-and-spoke: a hub of 4 group tiles, each … |
 | `EditorialPhoto.jsx` | — אין כותרת — |
@@ -1036,6 +1034,8 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `ShareSiteActions.jsx` | — אין כותרת — |
 | `Skeleton.jsx` | — אין כותרת — |
 | `SmoothScrollProvider.jsx` | — אין כותרת — |
+| `SocialConsentCheckbox.jsx` | SocialConsentCheckbox — the optional opt-in to a post about the business on Mehamakor's own Instagram and Facebook (MEH-3326, parent MEH-3324). |
+| `SocialConsentToggle.jsx` | SocialConsentToggle — the owner's on/off for a post about her business on Mehamakor's Instagram and Facebook (MEH-3326, parent MEH-3324). |
 | `SpeedInsightsRedacted.jsx` | — אין כותרת — |
 | `StatusPage.jsx` | — אין כותרת — |
 | `StoryCardCanvas.jsx` | <reference path="../types/browser-globals.d.ts" /> |
@@ -1083,6 +1083,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `admin/AdminReviewReply.jsx` | On /admin/reviews, show the business owner's reply under a review, its AI flag, and a «הסירי תגובה» action with a confirm. |
 | `admin/AdminRowMenu.jsx` | — אין כותרת — |
 | `admin/AdminSearchMisses.jsx` | The admin analytics card «חיפושים שלא מצאו כלום»: what people searched on the results page and got zero businesses for, last 30 days, most frequent first. … |
+| `admin/AdminSocialConsentToggle.jsx` | Record a business's «כן» on WhatsApp to a post about it on Mehamakor's Instagram and Facebook (MEH-3326, parent MEH-3324). … |
 | `admin/AdminVerifiedPanel.jsx` | — אין כותרת — |
 | `admin/BillingCsvButton.jsx` | — אין כותרת — |
 | `admin/BillingYearCard.jsx` | — אין כותרת — |

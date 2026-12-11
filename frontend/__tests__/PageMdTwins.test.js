@@ -17,6 +17,9 @@ vi.mock("next-intl/server", () => ({
     createTranslator({ locale: o.locale, messages: o.locale === "en" ? en : he, namespace: o.namespace }),
 }));
 
+// MEH-2109: the route reads the catalog for business twins; none here.
+vi.mock("@/lib/catalog-for-cache", () => ({ catalogForCache: async () => [] }));
+
 import { GET } from "@/app/agent-md/[...path]/route";
 
 /** @param {string} path e.g. "en/about" */
@@ -32,6 +35,7 @@ describe("page twins", () => {
     const { res, body } = await get("about");
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
+    expect(res.headers.get("x-robots-tag")).toBe("noindex"); // MEH-2109: the HTML page ranks, not its twin
     const c = he.about.consumer;
     expect(body.startsWith(`# ${c.hero.heading}\n`)).toBe(true);
     expect(body).toContain(c.story.p1);
@@ -76,6 +80,7 @@ describe("no twin", () => {
   it("an unknown .md path answers 404 with a Markdown body in its locale", async () => {
     const heRes = await get("__ora-404-probe");
     expect(heRes.res.status).toBe(404);
+    expect(heRes.res.headers.get("x-robots-tag")).toBe("noindex");
     expect(heRes.res.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
     expect(heRes.body.startsWith(`# ${he.errors.not_found.heading}\n`)).toBe(true);
     const enRes = await get("en/producers/x");

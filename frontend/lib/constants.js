@@ -44,18 +44,9 @@ export const SITE_DESCRIPTION =
 export const CANONICAL_SENTENCE =
   "אוכל מבתי עסק מקומיים שבחרנו אישית — קרוב לבית, בלי לחפש שעות.";
 
-// MEH-2192: `sameAs` for the Organization node — the profiles that corroborate
-// the entity, and the same four the footer links (components/Footer.jsx).
-// MEH-2311 (25/10): Facebook, TikTok and YouTube joined Instagram once each had
-// a fixed handle. Do not add a profile here until its URL is permanent: an
-// unresolvable sameAs is worse than an absent one, because it asserts an
-// identity nobody can verify.
-export const BRAND_SAME_AS = [
-  "https://www.instagram.com/meha_makor",
-  "https://www.facebook.com/mehamakor",
-  "https://www.tiktok.com/@mehamakor",
-  "https://www.youtube.com/@Mehamakor",
-];
+// MEH-2192 · MEH-2109: the Organization `sameAs` comes from the one list of
+// Mehamakor's own profiles, lib/brand-profiles.js.
+export { BRAND_SAME_AS } from "./brand-profiles";
 
 // MEH-2109 (09/12): identity profiles for the Organization node only, not
 // for the footer. Agent scanners (ora.ai «JSON-LD entity linking») count

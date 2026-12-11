@@ -35,9 +35,11 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Filled / outlined / destructive action | `ui/Button.jsx` | `ButtonPrimitiveGuard`, `ActionShapeGuard` (pill shape) |
 | Text field: labelled (`md`), compact (`size="sm"`/`"xs"`), in a row (`inline`) | `ui/Input.jsx` | `HandWrittenRatchet` (no new raw text field), `FieldLookGuard` (look) |
 | Current / repeat password with the eye toggle (a NEW password with the strength list: `PasswordInput.jsx`) | `ui/PasswordField.jsx` | `HandWrittenRatchet` |
-| Dropdown · multi-line text, same label + error wiring | `ui/Select.jsx`, `ui/Textarea.jsx` | `FieldLookGuard` (look) |
+| Dropdown · multi-line text, same label + error wiring; `tone="tinted"` for the owner's edit cards | `ui/Select.jsx`, `ui/Textarea.jsx` | `FieldLookGuard` (look) |
+| Borderless «מיון» text + chevron over a native select (list headers: /producers, /map) | `ui/SortSelect.jsx` | — |
 | Field look + label shell behind those three (don't use directly in a page) | `ui/field.jsx` | — |
 | Centred modal (focus trap: `hooks/useDialogFocus.js`) | `ui/Dialog.jsx` | `DialogContractGuard` |
+| Send row at the bottom of a form Dialog: sticky, static below 500px of height (a phone sideways; e2e spec 57-order-journey checks it in landscape) | `ui/DialogFooter.jsx` | — |
 | Error / «נשמר» message inside a page or form | `ui/InlineMessage.jsx` | `InlineMessageGuard` |
 | A field that saves on change: «נשמר» for 3 s, or the error (with `lib/use-instant-profile-save.js`) | `ui/InstantSaveStatus.jsx` | `KashrutKitchenField` |
 | Green «this is a preview» strip with the eye, above a page shown as someone else sees it | `ui/PreviewBanner.jsx` | — |
@@ -50,8 +52,11 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | One choice among a few as pill buttons (ARIA radio: one tab stop, arrow keys), optional group headings — order sheet pickup/delivery and slots, /join «fixed hours or by arrangement» | `ui/PillChoice.jsx` | — |
 | Days of the week as chips, Sunday first, on the shared mask (a product's days, a bag routine's days) | `ui/WeekdayChips.jsx` | — |
 | Several picks from a short closed list as toggle chips (aria-pressed) in one labelled group; the host field holds the value and any cap — the owner's «סגנון מטבח» (MEH-4368) | `ui/ToggleChips.jsx` | — |
+| A button whose look is all the caller's (a row, a card, a custom chip, a text link): `type` defaults to "button", `tapArea` adds the 44px hit area; a pill is `ui/Button`, an icon is `ui/IconButton` (codemod `scripts/codemods/button.mjs`) | `ui/Pressable.jsx` | ESLint `design-system/no-html-button` (ratchet) |
 | Checkbox with its label — the whole row is the 44px hit area (32px from md) | `ui/Checkbox.jsx` | ESLint `design-system/no-html-checkbox` (ratchet) |
 | Person's photo or initial — the signed-in person, and an owner's / host's initial on public pages (`tone="soft"`); `decorative` inside a control already named for the person | `ui/Avatar.jsx` | `AvatarGuard` |
+| A page's h1, sized by kind (`tool` / `page` / `hero`), inked by `tone` (`default` / `primary` / `onDark`) — never `<Heading level={1}>` or a hand-sized h1 | `ui/PageTitle.jsx` | `PageTitleRatchet` |
+| Top of a dashboard page: back link → title + one action → description → links | `ui/PageHeader.jsx` | `PageTitleRatchet` |
 | "Back to X" link (dashboard) | `ui/BackLink.jsx` | `BackLinkGuard` |
 | 44×44 hit area on a small control without moving the layout (`::before`) | `.tap-area` in `app/globals.css` | `TapArea44` |
 | «הצגת עוד» on a list that grows in place | `ui/ShowMore.jsx` | `ShowMoreGuard` |
@@ -63,7 +68,7 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | Progress in the logo's seeds (group-buy joins, bags left today); `label={null}` when the count is written beside it | `ui/SeedProgressMark.jsx` | — |
 | Empty list / no results | `ui/EmptyState.jsx` | — |
 | Rich click-opened bubble · sheet on phone | `ui/Popover.jsx` | — |
-| Short hover/tap explainer (not the older `InfoTooltip.jsx`) | `ui/Tooltip.jsx` | `HandWrittenRatchet` |
+| Short hover/tap/keyboard explainer on a non-focusable pill; the wrapper is the Tab stop (not the older `InfoTooltip.jsx`) | `ui/Tooltip.jsx` | `HandWrittenRatchet` |
 | A form field's label with a «?» that opens its explanation inline under it (dashboard forms, MEH-3740) | `FieldHelpLabel.jsx` | — |
 | «fill this form from text» box over a dashboard form (one engine, `form` = the field map) | `FormFillBox.jsx` | — |
 | Icon button on a photo (heart, share) | `ui/overlay-icon-button.js` | — |
@@ -73,6 +78,8 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | A clock time on a 24-hour clock (hour + minute selects; `<input type="time">` shows AM/PM on an English iPhone) — every time field, `optional` for one she may leave blank | `ui/TimeOfDaySelect.jsx` | `DesignSystemLintRules` (eslint `design-system/no-html-time`, MEH-3955) |
 | A date and a 24-hour time in one field (the value of a `datetime-local`) | `ui/DateTimeField.jsx` | `DesignSystemLintRules` |
 | Styled text link · pill · h1–h4 · card shell | `ui/Link.jsx`, `ui/Badge.jsx`, `ui/Heading.jsx`, `ui/Card.jsx` | `CardRadiusGuard` (radius only) |
+| Link from an outside fact to its source (new tab, screen-reader hint; URLs in `lib/outside-sources.js`) | `ui/SourceLink.jsx` | `OutsideSources` |
+| A link that leaves the site (another site, `mailto:`, `tel:`, wa.me, Waze); `newTab` sets target + rel; no look of its own | `ui/ExternalLink.jsx` (codemod `scripts/codemods/external-link.mjs`) | `ExternalLink`, eslint `design-system/no-html-anchor` |
 | Loading bar / box · spinner in a button · a detail page's frame while it loads (`SkeletonEventDetail`, `SkeletonDetail`) | `Skeleton.jsx` (`SkeletonBlock`), `ButtonSpinner.jsx` | `LoadingGuard` |
 | Copy a link | `lib/clipboard.js` | `ClipboardGuard` |
 | «שליחה בוואטסאפ» + «העתקת ההודעה» under a ready message a business sends to her customers («מה יש השבוע», «הימים הקרובים») | `ShareMessageActions.jsx` | — |
@@ -85,7 +92,8 @@ gated the same way at 0: under React 19 the ref replaces the component's own.
 | «→ חזרה» to the previous page · location trail | `HistoryBackLink.jsx` · `Breadcrumb.jsx` | — |
 | Horizontal chip row | `ChipScrollRow.jsx` | — |
 | City / address field | `CitySearch.jsx` · `AddressSearch.jsx` | ESLint `no-restricted-syntax` |
-| A business's contact channel fields (Instagram, site, WhatsApp updates, email, Facebook, order form) — the dashboard's «ערוצי קשר» and the «הכינו לי עמוד» form (`fields` picks a subset) | `ContactChannelFields.jsx` | — |
+| A business's contact channel fields (Instagram, site, WhatsApp updates, email, Facebook, order form) — the dashboard's «ערוצי קשר» and the «הכינו לי עמוד» form (`fields` picks a subset; `after` puts a caller's row under one field) | `ContactChannelFields.jsx` | — |
+| Consent to a post about the business on Mehamakor's Instagram and Facebook: the optional box (register, claim), the owner's switch (dashboard), the admin's switch | `SocialConsentCheckbox.jsx` · `SocialConsentToggle.jsx` · `admin/AdminSocialConsentToggle.jsx` | `SocialConsent` |
 | Several cities as chips (delivery areas, region chips, paste a whole list — MEH-3867) | `CitiesAutocomplete.jsx` (+ `cities-paste.js`) | `CitiesAutocompletePaste` |
 | The site logo in the page's language (Hebrew lockup images on /he, seeds + «Mehamakor» on /en) — header, error page | `brand/LogoLockup.jsx` | `LogoLockupLocale` |
 | Image with branded fallback | `ImageWithFallback.jsx` | — |
@@ -137,12 +145,14 @@ when the line is missing.
   (MEH-4088): `CORE_NAMESPACES` plus its folder's `ROUTE_NAMESPACES` entry in
   `lib/client-messages.js`. A new route folder needs a one-line `layout.js`
   (`export default routeMessagesLayout("<folder>")`) and an entry there;
-  `__tests__/RouteMessagesScope.test.jsx` names what is missing.
+  `__tests__/RouteMessagesScope.test.jsx` names what is missing. `auth`,
+  `join`, `privacy` and `terms` reach the root only in part (`CORE_SUBTREES`,
+  MEH-4519): a route that reads other keys of them lists the namespace too.
 - **Tab rows — three kinds, pick by what a tab does** (Sapir 06/12, MEH-4375).
   Opens another page → a row of links with an underline and `aria-current`
   (`app/[locale]/producer/dashboard/DashboardLayoutClient.jsx`,
   `ListingHubTabs.jsx`). Scrolls to a part of the same long page, hiding
-  nothing → `SectionAnchorNav.jsx` (the business page). Shows one panel of
+  nothing → `SectionAnchorNav.jsx` (the business page, the orders guide /join/orders, the admin business edit page). Shows one panel of
   the page and hides the rest → `ui/PillTabs.jsx` (`/settings`, the orders
   page), WAI-ARIA tablist. Never a fourth kind, and never one component that
   does all three: their behaviour and their ARIA differ. A tab row under

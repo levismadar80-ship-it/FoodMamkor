@@ -9,6 +9,7 @@ import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
 import Button from "@/components/ui/Button";
 import { COLOR } from "@/lib/color-tokens";
+import PageTitle from "@/components/ui/PageTitle";
 
 export default function GlobalError({ error, reset }) {
   const t = useTranslations("errors.boundary");
@@ -35,9 +36,9 @@ export default function GlobalError({ error, reset }) {
           className="mx-auto mb-5"
           aria-hidden="true"
         />
-        <h1 className="font-headline-lg text-4xl font-bold text-text mb-3">
+        <PageTitle kind="page" className="mb-3">
           {t("heading")}
-        </h1>
+        </PageTitle>
         <p className="text-fg-muted text-lg mb-8 leading-relaxed">
           {t("message")}
         </p>

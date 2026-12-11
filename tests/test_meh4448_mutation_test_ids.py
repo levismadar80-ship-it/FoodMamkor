@@ -84,3 +84,18 @@ def test_collected_ids_from_the_mutants_dir_name_their_file(tmp_path: Path) -> N
     ids = [line for line in out.stdout.splitlines() if "::" in line]
     assert ids, out.stdout[-2000:] + out.stderr[-2000:]
     assert all(i.startswith(first + "::") for i in ids), ids[:3]
+
+
+def test_every_survivor_test_file_is_selected() -> None:
+    # A test written to kill a survivor is never run by mutmut unless it is in
+    # the selection list, so the survivor stays alive while the test is green
+    # (MEH-4448). Survivor tests are named test_*survivors*.py.
+    selected = set(_selection())
+    files = sorted(
+        f"tests/{p.name}" for p in (REPO / "tests").glob("test_*survivors*.py")
+    )
+    assert files, "no survivor test files found: the glob is wrong"
+    missing = [f for f in files if f not in selected]
+    assert not missing, (
+        f"add to [tool.mutmut] pytest_add_cli_args_test_selection: {missing}"
+    )

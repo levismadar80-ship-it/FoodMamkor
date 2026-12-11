@@ -53,6 +53,9 @@ POST	/webhook/whatsapp	webhook
 GET	/mcp/owner	webhook
 POST	/mcp/owner	webhook
 GET	/mcp/customer	webhook
+GET	/mcp/admin	webhook
+POST	/mcp/admin	webhook
+GET	/.well-known/oauth-protected-resource/api/mcp/admin	webhook
 POST	/mcp/customer	webhook
 GET	/.well-known/oauth-protected-resource/api/mcp/customer	webhook
 GET	/.well-known/oauth-protected-resource	webhook
@@ -63,6 +66,7 @@ POST	/oauth/token	webhook
 POST	/oauth/revoke	webhook
 POST	/oauth/authorize/approve	scanner-miss	frontend/app/[locale]/oauth/authorize/OAuthAuthorizeClient.jsx
 POST	/oauth/authorize/deny	scanner-miss	frontend/app/[locale]/oauth/authorize/OAuthAuthorizeClient.jsx
+GET	/recipes/in-season	scanner-miss	frontend/app/[locale]/page.js
 # MEH-4310: the leads Google Sheet's Apps Script pulls it with a shared secret.
 GET	/internal/leads-sync	webhook
 GET	/health	health
@@ -83,6 +87,11 @@ POST	/admin/holiday-campaigns/{_}/approve	pending-ui	MEH-4210
 POST	/admin/holiday-campaigns/{_}/cancel	pending-ui	MEH-4210
 PUT	/admin/producers/{_}/video	admin-no-ui	MEH-339
 DELETE	/admin/producers/{_}/video	admin-no-ui	MEH-339
+GET	/producers/me/catalog-connections	pending-ui	MEH-4425
+POST	/producers/me/catalog-connections/sheet	pending-ui	MEH-4425
+POST	/producers/me/catalog-connections/csv	pending-ui	MEH-4425
+POST	/producers/me/catalog-connections/{_}/run	pending-ui	MEH-4425
+DELETE	/producers/me/catalog-connections/{_}	pending-ui	MEH-4425
 #
 # --- old spellings kept through a release, each with the card that removes it
 POST	/rescue/orders/{_}/no_show	unused	MEH-3711

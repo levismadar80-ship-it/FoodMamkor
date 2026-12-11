@@ -40,10 +40,11 @@ import { CATEGORY_CARDS, matchCategoryId } from "@/lib/home-categories";
 import { selectFeaturedProducer } from "@/lib/featured-producer";
 import { consumeHistoryReturn } from "@/lib/route-memory";
 import { findRegionForCity } from "@/data/regions";
-import { ProducerSchema, ProducersFeedSchema } from "@/lib/schemas";
+import { ProducerDetailSchema, ProducersFeedSchema } from "@/lib/schemas";
 import { CategoriesResponseSchema, StatsSchema, RandomProducerSchema } from "@/lib/api-responses";
 import { producerPath } from "@/lib/producer-path";
 import { useHomeFilterGate } from "@/lib/use-home-filter-gate";
+import { restoreScrollTo } from "@/lib/restore-scroll";
 
 const PAGE_SIZE = 8;
 
@@ -366,7 +367,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
             // Rule-19: a malformed producer is dropped (null), then
             // filtered out by `.filter(Boolean)` below — never rendered.
             .then((r) => {
-              const parsed = ProducerSchema.safeParse(r.data);
+              const parsed = ProducerDetailSchema.safeParse(r.data);
               return parsed.success ? parsed.data : null;
             })
             .catch(() => null),
@@ -442,7 +443,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     // smooths wheel input — it does not take part in that restore); step in
     // only when it fell short. Overriding a correct native restore shifted the
     // reader's card by 24px in the 375 measurement.
-    if (Math.abs(window.scrollY - pending.y) > RESTORE_TOLERANCE_PX) window.scrollTo(0, pending.y);
+    if (Math.abs(window.scrollY - pending.y) > RESTORE_TOLERANCE_PX) restoreScrollTo("home", pending.y);
   }, [visibleCount]);
 
   // Stash scrollY just before the user navigates away (pagehide fires

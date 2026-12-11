@@ -24,6 +24,7 @@ import PhoneVerifyCard from "@/components/PhoneVerifyCard";
 import { isMehamakorLink } from "@/lib/own-page-link"; // MEH-3999
 import ContactPreview from "./ContactPreview"; // MEH-3999
 import ContactChannelFields from "@/components/ContactChannelFields"; // MEH-4399
+import SocialConsentToggle from "@/components/SocialConsentToggle"; // MEH-3326
 
 // Which value field backs each primary method (empty-on-save guard). Shared
 // by the contact preview above and ContactChannelsCard below. MEH-1165 item 5
@@ -63,6 +64,10 @@ const PRIMARY_METHODS = [
   "external_order",
 ];
 
+/**
+ * @param {{ profile?: any, onSave?: any, reportDirty?: (key: string, dirty: boolean) => void,
+ *   onMethodChange?: (method: any) => void, onPhoneVerified?: () => void, productsCount?: number | null }} props
+ */
 export function ContactChannelsCard({
   profile,
   onSave,
@@ -211,7 +216,10 @@ export function ContactChannelsCard({
         {/* MEH-4399: the channel value fields live in one component, shared
             with the «הכינו לי עמוד» form (MEH-1597 placeholders, MEH-2626
             updates link, MEH-1115 order-form explainer are there now). */}
-        <ContactChannelFields values={form} onChange={upd} errorFor={fieldError} />
+        {/* MEH-3326: the brand-post switch sits under the Instagram field and
+            saves on its own tap. */}
+        <ContactChannelFields values={form} onChange={upd} errorFor={fieldError}
+          after={{ instagram: <SocialConsentToggle /> }} />
       </div>
 
       <fieldset className="mt-5">

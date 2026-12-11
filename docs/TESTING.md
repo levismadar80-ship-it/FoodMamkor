@@ -92,6 +92,16 @@ card. What it does not cover is listed in the spec's header.
   (`y h w → y h w`) plus the viewport and scroll offset (MEH-3893), so the CI
   log alone tells a late block above it from the element resizing.
 
+When a test fails the guard, every `/api` answer of 500 or more is printed under
+the failures with who made it (MEH-4502): the backend (its `X-Request-ID`, or
+`x-railway-request-id` through Railway's edge) or not; under `next start` a 5xx
+with neither header is the local proxy's own bare 500. A proxy-made 500 means the backend never
+answered; its cause is in the job's `next start` log («Failed to proxy»). Since
+MEH-4502 `npm run start` (every CI and VRT job, the Docker image) preloads `frontend/scripts/next-proxy-fresh-socket.cjs`,
+so that proxy no longer sends a request down a pooled connection Railway's edge
+closed after 60 s idle, which was the cause of those 500s. `scripts/local-frontend.sh` and
+`scripts/link-check.sh` call `npx next start` directly and run without it.
+
 CLS runs on Chromium only: WebKit has no `layout-shift` entries. On Chromium a
 page whose observer never reported fails the test, so a dead probe cannot read
 green. A spec that provokes errors on purpose opts out with
@@ -126,6 +136,8 @@ route `loading.js` files, it sampled the loader instead.
 
 `frontend/e2e/golden/` walks seven seeded personas on **staging**, one spec per persona, in order (`01-g1` … `07-a1`). The persona table is `frontend/e2e/golden/personas.ts`; the accounts are created by `seed_demo_business.py --golden` (see [DEPLOYMENT.md](./DEPLOYMENT.md), "Golden-path personas").
 
+- **Targets:** the two staging hosts and a local stack only (`goldenTargetAllowed` in `frontend/e2e/golden-selection.ts`); production and Vercel URLs are refused before the first login. Until 09/12 the check refused `staging.mehamakor.co.il` too (MEH-2892).
+- **Where it runs:** `.github/workflows/golden-path.yml`, Monday 04:00 UTC and by hand (Actions → «Golden path»), staging only. A failed scheduled run opens a `ci-alert` issue that reaches Linear (`docs/MONITORING.md` §7).
 - **Not in the default suite.** The project is defined only when the command line says `--project=golden` (`frontend/e2e/golden-selection.ts`), and every other project ignores `e2e/golden/`. A bare `npx playwright test` (what CI runs) lists the same tests as before. Guard: `frontend/__tests__/GoldenProjectSelection.test.js`.
 - **Logins are serial**, one worker, each through `withRateLimitRetry` (`e2e/login-retry.ts`, MEH-2895): `/auth/login` is 5/minute per IP, plus 10 failed attempts per address in 15 minutes (MEH-3372; a successful login is not counted). A golden-only run skips global-setup's demo-role logins. Never run it while an E2E job is running on staging.
 - **Read-mostly and self-cleaning.** What a spec creates (a product, an event, a group buy, a rescue bag and its reservation, a favourite, a review) it deletes or cancels in `finally`. Group buys and rescue bags have no delete route, so they end `cancelled`, under a golden business only.
@@ -187,6 +199,16 @@ Report only the REAL issues."
 ```
 
 ---
+
+## להריץ רק את הטסטים שהשינוי נוגע בהם (MEH-4453)
+
+```bash
+python scripts/test_related.py            # מה שהשתנה מול origin/staging + עץ העבודה
+python scripts/test_related.py --list     # רק להדפיס את הרשימה
+python scripts/test_related.py backend/app/routers/admin_kashrut.py
+```
+
+צד לקוח: `vitest related`. צד שרת: מפת ה-imports של `backend/app` (צעד אחד למעלה; `--deep` לכל הגרף). הכלל המלא: `.claude/rules/testing.md`.
 
 ## בדיקות לפי פיצ'ר — הרץ בסדר הזה
 
@@ -509,8 +531,8 @@ node   scripts/checks/render_smoke.mjs --base-url <URL>                    # mai
 python scripts/checks/smoke_production.py --quick                          # גם בכל ריצה של uptime.yml, כל 30 דק' (MEH-3555)
 node   scripts/link-check.mjs <URL> --smoke                                # עד 10 כתובות (MEH-2864)
 python scripts/checks/live_security_headers.py --base-url <URL>            # CSP, HSTS ועוד
-npx @lhci/cli@0.15.1 collect --config=scripts/checks/lighthouserc.cjs      # תקציב ביצועים (פרודקשן בלבד)
-npx @lhci/cli@0.15.1 assert  --config=scripts/checks/lighthouserc.cjs
+npx @lhci/cli@0.17.0 collect --config=scripts/checks/lighthouserc.cjs      # תקציב ביצועים (פרודקשן בלבד)
+npx @lhci/cli@0.17.0 assert  --config=scripts/checks/lighthouserc.cjs
 ```
 
 - **Lighthouse רץ רק על פרודקשן.** Lighthouse שולח headers נוספים לכל בקשה

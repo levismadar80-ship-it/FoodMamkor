@@ -56,6 +56,9 @@ MAX_EVENT_REPEAT_WEEKS = 26
 # MEH-4229: one gallery cap for the owner and the admin (the free-plan cap of 3
 # is gone). The forms read it through frontend/lib/server-constants.json.
 MAX_GALLERY_IMAGES = 20
+# ADR-044 §7: catalog sources a business may connect (sheet, CSV, a shop),
+# revoked ones not counted. One is primary; more than three is a mistake.
+MAX_CATALOG_CONNECTIONS = 3
 # MEH-4229: the caps the owner's dashboard, the admin form and registration
 # show for the business description. Tighter than the sanitize ceilings in
 # schemas/producer.py (2000 / 200) on purpose: the server never cuts a longer
@@ -94,6 +97,7 @@ _CAP_DETAIL = {
     # MEH-3933: the buyer reads this one, not the business.
     "order_repeats": "בית העסק הזה לא מקבל כרגע הזמנות קבועות חדשות. אפשר לשלוח את ההזמנה בלי לחזור עליה כל שבוע.",
     "customer_notes": f"אפשר לשמור עד {MAX_CUSTOMER_NOTES} הערות על לקוחות. כדי להוסיף הערה חדשה, צריך קודם למחוק אחת קיימת.",
+    "catalog_connections": f"אפשר לחבר עד {MAX_CATALOG_CONNECTIONS} גיליונות או קבצים של מוצרים. כדי לחבר עוד אחד, צריך קודם לנתק אחד מהם.",
 }
 
 GALLERY_IMAGES_DETAIL = f"אפשר להוסיף עד {MAX_GALLERY_IMAGES} תמונות. כדי להוסיף תמונה חדשה, צריך קודם למחוק אחת קיימת."
@@ -130,6 +134,7 @@ CAPS = {
     "variants": MAX_VARIANTS_PER_PRODUCT,
     "order_repeats": MAX_ACTIVE_ORDER_REPEATS,
     "customer_notes": MAX_CUSTOMER_NOTES,
+    "catalog_connections": MAX_CATALOG_CONNECTIONS,
 }
 
 
@@ -156,6 +161,9 @@ OWNED_TABLE_CAPS = {
     "product_order_repeats": "order_repeats",
     # MEH-4038: one row per customer; an empty note deletes it.
     "producer_customer_notes": "customer_notes",
+    # ADR-044: live ones; a revoked connection is history (and is reused when
+    # the same source is connected again).
+    "catalog_connections": "catalog_connections",
 }
 
 OWNED_TABLE_EXEMPT = {
@@ -186,7 +194,7 @@ OWNED_TABLE_EXEMPT = {
     "business_billing": "at most one row per business by construction: producer_id is the primary key (MEH-3180)",
     "oauth_grants": "at most MAX_CONNECTIONS (10) rows per business: approve deletes the previous row of the same (owner, business, AI app) and then the least recently used past 10 (services/oauth_server.py _make_room), so the table cannot grow per business; a customer grant (producer_id NULL, MEH-2109) is capped the same way per user (_make_customer_room)",
     "share_links": "admin-only mint (POST /admin/producers/{id}/preview-link and /claim-link, 30/hour each); every row is deleted 90 days after it expires by the daily retention purge (MEH-3896)",
-    "catalog_connections": "no route writes it yet (MEH-4422 is schema only); unique per (business, kind, source), and the card that adds the connect route adds a per-business cap here",
+    "social_posts": "system-written (MEH-3325): a row is made only when a consenting business is approved, at most one queued row per business (uq_social_posts_one_queued) and one queued or published post per Israel day (uq_social_posts_one_per_day); no route writes it",
     "billable_events": "system-written ledger: one row per registration / group-buy order / rescue order / product order (unique on kind + source_id), each of which is itself capped or rate-limited (MEH-3179)",
 }
 

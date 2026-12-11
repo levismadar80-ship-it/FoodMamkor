@@ -1,6 +1,7 @@
 // @ts-check
 "use client";
 
+import SectionAnchorNav from "@/components/SectionAnchorNav";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -26,9 +27,11 @@ import TestBusinessToggle from "@/components/admin/TestBusinessToggle"; // MEH-2
 import DraftPreviewLinkPanel from "@/components/admin/DraftPreviewLinkPanel";
 import ReviewLinkPanel from "@/components/admin/ReviewLinkPanel";
 import PublishWithConsentPanel from "@/components/admin/PublishWithConsentPanel";
+import AdminSocialConsentToggle from "@/components/admin/AdminSocialConsentToggle"; // MEH-3326
 
 import { SkeletonForm } from "@/components/Skeleton";
 import BackLink from "@/components/ui/BackLink";
+import ExternalLink from "@/components/ui/ExternalLink";
 import AdminVerifiedPanel from "@/components/admin/AdminVerifiedPanel"; // MEH-3524
 import AdminAlcoholPanel from "@/components/admin/AdminAlcoholPanel"; // MEH-3524
 import AdminOrdersOnBehalfPanel from "@/components/admin/AdminOrdersOnBehalfPanel"; // MEH-4022
@@ -37,18 +40,37 @@ import AdminBusinessEventsPanel from "@/components/admin/AdminBusinessEventsPane
 import AdminBusinessExperiencesPanel from "@/components/admin/AdminBusinessExperiencesPanel"; // MEH-3876
 import useDraftImport from "@/components/admin/useDraftImport"; // MEH-4141
 import AdminIdentityMatchesPanel from "@/components/admin/AdminIdentityMatchesPanel"; // MEH-3885
+import PageTitle from "@/components/ui/PageTitle";
+
+/** @type {{ key: string|null, producer: any, loadError: boolean }} */
+const NO_READ = { key: null, producer: null, loadError: false };
+
+// Where a section link lands: below the site header, the admin phone strip
+// and the jump row itself (each publishes its live height).
+const JUMP_TARGET =
+  "scroll-mt-[calc(var(--chrome-top,82px)_+_var(--admin-strip-h,0px)_+_var(--section-nav-h,68px)_+_8px)]";
 
 export default function EditProducerPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const { id } = useParams();
-  const [producer, setProducer] = useState(null);
-  const [fetching, setFetching] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
+  // One read per (business, reload). The answer is stored with the key it
+  // answered, so «still loading» is simply «no answer for this key yet»: no
+  // flag is reset inside the effect (react-hooks/set-state-in-effect).
   // MEH-2096: a catch that nulled the producer fell through to the "not found"
   // branch, so a failed request told the admin the business does not exist.
   // A 404 and an unreachable API are different facts and now render differently.
-  const [loadError, setLoadError] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
+  const isAdmin = user?.role === "admin";
+  const readKey = `${id}:${reloadKey}`;
+  const [read, setRead] = useState(NO_READ);
+  const fetching = read.key !== readKey;
+  // The last loaded producer stays during a reload (the skeleton hides it),
+  // so useDraftImport keeps its extension photos instead of re-asking.
+  const producer = read.producer;
+  const loadError = !fetching && read.loadError;
+  /** Replace the shown producer without a new read (after a save / import). */
+  const setProducer = (next) => setRead((r) => ({ ...r, producer: next }));
   const [fillKey, setFillKey] = useState(0); // MEH-3483: remount the forms after a page fill
   // MEH-3472: the organizer orders the WHOLE catalog the admin is building —
   // published products (producer.products) and drafts (reported by the
@@ -73,9 +95,8 @@ export default function EditProducerPage() {
   }, [user, loading, router]);
 
   useEffect(() => {
-    if (!user || user.role !== "admin") return;
-    setFetching(true);
-    setLoadError(false);
+    if (!isAdmin) return;
+    let cancelled = false;
     api
       // MEH-2072: the ADMIN shape, not the public one. This used to call
       // `/producers/${id}` -> ProducerDetailOut, which by design carries no
@@ -84,15 +105,19 @@ export default function EditProducerPage() {
       // those blanks back on save. Measured: a save that changed only the name
       // wiped producer_license_number '1234567' -> '' and address -> NULL.
       .get(`/admin/producers/${id}`)
-      .then((r) => { setProducer(r.data); setLoadError(false); })
+      .then((r) => {
+        if (!cancelled) setRead({ key: readKey, producer: r.data, loadError: false });
+      })
       .catch((err) => {
+        if (cancelled) return;
         // A real 404 keeps the existing "not found" copy; anything else — network
         // down, 500, timeout — is a load failure the admin can retry.
-        if (err?.response?.status === 404) setProducer(null);
-        else setLoadError(true);
-      })
-      .finally(() => setFetching(false));
-  }, [id, user, reloadKey]);
+        setRead({ key: readKey, producer: null, loadError: err?.response?.status !== 404 });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdmin, id, readKey]);
 
   const organizeProducts = useMemo(
     () =>
@@ -160,7 +185,7 @@ export default function EditProducerPage() {
     <div className="max-w-5xl mx-auto px-4 py-8">
       <div className="mb-6">
         <BackLink href="/admin?tab=producers" label={t("common.back")} />
-        <h1 className="text-2xl font-bold mt-2">{t("producers.edit.title", { name: producer.name })}</h1>
+        <PageTitle kind="tool" className="mt-2">{t("producers.edit.title", { name: producer.name })}</PageTitle>
         {/* Page freshness: when the owner last pressed «כן, הכול נכון» in the
             monthly email. Absent until she has; the stale filter on the list
             is where unconfirmed pages are found. */}
@@ -171,6 +196,25 @@ export default function EditProducerPage() {
         )}
         <TestBusinessToggle producerId={String(id)} />
       </div>
+      {/* Design pass 2 (10/12): the page is ~17,500px on a phone, so a sticky
+          row of section links (the /join/orders component) sits under the
+          title, below md only. Each link lands on an empty marker before its
+          group; the panels themselves are untouched. */}
+      <SectionAnchorNav
+        ariaLabel={t("producers.edit.nav_label")}
+        className="md:hidden -mx-4 px-4 mb-4"
+        stickyTop="calc(var(--chrome-top, 82px) + var(--admin-strip-h, 0px))"
+        items={[
+          { id: "edit-products", label: t("producers.edit.nav_products") },
+          { id: "edit-owner", label: t("producers.edit.nav_owner") },
+          { id: "edit-badges", label: t("producers.edit.nav_badges") },
+          { id: "edit-details", label: t("producers.edit.nav_details") },
+          { id: "edit-delivery", label: t("producers.edit.nav_delivery") },
+          { id: "edit-events", label: t("producers.edit.nav_events") },
+          { id: "edit-orders", label: t("producers.edit.nav_orders") },
+        ]}
+      />
+      <div id="edit-products" className={JUMP_TARGET} />
       {draftImport.notice}
       {/* MEH-2326: the catalogue the owner receives with the claim link. A
           draft; once she has claimed it the server answers 409, shown verbatim.
@@ -208,6 +252,7 @@ export default function EditProducerPage() {
           server mechanisms stay separate — only the admin's choice is gone.
           `onChanged` re-fetches: the invite panel's pending / connected line
           comes from this page's producer. */}
+      <div id="edit-owner" className={JUMP_TARGET} />
       <AccountLinkPanel
         producerId={String(id)}
         producer={producer}
@@ -244,24 +289,33 @@ export default function EditProducerPage() {
           admin can send it to her ready-made. Approved only — the server
           answers any other status with 409. */}
       {producer.status === "approved" && <ReviewLinkPanel producerId={id} />}
+      {/* MEH-3326: a «כן» on WhatsApp to a post on Mehamakor's Instagram and
+          Facebook. Shown for every status: the post is queued only once the
+          page is live (chunk C), but the yes often comes before that. */}
+      <AdminSocialConsentToggle
+        key={`social-${id}-${producer.social_consent_at ?? "none"}`}
+        producerId={String(id)}
+        consentAt={producer.social_consent_at ?? null}
+        source={producer.social_consent_source ?? null}
+      />
       {/* MEH-3377: the screenshot attached on «פרסום בהסכמה», read back so the
           record can be checked later. Admin-only data (it shows a private
           person's chat) — the public and owner shapes do not carry it. */}
       {producer.consent_screenshot_url && (
         <p className="text-sm mb-6">
-          <a
+          <ExternalLink
             data-testid="consent-screenshot-link"
             href={producer.consent_screenshot_url}
-            target="_blank"
-            rel="noopener noreferrer"
+            newTab
             className="underline text-primary"
           >
             {t("producers.consent_publish.screenshot_view")}
-          </a>
+          </ExternalLink>
         </p>
       )}
       {/* MEH-3524: the only way to give or remove «מאומת» (grant-verified /
           revoke-verified); the old checkbox in ProducerForm was removed in MEH-766. */}
+      <div id="edit-badges" className={JUMP_TARGET} />
       <AdminVerifiedPanel
         key={`verified-${id}-${producer.verified_at ?? "none"}`}
         producerId={String(id)}
@@ -294,7 +348,7 @@ export default function EditProducerPage() {
           service, drafts in scope). It renders nothing below 2 products —
           the same rule as on the owner's dashboard. */}
       {organizeProducts.length >= 2 && (
-        <section className="bg-surface rounded-md border border-border p-6 my-6" data-testid="admin-product-organizer">
+        <section className="bg-surface rounded-md border border-border p-4 md:p-6 my-6" data-testid="admin-product-organizer">
           <ProductOrganizer
             products={organizeProducts}
             onProductsChange={recordOrganizeEdits}
@@ -308,6 +362,7 @@ export default function EditProducerPage() {
       <AdminAboutFieldHints producer={producer} />
       {/* MEH-3915: `blocked` — its save remounts the panels below, which would
           drop their unsaved edits. */}
+      <div id="edit-details" className={JUMP_TARGET} />
       <PageFillPanel profile={producer} owner={false} readUrl={`/admin/producers/${id}/page-fill/read`}
         blocked={unsavedSections.length > 0}
         saveUrl={`/admin/producers/${id}`}
@@ -325,6 +380,7 @@ export default function EditProducerPage() {
       />
       {/* MEH-3475: delivery day + minimum per city, order window, payment —
           the owner's own editors, saved through the admin PUT. */}
+      <div id="edit-delivery" className={JUMP_TARGET} />
       <AdminDeliveryPaymentPanel
         key={`delivery-${fillKey}`}
         producerId={String(id)}
@@ -335,6 +391,7 @@ export default function EditProducerPage() {
       {/* MEH-4181: an ownerless draft's event needs no consent box — the
           business approves it with the page, at «פרסום העמוד». Same strict
           `=== false` as the draft panels above. */}
+      <div id="edit-events" className={JUMP_TARGET} />
       <AdminBusinessEventsPanel
         producerId={String(id)}
         consentAtPublish={producer.status === "draft" && producer.has_owner === false}
@@ -344,6 +401,7 @@ export default function EditProducerPage() {
       {/* MEH-4022: site orders on the business's behalf, with the owner's consent.
           Last on the page: it loads after the form, and a panel that appears
           above the form shifts it (load guard CLS ceiling, MEH-3872). */}
+      <div id="edit-orders" className={JUMP_TARGET} />
       <AdminOrdersOnBehalfPanel key={`orders-on-behalf-${id}`} producerId={String(id)} />
     </div>
   );

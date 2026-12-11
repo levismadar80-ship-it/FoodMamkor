@@ -43,6 +43,8 @@ import { siteOgImageUrl } from "@/lib/og-site-image";
 import { toE164Phone } from "./utils";
 import { variantsOf } from "@/lib/product-variants";  // MEH-3617
 import { agorotToShekels } from "./money";
+import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
+import { dateTimeFormat } from "@/lib/intl-cache";
 export { SITE_URL };
 
 // HOT-006 (MEH-778): JSON-LD must declare the page's actual locale instead of
@@ -52,7 +54,7 @@ export { SITE_URL };
 // seo.producer.country (MEH-2774). Producer name/description and DB category
 // names are user content with no message-key translation, so they stay as-is
 // (locale-invariant), per the issue's "name/address unchanged" rule.
-const IN_LANGUAGE = { he: "he-IL", en: "en-US" };
+const IN_LANGUAGE = { he: MARKET.locale, en: "en-US" };
 // MEH-2774: the producer title/description templates and the country crumb
 // live in messages/{he,en}.json under seo.producer. An unknown locale reads
 // Hebrew (the default locale), never a raw key.
@@ -147,10 +149,57 @@ export function buildTitleNoBrand(producer, locale = "he") {
   return full.endsWith(suffix) ? full.slice(0, -suffix.length) : full;
 }
 
+const DESCRIPTION_MAX = 160;
+// MEH-4459: list bullets and emoji that owners type into their text. They
+// reached the meta description as-is (Bing's site scan, 08/12).
+// Every pattern here is a single class or a fixed run, so none can backtrack
+// (sonarjs/super-linear-regex); the edges are trimmed by a loop instead.
+const BULLET_RE = /[\u2022\u25AA\u25CF\u25E6]/gu; // • ▪ ● ◦ as escapes (emoji lock)
+const EMOJI_RE = /[\p{Extended_Pictographic}\uFE0F\u200D]/gu;
+const EDGE_CHARS = new Set([" ", ",", ";", ":", "—", "–", "-"]);
+
+function trimEdges(text, chars, { start: fromStart = true } = {}) {
+  let start = 0;
+  let end = text.length;
+  while (fromStart && start < end && chars.has(text[start])) start++;
+  while (end > start && chars.has(text[end - 1])) end--;
+  return text.slice(start, end);
+}
+
+/**
+ * MEH-4459: owner text as one meta-description line. Whitespace and line
+ * breaks collapse, a bullet list becomes a comma list, emoji go, and a text
+ * over `max` is cut at the last word that fits. Only text with no space in
+ * its last 40% (a long URL) is cut inside a word.
+ */
+export function clampDescription(text, max = DESCRIPTION_MAX) {
+  const flat = String(text ?? "")
+    .replace(EMOJI_RE, "")
+    .replace(BULLET_RE, ",")
+    .replace(/\s+/g, " ")
+    .replace(/ ?, ?/g, ", ")
+    .replace(/([:;—–-]), /g, "$1 ");
+  const flatTrimmed = trimEdges(flat, new Set([" ", ","]));
+  if (flatTrimmed.length <= max) return flatTrimmed;
+  const room = flatTrimmed.slice(0, max - 3);
+  const lastSpace = room.lastIndexOf(" ");
+  const cut = lastSpace > max * 0.6 ? room.slice(0, lastSpace) : room;
+  return trimEdges(cut, EDGE_CHARS, { start: false }) + "...";
+}
+
+// MEH-4459: the product names, signature first, for a business with no text
+// of its own. Its generated sentence alone was ~45 characters.
+function productNames(producer) {
+  const products = Array.isArray(producer?.products) ? producer.products : [];
+  const top = producer?.top_product_id;
+  const ordered = top != null ? [...products].sort((a, b) => Number(String(b.id) === String(top)) - Number(String(a.id) === String(top))) : products;
+  return [...new Set(ordered.map((p) => p?.name?.trim()).filter(Boolean))];
+}
+
 /**
  * Build the meta description: «tagline — description» (either alone when the
- * other is empty), truncated to 160 chars — Google's rough display limit —
- * over a generated fallback.
+ * other is empty), cut to 160 chars on a word — Google's rough display limit —
+ * over a generated fallback, followed by the product names when there are any.
  */
 export function buildDescription(producer, locale = "he") {
   if (!producer) return "";
@@ -158,13 +207,14 @@ export function buildDescription(producer, locale = "he") {
   // when present, joined to the description (audit MEH-2470 finding 11).
   const tagline = producer.short_description?.trim() || "";
   const text = [tagline, producer.description?.trim() || ""].filter(Boolean).join(" — ");
-  if (text) {
-    return text.length > 160 ? text.slice(0, 157) + "..." : text;
-  }
+  const own = clampDescription(text);
+  if (own) return own;
   const category = localCategory(producer, locale);
   const city = producer.city || "";
   const shape = category && city ? "full" : city ? "city" : category ? "category" : "name";
-  return producerSeoT(locale)(`description_${shape}`, { name: producer.name, category, city });
+  const fallback = producerSeoT(locale)(`description_${shape}`, { name: producer.name, category, city });
+  const names = productNames(producer);
+  return names.length ? clampDescription(`${fallback}: ${names.join(", ")}`) : fallback;
 }
 
 /**
@@ -383,7 +433,7 @@ function variantOffer(p, v) {
   const offer = productOffer({ ...p, name: `${p.name.trim()} · ${v.name}` });
   if (typeof v.price_agorot === "number") {
     const price = String(agorotToShekels(v.price_agorot));
-    offer.priceSpecification = { "@type": "PriceSpecification", minPrice: price, maxPrice: price, priceCurrency: "ILS" };
+    offer.priceSpecification = { "@type": "PriceSpecification", minPrice: price, maxPrice: price, priceCurrency: MARKET.currency };
   }
   if (v.in_stock === false) offer.availability = "https://schema.org/OutOfStock";
   return offer;
@@ -408,7 +458,7 @@ function productOffer(p) {
       "@type": "PriceSpecification",
       minPrice,
       maxPrice: toPrice(p.price_max) ?? minPrice,
-      priceCurrency: "ILS",
+      priceCurrency: MARKET.currency,
     };
   }
   return offer;
@@ -669,7 +719,7 @@ export function buildJsonLd(producer, locale = "he", activities = null) {
     "@id": `${pageUrl}#webpage`,
     url: pageUrl,
     name: title,
-    inLanguage: IN_LANGUAGE[locale] ?? "he-IL",
+    inLanguage: IN_LANGUAGE[locale] ?? MARKET.locale,
     isPartOf: { "@id": `${SITE_URL}#website` },
     primaryImageOfPage: producer.images?.[0] || undefined,
     breadcrumb: { "@id": `${pageUrl}#breadcrumb` },
@@ -762,7 +812,7 @@ function buildWebSiteNode(locale = "he") {
     url: SITE_URL,
     name: BRAND_NAME,
     alternateName: BRAND_NAME_LATIN,
-    inLanguage: IN_LANGUAGE[locale] ?? "he-IL",
+    inLanguage: IN_LANGUAGE[locale] ?? MARKET.locale,
     publisher: { "@id": `${SITE_URL}#organization` },
   };
 }
@@ -864,9 +914,9 @@ export function israelOffset(date, time = "12:00") {
   // taken as UTC, then again at the instant that offset gives. The second read
   // is right on DST days too (01:30 on the spring-forward Friday is still +02).
   const read = (d) => {
-    const name = new Intl.DateTimeFormat("en-US", {
+    const name = dateTimeFormat("en-US", {
       // guard-ok: reads the UTC offset of a given event date, not today or the time now.
-      timeZone: "Asia/Jerusalem",
+      timeZone: MARKET_TIME_ZONE,
       timeZoneName: "longOffset",
     })
       .formatToParts(d)
@@ -961,7 +1011,7 @@ export function buildEventJsonLd(event, locale = "he") {
     ev.offers = {
       "@type": "Offer",
       price: String(event.price),
-      priceCurrency: "ILS",
+      priceCurrency: MARKET.currency,
       url: event.registration_url || eventUrl,
     };
   }
@@ -1085,7 +1135,7 @@ export function buildExperienceJsonLd(experience, locale = "he") {
     : {
         "@type": "Offer",
         price: toPrice(experience.price_per_person) ?? "0",
-        priceCurrency: "ILS",
+        priceCurrency: MARKET.currency,
         url: experience.registration_url || url,
       };
   applyEventCapacity(ev, experience);
@@ -1173,7 +1223,7 @@ export function buildGroupBuyJsonLd(groupBuy, locale = "he", now = new Date()) {
   const offer = {
     "@type": "Offer",
     price,
-    priceCurrency: "ILS",
+    priceCurrency: MARKET.currency,
     availability: !isGroupBuyLive(groupBuy, now)
       ? "https://schema.org/OutOfStock"
       : isGroupBuyFull(groupBuy)

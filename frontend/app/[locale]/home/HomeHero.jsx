@@ -9,6 +9,7 @@ import HeroSearch from "@/components/HeroSearch";
 import EnSearchNotice from "@/components/EnSearchNotice";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import ButtonSpinner from "@/components/ButtonSpinner";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-788: Cloudinary produce photo (4032×3024 4:3 original). Smart-cropped to
 // a wide 16:9 band via g_auto (c_fill,g_auto,ar_16:9 — Cloudinary's saliency
@@ -83,6 +84,28 @@ const EASE_QUART = [0.25, 1, 0.5, 1];
 // draws is still correct; this is additive and local to the hero.
 const HEADLINE_SCRIM =
   "linear-gradient(to top, rgb(28 26 23 / 0.40) 0%, rgb(28 26 23 / 0.40) 70%, rgb(28 26 23 / 0) 100%)";
+
+/**
+ * Render-blocking marker for the hero (flaky spec 64, 10/12/2026).
+ *
+ * The band's flow content is bottom-anchored (`justify-end` in a min-height
+ * band, see the HomeHero docblock), so where the headline sits depends on the
+ * pill and the chips AFTER it. Chrome paints a half-parsed document when the
+ * parser yields (a slow phone, a loaded CI runner): with the pill or the chips
+ * not parsed yet the headline was drawn 50–160px lower and jumped up a frame
+ * later. Measured: layout shift 0.020–0.041 at scrollY 0 in 6 of 40 runs of
+ * e2e/flows/64-home-filtered-link-no-swap.spec.ts under 4 workers, sources the
+ * text block and the pill.
+ *
+ * `<link rel="expect" href="#id" blocking="render">` is the web platform's
+ * document render-blocking (HTML spec; Chrome 124+): no frame is painted until
+ * the element with that id is parsed. The target is the last child of the
+ * band, so the first frame already holds the whole hero. A browser without it
+ * ignores the link and paints as before. React 19 hoists the <link> into the
+ * <head>, where the spec reads it. HomeHeroRenderBlock.test.jsx holds the
+ * link and its target together.
+ */
+export const HERO_END_ID = "home-hero-end";
 
 // MEH-1684: the ONE chip style for the hero row. Shared as a constant (not
 // duplicated per button) so a future chip cannot drift into a second style,
@@ -212,6 +235,7 @@ export function HomeHero({
       aria-label={t("home.hero.main_label")}
       data-testid="home-hero"
     >
+      <link rel="expect" href={`#${HERO_END_ID}`} blocking="render" />
       {/* Photo + scrim LAYER — pinned behind the flow content, and the only
           thing that clips (the ≤1.06 Ken Burns drift needs inset -5% room).
           (The ParallaxQuote.jsx REUSES anchor that was here died with that
@@ -358,7 +382,7 @@ export function HomeHero({
           className="mt-3 px-4 flex flex-wrap items-center justify-center gap-2.5"
         >
           {/* MEH-41 geolocation — behaviour unchanged, chip styling only. */}
-          <button
+          <Pressable
             type="button"
             onClick={onNearMe}
             disabled={geoLoading}
@@ -366,7 +390,7 @@ export function HomeHero({
           >
             {geoLoading ? <ButtonSpinner size={18} /> : <Crosshair size={18} weight="bold" aria-hidden="true" />}
             {geoLoading ? t("home.hero.searching") : t("home.hero.near_me")}
-          </button>
+          </Pressable>
 
           {/* MEH-1643: delivery-to-me. Two label states — with a saved user_city
               the label names the city; without one the generic label opens the
@@ -374,7 +398,7 @@ export function HomeHero({
               MEH-1690 Phase 0 confirmed this is already city-NEUTRAL by default:
               nothing here is hardcoded, the city only appears when `userCity` is
               truthy. Handler, testid and both label states untouched. */}
-          <button
+          <Pressable
             type="button"
             onClick={onDeliveryCta}
             data-testid="hero-delivery-cta"
@@ -383,8 +407,11 @@ export function HomeHero({
             {userCity
               ? t("home.hero.delivery_cta_city", { city: userCity })
               : t("home.hero.delivery_cta")}
-          </button>
+          </Pressable>
         </FadeInSection>
+        {/* The render-blocking target (HERO_END_ID above): the last thing
+            the band parses. Empty and hidden, it takes no space. */}
+        <span id={HERO_END_ID} hidden />
       </div>
     </section>
   );

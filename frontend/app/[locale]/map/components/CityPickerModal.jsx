@@ -7,6 +7,7 @@ import { X } from "@phosphor-icons/react";
 
 import CitySearch from "@/components/CitySearch";
 import IconButton from "@/components/ui/IconButton";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * MEH-58 Phase 3: city picker overlay shown when the user toggles
@@ -56,7 +57,7 @@ export default function CityPickerModal({ open, onClose, onSelectCity }) {
           ))}
         </div>
         <CitySearch id="city-picker-search" label={t("map.city_picker.other.label")} value="" onChange={(v) => { if (v.trim()) onSelectCity(v.trim()); }} placeholder={t("map.city_picker.other.placeholder")} />
-        <button type="button" onClick={onClose} className="w-full mt-3 text-center text-sm text-fg-muted hover:text-text transition py-2">{t("map.city_picker.skip")}</button>
+        <Pressable type="button" onClick={onClose} className="w-full mt-3 text-center text-sm text-fg-muted hover:text-text transition py-2">{t("map.city_picker.skip")}</Pressable>
     </Dialog>
   );
 }

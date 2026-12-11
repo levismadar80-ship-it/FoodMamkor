@@ -35,6 +35,7 @@ from app.models.product_orders import (
     ProductOrder,
     ProductOrderItem,
 )
+from app.services import prep_other_tools  # MEH-4462
 from app.utils.clock import ISRAEL_TZ
 
 # Every order that still holds its units: waiting, confirmed, ready, or
@@ -160,6 +161,9 @@ def refuse_over_limit(
     `exclude_order`: an existing order moving to `start` — its own units are
     not counted twice (a proposed or accepted change of slot)."""
     day = israel_day(start)
+    # MEH-4518: a line with no product (the owner's free line, or a product
+    # since deleted) has no limit to check.
+    lines = [line for line in lines if line.product_id is not None]
     ids = {line.product_id for line in lines}
     products = {p.id: p for p in db.query(Product).filter(Product.id.in_(ids)).all()}
     if not any(
@@ -273,8 +277,9 @@ def menu_stock(
 
 def prep_list(db: Session, producer_id: Any, today: date) -> list[dict[str, Any]]:
     """The owner's «מה להכין»: per day from today, per product and variant,
-    units confirmed and units still waiting for her answer, with the limit.
-    Only days and lines that have an order."""
+    units confirmed and units still waiting for her answer, with the limit,
+    and the day's group buys and surprise bags (MEH-4462). Only days that
+    have one of the three."""
     days = [today + timedelta(days=n) for n in range(PREP_DAYS)]
     lo, hi = _utc_bounds(days[0], days[-1])
     rows = (
@@ -320,7 +325,20 @@ def prep_list(db: Session, producer_id: Any, today: date) -> list[dict[str, Any]
                 "product_limit": limits.get(pid),
             }
         )
-    return [{"day": day, "lines": by_day[day]} for day in sorted(by_day)]
+    # MEH-4462: the day's group buys and surprise bags beside its products,
+    # so a day with only those still shows.
+    group_buys = prep_other_tools.group_buys_by_day(db, producer_id, days, lo, hi)
+    bags = prep_other_tools.bags_by_day(db, producer_id, days)
+    every_day = set(by_day) | set(group_buys) | set(bags)
+    return [
+        {
+            "day": day,
+            "lines": by_day.get(day, []),
+            "group_buys": group_buys.get(day, []),
+            "bags": bags.get(day, []),
+        }
+        for day in sorted(every_day)
+    ]
 
 
 def _limits(db: Session, product_ids: set[Any]) -> dict[Any, int | None]:

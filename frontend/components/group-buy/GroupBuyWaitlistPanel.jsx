@@ -14,6 +14,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import api from "@/lib/api";
 import { detailToMessage } from "@/lib/errors";
 import { loginHrefBackHere } from "@/lib/safe-redirect";
+import Pressable from "@/components/ui/Pressable";
 
 /** @param {{ gb: any, user: any, onChanged: () => Promise<void> | void }} props */
 export default function GroupBuyWaitlistPanel({ gb, user, onChanged }) {
@@ -48,14 +49,14 @@ export default function GroupBuyWaitlistPanel({ gb, user, onChanged }) {
       {gb.user_waitlisted ? (
         <>
           <p className="text-sm text-text text-center" data-testid="group-buy-waitlisted">{t("waitlisted")}</p>
-          <button
+          <Pressable
             type="button"
             onClick={() => act("leave")}
             disabled={busy}
             className="w-full text-sm text-fg-muted hover:text-error transition text-center"
           >
             {t("waitlist_leave")}
-          </button>
+          </Pressable>
         </>
       ) : (
         <>

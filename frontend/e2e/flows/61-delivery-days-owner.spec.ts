@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "./_cloudinary-stub";
 import {
   LOCAL_BACKEND, NO_LOCAL_BACKEND, MANY, POINT_A, POINT_B, ZONE_CARMEL, ZONE_KRAYOT,
-  ownerContext, slotTexts, pickDay, israelDayPlus,
+  ownerContext, slotTexts, pickDay, seededOrders,
 } from "./_delivery-days-shared";
 
 /**
@@ -13,19 +13,20 @@ import {
  *           sheet splits the day's pickups by point (a heading per point) and
  *           lists the delivery under its zone.
  * Touches:  the PR run's own backend: /delivery-days-demo and its owner
- *           (backend/scripts/seed_delivery_days_demo.py). Each run adds four
- *           confirmed orders there (a local DB that lives for one run).
+ *           (backend/scripts/seed_delivery_days_demo.py). The seed holds a
+ *           pickup at point A and a delivery to «הכרמל» (`seededOrders`); each
+ *           run adds the other two (point B, «הקריות») on their day, so the run spends two
+ *           of the add route's 60 an hour per IP, and the burn-in's twenty
+ *           runs fit (MEH-4233: four a run went 429 from the 8th).
  * Does NOT: run against staging or a preview (no such business there).
  */
 
 const ADD = "/producer/dashboard/orders/new";
-// Every order goes on one calendar day, two days from today (Israel). The
-// day sheet names a point only when the day has two (OrderDaySheet.jsx), so
-// both pickups must share a day. "The third day offered" did not: it counts
-// from today only while today still has a slot at that place, so at 09:00 IL
-// point A (08:00–11:00) started tomorrow and point B (16:00) today, and the
-// two orders landed a day apart. Two days ahead is always a whole day.
-const ORDER_DAY = () => israelDayPlus(2);
+// Every order goes on the seeded orders' calendar day, two Israel days after
+// the seed ran (SEEDED_ORDERS_AHEAD). The day sheet names a point only when
+// the day has two (OrderDaySheet.jsx), so both pickups must share a day. The
+// day is read from the seeded order, never from today's clock: a run that
+// crosses midnight still adds on the seed's day, which is a day or two ahead.
 
 test.describe("delivery days: the business owner (MEH-4186)", () => {
   // eslint-disable-next-line playwright/no-skipped-test -- gated on the run's backend (env), never on the page
@@ -37,19 +38,33 @@ test.describe("delivery days: the business owner (MEH-4186)", () => {
     const owner = await ownerContext(browser, new URL(page.url()).origin, MANY.owner);
     try {
       const board = await owner.newPage();
+      const seeded = await seededOrders(owner);
+      const dayA = seeded.day;
       const stamp = Date.now();
-      const names = { a: `נקודה א ${stamp}`, b: `נקודה ב ${stamp}`, carmel: `משלוח כרמל ${stamp}`, krayot: `משלוח קריות ${stamp}` };
+      const names = { a: seeded.pickupA, b: `נקודה ב ${stamp}`, carmel: seeded.delivery, krayot: `משלוח קריות ${stamp}` };
 
-      const dayA = await addPickup(board, 0, POINT_A.first, names.a);
-      const dayB = await addPickup(board, 1, POINT_B.first, names.b);
-      await addDelivery(board, ZONE_CARMEL.city, ZONE_CARMEL.first, names.carmel);
-      await addDelivery(board, ZONE_KRAYOT.city, ZONE_KRAYOT.first, names.krayot);
+      const dayB = await addPickup(board, dayA, 1, POINT_B.first, names.b);
+      await addDelivery(board, dayA, ZONE_KRAYOT.city, ZONE_KRAYOT.first, names.krayot);
 
-      // The board (one load: the owner's list route is 120/minute per IP, and
-      // the whole run shares one IP): her hours card lists both points (a
-      // business with one point sees none, flows/63), and each card names its place.
-      await board.goto("/producer/dashboard/orders");
+      // The board: the last add left her on it, so no reload (the owner's
+      // list route is 120/minute per IP, and the whole run shares one IP).
+      // Her hours card lists both points (a business with one point sees
+      // none, flows/63), and each card names its place.
       await expect(board.getByTestId("order-windows-point")).toHaveCount(2, { timeout: 20_000 });
+      // MEH-4233: and both zones; «הקריות» opens with the hours of its own
+      // (seeded through the API), «הכרמל» uses the shared delivery hours.
+      // The hours card is in the «הגדרות» panel and folds once ordering is set
+      // up (this business is), so a role query sees its checkboxes only after
+      // both are opened.
+      const zone = (name: string) => board.getByTestId("order-windows-zone").filter({ hasText: name });
+      await expect(board.getByTestId("order-windows-zone")).toHaveCount(2);
+      await board.getByTestId("orders-section-tab-settings").click();
+      const hours = board.getByTestId("order-windows");
+      await hours.locator("summary").click();
+      await expect(hours).toHaveAttribute("open", "");
+      await expect(zone(ZONE_KRAYOT.name).getByRole("checkbox")).toBeChecked();
+      await expect(zone(ZONE_CARMEL.name).getByRole("checkbox")).not.toBeChecked();
+      await board.getByTestId("orders-section-tab-orders").click();
       await board.getByTestId("orders-tab-confirmed").click();
       await expect(cardOf(board, names.a).getByTestId("order-place")).toContainText(POINT_A.label, { timeout: 20_000 });
       await expect(cardOf(board, names.b).getByTestId("order-place")).toContainText(POINT_B.label);
@@ -59,9 +74,11 @@ test.describe("delivery days: the business owner (MEH-4186)", () => {
       await expect(cardOf(board, names.krayot).getByTestId("order-place")).toContainText(ZONE_KRAYOT.name);
 
       // The day sheet: each point's buyer under her point's heading, never the
-      // other point's (the two days can differ, so each is opened by its own).
-      for (const [day, mine, other, label] of [[dayA, names.a, names.b, POINT_A.label], [dayB, names.b, names.a, POINT_B.label]]) {
-        await board.goto(`/producer/dashboard/orders/day?d=${day}`);
+      // other point's. Both pickups are on the seed's day, so the sheet is
+      // opened once (each load spends the list route's per-minute budget).
+      expect(dayB).toBe(dayA);
+      await board.goto(`/producer/dashboard/orders/day?d=${dayA}`);
+      for (const [mine, other, label] of [[names.a, names.b, POINT_A.label], [names.b, names.a, POINT_B.label]]) {
         const group = board.getByTestId("order-day-group").filter({ hasText: mine });
         await expect(group).toHaveCount(1, { timeout: 20_000 });
         await expect(group).toContainText(label);
@@ -90,9 +107,9 @@ async function openAdd(page: Page) {
   return sheet;
 }
 
-/** ORDER_DAY and its first time, which must be `first`. */
-async function pickSlot(sheet: ReturnType<Page["getByTestId"]>, first: string) {
-  await pickDay(sheet, ORDER_DAY());
+/** `day` and its first time, which must be `first`. */
+async function pickSlot(sheet: ReturnType<Page["getByTestId"]>, day: string, first: string) {
+  await pickDay(sheet, day);
   expect((await slotTexts(sheet))[0]).toContain(first);
   await sheet.getByTestId("order-sheet-slot").getByRole("radio").first().click();
 }
@@ -114,21 +131,21 @@ async function finish(page: Page, sheet: ReturnType<Page["getByTestId"]>, name: 
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date(order.slot_start));
 }
 
-async function addPickup(page: Page, point: number, first: string, name: string): Promise<string> {
+async function addPickup(page: Page, day: string, point: number, first: string, name: string): Promise<string> {
   const sheet = await openAdd(page);
   await sheet.getByTestId("order-sheet-fulfilment").getByRole("radio", { name: "איסוף עצמי" }).click();
   await sheet.getByTestId("order-sheet-place").getByRole("radio").nth(point).click();
-  await pickSlot(sheet, first);
+  await pickSlot(sheet, day, first);
   return finish(page, sheet, name);
 }
 
-async function addDelivery(page: Page, city: string, first: string, name: string) {
+async function addDelivery(page: Page, day: string, city: string, first: string, name: string) {
   const sheet = await openAdd(page);
   await sheet.getByTestId("order-sheet-fulfilment").getByRole("radio", { name: "משלוח" }).click();
   await sheet.getByTestId("order-sheet-city").fill(city);
   await sheet.getByTestId("order-sheet-address").fill("שדרות ירושלים 1");
   // The business may pick any delivery hour (MEH-4207); her zone's is the one asked for.
-  await pickDay(sheet, ORDER_DAY());
+  await pickDay(sheet, day);
   const zoneSlot = sheet.getByTestId("order-sheet-slot").getByRole("radio").filter({ hasText: first });
   await zoneSlot.first().click();
   await finish(page, sheet, name);

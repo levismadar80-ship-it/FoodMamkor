@@ -14,6 +14,7 @@
 * `frontend/lib/seo.js` — ה-structured data.
 * `frontend/lib/og-site-image.js` — ‏`siteOgImageUrl(locale)`: תמונת השיתוף של האתר (JPEG קל, אנגלית ב-/en). דף שכותב `openGraph` משלו מאבד את התמונה של ה-layout, ולכן נותן אותה בעצמו, מכאן (MEH-3590).
 * `frontend/lib/top-categories.js` — ‏`siteTopCategoryList` / `topCategoryList` (MEH-4459): 4 הקטגוריות שיש בהן הכי הרבה בתי עסק כרגע, בשמות מ-`category_names`. התיאור של דף הבית, של `/producers` ושל עמודי האזור נבנה מהן, כך שהוא מתעדכן לבד כשהקטלוג משתנה. `frontend/__tests__/MetaDescriptionLength.test.js` שומר שכל תיאור של עמוד ב-sitemap הוא 100–160 תווים, בעברית ובאנגלית.
+* `frontend/lib/seo.js` — ‏`clampDescription` (MEH-4459): תיאור בשורה אחת, בלי מעברי שורה, תבליטים ואימוג׳י, ונחתך אחרי מילה שלמה עד 160 תווים. עמודי עסק, אירוע ומארגן משתמשים בו. לעסק בלי טקסט משלו מצורפים לתיאור שמות המוצרים.
 * `frontend/lib/guide-metadata.js` — ‏`buildGuideMetadata`: ה-metadata של שלושת המדריכים לבתי עסק, במקום שלושה עותקים (MEH-3590). גם דף הסיפור `frontend/app/[locale]/stories/[slug]/page.js` משתמש בו (MEH-3994), ו-`storySitemapPages` מוסיף ל-sitemap כל סיפור מפורסם.
 * `frontend/lib/legal-page-metadata.js` — ‏`buildLegalPageMetadata`: ה-metadata של דפי הפרטיות, התנאים והצהרת הנגישות, במקום שלושה עותקים (MEH-3623).
 * `frontend/components/StoryCardCanvas.jsx` · `frontend/components/ReviewCardCanvas.jsx` — כרטיסי שיתוף.

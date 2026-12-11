@@ -14,6 +14,7 @@ import Input from "@/components/ui/Input";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
+import Pressable from "@/components/ui/Pressable";
 
 /**
  * Module:   DraftProductsPanel
@@ -126,7 +127,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
   return (
     <section
       data-testid="draft-products-panel"
-      className="bg-surface rounded-md border border-border p-6 mb-6 max-w-4xl"
+      className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl"
     >
       <h2 className="font-semibold text-lg mb-2 text-primary">{t(live ? "live_title" : "title")}</h2>
       <p className="text-sm text-muted mb-4">{t(live ? "live_intro" : "intro")}</p>
@@ -176,7 +177,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
               {confirmId === p.id ? (
                 <span className="flex items-center gap-2" data-testid="draft-product-confirm">
                   <span className="text-sm">{tConfirm("title", { name: p.name })}</span>
-                  <button
+                  <Pressable
                     type="button"
                     data-testid="draft-product-confirm-delete"
                     onClick={() => remove(p.id)}
@@ -184,18 +185,18 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                     className="min-h-touch px-4 rounded-md bg-error hover:opacity-90 text-white text-sm disabled:opacity-50"
                   >
                     {tConfirm("confirm")}
-                  </button>
-                  <button
+                  </Pressable>
+                  <Pressable
                     type="button"
                     onClick={() => setConfirmId(null)}
                     disabled={deletingId === p.id}
                     className="min-h-touch px-4 rounded-md border border-border text-sm"
                   >
                     {tConfirm("cancel")}
-                  </button>
+                  </Pressable>
                 </span>
               ) : (
-                <button
+                <Pressable
                   type="button"
                   data-testid="draft-product-delete"
                   aria-label={tProducts("card.delete_aria_template", { name: p.name })}
@@ -203,7 +204,7 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                   className="min-h-touch px-4 rounded-md border border-border text-sm hover:bg-background"
                 >
                   {tConfirm("confirm")}
-                </button>
+                </Pressable>
               )}
             </li>
           ))}

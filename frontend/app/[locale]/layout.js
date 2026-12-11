@@ -8,6 +8,7 @@ import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { MotionConfig } from "framer-motion";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { AuthProvider } from "@/lib/auth-context";
+import { R2_IMAGE_HOST } from "@/lib/cloudinary"; // MEH-4443
 import Header from "@/components/Header";
 import VerifyBanner from "@/components/VerifyBanner";
 import FooterSlot from "@/components/FooterSlot";
@@ -25,6 +26,7 @@ import { PREHYDRATION_CAPTURE_SCRIPT } from "@/lib/prehydration-capture-inline";
 import { REVEAL_GATE_SCRIPT } from "@/lib/reveal-gate-inline";
 import PrehydrationInputReplay from "@/components/PrehydrationInputReplay";
 import RevealReady from "@/components/RevealReady";
+import BackFirstFrameMetric from "@/components/BackFirstFrameMetric";
 import WebMcpTools from "@/components/WebMcpTools";
 import ClarityScript from "@/components/ClarityScript";
 import SpeedInsightsRedacted from "@/components/SpeedInsightsRedacted";
@@ -143,6 +145,10 @@ const BASE_METADATA = {
   },
   other: {
     "mobile-web-app-capable": "yes",
+    // bulit-ai.com ownership check (Sapir 09/12): an invisible meta, chosen
+    // over their footer badge so nothing on the page changes. Safe to remove
+    // if we leave bulit.
+    "bulit-verification": "47846360b9a54440",
   },
 };
 
@@ -298,7 +304,7 @@ export default async function LocaleLayout({ children, params }) {
             the LCP image on the home grid and producer pages — it had no
             preconnect while unsplash and the three OSM shards did. */}
         {/* MEH-4190: most photos now come from our R2 copies. */}
-        <link rel="preconnect" href="https://img.mehamakor.co.il" crossOrigin="anonymous" />
+        <link rel="preconnect" href={R2_IMAGE_HOST} crossOrigin="anonymous" />
         <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" />
         {/* MEH-2861: no preconnect to the OSM tile host here. It was added for a
@@ -367,6 +373,8 @@ export default async function LocaleLayout({ children, params }) {
                 <IosViewportPin />
                 {/* MEH-4135: the app hydrated, so the head gate keeps data-reveal. */}
                 <RevealReady />
+                {/* MEH-4167: «Back to first frame» field metric (PostHog back_first_frame). */}
+                <BackFirstFrameMetric />
                 {/* MEH-2602: last on purpose — sibling effects run in tree order, so every field above has hydrated when this one runs. Replays text typed before hydration. */}
                 <PrehydrationInputReplay />
                 </MotionConfig>

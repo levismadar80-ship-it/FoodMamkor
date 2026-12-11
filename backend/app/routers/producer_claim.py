@@ -79,6 +79,7 @@ from app.schemas.schemas import (
 # REUSES: the admin's product lookup scoped to the business in the path (IDOR:
 # another business's product is a 404). MEH-4286.
 from app.routers.admin_product_organize import _scoped_product
+from app.services.social_consent import consent_if_ticked
 from app.services.admin_producer_emails import (
     _producer_approved_body,
     _producer_approved_html,
@@ -609,6 +610,9 @@ def claim_producer(
     end_staff_membership(db, user.id, str(user.email))
     user.terms_accepted_at = now  # type: ignore[assignment]
     user.terms_version = TERMS_VERSION  # type: ignore[assignment]
+    # MEH-3326: a ticked «אפשר לפרסם…» box turns consent on; an unticked one
+    # leaves a consent the admin already recorded from WhatsApp as it is.
+    consent_if_ticked(db, producer, ticked=body.social_consent, source="claim")
     live = bool(producer.status == "approved")
     _spend_hand_over_links(producer, now, live=live)
     db.commit()
@@ -688,6 +692,9 @@ _OWNER_DECLARED_FLAGS = {
     "allergens",
     "may_contain",  # MEH-3439
     "storage_info",  # MEH-3444
+    # MEH-3962: what a unit costs her is hers alone; an admin draft never sets it.
+    "cost_materials_agorot",
+    "cost_labour_agorot",
     "gluten_detail",  # MEH-3442
     "nuts_detail",  # MEH-3442
     # MEH-4254: the package stamp is the business's own submission, reviewed later.

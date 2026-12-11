@@ -14,13 +14,16 @@ import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import { CROSS_STEP_REQUIRED } from "../registerProducerShared";
 import Checkbox from "@/components/ui/Checkbox";
+import ExternalLink from "@/components/ui/ExternalLink";
+import Pressable from "@/components/ui/Pressable";
+import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
 
 /**
  * @param {Record<string, any>} props
  * `beforeSubmit` runs first and returns false to stop (the step's own gate,
  * e.g. the category + license checks); `onBack` is the step's back action.
  */
-export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit, declarationConfirmed, error, farmerConfirmed, farmerDeclarationRequired, handleSubmit, loading, onBack, runRequiredGate, setAgreedToTerms, setDeclarationConfirmed, setError, setFarmerConfirmed, setStep, submitTestId, t }) {
+export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit, declarationConfirmed, error, farmerConfirmed, farmerDeclarationRequired, handleSubmit, loading, onBack, runRequiredGate, setAgreedToTerms, setDeclarationConfirmed, setError, setFarmerConfirmed, setStep, socialConsentBox, submitTestId, t }) {
   const submit = () => {
     // Clear stale error first so the next failure renders a
     // visible reset (otherwise the same error text appears
@@ -110,6 +113,10 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
         </Checkbox>
       )}
 
+      {/* MEH-3326: optional, unticked — consent to one post about the
+          business on Mehamakor's Instagram and Facebook. Never required. */}
+      <SocialConsentCheckbox {...socialConsentBox} />
+
       {/* MEH-328 Chunk D: emailExistsSubmitError render block removed.
           Non-upgrade collisions return identical 200 ack → step 3
           inbox-check UI. Upgrade-path 409 still surfaces via `error`. */}
@@ -146,7 +153,7 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
           // mailboxes. Named `_chunks` rather than omitted so a
           // translator editing that placeholder can see it is inert.
           email: (_chunks) => (
-            <a
+            <ExternalLink
               href={`mailto:${CONTACT_EMAIL}`}
               // whitespace-nowrap, not break-all: break-all split the address after its
               // first letter at 390 (Sapir 22/11). It fits one line on a phone.
@@ -154,7 +161,7 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
               dir="ltr"
             >
               {CONTACT_EMAIL}
-            </a>
+            </ExternalLink>
           ),
         })}
       </p>
@@ -169,7 +176,7 @@ export default function ConsentSubmit({ agreedToTerms, backTestId, beforeSubmit,
       </p>
 
       <div className="flex gap-3">
-        <button data-testid={backTestId} onClick={onBack} className="text-muted">{t("auth.register.producer.actions.back")}</button>
+        <Pressable data-testid={backTestId} onClick={onBack} className="text-muted">{t("auth.register.producer.actions.back")}</Pressable>
         <Button
           data-testid={submitTestId}
           onClick={submit}

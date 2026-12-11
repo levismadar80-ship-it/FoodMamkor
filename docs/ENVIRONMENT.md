@@ -51,7 +51,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3598_env_map.py -->
 
-56 Settings fields · 24 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling) · 32 ops scripts · 18 GitHub Actions.
+56 Settings fields · 25 direct backend reads · 26 frontend (site) · 26 frontend (tests and tooling) · 38 ops scripts · 20 GitHub Actions.
 
 ### שרת: שדות `Settings` (`backend/app/config.py`)
 
@@ -132,6 +132,7 @@
 | `JWT_SECRET_KEY` | `config.py` |
 | `LOG_FORMAT` | `logging_config.py` |
 | `LOG_LEVEL` | `logging_config.py` |
+| `MCP_ADMIN_ENABLED` | `services/oauth_server.py` |
 | `MCP_CUSTOMER_ENABLED` | `services/oauth_server.py` |
 | `MIGRATION_DATABASE_URL` | `database.py` |
 | `PORT` | `startup.py` |
@@ -180,10 +181,10 @@
 
 | משתנה | קבצים (`frontend/`) |
 |---|---|
-| `CI` | `playwright.config.ts`, `scripts/icon-weights-build-check.mjs`, `scripts/static-routes-guard.mjs` |
+| `CI` | `playwright.config.ts`, `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs` +1 |
 | `DEMO_ADMIN_PASSWORD` | `e2e/flows/30-admin-panel-tabs.spec.ts`, `e2e/flows/33-admin-producers-tab.spec.ts`, `e2e/flows/37-outreach-prefill.spec.ts` +1 |
 | `DEMO_OWNER_PASSWORD` | `e2e/flows/25-role-reachability.spec.ts`, `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/_delivery-days-shared.ts` +1 |
-| `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/_delivery-days-shared.ts` |
+| `E2E_API_URL` | `e2e/flows/57-order-journey.spec.ts`, `e2e/flows/69-send-once-and-offline.spec.ts`, `e2e/flows/_delivery-days-shared.ts` |
 | `E2E_CLOUDINARY_COUNT` | `e2e/flows/_cloudinary-stub.ts` |
 | `E2E_CLOUDINARY_STUB` | `e2e/flows/_cloudinary-stub.ts` |
 | `EDGE_PROXY_SECRET` | `__tests__/MiddlewareAgentMcp.test.js`, `__tests__/MiddlewareApiEdgeIp.test.js` |
@@ -204,14 +205,17 @@
 | `UPDATE_HAND_WRITTEN_BASELINE` | `__tests__/HandWrittenRatchet.test.js` |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +7 |
 | `VERCEL_BYPASS_SECRET` | `e2e/auth-fixture.ts`, `e2e/global-setup.ts`, `e2e/golden/session.ts` +2 |
-| `VERCEL_ENV` | `scripts/icon-weights-build-check.mjs`, `scripts/static-routes-guard.mjs` |
+| `VERCEL_ENV` | `scripts/icon-weights-build-check.mjs`, `scripts/postinstall.mjs`, `scripts/static-routes-guard.mjs` |
 | `WRITE_CHAT_KNOWLEDGE` | `__tests__/ChatKnowledgeSync.test.js` |
 
 ### סקריפטים שרצים מול סביבה אמיתית (`scripts/`, `backend/scripts/`, בלי `scripts/checks/`)
 
 | משתנה | קבצים |
 |---|---|
+| `AGENT_GUARD_DIR` | `scripts/hooks/token_guard.py`, `scripts/usage/thread_usage_report.py` |
 | `ANTHROPIC_API_KEY` | `scripts/oneoff/eval_meh2335_moderation.py` |
+| `BROWSERSTACK_ACCESS_KEY` | `scripts/ios-sim/browserstack_swipe.py` |
+| `BROWSERSTACK_USERNAME` | `scripts/ios-sim/browserstack_swipe.py` |
 | `CLOUDINARY_API_KEY` | `scripts/ops/cloudinary-export.py` |
 | `CLOUDINARY_API_SECRET` | `scripts/ops/cloudinary-export.py` |
 | `CLOUDINARY_CLOUD_NAME` | `scripts/ops/cloudinary-export.py` |
@@ -224,8 +228,11 @@
 | `GITHUB_REPOSITORY` | `scripts/ci/staging_health.py` |
 | `GITHUB_RUN_ID` | `.github/scripts/staging_smoke.py` |
 | `GITHUB_TOKEN` | `scripts/ci/staging_health.py` |
+| `IOS_GATE` | `scripts/ios-sim/swipe_host.py` |
+| `IOS_SAFARI_SWIPE` | `scripts/ios-sim/back_check.py` |
 | `KNOWLEDGE_TODAY` | `scripts/docs/knowledge_freshness.py` |
 | `MEH_EVAL_ANTHROPIC_API_KEY` | `scripts/oneoff/eval_meh2335_moderation.py` |
+| `PATH` | `scripts/ios-sim/swipe_check.py` |
 | `PENDING_PRODUCER_UUID` | `scripts/smoke_test.py` |
 | `PLACEHOLDER_CHECK_BASE` | `scripts/check_placeholder_search.py` |
 | `R2_ACCESS_KEY_ID` | `scripts/backup_production_db.py`, `scripts/restore_from_backup.py` |
@@ -248,10 +255,12 @@
 
 | משתנה | workflows |
 |---|---|
+| `secrets.BROWSERSTACK_ACCESS_KEY` | `iphone-real-device.yml` |
+| `secrets.BROWSERSTACK_USERNAME` | `iphone-real-device.yml` |
 | `secrets.CLAUDE_CODE_OAUTH_TOKEN` | `claude-review.yml` |
-| `secrets.DEMO_ADMIN_PASSWORD` | `e2e.yml` |
-| `secrets.DEMO_CONSUMER_PASSWORD` | `e2e.yml` |
-| `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml` |
+| `secrets.DEMO_ADMIN_PASSWORD` | `e2e.yml`, `golden-path.yml` |
+| `secrets.DEMO_CONSUMER_PASSWORD` | `e2e.yml`, `golden-path.yml` |
+| `secrets.DEMO_OWNER_PASSWORD` | `e2e.yml`, `golden-path.yml` |
 | `secrets.K6_CLOUD_PROJECT_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_STACK_ID` | `load-test.yml` |
 | `secrets.K6_CLOUD_TOKEN` | `load-test.yml` |
@@ -262,7 +271,7 @@
 | `secrets.SMOKE_ADMIN_EMAIL` | `staging-smoke.yml` |
 | `secrets.SMOKE_ADMIN_PASSWORD` | `staging-smoke.yml` |
 | `secrets.STAGING_DATABASE_URL_READONLY` | `backup-restore-verify.yml` |
-| `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `placeholder-search-cron.yml` +1 |
+| `secrets.VERCEL_AUTOMATION_BYPASS_SECRET` | `cls-measure.yml`, `deploy.yml`, `golden-path.yml` +3 |
 | `secrets.VERCEL_TOKEN` | `post-deploy-checks.yml` |
 | `vars.CI_MODE` | `backup-restore-verify.yml`, `changelog.yml`, `claude-review.yml` +17 |
 | `vars.RAILWAY_SERVICE_NAME` | `deploy.yml`, `staging-smoke.yml` |

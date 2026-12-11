@@ -29,6 +29,7 @@ import { useExperiencesNavGate } from "@/lib/use-experiences-nav-gate";
 import { HUB_GROUPS, hubLandingHref, isHubHref, isHubPath } from "@/lib/hub-landing";
 import { useHubNavGate } from "@/lib/use-hub-nav-gate";
 import Avatar from "@/components/ui/Avatar";
+import Pressable from "@/components/ui/Pressable";
 
 // MEH-4277: the animation features load after the page, not with it. The
 // indicator draws in place at once (initial={false}) and springs from the
@@ -429,6 +430,8 @@ export default function BottomNav() {
       <div
         ref={shellRef}
         className="vv-pin md:hidden fixed bottom-0 inset-x-0 z-bottom-nav flex justify-center px-[14px] pointer-events-none"
+        // Not drawn until the last tab is parsed (globals.css [data-parse-whole]).
+        data-parse-whole=""
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}
       >
         {/* MEH-4161: .nav-pill-glass is a SOLID surface now (no blur — WebKit
@@ -507,7 +510,7 @@ export default function BottomNav() {
 
           {/* Account — toggles the sheet (not a route). Avatar when logged in. */}
           <div className="relative flex-1 flex">
-            <button
+            <Pressable
               type="button"
               onClick={() => setSheetOpen((v) => !v)}
               aria-haspopup="dialog"
@@ -545,8 +548,9 @@ export default function BottomNav() {
                   {user?.name ? user.name.split(" ")[0] : t("nav.account")}
                 </span>
               </span>
-            </button>
+            </Pressable>
           </div>
+          <span data-parse-end="" hidden />
         </nav>
       </div>
 

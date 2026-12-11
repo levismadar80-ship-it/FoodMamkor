@@ -10,7 +10,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh3594_notifications_map.py -->
 
-101 send sites · 98 on a single channel.
+104 send sites · 101 on a single channel.
 
 | קובץ (`backend/app/`) | פונקציה | ערוצים | על מי |
 |---|---|---|---|
@@ -31,6 +31,7 @@
 | `routers/whatsapp_webhook.py` | `_maybe_process_optout` | וואטסאפ | בלי שורת עסק |
 | `services/access_request.py` | `request_access` | מייל | בעלת העסק |
 | `services/admin_digest.py` | `send_morning_digest` | מייל | בלי שורת עסק |
+| `services/auth_emails.py` | `send_admin_connection_notice` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_deletion_email` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_duplicate_attempt_email` | מייל | משתמשת (חשבון) |
 | `services/auth_emails.py` | `send_email_changed_notice` | מייל | משתמשת (חשבון) |
@@ -54,6 +55,7 @@
 | `services/cloudinary_usage_alert.py` | `_send_alert` | מייל | בלי שורת עסק |
 | `services/content_notifications.py` | `notify_kashrut_approved` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_kashrut_rejected` | מייל | בעלת העסק |
+| `services/content_notifications.py` | `notify_owner_brand_post` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_owner_new_review` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_recipe_approved` | מייל | בעלת העסק |
 | `services/content_notifications.py` | `notify_recipe_changes_requested` | מייל | בעלת העסק |
@@ -66,6 +68,7 @@
 | `services/draft_merge_emails.py` | `send_keep_owner_merged` | מייל | בית עסק / מנהלת |
 | `services/draft_merge_emails.py` | `send_other_owner_merged` | מייל | בית עסק / מנהלת |
 | `services/draft_merge_emails.py` | `send_owner_draft_merged` | מייל | בית עסק / מנהלת |
+| `services/email_failure_digest.py` | `tell_owner` | וואטסאפ | בעלת העסק |
 | `services/email_outbox.py` | `_handle` | מייל | בלי שורת עסק |
 | `services/experience_notifications.py` | `notify_host_approved` | מייל | בעלת העסק |
 | `services/experience_notifications.py` | `notify_host_changes_requested` | מייל | בעלת העסק |

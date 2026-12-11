@@ -306,13 +306,39 @@ test.describe("MEH-2824 · footer reaches the screen edge under the floating nav
 test.describe("MEH-2824 · desktop unchanged", () => {
   test.use({ viewport: { width: 1280, height: 900 } });
 
-  test("/he/join: no reserve on desktop, on either element", async ({ page }) => {
+  // MEH-4300: no nav reserve on desktop, but the chat launcher's 72px (24px
+  // from the bottom + its 48px pill), inside the green footer: without it the
+  // launcher covered «צרו קשר» and «הגדרות עוגיות» at the end of every page.
+  // The 72px is fixed CSS, not published by the lazy widget (which made the
+  // page grow 72px after Back, spec 58), so the widget's var stays empty.
+  test("/he/join: on desktop the footer reserves the chat launcher's room only", async ({ page }) => {
     await settle(page, "/he/join");
+    await expect(page.getByTestId("chat-launcher")).toBeVisible({ timeout: 10_000 });
+    expect(await rootVar(page, "--chat-fab-clearance")).toBe("");
     const m = await page.evaluate(() => ({
       body: getComputedStyle(document.body).paddingBottom,
       footer: getComputedStyle(document.querySelector("footer[data-site-footer]")!).paddingBottom,
     }));
-    expect(m).toEqual({ body: "0px", footer: "0px" });
+    expect(m).toEqual({ body: "0px", footer: "72px" });
+  });
+
+  // MEH-4300 (spec 58): the business page has no launcher, and it still keeps
+  // the same 72px, so leaving it with Back does not change the next page's
+  // height. With the reserve tied to the launcher this read 0px.
+  test("a business page: on desktop the footer keeps the same 72px with no launcher", async ({ page, request }) => {
+    const res = await request.get("/api/producers");
+    expect(res.ok(), "GET /producers must respond 2xx").toBeTruthy();
+    const slug = ((await res.json()) as Array<{ slug?: string }>).map((p) => p.slug).find(Boolean);
+    expect(slug, "the seeded backend must list a business with a slug").toBeTruthy();
+    // Not settle(): it waits for the launcher, which this page never has. The
+    // reserve is static CSS, so the first frame already carries it.
+    await page.addInitScript(() => localStorage.setItem("cookieConsent", "essential"));
+    await page.goto(`/he/${slug}`);
+    await expect(page.locator("footer[data-site-footer]")).toHaveCount(1, { timeout: 15_000 });
+    const footer = await page.evaluate(
+      () => getComputedStyle(document.querySelector("footer[data-site-footer]")!).paddingBottom,
+    );
+    expect(footer).toBe("72px");
   });
 
   // MEH-3198: with the cookie banner up the body reserve on /map is the

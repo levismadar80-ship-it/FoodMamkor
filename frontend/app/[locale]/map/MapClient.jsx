@@ -3,7 +3,7 @@
 
 import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CaretDown, MapPin, MapPinLine, Rows, X } from "@phosphor-icons/react";
+import { MapPin, MapPinLine, Rows, X } from "@phosphor-icons/react";
 
 import CitySearch from "@/components/CitySearch";
 import LocationModal from "@/components/LocationModal";
@@ -35,6 +35,9 @@ import { useFirstVisitHints } from "./state/useFirstVisitHints";
 import { sortProducers, useMapFilters } from "./state/useMapFilters";
 import { useMapSync } from "./state/useMapSync";
 import { useProducersFeed } from "./state/useProducersFeed";
+import { MARKET } from "@/lib/site-region";
+import SortSelect from "@/components/ui/SortSelect";
+import IconButton from "@/components/ui/IconButton";
 
 // MEH-970 chunk 2-lite — "קרוב אליי" near-me pill tuning.
 // Distance filter runs CLIENT-SIDE over the already-loaded producer set:
@@ -43,8 +46,9 @@ import { useProducersFeed } from "./state/useProducersFeed";
 // producer-band default ([32.4, 34.95] zoom 8, MapComponent.jsx:297-306) so
 // a "no businesses near you" result still shows ALL producers, never a blank.
 const NEAR_ME_RADIUS_KM = 25;
-const NEAR_ME_DEFAULT_CENTER = [32.4, 34.95];
-const NEAR_ME_DEFAULT_ZOOM = 8;
+// MEH-4443: the market table's /map default (Israel: [32.4, 34.95], zoom 8).
+const NEAR_ME_DEFAULT_CENTER = MARKET.map.center;
+const NEAR_ME_DEFAULT_ZOOM = MARKET.map.zoom;
 // MEH-2843: wait for the bottom sheet (and, since MEH-3119, the picked card
 // riding its edge) to settle (--map-sheet-anim is 300ms) before measuring
 // whether the tapped marker sits under it.
@@ -132,6 +136,13 @@ export default function MapPage({ initialChipGate = null }) {
   // it stays true until the visitor does something that could change it, so
   // the sheet can keep explaining the zoomed-out map it produced.
   const [nearMeEmpty, setNearMeEmpty] = useState(false);
+  // MEH-4540: a near-me fix whose "anyone near you?" check has not run yet.
+  // The check waits for the list of businesses (the check after
+  // handleGoToMyLocation): run over a list that has not arrived, it told a
+  // visitor standing next to businesses that there are none and flew the map
+  // away from her.
+  const [pendingNearMe, setPendingNearMe] = useState(null);
+  const [nearMeFlyHome, setNearMeFlyHome] = useState(0);
   // MEH-1864: the auto default is now read from two places (here and the
   // rating-data fallback below), so it is named once instead of spelled twice.
   const autoSort = userLoc ? "nearest" : "newest";
@@ -334,6 +345,10 @@ export default function MapPage({ initialChipGate = null }) {
     loadArea: feed.loadArea,
     setSheetSnap: hints.setSheetSnap,
   });
+  // MEH-4467: the ref object itself, so the React Compiler can keep the
+  // callbacks below memoized (a `sync.mapApiRef` dependency is a property
+  // read it cannot prove stable). Also read by the sheet-pan effect below.
+  const { mapApiRef } = sync;
 
   // ============================================================
   // Cross-hook handlers / effects (lifted from useFirstVisitHints
@@ -373,6 +388,7 @@ export default function MapPage({ initialChipGate = null }) {
       // Asking about a city answers the near-me question differently; the
       // old notice must not outlive it.
       setNearMeEmpty(false);
+      setPendingNearMe(null);
       const token = ++cityOriginRequestRef.current;
       setCityOriginPending(true);
       geocodeCity(city)
@@ -385,7 +401,7 @@ export default function MapPage({ initialChipGate = null }) {
           // Replaces any GPS fix — one key, so mutual exclusion is structural.
           setUserLocation(coords.lat, coords.lng, { source: SOURCE_CITY, city });
           setSortBy("nearest");
-          sync.mapApiRef.current
+          mapApiRef.current
             ?.getMap()
             ?.flyTo([coords.lat, coords.lng], CITY_FLY_ZOOM, { duration: 1.2 });
         })
@@ -400,7 +416,7 @@ export default function MapPage({ initialChipGate = null }) {
           if (token === cityOriginRequestRef.current) setCityOriginPending(false);
         });
     },
-    [sync.mapApiRef, t]
+    [mapApiRef, t]
   );
 
   // Was MapClient.jsx:171-180 — handleMapCitySelected
@@ -442,7 +458,7 @@ export default function MapPage({ initialChipGate = null }) {
         // MEH-1230: persist the fix so "מרחק" sort unlocks + card distance labels
         // render live (useUserLocation subscribers re-render on the event).
         setUserLocation(lat, lng);
-        sync.mapApiRef.current?.getMap()?.flyTo([lat, lng], 13, { duration: 1.2 });
+        mapApiRef.current?.getMap()?.flyTo([lat, lng], 13, { duration: 1.2 });
       },
       (err) => {
         setGpsLoading(false);
@@ -461,7 +477,7 @@ export default function MapPage({ initialChipGate = null }) {
       },
       { timeout: 8000, enableHighAccuracy: true }
     );
-  }, [gpsLoading, sync.mapApiRef]);
+  }, [gpsLoading, mapApiRef, t]);
 
   // MEH-2014: "מרחק" used to be <option disabled> whenever no fix was cached,
   // and the ONLY writer of a fix was a button on another page — so landing
@@ -515,6 +531,36 @@ export default function MapPage({ initialChipGate = null }) {
     [userLoc, t]
   );
 
+  // MEH-4547: one sort control for both shells (frontend.md «One control, one
+  // element»): the desktop list header and, since Sapir 10/12, the phone's
+  // bottom-sheet count row. The two mounts differ only in their test id.
+  // The sheet's peek row is 20px of text: its select takes -my-3 so the 44px
+  // tap target adds no height there (a taller row slid the first card under
+  // the bottom nav, map-back-restore on #6295).
+  const renderSortSelect = (testId, marginClass = "-my-2.5") => (
+      <SortSelect
+        label={t("map.client.sort.label")} className={marginClass} textClassName="text-sm"
+          value={effectiveSort}
+          data-testid={testId}
+          onChange={(e) => handleSortChange(e.target.value)}
+          disabled={geoSortPending}
+          aria-label={t("map.client.sort.aria_label")}
+          aria-busy={geoSortPending || undefined}
+        >
+          {/* MEH-2014: never `disabled`. Choosing it without a known
+              location ASKS for one (handleSortChange) instead of
+              sitting grey with no explanation. */}
+          <option value="nearest">{t("map.client.sort.nearest")}</option>
+          {/* MEH-1864: rating axis only once enough businesses carry a
+              review — otherwise it orders the list on data almost
+              nobody has. nearest + newest remain, so the control stays. */}
+          {ratingSortEnabled && (
+            <option value="rating">{t("map.client.sort.top_rated")}</option>
+          )}
+          <option value="newest">{t("map.client.sort.newest")}</option>
+      </SortSelect>
+  );
+
   // MEH-2014: the counterpart to persisting the fix across tab close. Without
   // a way out, a stored location would be permanent — session scope used to
   // be the (invisible) exit, and this is the visible one that replaces it.
@@ -522,6 +568,7 @@ export default function MapPage({ initialChipGate = null }) {
     clearUserLocation();
     // MEH-2639: the notice described a location that no longer exists.
     setNearMeEmpty(false);
+    setPendingNearMe(null);
     // Drop an explicit "nearest" too. Leaving it would sort by a location that
     // no longer exists, which sortProducers renders as the unchanged input
     // order — a list that silently stops meaning what its label says. `null`
@@ -537,32 +584,53 @@ export default function MapPage({ initialChipGate = null }) {
   // MEH-932 default view so the map shows ALL producers instead of a blank
   // near-me result. It NEVER clears the producer set (allProducers untouched).
   const handleGoToMyLocation = useCallback(() => {
-    sync.mapApiRef.current?.goToMyLocation(
+    mapApiRef.current?.goToMyLocation(
       () => setLocationModalOpen(true),
-      ({ lat, lng }) => {
-        // MEH-1938 chunk 3: read through producerPoints() instead of
-        // Producer.lat/lng directly — was Producer.lat/lng-only, whose 07/08
-        // citation (MapClient.jsx:348-350) had already drifted to this site
-        // by the time this chunk landed; re-verified live via grep.
-        // MEH-3054: the pins the map DRAWS (one per business unless the
-        // «איסוף עצמי» chip is on), so "nothing near you" matches the screen.
-        const hasNearby = feed.allProducers.some((p) =>
-          mapPinPoints(p, { expanded: filters.showAllPickupPoints }).some(
-            (pt) => haversineKm(lat, lng, pt.lat, pt.lng) <= NEAR_ME_RADIUS_KM
-          )
-        );
-        // MEH-2639: was `showToast.info(...)`. A toast is gone in four seconds
-        // and the visitor is left looking at a zoomed-out map with no idea why
-        // it moved; the explanation has to persist as long as the state does.
-        setNearMeEmpty(!hasNearby);
-        if (!hasNearby) {
-          sync.mapApiRef.current
-            ?.getMap()
-            ?.flyTo(NEAR_ME_DEFAULT_CENTER, NEAR_ME_DEFAULT_ZOOM, { duration: 1.2 });
-        }
-      }
+      // MEH-4540: only record the fix here. This callback holds the list as it
+      // was at the tap, which is empty when the tap came before the first load
+      // answered; the check below reads the current one, once it is loaded.
+      ({ lat, lng }) => setPendingNearMe({ lat, lng })
     );
-  }, [sync.mapApiRef, feed.allProducers, filters.showAllPickupPoints]);
+  }, [mapApiRef]);
+
+  // MEH-4540: the empty-near-me check, run once the list is loaded. While a
+  // load is in flight (the first one, or a chip reload) it waits. A failed
+  // load drops it: the list shows its own error, and «no businesses near you»
+  // would be a claim about a list we do not have. Run during render, React's
+  // pattern for state that follows other state (react.dev «You Might Not Need
+  // an Effect», adjusting state when a prop changes); only the camera move,
+  // which touches Leaflet, is an effect.
+  if (pendingNearMe && !feed.loading) {
+    setPendingNearMe(null);
+    if (!feed.loadError) {
+      const { lat, lng } = pendingNearMe;
+      // MEH-1938 chunk 3: read through producerPoints() instead of
+      // Producer.lat/lng directly — was Producer.lat/lng-only, whose 07/08
+      // citation (MapClient.jsx:348-350) had already drifted to this site
+      // by the time this chunk landed; re-verified live via grep.
+      // MEH-3054: the pins the map DRAWS (one per business unless the
+      // «איסוף עצמי» chip is on), so "nothing near you" matches the screen.
+      const hasNearby = feed.allProducers.some((p) =>
+        mapPinPoints(p, { expanded: filters.showAllPickupPoints }).some(
+          (pt) => haversineKm(lat, lng, pt.lat, pt.lng) <= NEAR_ME_RADIUS_KM
+        )
+      );
+      // MEH-2639: was `showToast.info(...)`. A toast is gone in four seconds
+      // and the visitor is left looking at a zoomed-out map with no idea why
+      // it moved; the explanation has to persist as long as the state does.
+      setNearMeEmpty(!hasNearby);
+      if (!hasNearby) setNearMeFlyHome((n) => n + 1);
+    }
+  }
+
+  // MEH-4540: nobody within 25 km — back to the default view, where every
+  // business shows. One flight per empty result (the counter above).
+  useEffect(() => {
+    if (!nearMeFlyHome) return;
+    mapApiRef.current
+      ?.getMap()
+      ?.flyTo(NEAR_ME_DEFAULT_CENTER, NEAR_ME_DEFAULT_ZOOM, { duration: 1.2 });
+  }, [nearMeFlyHome, mapApiRef]);
 
   // MEH-970: the 800ms first-visit auto-open of LocationModal was removed
   // here — /map now renders immediately on the MEH-932 producer-band default
@@ -635,16 +703,16 @@ export default function MapPage({ initialChipGate = null }) {
             <span className="min-w-0 truncate" data-testid="sort-origin-label">
               {originLabel}
             </span>
-            <button
+            <IconButton
               type="button"
               onClick={handleClearLocation}
               data-testid="clear-user-location"
-              aria-label={t("map.client.sort.clear_location")}
+              label={t("map.client.sort.clear_location")}
               title={t("map.client.sort.clear_location")}
               className="inline-flex shrink-0 items-center justify-center w-11 h-11 -my-3 rounded-full hover:opacity-80 focus-ring"
             >
               <X size={12} weight="bold" aria-hidden="true" />
-            </button>
+            </IconButton>
           </span>
         )}
       </div>
@@ -756,7 +824,6 @@ export default function MapPage({ initialChipGate = null }) {
   // pan's moveend would consume the fly's programmatic flag so the fly's own
   // moveend raised the banner. So: if the map is moving when the sheet has
   // settled, measure and pan once that move has ended.
-  const { mapApiRef } = sync;
   const { sheetSnap } = hints;
   useEffect(() => {
     if (!selectedProducer || typeof window === "undefined") return undefined;
@@ -936,12 +1003,12 @@ export default function MapPage({ initialChipGate = null }) {
           <div className="p-4 pb-2 flex items-center justify-between shrink-0">
             <h1 className="font-headline-md text-xl font-bold text-text">{t("map.client.title")}</h1>
             <div className="flex gap-1">
-              <button type="button" onClick={() => hints.setSplitRatio("50fr 50fr")} aria-label={t("map.client.aria.split_50_50")} className={`p-1.5 rounded-md transition ${hints.splitRatio.startsWith("50") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
+              <IconButton type="button" onClick={() => hints.setSplitRatio("50fr 50fr")} label={t("map.client.aria.split_50_50")} className={`p-1.5 rounded-md transition ${hints.splitRatio.startsWith("50") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
                 <Rows size={18} weight="bold" />
-              </button>
-              <button type="button" onClick={() => hints.setSplitRatio("25fr 75fr")} aria-label={t("map.client.aria.split_25_75")} className={`p-1.5 rounded-md transition ${hints.splitRatio.startsWith("25") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
+              </IconButton>
+              <IconButton type="button" onClick={() => hints.setSplitRatio("25fr 75fr")} label={t("map.client.aria.split_25_75")} className={`p-1.5 rounded-md transition ${hints.splitRatio.startsWith("25") ? "bg-primary text-white" : "text-fg-muted hover:bg-green-50"}`}>
                 <MapPinLine size={18} weight="bold" />
-              </button>
+              </IconButton>
             </div>
           </div>
           <div className="px-4 pb-3 shrink-0">
@@ -989,38 +1056,7 @@ export default function MapPage({ initialChipGate = null }) {
                   is the AA tap floor and -my-2.5 keeps the count row compact
                   (MEH-825 pattern). Keyboard focus uses a ring (box-shadow),
                   NOT text-decoration — underline is unreliable on native <select>. */}
-              <div className="relative inline-flex items-center shrink-0 -my-2.5">
-                {/* Static label so the control reads as "מיון: <mode>" — the
-                    select's own value alone looked like a caption, not a control */}
-                <span className="text-sm text-fg-muted" aria-hidden="true">{t("map.client.sort.label")}</span>
-                <select
-                  value={effectiveSort}
-                  data-testid="map-sort-select"
-                  onChange={(e) => handleSortChange(e.target.value)}
-                  disabled={geoSortPending}
-                  aria-label={t("map.client.sort.aria_label")}
-                  aria-busy={geoSortPending || undefined}
-                  className="appearance-none bg-transparent border-0 text-sm font-medium text-primary min-h-touch ps-1 pe-6 cursor-pointer rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 disabled:opacity-50"
-                >
-                  {/* MEH-2014: never `disabled`. Choosing it without a known
-                      location ASKS for one (handleSortChange) instead of
-                      sitting grey with no explanation. */}
-                  <option value="nearest">{t("map.client.sort.nearest")}</option>
-                  {/* MEH-1864: rating axis only once enough businesses carry a
-                      review — otherwise it orders the list on data almost
-                      nobody has. nearest + newest remain, so the control stays. */}
-                  {ratingSortEnabled && (
-                    <option value="rating">{t("map.client.sort.top_rated")}</option>
-                  )}
-                  <option value="newest">{t("map.client.sort.newest")}</option>
-                </select>
-                <CaretDown
-                  size={14}
-                  weight="bold"
-                  aria-hidden="true"
-                  className="pointer-events-none absolute end-1 text-primary"
-                />
-              </div>
+              {renderSortSelect("map-sort-select")}
             </div>
             {/* MEH-2014: announces the pending state for screen readers, which
                 cannot see the greyed <select>. The visible way out (the origin
@@ -1108,8 +1144,8 @@ export default function MapPage({ initialChipGate = null }) {
           <div className="mb-2">
             <CitySearch id="map-city-search-mobile" label={t("map.client.city_search.label")} value={filters.cityFilter} onChange={filters.setCityFilter} onSubmit={handleCitySearchSubmit} placeholder={t("map.client.city_search.placeholder")} />
           </div>
-          {/* MEH-2014: the mobile half of the clear affordance. There is no sort
-              <select> on this shell, but the NearMePill writes a location here,
+          {/* MEH-2014: the mobile half of the clear affordance. The sort
+              <select> sits in the sheet's count row (MEH-4547), and the NearMePill writes a location here,
               and a persisted fix with no way out is the failure this ticket's
               "explicit clear" requirement exists to prevent. MEH-2506: a compact
               tag on the active-filter row under the chips (FilterChipsBar),
@@ -1195,6 +1231,7 @@ export default function MapPage({ initialChipGate = null }) {
           nearMeEmpty={nearMeEmpty}
           hasOrigin={!!userLoc || filters.cityFilter.trim() !== ""}
           rideExtraPx={showPickCard ? pickCardHeight : 0}
+          sortControl={renderSortSelect("map-sort-select-sheet", "-my-3")}
           loadError={feed.loadError}
           onRetry={feed.retry}
         >

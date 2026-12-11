@@ -8,7 +8,7 @@ Does NOT: build the snapshot (services/leads_sync.py), write anything, or use
           that get_current_user enforces, so admin routes are out of reach.
 Related:  backend/app/routers/whatsapp_webhook.py:158 (the same fail-closed,
           constant-time secret check) · backend/app/config.py leads_sync_token.
-History:  MEH-4310 (creation).
+History:  MEH-4310 (creation); MEH-4536 (leads).
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from app.config import settings
 from app.database import get_db
 from app.rate_limit import limiter
 from app.schemas.leads_sync import LeadsSyncOut
-from app.services.leads_sync import leads_snapshot
+from app.services.leads_sync import leads_list, leads_snapshot
 from app.utils.clock import utc_now
 
 logger = logging.getLogger(__name__)
@@ -58,7 +58,8 @@ def leads_sync(
     x_leads_sync_token: str | None = Header(default=None),
     db: Session = Depends(get_db),
 ) -> LeadsSyncOut:
-    """Every business on the site with its status, owner and claim-link state.
+    """Every business on the site with its status, owner and claim-link state,
+    and every outreach lead (MEH-4536) without its suggester.
 
     Header `X-Leads-Sync-Token` must equal `LEADS_SYNC_TOKEN`. No email and no
     owner name in the answer; phones are there because the sheet matches rows
@@ -67,8 +68,11 @@ def leads_sync(
     _check_token(x_leads_sync_token)
     response.headers["Cache-Control"] = "no-store"
     rows = leads_snapshot(db)
+    leads = leads_list(db)
     return LeadsSyncOut(
         generated_at=utc_now().replace(tzinfo=timezone.utc).isoformat(),
         count=len(rows),
         businesses=rows,
+        leads_count=len(leads),
+        leads=leads,
     )

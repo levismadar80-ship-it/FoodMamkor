@@ -38,7 +38,7 @@ from __future__ import annotations
 import logging
 
 from dataclasses import asdict, dataclass
-from datetime import date
+from datetime import date, datetime
 from collections.abc import Sequence
 from typing import Any
 from uuid import UUID
@@ -109,11 +109,17 @@ class SearchFilters:
     low_carb: bool | None = None
     allergen_free: list[str] | None = None  # MEH-4360
     cuisine: Sequence[str] | None = None  # MEH-4368: «סגנון מטבח», OR within
+    open_saturday: bool | None = None  # MEH-4475: «פתוח בשבת»
+    no_kashrut_certificate: bool | None = None  # MEH-4476: «בלי תעודת כשרות»
     # paging and order
     sort: str | None = None
     limit: int = 100
     offset: int = 0
     exclude: UUID | str | None = None
+    # MEH-2109: cursor paging — leave out businesses created after this moment.
+    created_before: datetime | None = None
+    # MEH-2109: only businesses changed or added at or after this moment.
+    updated_since: datetime | None = None
     # MEH-4369: internal — only these businesses. Set by the meaning-based
     # fallback, never read from a request.
     ids: list[UUID] | None = None

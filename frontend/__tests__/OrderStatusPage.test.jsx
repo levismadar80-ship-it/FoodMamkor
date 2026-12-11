@@ -176,6 +176,16 @@ describe("what each status shows", () => {
     expect(screen.getByText("לתשלום לבית העסק: 71 ₪")).toBeTruthy();
   });
 
+  // MEH-4542 (pilot 10/12): a delivery order has no pickup, so its code line
+  // says when to say it, and never «באיסוף».
+  it("confirmed delivery: the code with the delivery line, not the pickup one", () => {
+    show(order({ status: "confirmed", fulfilment: "delivery", pickup_code: "4821" }));
+    const box = screen.getByTestId("order-code");
+    expect(box.textContent).toContain("4821");
+    expect(box.textContent).toContain(he.order_status.code_delivery);
+    expect(box.textContent).not.toContain(he.order_status.code);
+  });
+
   it("past the cutoff: no cancel button, the approved line instead", () => {
     show(order({ status: "confirmed", can_cancel: false }));
     expect(screen.queryByTestId("order-cancel")).toBeNull();
@@ -267,6 +277,24 @@ describe("the page around it", () => {
     expect(screen.getByTestId("order-headline")).toBeTruthy();
   });
 
+  // MEH-4543 (pilot 10/12): `#t=` is no element, so Next keeps the order
+  // sheet's scroll and the page opened at its footer.
+  it("a link with the token opens at the top of the page", async () => {
+    api.post.mockResolvedValue({ data: order() });
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    await act(async () => mount(`#t=${TOKEN}`));
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    scrollTo.mockRestore();
+  });
+
+  it("opened by id, with no token, the page leaves the scroll alone", async () => {
+    api.post.mockResolvedValue({ data: order() });
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    await act(async () => mount(""));
+    expect(scrollTo).not.toHaveBeenCalled();
+    scrollTo.mockRestore();
+  });
+
   it("with no token it asks by id, with the login", async () => {
     api.post.mockResolvedValue({ data: order() });
     await act(async () => mount(""));
@@ -355,6 +383,35 @@ describe("a note on a dish (MEH-4073)", () => {
   it("the buyer sees her note under that dish", () => {
     show(order({ items: [{ name: "חלה", qty: 2, note: "בלי שומשום", unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false }] }));
     expect(screen.getByTestId("order-line-note").textContent).toBe("הערה: ⁨בלי שומשום⁩");
+  });
+});
+
+describe("a photo beside each dish (MEH-4518)", () => {
+  const PHOTO = "https://res.cloudinary.com/demo/image/upload/v1/challah.jpg";
+  const dish = (name, image_url) => ({ name, qty: 1, unit_price_agorot: 2800, price_unit: "unit", price_is_estimate: false, contains_alcohol: false, image_url });
+  const cells = () => [...screen.getByTestId("order-lines").querySelectorAll('[data-testid="product-thumb"]')];
+
+  it("no photo: the line keeps its initial cell, hidden from screen readers", () => {
+    show(order({ items: [dish("חלה", null)] }));
+    expect(cells()).toHaveLength(1);
+    expect(cells()[0].querySelector("img")).toBeNull();
+    expect(cells()[0].textContent).toContain("ח");
+    expect(cells()[0].querySelector('[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it("the photo is decorative, and a dish's note stays in its own row beside it", () => {
+    show(order({ items: [{ ...dish("חלה", PHOTO), note: "בלי שומשום" }] }));
+    const [cell] = cells();
+    expect(cell.querySelector("img").getAttribute("alt")).toBe("");
+    expect(cell.closest("li").querySelector('[data-testid="order-line-note"]')).not.toBeNull();
+  });
+
+  it("1 and many: each line shows its own product's photo, a line without one its initial", () => {
+    show(order({ items: [dish("חלה", PHOTO), dish("עוגה", null), dish("לחמניה", PHOTO.replace(".jpg", "-2.jpg"))] }));
+    const [first, second, third] = cells();
+    expect(first.querySelector("img")).not.toBeNull();
+    expect(second.querySelector("img")).toBeNull();
+    expect(third.querySelector("img")?.getAttribute("src")).toContain(encodeURIComponent("-2.jpg"));
   });
 });
 

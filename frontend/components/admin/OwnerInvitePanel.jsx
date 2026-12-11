@@ -14,6 +14,7 @@ import { getWhatsAppHref } from "@/lib/utils";
 import Input from "@/components/ui/Input";
 import OwnerDetachControl from "@/components/admin/OwnerDetachControl";
 import Checkbox from "@/components/ui/Checkbox";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 /**
  * Module:   OwnerInvitePanel
@@ -272,7 +273,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
   return (
     <section
       data-testid="owner-invite-panel"
-      className="bg-surface rounded-md border border-border p-6 mb-6 max-w-4xl"
+      className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl"
     >
       <h2 className="font-semibold text-lg mb-2 text-primary">{account("label")}</h2>
 
@@ -341,15 +342,14 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
             >
               {messageCopied ? t("message_copied") : t("copy_message")}
             </Button>
-            <a
+            <ExternalLink
               href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
+              newTab
               data-testid="owner-invite-whatsapp"
               className="min-h-touch inline-flex items-center justify-center bg-surface border border-primary text-primary rounded-full px-4 py-2 text-sm font-medium hover:bg-background transition"
             >
               {t("send_whatsapp")}
-            </a>
+            </ExternalLink>
           </div>
           <p className="text-xs text-muted mt-2" data-testid="owner-invite-expires">
             {t("expires", { date: fmtDate(minted.expires_at) })}

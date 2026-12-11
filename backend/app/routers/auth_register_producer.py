@@ -34,6 +34,7 @@ from app.auth import (
     hash_password,
 )
 from app.config import settings
+from app.services.social_consent import consent_columns
 from app.services.auth_emails import (
     send_duplicate_attempt_email as _send_duplicate_attempt_email,
     send_verify_email as _send_verify_email,
@@ -46,6 +47,7 @@ from app.services.signup_race import (  # MEH-4104
     commit_new_oauth_user,
     commit_new_signup,
     drop_orphan_avatar,
+    user_by_email,  # Refs MEH-4259: one address, any letter case
 )
 from app.services import one_time_secret  # stored tokens are hashes
 from app.services.verify_session import set_signup_marker
@@ -296,6 +298,8 @@ async def register_producer(
             declared_at=datetime.now(timezone.utc),
             declaration_version=DECLARATION_VERSION,
             **farmer_stamp,  # MEH-2923: grower declaration, its own record
+            # MEH-3326: the optional «אפשר לפרסם…» box, unticked by default.
+            **consent_columns(data.social_consent, "register"),
             # MEH-2100: registration creates a DRAFT, not a queue entry. The
             # business is invisible to the admin review queue until the owner
             # presses "שליחה לבדיקה" (POST /producers/me/submit-for-review),
@@ -523,7 +527,7 @@ async def register_producer(
     # computed unconditionally — discarded on the collision branches.
     pwd_hash = await asyncio.to_thread(hash_password, data.password)
 
-    existing_user = db.query(User).filter(User.email == data.email).first()
+    existing_user = user_by_email(db, data.email)
     if existing_user is None:
         # New email — create producer + user. Producer-side rows (Producer,
         # ProducerCategory, DeliveryArea) and producer-specific notifications
@@ -555,6 +559,8 @@ async def register_producer(
             declared_at=datetime.now(timezone.utc),
             declaration_version=DECLARATION_VERSION,
             **farmer_stamp,  # MEH-2923: grower declaration, its own record
+            # MEH-3326: the optional «אפשר לפרסם…» box, unticked by default.
+            **consent_columns(data.social_consent, "register"),
             # MEH-2100: see the upgrade branch above — same value, same reason.
             # These two branches are the only Producer writers on this route
             # and both had to move; a fix to one alone would have left the
@@ -781,7 +787,7 @@ def register_producer_oauth(
 
     # 2. Fall back to email lookup — MEH-166 takeover guard.
     if not user:
-        user = db.query(User).filter(User.email == email).first() if email else None
+        user = user_by_email(db, email)
         if not user:
             # MEH-375 (YF-4): re-host the Google avatar only on the
             # new-user creation path. Apple has no picture and the

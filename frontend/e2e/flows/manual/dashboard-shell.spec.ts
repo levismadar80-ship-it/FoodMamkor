@@ -484,7 +484,9 @@ test.describe("dashboard shell — tab nav", () => {
       new RegExp(`/producer/${PRODUCER_ID}$`),
     );
 
-    await page.unrouteAll({ behavior: "ignoreErrors" });
+    // No unrouteAll: the newest matching route runs first, so the second
+    // stubSession wins. unrouteAll also dropped the fixture's email-status stub;
+    // its 401 ended the fake session at random (same cause as #6232).
     await stubSession(page, { producerId: null });
     await openOverview(page);
     await expect(tabNav(page).getByRole("link", { name: "צפייה בעמוד" })).toHaveCount(0);
@@ -512,7 +514,7 @@ test.describe("dashboard shell — KPI strip", () => {
   // been rewritten (drift D4) and which this test only checks the absence of
   // inside the strip; asserting the row would be a coverage claim this file
   // does not earn.
-  test("four KPIs in the locked DOM order, one uniform window label, no deltas", async ({
+  test("three 7-day counters under one window label, the all-time rating apart, no deltas", async ({
     page,
   }) => {
     await stubSession(page, { analytics: WITH_ACTIVITY });
@@ -524,24 +526,29 @@ test.describe("dashboard shell — KPI strip", () => {
 
     const strip = page.getByTestId("overview-kpi-strip");
     await expect(strip).toBeVisible();
-    const cards = strip.locator("> div");
-    await expect(cards).toHaveCount(4);
+    const window7d = page.getByTestId("overview-kpi-window");
+    const counters = window7d.locator("xpath=following-sibling::div[1]/div");
+    await expect(counters).toHaveCount(3);
 
-    // DOM order IS the locked RTL order (page.js:983): the dir=rtl 2-col grid
-    // lays kpis[0] out top-right. Asserting the order, not just membership.
+    // DOM order IS the RTL order: the dir=rtl grid lays kpis[0] out on the
+    // right. Asserting the order, not just membership.
     for (const [i, label] of [
       "קליקים בוואטסאפ",
       // MEH-2430 renamed this KPI (was «קליקים ליצירת קשר (בלי וואטסאפ)»).
       "קליקים על טלפון, אתר ועוד",
-      "דירוג",
       "צפיות",
     ].entries()) {
-      await expect(cards.nth(i), `KPI ${i} must be «${label}»`).toContainText(label);
+      await expect(counters.nth(i), `KPI ${i} must be «${label}»`).toContainText(label);
     }
 
-    // Uniform window label on the three counters; rating carries its own sub.
-    await expect(strip.getByText("7 הימים האחרונים")).toHaveCount(3);
-    await expect(cards.nth(2)).toContainText("8 ביקורות");
+    // MEH-4451: the window is said once, above the three counters it covers;
+    // the rating (every review ever) sits outside them with its review count.
+    await expect(window7d).toHaveText("7 הימים האחרונים");
+    await expect(strip.getByText("7 הימים האחרונים")).toHaveCount(1);
+    await expect(counters.filter({ hasText: "דירוג" })).toHaveCount(0);
+    const rating = page.getByTestId("overview-kpi-rating");
+    await expect(rating).toContainText("דירוג");
+    await expect(rating).toContainText("8 ביקורות");
 
     // No trend arrows/deltas anywhere in the strip — the AC's "labeled deltas"
     // was superseded by data reality (the payload has no prior-period counts).
@@ -675,7 +682,7 @@ test.describe("dashboard shell — insights", () => {
     await openInsights(page);
     await expect(page.getByTestId("city-bar")).toHaveCount(3);
 
-    await page.unrouteAll({ behavior: "ignoreErrors" });
+    // No unrouteAll: the newest matching route runs first (see the link test).
     await stubSession(page, { topCities: [{ city: "חיפה", count: 2 }] });
     await openInsights(page);
     // Same list, no bars — the substitution is what the row is about.

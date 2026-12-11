@@ -24,6 +24,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
 
+from app.market import MARKET  # MEH-4444: the calling code is the market's
 from app.models import InboundMessage, User, UserPhoneOtpToken
 from app.services import one_time_secret
 from app.utils.clock import utc_now
@@ -191,6 +192,26 @@ def confirm(db: Session, user: User, code: str) -> bool:
     return True
 
 
+def keep_order_proved_phone(user: User, proved: str) -> None:
+    """A signed-in buyer proved `proved` (canonical) with an order's WhatsApp
+    code: the same proof `confirm` takes. Her account keeps it, verified, so
+    the next order sheet fills it in and asks no code (Wolt, Shop Pay).
+
+    Only an empty account phone, or the same number not yet verified, is
+    filled; another number on her account is hers to change in her profile.
+    WhatsApp alert consent is NOT set: an order is not a yes to alerts.
+    Caller commits (it is mid-order)."""
+    if user.phone:
+        if canonical_il_msisdn(str(user.phone)) != proved or is_verified(user):
+            return
+    else:
+        # The local form the profile field shows (972501234567 → 0501234567).
+        cc = MARKET.phone_country_code
+        local = "0" + proved[len(cc) :] if proved.startswith(cc) else proved
+        user.phone = local  # type: ignore[assignment]
+    user.phone_verified_at = datetime.now(timezone.utc)  # type: ignore[assignment]
+
+
 def on_phone_changed(db: Session, user: User) -> None:
     """A new phone is unverified, and codes sent to the old one die.
 
@@ -209,6 +230,7 @@ __all__ = [
     "can_get_whatsapp",
     "confirm",
     "is_verified",
+    "keep_order_proved_phone",
     "on_phone_changed",
     "prepare_send",
 ]

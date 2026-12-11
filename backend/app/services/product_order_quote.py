@@ -12,6 +12,8 @@ Related:  app/services/product_order_create.py::order_lines (one pricing rule),
 History:  MEH-3216 stage 5c (creation); MEH-4200 (`for_owner`)
 """
 
+from collections.abc import Sequence
+
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -19,6 +21,7 @@ from app.data.cities import canonical_city
 from app.models.models import Producer
 from app.models.product_orders import ProducerOrderSettings
 from app.schemas.product_order_buy import OrderQuoteIn, OrderQuoteOut
+from app.schemas.product_order_owner_add import FreeLineIn  # MEH-4518
 from app.services import product_order_delivery as delivery
 from app.services.product_order_create import (
     BELOW_MINIMUM_DETAIL,
@@ -27,6 +30,7 @@ from app.services.product_order_create import (
     TOO_LARGE_DETAIL,
     order_lines,
 )
+from app.services.product_order_free_lines import free_lines  # MEH-4518
 from app.services.product_order_menu import takes_orders
 
 
@@ -35,12 +39,16 @@ def _conflict(detail: str) -> HTTPException:
 
 
 def quote_order(
-    db: Session, body: OrderQuoteIn, for_owner: bool = False
+    db: Session,
+    body: OrderQuoteIn,
+    for_owner: bool = False,
+    free_items: Sequence[FreeLineIn] = (),
 ) -> OrderQuoteOut:
     """The same refusals as the order route, in the same Hebrew, for the
     parts a quote can know: a product gone, the minimum, the city.
     MEH-4200: `for_owner` — the business adding an order itself, which its
-    own minimum does not bind (product_order_create._below_minimum)."""
+    own minimum does not bind (product_order_create._below_minimum).
+    MEH-4518: `free_items`, the owner's lines that are not on the menu."""
     producer = db.query(Producer).filter(Producer.id == body.producer_id).first()
     row = (
         db.query(ProducerOrderSettings)
@@ -52,6 +60,7 @@ def quote_order(
             status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND_DETAIL
         )
     lines = order_lines(db, body, bool(row.alcohol_licensed))
+    lines += free_lines(free_items)  # MEH-4518
     subtotal = sum(int(line.unit_price_agorot) * int(line.qty) for line in lines)
     if subtotal > MAX_ORDER_TOTAL_AGOROT:
         raise _conflict(TOO_LARGE_DETAIL)

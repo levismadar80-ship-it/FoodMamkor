@@ -1,0 +1,68 @@
+# One row per API route that anyone may call and that writes (MEH-4454).
+# <METHOD /path>\t<why it is open, and what protects it>
+POST /auth/apple	sign-in: runs before there is a session; provider token verified in the handler
+POST /auth/check-password	strength check while typing a new password, before an account exists; stores nothing
+POST /auth/forgot-password	the user cannot sign in; always answers the same, so it reveals no account
+POST /auth/google	sign-in: runs before there is a session; Google ID token verified in the handler
+POST /auth/google/code	sign-in: runs before there is a session; OAuth code exchanged with Google
+POST /auth/login	sign-in: runs before there is a session; 5/minute per IP + a self-clearing ceiling of 10 failed attempts per address in 15 minutes (MEH-3372), no account lockout
+POST /auth/logout	clears the refresh cookie; harmless without one
+POST /auth/owner-invite/accept	the invite token from the e-mail is the credential
+POST /auth/owner-invite/email-code	the invite token from the e-mail is the only credential (the code mails to an address the token holder chooses, not a second factor); 5/hour per IP
+POST /auth/passkey/login/recovery	admin recovery-code sign-in, before there is a session
+POST /auth/passkey/login/verify	passkey sign-in, before there is a session; WebAuthn signature verified
+POST /auth/refresh	the refresh cookie is the credential
+POST /auth/register	account creation happens before there is an account
+POST /auth/register/producer	business signup creates the account
+POST /auth/register/producer/oauth	business signup with Google; provider token verified in the handler
+POST /auth/reset-password	the e-mailed reset token is the credential
+POST /business-suggestions	writes to or merges into the private outreach lead queue (never shown publicly); honeypot field; 5/hour per IP
+POST /category-requests	a business asks for a category during signup, before it has an account; admin reviews
+POST /chat	the site assistant answers visitors; rate limited, AI fail-open
+POST /cities/match	autocomplete on public forms; reads only
+POST /contact	the public contact form; stores the message for the admin; 5/hour per IP
+POST /delivery-waitlist/host-confirm	the e-mailed host token is the credential
+POST /delivery-waitlist/unsubscribe	the e-mailed token is the credential
+POST /events/{event_id}/registrations	guests sign up to an event without an account
+POST /experiences/validate	checks a workshop form while it is filled in; stores nothing; spends AI budget with only a per-IP cap (30/hour), no site-wide cap
+POST /experiences/{experience_id}/registrations	guests sign up to a workshop without an account
+POST /mcp	public read-only AI connector (MEH-2109); no personal data
+POST /mcp/admin	AI connector for the admin account; OAuth bearer token (admin role + passkey) checked in the handler; off unless MCP_ADMIN_ENABLED
+POST /mcp/customer	AI connector for a customer; OAuth bearer token checked in the handler; off unless MCP_CUSTOMER_ENABLED
+POST /mcp/owner	AI connector for a business owner; OAuth bearer token checked in the handler
+POST /newsletter	newsletter signup; double opt-in by e-mail
+POST /newsletter/confirm	the e-mailed confirm token is the credential
+POST /newsletter/unsubscribe	the e-mailed token is the credential
+POST /newsletter/unsubscribe/one-click	RFC 8058 one-click unsubscribe from the mail client; the token is the credential
+POST /oauth/authorize/check	OAuth flow for AI apps; checks the client before the consent screen
+POST /oauth/authorize/deny	OAuth flow: the user declines consent
+POST /oauth/register	OAuth dynamic client registration (RFC 7591), required by MCP clients
+POST /oauth/revoke	OAuth token revocation (RFC 7009); the token is the credential
+POST /oauth/token	OAuth token endpoint; the code or refresh token is the credential
+POST /page-freshness/confirm	the signed token in the monthly e-mail is the credential
+POST /pricing/ai-fill	public pricing calculator reads a price message; stores nothing; per-visitor and site-wide caps
+POST /pricing/ai-fill-image	public pricing calculator reads a photo; stores nothing; per-visitor and site-wide caps
+POST /producer-access-request	a visitor asks the owner of an existing page for access; mails the OWNER (not an admin), only when the typed phone matches that business; 3/hour + 10/day per IP, per-business daily cap
+POST /producer-claim/new-link-request	a lapsed claim token is the credential; only notifies the admin, never mints or returns a link; same answer for any token; 5/hour per IP + per-business cooldown
+POST /producer-claim/preview	the claim token is the credential
+POST /producer-identity-check	signup duplicate check before an account exists; ACCEPTED DISCLOSURE: answers any phone with whether a business exists and a masked owner e-mail; 10/minute + 60/hour per IP
+POST /producers/{producer_id}/contact-click	click count (anonymous for visitors, attributed when signed in)
+POST /producers/{producer_id}/delivery-waitlist	a visitor asks to be told when a business delivers to them
+POST /producers/{producer_id}/view	anonymous page-view count, no personal data
+POST /producers/{producer_id}/whatsapp-click	anonymous click count
+POST /product-orders	guest checkout: orders without an account, phone confirmed by code
+POST /product-orders/custom	guest checkout for a made-to-order request
+POST /product-orders/phone-code	sends a WhatsApp code to the typed phone; only for a business taking orders now; 5/hour per IP, per-phone hourly cap, site-wide daily cap
+POST /product-orders/quote	price preview for the order form; stores nothing
+POST /product-orders/status	the order's own token is the credential
+POST /product-orders/status/accept-change	the order's own token is the credential
+POST /product-orders/status/cancel	the order's own token is the credential
+POST /product-orders/status/repeat/stop	the order's own token is the credential
+POST /registrations/{token}/cancel	the registration token in the path is the credential
+POST /reports/producer-info	e-mails the admin, stores nothing; 5/day per IP
+POST /reports/review	e-mails the admin, stores nothing; 5/day per IP
+POST /staff-invites/preview	the invite token in the body is the credential; shows a masked address only
+POST /webhook/resend	Resend webhook; Svix signature verified in the handler
+POST /webhook/whatsapp	Meta webhook; X-Hub-Signature verified in the handler
+POST /weekly-summary/unsubscribe	the e-mailed token is the credential
+POST /weekly-summary/unsubscribe/one-click	RFC 8058 one-click unsubscribe; the token is the credential

@@ -15,6 +15,7 @@ import useScrollAffordance, { ScrollArrows } from "@/hooks/useScrollAffordance";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { producerPath } from "@/lib/producer-path";
+import ExternalLink from "@/components/ui/ExternalLink";
 
 /**
  * RECENTLY VIEWED (task 13) — horizontal scroll strip of producers
@@ -107,6 +108,7 @@ function HomeProducerStrip({
 }) {
   // Hook must run unconditionally (rules of hooks) — before the empty-list return.
   const affordance = useScrollAffordance();
+  const { scrollRef } = affordance;
   // MEH-1976: producer id → the image src that failed to load. Keyed rather
   // than a single boolean because these render inside a .map() — one shared
   // flag would blank every sibling when a single image 401s (MEH-1925).
@@ -139,7 +141,7 @@ function HomeProducerStrip({
         <div className="relative">
           <ScrollArrows affordance={affordance} />
           <div
-            ref={affordance.scrollRef}
+            ref={scrollRef}
             data-testid={testIds.rail}
             className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide -mx-1 ps-1 after:content-[''] after:shrink-0 after:w-4"
           >
@@ -304,14 +306,13 @@ export function HomeFeaturedProducer({ featured }) {
                 </Link>
               )}
               {featured.writeHref && (
-                <a
+                <ExternalLink
                   href={featured.writeHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  newTab
                   className="text-background/90 underline decoration-gold-on-dark underline-offset-4 hover:text-gold-on-dark transition rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-on-dark"
                 >
                   {t("cta_write", { name: featured.name })}
-                </a>
+                </ExternalLink>
               )}
             </div>
           </FadeInSection>

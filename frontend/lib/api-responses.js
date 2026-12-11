@@ -49,6 +49,7 @@ import {
   ListPendingVideosAdminVideosPendingGetResponse,
   AdminCreateProducerAdminProducersPostResponse,
   AuthorizeApproveOauthAuthorizeApprovePostResponse,
+  ListConnectionsOauthConnectionsGetResponse,
   AuthorizeCheckOauthAuthorizeCheckPostResponse,
   ClaimProducerProducerClaimPostResponse,
   CreateClaimLinkAdminProducersProducerIdClaimLinkPostResponse,
@@ -166,6 +167,8 @@ export const ProducerClaimResultSchema = ClaimProducerProducerClaimPostResponse;
 // Owner MCP: the consent page that connects Claude / ChatGPT to a business.
 export const OAuthCheckSchema = AuthorizeCheckOauthAuthorizeCheckPostResponse;
 export const OAuthDecisionSchema = AuthorizeApproveOauthAuthorizeApprovePostResponse;
+// MEH-2109: the «עוזרי AI מחוברים» card on /settings → security.
+export const OAuthConnectionsSchema = ListConnectionsOauthConnectionsGetResponse;
 
 // --- admin ----------------------------------------------------------------
 export const ProducerAdminCreatedSchema = /* @__PURE__ */ zod.pick(AdminCreateProducerAdminProducersPostResponse, {
