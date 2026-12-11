@@ -1,7 +1,8 @@
 // @ts-check
 /**
  * The /rescue bag card's rating (Sapir 05/12/2026, as Too Good To Go shows
- * it): «★ 4.6 (12)» from 3 reviews (hasCardRating), none below. The logo is
+ * it): «★ 4.6 (12)» from 3 reviews (hasCardRating), the bare count at 1–2
+ * (cardReviewCountOnly, MEH-3080), nothing at 0. The logo is
  * MEH-4340's.
  *
  * Shown red against the old row (PR body): no rating rendered.
@@ -40,8 +41,22 @@ describe("BagRow rating", () => {
     expect(screen.getByTestId("rescue-row-rating").textContent).toContain("4.6 (12)");
   });
 
-  it("2 reviews: no rating yet", () => {
-    wrap(<BagRow offer={offer({ avg_rating: 5, reviews_count: 2 })} />);
+  // MEH-3080: 1–2 reviews → the count alone, as on the listing cards.
+  it.each([
+    [1, "ביקורת אחת"],
+    [2, "שתי ביקורות"],
+  ])("%i review(s): the count alone, no star or average", (n, text) => {
+    wrap(<BagRow offer={offer({ avg_rating: 5, reviews_count: n })} />);
     expect(screen.queryByTestId("rescue-row-rating")).toBeNull();
+    expect(screen.getByTestId("rescue-row-review-count")).toHaveTextContent(text);
+  });
+
+  it("0 reviews: neither rating nor count; 3+: no count line", () => {
+    const { unmount } = wrap(<BagRow offer={offer({ avg_rating: 0, reviews_count: 0 })} />);
+    expect(screen.queryByTestId("rescue-row-rating")).toBeNull();
+    expect(screen.queryByTestId("rescue-row-review-count")).toBeNull();
+    unmount();
+    wrap(<BagRow offer={offer({ avg_rating: 4.6, reviews_count: 12 })} />);
+    expect(screen.queryByTestId("rescue-row-review-count")).toBeNull();
   });
 });

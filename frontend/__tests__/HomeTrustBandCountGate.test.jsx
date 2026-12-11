@@ -33,6 +33,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import en from "../messages/en.json";
 
 // ---- child components: mocked to null so the band is what is under test ----
 vi.mock("next/dynamic", () => ({ default: () => () => null }));

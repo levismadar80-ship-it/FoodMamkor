@@ -46,7 +46,7 @@ import api from "@/lib/api";
 import Seed from "@/components/brand/Seed";
 import { seedColorFor } from "@/lib/brand-seeds";
 import RatingCompact from "@/components/ui/RatingCompact";
-import { hasCardRating } from "@/lib/rating-gate";
+import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
 import { producerPath } from "@/lib/producer-path";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
 import { openExtraService } from "@/lib/extra-hours";
@@ -350,6 +350,8 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
 
   // MEH-3071: the ≥3-reviews card rule lives in lib/rating-gate.js.
   const hasRating = hasCardRating(producer);
+  // MEH-3080: 1–2 reviews → the count alone, in the rating's slot.
+  const reviewCountOnly = cardReviewCountOnly(producer);
 
   const rawDescription =
     (producer.short_description || producer.top_product_name || "").trim();
@@ -790,13 +792,26 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               data-testid="card-rating"
             />
           )}
+          {/* MEH-3080 (home research 11/12): one or two reviews → how many,
+              in the rating's own slot and text size, so a card with it, a card
+              with stars and a card with neither stay one height. No star and
+              no average: the count is a fact, an average of two is not
+              (MEH-1243). Copy is the business page header's count. */}
+          {reviewCountOnly > 0 && (
+            <span
+              className="shrink-0 justify-self-start sm:justify-self-auto whitespace-nowrap text-sm text-fg-muted"
+              data-testid="card-review-count"
+            >
+              {t("producer.detail.header.review_count", { count: reviewCountOnly })}
+            </span>
+          )}
           {/* 11/12 (Sapir): no rating → the same row, invisible, below sm
               only (stacked under the name there; from sm it sits beside the
               name and takes no height). The category line then sits at one
               height across a phone grid row, as on the map card (MEH-1243),
               and a Google rating can fill the slot later without a shift. An empty
               line of the rating's text size: no star, no «0.0», even hidden. */}
-          {!hasRating && (
+          {!hasRating && reviewCountOnly === 0 && (
             <span
               aria-hidden="true"
               className="invisible sm:hidden text-sm"

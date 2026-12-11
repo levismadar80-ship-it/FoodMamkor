@@ -13,7 +13,7 @@ import Avatar from "@/components/ui/Avatar";
 import { israelTime, shekels, walkingMinutes, worthAgorot } from "@/lib/rescue";
 import StruckPrice from "@/components/ui/StruckPrice";
 import RatingCompact from "@/components/ui/RatingCompact";
-import { hasCardRating } from "@/lib/rating-gate";
+import { cardReviewCountOnly, hasCardRating } from "@/lib/rating-gate";
 import { useNow } from "@/lib/use-israel-today";
 
 // "עוד שעה" lights up when the pickup window opens within this many ms.
@@ -50,6 +50,7 @@ function startsSoon(iso, now) {
 export default function BagRow({ offer, headingTag = "h3" }) {
   const now = useNow(); // MEH-3987: never the clock in a component body
   const t = useTranslations("rescue");
+  const tRoot = useTranslations();
   const producer = offer?.producer;
   // MEH-3894: a photo that fails to load shows the basket tile, not a grey box.
   // Called before the early return (rules of hooks).
@@ -141,6 +142,13 @@ export default function BagRow({ offer, headingTag = "h3" }) {
               The listing cards' one format and rule (from 3 reviews). */}
           {hasCardRating(producer) && (
             <RatingCompact avg={producer.avg_rating} count={producer.reviews_count} size="xs" data-testid="rescue-row-rating" />
+          )}
+          {/* MEH-3080: one or two reviews → how many, no star, no average
+              (the listing cards' rule, lib/rating-gate.js). */}
+          {cardReviewCountOnly(producer) > 0 && (
+            <span className="whitespace-nowrap text-xs text-fg-muted" data-testid="rescue-row-review-count">
+              {tRoot("producer.detail.header.review_count", { count: cardReviewCountOnly(producer) })}
+            </span>
           )}
           {price !== null && (
             <span className="ms-auto flex items-baseline gap-1.5">
