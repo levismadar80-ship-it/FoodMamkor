@@ -46,7 +46,9 @@ from app.routers.producer_claim import _has_owner
 from app.routers.producer_draft_preview import _ownerless_draft
 from app.routers.producer_owner_invite import _INVITABLE_STATUSES, _email_taken
 from app.services.invite_gate import content_gaps
+from app.services.leads_sync import _iso
 from app.services.mcp_directory import ToolInputError, site_url
+from app.schemas.schemas import EMAIL_MAX_LENGTH
 from app.services.producer_approval import assert_slug_decided
 
 _EMAIL = TypeAdapter(EmailStr)
@@ -59,6 +61,8 @@ _READ_ONLY = {
 }
 
 
+# mcp_admin_tools._require_admin_scope, which imports this module to build
+# the server; a copy here keeps the import one-way.
 def _require_read_scope(ctx: Any) -> None:
     if not ctx.session.has_scope("admin:read"):
         raise ToolInputError(
@@ -66,19 +70,15 @@ def _require_read_scope(ctx: Any) -> None:
         )
 
 
-def _uuid(value: Any, name: str) -> uuid.UUID:
+def _id_argument(value: Any, name: str) -> uuid.UUID:
     try:
         return uuid.UUID(str(value))
     except ValueError:
         raise ToolInputError(f"{name} must be an id (UUID)") from None
 
 
-def _iso(value: Any) -> str | None:
-    return value.isoformat() if value is not None else None
-
-
-def _producer(db: Session, arguments: dict[str, Any]) -> Producer:
-    producer_id = _uuid(arguments.get("business_id"), "business_id")
+def _business_for_check(db: Session, arguments: dict[str, Any]) -> Producer:
+    producer_id = _id_argument(arguments.get("business_id"), "business_id")
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
     if producer is None:
         raise ToolInputError("No business with this id")
@@ -92,7 +92,7 @@ def _owner_section_url(producer: Producer) -> str:
     return site_url(f"he/admin/producers/{producer.id}/edit#edit-owner")
 
 
-def _answer(
+def _business_check(
     producer: Producer, problems: list[str], press: str, notes: list[str]
 ) -> dict[str, Any]:
     return {
@@ -108,7 +108,10 @@ def _answer(
 
 
 def _email_problems(db: Session, email: str) -> list[str]:
-    """The invite body's EmailStr, then create_owner_invite's taken check."""
+    """The invite body's email field (EmailStr, at most EMAIL_MAX_LENGTH),
+    then create_owner_invite's taken check."""
+    if len(email) > EMAIL_MAX_LENGTH:
+        return ["The email address is not valid."]
     try:
         _EMAIL.validate_python(email)
     except ValidationError:
@@ -123,7 +126,7 @@ def admin_prepare_owner_invite(ctx: Any, arguments: dict[str, Any]) -> dict[str,
     gate, the taken email), in the same order, without the row lock."""
     _require_read_scope(ctx)
     db: Session = ctx.db
-    producer = _producer(db, arguments)
+    producer = _business_for_check(db, arguments)
     problems: list[str] = []
     if producer.status not in _INVITABLE_STATUSES:
         problems.append(
@@ -162,7 +165,7 @@ def admin_prepare_owner_invite(ctx: Any, arguments: dict[str, Any]) -> dict[str,
             else "With no email nothing is sent: the site shows a link to copy."
         )
     )
-    out = _answer(producer, problems, press, notes)
+    out = _business_check(producer, problems, press, notes)
     out["email_given"] = email is not None
     return out
 
@@ -171,7 +174,7 @@ def admin_prepare_claim_link(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
     """Mirror of create_claim_link's refusals, without the lock or the mint."""
     _require_read_scope(ctx)
     db: Session = ctx.db
-    producer = _producer(db, arguments)
+    producer = _business_for_check(db, arguments)
     problems: list[str] = []
     if producer.status != "draft":
         problems.append(
@@ -191,13 +194,16 @@ def admin_prepare_claim_link(ctx: Any, arguments: dict[str, Any]) -> dict[str, A
         "the claim link button and copies the link. The site sends nothing: "
         "she sends the link herself."
     )
-    return _answer(producer, problems, press, notes)
+    return _business_check(producer, problems, press, notes)
 
 
 _SLUG_MESSAGES = {
     "slug_required": "The business has no English web address yet.",
     "slug_taken": "That English web address is taken.",
-    "slug_not_latin": "The address can hold only English letters, digits and hyphens.",
+    "slug_not_latin": (
+        "The address can hold only English letters, digits and single hyphens "
+        "inside, up to 40 characters."
+    ),
     "slug_charset_not_allowed": "The address has characters that are not allowed.",
 }
 
@@ -221,7 +227,8 @@ def _slug_check(db: Session, producer: Producer, slug: str | None) -> dict[str, 
             "problem": "That address is reserved for the site. Choose another.",
             "suggested_slug": None,
         }
-    return {"problem": None, "slug": chosen or producer.slug, "suggested_slug": None}
+    # The page's own address wins over a typed one (_mint_slug_if_absent).
+    return {"problem": None, "slug": producer.slug or chosen, "suggested_slug": None}
 
 
 def admin_prepare_publish_with_consent(
@@ -231,7 +238,7 @@ def admin_prepare_publish_with_consent(
     draft, the photo gate, the English address), without publishing."""
     _require_read_scope(ctx)
     db: Session = ctx.db
-    producer = _producer(db, arguments)
+    producer = _business_for_check(db, arguments)
     problems: list[str] = []
     if not _ownerless_draft(db, producer):
         problems.append(
@@ -240,8 +247,9 @@ def admin_prepare_publish_with_consent(
         )
     if not producer.images:
         problems.append("The page has no photo yet. Add at least one first.")
+    # Not stripped: the endpoint takes the query value as typed.
     raw_slug = arguments.get("slug")
-    slug = str(raw_slug).strip() if raw_slug else None
+    slug = str(raw_slug) if raw_slug else None
     address = _slug_check(db, producer, slug)
     if address["problem"]:
         suggested = address["suggested_slug"]
@@ -252,6 +260,13 @@ def admin_prepare_publish_with_consent(
             else str(address["problem"])
         )
     notes: list[str] = []
+    if slug and producer.slug and not address["problem"]:
+        # _mint_slug_if_absent writes a typed address only when the page has
+        # none, so the page keeps the one it has (Fable review 11/12).
+        notes.append(
+            f"The page already has the address {producer.slug}; the one typed "
+            "is not applied."
+        )
     if not producer.phone_verified:
         notes.append(
             "The WhatsApp number is not verified. The page goes live anyway, "
@@ -263,7 +278,7 @@ def admin_prepare_publish_with_consent(
         "screenshot if she has one, confirms the English address and presses "
         "publish. The page goes live at once."
     )
-    out = _answer(producer, problems, press, notes)
+    out = _business_check(producer, problems, press, notes)
     out["slug"] = None if address["problem"] else address.get("slug")
     out["suggested_slug"] = address["suggested_slug"]
     return out
@@ -275,7 +290,7 @@ def admin_prepare_thank_suggester(
     """Mirror of thank_suggester's five refusals, in its order, without the mail."""
     _require_read_scope(ctx)
     db: Session = ctx.db
-    lead_id = _uuid(arguments.get("lead_id"), "lead_id")
+    lead_id = _id_argument(arguments.get("lead_id"), "lead_id")
     lead = db.query(OutreachLead).filter(OutreachLead.id == lead_id).first()
     if lead is None:
         raise ToolInputError("No lead with this id")
@@ -348,7 +363,7 @@ OUTWARD_TOOLS: list[dict[str, Any]] = [
                 "business_id": {"type": "string", "format": "uuid", "maxLength": 36},
                 "email": {
                     "type": "string",
-                    "maxLength": 254,
+                    "maxLength": EMAIL_MAX_LENGTH,
                     "description": "The owner's email, if the admin has one.",
                 },
             },

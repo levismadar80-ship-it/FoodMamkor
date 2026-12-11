@@ -1093,7 +1093,10 @@ OUTPUT_DOCS.update(
         "admin_prepare_claim_link": _PREPARE_BUSINESS,
         "admin_prepare_publish_with_consent": {
             **_PREPARE_BUSINESS,
-            "slug": "The English web address the page would get, when settled.",
+            "slug": (
+                "The English web address the page would get. Null when the site "
+                "makes it at publish from the Instagram handle or the Latin name."
+            ),
             "suggested_slug": (
                 "An address the site suggests when the one given or the page's "
                 "own is not settled; the admin confirms it or types another."

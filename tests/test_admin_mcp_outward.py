@@ -143,6 +143,25 @@ def test_owner_invite_with_an_email_says_the_press_mails_it(client, db, conn, se
     assert out["ready"] is True and out["email_given"] is True
     assert "invite mail goes out at once" in out["press_on_site"]
     sent.assert_not_called()
+    assert _press_invite(client, db, producer, "owner@example.com").status_code == 200
+    sent.assert_called_once()
+
+
+def test_owner_invite_check_refuses_an_address_longer_than_the_form_takes(
+    client, db, conn, sent
+):
+    producer = _invitable(db)
+    long_email = "owner." + "a" * 50 + "@" + "b" * 140 + ".example.com"
+    text = _err(
+        _call(
+            client,
+            conn["token"],
+            INVITE,
+            {"business_id": str(producer.id), "email": long_email},
+        )
+    )
+    assert "longer than 200" in text
+    assert _press_invite(client, db, producer, long_email).status_code == 422
 
 
 def _draft_status(db, p):
@@ -168,6 +187,10 @@ def _accepted(db, p):
     "case",
     [
         (_draft_status, "Only an approved or hidden"),
+        (
+            lambda db, p: (setattr(p, "status", "pending"), db.commit()),
+            "Only an approved",
+        ),
         (_with_owner, "already has an owner"),
         (_no_photo, "no photo"),
         (_accepted, "already accepted"),
@@ -247,6 +270,7 @@ def test_claim_link_check_is_ready_writes_nothing_and_the_press_goes_through(
     [
         ("approved", False, "only for a draft"),
         ("pending", False, "only for a draft"),
+        ("inactive", False, "only for a draft"),
         ("draft", True, "already claimed"),
     ],
 )
@@ -331,6 +355,31 @@ def test_publish_check_offers_the_free_address_when_the_typed_one_is_taken(
     refused = _press_publish(client, db, draft, "olive-hill")
     assert refused.status_code == 409
     assert refused.json()["detail"]["suggested"] == out["suggested_slug"]
+
+
+def test_publish_check_keeps_the_address_the_page_already_has(client, db, conn):
+    draft = _publishable(db)
+    draft.slug = "old-address"
+    db.commit()
+    out = _check(
+        client, conn, PUBLISH, {"business_id": str(draft.id), "slug": "new-address"}
+    )
+    assert out["ready"] is True
+    assert out["slug"] == "old-address"
+    assert any("already has the address old-address" in n for n in out["notes"])
+    r = _press_publish(client, db, draft, "new-address")
+    assert r.status_code == 200, r.text
+    assert r.json()["slug"] == "old-address"
+
+
+@pytest.mark.parametrize("typed", ["חוות-הזיתים", "%20%20"])
+def test_publish_check_refuses_an_address_that_is_not_latin(client, db, conn, typed):
+    draft = _publishable(db)
+    raw = typed.replace("%20", " ")
+    out = _check(client, conn, PUBLISH, {"business_id": str(draft.id), "slug": raw})
+    assert out["ready"] is False
+    assert any("English letters" in p for p in out["problems"]), out["problems"]
+    assert _press_publish(client, db, draft, typed).status_code == 422
 
 
 def test_publish_check_refuses_a_reserved_address(client, db, conn):
