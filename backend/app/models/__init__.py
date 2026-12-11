@@ -31,7 +31,6 @@ from app.models.models import (
     ReviewPhoto,
     ProducerAnalyticsDaily,
     AgentUsageDaily,
-    ProducerAgentDaily,
     ProducerWhatsAppClick,
     Product,
     ProductTag,
@@ -54,6 +53,8 @@ from app.models.models import (
     StaticPage,
     User,
 )
+# MEH-4610: from analytics directly — models.py is at the file-size cap.
+from app.models.analytics import ProducerAgentDaily  # noqa: E402
 from app.models.product_orders import (
     PRODUCT_ORDER_ACTORS,
     PRODUCT_ORDER_FULFILMENTS,
