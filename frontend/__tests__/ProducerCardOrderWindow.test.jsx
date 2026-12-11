@@ -35,6 +35,12 @@ vi.mock("next-intl", () => ({
     if (key === "producer.detail.header.status.orders_closed") {
       return `ההזמנות סגורות עכשיו · נפתחות ${values.day} ב־${values.time}`;
     }
+    if (key === "producer.detail.header.status.orders_closed_short") {
+      return `ההזמנות נפתחות ${values.day} ב־${values.time}`;
+    }
+    if (key === "producer.detail.header.status.preorder_no_time") {
+      return "הזמנה מראש";
+    }
     if (key === "producer.detail.header.status.preorder") {
       return `הזמנה מראש · שעות ההזמנות מ${values.day} ב־${values.time}`;
     }
@@ -152,8 +158,9 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
     expect(LINE()).toBeNull();
     const el = CLOSED();
     expect(el).toBeTruthy();
-    // Next opening is next Sunday 09:00, from the real derivation.
-    expect(el.textContent).toBe("ההזמנות סגורות עכשיו · נפתחות opening_hours.weekdays.sun ב־9:00");
+    // Next opening is next Sunday 09:00, from the real derivation. 10/12: the
+    // card says it in the compact form (2 lines at 390, the header's was 3).
+    expect(el.textContent).toBe("ההזמנות נפתחות opening_hours.weekdays.sun ב־9:00");
   });
 
   it("closed is muted and open is primary, the page header's tones", () => {
@@ -175,7 +182,9 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
   it("a closed card of a business that takes site orders says pre-order, as the page does", () => {
     vi.setSystemTime(SUNDAY_2200_ISRAEL);
     render(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW, takes_site_orders: true }} />);
-    expect(CLOSED().textContent).toContain("הזמנה מראש");
+    // 10/12: the card says only «הזמנה מראש» (1 line at 390, was 3); the
+    // order hours stay in the business page header.
+    expect(CLOSED().textContent).toBe("הזמנה מראש");
   });
 
   it("renders NOTHING when the producer has no window at all", () => {
@@ -197,6 +206,68 @@ describe("ProducerCard — order-window line (MEH-1880)", () => {
     );
     expect(LINE()).toBeNull();
     expect(CLOSED()).toBeNull();
+  });
+
+  // 10/12 card-states review: a business on vacation stayed in the list with
+  // NOTHING on its card that said so (no order line, no pill). The card now
+  // says it, in the business page header's words and tone.
+  it("says the business is on vacation, with the return date when there is one", () => {
+    vi.setSystemTime(SUNDAY_1000_ISRAEL);
+    const { unmount } = render(
+      <ProducerCard producer={{ ...base, availability_state: "on_vacation" }} />
+    );
+    const line = screen.getByTestId("card-vacation");
+    expect(line.textContent).toBe("producer.detail.header.status.vacation_no_date");
+    expect(line.className).toContain("text-gold-deep");
+    unmount();
+    render(
+      <ProducerCard
+        producer={{ ...base, availability_state: "on_vacation", vacation_until: "2026-08-20" }}
+      />
+    );
+    expect(screen.getByTestId("card-vacation").textContent).toBe("producer.detail.header.status.vacation");
+  });
+
+  // 10/12: WHO sits at the top of the body, HOW at the bottom (mt-auto), so
+  // a sparse card next to a full one shares the row's bottom edge.
+  it("puts the order line in the bottom group, after the name group", () => {
+    vi.setSystemTime(SUNDAY_1000_ISRAEL);
+    render(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW }} />);
+    const body = screen.getByTestId("card-body");
+    const who = screen.getByTestId("card-identity");
+    const how = screen.getByTestId("card-logistics");
+    expect([...body.children]).toEqual(expect.arrayContaining([who, how]));
+    expect(who.compareDocumentPosition(how) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(how.className).toContain("mt-auto");
+    expect(how.contains(LINE())).toBe(true);
+    expect(who.contains(screen.getByRole("heading", { name: "מאפיית רוח השדה" }))).toBe(true);
+  });
+
+  // 11/12 (Sapir): the rating row keeps its height on a card with no rating,
+  // so the category line sits at one height across a phone grid row (the
+  // map card's rule, MEH-1243). Hidden from sight and from screen readers;
+  // from sm up the rating sits beside the name and needs no slot.
+  it("holds an invisible rating slot when the card has no rating", () => {
+    vi.setSystemTime(SUNDAY_1000_ISRAEL);
+    render(<ProducerCard producer={{ ...base, reviews_count: 0 }} />);
+    const slot = screen.getByTestId("card-rating-slot");
+    expect(slot.getAttribute("aria-hidden")).toBe("true");
+    expect(slot.className).toContain("invisible");
+    expect(slot.className).toContain("sm:hidden");
+    expect(screen.queryByTestId("card-rating")).toBeNull();
+  });
+
+  it("draws the real rating and no slot when the card has one", () => {
+    vi.setSystemTime(SUNDAY_1000_ISRAEL);
+    render(<ProducerCard producer={{ ...base, avg_rating: 4.7, reviews_count: 3 }} />);
+    expect(screen.getByTestId("card-rating")).toBeTruthy();
+    expect(screen.queryByTestId("card-rating-slot")).toBeNull();
+  });
+
+  it("draws no vacation line for a business that takes orders", () => {
+    vi.setSystemTime(SUNDAY_1000_ISRAEL);
+    render(<ProducerCard producer={{ ...base, order_window: OPEN_WINDOW }} />);
+    expect(screen.queryByTestId("card-vacation")).toBeNull();
   });
 
   // MEH-2264: today's special_hours override wins over the weekly map. Both

@@ -25,6 +25,7 @@ const DASHBOARD = {
     pending_kashrut_requests: 3,
     pending_category_requests: 0,
     pending_name_change_requests: 1,
+    pending_testimonials: 0,
     pending_videos: 0,
     undelivered_whatsapp_7d: 0,
     pending_experiences: 2,

@@ -56,7 +56,7 @@ remembering.
 
 ## Self-checks by the session (required before marking Ready for Review)
 
-- [ ] `/adversarial-review` ran on all changed files — every REFEREE verdict fixed
+- [ ] The rule-5a fresh reviewer ran on the diff — every finding fixed or answered (its brief carries `/adversarial-review` + the variant that fits)
 - [ ] `.claude/rules/` updated if this PR changed a dependency's behaviour or a build/test/deploy command (a stale rule line is injected into every session — see `.claude/rules/frontend.md` § Maintenance)
 - [ ] Used an existing shared component for every button, field, dialog, heading and empty state this PR adds — checked against the «Shared components» table in `frontend/components/CLAUDE.md`; where none fits, the PR says why
 - [ ] UI change: 375 + 1440 screenshots in `qa-artifacts/MEH-XXXX/`, read by the session (rule 23); preview 390 WebKit + 1280 Chromium (rule 38). Skip for docs-only
