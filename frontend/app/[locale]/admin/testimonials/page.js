@@ -25,8 +25,8 @@ import { showToast } from "@/lib/toast";
 import { AdminTestimonialQueueSchema } from "@/lib/api-responses";
 import { SkeletonList } from "@/components/Skeleton";
 import Button from "@/components/ui/Button";
-import Heading from "@/components/ui/Heading";
 import Link from "@/components/ui/Link";
+import PageTitle from "@/components/ui/PageTitle";
 import PillChoice from "@/components/ui/PillChoice";
 
 /** @typedef {{ id: string, url: string }} QueueShot */
@@ -107,7 +107,7 @@ export default function AdminTestimonialsPage() {
   return (
     <div className="space-y-6" dir="rtl">
       <div>
-        <Heading level={1} size={2}>{tc("layout.nav.testimonials")}</Heading>
+        <PageTitle kind="tool">{tc("layout.nav.testimonials")}</PageTitle>
         {rows && !live && <p className="text-muted text-sm mt-1">{t("subtitle", { count: rows.length })}</p>}
         <p className="text-sm mt-1">{t("hint")}</p>
       </div>
