@@ -40,6 +40,7 @@ import {
 import { useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
 import { homeUrlIsDefaultFeed } from "@/lib/use-home-page";
 import { LOAD_MORE_CAP } from "@/lib/use-home-page";
+import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget"; // MEH-3080: the «show more» step
 import Button from "@/components/ui/Button";
 import SectionHeading from "@/components/ui/SectionHeading";
 import ShowMore, { SHOW_MORE_BLOCK_CLASSES } from "@/components/ui/ShowMore";
@@ -128,6 +129,10 @@ export function HomeProducersGrid({
   producersLoading,
   visibleProducers,
   hasMore,
+  // MEH-3080: how many businesses the feed has (its X-Total-Count). The rows
+  // held can be fewer (the server sends at most the page budget), so the
+  // counter, the sheet's result count and the «show more» label read this.
+  producersTotal = producers.length,
   visibleCount,
   filters,
   chips,
@@ -137,7 +142,11 @@ export function HomeProducersGrid({
   initialChipGate = null,
   // MEH-4088: the unfiltered catalog the server read for the first paint, so
   // the chip gate (and the mini-map, through the same snapshot) need not ask again.
+  // MEH-3080: only when that catalog fit the page budget; otherwise null.
   catalogSeed = null,
+  // MEH-3080: the category ids with businesses, read by the server off the whole
+  // catalog — which categories the row offers until the browser has the catalog.
+  initialCategoryIds = null,
   // MEH-2130: remove ONE active attribute filter from the applied-filter strip.
   onRemoveChip,
   // MEH-2173: the promoted chips AND the sheet's switches both call this — one
@@ -200,11 +209,19 @@ export function HomeProducersGrid({
   // businesses sat below the fold.
   // MEH-4088: a filtered home URL fetches in the browser anyway, so only the
   // default load takes the server's catalog.
-  const catalogSnapshot = useCatalogSnapshot({
-    catalog: catalogSeed,
-    complete: initialChipGate?.complete,
-    when: homeUrlIsDefaultFeed,
-  });
+  // MEH-3080: when the server sent its counts but not the whole catalog (past
+  // the page budget), the full list is not asked for on every home load: the
+  // server's counts gate the chips and its category ids gate the row until the
+  // filter sheet opens (the mini-map asks for the same list when it nears the
+  // screen, lib/use-catalog-snapshot.js fetchCatalogSnapshot).
+  const catalogSnapshot = useCatalogSnapshot(
+    {
+      catalog: catalogSeed,
+      complete: initialChipGate?.complete,
+      when: homeUrlIsDefaultFeed,
+    },
+    { defer: Boolean(initialChipGate) && !filterSheetOpen },
+  );
   const gatedChips = useMemo(
     () =>
       visibleAxisChips({
@@ -213,14 +230,17 @@ export function HomeProducersGrid({
         status: catalogSnapshot.status,
         complete: catalogSnapshot.complete,
         // A failed snapshot gates on the feed home loaded (MEH-2131's source
-        // for open-now), so no guard drops out on a network blip.
+        // for open-now), so no guard drops out on a network blip. MEH-3080:
+        // that feed holds at most the page budget, so it is the whole catalog
+        // only when the total says so; otherwise a chip whose businesses sit
+        // past it is not hidden.
         fallbackCatalog: producers,
-        fallbackComplete: true,
+        fallbackComplete: producers.length >= producersTotal,
         chipState: chips,
         now: openNowClock,
         pendingCounts: initialChipGate,
       }),
-    [catalogSnapshot, chips, openNowClock, producers, initialChipGate],
+    [catalogSnapshot, chips, openNowClock, producers, producersTotal, initialChipGate],
   );
 
   // MEH-2173: the promoted pair, resolved out of CHIPS_CONFIG — the same
@@ -254,12 +274,20 @@ export function HomeProducersGrid({
   // UNFILTERED catalog has a business in it (MEH-1088's dead-end rule, over the
   // snapshot the chip gate above already reads); until that snapshot is
   // complete every category is offered, and a selected one always is.
+  // MEH-3080: while the snapshot waits, or after it failed, the server's ids
+  // (read off the same whole catalog) decide, so the row does not offer an
+  // empty category and then take it away.
   const visibleCategories = useMemo(() => {
-    if (!catalogSnapshot.complete || !catalogSnapshot.catalog) return categories;
-    const loaded = new Set();
-    for (const p of catalogSnapshot.catalog) for (const c of p?.categories ?? []) loaded.add(String(c.id));
+    let loaded = null;
+    if (catalogSnapshot.complete && catalogSnapshot.catalog) {
+      loaded = new Set();
+      for (const p of catalogSnapshot.catalog) for (const c of p?.categories ?? []) loaded.add(String(c.id));
+    } else if (catalogSnapshot.status !== "ready" && Array.isArray(initialCategoryIds)) {
+      loaded = new Set(initialCategoryIds.map(String));
+    }
+    if (!loaded) return categories;
     return categories.filter((c) => loaded.has(String(c.id)) || filters.category.includes(String(c.id)));
-  }, [catalogSnapshot, categories, filters.category]);
+  }, [catalogSnapshot, categories, filters.category, initialCategoryIds]);
   const categoryRow = useCategoryChips({ categories, visibleCategories, selected: filters.category });
   const categoryChips = categoryRow.chips;
   // Sapir 11/12 («כמו wolt»): ONE category row. The photo tiles at the top of
@@ -307,6 +335,10 @@ export function HomeProducersGrid({
   // more filter hidden in the sheet (Sapir 28/10, on /map's identical row).
   // /producers already excluded its visible city chip for the same reason.
   const sheetOnlyCount = tagChips.length;
+  // MEH-3080: the grid shows the whole catalog (no category, place or chip), so
+  // its total is the number of businesses /producers lists.
+  const unfiltered =
+    filters.category.length === 0 && !cityActive && !geoActive && !Object.values(chips || {}).some(Boolean);
   // MEH-2537: where the day chip's panel opens — a node BELOW the filter row,
   // since the row scrolls sideways on a phone and would clip it. State, not a
   // ref, so the chip re-renders with the node once it exists.
@@ -477,8 +509,8 @@ export function HomeProducersGrid({
             chipState={chips}
             onToggleChip={onToggleChip}
             // The live client-side count, matching what the counter above the
-            // grid says. `producers` is the FILTERED set home last fetched.
-            resultCount={producers.length}
+            // grid says: the FILTERED feed home last fetched (MEH-3080: its total).
+            resultCount={producersTotal}
             onClearAll={onClearChips}
             align="start"
           />
@@ -607,7 +639,8 @@ export function HomeProducersGrid({
 
       {showSkeleton ? (
         <div data-home-filter-hide>
-          <SkeletonProducerGrid count={8} slot={afterFirstRow} slotAfter={FIRST_ROW} />
+          {/* MEH-3080: one first page of cards, so the cards replace it in place. */}
+          <SkeletonProducerGrid count={HOME_FIRST_PAGE} slot={afterFirstRow} slotAfter={FIRST_ROW} />
         </div>
       ) : (
         <div
@@ -639,7 +672,7 @@ export function HomeProducersGrid({
               data-testid="producers-counter"
               aria-live="polite"
             >
-              {t("home.producers.counter", { shown: Math.min(visibleCount, producers.length), total: producers.length })}
+              {t("home.producers.counter", { shown: Math.min(visibleCount, producersTotal), total: producersTotal })}
             </p>
           )}
           {/* MEH-2634: the first-visit "tap the heart" hint is gone. It was the
@@ -808,16 +841,27 @@ export function HomeProducersGrid({
               {/* MEH-1387: one expansion max — at the cap (reached by clicking
                   or restored from sessionStorage) the button becomes a link to
                   the full /producers listing, same outline-pill style. */}
+              {/* MEH-3080: both say how many. The button names the cards it adds;
+                  the link names the whole list it opens, and only on the
+                  unfiltered grid: under a filter it opens all of /producers,
+                  which is not the number on the counter. */}
               {visibleCount >= LOAD_MORE_CAP ? (
                 <Link
                   href="/producers"
                   className={SHOW_MORE_BLOCK_CLASSES}
                 >
-                  {t("home.producers.all_businesses")}
+                  {unfiltered
+                    ? t("home.producers.all_businesses_count", { count: producersTotal })
+                    : t("home.producers.all_businesses")}
                 </Link>
               ) : (
                 // MEH-3052: the shared ShowMore (block).
-                <ShowMore onClick={onLoadMore} label={t("home.producers.load_more")} />
+                <ShowMore
+                  onClick={onLoadMore}
+                  label={t("home.producers.load_more", {
+                    count: Math.min(visibleCount + HOME_FIRST_PAGE, LOAD_MORE_CAP, producersTotal) - visibleCount,
+                  })}
+                />
               )}
             </div>
           )}

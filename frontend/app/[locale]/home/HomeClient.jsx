@@ -51,6 +51,15 @@ export const TRUST_COUNT_LINE = "mt-1 min-h-7 px-4 font-body-sm text-sm text-fg-
 
 export default function HomeClient({
   initialProducers = null,
+  // MEH-3080: the server sends at most the page budget of rows
+  // (lib/home-feed-budget.js); these are read off the whole list: how many
+  // there are, the «היכרות» business, whether the rows are the whole catalog
+  // (then they seed the catalog snapshot, MEH-4088) and the categories with
+  // businesses.
+  initialProducersTotal = null,
+  initialFeatured = undefined,
+  initialCatalogWhole = false,
+  initialCategoryIds = null,
   initialCategories = null,
   // MEH-1287 chunk B: the seasonal rows, fetched by the server shell. Not part
   // of useHomePage's state — nothing on this page mutates the set, and the
@@ -72,7 +81,7 @@ export default function HomeClient({
     visibleCount, producersLoading, geoLoading,
     recentlyViewed, recentlyViewedSettled, locationModalOpen, setLocationModalOpen,
     fridayMode, userCity,
-    visibleProducers, hasMore,
+    visibleProducers, hasMore, producersTotal,
     statsProducersCount, statsLoaded, showTrustCount,
     featuredProducer, geoActive, cityActive, daysActive, geoEmptyNotice,
     handleNearMe, handleSurprise, handleDeliveryCta, handleDaySelected, handleClearDays, handleCitySelected, handleClearLocation,
@@ -88,7 +97,7 @@ export default function HomeClient({
     handleRemoveChip, handleToggleChip, handleClearChips,
     filterSheetOpen, closeFilterSheet, toggleFilterSheet,
     handleClearCategory, handleCategorySelect, handleLoadMore,
-  } = useHomePage({ initialProducers, initialCategories, initialStats });
+  } = useHomePage({ initialProducers, initialCategories, initialStats, initialProducersTotal, initialFeatured });
   // MEH-2724: signed-in user's favorites → «המועדפים שלך» strip under the hero.
   const favoriteProducers = useFavoriteProducers();
 
@@ -156,6 +165,7 @@ export default function HomeClient({
         producersLoading={producersLoading}
         visibleProducers={visibleProducers}
         hasMore={hasMore}
+        producersTotal={producersTotal}
         visibleCount={visibleCount}
         filters={filters}
         chips={chips}
@@ -173,7 +183,8 @@ export default function HomeClient({
         onSurprise={handleSurprise}
         hasProducers={statsProducersCount > 0}
         initialChipGate={initialChipGate}
-        catalogSeed={initialProducers}
+        catalogSeed={initialCatalogWhole ? initialProducers : null}
+        initialCategoryIds={initialCategoryIds}
         geoActive={geoActive}
         cityActive={cityActive}
         daysActive={daysActive}

@@ -61,6 +61,7 @@ import {
   noHorizontalOverflow,
   pinWeekdayNoon,
 } from "./_home-shared";
+import { icu } from "./_map-shared";
 
 
 // MEH-3905: not Friday mode unless a test forces it (_home-shared.ts).
@@ -662,7 +663,7 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
 
   // MT:T12:20 — "load more" still works after a chip-filtered result. DRIFT: the
   //   row calls it «הצגי עוד»; the live label is `home.producers.load_more`
-  //   («עוד בתי עסק»), read from the JSON so a copy edit moves it.
+  //   («הצגת עוד 4 בתי עסק» since MEH-3080), read from the JSON so a copy edit moves it.
   test("load-more expands a chip-filtered grid", async ({ page }) => {
     await gotoWithFeed(page);
     await expect(cards(page)).toHaveCount(PAGE_SIZE, FIRST_PAINT);
@@ -671,7 +672,8 @@ test.describe("manual › filter chips + FilterSheet (MEH-1418 · task 12)", () 
     await expect(counter(page)).toHaveText(
       PROD.counter.replace("{shown}", String(PAGE_SIZE)).replace("{total}", String(PRODUCERS.length)),
     );
-    await scope(page).getByRole("button", { name: PROD.load_more }).click();
+    // MEH-3080: the label names how many it adds (the rest of the 16, under the cap of 24).
+    await scope(page).getByRole("button", { name: icu(PROD.load_more, PRODUCERS.length - PAGE_SIZE) }).click();
     await expect(cards(page)).toHaveCount(PRODUCERS.length);
   });
 });

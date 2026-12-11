@@ -30,6 +30,8 @@ import { ORDER_DAY_KEYS } from "../../../lib/order-window-status.js";
 import { REGIONS } from "../../../data/regions.js";
 // @ts-expect-error TS7016 — JS lib, no .d.ts
 import { CATEGORY_CARDS } from "../../../lib/home-categories.js";
+// @ts-expect-error TS7016 — JS lib, no .d.ts
+import { HOME_FIRST_PAGE } from "../../../lib/home-feed-budget.js";
 import { heAxisCopy } from "../_axis-label";
 
 // MEH-2308: the chat launcher's accessible name is its visible pill text on a
@@ -375,9 +377,10 @@ const area = (n: number, city: string, day: string | null): DeliveryArea => ({
   delivery_day: day,
 });
 
-// Ten businesses so the grid overflows PAGE_SIZE (8, use-home-page.js:48) and
-// the "load more" button exists — MT:T12:20 needs it, and a 10-row feed also
-// makes the counter's "8 of 10" first state assertable.
+// Sixteen businesses so the grid overflows PAGE_SIZE (12 since MEH-3080,
+// lib/home-feed-budget.js) and the "load more" button exists — MT:T12:20 needs
+// it, and a 16-row feed also makes the counter's "12 of 16" first state
+// assertable. Still under the cap (24), so one «show more» shows them all.
 export const P1 = producer(1, "מחלבת הגבעה", CAT_A, {
   verification_tier: "verified",
   verified_at: "2026-01-01",
@@ -417,7 +420,7 @@ const KASHRUT_CHECKED = { kashrut_verified_at: "2026-01-01T00:00:00Z" };
 // MEH-4476: «בלי תעודת כשרות» is gated at one business whose owner declared
 // no certificate (filter-taxonomy.js gateMin 1), so one other row carries it.
 const NO_KASHRUT_CERTIFICATE = { no_kashrut_certificate: true };
-const REST = [6, 7, 8, 9, 10].map((n) =>
+const REST = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16].map((n) =>
   producer(
     n,
     `עסק לדוגמה ${n}`,
@@ -426,7 +429,8 @@ const REST = [6, 7, 8, 9, 10].map((n) =>
   ),
 );
 export const PRODUCERS: Producer[] = [P1, P2, P3, P4, P5, ...REST];
-export const PAGE_SIZE = 8; // use-home-page.js:48
+// MEH-3080: read, not copied — the grid's first page.
+export const PAGE_SIZE: number = HOME_FIRST_PAGE;
 export const CAT_A_MEMBERS = PRODUCERS.filter(
   (p) => (p.categories as Array<{ id: number }>)[0]?.id === CAT_A.id,
 );
