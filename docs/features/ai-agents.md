@@ -24,7 +24,7 @@
 * `frontend/app/auth.md/route.js` — ‏/auth.md, איך סוכן מקבל גישה: קריאה בלי התחברות, ו-OAuth 2.1 לשרתי בעלת העסק והלקוחה (09/12).
 * `frontend/app/schema-feed.jsonl/route.js` · `frontend/app/schemamap.xml/route.js` — Schema Feed: ‏FoodEstablishment אחד לכל בית עסק מאושר, מאותו `buildJsonLd` של דף העסק, ו-schemamap ששורת `Schemamap:` ב-robots.txt מפנה אליו (09/12). בנייה: `frontend/lib/schema-feed.js`.
 * `frontend/public/.well-known/api-catalog` — קטלוג API (‏RFC 9727) שמפנה לכרטיס השרת.
-* `frontend/lib/brand-profiles.js` — רשימה אחת של הפרופילים של מהמקור ברשתות. ממנה נבנים ה-`sameAs` של ה-Organization (סוכנים ומנועי חיפוש מזהים בעזרתו שזו אותה ישות) ושורת האייקונים בפוטר. LinkedIn, ‏Threads, ‏Pinterest וכתובת הערוץ הקבועה של YouTube נכנסים ל-`sameAs` בלבד (10/12). השומר: `frontend/__tests__/FooterSocialLinks.test.jsx`.
+* `frontend/lib/brand-profiles.js` — רשימה אחת של הפרופילים של מהמקור ברשתות. ממנה נבנים ה-`sameAs` של ה-Organization (סוכנים ומנועי חיפוש מזהים בעזרתו שזו אותה ישות) ושורת האייקונים בפוטר. LinkedIn, ‏Threads, ‏Pinterest וכתובת הערוץ הקבועה של YouTube נכנסים ל-`sameAs` בלבד (10/12), וכך גם הארגון ב-GitHub, הפריט בוויקידאטה והחשבון ב-X (11/12). השומר: `frontend/__tests__/FooterSocialLinks.test.jsx`.
 * `frontend/public/robots.txt` — סורקי חיפוש של AI מותרים, סורקי אימון חסומים (MEH-1045, MEH-2786). מ-10/12 כל קבוצה שמתירה סריקה נושאת `Content-Signal: search=yes, ai-input=yes, ai-train=no` (חיפוש ותשובות של עוזרים כן, אימון מודלים לא). השומר: `frontend/__tests__/AgentReadyFiles.test.js`.
 * `backend/app/etag.py` — מ-10/12: כל קריאת GET ב-API בלי Authorization, שזהה לכולם (בלי עוגייה, לא no-store או private), מקבלת `ETag`, וסוכן ששולח אותו שוב ב-`If-None-Match` מקבל 304 ריק כשלא השתנה כלום. השומר: `tests/test_meh2109_etag.py`.
 

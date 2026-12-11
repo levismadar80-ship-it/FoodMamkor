@@ -59,6 +59,7 @@ OWNER_WINS = (
     "google_place_id",
     "kosher",
     "kashrut_badges",
+    "testimonial_images",  # MEH-4271: her own uploads
     "kashrut_verified_at",
     "kashrut_expires_at",
     "kashrut_dairy",  # MEH-4372
@@ -78,15 +79,21 @@ OWNER_WINS = (
     "payment_info",
     "order_window",
     "special_hours",
+    "extra_hours",
     "custom_questions",
     "coverage_cta_enabled",
     "weekly_summary_opt_out",
     "weekly_summary_sent_at",
+    # Notifications audit 10/12: the categories the owner stopped, and when
+    # the kashrut WhatsApp last went: hers, like the weekly-summary switch.
+    "email_opt_outs",
+    "kashrut_reminder_sent_at",
     "is_available_today",
     "availability_status",
     "availability_state",
     "availability_confirmed_at",
     "vacation_until",
+    "opening_date",  # MEH-4571: the draft's «נפתח בקרוב» date, set by the admin
     "last_active_at",
     "last_confirmed_at",
     "freshness_email_sent_at",

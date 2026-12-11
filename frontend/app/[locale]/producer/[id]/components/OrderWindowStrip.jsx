@@ -76,7 +76,7 @@
  */
 
 import { Fragment, useMemo, useState } from "react";
-import { CalendarCheck, CaretDown, Storefront } from "@phosphor-icons/react";
+import { CalendarCheck, CaretDown, Clock, Storefront } from "@phosphor-icons/react";
 import { useLocale, useTranslations } from "next-intl";
 import HoursText from "@/components/HoursText";
 import { parseHours, resolveStoreHours, sameWeeklyHours } from "@/lib/hours";
@@ -94,6 +94,8 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { formatDate } from "@/lib/format-date";
 import { useMountMoment } from "@/lib/use-client-store";
 import Pressable from "@/components/ui/Pressable";
+import { extraHoursOf, extraOpenAt } from "@/lib/extra-hours";
+import { useNow } from "@/lib/use-israel-today";
 
 
 /**
@@ -197,12 +199,16 @@ export function OrderWindowScheduleBlock({
   specialHours = null,
   label = null,
   setKey = "orders",
+  tidPrefix = null,
 }) {
   // MEH-2803 option ב׳: the same card renders the «פתוח למבקרים» set too
   // (store hours converted to the order_window shape), so both sets share ONE
   // structure. Test ids keep their order-window names for the orders set and
   // take a visit-hours prefix for the visit set, so no id repeats on the page.
-  const tid = (part) => (setKey === "visit" ? `visit-hours-${part}` : `order-window-${part}`);
+  // MEH-4563: a «שעות נוספות» set passes its own prefix (one per service), so
+  // two scheduled services never share an id.
+  const tid = (part) =>
+    tidPrefix ? `${tidPrefix}-${part}` : setKey === "visit" ? `visit-hours-${part}` : `order-window-${part}`;
   const t = useTranslations("producer.detail.order_window");
   const tDays = useTranslations("producer.detail.order_window.days");
   const locale = useLocale();
@@ -392,7 +398,7 @@ export function OrderWindowScheduleBlock({
 
 /** MEH-2803 option ב׳ — a set's label as the first row INSIDE its card. */
 function SetHeader({ label, setKey }) {
-  const Icon = setKey === "visit" ? Storefront : CalendarCheck;
+  const Icon = setKey === "visit" ? Storefront : setKey === "extra" ? Clock : CalendarCheck;
   return (
     <h3
       data-testid="hours-set-label"
@@ -548,6 +554,56 @@ function orderWindowAsHoursMap(orderWindow) {
 }
 
 /**
+ * MEH-4563 «שעות נוספות»: one card per service inside «שעות», its name with
+ * «פתוח עכשיו» while it is open, then «פתוח 24 שעות, כל השבוע» or its week.
+ * The header status stays the business's own: a fridge open at night does not
+ * make the nursery open. Every service of `producer.extra_hours`, or nothing.
+ * @param {{ producer: any }} props
+ */
+export function ExtraHoursSets({ producer }) {
+  const t = useTranslations("producer.extra_hours");
+  const tOpen = useTranslations("opening_hours");
+  // The render moment, not the mount: the status is in the server HTML and
+  // only its text can change on hydration (lib/use-israel-today.js).
+  const now = useNow();
+  const items = extraHoursOf(producer);
+  if (items.length === 0) return null;
+  const isOpen = extraOpenAt(producer, now);
+
+  return items.map((item) => {
+    const label = (
+      <>
+        {t(`kinds.${item.kind}`)}
+        {isOpen(item) && (
+          <span className="text-xs font-semibold text-primary" data-testid="extra-hours-open-now">
+            {tOpen("open_now")}
+          </span>
+        )}
+      </>
+    );
+    // A scheduled service is the same card as the order and visit sets
+    // (OrderWindowScheduleBlock); a 24/7 one has no week to list.
+    if (!item.always_open) {
+      return (
+        <div key={item.kind} data-kind={item.kind}>
+          <OrderWindowScheduleBlock orderWindow={item.hours} label={label} setKey="extra" tidPrefix={`extra-${item.kind}`} />
+        </div>
+      );
+    }
+    return (
+      <div key={item.kind} data-testid="hours-set" data-set="extra" data-kind={item.kind}>
+        <div className="border border-border rounded-md bg-surface overflow-hidden">
+          <SetHeader label={label} setKey="extra" />
+          <p className="px-3.5 py-3.5 text-sm text-fg-muted" data-testid="extra-hours-always-open-line">
+            {t("always_open")}
+          </p>
+        </div>
+      </div>
+    );
+  });
+}
+
+/**
  * MEH-2803 — the business page's ONE hours section, «שעות».
  *
  * Two facts can live here, each under its own label: when the business takes
@@ -587,7 +643,9 @@ export function ProducerHoursSection({ producer }) {
       ? parsedStore
       : null;
   const hasOrders = getOrderWindowRanges(orderWindow).length > 0 || upcoming.length > 0;
-  if (!hasOrders && !storeHours) return null;
+  // MEH-4563: a business whose only hours are a 24/7 fridge still gets «שעות».
+  const hasExtra = extraHoursOf(producer).length > 0;
+  if (!hasOrders && !storeHours && !hasExtra) return null;
   // MEH-2447: «פתוח למבקרים» would contradict her «בתיאום מראש» answer.
   const visitLabel =
     producer.by_arrangement && producer.has_physical_location !== false
@@ -655,6 +713,8 @@ export function ProducerHoursSection({ producer }) {
             </div>
           </div>
         )}
+        {/* MEH-4563: «שעות נוספות», after the business's own hours. */}
+        <ExtraHoursSets producer={producer} />
       </div>
     </section>
   );

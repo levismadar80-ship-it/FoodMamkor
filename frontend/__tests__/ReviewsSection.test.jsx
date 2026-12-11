@@ -69,6 +69,7 @@ vi.mock("@/lib/contact-tracking", () => ({
 vi.mock("@phosphor-icons/react", () => ({
   Star: (props) => <span data-testid="icon-star" {...props} />,
   X: (props) => <span {...props} />,
+  Plus: (props) => <span {...props} />, // MEH-3034 photo tile
   DotsThreeVertical: (props) => <span {...props} />,
   User: (props) => <span data-testid="icon-user" {...props} />,
   ShieldCheck: (props) => <span data-testid="icon-shield" {...props} />,
@@ -413,7 +414,7 @@ describe("ReviewsSection — review-invite token (MEH-1428 chunk 2)", () => {
     render(<ReviewsSection producerId={PID} />);
     const [url, payload] = await submitReview();
     expect(url).toBe(`/producers/${PID}/reviews`);
-    expect(payload).toEqual({ stars: 5, body: "מוצרים טעימים מאוד, ממליצה", review_token: "tok-abc" });
+    expect(payload).toEqual({ stars: 5, body: "מוצרים טעימים מאוד, ממליצה", review_token: "tok-abc", photo_urls: [] }); // MEH-3034: the form always sends its photos
   });
 
   it("keeps the token per producer in sessionStorage, so it survives the login detour", async () => {
@@ -443,7 +444,7 @@ describe("ReviewsSection — review-invite token (MEH-1428 chunk 2)", () => {
     mockReviews([]);
     render(<ReviewsSection producerId={PID} />);
     const [, payload] = await submitReview();
-    expect(payload).toEqual({ stars: 5, body: "מוצרים טעימים מאוד, ממליצה" });
+    expect(payload).toEqual({ stars: 5, body: "מוצרים טעימים מאוד, ממליצה", photo_urls: [] }); // MEH-3034
   });
 
   it("the owner never gets the form, token or not", async () => {
@@ -1204,5 +1205,18 @@ describe("ReviewsSection — the first frame (MEH-4452)", () => {
     expect(dist.className).toContain("invisible");
     expect(dist.getAttribute("aria-hidden")).toBe("true");
     expect(within(dist).getAllByRole("listitem", { hidden: true })).toHaveLength(5);
+  });
+});
+
+describe("ReviewsSection — review photos (MEH-3034)", () => {
+  it("a review with photos shows one tile per photo; one without shows none", async () => {
+    mockReviews([
+      { ...withReply, photos: ["https://res.cloudinary.com/demo/image/upload/v1/a.jpg", "https://res.cloudinary.com/demo/image/upload/v1/b.jpg"] },
+      { ...noReply, photos: [] },
+    ]);
+    render(<ReviewsSection producerId="p-1" isOwner={false} />);
+    await screen.findByText("מוצרים מעולים");
+    expect(screen.getAllByTestId("review-photo")).toHaveLength(2);
+    expect(screen.getAllByTestId("review-photos")).toHaveLength(1);
   });
 });

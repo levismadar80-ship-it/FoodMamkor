@@ -38,6 +38,15 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.44 (11/12): merge train 8: «שעות נוספות» (MEH-4563), «נפתח בקרוב»
+  // and «סגור זמנית» (MEH-4571), photos on reviews (MEH-3034), testimonial
+  // screenshots, pricing by weight and by pack (MEH-4124), the business
+  // card states pass and the ntor order features, with their migrations
+  // chained in one line. The three pending lines moved here (i0 hours, i1
+  // vacation_mode, i2 testimonial_screenshots), checked with
+  // hebrew-content-writer and clarify. Release branch
+  // feature/meh-3200-release-1-5-44.
+  { version: "1.5.44", key: "v1_5_44", date: "2026-12-11", items: 3 },
   // 1.5.43 (11/12): merge train 7: the dashboard «שיתוף» tab (link and QR,
   // ready posts, reviews), one hours table and an «עוד» row on the business
   // page, menu sizes as variants and Hebrew number words in AI fill

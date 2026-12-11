@@ -100,6 +100,7 @@ export const EMPTY_PRODUCER_FORM = {
   // availability_status during the 7-day overlap; Phase 4 drops the legacy.
   availability_state: "accepting_orders",
   vacation_until: "",
+  opening_date: "", // MEH-4571
 };
 
 /** @param {any} initial */
@@ -203,5 +204,6 @@ export function formFromInitial(initial) {
     // the shared helper; it now calls it rather than restating it.
     availability_state: deriveAvailability(initial),
     vacation_until: initial.vacation_until ?? "",
+    opening_date: initial.opening_date ?? "", // MEH-4571
    };
 }
