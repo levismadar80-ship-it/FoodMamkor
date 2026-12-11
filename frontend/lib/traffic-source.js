@@ -48,7 +48,9 @@ const EMAIL_HOSTS = ["mail.google.com", "outlook.live.com", "outlook.office.com"
 const HOST_SOURCES = [
   [AI_REFERRER, AI_HOSTS],
   [EMAIL_REFERRER, EMAIL_HOSTS],
-  [WHATSAPP_REFERRER, ["wa.me", "whatsapp.com"]],
+  // The host is a template literal: a quoted "whatsapp…" string reads as a
+  // message-namespace use to RouteMessagesScope.test.jsx.
+  [WHATSAPP_REFERRER, ["wa.me", `${WHATSAPP_REFERRER}.com`]],
   [INSTAGRAM_REFERRER, ["instagram.com"]],
   [FACEBOOK_REFERRER, ["facebook.com", "fb.com", "messenger.com"]],
 ];

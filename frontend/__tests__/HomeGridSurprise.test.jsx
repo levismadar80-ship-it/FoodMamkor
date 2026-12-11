@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
+import { HOME_FIRST_PAGE } from "@/lib/home-feed-budget";
 
 // MEH-1812: HomeHero now mounts EnSearchNotice, which calls useLocale() and
 // pulls in LanguageToggle -> @/i18n/navigation. This spec covers HomeHero's own
@@ -151,7 +152,8 @@ describe("HomeProducersGrid slots (MEH-3080)", () => {
     const skeleton = b.parentElement.parentElement;
     const cells = Array.from(skeleton.children).filter((el) => el.tagName === "DIV");
     expect(cells.indexOf(b.parentElement), "four skeleton cards before it").toBe(4);
-    expect(cells.length - 5, "four after it").toBe(4);
+    // Train 11: the skeleton is one first page (HOME_FIRST_PAGE, #6406).
+    expect(cells.length - 5, "the rest of the first page after it").toBe(HOME_FIRST_PAGE - 4);
     expect(b.parentElement.className).toContain("col-span-2");
     expect(b.parentElement.className).toContain("lg:col-span-4");
     expect(skeleton.className).toContain("grid-cols-2");
