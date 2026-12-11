@@ -93,6 +93,8 @@ const RESERVED = new Set([
   "account-deleted",
   // MEH-3393: the monthly page-freshness confirm page (/freshness/confirm).
   "freshness",
+  // MEH-4568: the pre-holiday hours confirm page (/holiday-hours/confirm).
+  "holiday-hours",
   // MEH-2109: the public MCP server docs page (/mcp).
   "mcp",
 ]);

@@ -30,6 +30,8 @@
     "has_physical_location": { "signup": "testid:register-fulfilment", "dashboard": "delivery" },
     "offers_delivery": { "signup": "testid:register-fulfilment", "dashboard": "delivery" },
     "by_arrangement": { "signup": "testid:register-fulfilment", "dashboard": "delivery" },
+    "sells_at_markets": { "signup": "testid:register-fulfilment", "dashboard": "delivery" },
+    "market_stands": { "shown_with": "sells_at_markets", "dashboard": "locations" },
     "delivery_nationwide": { "dashboard": "delivery" },
     "delivery_cities": { "dashboard": "delivery" },
     "delivery_areas": { "dashboard": "delivery" },

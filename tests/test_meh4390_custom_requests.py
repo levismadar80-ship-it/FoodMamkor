@@ -33,6 +33,7 @@ from app.models.product_orders import (
 )
 from app.services import image_ownership
 from app.services import product_order_actions as actions
+from app.services import product_order_create as order_create
 from app.services import product_order_custom as custom
 from app.services import product_order_outbox as outbox
 from app.services import whatsapp_templates as wt
@@ -460,11 +461,19 @@ def test_a_delivery_request_needs_a_city_the_business_delivers_to(
     assert order.delivery_fee_agorot == 0  # part of the price she proposes
 
 
-def test_an_observant_business_takes_no_request_for_shabbat(client, db, flag_on, sent):
+def test_an_observant_business_takes_no_request_for_shabbat(
+    client, db, flag_on, sent, monkeypatch
+):
+    # Both clocks frozen on a Tuesday. Left on the real clock, the order path's
+    # own rest check (MEH-3296) answered first whenever the suite ran on Friday
+    # afternoon or Shabbat, and this test went red for that reason only.
+    now = datetime(2027, 3, 2, 8, 0)
+    monkeypatch.setattr(custom, "utc_now", lambda: now)
+    monkeypatch.setattr(custom, "israel_today", lambda: date(2027, 3, 2))
+    monkeypatch.setattr(order_create, "utc_now", lambda: now)
     shop = _shop(db, shabbat_observant=True)
-    day = israel_today() + timedelta(days=4)
-    while day.weekday() != 5:  # Saturday
-        day += timedelta(days=1)
+    day = date(2027, 3, 6)  # the Saturday after
+    assert day.weekday() == 5
     refused = _send(client, shop, sent, day=day.isoformat())
     assert refused.status_code == 409, refused.text
     assert refused.json()["detail"] == custom.CLOSED_DAY_DETAIL

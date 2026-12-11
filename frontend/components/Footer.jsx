@@ -72,7 +72,7 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  *   - MEH-976: newsletter input switched to unicode-bidi:plaintext (+ pe-11)
  *     so the Hebrew placeholder no longer collides with the submit arrow;
  *     replaces the MEH-968 dir="ltr" + ps-11 attempt.
- *   - MEH-3847: «גלו» holds the height of all six links on desktop from the
+ *   - MEH-3847: «גלו» holds the height of all seven links on desktop from the
  *     first paint (DISCOVER_RESERVE), so the gated links no longer push the
  *     footer down when they arrive.
  */
@@ -80,10 +80,11 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
 // rescue bags) only once their checks answer, after the first paint. On
 // desktop the groups are stacked, so a growing list pushed the rest of the
 // footer down (CLS 0.42 on /recommend, MEH-3809 guard). Its space is held for
-// all six links from the first paint: 6 × 24px rows + 5 × 8px gaps = 184px
-// (each <li> measured 24px at 1280, 25/11). On a phone the list is a closed
+// all seven links from the first paint: 7 × 24px rows + 6 × 8px gaps = 216px
+// (each <li> measured 24px at 1280, 25/11; the seventh, AI ordering, was
+// added 11/12). On a phone the list is a closed
 // accordion row, so nothing is held there.
-const DISCOVER_RESERVE = "md:min-h-[11.5rem]";
+const DISCOVER_RESERVE = "md:min-h-[13.5rem]";
 
 /** @param {{ year?: number }} props */
 export default function Footer({ year }) {
@@ -172,6 +173,9 @@ export default function Footer({ year }) {
       : []),
     ...(showGroupBuys ? [{ href: "/group-buys", label: t("nav.footer.group_buys") }] : []),
     ...(showRescue ? [{ href: "/rescue", label: t("nav.footer.rescue") }] : []),
+    // MEH-2109: customers search and order through their own assistant
+    // (customer MCP); the business twin sits in «לבתי עסק».
+    { href: "/mcp#customers", label: t("nav.footer.ai_order") },
   ];
   const aboutLinks = [
     { href: "/about", label: t("nav.footer.about") },

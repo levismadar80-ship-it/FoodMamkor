@@ -40,7 +40,8 @@
       "process": "Our process",
       "faq_businesses": "FAQ for Businesses",
       "guides": "Guides for businesses",
-      "ai_manage_page": "Manage your page from Claude or ChatGPT",
+      "ai_manage_page": "Manage your page with AI assistants",
+      "ai_order": "Search and order with AI assistants",
       "developers": "Connect your AI assistant",
       "add_business": "Add Your Business",
       "login": "Sign In",
@@ -514,6 +515,7 @@
       "orders_range_invalid": "Both a start and an end date are needed, and the end can't be before the start",
       "orders_range_too_long": "Up to {days} days can be shown at once",
       "bad_cursor": "The next-page cursor is not valid. Start again from the first page.",
+      "city_not_served": "The business doesn't deliver to this city",
       "claim_phone_code_daily_cap": "We've already sent several codes for this page today. Try again tomorrow, or write to us.",
       "claim_phone_code_wrong": "Wrong or expired code. Try again.",
       "claim_phone_code_needed": "Enter the code you got on WhatsApp.",
@@ -620,6 +622,8 @@
       "review_photo_unhide_full": "This review already shows 3 photos. Hide one of them first, then show this one.",
       "upload_image_format": "Only JPG/PNG/WebP/GIF/HEIC images are allowed",
       "upload_failed": "The upload failed. Try again in a moment",
+      "holiday_hours_dead_link": "This link is no longer active. You can update your holiday hours from the dashboard.",
+      "holiday_hours_cannot_save": "We couldn't save the holiday hours automatically. You can update them under «Other hours».",
       "social_post_not_found": "Post not found",
       "social_post_not_queued": "This post is no longer queued — refresh the list",
       "social_post_day_taken": "Another post already holds that day — tell Claude"
@@ -1169,7 +1173,8 @@
           "facebook": "Facebook",
           "external_order": "Order form",
           "whatsapp_channel": "WhatsApp channel",
-          "whatsapp_group_chat": "WhatsApp group"
+          "whatsapp_group_chat": "WhatsApp group",
+          "reservation": "Table booking"
         },
         "single": {
           "whatsapp": "WhatsApp",
@@ -1180,7 +1185,8 @@
           "facebook": "Facebook",
           "external_order": "Order form",
           "whatsapp_channel": "The business's WhatsApp channel",
-          "whatsapp_group_chat": "The business's WhatsApp group"
+          "whatsapp_group_chat": "The business's WhatsApp group",
+          "reservation": "Table booking"
         },
         "email_fallback_toast": "We couldn't open your email app — the address was copied",
         "email_copy_failed_toast": "We couldn't open your email app or copy — please try again",
@@ -1206,6 +1212,7 @@
         "today": "Today",
         "special_heading": "Special hours",
         "special_closed": "Not accepting orders",
+        "special_as_usual": "Regular hours on the holiday",
         "days": {
           "sun": "Sunday",
           "mon": "Monday",
@@ -1274,11 +1281,15 @@
         "pickup": "Pickup",
         "delivery": "Delivery",
         "when": "When?",
+        "pickup_place": "Pickup from: {place}",
         "slot": "{day}, {from}–{until}",
         "slot_time": "{from}–{until}",
         "no_slots": "No times are open right now. You can contact the business and ask.",
         "city_first": "Write your city to see when there is delivery to it.",
         "no_city_slots": "There is no delivery to this city in the coming days. You can contact the business and ask.",
+        "served_cities": "Delivers to: {cities}",
+        "served_cities_more": "Delivers to: {cities} and {count} more",
+        "to_pickup": "Switch to pickup",
         "city": "City",
         "address": "Delivery address",
         "name": "Full name",
@@ -1466,6 +1477,22 @@
         "dinner": "Serving dinner now",
         "happy_hours": "Happy hour now"
       }
+    },
+    "holiday_hours": {
+      "meta_title": "Holiday hours",
+      "season_tishrei": "Rosh Hashana, Yom Kippur and Sukkot",
+      "row_title": "{season}: open as usual?",
+      "as_usual_cta": "Open as usual",
+      "closed_cta": "Closed for the holiday",
+      "other_hours": "Other hours",
+      "ask_as_usual": "Open as usual on the holiday days?",
+      "ask_closed": "Closed on the holiday days?",
+      "ask_stop": "Don't send me reminders before holidays",
+      "confirm": "Confirm",
+      "done_as_usual": "Updated. Your page will show «Regular hours on the holiday» on these days.",
+      "done_closed": "Updated. Your page will show «Not accepting orders» on these days.",
+      "done_stop": "Updated.",
+      "already_set": "The holiday days are already set on your page. You can change them under «Other hours»."
     }
   },
   "recipes": {
@@ -2520,6 +2547,8 @@
           "owner_photo_remove": "Remove photo",
           "secondary_phone": "Second phone (optional)",
           "secondary_phone_label": "What is this number for? (e.g. orders)",
+          "primary_contact_reservation": "Table booking",
+          "reservation_url": "Table booking (link)",
           "opening_date_hint": "Until this date the page shows “Opens …” and takes no orders. Empty = already open"
         },
         "duplicate": {
@@ -5939,8 +5968,8 @@
         "licensed": "VAT-registered ({rate}% VAT)",
         "exempt_short": "exempt",
         "licensed_short": "incl. VAT",
-        "helper": "A VAT-registered business adds {rate}% VAT to the customer's price and passes it to the Tax Authority. A VAT-exempt business charges no VAT (up to 122,833₪ turnover a year, 2026).",
-        "source": "What an exempt dealer is and this year's ceiling (Kol Zchut, Hebrew)"
+        "source": "What an exempt dealer is and this year's ceiling (Kol Zchut, Hebrew)",
+        "helper": "A VAT-registered business adds {rate}% VAT to the customer's price and passes it to the Tax Authority. A VAT-exempt business charges no VAT (up to {ceiling}₪ turnover a year, as of {ceilingYear})."
       },
       "result_label": "Suggested price per unit",
       "total_label": "Total for {qty, plural, one {one unit} other {# units}}",
@@ -7009,6 +7038,7 @@
         "channel_website": "Website",
         "channel_facebook": "Facebook",
         "channel_external_order": "Shop or order form",
+        "channel_reservation": "Table booking",
         "categories_summary": "{count, plural, =0 {No categories selected yet} one {1 category} other {# categories}}",
         "images_summary": "{count, plural, =0 {No photos yet} one {1 photo} other {# photos}}",
         "location_missing": "No location set yet",
@@ -7073,7 +7103,9 @@
         "primary_email_desc": "Opens a new email to you",
         "primary_website_desc": "Customers leave Mehamakor for your website",
         "primary_facebook_desc": "Opens your Facebook page",
-        "primary_external_order_desc": "Customers place an order in your form or shop"
+        "primary_external_order_desc": "Customers place an order in your form or shop",
+        "primary_reservation": "Table booking",
+        "primary_reservation_desc": "Customers book in your reservation system"
       },
       "categories": {
         "heading": "Categories",
@@ -7241,7 +7273,8 @@
         "errors": {
           "excluded_requires_nationwide": "Excluded cities are only possible with nationwide delivery",
           "nationwide_requires_delivery": "\"Nationwide\" is ticked but \"Delivery\" is not. Tick \"Delivery\", or untick \"Nationwide\".",
-          "location_mode_required": "Choose at least one: a place customers come to, delivery, or other stores that sell your products"
+          "location_mode_required": "Choose at least one: a place customers come to, delivery, other stores that sell your products, or a market stand",
+          "market_stand_required": "To sell only at a market stand, first add a stand under “Locations”, with the location type “Market stand”."
         },
         "zones_label": "Delivery zones",
         "zones_hint": "Group several cities into one zone with the same days, minimum and fee. A city outside every zone keeps its own settings.",
@@ -7363,7 +7396,8 @@
           "email": "email",
           "instagram": "Instagram",
           "facebook": "Facebook",
-          "external_order": "your order form"
+          "external_order": "your order form",
+          "reservation": "Table booking"
         }
       },
       "view_on_page": "View this section on your page",
@@ -8121,7 +8155,7 @@
         "card_words": {
           "delivery": "delivery shipping free minimum order area areas cities fee nationwide pickup",
           "hours": "hours opening days open closed holiday vacation order cutoff",
-          "locations": "address location pickup point stall market branch map",
+          "locations": "address location pickup point stall market branch map accessibility seating takeaway kids dogs",
           "images": "photo photos gallery picture logo",
           "products": "product products menu price prices stock",
           "pricing": "price prices from",
@@ -8129,7 +8163,7 @@
           "categories": "category categories type",
           "owner-story": "story about us behind the business reservist",
           "tags": "vegan gluten free vegetarian organic tags",
-          "contact-channels": "phone whatsapp instagram facebook website email contact button",
+          "contact-channels": "phone whatsapp instagram facebook website email contact button table booking reservation",
           "questions": "faq questions answers",
           "payment-info": "payment bit paybox transfer cash card",
           "license": "license kashrut certificate",
@@ -8649,7 +8683,8 @@
           "action": "So customers can tell them apart, give this one a name — at least three letters."
         },
         "primary_must_be_branch": "The primary location must be a branch. If the business has no physical address, the primary location can be left empty.",
-        "one_primary_required": "Exactly one primary location is required"
+        "one_primary_required": "Exactly one primary location is required",
+        "last_market_stand": "This is the business’s only stand. First mark another way to buy from you under “Delivery & pickup”."
       },
       "count_summary": "{count, plural, one {One location} other {# locations}}"
     },
@@ -9719,7 +9754,10 @@
     "email_placeholder": "hello@example.co.il",
     "field_facebook": "Facebook (link)",
     "facebook_placeholder": "https://facebook.com/hasade",
-    "field_external_order": "Your online shop or order form (link)"
+    "field_external_order": "Your online shop or order form (link)",
+    "field_reservation": "Table booking (link)",
+    "reservation_placeholder": "https://ontopo.com/...",
+    "reservation_helper": "Your booking page on Ontopo, Tabit or another system"
   },
   "contact_cta": {
     "whatsapp": "Message on WhatsApp",
@@ -9730,7 +9768,8 @@
     "facebook": "Message on Facebook",
     "external_order": "Order on the business's site",
     "external_order_form": "Order on the business's form",
-    "wa_greeting": "Hi! I found you on Mehamakor — {name}"
+    "wa_greeting": "Hi! I found you on Mehamakor — {name}",
+    "reservation": "Book a table"
   },
   "registration": {
     "form": {
@@ -10006,7 +10045,7 @@
         "tip": "If your place is not a shop, for example a farm or a production site, you can show only the area on the map. Customers know where you are from, and you decide where you meet."
       },
       "multi_locations": {
-        "label": "Several branches, pickup points and market stalls, on one page"
+        "label": "Several branches, pickup points and market stalls, on one page, and for each place what it offers: seating, takeaway and accessibility"
       },
       "draft_claim": {
         "label": "We prepare a draft of your page, and you just approve it",
@@ -10913,6 +10952,21 @@
     "hour": "hour",
     "minute": "minutes"
   },
+  "market_stands": {
+    "field_label": "Market stand",
+    "field_hint": "Add the markets, days and hours under “Locations”, with the location type “Market stand”.",
+    "row_label": "Market {n}",
+    "label": "Market name",
+    "label_placeholder": "e.g. The farmers’ market",
+    "city": "Town",
+    "hours": "Days and hours (optional)",
+    "hours_placeholder": "e.g. Friday 8:00–13:00",
+    "add": "Add a market",
+    "remove": "Remove this market",
+    "required_none": "Add at least one market",
+    "required_row": "Each market needs a name (at least 3 letters) and a town",
+    "cap": "Up to {max} markets"
+  },
   "partner_stores": {
     "field_label": "Sold through other stores",
     "names_label": "Store names",
@@ -11045,7 +11099,8 @@
     "customer_business_note": "The order reaches the business like an order from the site, and the business approves it.",
     "admin_title": "{app} wants to connect to the Mehamakor admin account",
     "admin_login_body": "To approve, sign in to the admin account with its passkey.",
-    "admin_scope_read": "Read admin data: the review queue, businesses, leads and the audit log"
+    "admin_scope_read": "Read admin data: the review queue, businesses, leads and the audit log",
+    "admin_scope_write": "Add and update leads and draft pages, after a preview. It cannot publish, delete or send messages"
   },
   "appearance": {
     "label": "Appearance",
@@ -11198,5 +11253,19 @@
     "checkbox": "Mehamakor may post about my business on its Instagram and Facebook, tagging me",
     "helper": "We use photos from your page only to promote your business. By ticking you confirm the photos are yours or that you may publish them. You can cancel any time in your page settings.",
     "toggle": "Post on Mehamakor's Instagram"
+  },
+  "place_features": {
+    "field_label": "What's at the place",
+    "field_helper": "Tick only what is true. It shows on your page under «Getting there».",
+    "items": {
+      "dine_in": "Dine-in",
+      "takeaway": "Takeaway",
+      "outdoor_seating": "Outdoor seating",
+      "kid_friendly": "Good for kids",
+      "dogs_allowed": "Dogs welcome",
+      "accessible_entrance": "Accessible entrance",
+      "accessible_parking": "Accessible parking",
+      "accessible_restroom": "Accessible restroom"
+    }
   }
 }

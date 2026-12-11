@@ -2,7 +2,7 @@
 
 **מה הוא עושה.** תורי האישור והמודרציה: בתי עסק ממתינים, מתכונים, ביקורות, חוויות, קבוצות רכישה, דיווחים, בקשות קטגוריה ושינוי שם, כשרות, פנייה יזומה, והגדרות.
 
-> **«נבדק בנייד» חל על כל מסך `/admin`.** טבלאות ניהול נושאות `.table-stack` (כרטיס לשורה מתחת ל-md), ו-`frontend/__tests__/AdminTablesStackGuard.test.js` אוכף את זה.
+> **«נבדק בנייד» חל על כל מסך `/admin`.** טבלאות ניהול נושאות `.table-stack` (כרטיס לשורה מתחת ל-md), ו-`frontend/__tests__/AdminTablesStackGuard.test.js` אוכף את זה. רשימות ארוכות (משתמשים, ביקורות) מוסיפות `.table-stack--compact`: שתי שורות לשורה (פירוט ב-`docs/ADMIN.md`).
 
 **Routes**
 * `frontend/app/[locale]/admin/` ועוד שלוש-עשרה תת-לשוניות, בהן `frontend/app/[locale]/admin/producers/`, `frontend/app/[locale]/admin/recipes/`, `frontend/app/[locale]/admin/reviews/`, `frontend/app/[locale]/admin/reports/`, `frontend/app/[locale]/admin/kashrut/`, `frontend/app/[locale]/admin/outreach/`, `frontend/app/[locale]/admin/settings/`, `frontend/app/[locale]/admin/analytics/`, `frontend/app/[locale]/admin/billing/`.

@@ -600,7 +600,7 @@ describe("primary-location errors render from code (MEH-1943)", () => {
     return waitFor(() => screen.getByTestId("location-form-error"));
   }
 
-  for (const code of ["one_primary_required", "primary_must_be_branch"]) {
+  for (const code of ["one_primary_required", "primary_must_be_branch", "last_market_stand"]) {
     it(`${code} → settings.locations.errors.${code}`, async () => {
       const box = await submitAndFail({
         response: { status: 422, data: { detail: { code, message: "SERVER-SENTENCE", params: {} } } },
@@ -805,5 +805,55 @@ describe("hours live elsewhere on the owner's page (MEH-3790)", () => {
     await waitFor(() => expect(locationGets()).toBe(1));
     rerender(<LocationsEditor hoursElsewhere refreshKey={1} />);
     await waitFor(() => expect(locationGets()).toBe(2));
+  });
+});
+
+// MEH-4478 review: place features belong to a public place. The picker shows
+// only for an exact point, and a row saved as approximate sends an empty list.
+describe("place features only for an exact place (MEH-4478)", () => {
+  const exactRow = {
+    id: 9,
+    kind: "branch",
+    city: "חיפה",
+    address: "הרצל 5",
+    lat: 32.818,
+    lng: 34.999,
+    location_precision: "exact",
+    place_features: ["dine_in", "accessible_entrance"],
+  };
+
+  it("shows the picker with the saved features on an exact place", async () => {
+    await openEditForm(exactRow);
+    expect(screen.getByTestId("place-features")).toBeTruthy();
+    expect(screen.getByTestId("place-feature-dine_in").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("place-feature-takeaway").getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("hides the picker once the place is approximate", async () => {
+    await openEditForm(exactRow);
+    fireEvent.change(screen.getByTestId("location-precision"), {
+      target: { value: "approximate" },
+    });
+    expect(screen.queryByTestId("place-features")).toBeNull();
+  });
+
+  it("saves an approximate place with an empty list, not the old one", async () => {
+    await openEditForm(exactRow);
+    fireEvent.change(screen.getByTestId("location-precision"), {
+      target: { value: "approximate" },
+    });
+    fireEvent.click(screen.getByTestId("location-save"));
+    await waitFor(() => expect(apiMock.put).toHaveBeenCalled());
+    expect(apiMock.put.mock.calls.at(-1)[1].place_features).toEqual([]);
+  });
+
+  it("saves the picked features of an exact place", async () => {
+    await openEditForm(exactRow);
+    fireEvent.click(screen.getByTestId("place-feature-takeaway"));
+    fireEvent.click(screen.getByTestId("location-save"));
+    await waitFor(() => expect(apiMock.put).toHaveBeenCalled());
+    expect(apiMock.put.mock.calls.at(-1)[1].place_features).toEqual(
+      expect.arrayContaining(["dine_in", "accessible_entrance", "takeaway"]),
+    );
   });
 });

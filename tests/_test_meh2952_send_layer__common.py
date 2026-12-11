@@ -953,6 +953,12 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         NONE,
         "aggregate admin digest; test rows are filtered out by the query",
     ),
+    # MEH-4568: the pre-holiday hours reminder, to the business's own owner.
+    ("services/holiday_hours.py", "send_holiday_hours_emails", "send_email"): (
+        1,
+        OWN,
+        "producer.is_test or owner.is_test",
+    ),
     ("services/pending_nudge.py", "send_pending_nudges", "send_email"): (
         1,
         OWN,

@@ -12,7 +12,9 @@ import {
  *           her city first and sees only her zone's hours; with one point she
  *           is asked nothing new. An order she sends to a point keeps that
  *           point to the end: once the business confirms, her order page
- *           names the point and its street.
+ *           names the point and its street. MEH-4231: the pending page names
+ *           the point; one point is named in the sheet; a city it does not
+ *           serve lists the served cities and offers pickup.
  *           States: 0 points (flows/63), 1 point, 2 points; the point choice
  *           closed (no point picked, no time shown) and open (picked).
  * Touches:  the PR run's own backend: businesses /delivery-days-demo and
@@ -54,6 +56,9 @@ test.describe("delivery days: the buyer (MEH-4186)", () => {
     await sheet.getByTestId("order-sheet-fulfilment").getByRole("radio", { name: "משלוח" }).click();
     await expect(sheet.getByTestId("order-sheet-city-first")).toBeVisible();
     await expect(sheet.getByTestId("order-sheet-slot")).toHaveCount(0);
+    // MEH-4231: the grey hint asks for the city, not «בחרו מועד».
+    await expect(sheet.getByTestId("order-sheet-needs-city")).toBeVisible();
+    await expect(sheet.getByTestId("order-sheet-send-hint")).toHaveCount(0);
 
     const city = sheet.getByTestId("order-sheet-city");
     await city.fill(ZONE_KRAYOT.city);
@@ -70,6 +75,12 @@ test.describe("delivery days: the buyer (MEH-4186)", () => {
     await city.fill("אילת");
     await expect(sheet.getByRole("alert").filter({ hasText: "לא עושה משלוחים" })).toBeVisible({ timeout: 15_000 });
     await expect(sheet.getByTestId("order-sheet-send")).toBeDisabled();
+    // MEH-4231: the cities it does deliver to, and one tap back to pickup.
+    await expect(sheet.getByTestId("order-sheet-served-cities")).toContainText(ZONE_CARMEL.city);
+    await expect(sheet.getByTestId("order-sheet-served-cities")).toContainText(ZONE_KRAYOT.city);
+    await sheet.getByTestId("order-sheet-to-pickup").click();
+    await expect(sheet.getByTestId("order-sheet-fulfilment").getByRole("radio", { name: "איסוף עצמי" })).toHaveAttribute("aria-checked", "true");
+    await expect(sheet.getByTestId("order-sheet-place")).toBeVisible();
   });
 
   test("one point: no point question, its hours straight away", async ({ page }) => {
@@ -78,6 +89,8 @@ test.describe("delivery days: the buyer (MEH-4186)", () => {
     expect((await tomorrowSlotTexts(sheet)).join(" ")).toContain(ONE_POINT.first);
     await expect(sheet.getByTestId("order-sheet-fulfilment")).toHaveCount(0); // pickup only
     await expect(sheet.getByTestId("order-sheet-place")).toHaveCount(0);
+    // MEH-4231: no question, but the sheet still says where.
+    await expect(sheet.getByTestId("order-sheet-pickup-place")).toContainText(ONE_POINT.label);
   });
 
   test("an order at a point keeps the point: confirmed, her page names it", async ({ page, browser }) => {
@@ -101,6 +114,9 @@ test.describe("delivery days: the buyer (MEH-4186)", () => {
     await send.click();
     await page.waitForURL(/\/order\/[0-9a-f-]{36}/, { timeout: 20_000 });
     await expect(page.getByTestId("order-status")).toHaveAttribute("data-status", "pending");
+    // MEH-4231: while it waits, the line names the point she chose.
+    await expect(page.getByTestId("order-requested")).toContainText(POINT_B.label);
+    await expect(page.getByTestId("order-requested")).not.toContainText(POINT_A.label);
     const orderId = new URL(page.url()).pathname.split("/").pop();
 
     // The business confirms it (the owner spec walks the board; here the API).

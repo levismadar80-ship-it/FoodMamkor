@@ -49,7 +49,7 @@ vi.mock("@phosphor-icons/react", () => {
   return {
     DotsThree: Stub,
     EnvelopeSimple: Stub, FacebookLogo: Stub, Globe: Stub,
-    InstagramLogo: Stub, Phone: Stub, Receipt: Stub, WhatsappLogo: Stub, ChatCircle: Stub, Megaphone: Stub, UsersThree: Stub,
+    InstagramLogo: Stub, Phone: Stub, Receipt: Stub, CalendarCheck: Stub, WhatsappLogo: Stub, ChatCircle: Stub, Megaphone: Stub, UsersThree: Stub,
   };
 });
 // Focus the suite on the icon row — stub the heavy children.

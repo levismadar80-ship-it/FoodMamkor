@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
+  CalendarCheck,
   DotsThree,
   EnvelopeSimple,
   FacebookLogo,
@@ -152,6 +153,8 @@ const CHANNELS = [
   },
   { key: "facebook", Icon: FacebookLogo, href: (p) => contactHref("facebook", p) },
   { key: "external_order", Icon: Receipt, href: (p) => contactHref("external_order", p) },
+  // MEH-4564: the table-booking link.
+  { key: "reservation", Icon: CalendarCheck, href: (p) => contactHref("reservation", p) },
   // MEH-2626: the business's own WhatsApp link (group or channel).
   // MEH-3585: no longer a «עדכונים» bell — the page's one bell is Mehamakor's
   // own updates toggle (ProducerUpdatesButton, MEH-2526), and two bells with

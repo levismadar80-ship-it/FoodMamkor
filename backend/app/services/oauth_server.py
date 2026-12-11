@@ -77,7 +77,7 @@ MAX_CUSTOMER_CONNECTIONS = 10
 ADMIN = "admin"
 # admin:write joins in chunk 3, with the confirm-on-the-site step; until then
 # an admin connection can only read (Fable review 10/12, finding 6).
-ADMIN_SCOPES = ("admin:read",)
+ADMIN_SCOPES = ("admin:read", "admin:write")  # write: chunk 3a, drafts and leads only
 MCP_ADMIN_PATH = "/api/mcp/admin"
 MAX_ADMIN_CONNECTIONS = 2
 ADMIN_ACCESS_TTL = timedelta(minutes=15)

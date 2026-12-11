@@ -28,6 +28,7 @@ from app.schemas import delivery_time  # MEH-3511
 from app.schemas.schemas import ProducerUpdate
 from app.services import approved_edit_moderation as approved_edit  # MEH-3261
 from app.services import indexnow  # MEH-2852
+from app.services.holiday_hours import refresh_as_usual  # MEH-4568
 from app.services.cuisine_filter import clear_styles_without_prepared  # MEH-4368
 from app.services.business_identity import (  # MEH-4077
     CONTACT_FIELDS,
@@ -347,6 +348,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         "contact_email",
         "facebook",
         "external_order_form",
+        "reservation_url",  # MEH-4564
         "top_product_name",
         # MEH-2137 switch: the vote by identity. Ownership is enforced by
         # _resolve_top_product (defined above) BEFORE this loop runs — a product
@@ -429,6 +431,9 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         # MEH-3977: «נמכר דרך חנויות אחרות» — names normalised in
         # schemas/partner_stores.py, effective state in ensure_location_mode.
         "partner_stores",
+        # MEH-4423: «דוכן בשוק» — the owner's own declaration; effective state
+        # in ensure_location_mode, the last stand guarded on delete.
+        "sells_at_markets",
         # MEH-4379: «המטבח שלכם». The owner's own declaration; public outputs
         # show it only beside admin-verified kashrut, so no re-review.
         "kashrut_dairy",
@@ -622,6 +627,7 @@ def update_owner_producer(  # noqa: PLR0915 — MEH-3261 (AI check) and MEH-3339
         if field in _PRODUCER_WRITABLE_FIELDS:
             setattr(producer, field, value)
     delivery_time.check_stored(producer)  # MEH-3511: the range on the merged row
+    refresh_as_usual(producer)  # MEH-4568: «שעות רגילות בחג» follows the week
 
     # Grill B8: a new WhatsApp number is not a verified one (MEH-745).
     reset_verification_if_phone_changed(db, producer, payload, old_phone)

@@ -90,6 +90,7 @@ duplicate	2	ההזמנה שלכם
 duplicate	2	הוסיפו למועדפים
 duplicate	2	הוספה ליומן
 duplicate	2	הוראות הכנה
+duplicate	2	הזמנת מקום (קישור)
 duplicate	2	החוויות שלי
 duplicate	2	החזון שלנו — על מהמקור
 duplicate	2	החיוב פעיל
@@ -519,16 +520,17 @@ duplicate	5	שליחה
 duplicate	5	תזונה
 duplicate	5	תמונות
 duplicate	6	אין נתונים עדיין
-duplicate	6	אישור
 duplicate	6	אשרי
 duplicate	6	בוטלה
 duplicate	6	הוסיפו את העסק שלכם
+duplicate	6	הזמנת מקום
 duplicate	6	היום
 duplicate	6	לפי הצהרת בית העסק
 duplicate	6	סגרו
 duplicate	6	עריכה
 duplicate	6	תאריך
 duplicate	7	אירועים
+duplicate	7	אישור
 duplicate	7	בתיאום מראש
 duplicate	7	הועתק
 duplicate	7	חזרה לדף הבית

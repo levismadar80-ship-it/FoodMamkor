@@ -7,6 +7,7 @@ table	policy	where
 alert_log	purge:30d after sent_at	backend/app/services/retention_purge.py
 email_events	purge:30d after created_at	backend/app/services/retention_purge.py
 email_outbox	purge:30d after created_at	backend/app/services/retention_purge.py
+holiday_hours_reminders	keep:one row per business (its season claim and off switch); deleted with the business (ON DELETE CASCADE)	backend/app/models/holiday_hours.py
 oauth_grants	purge:once it can never act again (refresh token expired, or code expired unexchanged)	backend/app/services/retention_purge.py
 phone_otp_tokens	purge:1d after expires_at	backend/app/services/retention_purge.py
 producer_contact_clicks	anonymize:90d (ip_hash, user_id set to NULL)	backend/app/services/retention_purge.py

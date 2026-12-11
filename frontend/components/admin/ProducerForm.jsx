@@ -280,6 +280,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // MEH-1242 PR2: reuse the owner LocationCard's Hebrew copy for the admin
   // address search — no new i18n keys (see dashboard.producer.location).
   const tLoc = useTranslations("dashboard.producer.location");
+  const tStands = useTranslations("market_stands"); // MEH-4423
   // MEH-1508 ch2: the admin cross-check selects reuse the owner form's locked
   // dietary-scope copy (§6.5) — one SoT, no admin-specific strings.
   const tDiet = useTranslations("dashboard.producer.dietaryScope");
@@ -442,6 +443,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       contact_email: form.contact_email?.trim() || null,
       facebook: form.facebook,
       external_order_form: form.external_order_form,
+      reservation_url: form.reservation_url, // MEH-4564
       city: form.city,
       lat: form.lat === "" ? null : parseFloat(form.lat),
       lng: form.lng === "" ? null : parseFloat(form.lng),
@@ -503,6 +505,8 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
       // the legacy delivery_cities column is intentionally omitted.
       delivery_area_cities: form.delivery_cities,
       ...(producerId ? {} : { partner_stores: form.partner_stores }), // MEH-3977: create only
+      // MEH-4423: create only too — the edit page's DeliveryCard sends it there.
+      ...(producerId ? {} : { sells_at_markets: form.sells_at_markets }),
       // MEH-1255: exclusion list only meaningful in nationwide mode; the
       // toggle already clears it otherwise, and the backend guard enforces it.
       delivery_excluded_cities: form.delivery_nationwide
@@ -632,6 +636,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
               <option value="instagram">{t("producers.form.fields.primary_contact_instagram")}</option>
               <option value="facebook">{t("producers.form.fields.primary_contact_facebook")}</option>
               <option value="external_order">{t("producers.form.fields.primary_contact_external_order")}</option>
+              <option value="reservation">{t("producers.form.fields.primary_contact_reservation")}</option>
             </Select>
           </Field>
           <Input
@@ -654,6 +659,14 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             label={t("producers.form.fields.external_order_form")}
             value={form.external_order_form}
             onChange={(e) => update("external_order_form", e.target.value)}
+            placeholder={t("producers.form.fields.external_order_form_placeholder")}
+            dir="ltr"
+          />
+          {/* MEH-4564: the table-booking link. */}
+          <Input
+            label={t("producers.form.fields.reservation_url")}
+            value={form.reservation_url}
+            onChange={(e) => update("reservation_url", e.target.value)}
             placeholder={t("producers.form.fields.external_order_form_placeholder")}
             dir="ltr"
           />
@@ -1110,7 +1123,16 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             onChange={(stores) => update("partner_stores", stores)}
             testId="admin-partner-stores"
           />
-          {!form.has_physical_location && !form.offers_delivery && form.partner_stores.length === 0 && (
+          {/* MEH-4423 (T9): «דוכן בשוק», as in the owner's DeliveryCard. */}
+          <Checkbox
+            className="flex items-center gap-2 text-sm"
+            data-testid="admin-sells-at-markets"
+            checked={form.sells_at_markets}
+            onChange={(e) => update("sells_at_markets", e.target.checked)}
+          >
+            {tStands("field_label")}
+          </Checkbox>
+          {!form.has_physical_location && !form.offers_delivery && form.partner_stores.length === 0 && !form.sells_at_markets && (
             <p className="text-xs text-danger-600">{t("producers.form.fields.type_validation")}</p>
           )}
         </div>
@@ -1319,7 +1341,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             // MEH-3915: a save mid-upload wrote the gallery without the photos
             // still on their way and left the page.
             gallery.busy ||
-            (!producerId && !form.has_physical_location && !form.offers_delivery && form.partner_stores.length === 0)
+            (!producerId && !form.has_physical_location && !form.offers_delivery && form.partner_stores.length === 0 && !form.sells_at_markets)
           }
           variant="primary" size="lg"
         >
