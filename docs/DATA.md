@@ -3195,10 +3195,15 @@ Off unless env `MCP_ADMIN_ENABLED` is set: while off every route below answers
 ```
 POST /mcp/admin                              bearer (admin OAuth token). No/invalid token → 401 +
                                              WWW-Authenticate naming …/api/mcp/admin, scope
-                                             admin:read. Tools (read-only):
+                                             "admin:read admin:write". Read tools:
                                              list_pending_businesses, admin_search_businesses,
                                              admin_get_business, search_leads, list_audit_log,
-                                             get_admin_stats. 120/minute per connection
+                                             get_admin_stats. Write tools (admin:write, chunk 3a,
+                                             preview → confirm, outreach_leads and draft producers
+                                             only, one admin_audit_log row each):
+                                             admin_create_lead, admin_update_lead,
+                                             admin_create_prefill_link, admin_create_draft_business,
+                                             admin_update_draft_business. 120/minute per connection
 GET  /mcp/admin                              405, Allow: POST
 GET  /.well-known/oauth-protected-resource/api/mcp/admin   RFC 9728 metadata
 POST /oauth/authorize/approve                admin resource: 403 oauth_not_admin unless role admin;

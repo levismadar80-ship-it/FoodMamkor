@@ -899,3 +899,97 @@ ADMIN_DOCS: dict[str, Docs] = {
     },
 }
 OUTPUT_DOCS.update(ADMIN_DOCS)
+
+# Admin MCP chunk 3a (11/12/2026): the write tools, services/mcp_admin_writes.py.
+_ADMIN_WRITE_ENVELOPE: Docs = {
+    **{k: v for k, v in _WRITE_ENVELOPE.items() if k != "order"},
+    "confirm_token": (
+        "Pass back with confirm=true and the same arguments to apply it. "
+        "Good for 15 minutes, once."
+    ),
+    "will_apply": "Exactly what confirm=true will save.",
+    "before": "These values now (null when the row is new).",
+    "after": "These values once saved.",
+    "warning": (
+        "Only when the business already has a link to this draft: it will "
+        "see the change. Tell the admin before applying it."
+    ),
+}
+_ADMIN_LEAD_FIELDS: Docs = {
+    "id": "Its id, for admin_update_lead.",
+    "name": "Business name.",
+    "status": "Outreach status.",
+    "city": "City.",
+    "category": "What it makes.",
+    "phone": "Phone.",
+    "instagram": "Instagram handle.",
+    "website": "Website.",
+    "notes": "Admin notes.",
+}
+_ADMIN_DRAFT_FIELDS: Docs = {
+    "id": "Its id, for admin_get_business.",
+    "status": "Always draft.",
+    "name": "Business name.",
+    "contact_name": "The contact person.",
+    "description": "Long description.",
+    "short_description": "One-line description.",
+    "owner_bio": "About the owner.",
+    "city": "City.",
+    "address": "Street address.",
+    "phone": "Phone.",
+    "secondary_phone": "Second phone.",
+    "secondary_phone_label": "Whose the second phone is.",
+    "instagram": "Instagram handle.",
+    "website": "Website.",
+    "facebook": "Facebook page.",
+    "contact_email": "Contact email.",
+    "primary_contact_method": "How customers reach it first.",
+    "whatsapp_group": "WhatsApp group link.",
+    "external_order_form": "Outside order form link.",
+    "slug": "The page address (Latin).",
+    "price_range": "Price range.",
+    "has_delivery": "Delivers.",
+    "offers_delivery": "Offers delivery.",
+    "has_physical_location": "Has a place to visit.",
+    "by_arrangement": "Visits by arrangement.",
+    "delivery_nationwide": "Delivers nationwide.",
+    "admin_notes": "Admin notes (not public).",
+    "business_id": "The draft.",
+}
+
+
+def _admin_states(fields: Docs, extra: Docs) -> Docs:
+    out: Docs = {}
+    for prefix in ("will_apply", "before", "after"):
+        out.update(_under(f"{prefix}.", {**fields, **extra}))
+    return out
+
+
+_ADMIN_LEAD_OUT: Docs = {
+    "lead": "The lead as saved.",
+    **_under("lead.", _ADMIN_LEAD_FIELDS),
+    **_admin_states(_ADMIN_LEAD_FIELDS, {"lead_id": "The lead."}),
+}
+_ADMIN_DRAFT_OUT: Docs = {
+    "business": "The draft as saved (the fields this call touched).",
+    **_under("business.", _ADMIN_DRAFT_FIELDS),
+    **_admin_states(_ADMIN_DRAFT_FIELDS, {}),
+    "admin_edit_url": "Its admin edit page.",
+}
+OUTPUT_DOCS.update(
+    {
+        "admin_create_lead": {**_ADMIN_WRITE_ENVELOPE, **_ADMIN_LEAD_OUT},
+        "admin_update_lead": {**_ADMIN_WRITE_ENVELOPE, **_ADMIN_LEAD_OUT},
+        "admin_create_prefill_link": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_admin_states(
+                {"lead_id": "The lead.", "has_prefill_link": "The lead has a link."}, {}
+            ),
+            "lead_id": "The lead.",
+            "prefill_url": "The sign-up link, filled with the lead's details.",
+            "expires_at": "When the link stops working.",
+        },
+        "admin_create_draft_business": {**_ADMIN_WRITE_ENVELOPE, **_ADMIN_DRAFT_OUT},
+        "admin_update_draft_business": {**_ADMIN_WRITE_ENVELOPE, **_ADMIN_DRAFT_OUT},
+    }
+)

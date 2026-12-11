@@ -418,9 +418,9 @@ never exchanged.
 
 Sapir connects Claude to **her admin account**, so a thread reads admin data
 through a connector instead of driving her Chrome (the Chrome keeper froze it
-again and again, and its queue holds one task at a time). Chunk 2 is
-read-only; writes come later, each a short allowlisted action with a preview
-and her confirmation.
+again and again, and its queue holds one task at a time). Chunk 2 reads;
+chunk 3a (11/12/2026) adds a short allowlist of writes on leads and draft
+pages, each a preview first and a confirm with the preview's token.
 
 | | |
 |---|---|
@@ -429,8 +429,40 @@ and her confirmation.
 | Who may connect | an account with `role = 'admin'` that has a passkey enrolled (`services/admin_passkey.requires_passkey`), and only with a fresh assertion of that passkey made on the consent page (`passkey: {ticket, credential}` in the approve body, from `/oauth/authorize/passkey-options`, a ticket purpose of its own): the session or a password never connects; a recovery code only by first enrolling a new passkey, which signs every other session out |
 | Tokens | access 15 min; refresh rotated but never past 7 days from the approval: she approves again with the passkey every week |
 | Connections | at most 2 (one per app); a mail to the account on every approval |
-| Scopes | `admin:read` only; `admin:write` joins with the write tools (chunk 3) |
-| Tools | `list_pending_businesses`, `admin_search_businesses`, `admin_get_business`, `search_leads`, `list_audit_log`, `get_admin_stats` (`services/mcp_admin_tools.py`) |
+| Scopes | `admin:read`, `admin:write` (an app that names no scope is offered both; a connection made with `admin:read` alone cannot write) |
+| Read tools | `list_pending_businesses`, `admin_search_businesses`, `admin_get_business`, `search_leads`, `list_audit_log`, `get_admin_stats` (`services/mcp_admin_tools.py`) |
+| Write tools | `admin_create_lead`, `admin_update_lead`, `admin_create_prefill_link`, `admin_create_draft_business`, `admin_update_draft_business` (`services/mcp_admin_writes.py`, `tests/test_admin_mcp_writes.py`) |
+
+**The writes (chunk 3a).** Each one calls the function the /admin page calls
+(`routers/admin_outreach.py`, `services/admin_producer_writes.py`), so the
+same validation and duplicate checks run.
+
+- **Preview, then confirm.** Without `confirm` nothing is saved and the answer
+  carries a `confirm_token` (purpose `mcp-admin-write-confirm:`) over the
+  connection, the tool, the exact arguments and the row as it stood (a
+  draft's last-change time; a lead has no such column, so all its fields).
+  The confirm reads the row under a lock and is refused if anything moved.
+  The token is claimed (one atomic hit) before the save, so two confirms sent
+  together apply once, and a refused save needs a new preview. The
+  spent-token store and the budget live in the app's rate-limit store: in
+  memory, so a deploy resets them (the token still expires in 15 minutes).
+- **Drafts only, and only drafts with no owner.** `admin_update_draft_business`
+  refuses any page whose status is not `draft`, and a draft that has an owner
+  (she is writing it and submits it herself); `admin_create_draft_business`
+  always creates a draft. A draft is not public, but the business may hold a
+  preview or claim link to it: then the preview carries a `warning` that it
+  will see the change.
+- **Leads.** `admin_update_lead` may not set `registered` (the business's own
+  sign-up sets it) or move a lead out of `declined`.
+  Not arguments at all: status, `kosher` / `kashrut_dairy`, the licence
+  fields, `is_recommended` / `recommended_note` / `in_season_until`, images,
+  logo, categories and delivery rows.
+- **A trail.** Every applied write adds one `admin_audit_log` row (`MCP
+  <tool>`, the admin as actor, the row it changed, `{"via": "mcp-admin"}`),
+  in the save's own transaction (`admin_audit.add`), so the change and its
+  row commit together; a preview adds none.
+  One budget of 60 applied writes an hour per connection.
+- Nothing here publishes, deletes, or sends an email or a message.
 
 - **Claude:** Settings → Connectors → Add custom connector →
   `https://mehamakor.co.il/api/mcp/admin`, sign in with the admin account and

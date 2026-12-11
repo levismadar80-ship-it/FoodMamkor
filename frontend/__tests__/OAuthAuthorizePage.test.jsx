@@ -191,6 +191,15 @@ describe("OAuth consent page", () => {
     expect(screen.queryByText("scope_write")).toBeNull();
   });
 
+  it("an admin asked for admin:write sees the write wording too", async () => {
+    authRef.current = { user: { email: "a@example.com", producer_id: null }, loading: false, logout: vi.fn() };
+    answer({ "/oauth/authorize/check": { ...ADMIN_OK, scopes: ["admin:read", "admin:write"] } });
+    render(<OAuthAuthorizeClient />);
+    await screen.findByText('admin_title:{"app":"Claude"}');
+    expect(screen.getByText("admin_scope_read")).toBeTruthy();
+    expect(screen.getByText("admin_scope_write")).toBeTruthy();
+  });
+
   it("an admin approves with a fresh passkey assertion sent with the approval", async () => {
     authRef.current = { user: { email: "a@example.com", producer_id: null }, loading: false, logout: vi.fn() };
     answer({
