@@ -33,9 +33,10 @@ import { numberFormat } from "@/lib/intl-cache";
 import { detailToMessage } from "@/lib/errors";
 import {
   MAX_OPTIONS, MAX_PER_OPTION, MAX_SELECT, NAME_MAX, PRICE_MAX,
-  blankRow, bodyFrom, deleteGroup, linkGroup, problemOf, saveGroup, sizesOf,
+  blankRow, groupBodyFrom, deleteGroup, linkGroup, problemOf, saveGroup, sizesOf,
 } from "@/lib/option-groups";
 import { showToast } from "@/lib/toast";
+import { MARKET } from "@/lib/site-region";
 
 const ICON_BTN = "w-11 h-11 flex items-center justify-center rounded-full text-fg-muted hover:bg-primary/[0.06] focus-ring disabled:opacity-50";
 const RULES = /** @type {const} */ (["one_required", "one_optional", "any", "custom"]);
@@ -83,13 +84,13 @@ export default function OptionGroupEditor({ groupId, initial, products, onClose,
     e.preventDefault();
     const problem = problemOf(draft);
     if (problem) {
-      setError(problem === "price_invalid" ? t(problem, { max: numberFormat("he-IL").format(PRICE_MAX) }) : t(problem));
+      setError(problem === "price_invalid" ? t(problem, { max: numberFormat(MARKET.locale).format(PRICE_MAX) }) : t(problem));
       return;
     }
     setBusy(true);
     setError("");
     try {
-      const stored = await saveGroup(storedId, bodyFrom(draft, sizes));
+      const stored = await saveGroup(storedId, groupBodyFrom(draft, sizes));
       setStoredId(stored.id);
       onStored(stored);
       onSaved(await linkGroup(stored.id, draft.productIds));

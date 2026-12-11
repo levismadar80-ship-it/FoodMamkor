@@ -62,7 +62,7 @@ export function ruleOf(group) {
  * times as allowed, up to the server's cap.
  * @param {Draft} draft @returns {{ min_select: number, max_select: number, max_per_option: number }}
  */
-export function rangeOf(draft) {
+export function selectRangeOf(draft) {
   const per = draft.repeat ? Number(draft.perOption) : 1;
   if (draft.rule === "one_required") return { min_select: 1, max_select: 1, max_per_option: 1 };
   if (draft.rule === "one_optional") return { min_select: 0, max_select: 1, max_per_option: 1 };
@@ -71,7 +71,7 @@ export function rangeOf(draft) {
 }
 
 /** A typed price in shekels, or NaN. A comma counts as a point; blank is 0. @param {string} text */
-export function priceOf(text) {
+export function choicePriceOf(text) {
   const clean = text.trim().replace(",", ".");
   if (clean === "") return 0;
   const [whole, cents = "", ...rest] = clean.split(".");
@@ -121,10 +121,10 @@ const within = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
 export function problemOf(draft) {
   const named = draft.rows.filter((r) => r.name.trim());
   if (!NAME_CHAR.test(draft.name) || named.length === 0 || named.some((r) => !NAME_CHAR.test(r.name))) return "need_names";
-  if (named.some((r) => Number.isNaN(priceOf(r.price)) || Object.values(r.sizes).some((p) => Number.isNaN(priceOf(p))))) return "price_invalid";
+  if (named.some((r) => Number.isNaN(choicePriceOf(r.price)) || Object.values(r.sizes).some((p) => Number.isNaN(choicePriceOf(p))))) return "price_invalid";
   const folded = named.map((r) => tidy(r.name).toLocaleLowerCase());
   if (new Set(folded).size !== folded.length) return "duplicate_option";
-  const range = rangeOf(draft);
+  const range = selectRangeOf(draft);
   const numbersOk = within(range.min_select, 0, MAX_SELECT) && within(range.max_select, 1, MAX_SELECT)
     && within(range.max_per_option, 1, MAX_PER_OPTION) && (!draft.repeat || range.max_per_option >= 2);
   if (!numbersOk || range.min_select > range.max_select || range.min_select > named.length * range.max_per_option) return "range_invalid";
@@ -138,19 +138,19 @@ export function problemOf(draft) {
  * for an unticked dish's size is not kept where no field shows it.
  * @param {Draft} draft @param {string[]} [sizes] all kept when omitted
  */
-export function bodyFrom(draft, sizes) {
+export function groupBodyFrom(draft, sizes) {
   const keep = (/** @type {string} */ size) => !sizes || sizes.includes(size);
   return {
     name: tidy(draft.name),
-    ...rangeOf(draft),
+    ...selectRangeOf(draft),
     options: draft.rows.filter((r) => r.name.trim()).map((r) => ({
       ...(r.id ? { id: r.id } : {}),
       name: tidy(r.name),
-      price_agorot: shekelsToAgorot(priceOf(r.price)),
+      price_agorot: shekelsToAgorot(choicePriceOf(r.price)),
       in_stock: r.in_stock,
       is_default: r.is_default,
       size_prices: Object.fromEntries(
-        Object.entries(r.sizes).filter(([size, p]) => p.trim() !== "" && keep(size)).map(([size, p]) => [size, shekelsToAgorot(priceOf(p))]),
+        Object.entries(r.sizes).filter(([size, p]) => p.trim() !== "" && keep(size)).map(([size, p]) => [size, shekelsToAgorot(choicePriceOf(p))]),
       ),
     })),
   };
@@ -179,7 +179,7 @@ export async function loadGroups() {
  * Save a group's own fields: a new one when there is no id. Its dishes are a
  * second call (linkGroup), so a caller that saw this succeed keeps the id and
  * a retry after a failed link updates the group instead of making a second.
- * @param {string | null} id @param {object} body bodyFrom(…) @returns {Promise<Group>}
+ * @param {string | null} id @param {object} body groupBodyFrom(…) @returns {Promise<Group>}
  */
 export async function saveGroup(id, body) {
   if (id) {

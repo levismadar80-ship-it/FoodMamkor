@@ -4,7 +4,7 @@ import { describe, it, expect } from "vitest";
 // draft checks the editor runs before a request, and the request body.
 
 import {
-  MAX_SELECT, blankDraft, blankRow, bodyFrom, draftFrom, priceOf, problemOf, rangeOf, ruleOf, sizesOf,
+  MAX_SELECT, blankDraft, blankRow, groupBodyFrom, draftFrom, choicePriceOf, problemOf, selectRangeOf, ruleOf, sizesOf,
 } from "@/lib/option-groups";
 
 const G = "0b000000-0000-4000-8000-00000000000b";
@@ -20,7 +20,7 @@ const group = (over) => ({
 /** @param {string[]} names @param {object} [over] */
 const draft = (names, over = {}) => ({ ...blankDraft(), name: "רטבים", rows: names.map((name, n) => ({ ...blankRow(n), name })), ...over });
 
-describe("ruleOf ↔ rangeOf", () => {
+describe("ruleOf ↔ selectRangeOf", () => {
   it.each([
     [{ min_select: 1, max_select: 1 }, "one_required"],
     [{ min_select: 0, max_select: 1 }, "one_optional"],
@@ -33,17 +33,17 @@ describe("ruleOf ↔ rangeOf", () => {
   });
 
   it("«כמה שרוצים» is the server's cap, whatever the number of add-ons", () => {
-    expect(rangeOf(draft(["א", "ב", "ג"]))).toEqual({ min_select: 0, max_select: MAX_SELECT, max_per_option: 1 });
-    expect(rangeOf(draft(["א"], { repeat: true, perOption: "3" }))).toEqual({ min_select: 0, max_select: MAX_SELECT, max_per_option: 3 });
+    expect(selectRangeOf(draft(["א", "ב", "ג"]))).toEqual({ min_select: 0, max_select: MAX_SELECT, max_per_option: 1 });
+    expect(selectRangeOf(draft(["א"], { repeat: true, perOption: "3" }))).toEqual({ min_select: 0, max_select: MAX_SELECT, max_per_option: 3 });
   });
 
   it("a saved group opens with the same choice, also after an add-on is added (rule-5a)", () => {
     for (const rule of ["one_required", "one_optional", "any", "custom"]) {
-      const sent = rangeOf(draft(["א", "ב"], { rule, min: "0", max: "2" }));
+      const sent = selectRangeOf(draft(["א", "ב"], { rule, min: "0", max: "2" }));
       expect(ruleOf(group(sent))).toBe(rule);
       const reopened = draftFrom(group(sent));
       reopened.rows.push({ ...blankRow(9), name: "ג" });
-      expect(rangeOf(reopened)).toEqual(sent);
+      expect(selectRangeOf(reopened)).toEqual(sent);
     }
   });
 });
@@ -76,11 +76,11 @@ describe("problemOf", () => {
   });
 });
 
-describe("bodyFrom", () => {
+describe("groupBodyFrom", () => {
   it("drops blank rows, keeps ids, sends agorot and only the filled size prices", () => {
     const d = draftFrom(group({ options: [{ id: O1, name: "טחינה", price_agorot: 250, in_stock: false, is_default: true, size_prices: { גדולה: 400 } }] }));
     d.rows.push({ ...blankRow(1), name: " עמבה ", price: "3", sizes: { גדולה: "", קטנה: "2.5" } }, blankRow(2));
-    expect(bodyFrom(d)).toEqual({
+    expect(groupBodyFrom(d)).toEqual({
       name: "רטבים", min_select: 0, max_select: 2, max_per_option: 1,
       options: [
         { id: O1, name: "טחינה", price_agorot: 250, in_stock: false, is_default: true, size_prices: { גדולה: 400 } },
@@ -92,15 +92,15 @@ describe("bodyFrom", () => {
   it("a size price for a size no linked dish has is not sent; names are tidied as the server keeps them", () => {
     const d = draft(["  גבינה   צהובה "], { name: " רטבים  חמים " });
     d.rows[0].sizes = { גדולה: "4", ענקית: "6" };
-    const body = bodyFrom(d, ["גדולה"]);
+    const body = groupBodyFrom(d, ["גדולה"]);
     expect(body.name).toBe("רטבים חמים");
     expect(body.options[0]).toMatchObject({ name: "גבינה צהובה", size_prices: { גדולה: 400 } });
   });
 
   it("blank price is free; a comma is a point", () => {
-    expect(priceOf("")).toBe(0);
-    expect(priceOf("2,5")).toBe(2.5);
-    expect(Number.isNaN(priceOf("-1"))).toBe(true);
+    expect(choicePriceOf("")).toBe(0);
+    expect(choicePriceOf("2,5")).toBe(2.5);
+    expect(Number.isNaN(choicePriceOf("-1"))).toBe(true);
   });
 });
 

@@ -5,7 +5,7 @@
  * Purpose:  In the product sheet, a dish with add-on groups (MEH-4572): the
  *           size when there are two or more, each group (one pick = radio,
  *           several = checkboxes, more than one of an option = − n +), the
- *           quantity, and one «הוספה להזמנה · X ₪» that shows the full price.
+ *           quantity, and one «הוספה להזמנה · X שקלים» that shows the full price.
  *           Options the owner marked «מסומנת מראש» start picked. A tap on
  *           «הוספה» with a required group still empty marks that group and
  *           moves to it, instead of a disabled button that says nothing
@@ -38,6 +38,7 @@ import {
 } from "@/lib/dish-choice";
 import { shekelsText } from "@/lib/product-orders";
 import { lineKey, pickedOf, variantsOf } from "@/lib/product-variants";
+import { MARKET } from "@/lib/site-region";
 
 const ROUND = "w-11 h-11 flex items-center justify-center rounded-full focus-ring disabled:opacity-40";
 
@@ -306,7 +307,7 @@ function Group({ id, legend, rule, required, missing, missingId, children }) {
  */
 function ChoiceRow({ soldOut, price, priceId, priceIsTotal = false, children }) {
   const tCart = useTranslations("producer.detail.order_cart");
-  const priceText = priceIsTotal ? `${shekelsText(price)} ₪` : price > 0 ? `+${shekelsText(price)} ₪` : "";
+  const priceText = priceIsTotal ? `${shekelsText(price)} ${MARKET.currencySymbol}` : price > 0 ? `+${shekelsText(price)} ${MARKET.currencySymbol}` : "";
   return (
     <div className={`flex items-center gap-3 min-h-touch py-1 ${soldOut ? "text-fg-muted" : "text-text"}`} data-testid="dish-choice-row">
       {children}

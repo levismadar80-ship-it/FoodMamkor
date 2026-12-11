@@ -64,8 +64,8 @@ describe("DishChoiceBlock", () => {
     fireEvent.click(screen.getByLabelText("מלא"));
     fireEvent.click(screen.getByLabelText("עמבה"));
     const egg = within(screen.getAllByTestId("dish-option-stepper")[0]);
-    fireEvent.click(egg.getByRole("button", { name: "עוד אחד: ביצה" }));
-    fireEvent.click(egg.getByRole("button", { name: "עוד אחד: ביצה" }));
+    fireEvent.click(egg.getByRole("button", { name: "תוספת אחד: ביצה" }));
+    fireEvent.click(egg.getByRole("button", { name: "תוספת אחד: ביצה" }));
     fireEvent.click(screen.getByRole("button", { name: "עוד מנה" }));
     // 30 + 3 + 2 + 2×4 = 43, twice
     expect(screen.getByTestId("dish-add")).toHaveTextContent("86 ₪");
@@ -149,6 +149,6 @@ describe("DishChoiceBlock", () => {
     const needEgg = { ...extras, min_select: 1 };
     renderBlock({ ...dish, option_groups: [needEgg] });
     fireEvent.click(screen.getByTestId("dish-add"));
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "עוד אחד: ביצה" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "תוספת אחד: ביצה" }));
   });
 });
