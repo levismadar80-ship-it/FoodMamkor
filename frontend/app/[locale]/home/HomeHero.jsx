@@ -231,9 +231,11 @@ export function HomeHero({
           capped band as a FLOOR, so a short viewport still gets the full photo
           while a wrapped chip row can grow it instead of spilling out. */}
       <div className="relative flex flex-col justify-end min-h-[clamp(240px,36svh,290px)] md:min-h-[clamp(320px,38svh,380px)] pt-20 pb-6 md:pb-8">
-        {/* Text — centered mobile, start (RTL right) desktop. */}
+        {/* Text — centered at every width (Sapir 11/12, MEH-3080: with the search
+            in the middle of the header, the welcome and the two ways in below
+            share one centre axis on desktop too; it was start-aligned there). */}
         <div className="px-4 md:px-12 text-white">
-          <div className="max-w-2xl mx-auto md:mx-0 text-center md:text-start">
+          <div className="max-w-2xl mx-auto text-center">
             {/* MEH-788: above-the-fold hero content must NOT gate visibility on
                 a JS opacity reveal — SSR renders it visible; the y-slide is a
                 pure enhancement (if the enter anim never runs, text still shows).
@@ -246,7 +248,7 @@ export function HomeHero({
               y={40}
               duration={0.64}
               ease={EASE_QUART}
-              className="font-headline-display font-black leading-tight text-[clamp(28px,8vw,52px)] md:text-[clamp(40px,4.5vw,60px)] max-w-[18ch] mx-auto md:mx-0"
+              className="font-headline-display font-black leading-tight text-[clamp(28px,8vw,52px)] md:text-[clamp(40px,4.5vw,60px)] max-w-[18ch] mx-auto"
               style={{ lineHeight: 1.12 }}
             >
               {t("home.hero.title")}
@@ -288,9 +290,10 @@ export function HomeHero({
             the header (HeaderSearchSheet), the site's one search. The band
             keeps the welcome and the two ways in below. */}
 
-        {/* Chips row — centered on a phone (as the text); from md they line
-            up under the start-aligned heading (Sapir 11/12, MEH-3080: with the
-            pill gone, centered chips under right-aligned text read as orphans).
+        {/* Chips row — centered at every width, under the centered heading
+            (Sapir 11/12, MEH-3080: «ואת הכפתורים מתחת שזה יהיה באמצע»; for a
+            few hours they were start-aligned on desktop, under a start-aligned
+            heading).
             Was MEH-1070: centered at every breakpoint, under the centered pill. MEH-1476: surprise-me left the
             hero (it lives at the producers-grid end beside "load more").
             MEH-1690: it sits INSIDE the photo directly under the pill, so the
@@ -306,7 +309,7 @@ export function HomeHero({
           data-testid="hero-chips-row"
           className="mt-6 px-4 md:px-12"
         >
-          <div className="grid grid-cols-2 gap-2 w-full max-w-md mx-auto md:mx-0">
+          <div className="grid grid-cols-2 gap-2 w-full max-w-md mx-auto">
           {/* MEH-41 geolocation — behaviour unchanged, chip styling only. */}
           <Pressable
             type="button"

@@ -133,28 +133,32 @@ export const NAV_ITEMS = Object.freeze([
     kind: "link",
     href: "/",
     surfaces: {
-      header: { labelKey: "nav.explore", audience: "all" },
       bottomNav: { labelKey: "nav.discover", audience: "all" },
     },
+    only: "mobile",
     note:
-      "Two different label keys on purpose (MEH-732 / ADR-014). Identical in " +
-      "he.json ('גלו'), different in en.json ('Explore' / 'Discover').",
+      "Mobile only as a nav item since MEH-3080 (Sapir 11/12): the desktop " +
+      "header dropped its link row, and the logo is the way home there. It had " +
+      "a second key, nav.explore, on the header (MEH-732 / ADR-014).",
   },
   {
     id: "map",
     kind: "link",
     href: "/map",
     surfaces: {
-      header: { labelKey: "nav.map", audience: "all" },
       bottomNav: { labelKey: "nav.map", audience: "all" },
     },
+    only: "mobile",
+    note:
+      "MEH-3080 (Sapir 11/12, header like Wolt and Yelp): the desktop header is logo, search and account only; on desktop this page is reached from the Footer and from the show-on-map button beside the business list.",
   },
   {
     id: "about",
     kind: "link",
     href: "/about",
+    only: "mobile",
+    note: "MEH-3080 (Sapir 11/12, header like Wolt and Yelp): the desktop header is logo, search and account only; on desktop this page is reached from the Footer.",
     surfaces: {
-      header: { labelKey: "nav.about", audience: "all" },
       // MEH-2965: on the pill «אודות» shares its slot with the hub entry
       // below and gives it up while that gate is open. The Header shows both.
       // `yieldsTo: <gate>` on a surface = "absent from this surface while
@@ -169,9 +173,6 @@ export const NAV_ITEMS = Object.freeze([
     kind: "link",
     href: "/events",
     surfaces: {
-      // MEH-3125: «אירועים» on desktop too (Sapir 14/11), not «מה קורה» —
-      // with «הזדמנויות» beside it, this link names events + experiences only.
-      header: { labelKey: "nav.events", audience: "all" },
       // MEH-2965: «אירועים», not «מה קורה» — as a lone tab label the latter
       // reads as a greeting (Sapir 12/11). An existing string; it names the
       // hub's first tab, and the other three types are in the same tab row.
@@ -198,8 +199,11 @@ export const NAV_ITEMS = Object.freeze([
      * gate; `listing-supply` now means "events or experiences have supply".
      */
     dataGate: "listing-supply",
+    only: "mobile",
     note:
-      "Both platforms since MEH-2965. On the pill it takes the third slot from " +
+      "Mobile only since MEH-3080 (Sapir 11/12): the desktop header dropped " +
+      "its link row; on desktop the hub is reached from the Footer. " +
+      "Both platforms MEH-2965 to MEH-3080. On the pill it takes the third slot from " +
       "the about item (which declares `yieldsTo` on its bottomNav surface) while the " +
       "gate is open, so the pill stays at four tabs. The Footer still links " +
       "/experiences separately and is untouched.",
@@ -213,12 +217,13 @@ export const NAV_ITEMS = Object.freeze([
     kind: "link",
     href: "/group-buys",
     surfaces: {
-      header: { labelKey: "nav.opportunities", audience: "all" },
       bottomNav: { labelKey: "nav.opportunities", audience: "all" },
     },
     dataGate: "opportunity-supply",
+    only: "mobile",
     note:
-      "Both platforms. On the pill it is a fifth tab (Apple/Material cap), " +
+      "Mobile only since MEH-3080 (Sapir 11/12): the desktop header dropped " +
+      "its link row; on desktop these pages are reached from the Footer. On the pill it is a fifth tab (Apple/Material cap), " +
       "present only while a group buy is open or rescue bags are on today; the " +
       "about item does not yield to it, only to whatsOn.",
   },
@@ -230,7 +235,7 @@ export const NAV_ITEMS = Object.freeze([
       // and a mobile-only circle (Header.jsx:458-464). One item, one surface:
       // the Header owns search at both widths, and no mobile shell duplicates
       // it. The two mounts differ only in wrapper classes, which stay local.
-      header: { labelKey: "nav.search_label", audience: "all", mounts: 2 },
+      header: { labelKey: "home.search.sr_label", audience: "all", mounts: 2 },
     },
     only: "desktop",
     note:
