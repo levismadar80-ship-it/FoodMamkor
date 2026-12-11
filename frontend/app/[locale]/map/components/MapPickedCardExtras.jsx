@@ -1,0 +1,147 @@
+// @ts-check
+"use client";
+
+/**
+ * Module:   MapPickedCardExtras
+ * Purpose:  MEH-4622 (Sapir 11/12) — what helps decide from the picked card
+ *           itself, without opening the business page: whether the shop is
+ *           open now, the offers running right now (an open group buy, an
+ *           upcoming event, the business's own offer), a WhatsApp or call
+ *           button, and the heart that saves the business.
+ * Does NOT: render the business card (MapProducerCard.jsx, central, untouched:
+ *           its rating row already shows ★ X.X (N) from 3 reviews), the
+ *           surprise bag (MapRescueRow.jsx has its own row), or the nav links
+ *           (MapPickupPointPanel.jsx). Does not fetch: every field rides the
+ *           list the map already loads.
+ * States:   each part renders on its own data and nothing at all without it:
+ *           no readable hours → no status; no offer → no tags; contact method
+ *           not WhatsApp / phone, or no number → no contact button. The heart
+ *           is always there (a guest tap opens the login prompt, like the
+ *           business page), except for the business's own owner.
+ * Amends:   MEH-1243 kept contact off the map ("contact happens on the
+ *           profile"). Sapir's 11/12 decision brings ONE contact button here,
+ *           and only for the two channels a phone opens directly.
+ * Related:  lib/store-open-status.js; lib/contact-method.js (the one href
+ *           owner); components/FavoriteButton.jsx; components/OfferBadge.jsx.
+ */
+
+import { useTranslations } from "next-intl";
+import { CalendarBlank, Phone, UsersThree, WhatsappLogo } from "@phosphor-icons/react";
+
+import FavoriteButton from "@/components/FavoriteButton";
+import ExternalLink from "@/components/ui/ExternalLink";
+import OfferBadge from "@/components/OfferBadge";
+import { contactHref, getResolvedMethod } from "@/lib/contact-method";
+import { trackPrimaryCtaClick } from "@/lib/contact-tracking";
+import { storeOpenStatus } from "@/lib/store-open-status";
+import { useNow } from "@/lib/use-israel-today";
+import { humanTime } from "@/lib/time-format";
+import { useAuth } from "@/lib/auth-context";
+import { waGreeting } from "@/lib/wa-greeting";
+import { OVERLAY_ICON_BUTTON, OVERLAY_ICON_FACE, OVERLAY_ICON_SIZE } from "@/components/ui/overlay-icon-button";
+
+const DEAL_TAG =
+  "inline-flex w-fit max-w-full items-center gap-1 rounded-full bg-primary/10 border border-primary/30 text-primary px-2 py-0.5 text-2xs font-semibold";
+
+/**
+ * The one contact channel this card offers: WhatsApp or a call, only when it
+ * is the business's resolved channel and the number builds a link.
+ * @param {any} producer
+ * @returns {"whatsapp" | "phone" | null}
+ */
+export function pickedCardContact(producer) {
+  const method = getResolvedMethod(producer);
+  if (method !== "whatsapp" && method !== "phone") return null;
+  return contactHref(method, producer) ? method : null;
+}
+
+const STATUS_TONE = { open: "text-primary", closing_soon: "text-gold-deep", closed: "text-fg-muted" };
+
+/**
+ * The words for a storeOpenStatus result, or null.
+ * @param {import("@/lib/store-open-status").StoreOpenStatus | null} status
+ * @param {(key: string, values?: Record<string, string>) => string} tRoot
+ * @param {(key: string, values?: Record<string, string>) => string} tCard
+ */
+function statusLine(status, tRoot, tCard) {
+  if (!status) return null;
+  if (status.kind !== "closed") return tCard(status.kind === "open" ? "open_until" : "closing_soon", { time: humanTime(status.until) });
+  const time = humanTime(status.time);
+  if (status.when === "day") {
+    return tCard("closed_opens_day", { day: tRoot(`opening_hours.weekdays.${status.dayKey}`), time });
+  }
+  return tCard(status.when === "today" ? "closed_opens_today" : "closed_opens_tomorrow", { time });
+}
+
+/** @param {{ producer: any }} props */
+export default function MapPickedCardExtras({ producer }) {
+  const t = useTranslations();
+  const tc = useTranslations("map.producer_card");
+  const now = useNow();
+  const { user } = useAuth();
+  if (!producer) return null;
+
+  const status = storeOpenStatus(producer, now);
+  const statusText = statusLine(status, t, tc);
+  const statusTone = STATUS_TONE[status?.kind ?? "closed"];
+
+  const contact = pickedCardContact(producer);
+  const href = contact ? contactHref(contact, producer, waGreeting(t, producer)) : null;
+  const isOwner = Boolean(user && user.producer_id === producer.id);
+  const hasDeals = Boolean(producer.has_open_group_buy || producer.has_upcoming_event || producer.active_offer);
+
+  if (!statusText && !hasDeals && !href && isOwner) return null;
+
+  return (
+    <div className="flex items-center gap-2 px-3 pt-2 pb-1" data-testid="map-picked-extras">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        {statusText && (
+          <p className={`text-sm font-semibold leading-5 ${statusTone}`} data-testid="map-picked-open-status" data-kind={status?.kind}>
+            {statusText}
+          </p>
+        )}
+        {hasDeals && (
+          <div className="flex flex-wrap items-center gap-1" data-testid="map-picked-deals">
+            {producer.has_open_group_buy && (
+              <span className={DEAL_TAG} data-testid="map-picked-deal-group-buy">
+                <UsersThree size={12} weight="fill" aria-hidden="true" className="shrink-0" />
+                {tc("deal_group_buy")}
+              </span>
+            )}
+            {producer.has_upcoming_event && (
+              <span className={DEAL_TAG} data-testid="map-picked-deal-event">
+                <CalendarBlank size={12} weight="fill" aria-hidden="true" className="shrink-0" />
+                {tc("deal_event")}
+              </span>
+            )}
+            <OfferBadge offer={producer.active_offer} variant="chip" />
+          </div>
+        )}
+      </div>
+      {href && (
+        <ExternalLink
+          href={href}
+          newTab={contact === "whatsapp"}
+          onClick={() => trackPrimaryCtaClick(producer.id, contact)}
+          aria-label={t(`contact_cta.${contact}`)}
+          title={t(`contact_cta.${contact}`)}
+          data-testid={`map-picked-contact-${contact}`}
+          className={OVERLAY_ICON_BUTTON}
+        >
+          <span className={OVERLAY_ICON_FACE}>
+            {contact === "whatsapp" ? (
+              <WhatsappLogo size={OVERLAY_ICON_SIZE} weight="regular" aria-hidden="true" className="text-primary" />
+            ) : (
+              <Phone size={OVERLAY_ICON_SIZE} weight="regular" aria-hidden="true" className="text-primary" />
+            )}
+          </span>
+        </ExternalLink>
+      )}
+      {!isOwner && (
+        <span data-testid="map-picked-heart" className="shrink-0">
+          <FavoriteButton producerId={producer.id} producerName={producer.name || ""} variant="gallery" />
+        </span>
+      )}
+    </div>
+  );
+}

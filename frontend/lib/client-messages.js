@@ -191,7 +191,7 @@ export const ROUTE_NAMESPACES = {
   "join/check": ["presence_check"],
   "join/pricing": ["process", "rescue"],
   "join/tools": ["business_features", "process", "rescue", "whats_this"],
-  "map": ["badges", "category_names", "common", "cuisine", "filter_axes", "filters", "group_buys", "kashrut", "map", "map_category_chips", "opening_hours", "process", "rescue", "search"],
+  "map": ["badges", "category_names", "common", "cuisine", "favorites", "filter_axes", "filters", "group_buys", "kashrut", "map", "map_category_chips", "opening_hours", "phone_verify", "process", "rescue", "search"], // MEH-4622: favorites + phone_verify for the picked card's heart
   "my-orders": ["common", "home", "phone_verify", "rescue"],
   "newsletter/confirm": ["newsletter_confirm", "newsletter_unsubscribe"],
   "newsletter/unsubscribe": ["newsletter_unsubscribe"],

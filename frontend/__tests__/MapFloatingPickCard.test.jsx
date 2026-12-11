@@ -19,6 +19,8 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, fireEvent, cleanup } from "@testing-library/react";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k) => k }));
+// MEH-4622: the open-now / offers / contact / heart row has its own test.
+vi.mock("@/app/[locale]/map/components/MapPickedCardExtras", () => ({ default: () => null }));
 vi.mock("@/components/MapProducerCard", () => ({
   default: ({ producer, active }) => (
     <a data-testid="map-producer-card" data-active={String(active)}>{producer.name}</a>

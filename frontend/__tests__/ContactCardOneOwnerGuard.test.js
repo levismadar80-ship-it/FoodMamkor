@@ -23,6 +23,10 @@ const ALLOW = new Set(
     // variant map, which this test could not see and which drifted; it now
     // reads the shared map, and so is listed here.
     "components/public/ProductSheet.jsx",
+    // MEH-4622 (Sapir 11/12): the phone map's picked card, one WhatsApp / call
+    // circle. Its href comes from lib/contact-method.js like every owner here;
+    // it reads only the two `contact_cta` labels as the circle's name.
+    "app/[locale]/map/components/MapPickedCardExtras.jsx",
   ].map((p) => path.join(...p.split("/"))),
 );
 // Reading the variant map, or the contact_cta labels (as a namespace or a key).

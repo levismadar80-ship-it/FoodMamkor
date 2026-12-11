@@ -2083,6 +2083,13 @@
       "wa_message": "היי! הגעתי דרך מהמקור — {name}",
       "full_profile": "פרופיל מלא",
       "business_page": "לדף בית העסק",
+      "open_until": "פתוח עכשיו · עד {time}",
+      "closing_soon": "נסגר בקרוב · עד {time}",
+      "closed_opens_today": "סגור · נפתח היום ב־{time}",
+      "closed_opens_tomorrow": "סגור · נפתח מחר ב־{time}",
+      "closed_opens_day": "סגור · נפתח ב{day} ב־{time}",
+      "deal_group_buy": "קבוצת רכישה פתוחה",
+      "deal_event": "אירוע קרוב",
       "fulfillment": {
         "delivery": "משלוח",
         "pickup": "איסוף עצמי",
