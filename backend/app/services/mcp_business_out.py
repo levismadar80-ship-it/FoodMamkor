@@ -265,6 +265,7 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "status": "Only approved businesses are ever served.",
     "kind": "Internal row kind; only real businesses are served.",
     "noindex": "Search-engine setting.",
+    "sells_at_markets": "Signup flag for businesses that sell only at market stands (MEH-4423); the page shows their stands.",
     "plan": "Internal billing plan.",
     "trust_tier": "Internal ranking; verification is the public answer.",
     "is_recommended": "Editorial ranking signal, not a fact about the business.",
@@ -377,6 +378,7 @@ PLACE_FIELDS_SHOWN: frozenset[str] = frozenset(
     }
 )  # fmt: skip
 PLACE_FIELDS_NOT_SHOWN: dict[str, str] = {
+    "place_features": "Seating, takeaway and accessibility marks (MEH-4478); not yet part of what the agent reads.",
     "lat": "The page URL, not coordinates, sends the user there.",
     "lng": "Same as lat.",
     "location_precision": "How exact lat/lng are; lat/lng are not shown.",

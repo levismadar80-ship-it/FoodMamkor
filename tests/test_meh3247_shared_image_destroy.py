@@ -239,6 +239,7 @@ _IMAGE_NAME = re.compile(r"image|photo|avatar|cover|logo|card|cert|_url$")
 _EXEMPT = {
     ("events", "registration_url"): "external sign-up link",
     ("experiences", "registration_url"): "external sign-up link",
+    ("producers", "reservation_url"): "external table-booking link, never a Cloudinary asset",
     ("producers", "coverage_cta_enabled"): "boolean flag, matched on 'cover'",
     ("producers", "organic_certified"): "boolean flag, matched on 'cert'",
     # MEH-2312: the source store's own image URL (e.g. Firebase Storage), kept
