@@ -607,6 +607,7 @@ producers.price_range	business	a business page
 producers.primary_contact_method	business	a business page
 producers.producer_license_number	business	a business page
 producers.product_groups	business	a business page
+producers.testimonial_images	business	a business page: screenshots of customer praise the business uploads; the business must hide the customer's name and photo, and an admin approves each before it is public (MEH-4271)
 producers.recommended_at	business	a business page
 producers.recommended_note	business	a business page
 producers.referral_source	business	a business page
@@ -627,6 +628,7 @@ producers.secondary_phone_label	business	a business page
 producers.short_description	business	a business page
 producers.slug	business	a business page
 producers.special_hours	business	a business page
+producers.extra_hours	business	a business page
 producers.status	business	a business page
 producers.story_card_url	business	a business page
 producers.submitted_for_review_at	business	a business page
@@ -634,6 +636,7 @@ producers.top_product_id	business	a business page
 producers.top_product_name	business	a business page
 producers.updated_at	business	a business page
 producers.vacation_until	business	a business page
+producers.opening_date	business	a business page
 producers.vegan_scope	business	a business page
 producers.vegetarian_scope	business	a business page
 producers.verification_doc_type	business	a business page
@@ -641,6 +644,8 @@ producers.verified_at	business	a business page
 producers.website	business	a business page
 producers.weekly_summary_opt_out	business	a business page
 producers.weekly_summary_sent_at	business	a business page
+producers.email_opt_outs	business	the email categories the business stopped from a «להפסקת…» link
+producers.kashrut_reminder_sent_at	business	when the kashrut-expiry WhatsApp last went to the business
 producers.whatsapp_group	business	a business page
 product_order_events.actor	orders	a status change on an order
 product_order_events.actor_user_id	orders	a status change on an order
@@ -851,6 +856,13 @@ retired_slugs.producer_id	business	an old address of a business page
 retired_slugs.reason	business	an old address of a business page
 retired_slugs.retired_at	business	an old address of a business page
 retired_slugs.slug	business	an old address of a business page
+review_photos.created_at	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
+review_photos.id	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
+review_photos.is_hidden	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
+review_photos.position	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
+review_photos.review_id	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
+review_photos.url	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
+review_photos.updated_at	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
 saved_items.created_at	cookies	an item a user saved
 saved_items.id	cookies	an item a user saved
 saved_items.item_id	cookies	an item a user saved
@@ -1028,3 +1040,20 @@ agent_usage_daily.server	not-personal	daily count of AI assistant calls, no pers
 agent_usage_daily.kind	not-personal	daily count of AI assistant calls, no person or request data
 agent_usage_daily.name	not-personal	daily count of AI assistant calls, no person or request data
 agent_usage_daily.calls	not-personal	daily count of AI assistant calls, no person or request data
+producers.social_consent_at	business	when the owner agreed to a post on Mehamakor's Instagram/Facebook (MEH-3325; written by register, claim, the dashboard switch and the admin switch, MEH-3326; cleared on owner detach)
+producers.social_consent_source	business	where that consent was given: register, claim, dashboard or WhatsApp via admin (MEH-3325, MEH-3326)
+social_posts.id	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.producer_id	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.status	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.scheduled_for	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.image_url	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.caption	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.consent_at	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.collaborator	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.published_via	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.external_post_id	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.post_url	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.published_at	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.error	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.created_at	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.updated_at	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)

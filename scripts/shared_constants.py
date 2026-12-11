@@ -63,6 +63,7 @@ def build() -> dict[str, object]:
         product_order_custom,
         product_order_outbox,
         product_order_paid,
+        review_photos,
         share_links,
         submission_gate,
     )
@@ -95,6 +96,8 @@ def build() -> dict[str, object]:
         # «סגנון מטבח»: the closed list and the per-business cap (MEH-4368).
         "cuisine_styles": list(cuisine_styles.CUISINE_STYLES),
         "max_cuisine_styles": cuisine_styles.MAX_CUISINE_STYLES,
+        # Photos on one customer review (MEH-3034).
+        "max_review_photos": review_photos.MAX_REVIEW_PHOTOS,
         # Why a rescue item is up for grabs, form order (MEH-4421).
         "rescue_reasons": list(rescue.RESCUE_REASONS),
         # How a business takes payment (producers.payment_info).
@@ -160,6 +163,7 @@ def build() -> dict[str, object]:
         "max_products": limits.MAX_PRODUCTS,
         "max_variants_per_product": limits.MAX_VARIANTS_PER_PRODUCT,
         "max_delivery_zones": limits.MAX_DELIVERY_ZONES,
+        "max_testimonial_images": limits.MAX_TESTIMONIAL_IMAGES,  # MEH-4271
         # Form fields.
         "max_delivery_money": schemas.MAX_DELIVERY_MONEY,
         "max_producer_categories": schemas.MAX_PRODUCER_CATEGORIES,
@@ -174,6 +178,7 @@ def build() -> dict[str, object]:
         "max_order_ranges_per_day": schemas.MAX_ORDER_RANGES_PER_DAY,
         "max_special_dates": schemas.MAX_SPECIAL_DATES,
         "special_note_max": schemas.SPECIAL_NOTE_MAX_LENGTH,
+        "extra_hours_kinds": list(schemas.EXTRA_HOURS_KINDS),  # MEH-4563
         "recipe_max_servings": recipes_outreach.RECIPE_MAX_SERVINGS,
         "claim_code_length": share_links.CODE_LENGTH,
         "latin_slug_max": LATIN_SLUG_MAX,

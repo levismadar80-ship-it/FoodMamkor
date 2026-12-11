@@ -61,6 +61,9 @@ import {
   GetOwnerInviteAuthOwnerInviteTokenGetResponse,
   GetProducerProducersProducerIdGetResponse,
   GetReviewInviteLinkProducersMeReviewLinkGetResponse,
+  ListMyTestimonialsProducersMeTestimonialsGetResponse,
+  UploadMyTestimonialProducersMeTestimonialsPostResponse,
+  AdminTestimonialQueueAdminTestimonialsGetResponse,
   GetSavedIdsUsersMeSavedIdsGetResponse,
   GetSavedUsersMeSavedGetResponse,
   GetStatsStatsGetResponse,
@@ -147,6 +150,10 @@ export const SavedExperienceSchema = /* @__PURE__ */ rowOf(GetSavedUsersMeSavedG
 export const ReviewInviteLinkSchema = /* @__PURE__ */ GetReviewInviteLinkProducersMeReviewLinkGetResponse.check(
   zod.refine((body) => isUrl(body.url), { message: "review link is not a URL" }),
 );
+// MEH-4271: the owner's praise screenshots, with their review status.
+export const MyTestimonialsSchema = ListMyTestimonialsProducersMeTestimonialsGetResponse;
+export const MyTestimonialSchema = UploadMyTestimonialProducersMeTestimonialsPostResponse;
+export const AdminTestimonialQueueSchema = AdminTestimonialQueueAdminTestimonialsGetResponse;
 // ReviewOut carries `user_name`; the share card must never print it, and
 // ApiResponsesNoFieldLists.test.js holds the card to that.
 // The contract says `stars: int`; the card draws that many stars, so a value

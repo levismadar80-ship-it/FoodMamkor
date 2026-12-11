@@ -27,10 +27,12 @@ import FeatureTip from "@/components/join/FeatureTip";
 import GuideDetails from "@/components/GuideDetails";
 import SectionHeading from "@/components/ui/SectionHeading";
 import BackLink from "@/components/ui/BackLink";
-import GuideCard from "@/components/GuideCard";
+import SectionAnchorNav from "@/components/SectionAnchorNav";
+import { CaretLeft } from "@phosphor-icons/react/ssr";
+import { Link as LocaleLink } from "@/i18n/navigation";
 import GuideDashboardLink from "@/components/GuideDashboardLink";
 import GuideHelpLine, { GuideExternalLink } from "@/components/GuideHelpLine";
-import { BUSINESS_GUIDES } from "@/lib/owner-guides";
+import { BUSINESS_GUIDES, guidePath } from "@/lib/owner-guides";
 import { DASHBOARD_PLACES, RELATED_GUIDES, withDashboardLinks } from "@/lib/guide-dashboard-links";
 import PageTitle from "@/components/ui/PageTitle";
 
@@ -38,7 +40,44 @@ import PageTitle from "@/components/ui/PageTitle";
 // text-primary-dark, text-text, text-accent, bg-background, border-border) —
 // was module-scope hex consts + inline style props.
 
-function InlineBold({ text, idBase }) {
+// Design pass 3 (10/12): «סעיף 3» and «סעיפים 1, 2 ו-4» in a guide's text link
+// to those sections when the guide gave its numbered headings anchors
+// (`refs`: "3" → id). A single reference links whole; in a list, each number.
+// eslint-disable-next-line security/detect-unsafe-regex -- linear: each repeat starts with a separator («, » / « ו-» / « and ») and \d+ cannot match one, so there is no overlap to backtrack over; the input is our own guide text
+const SECTION_REF = /((?:סעיפים|סעיף|sections|section) \d+(?:(?:, | ו-|,? and )\d+)*)/i;
+
+function RefLink({ id, children }) {
+  return (
+    // eslint-disable-next-line design-system/no-html-anchor -- a same-page #fragment jump, like SectionAnchorNav; ui/Link is the locale router's Link
+    <a
+      href={`#${id}`}
+      data-testid={`guide-section-ref-${id}`}
+      className="font-semibold text-primary underline underline-offset-2 focus-ring"
+    >
+      {children}
+    </a>
+  );
+}
+
+function WithSectionLinks({ text, refs, idBase }) {
+  if (!refs) return text;
+  return text.split(SECTION_REF).map((piece, i) => {
+    const key = `${idBase}-ref-${i}`;
+    if (i % 2 === 0) return piece;
+    const numbers = piece.match(/\d+/g) ?? [];
+    if (numbers.some((n) => !refs[n])) return piece;
+    if (numbers.length === 1) return <RefLink key={key} id={refs[numbers[0]]}>{piece}</RefLink>;
+    return (
+      <span key={key}>
+        {piece.split(/(\d+)/).map((bit, j) =>
+          /^\d+$/.test(bit) ? <RefLink key={j} id={refs[bit]}>{bit}</RefLink> : bit,
+        )}
+      </span>
+    );
+  });
+}
+
+function InlineBold({ text, idBase, refs = undefined }) {
   // **bold** segments → <strong>; \n → <br>; everything else passes through.
   const lines = String(text ?? "").split("\n");
   return lines.map((line, lineIdx) => {
@@ -48,7 +87,11 @@ function InlineBold({ text, idBase }) {
       if (part.startsWith("**") && part.endsWith("**")) {
         return <strong key={key}>{part.slice(2, -2)}</strong>;
       }
-      return <span key={key}>{part}</span>;
+      return (
+        <span key={key}>
+          <WithSectionLinks text={part} refs={refs} idBase={key} />
+        </span>
+      );
     });
     if (lineIdx < lines.length - 1) {
       return (
@@ -122,7 +165,7 @@ function renderBlock(block, i) {
           key={key}
           className="mb-4 text-base sm:text-lg leading-[1.8] text-text/90"
         >
-          <InlineBold text={block.text} idBase={key} />
+          <InlineBold text={block.text} idBase={key} refs={block.refs} />
         </p>
       );
     case "ul":
@@ -137,7 +180,7 @@ function renderBlock(block, i) {
           {block.items.map((item, j) => (
             // relative: a term's «?» bubble opens under its own line.
             <li key={`${key}-${j}`} className="relative">
-              <InlineBold text={item} idBase={`${key}-${j}`} />
+              <InlineBold text={item} idBase={`${key}-${j}`} refs={block.refs} />
               {block.terms?.[j] ? (
                 <GuideTerm term={block.terms[j]} newWindow={block.newWindow} whatsThis={block.whatsThis} />
               ) : null}
@@ -159,7 +202,7 @@ function renderBlock(block, i) {
             </>
           }
         >
-          {renderBlock({ ...block.list, newWindow: block.newWindow, whatsThis: block.whatsThis }, `${i}-list`)}
+          {renderBlock({ ...block.list, newWindow: block.newWindow, whatsThis: block.whatsThis, refs: block.refs }, `${i}-list`)}
         </GuideDetails>
       );
     case "blockquote":
@@ -168,7 +211,7 @@ function renderBlock(block, i) {
           key={key}
           className="border-s-4 border-primary ps-4 py-2.5 my-5 text-base sm:text-lg leading-[1.8] italic text-text bg-primary/[0.04]"
         >
-          <InlineBold text={block.text} idBase={key} />
+          <InlineBold text={block.text} idBase={key} refs={block.refs} />
         </blockquote>
       );
     case "hr":
@@ -191,7 +234,7 @@ function renderBlock(block, i) {
           key={key}
           className="mb-4 text-base sm:text-lg leading-[1.8] italic text-primary-dark"
         >
-          <InlineBold text={block.text} idBase={key} />
+          <InlineBold text={block.text} idBase={key} refs={block.refs} />
         </p>
       );
     case "link":
@@ -209,12 +252,49 @@ function renderBlock(block, i) {
  * The guide body, shared with the stories (MEH-3994): one renderer for the
  * block outline that `lib/guide-blocks.js` builds, so a story and a guide
  * render paragraphs, quotes and section breaks the same way.
- * @param {{ blocks: Array<{ type: string, text?: string, items?: string[] }> }} props
+ * @param {{ blocks: Array<{ type: string, id?: string, text?: string, items?: string[] }> }} props
  */
 export function GuideBlocks({ blocks }) {
-  return <div>{blocks.map(renderBlock)}</div>;
+  // Design pass 3 (10/12): a heading with an `id` opens a <section> that runs
+  // to the next one, so the jump row's active tab follows the whole section
+  // (SectionAnchorNav watches its targets), not only the heading line.
+  const out = [];
+  let open = null;
+  blocks.forEach((block, i) => {
+    if (block.type === "h3" && block.id) {
+      open = { id: block.id, children: [] };
+      out.push({ section: open });
+    }
+    const node = renderBlock(block, i);
+    if (open) open.children.push(node);
+    else out.push({ node });
+  });
+  return (
+    <div>
+      {out.map(({ section, node }) =>
+        section ? (
+          <section
+            key={section.id}
+            id={section.id}
+            // The jump row is sticky under the header: land the heading 12px
+            // under it (the heading's mt-8 collapses through the section's top).
+            className="scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,56px)_+_12px)]"
+          >
+            {section.children}
+          </section>
+        ) : (
+          node
+        ),
+      )}
+    </div>
+  );
 }
 
+/**
+ * @param {{ title: string, subtitle?: string, readMinutes: number,
+ *   blocks: Array<{ type: string, key?: string, id?: string, text?: string, items?: string[] }>,
+ *   slug?: string, backHref?: string }} props
+ */
 export default async function GuideArticle({
   title,
   subtitle,
@@ -232,6 +312,17 @@ export default async function GuideArticle({
       ? { ...b, label: t("dashboard_link", { place: tAll(DASHBOARD_PLACES[b.place].labelKey) }) }
       : { ...b, newWindow: tAll("a11y.new_window"), whatsThis: tAll("whats_this.trigger") },
   );
+  // Design pass 3 (10/12): a guide with five or more numbered sections gets a
+  // sticky jump row (the /join/orders pattern), and «סעיף N» in its text
+  // links to section N. Only headings the page gave an `id` count.
+  const sections = shown.flatMap((b) =>
+    "id" in b && b.type === "h3" && b.id ? [{ id: b.id, text: String(b.text ?? "") }] : [],
+  );
+  const jump = sections.length >= 5 ? sections : [];
+  const refs = jump.length
+    ? Object.fromEntries(jump.map((b) => [String(b.text).match(/^\d+/)?.[0], b.id]).filter(([n]) => n))
+    : undefined;
+  const body = refs ? shown.map((b) => ({ ...b, refs })) : shown;
   const related = (RELATED_GUIDES[slug] ?? [])
     .map((s) => BUSINESS_GUIDES.find((g) => g.slug === s))
     .filter(Boolean);
@@ -252,24 +343,41 @@ export default async function GuideArticle({
           ) : null}
         </header>
 
-        <GuideBlocks blocks={shown} />
+        {jump.length > 0 ? (
+          <SectionAnchorNav
+            ariaLabel={t("jump_label")}
+            className="-mx-4 mb-6 px-4 sm:-mx-6 sm:px-6"
+            items={jump.map((b) => ({ id: b.id, label: b.text }))}
+          />
+        ) : null}
+
+        <GuideBlocks blocks={body} />
 
         {related.length > 0 ? (
           <nav aria-labelledby="related-guides-heading" className="mt-14 sm:mt-16" data-testid="related-guides">
             <SectionHeading id="related-guides-heading" size="content" className="mb-4 text-primary">
               {t("related_heading")}
             </SectionHeading>
-            <ul className="flex flex-col gap-4">
+            {/* Design pass 3 (10/12): one short row per guide (title and read
+                time), not three full cards; the preview stays on the index. */}
+            <ul className="rounded-lg border border-border bg-surface-card divide-y divide-border">
               {related.map((g) => (
                 <li key={g.slug}>
-                  <GuideCard
-                    guide={g}
-                    headingLevel="h3"
-                    minutes={tAll("dashboard.producer.guides.minutes", { minutes: g.readMinutes })}
-                    title={tAll(`guides.${g.nsKey}.title`)}
-                    preview={tAll(`guides.${g.cardKey}`)}
-                    cta={tAll("guides.index.cta")}
-                  />
+                  <LocaleLink
+                    href={guidePath(g.slug)}
+                    data-testid={`guide-card-${g.slug}`}
+                    className="flex items-center gap-3 min-h-[56px] px-4 py-3 focus-ring"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-headline-md text-base font-bold text-primary-dark">
+                        {tAll(`guides.${g.nsKey}.title`)}
+                      </h3>
+                      <span className="block text-xs text-accent mt-0.5">
+                        {tAll("dashboard.producer.guides.minutes", { minutes: g.readMinutes })}
+                      </span>
+                    </div>
+                    <CaretLeft size={18} aria-hidden="true" className="shrink-0 text-primary ltr:rotate-180" />
+                  </LocaleLink>
                 </li>
               ))}
             </ul>

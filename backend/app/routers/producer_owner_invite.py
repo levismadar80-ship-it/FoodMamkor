@@ -117,6 +117,7 @@ from app.services.invite_gate import (  # MEH-3246
     content_gaps,
 )
 from app.services import indexnow  # MEH-2852
+from app.services.social_post_queue import queue_social_post_after_commit  # MEH-3327
 from app.services import one_time_secret
 from app.services.email import send_email
 from app.services.staff_membership import end_staff_membership  # MEH-4138
@@ -1031,6 +1032,8 @@ async def accept_owner_invite(
     # then rolled back announces a page that is still hidden.
     if published:
         indexnow.schedule(background_tasks, p_urls)
+        # MEH-3327: the page went live in this request, like an approval.
+        queue_social_post_after_commit(db, p_id)
 
     # The admin started this loop and nothing else closes it for her.
     background_tasks.add_task(

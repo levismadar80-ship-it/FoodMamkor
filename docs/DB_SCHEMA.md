@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-80 tables, 1022 columns.
+82 tables, 1051 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -73,7 +73,7 @@
 | `producer_reviews` | 13 | producers, users |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 141 | products, users |
+| `producers` | 148 | products, users |
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 14 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
@@ -93,9 +93,11 @@
 | `rescue_reviews` | 8 | rescue_orders |
 | `rescue_typical_items` | 6 | producers |
 | `retired_slugs` | 4 | producers |
+| `review_photos` | 7 | producer_reviews |
 | `saved_items` | 5 | users |
 | `search_queries` | 4 | — |
 | `share_links` | 7 | producers, users |
+| `social_posts` | 15 | producers |
 | `static_pages` | 4 | — |
 | `user_phone_otp_tokens` | 9 | users |
 | `users` | 30 | producers |
@@ -852,7 +854,7 @@
 
 **CHECK**
 
-- `oauth_grants_audience_check`: `audience IN ('owner', 'customer')`
+- `oauth_grants_audience_check`: `audience IN ('owner', 'customer', 'admin')`
 - `oauth_grants_audience_producer_check`: `(audience = 'owner') = (producer_id IS NOT NULL)`
 
 **UNIQUE**
@@ -1308,6 +1310,8 @@
 | `secondary_phone` | `VARCHAR(20)` | yes |  |  | business |
 | `secondary_phone_label` | `VARCHAR(30)` | yes |  |  | business |
 | `instagram` | `VARCHAR(100)` | yes |  |  | business |
+| `social_consent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `social_consent_source` | `VARCHAR(20)` | yes |  |  | business |
 | `website` | `VARCHAR(200)` | yes |  |  | business |
 | `whatsapp_group` | `VARCHAR(300)` | yes |  |  | business |
 | `primary_contact_method` | `VARCHAR(20)` | yes | app: `'whatsapp'` |  | business |
@@ -1372,16 +1376,19 @@
 | `availability_status` | `VARCHAR(20)` | yes | app: `'available'` |  | business |
 | `availability_state` | `VARCHAR(32)` | NOT NULL | server: `'accepting_orders'` |  | business |
 | `vacation_until` | `DATE` | yes |  |  | business |
+| `opening_date` | `DATE` | yes |  |  | business |
 | `availability_confirmed_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `opening_hours` | `VARCHAR` | yes |  |  | business |
 | `order_window` | `JSONB` | yes |  |  | business |
 | `payment_info` | `JSONB` | yes |  |  | business |
 | `product_groups` | `JSONB` | yes |  |  | business |
 | `delivery_zones` | `JSONB` | yes |  |  | business |
+| `testimonial_images` | `JSONB` | yes |  |  | business |
 | `delivery_days_min` | `SMALLINT` | yes |  |  | business |
 | `delivery_days_max` | `SMALLINT` | yes |  |  | business |
 | `delivery_min_order` | `INTEGER` | yes |  |  | business |
 | `special_hours` | `JSONB` | yes |  |  | business |
+| `extra_hours` | `JSONB` | yes |  |  | business |
 | `has_physical_location` | `BOOLEAN` | NOT NULL | app: `True` |  | business |
 | `offers_delivery` | `BOOLEAN` | NOT NULL | app: `False` |  | business |
 | `by_arrangement` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
@@ -1436,6 +1443,8 @@
 | `freshness_email_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
 | `weekly_summary_opt_out` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `weekly_summary_sent_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `email_opt_outs` | `TEXT[]` | NOT NULL | server: `'{}'::text[]`<br>app: `list()` |  | business |
+| `kashrut_reminder_sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
 
 **CHECK**
 
@@ -1448,6 +1457,7 @@
 - `producer_partner_stores_cap`: `cardinality(partner_stores) <= 10`
 - `producers_dismissed_hints_cap`: `cardinality(dismissed_hints) <= 40`
 - `producers_kashrut_dairy_check`: `kashrut_dairy IN ('dairy', 'meat', 'parve')`
+- `producers_social_consent_check`: `(social_consent_at IS NULL) = (social_consent_source IS NULL) AND (social_consent_source IS NULL OR social_consent_source IN ('register', 'claim', 'dashboard', 'whatsapp_admin'))`
 
 **UNIQUE**
 
@@ -2032,6 +2042,30 @@
 
 - `ix_retired_slugs_producer_id` (producer_id)
 
+### `review_photos`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | ugc |
+| `review_id` | `UUID` | NOT NULL |  | FK → `producer_reviews.id` ON DELETE CASCADE | ugc |
+| `url` | `VARCHAR(500)` | NOT NULL |  |  | ugc |
+| `position` | `INTEGER` | NOT NULL |  |  | ugc |
+| `is_hidden` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | ugc |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | ugc |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | ugc |
+
+**CHECK**
+
+- `ck_review_photos_position`: `position >= 0`
+
+**UNIQUE**
+
+- `uq_review_photos_position`: (review_id, position)
+
+**Indexes**
+
+- `ix_review_photos_review_id` (review_id)
+
 ### `saved_items`
 
 | column | type | null | default | key | privacy |
@@ -2083,6 +2117,39 @@
 
 - `ix_share_links_expires_at` (expires_at)
 - `ix_share_links_producer_id` (producer_id)
+
+### `social_posts`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `id` | `UUID` | NOT NULL | app: `uuid4()` | PK | business |
+| `producer_id` | `UUID` | yes |  | FK → `producers.id` ON DELETE SET NULL | business |
+| `status` | `VARCHAR(20)` | NOT NULL | server: `'queued'` |  | business |
+| `scheduled_for` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
+| `image_url` | `VARCHAR(500)` | NOT NULL |  |  | business |
+| `caption` | `TEXT` | NOT NULL |  |  | business |
+| `consent_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL |  |  | business |
+| `collaborator` | `VARCHAR(100)` | yes |  |  | business |
+| `published_via` | `VARCHAR(20)` | yes |  |  | business |
+| `external_post_id` | `VARCHAR(200)` | yes |  |  | business |
+| `post_url` | `VARCHAR(500)` | yes |  |  | business |
+| `published_at` | `TIMESTAMP WITH TIME ZONE` | yes |  |  | business |
+| `error` | `TEXT` | yes |  |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>on update: `now()` |  | business |
+
+**CHECK**
+
+- `ck_social_posts_channel`: `published_via IS NULL OR published_via IN ('metricool', 'meta')`
+- `ck_social_posts_failed_error`: `status <> 'failed' OR error IS NOT NULL`
+- `ck_social_posts_published`: `(status = 'published') = (published_at IS NOT NULL) AND (published_at IS NULL) = (published_via IS NULL)`
+- `ck_social_posts_status`: `status IN ('queued', 'published', 'cancelled', 'failed', 'skipped')`
+
+**Indexes**
+
+- `ix_social_posts_producer_id` (producer_id)
+- `uq_social_posts_one_per_day` UNIQUE (((scheduled_for AT TIME ZONE 'Asia/Jerusalem')::date)) WHERE `status IN ('queued', 'published')`
+- `uq_social_posts_one_queued` UNIQUE (producer_id) WHERE `status = 'queued'`
 
 ### `static_pages`
 

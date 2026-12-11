@@ -232,6 +232,7 @@ function EditPageInner() {
   const t = useTranslations("dashboard.producer");
   // MEH-1116: accordion titles + one-line status summaries.
   const tAcc = useTranslations("dashboard.producer.edit_accordion");
+  const tExtraHours = useTranslations("producer.extra_hours");
   const reservistBadge = useBadgeCopy()(BADGE_CONFIG.reservist_owned);
   // MEH-2155: the public renderer's namespace — the accordion summary resolves
   // the live question list, and must feed the resolver the same label strings
@@ -671,6 +672,7 @@ function EditPageInner() {
     hours: t("completeness.fields.hours"),
     orderWindow: t("order_window.heading"),
     specialHours: t("special_hours.heading"),
+    extraHours: tExtraHours("heading"),
     questions: t("custom_questions.heading"),
     paymentInfo: t("payment_info.heading"),
     // MEH-2475 (review #3728): the organizer's city card reports dirty state;
@@ -681,7 +683,7 @@ function EditPageInner() {
   };
   // Stable order (matches the accordion render order below), filtered to dirty.
   const DIRTY_ORDER = [
-    "images", "categories", "license", "bio", "products", "contact", "pricing", "tags", "delivery", "hours", "orderWindow", "specialHours", "questions", "paymentInfo", "organizerCity",
+    "images", "categories", "license", "bio", "products", "contact", "pricing", "tags", "delivery", "hours", "extraHours", "orderWindow", "specialHours", "questions", "paymentInfo", "organizerCity",
   ];
   const dirtyKeys = DIRTY_ORDER.filter((k) => dirtyMap[k]);
 

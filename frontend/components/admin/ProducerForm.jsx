@@ -225,7 +225,7 @@ function changedOnly(payload, form, seed) {
 /** @param {{ title: import("react").ReactNode, children?: import("react").ReactNode, testId?: string }} props */
 function Section({ title, children, testId }) {
   return (
-    <div className="bg-surface rounded-md border border-border p-6" data-testid={testId}>
+    <div className="bg-surface rounded-md border border-border p-4 md:p-6" data-testid={testId}>
       <h2 className="font-semibold text-lg mb-4 text-primary">{title}</h2>
       {children}
     </div>
@@ -286,6 +286,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
   // MEH-1943 chunk 3: the delivery 422s resolve to the owner DeliveryCard's
   // copy (dashboard.producer.delivery.errors.<code>) — one home per sentence.
   const tDelivery = useTranslations("dashboard.producer.delivery");
+  const tAvail = useTranslations("dashboard.producer.availability");
   const router = useRouter();
   const { run, isBusy } = useAdminAction();
   // MEH-4208: start from the business, not an empty form.
@@ -514,6 +515,8 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
         form.availability_state === "on_vacation" && form.vacation_until
           ? form.vacation_until
           : null,
+      // MEH-4571: «נפתח בקרוב» until this day; empty = already open.
+      opening_date: form.opening_date || null,
     };
 
     run(
@@ -842,7 +845,7 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             );
           })}
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 pt-4 border-t border-border">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-4 border-t border-border">
           <Checkbox
             className="flex items-center gap-2 text-sm"
             checked={form.grass_fed}
@@ -1258,6 +1261,18 @@ export default function ProducerForm({ initial = null, producerId = null, unsave
             dir="ltr"
           />
         )}
+        {/* MEH-4571: «נפתח בקרוב». No `min`: a past date is simply open, and
+            the form resubmits it on every save. */}
+        <div className="mt-3">
+          <Input
+            type="date"
+            label={tAvail("opening_date_label")}
+            helperText={t("producers.form.fields.opening_date_hint")}
+            value={form.opening_date}
+            onChange={(e) => update("opening_date", e.target.value)}
+            dir="ltr"
+          />
+        </div>
       </Section>
 
       <Section title={t("producers.form.sections.admin_notes")}>

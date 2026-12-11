@@ -10,7 +10,8 @@
  * Touches:  nothing — the parent (MenuImport.jsx) owns the rows.
  * Does NOT: set allergens / diet flags / photos (those stay in the product
  *           form; the publish route refuses them).
- * History:  MEH-3430 (creation).
+ * History:  MEH-3430 (creation); MEH-4554 (the sizes the menu lists for one
+ *           product, each with its price, removable before publishing).
  */
 
 import { useTranslations } from "next-intl";
@@ -18,6 +19,7 @@ import { Trash } from "@phosphor-icons/react";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import { PRICE_UNITS } from "@/lib/product-price";
+import { formatPrice } from "@/lib/utils";
 import IconButton from "@/components/ui/IconButton";
 
 const UNITS = PRICE_UNITS;  // MEH-2936: one list
@@ -45,7 +47,8 @@ export function rowProblem(row) {
 
 /**
  * @typedef {{ key: string, name: string, description: string, price_min: string,
- *   price_max: string, price_unit: string, uncertain: string[], section?: string }} MenuDraftRow
+ *   price_max: string, price_unit: string, uncertain: string[], section?: string,
+ *   variants?: { name: string, price: number | null }[] }} MenuDraftRow
  */
 
 /** @param {{ flag: boolean }} props */
@@ -53,6 +56,48 @@ function CheckFlag({ flag }) {
   const t = useTranslations("settings.products.menu_import");
   if (!flag) return null;
   return <span className="text-2xs font-medium text-warning-700 ms-1 whitespace-nowrap">{t("check")}</span>;
+}
+
+/**
+ * MEH-4554: the row after one size is removed. The price from/to follows the
+ * sizes that are left (as the reader's span does), and one size left is not a
+ * choice: it becomes the product's own price, as the reader reads one size.
+ * @param {MenuDraftRow} row @param {number} index @returns {Partial<MenuDraftRow>}
+ */
+function withoutSize(row, index) {
+  const left = (row.variants ?? []).filter((_, j) => j !== index);
+  const prices = left.map((v) => v.price).filter((p) => p != null).map(Number);
+  const patch = left.length < 2 ? { variants: [] } : { variants: left };
+  if (prices.length === 0) return patch;
+  const low = Math.min(...prices);
+  const high = Math.max(...prices);
+  return { ...patch, price_min: String(low), price_max: high > low ? String(high) : "" };
+}
+
+/**
+ * MEH-4554: the sizes of one product, as the customer will pick them. Edited
+ * after publishing in the product's own sizes editor (ProductVariantsField).
+ * @param {{ sizes: { name: string, price: number | null }[], onRemove: (index: number) => void }} props
+ */
+function MenuRowSizes({ sizes, onRemove }) {
+  const t = useTranslations("product_variants");
+  if (sizes.length === 0) return null;
+  return (
+    <div data-testid="menu-row-sizes">
+      <p className="text-xs font-medium text-fg-muted mb-1">{t("list_title")}</p>
+      <ul className="flex flex-wrap gap-1.5">
+        {sizes.map((s, i) => (
+          <li key={`${i}-${s.name}`} className="inline-flex items-center gap-1 rounded-full border border-border ps-3 text-sm">
+            <span>{s.name}{s.price != null && <span className="text-fg-muted"> · {formatPrice(s.price)}</span>}</span>
+            <IconButton type="button" onClick={() => onRemove(i)} label={t("remove", { name: s.name })}
+              className="min-h-touch min-w-touch inline-flex items-center justify-center text-fg-muted hover:text-error">
+              <Trash size={14} aria-hidden="true" />
+            </IconButton>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 /**
@@ -108,6 +153,8 @@ export default function MenuReviewRow({ row, onChange, onRemove }) {
           </Select>
         </div>
       </div>
+      <MenuRowSizes sizes={row.variants ?? []}
+        onRemove={(i) => set(withoutSize(row, i))} />
       {problem && (
         <p className="text-xs text-error" data-testid={noPrice ? "menu-row-no-price" : "menu-row-problem"}>
           {t(problem)}
