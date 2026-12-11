@@ -179,7 +179,7 @@ export default function AdminProductImport({ producerId, onApproved, onDraftsCha
   const count = drafts?.length ?? 0;
 
   return (
-    <section className="bg-surface rounded-md border border-border p-6 space-y-4" data-testid="admin-product-import">
+    <section className="bg-surface rounded-md border border-border p-4 md:p-6 space-y-4" data-testid="admin-product-import">
       <h2 className="font-semibold text-lg text-primary">{t("title")}</h2>
       <p className="text-sm text-fg-muted">{t("intro")}</p>
 

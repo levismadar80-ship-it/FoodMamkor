@@ -165,7 +165,8 @@ export default function HomeHolidayShelf({ seed = null }) {
       <p className="mt-1 text-body-md text-fg-muted">{tHoliday(`${key}.tagline`)}</p>
       {/* A phone scrolls the row sideways (HomeWhatsOn.jsx:575); from lg it is
           a 3-up grid like «עכשיו בעונה», and cards 4–5 stay for the phone. */}
-      <ul className="mt-4 flex gap-3 overflow-x-auto pb-2 scrollbar-hide snap-x snap-proximity -mx-4 px-4 scroll-px-4 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0">
+      {/* MEH-4547: that trim is the design, so 69-viewport-parity.spec.ts skips it. */}
+      <ul data-parity-trim className="mt-4 flex gap-3 overflow-x-auto pb-2 scrollbar-hide snap-x snap-proximity -mx-4 px-4 scroll-px-4 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0">
         {rows.map((p) => (
           <li key={p.id} className="w-[78%] shrink-0 snap-start sm:w-80 lg:w-auto lg:[&:nth-child(n+4)]:hidden">
             <ProducerCard producer={p} referrer="home-holiday" />

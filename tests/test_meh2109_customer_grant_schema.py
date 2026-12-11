@@ -104,7 +104,8 @@ def test_a_customer_grant_naming_a_business_is_refused_by_the_database(db):
 def test_an_unknown_audience_is_refused_by_the_database(db):
     user = make_user(db, email=f"c{uuid.uuid4().hex[:8]}@example.com")
     with pytest.raises(IntegrityError, match="oauth_grants_audience_check"):
-        _grant(db, user, "admin")
+        # 'admin' became valid with the admin MCP (a8d4e2c6f1b3).
+        _grant(db, user, "partner")
     db.rollback()
 
 

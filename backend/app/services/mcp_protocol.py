@@ -28,6 +28,7 @@ from typing import Any
 
 import jsonschema_rs
 
+from app.market import MARKET
 from app.services.mcp_paging import OFFSET_SCHEMA
 from app.services.mcp_search_args import ARG_SCHEMAS as SEARCH_ARG_SCHEMAS
 from app.schemas.schemas import DELIVERY_DAYS
@@ -41,6 +42,24 @@ from app.services import (
 from app.services.mcp_directory import ToolInputError
 
 SERVER_INFO = {"name": "mehamakor", "title": "מהמקור", "version": "1.2.0"}
+# MEH-2109: the logo and site every server names in its serverInfo (MCP
+# 2025-11-25 Implementation.icons / websiteUrl, SEP-973), so a client that
+# reads them shows the logo instead of a letter. Files: frontend/public/.
+# The server card (frontend/public/.well-known/mcp/server-card.json) lists
+# the same icons; tests/test_meh2109_mcp_icons.py holds the two equal.
+SERVER_WEBSITE = f"https://{MARKET.site_domain}"
+SERVER_ICONS: list[dict[str, Any]] = [
+    {
+        "src": f"{SERVER_WEBSITE}/icon-512.png",
+        "mimeType": "image/png",
+        "sizes": ["512x512"],
+    },
+    {
+        "src": f"{SERVER_WEBSITE}/icon-192.png",
+        "mimeType": "image/png",
+        "sizes": ["192x192"],
+    },
+]
 INSTRUCTIONS = (
     "Mehamakor (mehamakor.co.il) is a hand-curated Hebrew directory of local "
     "food businesses in Israel: farms, bakeries, home kitchens with a licence, "

@@ -32,6 +32,7 @@ from app.models.models import (
     User,
 )
 from app.models.product_orders import ProductOrder
+from app.models.social_posts import SocialPost
 
 # MEH-3247: the ONE registry of columns that store a Cloudinary URL. The orphan
 # sweep imports it too, so "referenced" means the same thing in both places.
@@ -58,6 +59,9 @@ SCALAR_URL_SOURCES: tuple[Any, ...] = (
     # MEH-4390: the buyer's own photo on a custom request. Registered so the
     # orphan sweep keeps it and a destroy elsewhere sees the order still uses it.
     ProductOrder.inspiration_image_url,
+    # MEH-3325: the photo a queued brand post will publish. Registered so a
+    # gallery cleanup does not destroy it between the queue and the publish.
+    SocialPost.image_url,
 )
 ARRAY_URL_SOURCES: tuple[Any, ...] = (
     Producer.images,
