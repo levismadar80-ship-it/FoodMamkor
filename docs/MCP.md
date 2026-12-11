@@ -535,8 +535,15 @@ order:
    service restarts with it. Nothing else changes.
 3. Check: `GET https://mehamakor.co.il/.well-known/oauth-protected-resource/api/mcp/admin`
    answers 200 (404 while off).
-4. Sapir connects it in claude.ai as above, with her passkey (only she can).
-5. A thread calls `get_admin_stats` and compares one counter with /admin.
+4. Passkeys must be on in production, or no admin can approve the
+   connection: /admin/settings shows «מפתח גישה לא זמין בסביבה הזאת» while
+   `WEBAUTHN_RP_ID` / `WEBAUTHN_ORIGIN` are unset (seen there 11/12/2026).
+   Set them on the same service (`mehamakor.co.il`,
+   `https://mehamakor.co.il`), and she adds a passkey in /admin/settings and
+   keeps its recovery codes. From then on every sign-in to that account asks
+   for the passkey.
+5. Sapir connects it in claude.ai as above, with her passkey (only she can).
+6. A thread calls `get_admin_stats` and compares one counter with /admin.
 
 To switch it off: delete the variable (or set it to anything but a true
 value). That deletes every admin grant at boot, so switching it on again
