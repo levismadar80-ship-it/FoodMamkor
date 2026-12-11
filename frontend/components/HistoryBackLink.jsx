@@ -7,7 +7,8 @@
  *           recipe) that returns to the exact page the visitor came from, with
  *           its scroll and filters (router.back). It shows only when there IS
  *           such a page inside the site; a visitor who landed from WhatsApp or
- *           Google sees the page's location breadcrumb only.
+ *           Google sees the page's location breadcrumb on desktop only; the
+ *           breadcrumb is hidden on phones.
  * Does NOT: show where the page lives on the site — that is the breadcrumb's
  *           job (NN/g: breadcrumbs are location, not history). No global store:
  *           the answer is read from the browser on mount.
