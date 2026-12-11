@@ -75,7 +75,7 @@ export default function HomeClient({
   const {
     producers, regionFallback, categories, filters, chips,
     visibleCount, producersLoading, geoLoading,
-    recentlyViewed, locationModalOpen, setLocationModalOpen,
+    recentlyViewed, recentlyViewedSettled, locationModalOpen, setLocationModalOpen,
     fridayMode, userCity,
     visibleProducers, hasMore, categoryCards,
     statsProducersCount, statsLoaded, showTrustCount,
@@ -120,6 +120,13 @@ export default function HomeClient({
           everyone. Self-hides when signed out or with 0 favorites. Outside
           the mobile-reorder wrapper, so it stays at the top on phones too. */}
       <HomeFavoritesStrip items={favoriteProducers.items} reserve={favoriteProducers.reserve} />
+
+      {/* MEH-3080 (11/12): «צפית לאחרונה» right under the favorites, so a
+          returning visitor picks up where they were. MEH-912 had put it at the
+          foot to keep it out of the categories → businesses path; here it is
+          above that path, not inside it. Holds its height while loading
+          (HomeStaticBlocks.jsx), and self-hides when storage is empty. */}
+      <HomeRecentlyViewed items={recentlyViewed} settled={recentlyViewedSettled} />
 
       {/* MEH-50: שוק שישי strip — shown Thu 18:00 → Fri 14:00 only.
           MEH-879: highest banner precedence — reports visibility so Holiday +
@@ -328,7 +335,7 @@ export default function HomeClient({
       {/* MEH-3993: the holiday shelf — around a holiday, 3–5 businesses for
           the holiday's search, with the other editorial rows. Self-hides below
           3 businesses, like «עכשיו בעונה» right after it. */}
-      <HomeHolidayShelf seed={initialHolidayShelf} />
+      <HomeHolidayShelf seed={initialHolidayShelf} shownIds={visibleProducers.map((p) => p.id)} />
 
       {/* MEH-1287 chunk B: the editorial seasonal strip sits with the other
           editorial content — after the single "meet a producer" pick and before
@@ -351,13 +358,8 @@ export default function HomeClient({
           ========================= */}
       <HomeWhatsOn initialSeed={initialWhatsOn} />
 
-      {/* MEH-912: recently-viewed demoted from between the category grid and the
-          producer grid to a "resume browsing" band just above the closing CTA,
-          so a re-engagement module no longer interrupts the categories→producers
-          browse path. Self-hides when empty (condition unchanged). */}
       {/* MEH-4092: «איך היה אצל X?» for a contact 2–14 days ago. */}
       <HomeReviewNudge />
-      <HomeRecentlyViewed items={recentlyViewed} />
 
       <HomeCTA />
 

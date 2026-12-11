@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations } from "next-intl";
-import { getRecentlyViewedIds } from "@/lib/recently-viewed";
+import { forgetRecentlyViewed, getRecentlyViewedIds } from "@/lib/recently-viewed";
 import { useUserCity } from "@/lib/use-user-city";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { getUserLocation, roundCoord, setUserLocation } from "@/lib/user-location";
@@ -273,6 +273,9 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   // (FilterChipsBar.jsx) and /producers' (ProducersClient.jsx:156).
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [recentlyViewed, setRecentlyViewed] = useState([]);
+  // MEH-3080: the strip sits near the top now and keeps empty frames until
+  // this is true, so the page below does not move when the cards arrive.
+  const [recentlyViewedSettled, setRecentlyViewedSettled] = useState(false);
   const [showNewUserHint, setShowNewUserHint] = useState(false);
   const { city: userCity, setCity: setUserCity } = useUserCity();
   const [locationModalOpen, setLocationModalOpen] = useState(false);
@@ -360,6 +363,9 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     // ignores legacy storage shapes.
     const ids = getRecentlyViewedIds();
     if (ids.length > 0) {
+      // MEH-3080: ids the server answers 404 for are forgotten, so the
+      // strip above the categories reserves room for them once at most.
+      const gone = [];
       Promise.all(
         ids.map((id) =>
           api
@@ -370,9 +376,18 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
               const parsed = ProducerDetailSchema.safeParse(r.data);
               return parsed.success ? parsed.data : null;
             })
-            .catch(() => null),
+            .catch((err) => {
+              if (err?.response?.status === 404) gone.push(id);
+              return null;
+            }),
         ),
-      ).then((results) => setRecentlyViewed(results.filter(Boolean)));
+      ).then((results) => {
+        forgetRecentlyViewed(gone);
+        setRecentlyViewed(results.filter(Boolean));
+        setRecentlyViewedSettled(true);
+      });
+    } else {
+      setRecentlyViewedSettled(true);
     }
   }, []);
 
@@ -1134,7 +1149,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     visibleCount,
     producersLoading,
     geoLoading,
-    recentlyViewed,
+    recentlyViewed, recentlyViewedSettled,
     showNewUserHint,
     locationModalOpen,
     setLocationModalOpen,
