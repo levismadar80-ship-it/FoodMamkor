@@ -24,7 +24,7 @@ const SCAN = ["app", "components", "lib"];
 const REGISTRY = {
   "app/[locale]/group-buys/GroupBuysClient.jsx::dropZeroChips": { gate: "dropZeroChips" },
   "app/[locale]/events/EventsClient.jsx::gatedChips": { gate: "dropZeroChips" }, // categories: visibleCategoryChips; dates: dropZeroChips
-  "app/[locale]/home/HomeProducersGrid.jsx::gatedChips": { gate: "visibleAxisChips" },
+  "app/[locale]/home/HomeProducersGrid.jsx::rowChips": { gate: "visibleAxisChips" }, // gatedChips minus «משלוח» when a delivery city is set
   "app/[locale]/home/HomeProducersGrid.jsx::sheetChips": { gate: "visibleAxisChips" },
   "components/ProducersClient.jsx::visibleChipDefs": { gate: "visibleAxisChips" },
   "components/ProducersClient.jsx::sheetChips": { gate: "visibleAxisChips" },
