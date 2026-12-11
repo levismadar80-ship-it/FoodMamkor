@@ -52,6 +52,7 @@ export function channelFromReferrer(referrer) {
 /** @returns {Record<string, string>} */
 function readStoredChannels() {
   try {
+    // eslint-disable-next-line no-restricted-syntax -- never rendered: the channel only rides in the order body the buyer sends, so nothing on screen moves
     const parsed = JSON.parse(sessionStorage.getItem(KEY) || "{}");
     return parsed && typeof parsed === "object" ? parsed : {};
   } catch {
