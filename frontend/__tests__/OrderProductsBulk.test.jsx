@@ -15,7 +15,7 @@ import he from "../messages/he.json";
 vi.mock("@/lib/api", () => ({ default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn() } }));
 
 import OrderProductsCard from "@/components/dashboard/orders/OrderProductsCard";
-import { nameMatches } from "@/components/dashboard/orders/use-products-selection";
+import { nameMatches } from "@/lib/name-matches";
 import api from "@/lib/api";
 
 const T = he.dashboard.producer.orders.products;

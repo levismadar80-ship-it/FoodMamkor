@@ -188,6 +188,26 @@ describe("optimizeCloudinary — R2 copies (MEH-4190)", () => {
     expect(optimizeCloudinary(url, opts)).toMatch(/^https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/f_auto,q_auto,/);
   });
 
+  // A site photo whose source is wider than 1920 (the home hero) says so with
+  // `wide`: above 1200 it gets the w1920 copy the backend writes for 16:9 and
+  // uncropped sources wider than 1200 (WIDE_WIDTH in image_mirror.py).
+  it.each([
+    [{ aspectRatio: "16:9", width: 1320, wide: true }, `${R2}/16x9/w1920/${PATH}`],
+    [{ aspectRatio: "16:9", width: 1920, wide: true }, `${R2}/16x9/w1920/${PATH}`],
+    [{ width: 1600, wide: true }, `${R2}/o/w1920/${PATH}`],
+    [{ aspectRatio: "16:9", width: 828, wide: true }, `${R2}/16x9/w1200/${PATH}`],
+  ])("maps wide %o to the stored copy", (opts, expected) => {
+    expect(optimizeCloudinary(OURS, opts)).toBe(expected);
+  });
+
+  it.each([
+    ["wide in a crop with no w1920 copy", { aspectRatio: "4:3", width: 1600, wide: true }],
+    ["wide above 1920", { aspectRatio: "16:9", width: 2400, wide: true }],
+    ["above 1200 without wide", { aspectRatio: "16:9", width: 1600 }],
+  ])("stays on Cloudinary for %s", (_name, opts) => {
+    expect(optimizeCloudinary(OURS, opts)).toMatch(/^https:\/\/res\.cloudinary\.com\/dfzpscjks\/image\/upload\/f_auto,q_auto,/);
+  });
+
   // EntityCover.jsx asks for 16:9 at 1280: no copy is that wide, so it keeps
   // the exact transform it had before (not a 1920 upscale via the Worker).
   it("keeps a 16:9 cover at 1280 on Cloudinary at w_1280", () => {

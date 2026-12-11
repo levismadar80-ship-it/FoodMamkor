@@ -46,6 +46,8 @@ const RESERVED = new Set([
   "oauth",
   // MEH-3216 stage 5a: the buyer's order status page /order/[id].
   "order",
+  // MEH-4424: the order-copy verify and unsubscribe pages /order-destinations/*.
+  "order-destinations",
   // MEH-2974: the owner-invite page — the approved-business sibling of
   // /claim, and reserved for the same two reasons: a business whose slug is
   // "owner-invite" would collide with it, and `isProducerDetail` would

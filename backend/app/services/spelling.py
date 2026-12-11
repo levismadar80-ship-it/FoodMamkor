@@ -3,15 +3,18 @@ Module:   spelling
 Purpose:  Correct a misspelt search word to a word that is in the catalog
           («גבינע» → «גבינה», «עזים» → «עיזים», «שוקולט» → «שוקולד»), for a
           search that found nothing. Used by the hero dropdown's fallback
-          chain (routers/search.py), which then shows «מציגים תוצאות עבור …».
+          chain (routers/search.py) and, since MEH-4562, by the results page
+          (/producers?q=, search_service.search_result), before its
+          meaning-based fallback; both show «מציגים תוצאות עבור …».
 Touches:  products, producers, categories (read: name), with pg_trgm.
 Does NOT: change what an exact query finds or how it ranks — it only runs
-          after the query found nothing. Does not rewrite the results page
-          (/producers?q=), which never swaps a query (MEH-4095).
+          after the query found nothing. The results page does not drop
+          words (MEH-4095); only the dropdown does.
 Related:  app/services/natural_search.py (fallback_queries),
           app/services/producer_listing.py (_token_search_filter, is_business),
           revision 20261206_1400_b7d3e9a1c5f2 (pg_trgm + the name indexes).
-History:  MEH-1665 (creation, Sapir's go 06/12/2026).
+History:  MEH-1665 (creation, Sapir's go 06/12/2026). MEH-4562: two words
+          typed without the space between them («שמןזית» → «שמן זית»).
 
 How a word is corrected
 -----------------------
@@ -30,6 +33,13 @@ How a word is corrected
    or 2 when the typed word has LONG_LEN letters or more (4 and 8 are
    Algolia's documented defaults, minWordSizefor1Typo / minWordSizefor2Typos).
    Ties go to the word that appears in more names.
+4. MEH-4562, checked before step 3 (it needs no edit): a word may be two to
+   MAX_RUN catalog words typed without the spaces («שמןזית»). It is split
+   only into words that stand next to each other in one candidate name
+   («שמן זית כתית»), so a real word is never cut into unrelated ones. Final
+   letters are ignored in the comparison («שמנזית» → «שמן זית»). A joined
+   word with one מש"ה כל"ב prefix letter is split without it («בשמןזית» →
+   «שמן זית»), as the listing search reads a prefixed word.
 
 Calibration and its limits (06/12/2026, qa-artifacts/MEH-1665/calibration.md)
 -----------------------------------------------------------------------------
@@ -58,12 +68,18 @@ from sqlalchemy.orm import Session
 
 from app.models import Category, Producer, ProducerCategory, Product
 from app.services.natural_search import parse_query
-from app.utils.hebrew_search import MAX_TOKENS, normalise
+from app.utils.hebrew_search import MAX_TOKENS, normalise, strip_hebrew_prefix
 
 MIN_LEN = 4
 LONG_LEN = 8
 SHORTLIST = 0.2
 CANDIDATES = 30
+MIN_PART = 2  # «יין», «שמן», «זית» are 3; two letters is the floor of a word
+MAX_RUN = 4  # words typed without spaces that are put back (MEH-4562)
+
+# Final letters read as regular ones when comparing a joined word (MEH-4562):
+# mid-token, «שמנזית» is typed with a regular נ.
+_UNFINAL = str.maketrans("ךםןףץ", "כמנפצ")
 
 _HEBREW_WORD = re.compile(r"[א-ת]+")
 _SPLIT = re.compile(r"[^א-ת]+")
@@ -99,6 +115,45 @@ def best_word(token: str, names: list[str]) -> str | None:
         if distance <= max_distance:
             scored.append((distance, -count, word))
     return min(scored)[2] if scored else None
+
+
+def best_split(token: str, names: list[str]) -> str | None:
+    """`token` as two or more words that stand next to each other in one of
+    `names` («שמןזית» → «שמן זית», «שמןזיתכתית» → «שמן זית כתית»), or None.
+    Final letters are ignored when comparing, so a word typed with its
+    regular last letter mid-token still matches («שמנזית»). A token that
+    does not split as typed is tried without one prefix letter, and split
+    without it («בשמןזית» → «שמן זית»). Ties go to the run found in more
+    names, then to fewer words."""
+    found = _split_runs(token, names)
+    if not found:
+        stripped = strip_hebrew_prefix(token)
+        if stripped != token:
+            # Without the typed letter the match is a guess, so every word must
+            # have 3 letters: «שמלחים» is not «מלח ים» (review). One prefix
+            # letter only («ובשמןזית» stays), like the listing's own rule.
+            found = _split_runs(stripped, names, min_part=3)
+    scored = [(-count, run.count(" "), run) for run, count in found.items()]
+    return min(scored)[2] if scored else None
+
+
+def _split_runs(token: str, names: list[str], min_part: int = MIN_PART) -> Counter[str]:
+    """Each run of 2..MAX_RUN consecutive words of a name that spells
+    `token` (finals ignored), with how many names hold it."""
+    key = token.translate(_UNFINAL)
+    runs: Counter[str] = Counter()
+    for name in names:
+        words = [w for w in _SPLIT.split(name) if w]
+        found = set()
+        for size in range(2, MAX_RUN + 1):
+            for start in range(len(words) - size + 1):
+                run = words[start : start + size]
+                if all(len(w) >= min_part for w in run) and (
+                    "".join(run).translate(_UNFINAL) == key
+                ):
+                    found.add(" ".join(run))
+        runs.update(found)  # once per name
+    return runs
 
 
 def _candidate_names(db: Session, token: str) -> list[str]:
@@ -203,7 +258,10 @@ def correct_query(db: Session, query: str) -> str | None:
         for token in targets:
             if _matches_anything(db, token):
                 continue
-            fixed = best_word(token, _candidate_names(db, token))
+            names = _candidate_names(db, token)
+            # A split needs no edit, so it comes before a fuzzy fix: «תהקמומיל»
+            # is «תה קמומיל», not «קמומיל» two edits away (MEH-4562 review).
+            fixed = best_split(token, names) or best_word(token, names)
             if fixed:
                 fixes[token] = fixed
         db.execute(

@@ -91,15 +91,19 @@ describe("MEH-4519 — the hero photo is preloaded with the URLs its CSS picks",
 
   it("the narrow set is the centred 4:3 of the same g_auto 16:9 frame, at least as tall as the 16:9 step it replaces", () => {
     expect(narrowPairs).toHaveLength(4);
-    const tall16 = (u) => Math.floor((Number(/,w_(\d+)\//.exec(u)[1]) * 9) / 16);
+    // MEH-4190: the phone set is now served from R2 copies (w1200/w1920), wider
+    // than the phone needs, so the bound is the width the phone layer needs per
+    // density (MEH-2850/3748 measurement: 828 / 1320 / 1600 / 1920), not the copy.
+    const PHONE_NEED_W = [828, 1320, 1600, 1920];
+    const tall16 = (i) => Math.floor((PHONE_NEED_W[i] * 9) / 16);
     for (const [i, [u, d]] of narrowPairs.entries()) {
       expect(d).toBe(cssPairs[i][1]);
       // Step 1 is the 16:9 g_auto crop of the other sets; g_auto only there.
       expect(u).toMatch(
-        /\/upload\/c_fill,g_auto,ar_16:9\/f_auto,q_auto,c_fill,g_center,ar_4:3,w_\d+\/home\/hero-produce\.jpg$/,
+        /\/upload\/c_fill,g_auto,ar_16:9\/f_auto,q_auto,c_fill,g_center,ar_4:3,w_\d+\/v\d+\/home\/hero-produce\.jpg$/,
       );
       const w = Number(/ar_4:3,w_(\d+)\//.exec(u)[1]);
-      expect(Math.floor((w * 3) / 4)).toBeGreaterThanOrEqual(tall16(cssPairs[i][0]));
+      expect(Math.floor((w * 3) / 4)).toBeGreaterThanOrEqual(tall16(i));
     }
   });
 

@@ -102,6 +102,8 @@ export default function OrderDayRow({ order }) {
   const t = useTranslations("dashboard.producer.orders.card");
   const tPaid = useTranslations("dashboard.producer.orders.paid");
   const tStatus = useTranslations("order_status");
+  // «השעה בתיאום» lives once, under settings (messages-hygiene: no duplicate values).
+  const tSettings = useTranslations("dashboard.producer.orders.settings");
   const phone = localPhone(order.customer_phone);
   const call = order.customer_phone ? telHref(`+${order.customer_phone}`) : null;
   return (
@@ -112,7 +114,7 @@ export default function OrderDayRow({ order }) {
         {order.customer_phone && <span className="text-sm text-fg-muted" dir="ltr">{phone}</span>}
       </div>
       <p className="text-xs text-fg-muted">
-        {slotText(order, t("time_coordinated"))}
+        {slotText(order, tSettings("time_coordinated"))}
         {isOwed(order) && (
           <span className="ms-2" data-testid="order-day-owed">
             <Badge variant="accent" size="sm">{tPaid("unpaid")}</Badge>

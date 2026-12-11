@@ -14,7 +14,8 @@
  * History:  29/11/2026 (creation). Refs MEH-3429.
  */
 import { useTranslations } from "next-intl";
-import { BookOpenText, CaretLeft } from "@phosphor-icons/react";
+import { BookOpenText, CaretDown } from "@phosphor-icons/react";
+import { Forward } from "@/components/producer/ToolGroupCard";
 import { Link } from "@/i18n/navigation";
 import { dashboardGuideGroups } from "@/lib/owner-guides";
 
@@ -28,11 +29,17 @@ export default function OwnerGuidesCard({ isOrganizer = false }) {
       {/* The card's own title, as the other tool cards carry theirs (a raw
           <h2> is gated by design-system/no-html-heading). */}
       <p className="font-headline-md text-lg font-bold mb-1">{t("heading")}</p>
-      {/* 8/12/2026: four topic groups (lib/owner-guides.js GUIDE_GROUPS). */}
+      {/* 8/12/2026: four topic groups (lib/owner-guides.js GUIDE_GROUPS).
+          MEH-4467: each group folds under its name, closed, so the fifteen
+          rows (≈1,100px at 390) are four lines until she opens one. A
+          native <details>: find-in-page still opens it. */}
       {groups.map((group) => (
-        <section key={group.key} data-testid={`owner-guides-group-${group.key}`} className="mt-4 first-of-type:mt-2">
-          <p className="text-sm font-semibold text-fg-muted">{t(`groups.${group.key}`)}</p>
-          <ul className="border-t border-border mt-1">
+        <details key={group.key} data-testid={`owner-guides-group-${group.key}`} className="group border-t border-border first-of-type:mt-2">
+          <summary className="flex items-center justify-between gap-3 py-3 min-h-touch cursor-pointer list-none [&::-webkit-details-marker]:hidden focus-ring">
+            <span className="font-semibold text-text">{t(`groups.${group.key}`)}</span>
+            <CaretDown size={18} className="shrink-0 text-primary transition-transform group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <ul className="border-t border-border">
             {group.rows.map((row) => (
               <li key={row.key} className="border-b border-border last:border-b-0">
                 <Link
@@ -44,14 +51,12 @@ export default function OwnerGuidesCard({ isOrganizer = false }) {
                     <span className="block font-semibold">{t(`rows.${row.key}`)}</span>
                     <span className="block text-sm text-fg-muted">{t("minutes", { minutes: row.readMinutes })}</span>
                   </span>
-                  {/* CaretLeft points forward in RTL; flipped for LTR (directional
-                      icon exception, rtl.md). */}
-                  <CaretLeft size={16} className="shrink-0 text-fg-muted ltr:rotate-180" aria-hidden="true" />
+                  <Forward />
                 </Link>
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       ))}
     </div>
   );

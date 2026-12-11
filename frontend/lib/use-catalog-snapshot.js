@@ -1,7 +1,7 @@
 // @ts-check
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import api from "@/lib/api";
 import { catalogLengthComplete } from "@/lib/catalog-complete";
@@ -23,8 +23,7 @@ import { ProducersFeedSchema } from "@/lib/schemas";
  * Does NOT: filter anything, or feed what the page LISTS. It only decides
  *           which chips exist.
  *
- * Shared, not per mount (MEH-4088: also by the home mini-map, through
- * fetchCatalogSnapshot): the promise is cached at module level for
+ * Shared, not per mount (through fetchCatalogSnapshot): the promise is cached at module level for
  * SNAPSHOT_TTL_MS, so home → /producers in the same tab reuses it, while a
  * long-lived tab still picks up a newly approved business within minutes. A
  * failure is not cached — the next mount tries again.
@@ -34,11 +33,13 @@ let cached = null;
 let cachedAt = 0;
 // MEH-4088: whether this tab ever filled the snapshot (seed or fetch).
 let filledOnce = false;
+// MEH-3080: deferred hooks waiting for another reader (a hook without `defer`) to ask.
+const waiting = new Set();
 
 /**
- * MEH-4088: the same cached promise, for a caller that is not a hook — the
- * home mini-map (components/HomepageMiniMap.jsx) plots this catalog instead
- * of sending its own GET /producers (34 KB gzipped twice on every home load).
+ * MEH-4088: the same cached promise the hook reads, so no reader sends its
+ * own GET /producers (34 KB gzipped). The home mini-map that also read it
+ * was removed in MEH-3080.
  * @returns {Promise<{ catalog: any[], complete: boolean | undefined }>}
  */
 export function fetchCatalogSnapshot() {
@@ -65,6 +66,7 @@ export function fetchCatalogSnapshot() {
         throw error;
       });
     cached = request;
+    for (const wake of [...waiting]) wake();
   }
   return cached;
 }
@@ -101,6 +103,7 @@ export function resetCatalogSnapshotCache() {
   cached = null;
   cachedAt = 0;
   filledOnce = false;
+  waiting.clear();
 }
 
 /**
@@ -108,23 +111,47 @@ export function resetCatalogSnapshotCache() {
  *   MEH-4088: the server's copy of the same catalog (seedCatalogSnapshot), read
  *   once on mount, and only if `when()` (read then, in the browser) says the
  *   server's read is this load's.
+ * @param {{ defer?: boolean }} [options]
+ *   MEH-3080: `defer` — do not ASK for the catalog while true; a seed, or a
+ *   copy another reader already asked for, is still used. The status stays
+ *   "pending" until it turns false, or until another reader (a hook
+ *   without `defer`, through fetchCatalogSnapshot) asks: the hook listens for that request
+ *   and takes its answer. Home passes it while the server's counts stand in
+ *   for the catalog (its page budget left the rows out).
  */
-export function useCatalogSnapshot(seed = null) {
+export function useCatalogSnapshot(seed = null, { defer = false } = {}) {
   const [state, setState] = useState({ catalog: null, status: "pending", complete: undefined });
+  const seededRef = useRef(false);
   useEffect(() => {
+    if (!seededRef.current) {
+      seededRef.current = true;
+      if (seed && (!seed.when || seed.when())) seedCatalogSnapshot(seed.catalog, seed.complete);
+    }
     let alive = true;
-    if (seed && (!seed.when || seed.when())) seedCatalogSnapshot(seed.catalog, seed.complete);
-    fetchCatalogSnapshot()
-      .then(({ catalog, complete }) => {
-        if (alive) setState({ catalog, status: "ready", complete });
-      })
-      .catch(() => {
-        if (alive) setState({ catalog: null, status: "failed", complete: undefined });
-      });
+    const read = () =>
+      fetchCatalogSnapshot()
+        .then(({ catalog, complete }) => {
+          if (alive) setState({ catalog, status: "ready", complete });
+        })
+        .catch(() => {
+          if (alive) setState({ catalog: null, status: "failed", complete: undefined });
+        });
+    if (defer && !cached) {
+      const wake = () => {
+        waiting.delete(wake);
+        if (alive) read();
+      };
+      waiting.add(wake);
+      return () => {
+        alive = false;
+        waiting.delete(wake);
+      };
+    }
+    read();
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seeded once, on mount: a later seed is the same server read
-  }, []);
+  }, [defer]);
   return state;
 }

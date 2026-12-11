@@ -116,3 +116,4 @@ meh-4467-token-guard-settings	pending	.claude/settings.json	scripts/hooks/token_
 ios-safari-release-gate	applied	.github/workflows/ios-safari-check.yml	IOS_GATE:	2026-12-10	release-PR trigger + gate mode (Sapir 10/12); paste docs/ci/ios-safari-check.yml via the web editor (Claude in Chrome)
 golden-path	applied	.github/workflows/golden-path.yml	name: Golden path	2026-12-10	two web-editor commits (Claude in Chrome), 2fea44567 + a6fd84d65; sha256 checked
 meh-4545-reuse-timeout	applied	.github/workflows/pr-checks.yml	rc=0; wait_and_relookup || rc=$?	-	committed by the Chrome keeper, ece766daf (sha256 checked)
+meh-4424-expected-tables-78	dead	-	-	-	superseded 08/12: EXPECTED_TABLES is retired for a Base.metadata compare (CI thread, scripts/ci/schema_tables.py)

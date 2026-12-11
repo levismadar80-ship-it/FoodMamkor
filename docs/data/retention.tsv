@@ -12,6 +12,7 @@ oauth_grants	purge:once it can never act again (refresh token expired, or code e
 phone_otp_tokens	purge:1d after expires_at	backend/app/services/retention_purge.py
 producer_contact_clicks	anonymize:90d (ip_hash, user_id set to NULL)	backend/app/services/retention_purge.py
 producer_page_views	purge:90d after created_at, only days the daily roll-up already owns	backend/app/services/retention_purge.py
+producer_posts	purge:90d after expires_at	backend/app/services/retention_purge.py
 producer_whatsapp_clicks	purge:90d after clicked_at, only days the daily roll-up already owns	backend/app/services/retention_purge.py
 product_order_payments	keep:the business's own record of money for its order; deleted with the order (ON DELETE CASCADE)	backend/app/models/product_order_payments.py
 registrations	purge:30d after the event or session date (created_at when undated); «interested» rows 180d after created_at	backend/app/services/retention_purge.py
@@ -20,3 +21,7 @@ review_photos	keep:part of the customer's public review; deleted with the review
 share_links	purge:90d after expires_at	backend/app/services/retention_purge.py
 user_phone_otp_tokens	purge:1d after expires_at	backend/app/services/retention_purge.py
 social_posts	keep:the record of what Mehamakor posted about a business on its own Instagram and Facebook, kept for a takedown request after the business leaves (producer_id SET NULL)	backend/app/models/social_posts.py
+producer_order_destinations	keep:where the business's orders also go, while it keeps them; removed: hard-deleted if it never received an order, else soft-deleted (removed_at) for the cancel fan-out and support; deleted with the business (ON DELETE CASCADE)	backend/app/services/order_destinations.py
+product_order_destination_deliveries	keep:the record of which order copies went to which destination; deleted with the order or the destination (ON DELETE CASCADE)	backend/app/models/order_destinations.py
+product_option_groups	keep:the business's own add-on groups (menu text); deleted with the business (ON DELETE CASCADE)	backend/app/models/catalog.py
+product_option_links	keep:which dishes use which add-on group; deleted with the dish or the group (ON DELETE CASCADE)	backend/app/models/catalog.py

@@ -796,6 +796,18 @@ PINNED: dict[tuple[str, str, str], tuple[int, str, str]] = {
         BUS,
         "wrapper param ← producer.is_test (routers/producer_staff.py invite)",
     ),
+    # MEH-4432: an order destination the owner added confirms itself. The
+    # address may have no account, so the signal is the BUSINESS's is_test.
+    ("services/order_destination_verify.py", "start", "send_email_result"): (
+        1,
+        BUS,
+        "producer.is_test (the confirm link to an added email)",
+    ),
+    ("services/order_destination_verify.py", "match_inbound", "send_text"): (
+        1,
+        BUS,
+        "producer.is_test (the «confirmed» reply on the number that sent the code)",
+    ),
     # MEH-2974 v3: the 6-digit code that proves the address typed on the
     # acceptance page. Same position as the invite itself — no account yet.
     ("services/auth_emails.py", "send_owner_invite_code_email", "send_email"): (

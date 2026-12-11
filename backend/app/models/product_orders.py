@@ -43,7 +43,7 @@ from sqlalchemy import (
     Time,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import declared_attr, relationship
 
 from app.database import Base
@@ -97,6 +97,10 @@ PRODUCT_ORDER_PAYMENT_STATUSES = ("direct_to_business",)
 # (an order it took by phone, WhatsApp or at the stall). An owner order is
 # born confirmed and owes the buyer no message (product_order_outbox).
 PRODUCT_ORDER_SOURCES = ("site", "owner")
+# MEH-4575: where a site order came from, when the link said so (`?src=` on
+# the business page link, or the page that sent the buyer): a QR at the
+# stall, the business's WhatsApp, Instagram, Facebook. NULL = not known.
+PRODUCT_ORDER_CHANNELS = ("qr", "wa", "ig", "fb")
 PRODUCT_ORDER_ACTORS = ("customer", "business", "admin", "system")
 PRODUCT_ORDER_MAX_QTY_PER_ITEM = 99
 LINE_NOTE_MAX = 140  # MEH-4073: «בלי כוסברה», one short line
@@ -450,6 +454,10 @@ class ProductOrder(OrderBuyerColumns, Base):
             name="product_orders_source_check",
         ),
         CheckConstraint(
+            _check_in("channel", PRODUCT_ORDER_CHANNELS),
+            name="product_orders_channel_check",
+        ),
+        CheckConstraint(
             "pickup_code IS NULL OR pickup_code ~ '^[0-9]{4}$'",
             name="product_orders_pickup_code_check",
         ),
@@ -568,6 +576,10 @@ class ProductOrder(OrderBuyerColumns, Base):
     # value on purpose: source == "site" gates the buyer caps and the
     # no-show block (services/product_order_create.py), which must hold here.
     via_app = Column(String(200), nullable=True)
+    # MEH-4575: PRODUCT_ORDER_CHANNELS or NULL; only on a buyer's own order
+    # (source "site"), written once by product_order_create. Read by the
+    # owner's «סיכום החודש» (services/product_order_month_report.py).
+    channel = Column(String(10), nullable=True)
     # MEH-4390: a custom request («בקשה להזמנה אישית»): no lines, the buyer's
     # text in `note`, priced only by a proposal the buyer accepts
     # (services/product_order_actions.py). The photo is the buyer's own upload.
@@ -666,6 +678,11 @@ class ProductOrderItem(Base):
         nullable=True,
     )
     variant_name = Column(String(40), nullable=True)
+    # MEH-4572: the options the buyer picked, copied at order time:
+    # [{"group": str, "name": str, "price_agorot": int, "qty": int}]. NULL =
+    # none. A copy without "qty" (none were sent) means one.
+    # unit_price_agorot already includes their prices.
+    options = Column(JSONB(none_as_null=True), nullable=True)
     # MEH-4073: the buyer's note on this dish («בלי כוסברה»). Cleared with
     # the order's own note when the buyer deletes her account.
     note = Column(String(LINE_NOTE_MAX), nullable=True)
@@ -746,7 +763,27 @@ class ProductOrderPhoneCode(Base):
     created_at = Column(DateTime, default=utc_now, nullable=False)
 
 
-class ProductOrderNotification(Base):
+class OutboxRowColumns:
+    """The delivery columns every order-message outbox row carries: whether it
+    went out, when it is due, how often it was tried. MEH-4424: shared by
+    product_order_notifications and product_order_destination_deliveries
+    (models/order_destinations.py), so the two lanes cannot drift apart."""
+
+    # Named `outcome`, not `status`: only an order has a status, and only
+    # product_order_state writes it (the single-writer probe reads `.status`).
+    outcome = Column(
+        String(10), default="pending", nullable=False, server_default=text("'pending'")
+    )
+    send_after = Column(DateTime, nullable=False)
+    attempts = Column(Integer, default=0, nullable=False, server_default=text("0"))
+    # A short code, never a message body or an address: "unconfigured",
+    # "provider", "no_address", "stale".
+    last_error = Column(String(20), nullable=True)
+    sent_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utc_now, nullable=False)
+
+
+class ProductOrderNotification(OutboxRowColumns, Base):
     """One message an order owes someone, written in the same transaction as
     the status move that caused it (services/product_order_outbox.py).
 
@@ -792,15 +829,3 @@ class ProductOrderNotification(Base):
     )
     kind = Column(String(20), nullable=False)
     channel = Column(String(10), nullable=False)
-    # Named `outcome`, not `status`: only an order has a status, and only
-    # product_order_state writes it (the single-writer probe reads `.status`).
-    outcome = Column(
-        String(10), default="pending", nullable=False, server_default=text("'pending'")
-    )
-    send_after = Column(DateTime, nullable=False)
-    attempts = Column(Integer, default=0, nullable=False, server_default=text("0"))
-    # A short code, never a message body or an address: "unconfigured",
-    # "provider", "no_address", "stale".
-    last_error = Column(String(20), nullable=True)
-    sent_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=utc_now, nullable=False)

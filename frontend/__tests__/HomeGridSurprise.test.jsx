@@ -40,8 +40,7 @@ vi.mock("framer-motion", () => {
 });
 vi.mock("@/components/HeroSearch", () => ({ default: () => <div data-testid="hero-search" /> }));
 vi.mock("@/lib/cloudinary", () => ({ optimizeCloudinary: () => "https://img/hero.jpg" }));
-vi.mock("@/components/ProducerCard", () => ({ default: () => <div /> }));
-vi.mock("@/components/Skeleton", () => ({ SkeletonProducerGrid: () => <div /> }));
+vi.mock("@/components/ProducerCard", () => ({ default: ({ producer }) => <div data-testid="card">{producer.name}</div> }));
 vi.mock("@/components/ChipScrollRow", () => ({ default: () => null }));
 // MEH-1774: this suite pulls use-home-page transitively (HomeProducersGrid
 // imports LOAD_MORE_CAP from it), and that module now imports the locale-aware
@@ -80,11 +79,12 @@ const gridProps = {
 describe("HomeHero (MEH-1476 — surprise-me removed)", () => {
   // MEH-1690: "how it works" left the hero zone entirely (it lives only in the
   // HomeStaticBlocks section it used to scroll to), so this no longer asserts
-  // its presence. near-me is still the thing MEH-1476 was protecting.
-  it("no longer renders the surprise-me button; keeps near-me", () => {
+  // its presence. MEH-3080 (first screen) moved near-me out of the hero too,
+  // into the one location control above the list (HomeLocationControl.test).
+  it("no longer renders the surprise-me button, near-me or how-it-works", () => {
     render(<HomeHero {...heroProps} />);
     expect(screen.queryByText("home.hero.surprise_me")).not.toBeInTheDocument();
-    expect(screen.getByText("home.hero.near_me")).toBeInTheDocument();
+    expect(screen.queryByText("home.hero.near_me")).not.toBeInTheDocument();
     expect(screen.queryByText("home.hero.how_it_works")).not.toBeInTheDocument();
   });
 });
@@ -105,5 +105,55 @@ describe("HomeProducersGrid surprise-me button (MEH-1476)", () => {
     render(<HomeProducersGrid {...gridProps} onSurprise={onSurprise} />);
     fireEvent.click(screen.getByText("home.hero.surprise_me"));
     expect(onSurprise).toHaveBeenCalledTimes(1);
+  });
+});
+
+// MEH-3080 (11/12, first screen): the grid takes two slots from the page —
+// the one location control above the list, and the trust band after the
+// first row of cards (four: one row on desktop, two rows of two on a phone).
+describe("HomeProducersGrid slots (MEH-3080)", () => {
+  const list = (n) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `עסק ${i}`, slug: `p${i}` }));
+  const band = <div data-testid="band" />;
+  const control = <div data-testid="control" />;
+
+  it("puts the location control above the filter row", () => {
+    render(<HomeProducersGrid {...gridProps} locationControl={control} />);
+    const filters = screen.getByTestId("home-filter-row");
+    expect(screen.getByTestId("control").compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("puts the band after the 4th card and before the 5th, once, spanning the row", () => {
+    const p = list(8);
+    render(<HomeProducersGrid {...gridProps} producers={p} visibleProducers={p} afterFirstRow={band} />);
+    expect(screen.getAllByTestId("band")).toHaveLength(1);
+    const cards = screen.getAllByTestId("card");
+    const b = screen.getByTestId("band");
+    expect(cards[3].compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(b.compareDocumentPosition(cards[4]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(b.parentElement.className).toContain("col-span-2");
+    expect(b.parentElement.className).toContain("lg:col-span-4");
+  });
+
+  it("with fewer than 4 cards the band still shows once, after the list", () => {
+    const p = list(3);
+    render(<HomeProducersGrid {...gridProps} producers={p} visibleProducers={p} afterFirstRow={band} />);
+    expect(screen.getAllByTestId("band")).toHaveLength(1);
+    const cards = screen.getAllByTestId("card");
+    expect(cards[2].compareDocumentPosition(screen.getByTestId("band")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // Review of PR #6408: the band sat after the skeleton, then jumped into the
+  // grid when the cards came. It takes the same slot in the skeleton now.
+  it("while the list loads, the band holds its slot in the skeleton: after the 4th card, spanning the row", () => {
+    render(<HomeProducersGrid {...gridProps} producersLoading visibleProducers={[]} afterFirstRow={band} />);
+    expect(screen.getAllByTestId("band")).toHaveLength(1);
+    const b = screen.getByTestId("band");
+    const skeleton = b.parentElement.parentElement;
+    const cells = Array.from(skeleton.children).filter((el) => el.tagName === "DIV");
+    expect(cells.indexOf(b.parentElement), "four skeleton cards before it").toBe(4);
+    expect(cells.length - 5, "four after it").toBe(4);
+    expect(b.parentElement.className).toContain("col-span-2");
+    expect(b.parentElement.className).toContain("lg:col-span-4");
+    expect(skeleton.className).toContain("grid-cols-2");
   });
 });
