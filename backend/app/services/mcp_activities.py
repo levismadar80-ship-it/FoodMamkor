@@ -26,6 +26,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Query, Session, joinedload, selectinload
 
 from app.market import MARKET  # MEH-4444
+from app.services import mcp_apps
 from app.services.mcp_paging import OFFSET_SCHEMA, next_offset, offset_of
 from app.models import Event, Producer
 from app.models.events import GroupBuy
@@ -485,6 +486,7 @@ TOOLS: list[dict[str, Any]] = [
             }
         ),
         "annotations": _READ_ONLY,
+        "_meta": mcp_apps.TOOL_META,  # MEH-4607: drawn as cards
     },
     {
         "name": "search_experiences",
@@ -507,6 +509,7 @@ TOOLS: list[dict[str, Any]] = [
             }
         ),
         "annotations": _READ_ONLY,
+        "_meta": mcp_apps.TOOL_META,  # MEH-4607: drawn as cards
     },
     {
         "name": "search_group_buys",
@@ -528,6 +531,7 @@ TOOLS: list[dict[str, Any]] = [
             }
         ),
         "annotations": _READ_ONLY,
+        "_meta": mcp_apps.TOOL_META,  # MEH-4607: drawn as cards
     },
     {
         "name": "search_rescue_bags",
@@ -546,6 +550,7 @@ TOOLS: list[dict[str, Any]] = [
             }
         ),
         "annotations": _READ_ONLY,
+        "_meta": mcp_apps.TOOL_META,  # MEH-4607: drawn as cards
     },
     {
         "name": "search_recipes",

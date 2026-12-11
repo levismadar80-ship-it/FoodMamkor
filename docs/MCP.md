@@ -65,8 +65,11 @@ affected. Opening CORS is a separate decision, with its own card.
 
 ## Cards in the chat (MCP Apps)
 
-`search_businesses` and `get_business` carry `_meta.ui.resourceUri =
-ui://mehamakor/businesses.html`. A host that supports the MCP Apps extension
+`search_businesses`, `get_business`, and from MEH-4607 `search_events`,
+`search_experiences`, `search_group_buys`, `search_rescue_bags` and
+`get_order_menu` carry `_meta.ui.resourceUri =
+ui://mehamakor/businesses.html` (one view for all; `search_recipes` and
+`quote_order` stay JSON). A host that supports the MCP Apps extension
 (`io.modelcontextprotocol/ui`, spec 2026-01-26) reads that resource
 (`resources/read`, mime `text/html;profile=mcp-app`) and shows the result as
 a carousel of business cards (photo, or the name's first letter; name, which
@@ -77,7 +80,18 @@ businesses), or for `get_business` one card: the business's one-line
 each with what it is («יחידה של כ-700 גרם») and its price in the site's canon
 with the unit («229.9₪ לק״ג», «35₪–60₪»; a price per unit says no unit),
 «ועוד N» when it has more, and a button to the full page (white text in dark
-mode too, MEH-4607). The page takes the host's theme, design tokens
+mode too, MEH-4607). From MEH-4607 part 2 the business card also shows the
+first category, where it delivers when it has no town («משלוחים ל: חיפה, טבעון,
+עכו + עוד 4», from `delivery.areas_total`), the kashrut, grass-fed and
+free-delivery chips, and an order button: «להזמנה» when it takes orders on the
+site, else its own form or site (`external_order_form`), with the full page as
+a second link. A list of events, experiences, group buys or rescue bags is a
+text card each (title, «מאת» the business, when, where, price or «כניסה
+חופשית» / «מחיר בפנייה»), told apart by the page its `more_results_url` opens.
+`get_order_menu` is one card: whether it can be ordered now, the next slot,
+the minimum order, five products with «אזל כרגע», and «להזמנה». Money, dates
+and times follow `backend/app/market.py` (locale, zone, currency sign),
+passed to the page as `__MARKET__`. The page takes the host's theme, design tokens
 (`hostContext.styles.variables`, the spec's names) and fonts, so the cards
 match the chat; the brand green stays on the name, chips and button. A host without it shows the JSON as before. The page is one
 constant in `backend/app/services/mcp_apps.py`: no network calls of its own,

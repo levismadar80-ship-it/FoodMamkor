@@ -40,6 +40,9 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
 /* MEH-4607: white on green whatever the host does to links in dark mode. */
 .btn,.btn:link,.btn:visited{color:#fff;-webkit-text-fill-color:#fff}
 .btn{margin-top:12px;padding:0 12px;border-radius:10px;background:var(--green);text-align:center;text-decoration:none;font-size:13px;font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center}
+/* MEH-4607: events, experiences, group buys and rescue bags: text cards. */
+.act{flex-basis:200px}
+.cost{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--ink)}
 .skel .media,.skel .bar{background:var(--cream);animation:pulse 1.4s ease-in-out infinite}
 .skel .bar{height:12px;border-radius:6px;margin:4px 0}
 @keyframes pulse{50%{opacity:.55}}
@@ -53,6 +56,7 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
 <script>
 (function(){
   var L = __LABELS__;
+  var M = __MARKET__;  // locale, time zone and currency sign (app/market.py)
   var nextId = 1, pending = {};
   function post(msg){ window.parent.postMessage(msg, "*"); }
   function request(method, params){
@@ -89,108 +93,285 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
     return box;
   }
   function initial(b){ return String(b.name || "").trim().charAt(0); }
-  // The site's price canon (frontend/lib/utils.js): «229.9₪», «35₪–60₪».
+  function fill(text, vals){
+    return String(text).replace(/\{(\w+)\}/g, function(m, k){ return vals[k] != null ? String(vals[k]) : m; });
+  }
+  function isHttps(url){ return typeof url === "string" && url.indexOf("https://") === 0; }
+  // The site's price canon (frontend/lib/utils.js): the sign after the
+  // number, a range as low–high, at most two decimals.
   function money(n){
     var digits;
-    try { digits = n.toLocaleString("he-IL", {maximumFractionDigits:2}); }
+    try { digits = n.toLocaleString(M.locale, {maximumFractionDigits:2}); }
     catch (e) { digits = String(Math.round(n * 100) / 100); }
-    return digits + "\u20aa";
+    return digits + M.symbol;
   }
-  function price(p){
-    if (!p || typeof p.min !== "number") return "";
-    var lo = money(p.min), hi = typeof p.max === "number" ? money(p.max) : lo;
-    return lo === hi ? lo : lo + "\u2013" + hi;
+  function moneyRange(lo, hi){
+    if (typeof lo !== "number") return "";
+    var a = money(lo), b = typeof hi === "number" ? money(hi) : a;
+    return a === b ? a : a + "\u2013" + b;
+  }
+  function price(p){ return p ? moneyRange(p.min, p.max) : ""; }
+  // An event or experience with no price is free, as on the site.
+  function entry(amount, onRequest, suffix){
+    if (onRequest) return L.on_request;
+    return typeof amount === "number" && amount > 0 ? money(amount) + (suffix ? " " + suffix : "") : L.free;
   }
   // «לק״ג» after the number; a price per unit says nothing, as on the site.
-  function unitWord(p){
-    var u = p && p.unit;
+  function unitWord(u){
     return (u && u !== "unit" && L.units && typeof L.units[u] === "string") ? L.units[u] : "";
+  }
+  // A number in its own LTR span, then the unit word, as ProductPrice does.
+  function priceEl(amount, unit){
+    var pr = el("span", "price");
+    if (amount){
+      var num = el("span", "", amount);
+      num.dir = "ltr";  // keeps a range in order inside RTL text
+      pr.appendChild(num);
+      var word = unitWord(unit);
+      if (word) pr.appendChild(document.createTextNode(" " + word));
+    }
+    return pr;
+  }
+  // Dates and times in the market's zone: «יום ה׳, 18.12», «10:00».
+  function fmt(d, opts){
+    try { return d.toLocaleString(M.locale, Object.assign({timeZone:M.tz}, opts)); }
+    catch (e) { return ""; }
+  }
+  function day(value){
+    if (typeof value !== "string" || !value) return "";
+    // A bare day (YYYY-MM-DD) is that day; noon UTC keeps it there in any zone.
+    var d = new Date(value.length === 10 ? value + "T12:00:00Z" : value);
+    return isNaN(d) ? "" : fmt(d, {weekday:"short", day:"numeric", month:"numeric"});
+  }
+  function clock(value){
+    if (typeof value !== "string" || !value) return "";
+    if (/^\d\d:\d\d/.test(value)) return value.slice(0, 5);  // «10:00:00»
+    var d = new Date(value);
+    return isNaN(d) ? "" : fmt(d, {hour:"2-digit", minute:"2-digit", hourCycle:"h23"});
+  }
+  function line(parent, cls, parts){
+    var text = parts.filter(Boolean).join(" \u00b7 ");
+    if (text) parent.appendChild(el("p", cls, text));
+  }
+  function title(body, text, url){
+    var h = el("p", "name"); h.appendChild(link(text || "", url, "")); body.appendChild(h);
+  }
+  function rating(b){
+    return b.rating != null ? "\u2605 " + b.rating + " (" + (b.reviews_count || 0) + " " + L.reviews + ")" : "";
+  }
+  function firstCategory(b){
+    return Array.isArray(b.categories) && typeof b.categories[0] === "string" ? b.categories[0] : "";
+  }
+  // Where it delivers, for a business with no town of its own.
+  function areasText(d){
+    if (!d) return "";
+    if (d.nationwide) return L.nationwide;
+    var areas = Array.isArray(d.areas) ? d.areas.filter(function(a){ return typeof a === "string"; }) : [];
+    if (!areas.length) return "";
+    var total = typeof d.areas_total === "number" ? d.areas_total : areas.length;
+    var cities = areas.slice(0, 3).join(", ");
+    return total > 3 ? fill(L.areas_more, {cities:cities, count:total - 3}) : fill(L.areas, {cities:cities});
+  }
+  function hostOf(url){
+    try { return new URL(url).hostname.replace(/^www\./, ""); } catch (e) { return ""; }
+  }
+  // The order button: on Mehamakor, or the business's own form, as the page has it.
+  function orderCta(b){
+    if (b.takes_orders) return {text:L.order, url:b.url};
+    var form = b.external_order_form;
+    if (!isHttps(form)) return null;
+    var site = b.contact && b.contact.website;
+    var own = !!hostOf(form) && hostOf(form) === hostOf(site);
+    return {text: own ? L.order_site : L.order_form, url: form};
+  }
+  function moreLink(parent, count, url){
+    if (!(count > 0)) return;
+    var rest = link(fill(L.more_count, {count:count}), url, "more");
+    if (rest.href) parent.appendChild(rest);
+  }
+  function productList(body, items, total, url, row){
+    if (!items.length) return;
+    body.appendChild(el("p", "h", L.products));
+    var ul = el("ul", "products");
+    items.forEach(function(p){ ul.appendChild(row(p)); });
+    body.appendChild(ul);
+    moreLink(body, total - items.length, url);
+  }
+  function productRow(name, note, priceNode){
+    var li = el("li");
+    var info = el("span", "pinfo");
+    info.appendChild(el("span", "", name || ""));
+    if (note) info.appendChild(el("span", "pdesc", note));
+    li.appendChild(info);
+    li.appendChild(priceNode);
+    return li;
+  }
+  function clear(){
+    var list = document.getElementById("list");
+    list.textContent = "";
+    list.removeAttribute("aria-busy");
+    return list;
+  }
+  function chip(chips, text){ if (text) chips.appendChild(el("span", "chip", text)); }
+  function chipsFor(b, full){
+    var chips = el("div", "chips");
+    if (b.verification === "verified") chip(chips, L.verified);
+    if (b.kashrut_certificate === "yes") chip(chips, L.kosher);
+    else if (full && b.kashrut_certificate === "no") chip(chips, L.no_cert);
+    if (b.grass_fed) chip(chips, L.grass_fed);
+    if (b.delivers || (b.delivery && b.delivery.delivers)) chip(chips, L.delivery);
+    if (b.offers_pickup) chip(chips, L.pickup);
+    var free = b.delivery && b.delivery.free_above;
+    if (full && typeof free === "number" && free > 0) chip(chips, fill(L.free_above, {amount:money(free)}));
+    return chips;
   }
   // get_business: one business, its photo, description and products.
   function renderBusiness(b){
-    var list = document.getElementById("list");
-    list.textContent = "";
-    list.removeAttribute("aria-busy");
+    var list = clear();
     var card = el("div", "card one biz");
     card.appendChild(media(b));
     var body = el("div", "body");
-    var h = el("p", "name"); h.appendChild(link(b.name || "", b.url, "")); body.appendChild(h);
-    var line = [];
-    if (b.city) line.push(b.city);
-    if (b.rating != null) line.push("\u2605 " + b.rating + " (" + (b.reviews_count || 0) + " " + L.reviews + ")");
-    if (line.length) body.appendChild(el("p", "meta", line.join(" \u00b7 ")));
+    title(body, b.name, b.url);
+    line(body, "meta", [firstCategory(b), b.city || areasText(b.delivery), rating(b)]);
     // The business's own one-liner first; the long text is cut to fit.
     var about = b.short_description || b.description;
     if (about) body.appendChild(el("p", "desc", about));
-    body.appendChild(chipsFor(b));
+    var chips = chipsFor(b, true);
+    if (chips.childNodes.length) body.appendChild(chips);
     var all = Array.isArray(b.products) ? b.products : [];
-    var products = all.slice(0, 3);
-    if (products.length){
-      body.appendChild(el("p", "h", L.products));
-      var ul = el("ul", "products");
-      products.forEach(function(p){
-        var li = el("li");
-        var info = el("span", "pinfo");
-        info.appendChild(el("span", "", p.name || ""));
-        // What the price buys («יחידה של כ-700 גרם»), as the business wrote it.
-        if (p.description) info.appendChild(el("span", "pdesc", p.description));
-        li.appendChild(info);
-        var pr = el("span", "price");
-        var amount = price(p.price);
-        if (amount){
-          var num = el("span", "", amount);
-          num.dir = "ltr";  // keeps «18₪–24₪» in order inside RTL text
-          pr.appendChild(num);
-          var unit = unitWord(p.price);
-          if (unit) pr.appendChild(document.createTextNode(" " + unit));
-        }
-        li.appendChild(pr);
-        ul.appendChild(li);
-      });
-      body.appendChild(ul);
-      var total = typeof b.products_total === "number" ? b.products_total : all.length;
-      if (total > products.length){
-        var rest = link(L.more_count.replace("{count}", total - products.length), b.url, "more");
-        if (rest.href) body.appendChild(rest);
-      }
+    var total = typeof b.products_total === "number" ? b.products_total : all.length;
+    productList(body, all.slice(0, 3), total, b.url, function(p){
+      // What the price buys («יחידה של כ-700 גרם»), as the business wrote it.
+      return productRow(p.name, p.description, priceEl(price(p.price), p.price && p.price.unit));
+    });
+    var order = orderCta(b);
+    var page = fill(L.full_page, {name:b.name || ""});
+    var main = link(order ? order.text : page, order ? order.url : b.url, "btn");
+    if (main.href) body.appendChild(main);
+    if (order){
+      var full = link(page, b.url, "more");
+      if (full.href) body.appendChild(full);
     }
-    var cta = link(L.full_page.replace("{name}", b.name || ""), b.url, "btn");
-    if (cta.href) body.appendChild(cta);
     card.appendChild(body);
     list.appendChild(card);
   }
-  function chipsFor(b){
-    var chips = el("div", "chips");
-    if (b.verification === "verified") chips.appendChild(el("span", "chip", L.verified));
-    if (b.delivers || (b.delivery && b.delivery.delivers)) chips.appendChild(el("span", "chip", L.delivery));
-    if (b.offers_pickup) chips.appendChild(el("span", "chip", L.pickup));
-    return chips;
-  }
-  function render(data){
-    if (data && !Array.isArray(data.results) && Array.isArray(data.products)) return renderBusiness(data);
-    var list = document.getElementById("list");
-    list.textContent = "";
-    list.removeAttribute("aria-busy");
-    var results = (data && Array.isArray(data.results)) ? data.results : [];
+  function renderBusinesses(results){
+    var list = clear();
     results.slice(0, 8).forEach(function(b){
       var card = el("div", results.length === 1 ? "card one" : "card");
       card.appendChild(media(b));
       var body = el("div", "body");
-      var h = el("p", "name"); h.appendChild(link(b.name || "", b.url, "")); body.appendChild(h);
-      var line = [];
-      if (b.city) line.push(b.city);
-      if (b.rating != null) line.push("\u2605 " + b.rating + " (" + (b.reviews_count || 0) + " " + L.reviews + ")");
-      if (line.length) body.appendChild(el("p", "meta", line.join(" \u00b7 ")));
+      title(body, b.name, b.url);
+      line(body, "meta", [firstCategory(b), b.city, rating(b)]);
+      // The price as the business wrote it, cleaned up when it is a number.
+      if (typeof b.price_range === "string" && b.price_range){
+        var pr = el("p", "meta", b.price_range); pr.dir = "auto"; body.appendChild(pr);
+      }
       if (b.description) body.appendChild(el("p", "desc", b.description));
-      var chips = chipsFor(b);
+      var chips = chipsFor(b, false);
       if (chips.childNodes.length) body.appendChild(chips);
       card.appendChild(body);
       list.appendChild(card);
     });
+  }
+  // Events, experiences, group buys and rescue bags: text cards, no photo.
+  var ACTIVITY = {
+    events: function(r, body){
+      line(body, "meta", [day(r.date), [clock(r.start_time), clock(r.end_time)].filter(Boolean).join("\u2013")]);
+      line(body, "meta", [r.place, r.city]);
+      return entry(r.price_ils, r.price_on_request);
+    },
+    experiences: function(r, body){
+      var first = r.date || (Array.isArray(r.upcoming_dates) ? r.upcoming_dates[0] : "");
+      var when = r.by_arrangement ? L.by_arrangement : [day(first), clock(r.start_time)].filter(Boolean).join(" ");
+      line(body, "meta", [when, typeof r.duration_minutes === "number" ? fill(L.minutes, {count:r.duration_minutes}) : ""]);
+      line(body, "meta", [r.city]);
+      return entry(r.price_per_person_ils, r.price_on_request, L.units.person);
+    },
+    "group-buys": function(r, body){
+      var pp = r.participants || {};
+      if (typeof pp.joined === "number" && typeof pp.needed === "number"){
+        line(body, "meta", [fill(L.progress, {commits:pp.joined, min:pp.needed})]);
+      }
+      var until = day(r.deadline);
+      line(body, "meta", [until ? fill(L.until, {time:until}) : "", r.city]);
+      var g = r.price_per_unit && r.price_per_unit.group;
+      if (typeof g !== "number") return "";
+      return money(g) + (r.unit ? " " + fill(L.unit_prefix, {unit:r.unit}) : "");
+    },
+    rescue: function(r, body){
+      var pk = r.pickup || {};
+      var from = clock(pk.start), to = clock(pk.end);
+      line(body, "meta", [day(r.date), from && to ? fill(L.pickup_window, {from:from, until:to}) : ""]);
+      line(body, "meta", [pk.city]);
+      var paid = r.price && typeof r.price.amount === "number" ? money(r.price.amount) : "";
+      var worth = r.worth ? moneyRange(r.worth.min, r.worth.max) : "";
+      return worth && paid ? fill(L.worth_price, {worth:worth, price:paid}) : paid;
+    }
+  };
+  var ALL = {events:L.all_events, experiences:L.all_experiences, "group-buys":L.all_group_buys, rescue:L.all_rescue};
+  function renderActivities(kind, results){
+    var list = clear();
+    results.slice(0, 8).forEach(function(r){
+      var card = el("div", results.length === 1 ? "card one act" : "card act");
+      var body = el("div", "body");
+      var who = r.business && typeof r.business.name === "string" ? r.business.name : "";
+      // A rescue bag has no title of its own; the business names it.
+      title(body, r.title || who, r.url);
+      if (r.title && who) body.appendChild(el("p", "meta", fill(L.by, {name:who})));
+      var cost = ACTIVITY[kind](r, body);
+      if (cost){ var c = el("p", "cost", cost); c.dir = "auto"; body.appendChild(c); }
+      card.appendChild(body);
+      list.appendChild(card);
+    });
+  }
+  // get_order_menu: what can be ordered now, the next slot, the button.
+  function renderMenu(m){
+    var list = clear();
+    var card = el("div", "card one biz");
+    var body = el("div", "body");
+    title(body, m.business, m.url);
+    if (m.takes_orders){
+      if (m.can_order_now) body.appendChild(el("p", "meta", L.open_line));
+      var slot = Array.isArray(m.slots) ? m.slots[0] : null;
+      if (slot){
+        var hours = [clock(slot.start), clock(slot.end)].filter(Boolean).join("\u2013");
+        line(body, "meta", [slot.fulfilment === "delivery" ? L.delivery : L.pickup, day(slot.start), hours]);
+      }
+      if (typeof m.min_order_ils === "number" && m.min_order_ils > 0){
+        body.appendChild(el("p", "meta", L.min_order + " " + money(m.min_order_ils)));
+      }
+      var items = Array.isArray(m.products) ? m.products : [];
+      productList(body, items.slice(0, 5), items.length, m.url, function(p){
+        return productRow(p.name, p.in_stock === false ? L.sold_out : "", priceEl(moneyRange(p.price_ils, p.price_max_ils), p.price_unit));
+      });
+    }
+    var cta = link(m.takes_orders ? L.order : fill(L.full_page, {name:m.business || ""}), m.url, "btn");
+    if (cta.href) body.appendChild(cta);
+    card.appendChild(body);
+    list.appendChild(card);
+  }
+  // Which tool answered: the list page it points to (…/events, …/rescue).
+  function kindOf(url){
+    if (!isHttps(url)) return "";
+    var path;
+    try { path = new URL(url).pathname.split("/").filter(Boolean).pop() || ""; } catch (e) { return ""; }
+    return Object.prototype.hasOwnProperty.call(ACTIVITY, path) ? path : "";
+  }
+  function render(data){
+    if (!data || typeof data !== "object") return;
+    if (!Array.isArray(data.results)){
+      if (typeof data.business === "string" && "takes_orders" in data) return renderMenu(data);
+      if (Array.isArray(data.products)) return renderBusiness(data);
+      return;
+    }
+    var url = data.more_results_url;
+    var kind = kindOf(url);
+    if (kind) renderActivities(kind, data.results);
+    else renderBusinesses(data.results);
     var more = document.getElementById("more");
-    var url = data && data.more_results_url;
-    if (typeof url === "string" && url.indexOf("https://") === 0){
-      more.textContent = L.all; more.href = url; more.hidden = false;
+    if (isHttps(url)){
+      more.textContent = kind ? ALL[kind] : L.all; more.href = url; more.hidden = false;
       more.onclick = function(e){ e.preventDefault(); openLink(url); };
     }
   }

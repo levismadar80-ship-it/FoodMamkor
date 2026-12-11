@@ -372,6 +372,7 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "video": "A video link about it; null when none.",
         "delivery.nationwide": "True when it says it delivers anywhere in Israel.",
         "delivery.areas": "Towns it says it delivers to (Hebrew, at most 50).",
+        "delivery.areas_total": "How many towns it delivers to in all (areas lists at most 50).",
         "delivery.offers_pickup": "Same as offers_pickup.",
         "delivery.walk_in_store": "Same as walk_in_store.",
         "delivery.sells_on_site": "Same as walk_in_store (older name).",

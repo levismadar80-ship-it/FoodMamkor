@@ -261,6 +261,8 @@ def _delivery_summary(detail: Any) -> dict[str, Any]:
         "delivers": detail.delivers,
         "nationwide": detail.delivery_nationwide,
         "areas": sorted({a.city for a in detail.delivery_areas})[:50],
+        # MEH-4607: the count beside the list, so «ועוד N» is never short.
+        "areas_total": len({a.city for a in detail.delivery_areas}),
         "offers_pickup": detail.offers_pickup,
         "walk_in_store": detail.sells_on_site,
         "sells_on_site": detail.sells_on_site,

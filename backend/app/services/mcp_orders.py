@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 from app.models.models import Producer
 from app.models.product_orders import ProducerOrderSettings
 from app.schemas.product_order_buy import OrderQuoteIn
+from app.services import mcp_apps
 from app.routers import product_orders as _orders_flag
 from app.services.mcp_directory import (
     ToolInputError,
@@ -77,6 +78,7 @@ TOOLS: list[dict[str, Any]] = [
             "additionalProperties": False,
         },
         "annotations": _READ_ONLY,
+        "_meta": mcp_apps.TOOL_META,  # MEH-4607: the menu as a card
     },
     {
         "name": "quote_order",
