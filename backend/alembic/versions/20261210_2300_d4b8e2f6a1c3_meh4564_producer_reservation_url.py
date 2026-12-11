@@ -2,6 +2,7 @@
 
 Revision ID: d4b8e2f6a1c3
 Revises: d6b2f8a4c1e7
+Re-chained in merge train 9 (11/12/2026): was a7c3e9d1f5b2 (on its branch), so one head.
 Create Date: 2026-12-10 23:00:00.000000+00:00
 
 MEH-4564 (Sapir 10/12, research «מה לאמץ מפרופיל העסק של גוגל», item 2): a
