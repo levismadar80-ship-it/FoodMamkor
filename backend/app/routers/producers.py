@@ -2,9 +2,11 @@ from typing import Any, Literal
 from uuid import UUID
 
 from datetime import date, datetime, timezone
+from urllib.parse import quote
 
 import httpx  # noqa: F401 — tests patch producers_module.httpx.stream (MEH-3559)
 import structlog
+
 from fastapi import (
     APIRouter,
     BackgroundTasks,
@@ -62,7 +64,7 @@ from app.services.producer_listing import (
 )
 from app.services.search_service import (  # MEH-4366
     SearchFilters,
-    search as search_businesses,
+    search_result as search_businesses,  # MEH-4562: carries the correction
 )
 from app.services.producer_queries import (
     get_producer_or_404,
@@ -278,6 +280,9 @@ def list_producers(
     updated_since: datetime | None = Query(None),
     # MEH-102 — exclude a single producer by UUID (used by similar-producers widget).
     exclude: UUID | None = None,
+    # MEH-4562: «לחפש בכל זאת» — the query exactly as typed, with no spelling
+    # correction (MEH-4562; unlike GET /search it does not skip the layout re-read).
+    as_typed: bool = Query(False),
     response: Response = None,  # type: ignore[assignment]  # FastAPI injects it; widening the annotation would change param parsing
     db: Session = Depends(get_db),
 ) -> list[ProducerListOut] | list[Producer]:
@@ -298,7 +303,7 @@ def list_producers(
     else:
         as_of = datetime.now(timezone.utc)
     # MEH-4366: every business search goes through search_service.
-    results, total_count = search_businesses(
+    found = search_businesses(
         db,
         SearchFilters(
             lat=lat,
@@ -353,9 +358,19 @@ def list_producers(
             created_before=as_of if cursor is not None else None,
             updated_since=updated_since,
         ),
+        as_typed=as_typed,
     )
+    results, total_count = found.rows, found.total
     if response is not None:
         response.headers["X-Total-Count"] = str(total_count)
+        # MEH-4562: the query the rows are for, when a misspelt word was
+        # corrected («שמן זיית» → «שמן זית»). Percent-encoded: a header is
+        # Latin-1, and the query is Hebrew. The results page shows it with
+        # «מציגים תוצאות עבור …».
+        if found.corrected_query:
+            response.headers["X-Corrected-Query"] = quote(
+                found.corrected_query, safe=""
+            )
         # MEH-1833: public catalog listing — safe to cache at the edge. Set on
         # the same guarded branch as X-Total-Count because `response` is an
         # optional injected param here (defaults to None in direct-call tests).
