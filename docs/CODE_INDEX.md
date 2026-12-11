@@ -691,6 +691,7 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `order-day.js` | The owner's day sheet, as data: which days have accepted orders, the orders of one day, and how they split into pickup places and delivery zones, the … |
 | `order-delivery-days.js` | MEH-4207: the delivery slots that reach the buyer's city. A city in a zone with hours of its own gets only those; … |
 | `order-destinations.js` | The owner's extra order addresses (ADR-045): the API calls behind «לשלוח הזמנות גם למישהו נוסף», each response parsed, and the status a row shows. |
+| `order-link.js` | A link that opens a business page with the cart already filled: '/<slug>?cart=<key>:<qty>,<key>:<qty>'. … |
 | `order-paid.js` | MEH-3962 — the business's «שולם» mark on an on-site order: which orders can carry it, which are still owed for, and the call that sets or clears it. |
 | `order-reminder.js` | The ready reminder a business sends a customer of an order she added herself (MEH-4202, MEH-4200): which day (today, tomorrow or a dated weekday), the slot, … |
 | `order-repeat.js` | A buyer's weekly repeat of an order (MEH-3933): the weekday and time it repeats on, on the Israel clock, and the two ways to stop it — the buyer from her … |

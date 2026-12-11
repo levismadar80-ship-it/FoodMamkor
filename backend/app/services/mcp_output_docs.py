@@ -447,6 +447,10 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "delivery_fee_ils": "Delivery fee in shekels; 0 for pickup.",
         "total_ils": "What she pays the business, in shekels.",
         "total_is_estimate": "True when the final total depends on weight.",
+        "cart_url": (
+            "The business page with this cart already filled. Give it to her: "
+            "she picks the time there and sends the order on the site."
+        ),
     },
     "search_events": {
         **_ENVELOPE,
