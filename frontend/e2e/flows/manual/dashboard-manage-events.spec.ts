@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "../_cloudinary-stub";
-import type { Route } from "@playwright/test";
+import type { Locator, Route } from "@playwright/test";
 import { expectTime, timeField } from "../_time-select";
 
 /**
@@ -152,6 +152,24 @@ async function stubManage(page: Page, events: Row[], experiences: Row[], writes:
 const row = (page: Page, title: string) =>
   page.getByRole("listitem").filter({ has: page.getByRole("heading", { level: 2, name: title }) });
 
+// MEH-4467: «ביטול» / «הפעלה» and «מחיקה» sit in each row's ⋮ (a portalled menu).
+const menu = (r: Locator, title: string) => r.getByRole("button", { name: `אפשרויות עבור: ${title}` });
+async function pick(page: Page, r: Locator, title: string, item: string) {
+  await menu(r, title).click();
+  await page.getByRole("menuitem", { name: item }).click();
+}
+async function menuItems(page: Page, r: Locator, title: string) {
+  await menu(r, title).click();
+  // The panel portals in after the click; reading before it shows returned []
+  // on mobile (burn-in). Wait for it, and for it to close before the next row.
+  const panel = page.getByRole("menu");
+  await expect(panel).toBeVisible();
+  const names = await panel.getByRole("menuitem").allTextContents();
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  return names;
+}
+
 // ── MT:MEH-1405:1-4 — my events ─────────────────────────────────────────────
 
 test.describe("my events", () => {
@@ -207,13 +225,12 @@ test.describe("my events", () => {
     await stubManage(page, [A()], [], writes);
     await page.goto("/producer/dashboard/events");
     const r = row(page, "יום פתוח במאפייה");
-    await r.getByRole("button", { name: "ביטול" }).click();
+    await pick(page, r, "יום פתוח במאפייה", "ביטול");
     await expect(r.getByText("מבוטל", { exact: true })).toBeVisible();
-    await expect(r.getByRole("button", { name: "הפעלה" })).toBeVisible();
-    await expect(r.getByRole("button", { name: "ביטול" })).toHaveCount(0);
-    await r.getByRole("button", { name: "הפעלה" }).click();
+    expect(await menuItems(page, r, "יום פתוח במאפייה")).toEqual(["הפעלה", "מחיקה"]);
+    await pick(page, r, "יום פתוח במאפייה", "הפעלה");
     await expect(r.getByText("פעיל", { exact: true })).toBeVisible();
-    await expect(r.getByRole("button", { name: "ביטול" })).toBeVisible();
+    expect(await menuItems(page, r, "יום פתוח במאפייה")).toEqual(["ביטול", "מחיקה"]);
     // MEH-2323: the page flips the tag OPTIMISTICALLY (events/page.js:55-59),
     // before the PUT is sent, so the tag above can be visible while the second
     // PUT is still in flight. Poll the recorded writes instead of reading them
@@ -232,13 +249,13 @@ test.describe("my events", () => {
     await expect(r).toBeVisible();
 
     const dismissed = page.waitForEvent("dialog").then((d) => { const msg = d.message(); d.dismiss(); return msg; });
-    await r.getByRole("button", { name: "מחיקה" }).click();
+    await pick(page, r, "סדנת מחמצת", "מחיקה");
     expect(await dismissed).toContain("סדנת מחמצת");
     await expect(r).toBeVisible();
     expect(writes, "dismissing the confirm must send nothing").toHaveLength(0);
 
     const accepted = page.waitForEvent("dialog").then((d) => d.accept());
-    await r.getByRole("button", { name: "מחיקה" }).click();
+    await pick(page, r, "סדנת מחמצת", "מחיקה");
     await accepted;
     await expect(r).toHaveCount(0);
     await expect(row(page, "יום פתוח במאפייה")).toBeVisible();
@@ -265,11 +282,11 @@ test.describe("my experiences", () => {
       const r = row(page, title);
       await expect(r.getByText(tag, { exact: true })).toBeVisible();
       await expect(r.getByRole("link", { name: "עריכה" })).toBeVisible();
-      await expect(r.getByRole("button", { name: "מחיקה" })).toBeVisible();
+      expect(await menuItems(page, r, title), title).toEqual(
+        // The doc says "no cancel toggle"; the code offers it on APPROVED rows only (experiences/page.js).
+        title === "סדנת מחמצת ביתית" ? ["ביטול", "מחיקה"] : ["מחיקה"],
+      );
     }
-    // The doc says "no cancel toggle"; the code offers it on APPROVED rows only (experiences/page.js:167).
-    await expect(page.getByRole("button", { name: "ביטול" })).toHaveCount(1);
-    await expect(row(page, "סדנת מחמצת ביתית").getByRole("button", { name: "ביטול" })).toBeVisible();
   });
 
   // MT:MEH-1405:6 — edit: prefilled incl. the address; the live moderation check fires; save returns to the list.
