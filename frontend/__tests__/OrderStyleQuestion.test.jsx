@@ -176,7 +176,8 @@ describe("MEH-4011 — the question on the page", () => {
     render(intl(<OrdersPage />));
     await screen.findByTestId("order-style");
     fireEvent.click(answer("delivery"));
-    fireEvent.click(screen.getByText(he.dashboard.producer.orders.windows.add));
+    // MEH-4467: «הוספת שעות» lives inside each day row; Sunday's is the first.
+    fireEvent.click(screen.getAllByText(he.dashboard.producer.orders.windows.add)[0]);
     expect(kinds()).toEqual(["delivery"]);
   });
 });
