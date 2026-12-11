@@ -37,6 +37,7 @@ import { itemsForSurface, labelKeyFor } from "@/lib/nav-registry";
 import LanguageToggle, { LanguageNames } from "@/components/LanguageToggle";
 import Avatar from "@/components/ui/Avatar";
 import Pressable from "@/components/ui/Pressable";
+import { useHeroSearchInView } from "@/lib/use-hero-search-in-view";
 
 /**
  * MEH-1703 chunk 2 — ORDER stays here, identity comes from the registry.
@@ -310,6 +311,10 @@ export default function Header() {
     }));
 
   const isHomepage = pathname === "/";
+  // Sapir 11/12: on home the hero owns the search field; the header's search
+  // icon steps aside (keeping its space) until that field scrolls away.
+  const heroSearchInView = useHeroSearchInView(isHomepage);
+  const headerSearchHidden = heroSearchInView ? " invisible" : "";
   // MEH-732: hide the guest login link on /login (locale-stripped pathname).
   const isLoginPage = pathname === "/login";
   // MEH-1964: same idea for the register link — no CTA pointing at the page
@@ -522,7 +527,8 @@ export default function Header() {
             <Pressable
               onClick={() => router.push("/producers?focus=1")}
               aria-label={t("nav.search_label")}
-              className="hidden md:flex items-center justify-center w-11 h-11 rounded-full transition-colors duration-fast ease-quart focus-ring text-fg-muted hover:bg-primary/5"
+              className={`hidden md:flex items-center justify-center w-11 h-11 rounded-full transition-colors duration-fast ease-quart focus-ring text-fg-muted hover:bg-primary/5${headerSearchHidden}`}
+              data-testid="header-search"
             >
               <MagnifyingGlass size={24} weight="regular" aria-hidden="true" />
             </Pressable>
@@ -578,7 +584,8 @@ export default function Header() {
             <Pressable
               onClick={() => router.push("/producers?focus=1")}
               aria-label={t("nav.search_label")}
-              className="md:hidden flex items-center justify-center w-11 h-11 rounded-full focus-ring text-fg-muted"
+              className={`md:hidden flex items-center justify-center w-11 h-11 rounded-full focus-ring text-fg-muted${headerSearchHidden}`}
+              data-testid="header-search-mobile"
             >
               <MagnifyingGlass size={24} weight="regular" aria-hidden="true" />
             </Pressable>
