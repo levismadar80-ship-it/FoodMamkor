@@ -203,7 +203,15 @@ export default function OrderSettingsCard({ settings, onSaved, collapsed = false
         // MEH-4009: «עד 3» only when a cap is set — an empty field is no limit.
         label={namedCap(form.cap) ? t("auto_confirm", { count: namedCap(form.cap) }) : t("auto_confirm_any")}
         checked={form.auto_confirm}
-        state={t(form.auto_confirm ? "state_auto_on" : "state_auto_off")}
+        // The on-line names the cap it applies, or says every order confirms
+        // itself when the field is empty (no limit).
+        state={
+          !form.auto_confirm
+            ? t("state_auto_off")
+            : namedCap(form.cap)
+              ? t("state_auto_on", { count: namedCap(form.cap) })
+              : t("state_auto_on_any")
+        }
         onChange={(on) =>
           setForm((old) =>
             on
