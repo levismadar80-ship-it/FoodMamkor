@@ -1972,6 +1972,119 @@
         "title": "AppleAuthResponse",
         "type": "object"
       },
+      "AuthorizeApproveIn": {
+        "description": "The approve body: the authorize request, plus the passkey proof that an\nadmin connection needs (ignored for owner and customer connections).",
+        "properties": {
+          "client_id": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "code_challenge": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Challenge"
+          },
+          "code_challenge_method": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Challenge Method"
+          },
+          "passkey": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PasskeyProof"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "redirect_uri": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redirect Uri"
+          },
+          "resource": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource"
+          },
+          "response_type": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Response Type"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          }
+        },
+        "title": "AuthorizeApproveIn",
+        "type": "object"
+      },
       "AuthorizeCheckOut": {
         "description": "ok → show the consent; otherwise either redirect_to (back to the app\nwith an error) or neither (show our own error).",
         "properties": {
@@ -15612,6 +15725,27 @@
         "title": "PasskeyOut",
         "type": "object"
       },
+      "PasskeyProof": {
+        "description": "A fresh passkey assertion (ticket + credential from\n/oauth/authorize/passkey-options), asked when an admin approves a\nconnection: the session alone or a password never connects one (admin\nMCP, Fable reviews 10/12).",
+        "properties": {
+          "credential": {
+            "additionalProperties": true,
+            "title": "Credential",
+            "type": "object"
+          },
+          "ticket": {
+            "maxLength": 2048,
+            "title": "Ticket",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "credential"
+        ],
+        "title": "PasskeyProof",
+        "type": "object"
+      },
       "PasskeyRequired": {
         "description": "Returned by /auth/login, /auth/google and /auth/apple instead of a\ntoken when the account is an admin with a passkey: the sign-in finishes at\n/auth/passkey/login/verify (or /login/recovery) with this ticket.",
         "properties": {
@@ -17839,6 +17973,29 @@
             ],
             "title": "Slug"
           },
+          "social_consent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Social Consent At"
+          },
+          "social_consent_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Social Consent Source"
+          },
           "special_hours": {
             "anyOf": [
               {
@@ -19066,6 +19223,11 @@
               }
             ],
             "title": "Phone Code"
+          },
+          "social_consent": {
+            "default": false,
+            "title": "Social Consent",
+            "type": "boolean"
           },
           "terms_accepted": {
             "default": false,
@@ -23859,6 +24021,11 @@
               }
             ],
             "title": "Short Description"
+          },
+          "social_consent": {
+            "default": false,
+            "title": "Social Consent",
+            "type": "boolean"
           },
           "terms_accepted": {
             "title": "Terms Accepted",
@@ -30849,6 +31016,280 @@
         "title": "SheetConnectionCreate",
         "type": "object"
       },
+      "SocialConsentIn": {
+        "properties": {
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "title": "SocialConsentIn",
+        "type": "object"
+      },
+      "SocialConsentOut": {
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          },
+          "queued_post": {
+            "default": false,
+            "title": "Queued Post",
+            "type": "boolean"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "title": "SocialConsentOut",
+        "type": "object"
+      },
+      "SocialPostOut": {
+        "properties": {
+          "caption": {
+            "title": "Caption",
+            "type": "string"
+          },
+          "collaborator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collaborator"
+          },
+          "consent_at": {
+            "format": "date-time",
+            "title": "Consent At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "external_post_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Post Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "post_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Url"
+          },
+          "producer_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Id"
+          },
+          "producer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Name"
+          },
+          "producer_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Slug"
+          },
+          "producer_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Status"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "published_via": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published Via"
+          },
+          "scheduled_for": {
+            "format": "date-time",
+            "title": "Scheduled For",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "scheduled_for",
+          "image_url",
+          "caption",
+          "consent_at"
+        ],
+        "title": "SocialPostOut",
+        "type": "object"
+      },
+      "SocialPostOutcomeIn": {
+        "description": "published: how it went out (via) and, when known, its id and link.\nfailed: what went wrong. skipped: no fields (Sapir said no).",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "external_post_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Post Id"
+          },
+          "post_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Url"
+          },
+          "status": {
+            "enum": [
+              "published",
+              "failed",
+              "skipped"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "via": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "SocialPostOutcomeIn",
+        "type": "object"
+      },
       "StaffAcceptIn": {
         "properties": {
           "token": {
@@ -31946,6 +32387,26 @@
           }
         },
         "summary": "Protected Resource",
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
+    "/.well-known/oauth-protected-resource/api/mcp/admin": {
+      "get": {
+        "description": "Admin MCP (10/12/2026): the admin server's metadata; 404 while it is off.",
+        "operationId": "protected_resource_admin__well_known_oauth_protected_resource_api_mcp_admin_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Protected Resource Admin",
         "tags": [
           "oauth"
         ]
@@ -37633,6 +38094,65 @@
         ]
       }
     },
+    "/admin/producers/{producer_id}/social-consent": {
+      "put": {
+        "description": "The admin records the owner's «כן» (or «לא») from WhatsApp.",
+        "operationId": "admin_set_social_consent_admin_producers__producer_id__social_consent_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SocialConsentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialConsentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Set Social Consent",
+        "tags": [
+          "producer-social"
+        ]
+      }
+    },
     "/admin/producers/{producer_id}/story-card": {
       "post": {
         "description": "Accept base64 JPEG canvas export, upload to Cloudinary, persist URL.",
@@ -38972,6 +39492,121 @@
         "summary": "Set Vacation Mode",
         "tags": [
           "admin-extra"
+        ]
+      }
+    },
+    "/admin/social-posts": {
+      "get": {
+        "description": "open: queued, soonest first. done: the rest, newest first.",
+        "operationId": "list_social_posts_admin_social_posts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "enum": [
+                "open",
+                "done"
+              ],
+              "title": "View",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SocialPostOut"
+                  },
+                  "title": "Response List Social Posts Admin Social Posts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Social Posts",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/social-posts/{post_id}/outcome": {
+      "post": {
+        "operationId": "record_social_post_outcome_admin_social_posts__post_id__outcome_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SocialPostOutcomeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialPostOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Record Social Post Outcome",
+        "tags": [
+          "admin"
         ]
       }
     },
@@ -43131,6 +43766,43 @@
         ]
       }
     },
+    "/mcp/admin": {
+      "get": {
+        "description": "No server-sent stream; the spec's answer for that is 405.",
+        "operationId": "mcp_admin_get_mcp_admin_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mcp Admin Get",
+        "tags": [
+          "mcp"
+        ]
+      },
+      "post": {
+        "operationId": "mcp_admin_post_mcp_admin_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mcp Admin Post",
+        "tags": [
+          "mcp"
+        ]
+      }
+    },
     "/mcp/customer": {
       "get": {
         "description": "No server-sent stream; the spec's answer for that is 405.",
@@ -43421,7 +44093,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AuthorizeParams"
+                "$ref": "#/components/schemas/AuthorizeApproveIn"
               }
             }
           },
@@ -43538,6 +44210,33 @@
           }
         },
         "summary": "Authorize Deny",
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
+    "/oauth/authorize/passkey-options": {
+      "post": {
+        "description": "The passkey ceremony the consent page runs before an admin approval.",
+        "operationId": "authorize_passkey_options_oauth_authorize_passkey_options_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CeremonyOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Authorize Passkey Options",
         "tags": [
           "oauth"
         ]
@@ -45033,6 +45732,40 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "updated_since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Updated Since"
             }
           },
           {
@@ -49402,6 +50135,76 @@
         "summary": "Get Review Invite Link",
         "tags": [
           "producer-management"
+        ]
+      }
+    },
+    "/producers/me/social-consent": {
+      "get": {
+        "operationId": "get_my_social_consent_producers_me_social_consent_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialConsentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get My Social Consent",
+        "tags": [
+          "producer-social"
+        ]
+      },
+      "put": {
+        "operationId": "set_my_social_consent_producers_me_social_consent_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SocialConsentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialConsentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Set My Social Consent",
+        "tags": [
+          "producer-social"
         ]
       }
     },

@@ -714,7 +714,9 @@ function LocationForm({
           (initial.pickup_note || "").trim() ||
           // MEH-3790: hours are not in this form on the owner page.
           (showHours && (initial.opening_hours || "").trim()),
-      ) || (initial.location_precision || "exact") !== "exact",
+      ) || (initial.location_precision || "exact") !== "exact"
+        // MEH-4544: a pickup point is known by its name; keep it in view.
+        || initial.kind === "pickup",
   );
   const labelRef = useRef(null);
   // Reveal-and-focus is a one-shot per clash, not a latch: without this the
@@ -879,7 +881,13 @@ function LocationForm({
         <Field label={tForm("kind_label")} hint={tForm("kind_helper")}>
           <Select inline size="sm"
             value={form.kind}
-            onChange={set("kind")}
+            onChange={(e) => {
+              set("kind")(e);
+              // MEH-4544: a pickup point is known to buyers by its name (the
+              // order sheet, the approved order), and the name field sits in
+              // the details below. Picking «נקודת איסוף» opens them.
+              if (e.target.value === "pickup") setDetailsOpen(true);
+            }}
             className="w-full"
             data-testid="location-kind"
           >

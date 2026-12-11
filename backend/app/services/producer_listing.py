@@ -53,6 +53,7 @@ from app.services.producer_queries import (
 from app.services.store_condition import on_site_condition as _on_site_condition
 from app.services.cuisine_filter import apply_declared_filters  # MEH-4372, MEH-4368
 from app.services.listing_extra_filters import apply_extra_filters
+from app.services.list_changes import apply_time_window
 from app.services.store_condition import walk_in_store_condition
 from app.services.verification_status import verified_current_condition
 from app.utils.clock import israel_now, israel_today, utc_now
@@ -1412,7 +1413,7 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     present), has_delivery, verified, kosher, city, near_city (MEH-2602),
     grass_fed, gluten_free, vegan, vegetarian, lactose_free, no_added_sugar,
     low_carb (MEH-1934), allergen_free (MEH-4360), sort, search_q, limit,
-    offset, exclude, ids (MEH-4369).
+    offset, exclude, ids (MEH-4369), created_before (MEH-2109, cursor paging).
     (MEH-1259: `organic` removed — the public ?organic filter is gone.)
     (MEH-1282: `require_physical` — geo-only opt-in for the has_physical_location
     filter; default False so delivery-only producers appear in geo results.)
@@ -1466,6 +1467,8 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
         if exclude is not None:
             q = q.filter(Producer.id != exclude)
             count_q = count_q.filter(Producer.id != exclude)
+        # MEH-2109: the cursor's snapshot (services/list_changes.py).
+        q, count_q = apply_time_window(q, count_q, filters)
         return q, count_q
 
     q, count_q = _queries(search_q)

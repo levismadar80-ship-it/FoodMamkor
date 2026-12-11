@@ -231,6 +231,8 @@ class ProducerRegister(BaseModel):
     # status=="approved" (producer_listing.py). Default False = unchanged for
     # every existing caller.
     license_pending: bool = False
+    # MEH-3326: the optional «אפשר לפרסם…» box. Default False = no consent.
+    social_consent: bool = False
     # MEH-1471: self-reported attribution ("מאיפה שמעת עלינו?"). Optional at the
     # Pydantic layer — the DB column is nullable and the required-ness is a
     # front-end registration gate only, so an ABSENT value keeps the MEH-143
@@ -583,6 +585,8 @@ class ProducerClaimRequest(BaseModel):
     farmer_declaration_accepted: bool = False
     # MEH-4370: the WhatsApp code, required when `token` is a /v/ preview code.
     phone_code: str | None = Field(default=None, pattern=r"^\d{6}$")
+    # MEH-3326: «אפשר לפרסם את בית העסק שלי באינסטגרם ובפייסבוק של מהמקור».
+    social_consent: bool = False
 
 
 class ProducerClaimOut(BaseModel):

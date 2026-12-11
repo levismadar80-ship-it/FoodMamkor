@@ -765,6 +765,10 @@ class ProducerAdminOut(_ZonesOut, ProducerDetailOut):
     # MEH-3377: the optional screenshot of the written consent. Same class as
     # the note above — admin-only, never on the public or owner shapes.
     consent_screenshot_url: str | None = None
+    # MEH-3326: the owner's consent to a post on Mehamakor's Instagram and
+    # Facebook — when, and where it was given. Admin-only.
+    social_consent_at: datetime | None = None
+    social_consent_source: str | None = None
     # Derived, never stored — hydrated per response beside `has_owner` by
     # services/admin_producer_reads.py `attach_has_owner`, in that one batched query. None
     # means "this route did not hydrate it", exactly as for `has_owner`: a

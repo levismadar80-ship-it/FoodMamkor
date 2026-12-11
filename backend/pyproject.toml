@@ -201,6 +201,13 @@ files = [
     "app/services/catalog_sources.py",  # ADR-044 phase 2
     "app/routers/catalog_connections.py",  # ADR-044 phase 2
     "app/schemas/catalog_sync.py",  # ADR-044 phase 2
+    "app/models/social_posts.py",  # MEH-3325
+    "app/routers/producer_social.py",  # MEH-3326
+    "app/schemas/social_consent.py",  # MEH-3326
+    "app/services/social_consent.py",  # MEH-3326
+    "app/services/social_post_queue.py",  # MEH-3327
+    "app/routers/admin_social_posts.py",  # MEH-3327
+    "app/schemas/social_posts.py",  # MEH-3327
     "app/schemas/product_order_owner_add.py",  # MEH-4518
     "app/services/product_order_free_lines.py",  # MEH-4518
     "app/services/group_buy_pricing.py",  # MEH-4416
@@ -246,6 +253,8 @@ files = [
     "app/services/open_saturday.py",  # MEH-4475 «פתוח בשבת» rule
     "app/services/kashrut_status.py",  # MEH-4476 «בלי תעודת כשרות»
     "app/routers/mcp_customer.py",  # MEH-2109 customer MCP
+    "app/routers/mcp_admin.py",  # MEH-2109 admin MCP
+    "app/services/mcp_admin_tools.py",  # MEH-2109 admin MCP
     "app/services/mcp_activities.py",  # MEH-2109
     "app/services/mcp_orders.py",  # MEH-2109
     "app/services/product_order_menu_view.py",  # MEH-2109
@@ -260,6 +269,8 @@ files = [
     "app/cuisine_styles.py",  # MEH-4368
     "app/services/cuisine_filter.py",  # MEH-4368
     "app/services/listing_extra_filters.py",  # train 8
+    "app/services/list_changes.py",  # MEH-2109
+    "app/services/list_cursor.py",  # MEH-2109
     "app/services/next_handover.py",  # MEH-4166
     "app/data/regions.py",  # MEH-4095
     "app/models/product_restock.py",  # MEH-4000 follow-up
@@ -296,6 +307,7 @@ files = [
     "app/data_ownership.py",
     "app/database.py",
     "app/db_bulkhead.py",
+    "app/etag.py",
     "app/limits.py",
     "app/logging_config.py",
     "app/main.py",
@@ -659,6 +671,7 @@ files = [
     "app/services/prep_other_tools.py",  # MEH-4462
     "app/routers/admin_order_on_behalf.py",  # MEH-4022
     "app/schemas/admin_on_behalf.py",  # MEH-4022
+    "app/problem_details.py",  # MEH-2109
 ]
 explicit_package_bases = true
 # Stubs not yet available for these FastAPI-stack libs:
