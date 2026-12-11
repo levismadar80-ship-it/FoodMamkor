@@ -112,3 +112,27 @@ export async function stubEmailStatusForFakeToken(page: Page): Promise<void> {
     },
   );
 }
+
+const HOLIDAY_HOURS_PATH = /\/api\/producers\/me\/holiday-hours$/;
+
+/**
+ * The dashboard home reads `GET /producers/me/holiday-hours` for the
+ * pre-holiday row (HolidayHoursRow, MEH-4568) that no flows spec asserts on.
+ * Unstubbed, the guard above fails every fake-token dashboard spec on it
+ * (dashboard-availability on PR #6342). This answers «nothing to ask» (null,
+ * so no row renders) for a fake token's GET only; a real JWT passes through,
+ * and a spec's own page.route still wins (registered later).
+ */
+export async function stubHolidayHoursForFakeToken(page: Page): Promise<void> {
+  await page.route(
+    (url) => HOLIDAY_HOURS_PATH.test(url.pathname),
+    async (route: Route) => {
+      const req = route.request();
+      if (req.method() !== "GET" || !isFakeBearer(req.headers()["authorization"])) {
+        await route.fallback();
+        return;
+      }
+      await route.fulfill({ status: 200, contentType: "application/json", body: "null" });
+    },
+  );
+}

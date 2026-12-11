@@ -236,6 +236,7 @@ REPLACE_TABLES = frozenset(
     {
         "producer_offers",
         "rescue_typical_items",
+        "holiday_hours_reminders",  # MEH-4568: her season claim and off switch
         "producer_staff",
         "producer_order_settings",
         "producer_order_windows",

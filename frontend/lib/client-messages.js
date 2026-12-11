@@ -182,6 +182,7 @@ export const ROUTE_NAMESPACES = {
   "experiences/[id]": ["badges", "category_names", "common", "directory", "events", "experiences", "favorites", "forms", "map", "map_category_chips", "product_price", "registration", "report"],
   "favorites": ["badges", "category_names", "common", "cuisine", "events", "experiences", "favorites", "filter_axes", "group_buys", "kashrut", "map", "map_category_chips", "opening_hours", "phone_verify", "process", "product_price", "recipes", "rescue", "trust"],
   "freshness/confirm": ["page_freshness"],
+  "holiday-hours/confirm": ["page_freshness"], // MEH-4568: reuses its «שומרים…»
   "group-buys": ["category_names", "common", "cuisine", "events", "filter_axes", "group_buys", "home", "hub_alert_hint", "hub_faq", "kashrut", "map", "map_category_chips", "process", "rescue", "search"],
   "group-buys/[id]": ["badges", "directory", "experiences", "favorites", "forms", "opening_hours", "prepay", "product_price", "report", "settings", "whatsapp"],
   // MEH-4407: /join/check, the free presence check (a client quiz).

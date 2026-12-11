@@ -435,6 +435,7 @@ export const ProducerListSchema = z.object({
         .object({
           ranges: z.array(OrderWindowRange),
           note: z.string().nullable().optional(),
+          as_usual: z.boolean().optional(), // MEH-4568
         })
         .nullable(),
     )
@@ -644,6 +645,13 @@ export const ProducersFeedSchema = z.array(z.unknown()).transform((rows, ctx) =>
 // description, image_url) + lib/seo.js buildEventJsonLd (:458-529 — id,
 // event_date, event_time, end_time, location, city, lat, lng, producer_name,
 // producer_id, price, registration_url, owner_kind, owner_slug).
+// MEH-4568: GET /producers/me/holiday-hours — the dashboard row's question
+// (null when there is nothing to ask; the row parses and shows nothing then).
+export const HolidayHoursQuestion = z.object({
+  season: z.enum(["tishrei", "pesach", "shavuot"]),
+  days: z.array(z.object({ date: z.string(), holiday: z.string() })),
+});
+
 export const EventMetadataSchema = z.object({
   id: z.union([z.string(), z.number()]),
   title: z.string(),

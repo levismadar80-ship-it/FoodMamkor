@@ -40,6 +40,7 @@ POST /oauth/register	OAuth dynamic client registration (RFC 7591), required by M
 POST /oauth/revoke	OAuth token revocation (RFC 7009); the token is the credential
 POST /oauth/token	OAuth token endpoint; the code or refresh token is the credential
 POST /page-freshness/confirm	the signed token in the monthly e-mail is the credential
+POST /holiday-hours/confirm	the signed token in the pre-holiday e-mail is the credential (scope holiday_hours, 30 days, one business)
 POST /pricing/ai-fill	public pricing calculator reads a price message; stores nothing; per-visitor and site-wide caps
 POST /pricing/ai-fill-image	public pricing calculator reads a photo; stores nothing; per-visitor and site-wide caps
 POST /producer-access-request	a visitor asks the owner of an existing page for access; mails the OWNER (not an admin), only when the typed phone matches that business; 3/hour + 10/day per IP, per-business daily cap

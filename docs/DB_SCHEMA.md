@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-82 tables, 1049 columns.
+83 tables, 1055 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -47,6 +47,7 @@
 | `group_buy_waitlist` | 6 | group_buys, users |
 | `group_buys` | 31 | producer_locations, producers |
 | `holiday_campaigns` | 12 | users |
+| `holiday_hours_reminders` | 6 | producers |
 | `home_product_ratings` | 7 | home_product_whatsapp_clicks, home_products, users |
 | `home_product_whatsapp_clicks` | 7 | home_products, users |
 | `home_products` | 30 | users |
@@ -702,6 +703,17 @@
 **CHECK**
 
 - `ck_holiday_campaigns_status`: `status IN ('draft', 'approved', 'sending', 'sent', 'cancelled')`
+
+### `holiday_hours_reminders`
+
+| column | type | null | default | key | privacy |
+|---|---|---|---|---|---|
+| `producer_id` | `UUID` | NOT NULL |  | PK<br>FK → `producers.id` ON DELETE CASCADE | business |
+| `season` | `VARCHAR(20)` | yes |  |  | business |
+| `sent_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
+| `opted_out_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | business |
+| `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 ### `home_product_ratings`
 

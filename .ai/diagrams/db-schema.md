@@ -32,6 +32,7 @@ erDiagram
     producers ||--o{ oauth_grants : "AI apps the owner connected (owner MCP)"
     users ||--o{ oauth_grants : "the owner who approved"
     users ||--o{ holiday_campaigns : "approved (MEH-4210)"
+    producers ||--o| holiday_hours_reminders : "holiday hours reminder (MEH-4568)"
     producers ||--o| products : "features (top_product_id, ON DELETE SET NULL — MEH-2137)"
     producers ||--o{ delivery_areas : "delivers_to"
     producers ||--o{ producer_offers : "declares (max 1 ACTIVE)"
@@ -879,6 +880,15 @@ erDiagram
         timestamp created_at
         timestamp consented_at "nullable — MEH-4210; when she clicked confirm. NULL = consent not proven, gets no campaign"
         string consent_version "nullable — MEH-4210; key of the wording she saw (marketing.NEWSLETTER_CONSENT_VERSION)"
+    }
+
+    holiday_hours_reminders {
+        uuid producer_id PK "FK producers, CASCADE — MEH-4568, migration d6b2f8a4c1e7"
+        string season "nullable; last season emailed (the claim)"
+        timestamp sent_at "nullable"
+        timestamp opted_out_at "nullable; «לא לשלוח לי תזכורות לפני חג»"
+        timestamp created_at
+        timestamp updated_at
     }
 
     holiday_campaigns {

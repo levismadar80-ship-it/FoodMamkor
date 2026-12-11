@@ -519,7 +519,6 @@ duplicate	5	שליחה
 duplicate	5	תזונה
 duplicate	5	תמונות
 duplicate	6	אין נתונים עדיין
-duplicate	6	אישור
 duplicate	6	אשרי
 duplicate	6	בוטלה
 duplicate	6	הוסיפו את העסק שלכם
@@ -529,6 +528,7 @@ duplicate	6	סגרו
 duplicate	6	עריכה
 duplicate	6	תאריך
 duplicate	7	אירועים
+duplicate	7	אישור
 duplicate	7	בתיאום מראש
 duplicate	7	הועתק
 duplicate	7	חזרה לדף הבית

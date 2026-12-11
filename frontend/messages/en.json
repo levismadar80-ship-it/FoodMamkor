@@ -620,6 +620,8 @@
       "review_photo_unhide_full": "This review already shows 3 photos. Hide one of them first, then show this one.",
       "upload_image_format": "Only JPG/PNG/WebP/GIF/HEIC images are allowed",
       "upload_failed": "The upload failed. Try again in a moment",
+      "holiday_hours_dead_link": "This link is no longer active. You can update your holiday hours from the dashboard.",
+      "holiday_hours_cannot_save": "We couldn't save the holiday hours automatically. You can update them under «Other hours».",
       "social_post_not_found": "Post not found",
       "social_post_not_queued": "This post is no longer queued — refresh the list",
       "social_post_day_taken": "Another post already holds that day — tell Claude"
@@ -1206,6 +1208,7 @@
         "today": "Today",
         "special_heading": "Special hours",
         "special_closed": "Not accepting orders",
+        "special_as_usual": "Regular hours on the holiday",
         "days": {
           "sun": "Sunday",
           "mon": "Monday",
@@ -1466,6 +1469,22 @@
         "dinner": "Serving dinner now",
         "happy_hours": "Happy hour now"
       }
+    },
+    "holiday_hours": {
+      "meta_title": "Holiday hours",
+      "season_tishrei": "Rosh Hashana, Yom Kippur and Sukkot",
+      "row_title": "{season}: open as usual?",
+      "as_usual_cta": "Open as usual",
+      "closed_cta": "Closed for the holiday",
+      "other_hours": "Other hours",
+      "ask_as_usual": "Open as usual on the holiday days?",
+      "ask_closed": "Closed on the holiday days?",
+      "ask_stop": "Don't send me reminders before holidays",
+      "confirm": "Confirm",
+      "done_as_usual": "Updated. Your page will show «Regular hours on the holiday» on these days.",
+      "done_closed": "Updated. Your page will show «Not accepting orders» on these days.",
+      "done_stop": "Updated.",
+      "already_set": "The holiday days are already set on your page. You can change them under «Other hours»."
     }
   },
   "recipes": {

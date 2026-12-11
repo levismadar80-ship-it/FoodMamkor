@@ -653,7 +653,7 @@ OWNER_PAGE_DOCS: dict[str, Docs] = {
         ),
         "vacation_until": "Date she is back (YYYY-MM-DD); null on a pause = «סגור זמנית» (temporarily closed).",
         **_ORDER_WINDOW,
-        "special_hours": "Dates whose order hours differ (holidays). Empty = none.",
+        "special_hours": ("Dates with their own order hours (holidays). Empty = none."),
         "special_hours[].date": "The date, YYYY-MM-DD.",
         "special_hours[].ranges": "Order hours that date; empty = closed.",
         **{f"special_hours[].ranges[].{k}": t for k, t in _RANGE.items()},
