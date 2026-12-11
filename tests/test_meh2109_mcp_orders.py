@@ -17,7 +17,7 @@ from app.models.product_orders import ProducerOrderSettings, ProducerOrderWindow
 from app.routers import product_orders as orders_module
 from app.services import mcp_orders
 from app.services.mcp_directory import site_url
-from tests.conftest import make_producer
+from tests.conftest import add_main_address, make_producer
 
 MON = 1  # 0 = Sunday, as in producers.order_window
 # Sunday 15/11/2026 10:00 Israel (UTC+2): Monday's 10:00–12:00 window is ahead.
@@ -71,6 +71,7 @@ def _shop(db, *, enabled=True, business_id_number="512345678", min_order=None):
             ),
         ]
     )
+    add_main_address(db, producer, commit=False)  # MEH-4561: where pickup happens
     db.commit()
     db.refresh(challah)
     return producer, challah

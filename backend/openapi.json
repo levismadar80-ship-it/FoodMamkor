@@ -13160,6 +13160,11 @@
             ],
             "title": "Min Order Agorot"
           },
+          "pickup_needs_place": {
+            "default": false,
+            "title": "Pickup Needs Place",
+            "type": "boolean"
+          },
           "pickup_points": {
             "default": [],
             "items": {

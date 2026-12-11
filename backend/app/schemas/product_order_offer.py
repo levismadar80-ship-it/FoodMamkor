@@ -335,6 +335,9 @@ class OrderMenuOut(BaseModel):
     slots: list[OrderMenuSlotOut]
     stock: list[OrderMenuStockOut] = []
     pickup_points: list[OrderMenuPointOut] = []
+    # MEH-4561: pickup hours are set, but there is no pickup point and no main
+    # address, so no pickup slot is offered. The owner's preview names it.
+    pickup_needs_place: bool = False
 
 
 class PrepAddOnOut(BaseModel):

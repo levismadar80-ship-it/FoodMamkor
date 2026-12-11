@@ -28,7 +28,11 @@ from app.services import (
     product_options,
     product_variants,
 )
-from app.services.product_order_menu import menu_product_clause, offered_slots
+from app.services.product_order_menu import (
+    menu_product_clause,
+    offered_slots,
+    pickup_needs_place,
+)
 from app.utils.money import agorot_from_shekels as _agorot
 
 
@@ -110,4 +114,6 @@ def menu_body(
             for slot in slots
         ],
         "pickup_points": order_places.menu_points(db, producer.id, slots),
+        # MEH-4561: pickup hours with no place to pick up from (her preview).
+        "pickup_needs_place": pickup_needs_place(db, producer, row),
     }
