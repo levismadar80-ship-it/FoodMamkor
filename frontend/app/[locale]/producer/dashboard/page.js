@@ -271,6 +271,19 @@ export default function ProducerDashboardPage() {
         setVacationUntil("");
         setNoReturnDate(false);
       }
+      // MEH-4467: the status line reads producer.vacation_until, so keep it in
+      // step with what was just saved (no date = «סגור זמנית»).
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              producer: {
+                ...prev.producer,
+                vacation_until: state === "on_vacation" ? vacationUntil || null : null,
+              },
+            }
+          : prev,
+      );
       markConfirmed(new Date().toISOString()); // MEH-2697: saving the state confirms it
     } catch (err) {
       // MEH-989: surface the backend's Hebrew detail (e.g. missing vacation
@@ -420,6 +433,7 @@ export default function ProducerDashboardPage() {
   };
   const cancelPause = () => {
     setVacationSelected(false);
+    setVacationUntil(""); // nothing is saved yet, so drop the abandoned date too
     setNoReturnDate(false);
     setVacationDateError("");
   };

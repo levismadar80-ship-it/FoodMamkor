@@ -19,6 +19,7 @@
  *           «נפתח בקרוב» field, passed in as children)
  */
 
+import { useEffect, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { X } from "@phosphor-icons/react";
 
@@ -45,6 +46,14 @@ export default function AvailabilityStatusCard(props) {
   const t = useTranslations("dashboard.producer");
   const locale = useLocale();
   const away = saved === "on_vacation";
+  // Both «יציאה להפסקה» and «ביטול» unmount on click, so move focus on
+  // instead of dropping it: into the date, or back to the pause button.
+  const wasSelected = useRef(selected);
+  useEffect(() => {
+    if (selected && !wasSelected.current) document.getElementById("vacation-until")?.focus();
+    if (!selected && wasSelected.current && !away) document.getElementById("availability-pause")?.focus();
+    wasSelected.current = selected;
+  }, [selected, away]);
   return (
     <div className="bg-surface border border-border rounded-lg p-5 mb-8" data-testid="availability-card">
       <p className="text-sm text-fg-muted mb-2" id="availability-heading">{t("availability.heading")}</p>
@@ -56,6 +65,9 @@ export default function AvailabilityStatusCard(props) {
             · {t("availability.vacation_return_label")} <bdi>{formatDate(savedUntil, locale)}</bdi>
           </span>
         )}
+        {away && !savedUntil && (
+          <span className="font-normal text-fg-muted">· {t("availability.no_return_date")}</span>
+        )}
       </p>
       {!away && <p className="mt-1 text-sm text-fg-muted">{t("availability.intro")}</p>}
       {(selected || away) && <VacationForm {...props} />}
@@ -64,6 +76,7 @@ export default function AvailabilityStatusCard(props) {
           variant="outlined"
           size="sm"
           className="mt-4"
+          id="availability-pause"
           data-testid="availability-pause-switch"
           onClick={away ? props.onResume : props.onPause}
         >
@@ -83,7 +96,7 @@ export default function AvailabilityStatusCard(props) {
  */
 function VacationForm({
   selected, vacationUntil, setVacationUntil, dateError, clearDateError, today, onSave, onCancel,
-  noReturnDate, setNoReturnDate,
+  noReturnDate, setNoReturnDate, saved,
 }) {
   const t = useTranslations("dashboard.producer");
   return (
@@ -124,7 +137,8 @@ function VacationForm({
         <Button type="button" onClick={onSave} variant="primary" size="sm">
           {t("availability.vacation_confirm")}
         </Button>
-        {selected && (
+        {/* Only before the first save: once the POST lands there is nothing to cancel. */}
+        {selected && saved !== "on_vacation" && (
           <Button type="button" onClick={onCancel} variant="ghost" size="sm" data-testid="availability-pause-cancel">
             {t("video.remove_cancel")}
           </Button>

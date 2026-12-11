@@ -17,7 +17,7 @@
  *   - confirming vacation WITH a date POSTs { state, vacation_until }.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import ProducerDashboardPage from "@/app/[locale]/producer/dashboard/page";
 
 const mockPush = vi.fn();
@@ -228,5 +228,43 @@ describe("Dashboard vacation date reveal (MEH-999)", () => {
     render(<ProducerDashboardPage />);
     const noDate = await screen.findByRole("checkbox", { name: /no_return_date/ });
     expect(noDate).toBeChecked();
+  });
+
+  // MEH-4467: the status line follows what was just saved, without a reload.
+  it("after saving a dated pause the status line shows the return date", async () => {
+    render(<ProducerDashboardPage />);
+    fireEvent.click(await screen.findByRole("button", { name: /availability\.pause/ }));
+    fireEvent.change(screen.getByLabelText(/vacation_return_label/), {
+      target: { value: "2099-01-01" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /vacation_confirm/ }));
+    await waitFor(() =>
+      expect(screen.getByTestId("availability-status")).toHaveTextContent(/vacation_return_label/),
+    );
+    expect(screen.getByTestId("availability-status")).toHaveTextContent(/2099/);
+  });
+
+  it("after saving a dateless pause the status line says there is no return date", async () => {
+    render(<ProducerDashboardPage />);
+    fireEvent.click(await screen.findByRole("button", { name: /availability\.pause/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /no_return_date/ }));
+    fireEvent.click(screen.getByRole("button", { name: /vacation_confirm/ }));
+    await waitFor(() =>
+      expect(screen.getByTestId("availability-status")).toHaveTextContent(/no_return_date/),
+    );
+    expect(screen.getByTestId("availability-status")).not.toHaveTextContent(/vacation_return_label/);
+  });
+
+  it("«ביטול» drops the typed date and puts focus back on «יציאה להפסקה»", async () => {
+    render(<ProducerDashboardPage />);
+    fireEvent.click(await screen.findByRole("button", { name: /availability\.pause/ }));
+    const input = screen.getByLabelText(/vacation_return_label/);
+    expect(input).toHaveFocus();
+    fireEvent.change(input, { target: { value: "2099-01-01" } });
+    fireEvent.click(screen.getByTestId("availability-pause-cancel"));
+    const pause = screen.getByRole("button", { name: /availability\.pause/ });
+    expect(pause).toHaveFocus();
+    fireEvent.click(pause);
+    expect(screen.getByLabelText(/vacation_return_label/)).toHaveValue("");
   });
 });
