@@ -87,8 +87,8 @@ export default function CookieBanner() {
 
   const accept = (mode) => {
     // setCookieConsent also fires the "cookie-consent" event. Still required:
-    // ClarityScript.jsx listens for it to activate analytics on consent, and
-    // LocationBanner.jsx arms its reveal on it (MEH-2394). MEH-850 only moved
+    // ClarityScript.jsx listens for it to activate analytics on consent (the
+    // home location banner did too until MEH-3080 removed it). MEH-850 only moved
     // the chat-FAB *positioning* off this event onto the --cookie-banner-h var.
     // MEH-3196: analytics, Clarity and session replay attach once and cannot
     // be detached in place. Withdrawing "all" therefore reloads the page, so

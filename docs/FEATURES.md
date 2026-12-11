@@ -33,7 +33,7 @@ left in v1" vs "what's planned for v2".
 
 | Route | What it is |
 |---|---|
-| `/` | Home: hero search, categories, businesses near you, events / rescue / group-buy strips, mini-map |
+| `/` | Home: hero (search lives in the header on every page, MEH-3080), categories, businesses near you, events / rescue / group-buy strips, mini-map |
 | `/map` | Map of businesses: clusters, category filters, search-this-area, near me, list ↔ map sync |
 | `/producers` | All businesses list with filters (6 category groups, delivery, diet, open now) |
 | `/producers/[category]` | SEO landing page: one category across the country, from 5 businesses (MEH-4406) |
@@ -212,7 +212,7 @@ left in v1" vs "what's planned for v2".
 
 | Status | Version | Feature | Where |
 |---|---|---|---|
-| ✅ | v1 | Homepage hero with search pill (Ken Burns background) | `frontend/app/[locale]/page.js` |
+| ✅ | v1 | Homepage hero (Ken Burns background); its search pill moved to the header sheet in MEH-3080 | `frontend/app/[locale]/page.js` |
 | ✅ | v1 | Category grid with hand-drawn line-art icons (6 categories) | `frontend/components/CategoryIcons.jsx` |
 | ✅ | v1 | Marquee strip between sections (paused on hover, reduced-motion safe) | `frontend/app/[locale]/page.js` |
 | ✅ | v1 | Producers grid with skeleton loaders | `frontend/components/ProducerCard.jsx`, `Skeleton.jsx` |

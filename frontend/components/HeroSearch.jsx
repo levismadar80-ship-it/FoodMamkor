@@ -144,6 +144,7 @@ export default function HeroSearch({
   placeholders,
   srLabel,
   className = "",
+  takeFocus = false,
 }) {
   const t = useTranslations("search.hero");
   const tRoot = useTranslations();
@@ -396,6 +397,9 @@ export default function HeroSearch({
         ref={inputRef}
         id={inputId}
         data-testid="hero-search"
+        // MEH-3080: the header's search sheet opens with the field ready to
+        // type in; useDialogFocus moves focus to [data-autofocus].
+        data-autofocus={takeFocus ? "" : undefined}
         type="text"
         value={value}
         onChange={(e) => {
@@ -536,9 +540,11 @@ export default function HeroSearch({
                   >
                     {/* MEH-3076: on /en the English name (the match is on the Hebrew
                         name, so there is nothing to highlight in it). */}
-                    {categoryLabel(tRoot, c) === c.name
-                      ? highlightMatch(c.name, trimmed, { inverted: true })
-                      : categoryLabel(tRoot, c)}
+                    <span>
+                      {categoryLabel(tRoot, c) === c.name
+                        ? highlightMatch(c.name, trimmed, { inverted: true })
+                        : categoryLabel(tRoot, c)}
+                    </span>
                   </Row>
                 );
               })}
@@ -557,7 +563,9 @@ export default function HeroSearch({
                     onSelect={() => navigate({ kind: "city", data: city })}
                     onHover={() => setHighlightIdx(i)}
                   >
-                    {highlightMatch(city, trimmed, { inverted: true })}
+                    {/* MEH-3080: one span, or the flex-col Row put each part
+                        of a highlighted name («בית» «לחם» «הגלילית») on its own line. */}
+                    <span>{highlightMatch(city, trimmed, { inverted: true })}</span>
                   </Row>
                 );
               })}

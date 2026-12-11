@@ -64,16 +64,13 @@ describe("header — prefetch on intent (MEH-3628)", () => {
     expect(prefetch.mock.calls).toEqual([["/"]]);
   });
 
-  it("a page link in the pill prefetches its own href; the open page does not", () => {
+  // MEH-3080: the pill's page links (and so their own-href prefetch) left the
+  // desktop header; the logo above is the header's one page link now.
+  it("the pill has no page link but the logo to prefetch (MEH-3080)", () => {
     const { container } = render(<Header />);
-    const map = container.querySelector('header nav a[href="/map"]');
-    const open = container.querySelector('header nav a[aria-current="page"]');
-    expect(map).not.toBeNull();
-    // /about is open, and it is one of the pill's links: the case below needs it.
-    expect(open?.getAttribute("href")).toBe("/about");
-    fireEvent.pointerEnter(map);
-    fireEvent.pointerEnter(open);
-    expect(prefetch.mock.calls).toEqual([["/map"]]);
+    const links = [...container.querySelectorAll("header nav a")].map((a) => a.getAttribute("href"));
+    expect(links).not.toContain("/map");
+    expect(links).not.toContain("/about");
   });
 });
 

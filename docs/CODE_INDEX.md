@@ -972,7 +972,6 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `LanguageToggle.jsx` | — אין כותרת — |
 | `Lightbox.jsx` | — אין כותרת — |
 | `ListingHubTabs.jsx` | MEH-2859 — the one tab row for everything date-bound at the businesses: «אירועים» · «חוויות» · «קבוצות רכישה» · «סלי הפתעה». … |
-| `LocationBanner.jsx` | — אין כותרת — |
 | `LocationModal.jsx` | — אין כותרת — |
 | `LoginPromptGoogle.jsx` | — אין כותרת — |
 | `LoginPromptModal.jsx` | — אין כותרת — |
@@ -1379,8 +1378,9 @@ UPDATE_CODE_INDEX=1 pytest tests/test_meh3604_code_index.py
 | `[locale]/home/HomeCategoryGrid.jsx` | — אין כותרת — |
 | `[locale]/home/HomeClient.jsx` | — אין כותרת — |
 | `[locale]/home/HomeHero.jsx` | — אין כותרת — |
-| `[locale]/home/HomeHolidayShelf.jsx` | The homepage holiday shelf (MEH-3993): around a holiday, an editorial row of 3–5 businesses that match the holiday's search (chanuka → «שמן זית»), with an … |
-| `[locale]/home/HomeHolidayStory.jsx` | The home page's story card (MEH-3994): while a holiday is up and a published story is tied to it, one editorial card — cover, eyebrow, serif heading, one-line … |
+| `[locale]/home/HomeHolidayShelf.jsx` | The home page's ONE seasonal section (MEH-3080, 11/12): the holiday's heading, its story as one line (HomeHolidayStory.jsx), the holiday shelf below and … |
+| `[locale]/home/HomeHolidayStory.jsx` | The holiday's story on the home page, as ONE line inside the seasonal section (MEH-3080, 11/12): the story's eyebrow and its title, linking to … |
+| `[locale]/home/HomeLocationControl.jsx` | The home page's ONE place that asks where the visitor is (MEH-3080, 11/12): a short row right above the businesses list, «איפה אתם?» with a city button and … |
 | `[locale]/home/HomeProducersGrid.jsx` | — אין כותרת — |
 | `[locale]/home/HomeReviewNudge.jsx` | «איך היה אצל X?» on home for a visitor who contacted a business 2–14 days ago, with «כתבו ביקורת» to that business's review form (MEH-4092: 17 of 18 live … |
 | `[locale]/home/HomeSeasonalNow.jsx` | The "עכשיו בעונה" homepage module — an editorially curated strip of businesses whose seasonal mark has not expired. … |

@@ -48,8 +48,12 @@ export const HomeCategoryGrid = forwardRef(
     const t = useTranslations();
     if (tiles.length === 0) return null;
     return (
+      // MEH-3080 (11/12): data-chat-hide steps the phone chat button aside
+      // while the row is on screen, so it does not catch taps meant for the
+      // last tiles (ChatWidget.jsx, MEH-2835 PR 2); desktop keeps it.
       <div
         ref={ref}
+        data-chat-hide=""
         role="group"
         aria-label={t("producers.filters.category_label")}
         className="-mx-4 px-4 mb-4 flex gap-2.5 overflow-x-auto pb-2 scrollbar-hide snap-x snap-proximity scroll-px-4 md:mx-0 md:px-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-6 lg:grid-cols-10 md:gap-4"

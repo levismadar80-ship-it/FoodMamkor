@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import api from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations } from "next-intl";
-import { getRecentlyViewedIds } from "@/lib/recently-viewed";
+import { forgetRecentlyViewed, getRecentlyViewedIds } from "@/lib/recently-viewed";
 import { useUserCity } from "@/lib/use-user-city";
 import { DELIVERY_DAYS } from "@/lib/delivery-days";
 import { getUserLocation, roundCoord, setUserLocation } from "@/lib/user-location";
@@ -45,7 +45,8 @@ import { producerPath } from "@/lib/producer-path";
 import { useHomeFilterGate } from "@/lib/use-home-filter-gate";
 import { restoreScrollTo } from "@/lib/restore-scroll";
 
-const PAGE_SIZE = 8;
+// Exported so the hero's photo row (HomeHero.jsx) can skip the grid's first page.
+export const PAGE_SIZE = 8;
 
 // MEH-2714: the last /stats answer, kept for the life of the JS document. On a
 // back-navigation the trust band used to start from its skeleton again (90px)
@@ -248,7 +249,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   // server's default list is never swapped under the reader.
   useHomeFilterGate(producersLoading);
   // MEH-1269: geoLoading is now real — true while getCurrentPosition + the geo
-  // fetch are in flight, so the HomeHero home.hero.searching ("בחיפוש…")
+  // fetch are in flight, so the home location control's home.location.searching ("בחיפוש…")
   // spinner actually shows (previously a dead const with no setter).
   const [geoLoading, setGeoLoading] = useState(false);
   // MEH-1269: {lat, lng} while a geographic "קרוב אליי" filter is active, else
@@ -272,6 +273,9 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   // (FilterChipsBar.jsx) and /producers' (ProducersClient.jsx:156).
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   const [recentlyViewed, setRecentlyViewed] = useState([]);
+  // MEH-3080: the strip sits near the top now and keeps empty frames until
+  // this is true, so the page below does not move when the cards arrive.
+  const [recentlyViewedSettled, setRecentlyViewedSettled] = useState(false);
   const [showNewUserHint, setShowNewUserHint] = useState(false);
   const { city: userCity, setCity: setUserCity } = useUserCity();
   const [locationModalOpen, setLocationModalOpen] = useState(false);
@@ -359,6 +363,9 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     // ignores legacy storage shapes.
     const ids = getRecentlyViewedIds();
     if (ids.length > 0) {
+      // MEH-3080: ids the server answers 404 for are forgotten, so the
+      // strip above the categories reserves room for them once at most.
+      const gone = [];
       Promise.all(
         ids.map((id) =>
           api
@@ -369,9 +376,18 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
               const parsed = ProducerDetailSchema.safeParse(r.data);
               return parsed.success ? parsed.data : null;
             })
-            .catch(() => null),
+            .catch((err) => {
+              if (err?.response?.status === 404) gone.push(id);
+              return null;
+            }),
         ),
-      ).then((results) => setRecentlyViewed(results.filter(Boolean)));
+      ).then((results) => {
+        forgetRecentlyViewed(gone);
+        setRecentlyViewed(results.filter(Boolean));
+        setRecentlyViewedSettled(true);
+      });
+    } else {
+      setRecentlyViewedSettled(true);
     }
   }, []);
 
@@ -1131,7 +1147,7 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     visibleCount,
     producersLoading,
     geoLoading,
-    recentlyViewed,
+    recentlyViewed, recentlyViewedSettled,
     showNewUserHint,
     locationModalOpen,
     setLocationModalOpen,

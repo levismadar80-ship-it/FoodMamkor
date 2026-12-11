@@ -156,7 +156,9 @@ export const CHAT_LAUNCHER_NAME = new RegExp(
  *
  * Locators: `getByTestId` first (docs/E2E-LOCATORS.md). Existing ids used:
  *           `hero-search` · `hero-search-submit` · `hero-search-dropdown` ·
- *           `hero-search-history` · `hero-chips-row` · `hero-delivery-cta` ·
+ *           `hero-search-history` (inside `header-search-sheet` since
+ *           MEH-3080) · `home-location-control` · `home-location-near-me` ·
+ *           `home-location-city` (the hero chips moved there, MEH-3080 11/12) ·
  *           `trust-lead` · `trust-count` · `trust-count-value` · `trust-count-skeleton` · `home-filter-row` ·
  *           `home-promoted-chip-<key>` · `home-filters-button` ·
  *           `home-active-filter-<key>` · `location-filter-chip` ·
@@ -219,6 +221,7 @@ export const mobileOnly = (info: TestInfo, why: string) => test.skip(isDesktop(i
 
 // ── copy ────────────────────────────────────────────────────────────────────
 export const HERO = he.home.hero;
+export const LOCATION = he.home.location;
 export const SEARCH_PH = he.home.search.placeholders;
 export const HERO_SEARCH = he.search.hero;
 export const PROD = he.home.producers;
@@ -580,7 +583,7 @@ export async function gotoHome(page: Page, path = "/"): Promise<void> {
   await page.goto(path);
   // Count gates first (they RETRY; the strict checks the tests run would throw
   // instead of waiting if a stray copy ever landed INSIDE the landmark).
-  await expect(scope(page).getByTestId("hero-search")).toHaveCount(1, FIRST_PAINT);
+  await expect(scope(page).getByTestId("home-location-control")).toHaveCount(1, FIRST_PAINT);
   await expect(scope(page).getByTestId("home-filter-row")).toHaveCount(1, FIRST_PAINT);
 }
 
@@ -815,9 +818,21 @@ export const promotedChip = (page: Page, key: string) => scope(page).getByTestId
 export const filtersButton = (page: Page) => scope(page).getByTestId("home-filters-button");
 export const sheetPanel = (page: Page) => page.locator("#filter-sheet-panel"); // portalled to <body> — unscoped
 export const counter = (page: Page) => scope(page).getByTestId("producers-counter");
-export const heroSearch = (page: Page) => scope(page).getByTestId("hero-search");
+// MEH-3080 (Sapir 11/12, Airbnb): the search field lives in the header's
+// search sheet, portalled to <body> — open it first with openSearch().
+export const searchSheet = (page: Page) => page.getByTestId("header-search-sheet");
+export const heroSearch = (page: Page) => searchSheet(page).getByTestId("hero-search");
+/** Tap the header's search control for this viewport and wait for the focused field. */
+export async function openSearch(page: Page): Promise<void> {
+  await page
+    .locator('[data-testid="header-search-mobile"], [data-testid="header-search"]')
+    .filter({ visible: true })
+    .click();
+  await expect(heroSearch(page)).toBeFocused(FIRST_PAINT);
+}
 export const backToTop = (page: Page) => page.getByTestId("back-to-top"); // position:fixed, mounted inside the landmark
-export const nearMe = (page: Page) => scope(page).getByTestId("hero-chips-row").getByRole("button", { name: HERO.near_me });
+// MEH-3080 (11/12): near-me lives in the one location control above the list.
+export const nearMe = (page: Page) => scope(page).getByTestId("home-location-near-me");
 
 export type Box = { x: number; y: number; width: number; height: number };
 export async function box(l: Locator): Promise<Box> {

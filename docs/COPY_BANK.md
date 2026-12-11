@@ -20,12 +20,12 @@
 ### Subtitle — Homepage hero
 | Field | Value |
 |---|---|
-| **Current** | `ישר מהמקור אליכם. בתי עסק שכבר בדקנו בשבילכם.` |
-| **Previous** | `ישר מהמקור הביתה. בתי עסק שכבר בדקנו בשבילך.` (MEH-2661, 04/11 — the neutral-address sweep) · `ישר מהמקור אלייך. בתי עסק שכבר בדקנו בשבילך.` (the value still live on the site) · `ישר מהמקור אלייך. עסקים שכבר בדקנו בשבילך.` (MEH-620 wording; `עסקים` → `בתי עסק` in MEH-1308) · earlier `בתי עסק מקומיים, כולם במקום אחד.` |
+| **Current** | `ישר מהמקור אליכם: מהחווה, מהמאפייה ומהמטבחים הקרובים` (en: `From the farm, the bakery and the kitchens near you.`, MEH-3080, decided by the owner 11/12) |
+| **Previous** | `ישר מהמקור אליכם. בתי עסק שכבר בדקנו בשבילכם.` (MEH-2842; «בדקנו» read as an overclaim, MEH-1692) · `ישר מהמקור הביתה. בתי עסק שכבר בדקנו בשבילך.` (MEH-2661, 04/11 — the neutral-address sweep) · `ישר מהמקור אלייך. בתי עסק שכבר בדקנו בשבילך.` (the value still live on the site) · `ישר מהמקור אלייך. עסקים שכבר בדקנו בשבילך.` (MEH-620 wording; `עסקים` → `בתי עסק` in MEH-1308) · earlier `בתי עסק מקומיים, כולם במקום אחד.` |
 | **i18n key** | `home.hero.subtitle` |
 | **Status** | ✅ (MEH-620, PR #690; value corrected per MEH-1308, PR #1904; `אלייך` → `הביתה` in MEH-2661; `הביתה` → `אליכם` in MEH-2842) |
 | **Why** | MEH-522 ideation winner (variant κ). H1 asks "לא ידעת איפה" → Sub answers "אנחנו כבר בדקנו". Closes the arc; uses "כבר" work-already-done signal. **08/11 (MEH-2842):** MEH-2661's `הביתה` reads oddly — Sapir rejected it and approved `אליכם` / `בשבילכם` verbatim. Neutral plural per ADR-014, and it keeps the κ arc intact. |
-| **MEH** | MEH-620 (refs MEH-522) · MEH-2661 · MEH-2842 |
+| **MEH** | MEH-620 (refs MEH-522) · MEH-2661 · MEH-2842 · MEH-3080 |
 
 ### Subtitle — Friday variant
 | Field | Value |
@@ -46,10 +46,10 @@
 ### Near me CTA button
 | Field | Value |
 |---|---|
-| **Current** | `קרוב אלי` |
-| **i18n key** | `home.hero.near_me` |
-| **Status** | ✅ (MEH-41) |
-| **Why** | Short, location-action verb. Mirrors the "קרוב אלייך" theme of the H1. |
+| **Current** | `קרוב אליי` |
+| **i18n key** | `home.location.near_me` |
+| **Status** | ✅ (MEH-41; MEH-3080 moved it from the hero to the one location row above the businesses list, HomeLocationControl.jsx) |
+| **Why** | Short, location-action verb. |
 | **MEH** | MEH-41 (location feature) |
 
 ### Header banner CTA
