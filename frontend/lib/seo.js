@@ -820,10 +820,11 @@ function buildWebSiteNode(locale = "he") {
  * MEH-804: homepage site-level JSON-LD. Emits the Organization + WebSite
  * graph (the homepage previously carried no structured data at all). The
  * SearchAction it used to add was removed in MEH-3638 (Google retired the
- * sitelinks search box). Shares the `#organization` / `#website` @ids with
- * buildJsonLd() (seo.js:297-315) so the cross-page entity graph stays
- * consistent. Standalone — the homepage has no producer FoodEstablishment to
- * describe.
+ * sitelinks search box; the site's search is /producers?q=, linked from the
+ * header, not from markup). Its two nodes come from buildOrganizationNode()
+ * and buildWebSiteNode(), the same builders buildJsonLd() uses, so the
+ * `#organization` / `#website` @ids match across pages. Standalone — the
+ * homepage has no producer FoodEstablishment to describe.
  */
 export function buildHomeJsonLd(locale = "he") {
   // MEH-2192: was a second, hand-written copy of the same node. Now the one
