@@ -129,12 +129,15 @@ def best_split(token: str, names: list[str]) -> str | None:
     if not found:
         stripped = strip_hebrew_prefix(token)
         if stripped != token:
-            found = _split_runs(stripped, names)
+            # Without the typed letter the match is a guess, so every word must
+            # have 3 letters: «שמלחים» is not «מלח ים» (review). One prefix
+            # letter only («ובשמןזית» stays), like the listing's own rule.
+            found = _split_runs(stripped, names, min_part=3)
     scored = [(-count, run.count(" "), run) for run, count in found.items()]
     return min(scored)[2] if scored else None
 
 
-def _split_runs(token: str, names: list[str]) -> Counter[str]:
+def _split_runs(token: str, names: list[str], min_part: int = MIN_PART) -> Counter[str]:
     """Each run of 2..MAX_RUN consecutive words of a name that spells
     `token` (finals ignored), with how many names hold it."""
     key = token.translate(_UNFINAL)
@@ -145,7 +148,7 @@ def _split_runs(token: str, names: list[str]) -> Counter[str]:
         for size in range(2, MAX_RUN + 1):
             for start in range(len(words) - size + 1):
                 run = words[start : start + size]
-                if all(len(w) >= MIN_PART for w in run) and (
+                if all(len(w) >= min_part for w in run) and (
                     "".join(run).translate(_UNFINAL) == key
                 ):
                     found.add(" ".join(run))

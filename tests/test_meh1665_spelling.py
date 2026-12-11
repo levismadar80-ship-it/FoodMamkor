@@ -83,6 +83,13 @@ class TestBestSplit:
     def test_prefix_letter_is_dropped(self):
         assert best_split("בשמןזית", ["שמן זית כתית"]) == "שמן זית"
 
+    def test_after_a_dropped_letter_short_words_do_not_count(self):
+        # «שמלחים» would be ש + «מלח ים»; a 2-letter word is too weak a guess
+        assert best_split("שמלחים", ["מלח ים"]) is None
+
+    def test_a_letter_that_is_not_a_prefix_stays(self):
+        assert best_split("דשמןזית", ["שמן זית"]) is None
+
     def test_a_split_as_typed_wins_over_dropping_a_letter(self):
         # «הדבש» is a real first word here; the ה is not a prefix to drop
         assert best_split("הדבשהזה", ["הדבש הזה", "דבש הזה"]) == "הדבש הזה"
