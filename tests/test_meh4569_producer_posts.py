@@ -223,16 +223,35 @@ def test_fail_open_saves(client, db, monkeypatch):
     assert r.status_code == 201
 
 
-def test_pending_business_skips_the_ai_and_the_alert(
+def test_pending_business_is_checked_too_and_sends_no_alert(
     client, db, monkeypatch, _no_alert_fanout
 ):
+    # Its posts go public at approval and nothing checks them then.
     calls = _verdict(monkeypatch, "REJECTED")
-    _producer, user = _owner(db, status="pending")
+    producer, user = _owner(db, status="pending")
     r = client.post(
         "/producers/me/posts", json={"body": "שלום"}, headers=auth_header(user)
     )
+    assert r.status_code == 422
+    assert len(calls) == 1
+    _verdict(monkeypatch, "APPROVED")
+    ok = client.post(
+        "/producers/me/posts", json={"body": "שלום"}, headers=auth_header(user)
+    )
+    assert ok.status_code == 201
+    assert _no_alert_fanout == []
+
+
+def test_flagged_post_sends_no_follower_alert(
+    client, db, monkeypatch, _no_alert_fanout
+):
+    _verdict(monkeypatch, "FLAGGED")
+    monkeypatch.setattr(moderation, "fire_content_edit", lambda *a, **k: None)
+    _producer, user = _owner(db)
+    r = client.post(
+        "/producers/me/posts", json={"body": "טקסט גבולי"}, headers=auth_header(user)
+    )
     assert r.status_code == 201
-    assert calls == []
     assert _no_alert_fanout == []
 
 

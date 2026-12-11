@@ -2792,8 +2792,9 @@ Table `producer_posts` (`app/models/producer_posts.py`): `id`, `producer_id` →
 GET    /producers/me/posts                       producer  — 120/min — the business's live posts, newest first
 POST   /producers/me/posts                       producer  — require_verified_producer — 20/hr — body {body (1–300), image_url?, days (7|30|90)};
                                                              cap first (11th live → 409), image must be her own upload to our cloud (assert_own_upload, else 403),
-                                                             AI check kind "post" (REJECTED → 422, FLAGGED → saved + admin digest line);
-                                                             a business not approved yet skips the AI check and the alert (the admin sees its posts when approving)
+                                                             AI check kind "post" for every business, approved or not (REJECTED → 422,
+                                                             FLAGGED → saved + admin digest line, no follower alert); the cap is checked again
+                                                             under a row lock on the business; alert only when approved and not FLAGGED
 DELETE /producers/me/posts/{post_id}             producer  — own post only, else 404
 GET    /admin/producers/{producer_id}/posts      admin     — the business's live posts (admin edit page)
 DELETE /admin/producers/{producer_id}/posts/{post_id}  admin  — a post of another business under the path → 404

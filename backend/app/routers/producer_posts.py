@@ -3,7 +3,7 @@ Module:   producer_posts (router)
 Purpose:  A business writes, lists and deletes the short updates on its page
           (MEH-4569); the admin lists and deletes them for any business.
 Touches:  DB table producer_posts; Claude Haiku through
-          services/approved_edit_moderation.check_item; the follower alert
+          services/approved_edit_moderation (ITEM_CHECKS["post"]); the follower alert
           (services/producer_posts.fire_new_post_alert).
 Does NOT: serve the public page: live posts ride on the business payload
           (services/producer_detail.py detail_payload → `posts`).
@@ -30,7 +30,7 @@ from app.models import Producer, User
 from app.models.producer_posts import ProducerPost
 from app.rate_limit import limiter
 from app.schemas.producer_posts import ProducerPostCreate, ProducerPostOut
-from app.services.approved_edit_moderation import check_item
+import app.services.approved_edit_moderation as moderation
 from app.services.image_ownership import assert_own_upload
 from app.services.producer_posts import (
     fire_new_post_alert,
@@ -84,17 +84,20 @@ def create_my_post(
     assert_own_upload(user, data.image_url)
     # MEH-4184 contract, before anything is written: REJECTED → 422,
     # FLAGGED → saved and one line in the admin digest, fail-open → saved.
-    # A business that is not approved yet is skipped, like every item under
-    # this contract: its page is not public, and the admin who approves the
-    # business sees its live updates on the edit page and can delete them.
-    check_item(
-        background_tasks,
-        producer,
-        None,
-        {"body": data.body},
-        "post",
-        _test_cause(producer, user),
-    )
+    # Unlike other items, a business not approved yet is checked too: its
+    # posts go public the moment it is approved, and nothing checks them then.
+    fields, surface, label = moderation.ITEM_CHECKS["post"]
+    texts = moderation.changed_texts(None, {"body": data.body}, fields)
+    verdict = moderation.check_or_reject(texts, surface)
+    public = producer.status == "approved"
+    if verdict == "FLAGGED" and public:
+        moderation.fire_content_edit(
+            background_tasks, producer, [label], True, _test_cause(producer, user)
+        )
+    # The cap again under a row lock, so two parallel posts cannot both pass
+    # it. Taken after the AI call, so the lock is not held while it runs.
+    db.query(Producer).filter(Producer.id == producer.id).with_for_update().first()
+    enforce_cap(live_post_count(db, producer.id), "posts")
     now = utc_now()
     post = ProducerPost(
         producer_id=producer.id,
@@ -107,7 +110,9 @@ def create_my_post(
     db.add(post)
     db.commit()
     db.refresh(post)
-    if producer.status == "approved":
+    # A borderline post waits for the admin's look before it reaches anyone's
+    # phone: a sent alert cannot be taken back by a delete.
+    if public and verdict != "FLAGGED":
         fire_new_post_alert(background_tasks, db, producer, post)
     return post
 
