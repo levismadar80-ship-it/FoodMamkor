@@ -33,6 +33,13 @@ vulnerable patterns.
 Mehamakor stores skill content **once** under `.agents/skills/` and exposes
 it to the harness via symlinks under `.claude/skills/`.
 
+**The four `mehamakor-*` skills also live in Sapir's claude.ai account (11/12/2026).**
+A cloud session loads both copies, and on 11/12 they differed in real rules
+(each had changes the other lacked). The repo copy is the source: change it
+here first, then propose the same text to the account copy.
+`bash scripts/check-account-skill-drift.sh` (cloud sessions only) names any
+shared skill whose two copies differ.
+
 | Path | Role | Git mode | Count |
 |---|---|---|---|
 | `.agents/skills/<name>/SKILL.md` | Canonical content (source of truth) | `100644` (real file) | **85** |
