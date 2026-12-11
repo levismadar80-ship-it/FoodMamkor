@@ -10,6 +10,7 @@ import ProductPrice from "@/components/ProductPrice";  // MEH-2936
 import AdminProductImageButton from "@/components/admin/AdminProductImageButton";  // MEH-3456
 import AdminProductSourcePicker from "@/components/admin/AdminProductSourcePicker"; // MEH-3977
 import AdminProductRenameButton from "@/components/admin/AdminProductRenameButton"; // MEH-4286
+import AdminProductSizesButton from "@/components/admin/AdminProductSizesButton"; // MEH-4554
 import Input from "@/components/ui/Input";
 import ProductDescriptionSuggest from "@/components/ProductDescriptionSuggest"; // MEH-3479
 import Button from "@/components/ui/Button";
@@ -22,7 +23,8 @@ import Pressable from "@/components/ui/Pressable";
  *           catalogue the owner will receive with the claim link: list, add
  *           (name, description, price) and delete (MEH-2321 chunk D).
  *           MEH-4286: also on a LIVE page with no owner yet (`live`), and a
- *           rename per row (AdminProductRenameButton).
+ *           rename per row (AdminProductRenameButton). MEH-4554: sizes per
+ *           row (AdminProductSizesButton).
  * Touches:  POST /admin/producers/{id}/products ·
  *           PATCH + DELETE /admin/producers/{id}/products/{product_id}
  *           (producer_claim.py). All answer 409 once the page is claimed;
@@ -37,7 +39,7 @@ import Pressable from "@/components/ui/Pressable";
  *           app/[locale]/admin/producers/[id]/edit/page.js (gates: a draft, or
  *           a live page with has_owner === false).
  * History:  MEH-2326; MEH-3456 (photo per product); MEH-3973 (price optional);
- *           MEH-4286 (live ownerless page, rename).
+ *           MEH-4286 (live ownerless page, rename); MEH-4554 (sizes).
  */
 const EMPTY_FORM = { name: "", description: "", price_min: "", price_max: "" };
 
@@ -173,6 +175,14 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                 producerId={producerId}
                 productId={p.id}
                 initialSource={p.source_producer ?? null}
+              />
+              <AdminProductSizesButton
+                productId={p.id}
+                name={p.name}
+                variants={p.variants || []}
+                onSaved={(variants) =>
+                  setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, variants } : x)))
+                }
               />
               {confirmId === p.id ? (
                 <span className="flex items-center gap-2" data-testid="draft-product-confirm">
