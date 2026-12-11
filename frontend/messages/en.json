@@ -6255,7 +6255,7 @@
         "s5": "Your business page shows only the town. Don't want a pin at the exact spot on the map? Under «Precision» choose «Approximate». Customers see the full address only after you confirm their order.",
         "s6": "2. Days and hours for each point",
         "s7": {
-          "i0": "In the «Orders» tab, on the «When you hand over orders» card, there is a row for each day. Tap a day and «Add hours», choose «Pickup» or «Delivery», and set from what time to what time.",
+          "i0": "In the «Orders» tab, on the «When you hand over orders» card, there is a row for each day. Tap a day and «Add hours», choose «Pickup» or «Delivery», and set when it starts and when it ends.",
           "i1": "A point open on other days or hours, like a stall open only on Tuesdays? Open «Hours per pickup point», tick «Different hours for this point» next to it and give it its own hours."
         },
         "s8": "Pickup hours apply to every point",
