@@ -58,6 +58,7 @@ vi.mock("@phosphor-icons/react", () => {
     InstagramLogo: Stub,
     Phone: Stub,
     Receipt: Stub,
+    CalendarCheck: Stub,
     WhatsappLogo: Stub,
     Megaphone: Stub, // MEH-3585: the WhatsApp channel / group icons (module-scope in CHANNELS)
     UsersThree: Stub,

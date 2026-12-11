@@ -514,6 +514,8 @@ class ProducerDetailOut(ProducerListOut):
     # MEH-296: extra contact channels (mirror website; owner-editable).
     facebook: str | None = None
     external_order_form: str | None = None
+    # MEH-4564: table-booking link (contact channel "reservation").
+    reservation_url: str | None = None
     # MEH-1677: the business's opt-out for the "לא מגיעים אליך?" CTA. Defaults
     # true so a row written before the column existed (or any client reading an
     # older payload) keeps the CTA rather than silently losing it -- the failure

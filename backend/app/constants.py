@@ -183,6 +183,7 @@ CONTACT_METHODS: tuple[str, ...] = (
     "instagram",
     "facebook",
     "external_order",
+    "reservation",  # MEH-4564
 )
 
 

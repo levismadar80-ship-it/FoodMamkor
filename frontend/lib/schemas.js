@@ -518,6 +518,8 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
   instagram: z.string().nullable().optional(),
   facebook: z.string().nullable().optional(),
   external_order_form: z.string().nullable().optional(),
+  // MEH-4564: the table-booking link (contact channel "reservation").
+  reservation_url: z.string().nullable().optional(),
   // MEH-1677: the business's opt-out for the coverage-request CTA. Declared
   // here rather than baselined in KNOWN_UNDECLARED because z.object STRIPS
   // undeclared keys -- an omission would delete the flag from every parsed

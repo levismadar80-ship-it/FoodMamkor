@@ -30,6 +30,7 @@ export const EMPTY_PRODUCER_FORM = {
   // MEH-296 3d
   facebook: "",
   external_order_form: "",
+  reservation_url: "", // MEH-4564
   city: "",
   lat: "",
   lng: "",
@@ -178,6 +179,7 @@ export function formFromInitial(initial) {
     // MEH-296 3d
     facebook: initial.facebook ?? "",
     external_order_form: initial.external_order_form ?? "",
+    reservation_url: initial.reservation_url ?? "",
     short_description: initial.short_description ?? "",
     owner_bio: initial.owner_bio ?? "",
     secondary_phone: initial.secondary_phone ?? "",

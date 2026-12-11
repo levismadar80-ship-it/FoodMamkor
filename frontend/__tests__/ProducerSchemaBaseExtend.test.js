@@ -42,6 +42,8 @@ const DETAIL_ONLY = [
   "instagram",
   "facebook",
   "external_order_form",
+  // MEH-4564: detail-only, like external_order_form (ProducerDetailOut).
+  "reservation_url",
   // MEH-1677: detail-only, verified against the committed field snapshot
   // rather than assumed — producer_contract_snapshot.json has it on
   // ProducerDetailOut and NOT on ProducerListOut.

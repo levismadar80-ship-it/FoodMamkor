@@ -263,6 +263,7 @@ def admin_create_producer_row(
         # MEH-296 3d: admin-create parity for the new channels.
         facebook=data.facebook,
         external_order_form=data.external_order_form,
+        reservation_url=data.reservation_url,  # MEH-4564
         slug=stored_slug,
         top_product_name=data.top_product_name,
         price_range=data.price_range,

@@ -129,6 +129,7 @@ def detail_extra(detail: Any, clip: Any) -> dict[str, Any]:
         "places": [_place(loc) for loc in detail.locations[:20]],
         "sold_in_stores": list(detail.partner_stores)[:30],
         "external_order_form": detail.external_order_form,
+        "reservation_url": detail.reservation_url,  # MEH-4564
         "story": clip(detail.owner_bio, 600),
         "established_year": detail.established_year,
         "video": detail.video.url if detail.video else None,
@@ -250,6 +251,7 @@ BUSINESS_FIELDS_SHOWN: frozenset[str] = frozenset(
         "locations",
         "partner_stores",
         "external_order_form",
+        "reservation_url",
         "owner_bio",
         "established_year",
         "video",
