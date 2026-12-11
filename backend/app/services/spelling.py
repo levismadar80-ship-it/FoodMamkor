@@ -3,11 +3,13 @@ Module:   spelling
 Purpose:  Correct a misspelt search word to a word that is in the catalog
           («גבינע» → «גבינה», «עזים» → «עיזים», «שוקולט» → «שוקולד»), for a
           search that found nothing. Used by the hero dropdown's fallback
-          chain (routers/search.py), which then shows «מציגים תוצאות עבור …».
+          chain (routers/search.py) and, since MEH-4562, by the results page
+          (/producers?q=, search_service.search_result), before its
+          meaning-based fallback; both show «מציגים תוצאות עבור …».
 Touches:  products, producers, categories (read: name), with pg_trgm.
 Does NOT: change what an exact query finds or how it ranks — it only runs
-          after the query found nothing. Does not rewrite the results page
-          (/producers?q=), which never swaps a query (MEH-4095).
+          after the query found nothing. The results page does not drop
+          words (MEH-4095); only the dropdown does.
 Related:  app/services/natural_search.py (fallback_queries),
           app/services/producer_listing.py (_token_search_filter, is_business),
           revision 20261206_1400_b7d3e9a1c5f2 (pg_trgm + the name indexes).

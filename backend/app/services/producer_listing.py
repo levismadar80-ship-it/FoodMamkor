@@ -1413,7 +1413,7 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     present), has_delivery, verified, kosher, city, near_city (MEH-2602),
     grass_fed, gluten_free, vegan, vegetarian, lactose_free, no_added_sugar,
     low_carb (MEH-1934), allergen_free (MEH-4360), sort, search_q, limit,
-    offset, exclude, ids (MEH-4369), created_before (MEH-2109, cursor paging).
+    offset, exclude, ids (MEH-4369), created_before (MEH-2109), log_search (MEH-4562).
     (MEH-1259: `organic` removed — the public ?organic filter is gone.)
     (MEH-1282: `require_physical` — geo-only opt-in for the has_physical_location
     filter; default False so delivery-only producers appear in geo results.)
@@ -1478,9 +1478,8 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
     # MEH-3415 — nothing for the query as typed: re-read it on the other
     # keyboard layout ("sca" -> "דבש") and try once, with every other filter
     # unchanged. Only on a miss, so a real word with results is never rewritten.
-    # MEH-4095: dropping words is NOT done here — this list has no place to
-    # say «showing results for …», and a silent swap would misreport the page.
-    # Only the hero dropdown relaxes (routers/search.py), with its note.
+    # MEH-4095: dropping words is NOT done here (only routers/search.py).
+    # MEH-4562: spelling is corrected after this, in search_service.search_result.
     if total_count == 0 and search_q:
         alternative = layout_alternative(search_q.strip())
         if alternative:
@@ -1488,8 +1487,9 @@ def build_producers_query(db: Session, **filters: Any) -> tuple[list[Producer], 
             alt_total = alt_count_q.scalar() or 0
             if alt_total:
                 q, count_q, total_count = alt_q, alt_count_q, alt_total
-    # Logged as typed, with the count actually served.
-    _log_search(db, search_q, total_count)
+    # Logged as typed; a spelling re-run passes log_search=False (MEH-4562).
+    if filters.get("log_search", True):
+        _log_search(db, search_q, total_count)
     results = _finalize_results(
         q,
         db,

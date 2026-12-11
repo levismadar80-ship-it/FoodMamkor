@@ -55,6 +55,7 @@ import { useAuth } from "@/lib/auth-context";
 import api from "@/lib/api";
 import { useCatalogSnapshot } from "@/lib/use-catalog-snapshot";
 import EnSearchNotice from "@/components/EnSearchNotice";
+import SearchCorrectionNote from "@/components/SearchCorrectionNote"; // MEH-4562
 import { CategoriesResponseSchema } from "@/lib/api-responses";
 import Button from "@/components/ui/Button";
 import ButtonSpinner from "@/components/ButtonSpinner";
@@ -208,6 +209,12 @@ export default function ProducersClient({
   const sentinelRef = useRef(null);
 
   const [searchQ, setSearchQ] = useState(() => searchParams.get("q") || "");
+  // MEH-4562: the query the backend searched instead of searchQ, when it
+  // corrected a misspelt word (X-Corrected-Query); null otherwise.
+  const [correctedQ, setCorrectedQ] = useState(null);
+  // MEH-4562: «לחפש בכל זאת» was pressed for this exact query — ask for it as
+  // typed. A new query differs from it, so the next search corrects again.
+  const asTypedRef = useRef("");
 
   // MEH-1081 (MEH-1077 DISC-04): canonical category axis — chip row backed by
   // ?category=<id>. MEH-1465: multi-select — categoryFilter is now an ARRAY of
@@ -334,11 +341,13 @@ export default function ProducersClient({
     if (city && dayFilterRef.current.length) params.delivery_days = dayFilterRef.current;
     if (orderDateRef.current) params.order_date = orderDateRef.current; // MEH-4074
     if (q) params.q = q;
+    if (q && asTypedRef.current === q) params.as_typed = true; // MEH-4562
     // MEH-1465: pass the whole array — api serializes it as repeated ?category=.
     if (category?.length) params.category = category;
     if (Object.keys(params).length === 0) {
       filterReqRef.current += 1; // drop any fetch still in flight
       setFilteredItems(null);
+      setCorrectedQ(null);
       setLoading(false);
       return;
     }
@@ -353,12 +362,14 @@ export default function ProducersClient({
     const reqId = ++filterReqRef.current;
     const isLatest = () => reqId === filterReqRef.current;
     setLoading(true);
+    setCorrectedQ(null); // MEH-4562: never the previous query's note
     api
       .get("/producers", { params: { ...params, limit: FILTER_LIMIT, offset: 0 } })
       .then((r) => {
         if (!isLatest()) return;
         const items = Array.isArray(r.data) ? r.data : [];
         setFilteredItems(items);
+        setCorrectedQ(readCorrectedQuery(r.headers));
         trackEvent("producers_filter_results", { count: items.length });
       })
       .catch(() => { if (isLatest()) setFilteredItems([]); })
@@ -749,6 +760,13 @@ export default function ProducersClient({
     trackEvent("order_date_filter", { set: Boolean(date) });
   };
 
+  // MEH-4562: «לחפש בכל זאת» — the same filters, the query exactly as typed.
+  const searchAsTyped = () => {
+    asTypedRef.current = searchQ;
+    trackEvent("search_as_typed", { surface: "producers" });
+    fetchFiltered(chips, cityFilter, searchQ, categoryFilter);
+  };
+
   // MEH-820: submit/Enter → reuse the existing q machinery (no new fetch logic).
   // Empty term flows through the same clear-q path as the 🔍 chip ×.
   const handleSearchSubmit = (e) => {
@@ -989,6 +1007,19 @@ export default function ProducersClient({
           {t("search_input.submit")}
         </Button>
       </form>
+      {/* MEH-4562: a misspelt word was corrected («שמן זיית» → «שמן זית»).
+          Right under the box and above the filters and the list, where Google,
+          Amazon and Etsy put «Showing results for / Search instead for»: the
+          first thing read after pressing Enter, before any card. */}
+      {searchQ && correctedQ && (
+        <SearchCorrectionNote
+          corrected={correctedQ}
+          original={searchQ}
+          onSearchAsTyped={searchAsTyped}
+          testId="producers-search-correction"
+          className="mb-3 text-sm"
+        />
+      )}
       {/* MEH-1812 notice, moved here from /search when MEH-819 made this the
           one results page. Renders null outside /en. */}
       <EnSearchNotice className="mb-3 text-muted" />
@@ -1329,6 +1360,23 @@ export default function ProducersClient({
       <BackToTop />
     </>
   );
+}
+
+/**
+ * MEH-4562: the query in X-Corrected-Query, decoded (the backend
+ * percent-encodes it: a header is Latin-1 and the query is Hebrew); null when
+ * absent or unreadable.
+ * @param {Record<string, string> | undefined} headers
+ * @returns {string | null}
+ */
+export function readCorrectedQuery(headers) {
+  const raw = headers?.["x-corrected-query"];
+  if (!raw) return null;
+  try {
+    return decodeURIComponent(raw) || null;
+  } catch {
+    return null;
+  }
 }
 
 export function FilterEmptyState({ onClear, onPickCategory, searchQ, categories = [], orderDate = "" }) {
