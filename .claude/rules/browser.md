@@ -39,10 +39,11 @@ Pick the first that can do the job:
 1. API or connector (GitHub, Linear, Drive, Vercel, Railway, Graph API, prod
    `GET /api/*`). For prod `/admin` work this includes the admin connector
    (`https://mehamakor.co.il/api/mcp/admin`, docs/MCP.md «The admin server»):
-   the review queue, any business, leads, the audit log and the counters;
-   adding and updating leads, prefill links, and draft pages with no owner
-   (details, order settings, products, events, a preview link); and the
-   `admin_prepare_*` checks before an owner invite, a claim link, a publish
+   reading the review queue, any business, leads, the audit log and the
+   counters; adding and updating leads; making a prefill link; creating and
+   editing a draft page with no owner (its details and order settings, adding
+   a product or an event, making a preview link); and the `admin_prepare_*`
+   checks before an owner invite, a claim link, a publish
    with consent or a thank-you. Look in your tool list for its tools first.
    While they are missing (the switch is off, or Sapir's weekly passkey
    approval lapsed), say so in the report; don't fall back to Chrome for
@@ -56,8 +57,8 @@ Pick the first that can do the job:
 4. Her Chrome, only for what is signed in there and nowhere else: WhatsApp
    Web, Facebook / Instagram, Meta / Google consoles, and the prod `/admin`
    steps the admin connector doesn't cover (uploading a logo or gallery
-   photos, editing or removing a product or event, anything on a page
-   that already has an owner). The presses that reach a person or go live
+   photos, editing or removing a product or event, approving or rejecting
+   a business, and anything on a page that is not an ownerless draft). The presses that reach a person or go live
    (owner invite, claim link, publish with consent, thanking a suggester)
    are not in the connector, by Sapir's choice (11/12: "tap only outward
    actions"): a thread checks one with its `admin_prepare_*` tool and gives

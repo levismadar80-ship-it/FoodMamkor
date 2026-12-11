@@ -510,25 +510,6 @@ same validation and duplicate checks run.
   `https://mehamakor.co.il/api/mcp/admin`, sign in with the admin account and
   its passkey, approve. Her claude.ai connectors are what project threads use,
   so threads get the tools from there.
-
-**Switching it on in production (chunk 4).** Sapir said yes on 11/12/2026 to
-switching it on once chunks 3b-1 and 3b-2 are in a production release. In
-order:
-
-1. The release with both chunks is live (`GET /api/health` shows its
-   `git_sha`). Each production release still needs her own yes.
-2. Railway, `believable-tenderness`, production environment, backend
-   service: set `MCP_ADMIN_ENABLED=1`. Changing a variable redeploys; nothing
-   else changes.
-3. Check: `GET https://mehamakor.co.il/.well-known/oauth-protected-resource/api/mcp/admin`
-   answers 200 (404 while off).
-4. Sapir connects it in claude.ai as above, with her passkey (only she can).
-5. A thread calls `get_admin_stats` and compares one counter with /admin.
-
-To switch it off: delete the variable (or set it to anything but a true
-value). That deletes every admin grant at boot, so switching it on again
-needs a new approval with the passkey. Staging works the same way, with its
-own variable.
 - **Why not an admin API key in the cloud environment:** a key never expires,
   is not tied to her passkey, and the sandbox proxy refuses POSTs to
   production anyway. OWASP's MCP cheat sheet and Stripe both steer to scoped,
@@ -542,6 +523,25 @@ own variable.
   allowlist with preview and confirm).
 - Tool names do not repeat the public server's (`admin_search_businesses`,
   `admin_get_business`): `OUTPUT_DOCS` is one map keyed by tool name.
+
+**Switching it on in production (chunk 4).** Sapir said yes on 11/12/2026 to
+switching it on once chunks 3b-1 and 3b-2 are in a production release. In
+order:
+
+1. The release with both chunks is live (`GET /api/health` shows its
+   `git_sha`). Each production release still needs her own yes.
+2. Railway, `believable-tenderness`, production environment, backend
+   service: set `MCP_ADMIN_ENABLED=1`, then deploy the staged change so the
+   service restarts with it. Nothing else changes.
+3. Check: `GET https://mehamakor.co.il/.well-known/oauth-protected-resource/api/mcp/admin`
+   answers 200 (404 while off).
+4. Sapir connects it in claude.ai as above, with her passkey (only she can).
+5. A thread calls `get_admin_stats` and compares one counter with /admin.
+
+To switch it off: delete the variable (or set it to anything but a true
+value). That deletes every admin grant at boot, so switching it on again
+needs a new approval with the passkey. Staging works the same way, with the
+same variable in the staging environment.
 
 ## The customer server (MEH-2109)
 
