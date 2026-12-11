@@ -86,6 +86,7 @@ import {
   ORDER_DAY_KEYS,
   getOrderWindowRanges,
   getUpcomingSpecialDates,
+  hasAnyOverride,
   israelNowParts,
   normalizeDayEntries,
 } from "@/lib/order-window-status";
@@ -403,6 +404,136 @@ function SetHeader({ label, setKey }) {
   );
 }
 
+/**
+ * Design pass 09/12 — the two weekly sets as one table: a row for every day
+ * either set is open, Sunday first; a column per set; «סגור» where a set has
+ * no hours that day. Today's row is marked after mount (clock-derived, same
+ * rule as OrderWindowScheduleBlock).
+ */
+function HoursTable({ ordersMap, visitMap, ordersLabel, visitLabel, closedLabel, tableLabel }) {
+  const tDays = useTranslations("producer.detail.order_window.days");
+  const tWindow = useTranslations("producer.detail.order_window");
+  // Same as the ordinary hours card above: the day is read on the client
+  // after hydration (useMountMoment), so server HTML marks no day.
+  const mountMoment = useMountMoment();
+  const todayIndex = mountMoment ? israelNowParts(mountMoment).dayIndex : -1;
+  const days = [0, 1, 2, 3, 4, 5, 6].filter(
+    (d) => (ordersMap?.[d]?.length ?? 0) > 0 || (visitMap?.[d]?.length ?? 0) > 0,
+  );
+  // The same two layers as the hours cards (MEH-1917): consecutive days whose
+  // BOTH columns match merge into one row («ראשון–חמישי»), and the full week,
+  // a row per day, sits behind the same «כל השבוע» disclosure.
+  const sameCell = (a, b) =>
+    (a?.length ?? 0) === (b?.length ?? 0) &&
+    (a ?? []).every((r, i) => r.open === b[i].open && r.close === b[i].close);
+  const groups = [];
+  for (const d of days) {
+    const prev = groups[groups.length - 1];
+    if (
+      prev &&
+      prev.to === d - 1 &&
+      sameCell(ordersMap?.[prev.to], ordersMap?.[d]) &&
+      sameCell(visitMap?.[prev.to], visitMap?.[d])
+    ) {
+      prev.to = d;
+    } else {
+      groups.push({ from: d, to: d });
+    }
+  }
+  const hasMergedRows = groups.length < days.length;
+  const [expanded, setExpanded] = useState(false);
+  const rows = expanded || !hasMergedRows ? days.map((d) => ({ from: d, to: d })) : groups;
+  const dayLabel = ({ from, to }) =>
+    from === to
+      ? tDays(DAY_LABEL_KEYS[from])
+      : `${tDays(DAY_LABEL_KEYS[from])}–${tDays(DAY_LABEL_KEYS[to])}`;
+  const cell = (ranges) =>
+    ranges?.length ? (
+      // dir="ltr" keeps the digits in order; items-end puts each range
+      // under its column's heading on the RTL page. rtl-ok
+      <span dir="ltr" className="inline-flex flex-col items-end">
+        {ranges.map((r) => (
+          <span key={`${r.open}-${r.close}`} className="whitespace-nowrap">
+            {humanTime(r.open)}–{humanTime(r.close)}
+          </span>
+        ))}
+      </span>
+    ) : (
+      closedLabel
+    );
+  return (
+    <div className="border border-border rounded-md bg-surface overflow-hidden">
+      <table className="w-full text-sm" data-testid="hours-table" aria-label={tableLabel}>
+        <thead>
+          <tr className="border-b border-border text-text">
+            {/* The day column needs no heading: its cells are day names. */}
+            <td className="px-3.5 py-2.5" />
+            <th scope="col" className="px-2 py-2.5 text-start font-semibold">
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarCheck size={16} className="shrink-0 text-primary-dark" aria-hidden="true" />
+                {ordersLabel}
+              </span>
+            </th>
+            <th scope="col" className="px-3.5 py-2.5 text-start font-semibold">
+              <span className="inline-flex items-center gap-1.5">
+                <Storefront size={16} className="shrink-0 text-primary-dark" aria-hidden="true" />
+                {visitLabel}
+              </span>
+            </th>
+          </tr>
+        </thead>
+        <tbody id="hours-table-rows">
+          {rows.map((row) => {
+            const d = row.from;
+            const isToday = todayIndex >= row.from && todayIndex <= row.to;
+            return (
+              <tr
+                key={`${row.from}-${row.to}`}
+                data-testid="hours-table-row"
+                data-day={d}
+                data-day-to={row.to !== row.from ? row.to : undefined}
+                data-today={isToday ? "true" : undefined}
+                className={`align-top ${isToday ? "font-medium text-text" : "text-fg-muted"}`}
+              >
+                <th scope="row" className={`px-3.5 py-1.5 text-start ${isToday ? "font-medium" : "font-normal"}`}>
+                  <span className="flex items-center gap-1.5">
+                    {dayLabel(row)}
+                    {/* The same «היום» chip the week list carries, so today
+                        is said in words, not by weight alone. */}
+                    {isToday && (
+                      <span
+                        data-testid="hours-table-today-chip"
+                        className="rounded-full bg-primary/10 px-1.5 py-0.5 text-2xs font-normal text-primary-dark"
+                      >
+                        {tWindow("today")}
+                      </span>
+                    )}
+                  </span>
+                </th>
+                <td className="px-2 py-1.5">{cell(ordersMap?.[d])}</td>
+                <td className="px-3.5 py-1.5">{cell(visitMap?.[d])}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      {hasMergedRows && (
+        <Pressable
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          aria-controls="hours-table-rows"
+          data-testid="hours-table-week-toggle"
+          className="flex min-h-touch w-full items-center justify-center gap-1 border-t border-border px-3.5 py-2.5 text-sm text-fg-muted transition hover:text-text focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          {expanded ? tWindow("hide_week") : tWindow("show_week")}
+          <CaretDown size={12} aria-hidden="true" className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
+        </Pressable>
+      )}
+    </div>
+  );
+}
+
 /** parsed-hours map (dayIndex → ranges) → the order_window shape. */
 function hoursMapAsOrderWindow(map) {
   return Object.fromEntries(
@@ -440,6 +571,7 @@ function orderWindowAsHoursMap(orderWindow) {
  */
 export function ProducerHoursSection({ producer }) {
   const t = useTranslations("producer.detail.hours");
+  const tClosed = useTranslations("opening_hours");
   const orderWindow = producer?.order_window;
   const specialHours = producer?.special_hours ?? null;
   const upcoming = useUpcomingSpecialDates(specialHours);
@@ -465,6 +597,30 @@ export function ProducerHoursSection({ producer }) {
     hasOrders &&
     upcoming.length === 0 &&
     sameWeeklyHours(orderWindowAsHoursMap(orderWindow), storeMap);
+  // Design pass 09/12 (Sapir chose it): two readable weekly sets that differ
+  // were two near-identical cards, one under the other. They become ONE table,
+  // a row per day, a column per set, so the reader compares a day across the
+  // row. A business with special dates (order overrides) keeps the two
+  // cards: the overrides belong under the orders set only. The test reads the
+  // stored overrides, not the upcoming ones: those are clock-derived and arrive
+  // after mount, and the section must not swap layout after the first frame.
+  const table = hasOrders && !merged && storeMap && !hasAnyOverride(specialHours);
+
+  if (table) {
+    return (
+      <section className="mt-12" data-testid="producer-hours">
+        <SectionHeading size="content" className="mb-3">{t("heading")}</SectionHeading>
+        <HoursTable
+          ordersMap={orderWindowAsHoursMap(orderWindow)}
+          visitMap={storeMap}
+          ordersLabel={t("label_orders")}
+          visitLabel={visitLabel}
+          tableLabel={t("heading")}
+          closedLabel={tClosed("closed_day")}
+        />
+      </section>
+    );
+  }
 
   return (
     <section className="mt-12" data-testid="producer-hours">

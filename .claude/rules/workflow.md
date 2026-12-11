@@ -625,7 +625,8 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     of work mid-way — a draft of Hebrew copy in a doc or a card counts as copy
     (18/11). A PR that adds Hebrew to
     `frontend/messages/he.json` fails `scripts/checks/hebrew-copy-skills-guard.sh` unless its `Skills:` line names
-    `hebrew-content-writer` and `clarify`.
+    `hebrew-content-writer` and `clarify`, and from 17/12 a `Cold read:` line
+    (a non-author read of the whole screen, testing.md «Rule 5a»).
     A PR that adds a component, hook or helper module also carries `Reuse:`
     (what existing code it checked first, MEH-3612); `reuse-line-guard.sh` warns.
     A new primitive (overlay, positioning, form handling, date or calendar,
@@ -709,6 +710,21 @@ concurrent loops. Tiers + `mehamakor-dod` self-check: ADR-025.
     moves, a late edit still re-runs everything. A run that started while the
     PR was a draft copies the ready run's verdict instead of posting a red
     over it (MEH-4178).
+
+47. **A feature is tried on real data before it is called done (Sapir 10/12,
+    MEH-4124 follow-up).** A PR that changes what a user gets (frontend
+    `app`/`components`/`lib`, backend `services`/`routers`) carries a
+    `## Real data` section. It needs at least 3 real businesses or real texts
+    from the live site, what the feature produced for each, and what
+    reality is (the price they charge, what their page says, what an owner
+    actually wrote). The other option is `Real data: n/a — <reason>` (copy
+    only, internal). Test inputs the author wrote are not real data. Precedent,
+    10/12: the pricing calculator's text fill passed every test, and dropped
+    «שעה וחצי» on the first real owner text, because the test text had been
+    given «שעה 2.5» to pass. `scripts/checks/real-data-guard.sh` (Repo
+    guards; warns until 17/12, blocks from then) checks that the section is
+    there. Whether the cases are real and the comparison honest, the rule-5a
+    reviewer reads.
 
 ---
 

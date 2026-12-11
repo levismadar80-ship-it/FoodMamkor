@@ -75,6 +75,31 @@ def test_an_approximate_location_names_the_city_only(db, monkeypatch):
     assert template.fulfilment == "איסוף מהכתובת רחובות"
 
 
+def test_an_order_at_a_point_names_the_point_not_the_city_alone(db, monkeypatch):
+    """MEH-4186 pilot: the buyer of an order at an approximate point read
+    «חיפה» and could not tell where to collect. The point's name comes first;
+    its street stays off (approximate)."""
+    wire = Wire(monkeypatch)
+    shop = Shop(db)
+    _primary(db, shop)
+    point = ProducerLocation(
+        producer_id=shop.producer.id,
+        kind="pickup",
+        label="צרכניית כרמל",
+        address="חורב 5",
+        city="חיפה",
+        location_precision="approximate",
+    )
+    db.add(point)
+    db.commit()
+    order = due_order(db, shop, "ready", fulfilment="pickup", pickup_location_id=point.id)
+    row = owe_now(db, order, "ready", "whatsapp")
+    outbox.dispatch_due(db)
+    assert outcome_of(db, row) == ("sent", None, 0)
+    ((_, template, _),) = wire.wa
+    assert template.fulfilment == "איסוף מהכתובת צרכניית כרמל, חיפה"
+
+
 def test_no_location_keeps_the_bare_word(db, monkeypatch):
     template = _whatsapp(db, monkeypatch, "ready", "ready", precision=None)
     assert template.fulfilment == "איסוף"

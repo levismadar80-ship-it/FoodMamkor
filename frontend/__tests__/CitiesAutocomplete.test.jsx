@@ -9,7 +9,7 @@
  * GET /cities returns a fixed list.
  */
 import { useState } from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
@@ -225,5 +225,110 @@ describe("CitiesAutocomplete region quick-add (MEH-1256)", () => {
 
     const result = onChange.mock.calls[0][0];
     expect(result).toEqual([...partial, ...SHARON.cities.slice(2)]);
+  });
+});
+
+/**
+ * MEH-4541 — pilot 10/12: a typed city and a tap on «שמירה» saved nothing.
+ * The Save stand-in below grows the page by one row per city, as the delivery
+ * card does, and records the list its click handler saw.
+ */
+function SaveHarness({ onSave }) {
+  const [v, setV] = useState([]);
+  return (
+    <NextIntlClientProvider locale="he" messages={he} onError={() => {}}>
+      <CitiesAutocomplete value={v} onChange={setV} />
+      {v.map((c) => <div key={c} data-testid="city-row">{c}</div>)}
+      <button type="button" onClick={() => onSave(v)}>שמירה</button>
+    </NextIntlClientProvider>
+  );
+}
+
+describe("CitiesAutocomplete — typed city then Save (MEH-4541)", () => {
+  // A press left open by a test would make the next test's blur wait.
+  afterEach(() => {
+    fireEvent.pointerCancel(document);
+    vi.useRealTimers();
+  });
+
+  it("Enter before the suggestions arrive still adds the city", async () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: "זכרון יעקב" } });
+
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalledWith(["זכרון יעקב"]));
+    expect(api.get).toHaveBeenCalledWith("/cities", { params: { q: "זכרון יעקב" } });
+  });
+
+  it("Enter with an ambiguous prefix adds nothing and opens the list", async () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: "זכרון" } });
+
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(await screen.findAllByRole("option")).toHaveLength(2);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("a tap's blur adds the city only when the click starts, and Save sees it", async () => {
+    const onSave = vi.fn();
+    render(<SaveHarness onSave={onSave} />);
+    const input = await typeAndWaitForSuggestions("זכרון יעקב");
+    const save = screen.getByRole("button", { name: "שמירה" });
+
+    fireEvent.pointerDown(save);
+    fireEvent.mouseDown(save);
+    fireEvent.blur(input);
+    // Between mousedown and click nothing moved: the row is not there yet.
+    expect(screen.queryAllByTestId("city-row")).toHaveLength(0);
+
+    fireEvent.click(save);
+
+    expect(onSave).toHaveBeenCalledWith(["זכרון יעקב"]);
+    expect(screen.getAllByTestId("city-row")).toHaveLength(1);
+  });
+
+  it("iOS: a tap on Save that does not blur the input still saves the city", async () => {
+    const onSave = vi.fn();
+    render(<SaveHarness onSave={onSave} />);
+    await typeAndWaitForSuggestions("זכרון יעקב");
+
+    fireEvent.click(screen.getByRole("button", { name: "שמירה" }));
+
+    expect(onSave).toHaveBeenCalledWith(["זכרון יעקב"]);
+  });
+
+  it("a tap whose click never comes still adds the city", async () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    const input = await typeAndWaitForSuggestions("זכרון יעקב");
+    vi.useFakeTimers();
+
+    fireEvent.pointerDown(document.body);
+    fireEvent.blur(input);
+    expect(onChange).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1500);
+    expect(onChange).toHaveBeenCalledWith(["זכרון יעקב"]);
+  });
+
+  it("unmounting while a tap waits adds nothing afterwards", async () => {
+    const onChange = vi.fn();
+    const { unmount } = render(<Harness onChange={onChange} />);
+    const input = await typeAndWaitForSuggestions("זכרון יעקב");
+    vi.useFakeTimers();
+
+    fireEvent.pointerDown(document.body);
+    fireEvent.blur(input);
+    unmount();
+    vi.advanceTimersByTime(1500);
+    fireEvent.click(document.body);
+
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

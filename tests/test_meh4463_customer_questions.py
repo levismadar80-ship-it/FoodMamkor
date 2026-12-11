@@ -151,7 +151,7 @@ def test_build_email_carries_the_line_only_with_a_question():
 
     _, with_q = pf.build_email("מאפייה", "https://c", "https://d", question="איך משלמים?")
     _, without = pf.build_email("מאפייה", "https://c", "https://d")
-    line = "שאלה שלקוחות שואלים הרבה פעמים עסקים כמו שלכם, ועוד אין עליה תשובה בעמוד: איך משלמים?"
+    line = "שאלה שלקוחות שואלים הרבה פעמים עסקים כמו שלכם, ועדיין אין עליה תשובה בעמוד: איך משלמים?"
     assert line in with_q
     assert "שאלה שלקוחות שואלים" not in without
 
@@ -169,7 +169,7 @@ def test_monthly_email_names_the_question_end_to_end(db, monkeypatch):
     monkeypatch.setattr(pf, "freshness_enabled", lambda: True)
     _business(db)
     assert pf.send_freshness_emails(db, now=NOW)["sent"] == 1
-    assert "שאלה שלקוחות שואלים הרבה פעמים עסקים כמו שלכם, ועוד אין עליה תשובה בעמוד: איך משלמים?" in calls[0]
+    assert "שאלה שלקוחות שואלים הרבה פעמים עסקים כמו שלכם, ועדיין אין עליה תשובה בעמוד: איך משלמים?" in calls[0]
 
 
 def test_hebrew_question_text_matches_he_json():

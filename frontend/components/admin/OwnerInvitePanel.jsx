@@ -273,7 +273,7 @@ export default function OwnerInvitePanel({ producerId, producer, onChanged }) {
   return (
     <section
       data-testid="owner-invite-panel"
-      className="bg-surface rounded-md border border-border p-6 mb-6 max-w-4xl"
+      className="bg-surface rounded-md border border-border p-4 md:p-6 mb-6 max-w-4xl"
     >
       <h2 className="font-semibold text-lg mb-2 text-primary">{account("label")}</h2>
 

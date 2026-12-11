@@ -79,6 +79,8 @@ graph LR
     McpTransport -.->|then| McpSdk[services/mcp_sdk<br/>official MCP SDK 2.x, stateless, one manager per request]
     App --> McpCustomer[mcp_customer.router<br/>POST /mcp/customer — the customer MCP server, OAuth bearer token of a customer grant<br/>off unless MCP_CUSTOMER_ENABLED · 120/min per connection, MEH-2109]
     McpCustomer -.-> McpTransport
+    App --> McpAdmin[mcp_admin.router<br/>POST /mcp/admin — the admin MCP server, OAuth bearer token of an admin grant (role + passkey)<br/>read-only tools · off unless MCP_ADMIN_ENABLED · 120/min per conn]
+    McpAdmin -.-> McpTransport
     App --> OAuth[oauth.router<br/>/.well-known/oauth-* · /oauth/register · /oauth/authorize/check·approve·deny · /oauth/token · /oauth/revoke · /oauth/connections (list, disconnect)<br/>OAuth 2.1 for the owner MCP, table oauth_grants]
     App --> Admin[admin_decisions.router then admin.router<br/>/admin/producers/* (decisions first: its static /pending and /rejection-presets must match before /:producer_id, MEH-3267)]
     App --> AdminLocations[admin_producer_locations.router<br/>/admin/producers/:producer_id/locations (MEH-3333, invariants imported from producer_me_locations)]
@@ -220,6 +222,8 @@ graph TD
     Producers --> HolidayCampaigns[GET/POST /admin/holiday-campaigns · PUT …/{id} · POST …/{id}/approve · …/{id}/cancel · GET …/audience<br/>🛡️ MEH-4210: holiday emails to consented subscribers; only an approved campaign is sent, by the hourly job; no Shabbat/holiday send_at]
     HolidayCampaigns --> NewsletterOneClick[POST /newsletter/unsubscribe/one-click?token=<br/>MEH-4210: RFC 8058 target of the campaign List-Unsubscribe header; GET only redirects]
     Producers --> Video[PUT /producers/me/video → GET /admin/videos/pending → POST /admin/producers/{id}/video/approve or /reject<br/>MEH-339: one video link per business, live only after approval]
+    Producers --> SocialConsent[GET/PUT /producers/me/social-consent · PUT /admin/producers/{id}/social-consent<br/>MEH-3326: consent to a brand post; off cancels the queued social_posts row; on for a live business queues it (MEH-3327)]
+    Producers --> SocialPosts[GET /admin/social-posts · POST /admin/social-posts/{id}/outcome<br/>🛡️ MEH-3327: posts queued on approval / un-pause / consent (12:00 Israel, one a day);<br/>Claude publishes after Sapir's yes and records published · failed · skipped; delist_business cancels]
     Producers --> RevokeVerified[POST /admin/producers/{id}/revoke-verified<br/>🛡️ MEH-762 clear verified tier]
     Producers --> LicenseExpiry[GET /admin/license-expiry-reminders<br/>🛡️ MEH-2072 approved producers whose licence expires within 30d; read-only, no send, no auto-hide; excludes NULL and already-lapsed]
     Producers --> AdminGetOne[GET /admin/producers/{producer_id}<br/>🛡️ MEH-2072 the FULL ProducerAdminOut for one producer — the edit page was loading the PUBLIC serializer and writing admin-only fields back as blanks. Declared AFTER /pending and /rejection-presets, or the param route swallows both literals]
@@ -246,6 +250,7 @@ graph TD
     ReviewsAdmin --> RevClearReply[PUT /admin/reviews/{id}/clear-reply<br/>🛡️ MEH-3259 remove owner reply]
 
     Analytics[/admin/analytics page] --> AdminAnalytics[GET /admin/analytics<br/>🛡️ charts + heatmap + top producers<br/>+ zero-result searches MEH-4098]
+    Analytics --> AdminLiquidity[GET /admin/analytics/liquidity<br/>🛡️ views + contacts per business, 7d vs prior 7d MEH-4553]
 
     ExperiencesAdmin[/admin/experiences page] --> AdminExpList[GET /admin/experiences?status=<br/>🛡️ 5-tab queue]
     ExperiencesAdmin --> ExpApprove[POST /admin/experiences/{id}/approve<br/>🛡️]

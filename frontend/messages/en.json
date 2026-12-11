@@ -513,6 +513,7 @@
     "api": {
       "orders_range_invalid": "Both a start and an end date are needed, and the end can't be before the start",
       "orders_range_too_long": "Up to {days} days can be shown at once",
+      "bad_cursor": "The next-page cursor is not valid. Start again from the first page.",
       "claim_phone_code_daily_cap": "We've already sent several codes for this page today. Try again tomorrow, or write to us.",
       "claim_phone_code_wrong": "Wrong or expired code. Try again.",
       "claim_phone_code_needed": "Enter the code you got on WhatsApp.",
@@ -587,6 +588,9 @@
       "video_pending_changed": "The business changed the link meanwhile. Refresh and check the new video.",
       "oauth_request_invalid": "The connection request is not valid. Start the connection again from the assistant.",
       "oauth_no_business": "This connection is for business owners, and this account is not linked to any business.",
+      "oauth_not_admin": "This connection is for the admin account only.",
+      "oauth_admin_needs_passkey": "To connect an assistant to the admin account, first add a passkey in the security settings.",
+      "oauth_admin_passkey_failed": "We could not confirm with the passkey. Please try again.",
       "campaign_not_found": "Campaign not found",
       "oauth_connection_not_found": "Connection not found",
       "campaign_not_draft": "Only a draft campaign can be changed",
@@ -607,7 +611,10 @@
       "catalog_bad_file": "We couldn't read the file. In Excel choose «Save As», then «CSV UTF-8», and upload it again.",
       "catalog_no_name_column": "We didn't find a product name column. The first row needs the heading «name». You can also add «price», «unit», «in stock», «description» and «sku».",
       "catalog_no_items": "We didn't find any products. Under the heading row there should be one row per product.",
-      "catalog_sheet_too_big": "The sheet is too big. Keep only the product list in the tab."
+      "catalog_sheet_too_big": "The sheet is too big. Keep only the product list in the tab.",
+      "social_post_not_found": "Post not found",
+      "social_post_not_queued": "This post is no longer queued — refresh the list",
+      "social_post_day_taken": "Another post already holds that day — tell Claude"
     }
   },
   "home": {
@@ -1169,7 +1176,9 @@
         "email_copy_failed_toast": "We couldn't open your email app or copy — please try again",
         "reveal_phone": "Show phone number",
         "report_info_link": "Wrong info? Let us know",
-        "secondary_phone_default_label": "Second phone"
+        "secondary_phone_default_label": "Second phone",
+        "more": "More",
+        "more_aria": "More ways to get in touch"
       },
       "sticky_bar": {
         "vacation_msg": "Send a message"
@@ -2096,6 +2105,7 @@
         "analytics": "Analytics",
         "billing": "Billing",
         "audit_log": "Audit log",
+        "social_posts": "Social posts",
         "settings": "Settings",
         "help": "Help",
         "name_change_requests": "Name changes",
@@ -2132,6 +2142,17 @@
       }
     },
     "producers": {
+      "social_consent": {
+        "label": "Consent to a post on Mehamakor's Instagram and Facebook",
+        "hint": "Tick only after the business wrote that it agrees.",
+        "given": "Consent from {date}, {source}",
+        "source": {
+          "register": "at registration",
+          "claim": "when claiming the page",
+          "dashboard": "in page settings",
+          "whatsapp_admin": "on WhatsApp"
+        }
+      },
       "list": {
         "title": "Businesses",
         "records_count": "{count} records"
@@ -2305,7 +2326,15 @@
           "logo_only": "This business is no longer a draft, so only the profile picture was added, as its logo. It is saved only when you save the changes.",
           "photos_hint": "Pick up to 3 photos of the business itself. They are added after the photos already in the gallery. A product photo goes on its product card above."
         },
-        "last_confirmed": "Last checked: {date}"
+        "last_confirmed": "Last checked: {date}",
+        "nav_label": "Jump to section",
+        "nav_products": "Products",
+        "nav_owner": "Owner & publishing",
+        "nav_badges": "Badges",
+        "nav_details": "Business details",
+        "nav_delivery": "Delivery & payment",
+        "nav_events": "Events & experiences",
+        "nav_orders": "Orders"
       },
       "form": {
         "errors": {
@@ -3415,6 +3444,48 @@
         "OTHER": "Action"
       }
     },
+    "social_posts": {
+      "subtitle": "A post on Mehamakor's Instagram and Facebook for every approved business that agreed. One a day, at 12:00. Claude publishes only after approval and records here what happened.",
+      "tabs": {
+        "open": "Queued",
+        "done": "Past posts"
+      },
+      "empty_open": "No posts waiting to go out.",
+      "empty_done": "No posts in the history yet.",
+      "load_error": "Could not load the posts",
+      "deleted_business": "Deleted business",
+      "no_collab": "No tag",
+      "view_post": "View post",
+      "columns": {
+        "photo": "Post photo",
+        "business": "Business",
+        "when": "When",
+        "caption": "Text",
+        "collab": "Tag",
+        "status": "Outcome"
+      },
+      "status": {
+        "queued": "Queued",
+        "published": "Published",
+        "failed": "Failed",
+        "skipped": "Not to be published",
+        "cancelled": "Cancelled: the business left the site or withdrew consent"
+      },
+      "via": {
+        "metricool": "Metricool",
+        "meta": "Meta"
+      },
+      "actions": {
+        "published": "Mark published",
+        "failed": "Mark failed",
+        "skipped": "Don't publish"
+      },
+      "fields": {
+        "via": "Via",
+        "post_url": "Link to the post (optional)",
+        "error": "What went wrong"
+      }
+    },
     "group_buys": {
       "title": "Group buys",
       "status": {
@@ -3522,7 +3593,16 @@
           "repeat_buyers": "Repeat buyers",
           "donated": "Given away free"
         }
-      }
+      },
+      "liquidity_title": "Contacts per business this week",
+      "liquidity_hint": "Page views and contact clicks in the last 7 days. In brackets: the 7 days before. Businesses with the fewest contacts are on top.",
+      "liquidity_summary": "{contacts} contacts this week ({prev} the week before) · {none} businesses with no contact · {noOwner} without an owner account",
+      "liquidity_empty": "No live businesses yet.",
+      "liquidity_col_city": "City",
+      "liquidity_col_contacts": "Contacts",
+      "liquidity_col_owner": "Owner account",
+      "liquidity_owner_yes": "Yes",
+      "liquidity_owner_no": "No"
     },
     "help": {
       "intro": "Short answers to “how do I…”, in menu order.",
@@ -3691,6 +3771,14 @@
             "On the «Audit log» screen: one row for every change made from an admin account, newest first.",
             "Each row shows when, which account, which action, on what, and what changed (for example a role or a status).",
             "Names, phone numbers and free text are not stored in the log, and its rows cannot be edited or deleted."
+          ]
+        },
+        "social_posts": {
+          "q": "How do the social posts work?",
+          "steps": [
+            "When a business that agreed to be posted is approved, a post with its main photo and the fixed text joins the list. One post a day, at 12:00, from the day after approval.",
+            "If the business withdraws its consent, is hidden or is rejected before the post goes out, the post is cancelled on its own.",
+            "Claude publishes through Metricool, or through Meta when Metricool's monthly quota is spent, only after approval. It then marks here whether the post went out, failed or is not to be published."
           ]
         },
         "copy": {
@@ -4688,7 +4776,7 @@
     "loading": "Unsubscribing…",
     "success_title": "You've been unsubscribed",
     "success_body": "You won't receive the newsletter anymore. You're always welcome back.",
-    "error_title": "This link isn't valid",
+    "error_title": "This link is no longer active",
     "error_body": "The link may have expired or opened only partway. Try again from the email, or get in touch.",
     "cta_home": "Back to home"
   },
@@ -4704,7 +4792,7 @@
     "loading": "Updating…",
     "success_title": "The weekly summary is off",
     "success_body": "We won't send this business's weekly summary any more. All the numbers are still on your dashboard, under Insights. Want it back? You can turn it on again there.",
-    "error_title": "This link isn't valid",
+    "error_title": "This link is no longer active",
     "error_body": "The link may have opened only partway. Try again from the email, or get in touch.",
     "cta_insights": "Go to Insights",
     "cta_home": "Back to home"
@@ -4715,7 +4803,7 @@
     "success_title": "Thanks! Your email was passed to {producer}.",
     "expired_resent_title": "This link has expired. We've emailed you a new one.",
     "expired_title": "This link has expired. A newer link was already sent to your email.",
-    "error_title": "This link is invalid or has expired.",
+    "error_title": "This link is no longer active",
     "cta_home": "Back to home"
   },
   "delivery_waitlist_unsubscribe": {
@@ -4723,7 +4811,7 @@
     "loading": "Removing you…",
     "success_title": "You've been removed from the waitlist",
     "success_body": "You won't get an update about these deliveries. You can always ask again from the business page.",
-    "error_title": "This link isn't valid",
+    "error_title": "This link is no longer active",
     "error_body": "The link may have expired or opened only partway. Try again from the email, or get in touch.",
     "cta_home": "Back to home"
   },
@@ -5286,7 +5374,7 @@
         "q": "Organizing a market, an event or a group buy?",
         "a": "Market and event organizers have their own sign-up. On the site only businesses open group buys, and you can join a business's group from its page."
       },
-      "chatgpt_how": "We give the search tools of ChatGPT, Claude and Perplexity permission to read every business page on the site. Gemini finds pages through Google, and Google reads them all too. That is how your page can show up in their answers. An order placed from the chat goes through a direct connection to the site (MCP), so the customer sees your current products and prices.",
+      "chatgpt_how": "We give the search tools of ChatGPT, Claude and Perplexity permission to read every business page on the site. Gemini finds pages through Google, and Google reads them all too. That is how your page can show up in their answers. An order placed from the chat goes through a direct connection to the site, so the customer sees your current products and prices.",
       "chatgpt_how_link": "Everything we do so you get found",
       "chatgpt_tip_after": "chat assistants like ChatGPT",
       "google_how": "Every page is linked from its town page and its food-type page. It is also sent to Google in the list of all the site's pages, and that list is updated with every change. Google takes time to find a new page, from a few days to a few weeks. A link to the page from your Instagram bio or your own site helps it find the page sooner.",
@@ -5403,7 +5491,7 @@
           },
           "ai_connect": {
             "label": "Connecting an AI assistant:",
-            "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and products. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
+            "value": "If you connected an AI assistant to your account, it sees only what you approved on the connection screen: for a customer, your orders and their status; for a business, the page details and products. The Mehamakor team can also connect an AI assistant to the admin account; it then sees, for admin work, details of businesses and of the leads we contact, such as name, phone, email and city. What the assistant sees is kept by the company that runs it (Anthropic, OpenAI, Perplexity or Google), under its own privacy policy. The connection ends when you disconnect it in your account settings, change your password or sign out of all devices."
           },
           "payments": {
             "label": "Payments:",
@@ -5440,17 +5528,20 @@
         "title": "4. Third parties",
         "intro": "We use external service providers to operate the platform. Each is subject to its own privacy policy:",
         "items": {
-          "cloudinary": "<b>Cloudinary</b> — storage and processing of images uploaded by users.",
-          "cloudflare": "<b>Cloudflare</b> — storage of copies of images uploaded to the site, and showing them on the site.",
+          "cloudinary": "<b>Cloudinary</b> — an image storage service. We use it to store and process images uploaded to the site.",
+          "cloudflare": "<b>Cloudflare</b> — an internet infrastructure company. It stores copies of images uploaded to the site and serves them on the site.",
           "google": "<b>Google</b> — Google OAuth for sign-in, Google Fonts, address search (Google Places) in forms, and an internal sheet (Google Sheets) where we manage our contact with businesses: the business name, its city and its contact details (phone, email, website and social accounts), the status of its page on the site and what it is still missing. When someone recommends a business on the site, what she wrote in the recommendation goes into the sheet too, but not the name and email she entered in the form. And search by meaning (Gemini API): when a search on the site finds no results by its words, the search words are sent to Google to find businesses close in meaning. No identifying detail is sent. Google may use this text to improve its services.",
           "osm": "<b>OpenStreetMap</b> — the site's maps, and address search when no other provider is available. When a map loads, your browser contacts OpenStreetMap's servers and they see which area is shown. When you allow location, a rounded location is sent to them to find the name of your town.",
           "anthropic": "<b>Anthropic</b> — artificial-intelligence services (Claude). Some of the content you provide is sent to Anthropic's models in order to operate the service: (1) messages you write in the support chat — to provide a response; (2) content you submit for publication (product, recipe, and experience listings, and reviews) — for automated content moderation before publication; (3) business-registration details — for automated risk screening and to generate a business description (if you requested it). The content is sent solely to operate the service, is not sold, and is not used to train Anthropic's models. The decision whether to approve a business is always made by a person on our team. If your content is rejected by the automated check, you can contact us and a person on our team will review it.",
-          "meta": "<b>Meta (WhatsApp Cloud API)</b> — operational WhatsApp messages (signup confirmations, status updates, notifications, order messages).",
-          "resend": "<b>Resend</b> — operational email (account verification, password reset, updates, order messages).",
-          "sentry": "<b>Sentry</b> — technical error monitoring for fixing issues.",
-          "clarity": "<b>Microsoft Clarity</b> — site usage analytics. Loaded only after analytics-cookie consent in the cookie banner.",
-          "posthog": "<b>PostHog</b> — product analytics (which screens were viewed, which registration steps were completed). Loaded only after analytics-cookie consent in the cookie banner, with data stored on EU servers by default.",
-          "infra": "<b>Vercel & Railway</b> — site infrastructure and servers; the database is hosted on Railway."
+          "meta": "<b>Meta (WhatsApp Cloud API)</b> — the company that runs WhatsApp. Operational WhatsApp messages go through it (signup confirmations, status updates, notifications, order messages).",
+          "resend": "<b>Resend</b> — an email sending service. Operational email goes through it (account verification, password reset, updates, order messages).",
+          "sentry": "<b>Sentry</b> — a service that records technical errors. When something on the site breaks, a technical report is sent to it so we can fix it.",
+          "clarity": "<b>Microsoft Clarity</b> — a Microsoft tool that shows how the site is used, such as where people click and how far they scroll. Loaded only after analytics-cookie consent in the cookie banner.",
+          "posthog": "<b>PostHog</b> — a tool for analysing site usage. It shows us which screens were viewed and which registration steps were completed. Loaded only after analytics-cookie consent in the cookie banner, with data stored on EU servers by default.",
+          "infra": "<b>Vercel & Railway</b> — companies that run websites and servers. The site itself runs on Vercel; the servers and the database run on Railway.",
+          "push": "<b>Web Push</b> — browser notifications, only for those who asked to receive them. A notification passes through the push service of the browser maker (Google, Apple or Mozilla). The service sees the address the browser issued for notifications, but not the notification content, which is sent encrypted.",
+          "youtube": "<b>YouTube</b> — a video a business added to its page. The video loads only after a tap, in YouTube's privacy-enhanced mode, and then YouTube sees the device's IP address.",
+          "hibp": "<b>Have I Been Pwned</b> — a public database of passwords leaked from other sites. When you choose a new password, we check that it is not in it. Only the first 5 characters of a hash of the password are sent, so the password itself is never sent anywhere."
         },
         "transfer": "Some of these providers store and process data outside Israel, mainly in the United States and the European Union. We pass them only what is needed to run the service, subject to each provider's terms of service and privacy policy.",
         "outro": "We do <b>not sell</b> your information to third parties for marketing purposes.",
@@ -5833,6 +5924,7 @@
       "back": "Back to guides",
       "dashboard_link": "Open in your dashboard: {place}",
       "related_heading": "More guides",
+      "jump_label": "Jump to a section",
       "help_text": "Stuck, or have a question about this guide?",
       "help_link": "Write to us on WhatsApp, and we'll help."
     },
@@ -6419,6 +6511,11 @@
           "cta": "See all stats"
         },
         "close": "Close"
+      },
+      "share_tabs": {
+        "aria": "Share page sections",
+        "link": "Link and QR",
+        "posts": "Ready posts"
       },
       "section_errors": {
         "analytics": "We couldn't load your stats",
@@ -8334,7 +8431,7 @@
       "form": {
         "kind_label": "Type",
         "kind_helper": "Branch — a fixed shop or point of sale. Pickup point — where customers collect an order. Market stand — a stall at a market on set days.",
-        "label_label": "Label",
+        "label_label": "Name",
         "label_hint": "The name customers see next to the point",
         "pickup_note_label": "Pickup instructions",
         "pickup_note_hint": "Shown to anyone collecting here, for example on the bag page and in the email after reserving. Not shown for an approximate point. You can leave it empty.",
@@ -8350,7 +8447,7 @@
         "place_hint_approximate": "The business page shows the town, and the map pin shows the area only. The full address is not shown.",
         "lat_label": "Latitude",
         "lng_label": "Longitude",
-        "more_summary": "More details — precision, label, phone, hours",
+        "more_summary": "More details — name, precision, phone, hours",
         "coords_summary": "Enter the exact location yourself",
         "coords_hint": "Optional. Fill these in only if the map pin isn't sitting in the right place.",
         "hours_label": "When you're open to visitors",
@@ -8427,8 +8524,9 @@
       },
       "connected_apps": {
         "heading": "Connected AI assistants",
-        "body": "These are the assistants you connected to your account. Each of them can search, order and see your orders. Once disconnected, it can no longer act for you on Mehamakor.",
+        "body": "These are the assistants you connected to your account. Each of them can do only what you approved when you connected it. Once disconnected, it can no longer act for you on Mehamakor.",
         "scope_owner": "Manages {business}",
+        "scope_admin": "The admin account",
         "connected_on": "Connected on {date}",
         "last_used": "last used on {date}",
         "never_used": "not used yet",
@@ -8839,7 +8937,7 @@
     "explainer": "The page is not on the site yet. Once it is yours, complete it and send it for review.",
     "explainer_live": "The page is already on the site. Once it is yours, you can update it from the dashboard.",
     "invalid": {
-      "title": "This link is not active",
+      "title": "This link is no longer active",
       "body": "It may be more than 14 days since it was sent, or it was copied only in part. Write to us and we will send a new link.",
       "contact": "Contact us",
       "new_link": "Send me a new link",
@@ -9562,6 +9660,8 @@
       "cancelling": "Cancelling…",
       "done": "Your sign-up was cancelled.",
       "not_found": "This link isn't valid or has expired.",
+      "home": "Back to home",
+      "not_found": "This link is no longer active",
       "generic": "Something went wrong. Try again.",
       "back_event": "To the event page",
       "back_experience": "To the workshop page",
@@ -10268,7 +10368,8 @@
     "cta_update": "I want to update",
     "sending": "Saving…",
     "done_title": "Thanks! We marked your page as checked today.",
-    "dead_title": "This link is no longer active. You can update your page from your dashboard."
+    "dead_title": "This link is no longer active",
+    "dead_body": "You can update your page from your dashboard."
   },
   "phone_verify": {
     "sends_to": "WhatsApp number to verify:",
@@ -10322,6 +10423,7 @@
     "cancel": "Cancel the order",
     "ready": "Your order is ready for pickup",
     "code": "Say this code at pickup",
+    "code_delivery": "Say this code when the order arrives",
     "to_pay": "To pay the business: ₪{total}",
     "to_pay_estimate": "To pay the business: up to ₪{total}. The final price is set when the business confirms.",
     "declined": "The business can't fill this order.",
@@ -10561,8 +10663,9 @@
     "guest_to": "To join, sign in or create an account with that address.",
     "register": "Create an account",
     "accept": "Join the team",
-    "invalid_title": "This link is not valid",
+    "invalid_title": "This link is no longer active",
     "invalid_body": "You can ask the business to send a new link.",
+    "home": "Back to home",
     "error": "We couldn't add you. You can try again."
   },
   "prepay": {
@@ -10775,7 +10878,10 @@
     "customer_login_body": "To approve, sign in to your Mehamakor account.",
     "customer_scope_read": "See your orders and their status",
     "customer_scope_write": "Prepare an order for you, cancel it, or answer a business about a change. Nothing is sent until you approve it in the chat.",
-    "customer_business_note": "The order reaches the business like an order from the site, and the business approves it."
+    "customer_business_note": "The order reaches the business like an order from the site, and the business approves it.",
+    "admin_title": "{app} wants to connect to the Mehamakor admin account",
+    "admin_login_body": "To approve, sign in to the admin account with its passkey.",
+    "admin_scope_read": "Read admin data: the review queue, businesses, leads and the audit log"
   },
   "appearance": {
     "label": "Appearance",
@@ -10923,5 +11029,10 @@
       "share_text": "My score in Mehamakor's presence check: {score} out of 100. The check:",
       "note": "The score comes only from your answers. We did not look your business up online and did not save your answers."
     }
+  },
+  "social_consent": {
+    "checkbox": "Mehamakor may post about my business on its Instagram and Facebook, tagging me",
+    "helper": "We use photos from your page only to promote your business. By ticking you confirm the photos are yours or that you may publish them. You can cancel any time in your page settings.",
+    "toggle": "Post on Mehamakor's Instagram"
   }
 }
