@@ -1357,8 +1357,7 @@
       },
       "posts": {
         "heading": "Updates from the business",
-        "more": "{count, plural, one {One more update} other {# more updates}}",
-        "less": "Fewer updates"
+        "more": "{count, plural, one {One more update} other {# more updates}}"
       }
     },
     "card": {

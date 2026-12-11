@@ -65,7 +65,7 @@ describe("ProducerPosts (MEH-4569)", () => {
     fireEvent.click(more);
     expect(older.hidden).toBe(false);
     expect(screen.getAllByTestId("producer-post-older")).toHaveLength(2);
-    expect(more.textContent).toContain(T.less);
+    expect(more.textContent).toContain(he.producer.detail.sections.products.show_less);
     fireEvent.click(more);
     expect(older.hidden).toBe(true);
   });

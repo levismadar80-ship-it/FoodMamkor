@@ -53,6 +53,7 @@ function PostItem({ post, locale, testId }) {
 /** @param {{ posts?: Post[] | null }} props */
 export default function ProducerPosts({ posts }) {
   const t = useTranslations("producer.detail.posts");
+  const tProducts = useTranslations("producer.detail.sections.products");
   const locale = useLocale();
   const [open, setOpen] = useState(false);
   if (!posts || posts.length === 0) return null;
@@ -85,7 +86,7 @@ export default function ProducerPosts({ posts }) {
                 size="inline"
                 expanded={open}
                 onClick={() => setOpen((v) => !v)}
-                label={open ? t("less") : t("more", { count: older.length })}
+                label={open ? tProducts("show_less") : t("more", { count: older.length })}
                 aria-controls="producer-posts-older"
                 data-testid="producer-posts-more"
               />
