@@ -37,6 +37,7 @@ from app.services.producer_posts import (
     live_post_count,
     live_posts_query,
 )
+from app.services.producer_owner_update import _test_cause  # MEH-2952, one owner
 from app.utils.clock import utc_now
 
 router = APIRouter(tags=["producer-posts"])
@@ -46,18 +47,13 @@ _NO_BUSINESS = api_error_detail("post_no_business", "לא נמצא עסק מקו
 _NOT_FOUND = api_error_detail("post_not_found", "העדכון לא נמצא")
 
 
-def _my_producer(db: Session, user: User) -> Producer:
+def _posting_producer(db: Session, user: User) -> Producer:
     if not user.producer_id:
         raise HTTPException(status_code=403, detail=_NO_BUSINESS)
     producer = db.query(Producer).filter(Producer.id == user.producer_id).first()
     if producer is None:
         raise HTTPException(status_code=403, detail=_NO_BUSINESS)
     return producer
-
-
-def _test_cause(producer: Producer, user: User) -> bool:
-    """MEH-2952: a seeded test business or account drops its admin ping."""
-    return bool(getattr(user, "is_test", False) or producer.is_test)
 
 
 @router.get("/producers/me/posts", response_model=list[ProducerPostOut])
@@ -67,7 +63,7 @@ def list_my_posts(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> list[ProducerPost]:
-    producer = _my_producer(db, user)
+    producer = _posting_producer(db, user)
     return list(live_posts_query(db, producer.id))
 
 
@@ -80,7 +76,7 @@ def create_my_post(
     user: User = Depends(require_verified_producer),
     db: Session = Depends(get_db),
 ) -> ProducerPost:
-    producer = _my_producer(db, user)
+    producer = _posting_producer(db, user)
     # MEH-3022: the cap before the AI call, so a full business spends nothing.
     enforce_cap(live_post_count(db, producer.id), "posts")
     assert_own_new_images(user, data.image_url)  # MEH-3247
@@ -120,7 +116,7 @@ def delete_my_post(
     user: User = Depends(require_producer),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    producer = _my_producer(db, user)
+    producer = _posting_producer(db, user)
     post = db.query(ProducerPost).filter(ProducerPost.id == post_id).first()
     # IDOR: another business's post answers exactly like a missing one.
     if post is None or post.producer_id != producer.id:

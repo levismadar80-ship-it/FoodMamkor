@@ -66,7 +66,7 @@ def fire_new_post_alert(
         "new_post",
         AlertContent(
             title=f"עדכון חדש מ{name}" if name else "עדכון חדש מבית העסק",
-            body=_preview(str(post.body)),
+            body=_first_line_preview(str(post.body)),
             url=f"/{slug}#section-posts" if slug else f"/producer/{post.producer_id}",
         ),
     )
@@ -75,7 +75,7 @@ def fire_new_post_alert(
 _PREVIEW_CHARS = 120
 
 
-def _preview(body: str) -> str:
+def _first_line_preview(body: str) -> str:
     """The first line of the post, short enough for a push notification."""
     first = body.strip().splitlines()[0] if body.strip() else ""
     if len(first) <= _PREVIEW_CHARS:

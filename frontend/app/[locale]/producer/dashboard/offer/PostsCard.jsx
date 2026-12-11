@@ -51,6 +51,9 @@ const DEFAULT_DAYS = 30;
 /** @param {{ approved: boolean, reportDirty?: (key: string, dirty: boolean) => void }} props */
 export function PostsCard({ approved, reportDirty = () => {} }) {
   const t = useTranslations("producer.posts");
+  // Shared words reused, not copied (messages-hygiene guard).
+  const tDash = useTranslations("dashboard.producer");
+  const tCancel = useTranslations("experiences.new");
   const locale = useLocale();
   const bodyId = useId();
   const [posts, setPosts] = useState(/** @type {Post[] | null} */ (null));
@@ -205,7 +208,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                 data-testid="posts-image-input"
               />
               <span aria-live="polite">
-                {uploading ? t("uploading") : imageUrl ? t("image_replace_cta") : t("image_cta")}
+                {uploading ? tDash("images.uploading") : imageUrl ? tDash("owner_story.photo_replace_cta") : t("image_cta")}
               </span>
             </label>
             {imageUrl && !uploading && (
@@ -215,7 +218,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                 className="text-xs text-fg-muted hover:text-text underline"
                 data-testid="posts-image-remove"
               >
-                {t("image_remove_cta")}
+                {tDash("images.remove_aria")}
               </Pressable>
             )}
           </div>
@@ -275,7 +278,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
           <div className="flex items-center gap-3" data-testid="posts-load-error">
             <p className="text-sm text-fg-muted">{t("load_error")}</p>
             <Button variant="outlined" size="sm" onClick={load}>
-              {t("retry_cta")}
+              {tDash("section_errors.retry_cta")}
             </Button>
           </div>
         )}
@@ -316,7 +319,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                         onClick={() => setConfirmId(null)}
                         className="text-xs text-fg-muted underline min-h-touch"
                       >
-                        {t("delete_cancel_cta")}
+                        {tCancel("cancel")}
                       </Pressable>
                     </>
                   ) : (
@@ -326,7 +329,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
                       className="text-xs text-fg-muted hover:text-text underline min-h-touch"
                       data-testid="posts-delete"
                     >
-                      {t("delete_cta")}
+                      {tDash("manage_events.action_delete")}
                     </Pressable>
                   )}
                 </div>

@@ -1,0 +1,28 @@
+# עדכונים מבית העסק
+
+**מה זה עושה.** בית עסק כותב עדכון קצר על מה שחדש אצלו (עד 300 תווים, ותמונה אם רוצים). העדכון מופיע בעמוד העסק 7, 30 או 90 יום (ברירת המחדל 30), ומי ששמר את העסק מקבל התראה בפעמון הרגיל, כמו על מוצר או אירוע חדשים (סוג ההתראה `new_post`, השדה `notify_new_post`). עד 10 עדכונים פעילים בבת אחת. עדכון נמחק לגמרי 90 יום אחרי שהסתיים. הטקסט עובר בדיקת AI כמו כל טקסט של בעלי עסקים (הסוג `post`). כמו ה«Updates» בפרופיל העסק בגוגל (MEH-4569, ספיר 10/12, אפשרות ג׳).
+
+> לא «מה חדש»: זה השם של מסך העדכונים של האתר עצמו. ולא «מגזין».
+
+**ההטבה נשארת נפרדת.** מבחינת בעלת העסק זה מסך אחד, «עדכונים והטבות», אבל ההטבה נשמרת בטבלה משלה (`active_offer`), כי רק היא מופיעה בכרטיסים ובמפה. סגירה בחג או בחופשה לא נכתבת כעדכון: הטופס מפנה ל«שעות מיוחדות» ול«מצב חופשה», כדי ששעות הפתיחה יהיו נכונות.
+
+**Routes**
+* `frontend/app/[locale]/producer/dashboard/offer/` — «עדכונים והטבות»: כרטיס העדכונים למעלה (`frontend/app/[locale]/producer/dashboard/offer/PostsCard.jsx`), ההטבה מתחתיו. האריח ב«כלים» (`frontend/app/[locale]/producer/dashboard/tools/page.js`).
+* `GET/POST /producers/me/posts`, `DELETE /producers/me/posts/{post_id}` — של בעלת העסק (`backend/app/routers/producer_posts.py`).
+* `GET /admin/producers/{producer_id}/posts`, `DELETE /admin/producers/{producer_id}/posts/{post_id}` — רשימה ומחיקה בניהול, בעמוד העריכה של העסק (`frontend/components/admin/AdminBusinessPostsPanel.jsx`).
+* בעמוד העסק: «עדכונים מבית העסק» מעל המוצרים, העדכון האחרון פתוח והשאר תחת «עוד עדכונים» (`frontend/app/[locale]/producer/[id]/components/ProducerPosts.jsx`, העוגן `#section-posts`, שאליו מקשרת ההתראה). העדכונים מגיעים ב-`posts` של `GET /producers/{id}` (`backend/app/services/producer_detail.py`).
+
+**קבצים מרכזיים**
+* `backend/app/models/producer_posts.py` — הטבלה `producer_posts`.
+* `backend/app/services/producer_posts.py` — העדכונים הפעילים, ההתראה לעוקבים.
+* `backend/app/limits.py` — `MAX_LIVE_POSTS`.
+* `backend/app/services/retention_purge.py` — מחיקה 90 יום אחרי הסיום (`docs/data/retention.tsv`).
+* `frontend/components/AlertPrefsPanel.jsx` — השורה «עדכונים מבית העסק» בהגדרות ההתראות.
+
+**Flags.** אין.
+
+**טסטים**
+* `tests/test_meh4569_producer_posts.py` — ה-API, התקרה, התוקף, ההתראה, המחיקה.
+* `frontend/__tests__/DashboardPostsCard.test.jsx` · `frontend/__tests__/ProducerPosts.test.jsx` · `frontend/__tests__/AdminBusinessPostsPanel.test.jsx` · `frontend/__tests__/DashboardOfferPage.test.jsx`
+
+**מזהי רישום שזה מכסה.** `posts`, `offer`.

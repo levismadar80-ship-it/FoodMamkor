@@ -80,6 +80,9 @@ from app.models.billing import (
 
 # MEH-4568: own module, registered here for the same reason as billing.
 from app.models.holiday_hours import HolidayHoursReminder
+# MEH-4569: registered here, not at the foot of models.py (that file is at its
+# 1500-line cap); the package import runs before any `from app.models.models`.
+from app.models.producer_posts import ProducerPost  # noqa: E402,F401
 
 __all__ = [
     "BillableEvent",

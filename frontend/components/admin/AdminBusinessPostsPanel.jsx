@@ -34,6 +34,9 @@ import SectionHeading from "@/components/ui/SectionHeading";
 export default function AdminBusinessPostsPanel({ producerId }) {
   const t = useTranslations("admin.business_posts");
   const tCommon = useTranslations("admin.common");
+  // The same words as the page and the owner's card, reused (messages-hygiene).
+  const tPublic = useTranslations("producer.detail.posts");
+  const tOwner = useTranslations("producer.posts");
   const locale = useLocale();
   const { data, error, isLoading, mutate } = useUserApi(`/admin/producers/${producerId}/posts`);
   const [confirmId, setConfirmId] = useState(/** @type {string | null} */ (null));
@@ -56,13 +59,13 @@ export default function AdminBusinessPostsPanel({ producerId }) {
 
   return (
     <section className="bg-surface rounded-md border border-border p-4 md:p-6 my-6" data-testid="admin-business-posts">
-      <SectionHeading>{t("title")}</SectionHeading>
+      <SectionHeading>{tPublic("heading")}</SectionHeading>
       <p className="text-sm text-text-muted mb-4">{t("intro")}</p>
 
       {isLoading && <p className="text-sm text-text-muted">{tCommon("loading")}</p>}
       {error && !data && (
         <InlineMessage as="div" variant="box" className="rounded-sm p-3">
-          {t("load_error")}
+          {tOwner("load_error")}
         </InlineMessage>
       )}
       {!isLoading && !error && posts.length === 0 && (
@@ -99,7 +102,7 @@ export default function AdminBusinessPostsPanel({ producerId }) {
                       onClick={() => remove(p.id)}
                       data-testid="admin-business-post-delete-confirm"
                     >
-                      {t("delete_confirm")}
+                      {tOwner("delete_confirm_cta")}
                     </Button>
                     <Button type="button" variant="outlined" size="sm" onClick={() => setConfirmId(null)}>
                       {tCommon("cancel")}

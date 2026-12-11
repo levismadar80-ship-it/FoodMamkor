@@ -60,6 +60,6 @@ describe("AdminBusinessPostsPanel (MEH-4569)", () => {
   it("a load error says so", () => {
     state.result = { data: undefined, error: new Error("x"), isLoading: false, mutate: vi.fn() };
     renderPanel();
-    expect(screen.getByText(T.load_error)).toBeTruthy();
+    expect(screen.getByText(he.producer.posts.load_error)).toBeTruthy();
   });
 });

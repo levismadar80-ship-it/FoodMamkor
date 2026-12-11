@@ -73,6 +73,8 @@ const DETAIL_ONLY = [
   "video",
   // MEH-4271: detail-only — approved praise screenshots under «עליי».
   "testimonial_images",
+  // MEH-4569: detail-only — the business's live updates, «עדכונים מבית העסק».
+  "posts",
 ];
 
 const listKeys = () => Object.keys(ProducerListSchema.shape);
