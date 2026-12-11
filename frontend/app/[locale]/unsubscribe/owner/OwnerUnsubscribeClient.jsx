@@ -1,6 +1,12 @@
 // @ts-check
 "use client";
 
+/**
+ * Notifications audit 10/12: stop one category of owner emails (tips,
+ * business-info reminders, new-review alerts) from the link at the end of
+ * the email. Purpose: the landing of /unsubscribe/owner.
+ */
+
 import { useTranslations } from "next-intl";
 import EmailLinkUnsubscribe from "@/components/EmailLinkUnsubscribe";
 
