@@ -154,6 +154,20 @@ describe("MEH-2173 — the promoted row", () => {
     expect(screen.getByTestId("home-promoted-chip-pickup_points").getAttribute("aria-pressed")).toBe("false");
   });
 
+  // Sapir 11/12: with a delivery city set every result already delivers there
+  // (`delivery_city` is strict), so «משלוח» steps out; a lit one stays so it
+  // can be turned off; with no city both chips are there.
+  it("with a delivery city, «משלוח» steps out of the row; «איסוף עצמי» stays", () => {
+    render(<HomeProducersGrid {...props({ cityActive: "חיפה" })} />);
+    expect(screen.queryByTestId("home-promoted-chip-has_delivery")).toBeNull();
+    expect(screen.getByTestId("home-promoted-chip-pickup_points")).toBeTruthy();
+  });
+
+  it("with a delivery city, a lit «משלוח» stays so it can be turned off", () => {
+    render(<HomeProducersGrid {...props({ cityActive: "חיפה", chips: { has_delivery: true } })} />);
+    expect(screen.getByTestId("home-promoted-chip-has_delivery").getAttribute("aria-pressed")).toBe("true");
+  });
+
   // MEH-2500: selection is not colour-only — a lit promoted chip swaps its
   // glyph for a check; an unlit one keeps its own glyph.
   it("a lit promoted chip shows a check in place of its glyph", () => {
