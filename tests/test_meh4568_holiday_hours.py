@@ -286,6 +286,11 @@ class TestDashboard:
         assert res.status_code == 200 and res.json()["written"] == 2
         assert client.get("/producers/me/holiday-hours", headers=headers).json() is None
 
+    def test_without_sign_in_both_routes_answer_401(self, client):
+        assert client.get("/producers/me/holiday-hours").status_code == 401
+        res = client.post("/producers/me/holiday-hours", json={"choice": "closed"})
+        assert res.status_code == 401
+
 
 FRIDAYS = WEEK | {"friday": [{"open": "08:00", "close": "13:00"}]}
 
