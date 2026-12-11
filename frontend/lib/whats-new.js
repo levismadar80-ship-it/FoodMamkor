@@ -38,6 +38,14 @@ import { israelToday } from "@/lib/israel-date";
 
 /** Newest first. @type {WhatsNewRelease[]} */
 export const WHATS_NEW_RELEASES = [
+  // 1.5.43 (11/12): merge train 7: the dashboard «שיתוף» tab (link and QR,
+  // ready posts, reviews), one hours table and an «עוד» row on the business
+  // page, menu sizes as variants and Hebrew number words in AI fill
+  // (MEH-4554), /llms-full.txt and cursor paging for agents (MEH-4556,
+  // MEH-4548), the API versioning policy (MEH-4552), cold reads of the
+  // Hebrew copy and the guides' jump row. The pending list was empty, so
+  // items: 0. Release branch feature/meh-3200-release-1-5-43.
+  { version: "1.5.43", key: "v1_5_43", date: "2026-12-11", items: 0 },
   // 1.5.42 (11/12): merge train 6: the brand-post consent and social_posts
   // queue (MEH-3325..3327), the admin MCP server's read tools, agent API
   // headers, paging, ETag and problem documents (MEH-2109), privacy text,
