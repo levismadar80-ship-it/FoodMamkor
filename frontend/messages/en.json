@@ -1465,8 +1465,7 @@
         "lunch": "Serving lunch now",
         "dinner": "Serving dinner now",
         "happy_hours": "Happy hour now"
-      },
-      "orders_reopen": "Orders open {day} at {time}"
+      }
     }
   },
   "recipes": {

@@ -500,7 +500,7 @@ def send_pending_nudges(db: Session) -> dict[str, int]:
                 continue
             # Stopped «tips», or another reminder already went out today:
             # left unstamped, so a later run (or nothing, if stopped) decides.
-            if prefs.skip_reason(p, prefs.TIPS, now) is not None:
+            if prefs.send_block_reason(p, prefs.TIPS, now) is not None:
                 continue
 
             items = _missing_items(p)

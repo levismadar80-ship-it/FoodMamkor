@@ -432,7 +432,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
       ? israelDayKey(orderLineStatus.nextChange)
       : null;
   const extraSecond = reopenDay
-    ? t("producer.extra_hours.orders_reopen", {
+    ? t("producer.detail.header.status.orders_closed_short", {
         day: t(`opening_hours.weekdays.${reopenDay}`),
         time: humanTime(israelTime(orderLineStatus.nextChange)),
       })
