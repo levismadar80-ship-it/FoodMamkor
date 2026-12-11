@@ -600,10 +600,7 @@ class Producer(ProducerNotificationColumns, Base):
         default=[],
         server_default=text("'{}'::text[]"),
     )
-    # MEH-4423 (T9): sells at a market stand. The stands themselves are
-    # producer_locations rows (kind='market_stand'); this is the declaration,
-    # and satisfies producer_location_mode alone. Migration 654539e3d1c9.
-    sells_at_markets = Column(
+    sells_at_markets = Column(  # MEH-4423: market stands (producer_locations kind='market_stand'); meets producer_location_mode alone.
         Boolean, nullable=False, default=False, server_default=text("false")
     )
     # MEH-1577: structured delivery cost, producer-level (NOT per delivery_area

@@ -5968,7 +5968,6 @@
         "licensed": "VAT-registered ({rate}% VAT)",
         "exempt_short": "exempt",
         "licensed_short": "incl. VAT",
-        "helper": "A VAT-registered business adds {rate}% VAT to the customer's price and passes it to the Tax Authority. A VAT-exempt business charges no VAT (up to 122,833₪ turnover a year, 2026).",
         "source": "What an exempt dealer is and this year's ceiling (Kol Zchut, Hebrew)",
         "helper": "A VAT-registered business adds {rate}% VAT to the customer's price and passes it to the Tax Authority. A VAT-exempt business charges no VAT (up to {ceiling}₪ turnover a year, as of {ceilingYear})."
       },
