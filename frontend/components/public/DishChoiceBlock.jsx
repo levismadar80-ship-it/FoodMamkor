@@ -60,6 +60,9 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
   const [qty, setQty] = useState(1);
   const [tried, setTried] = useState(false);
   const [added, setAdded] = useState("");
+  // A new node per message, so a screen reader announces «נוסף» again when
+  // the same dish is added twice in a row (same text, batched state).
+  const [addedN, setAddedN] = useState(0);
   const root = useRef(/** @type {HTMLElement | null} */ (null));
 
   const size = sizes.find((s) => s.id === sizeId) ?? null;
@@ -70,14 +73,16 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
   const maxQty = Math.min(room ?? MAX_QTY_PER_ITEM, MAX_QTY_PER_ITEM);
 
   const add = () => {
-    setAdded("");
+    setAddedN((x) => x + 1);
     const missingSize = sizes.length > 1 && !size;
     const missing = firstMissing(groups, counts);
     if (missingSize || missing) {
       setTried(true);
       const target = root.current?.querySelector(`[data-group="${missingSize ? "size" : missing?.id}"]`);
-      target?.scrollIntoView({ block: "center", behavior: "smooth" });
-      /** @type {HTMLElement | null | undefined} */ (target?.querySelector("input:not(:disabled)"))?.focus({ preventScroll: true });
+      const still = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      target?.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+      // A stepper group has buttons and no input.
+      /** @type {HTMLElement | null | undefined} */ (target?.querySelector("input:not(:disabled), button:not(:disabled)"))?.focus({ preventScroll: true });
       return;
     }
     const key = lineKey(product.id, size?.id ?? null, optionIdsOf(groups, counts));
@@ -100,18 +105,20 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
         <Group
           id="size"
           legend={t("size")}
+          missingId={`${uid}-m-size`}
           rule={t("pick_one")}
           required
           missing={tried && !size}
         >
           {sizes.map((s) => (
-            <ChoiceRow key={s.id} soldOut={!s.in_stock} price={s.price_agorot} priceIsTotal>
+            <ChoiceRow key={s.id} soldOut={!s.in_stock} price={s.price_agorot} priceIsTotal priceId={`${uid}-p-${s.id}`}>
               <Checkbox
                 radio
                 className="flex-1"
                 name={`${uid}-size`}
                 checked={sizeId === s.id}
                 disabled={!s.in_stock}
+                aria-describedby={`${uid}-p-${s.id}`}
                 onChange={() => setSizeId(s.id)}
                 data-testid="dish-size"
               >
@@ -124,13 +131,16 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
 
       {groups.map((g) => {
         const many = (g.max_per_option ?? 1) > 1;
-        const radio = g.max_select === 1 && !many;
+        // One pick that may stay empty is a checkbox that swaps: a radio can
+        // never be cleared, so a mis-tap on a paid extra would stick.
+        const radio = g.max_select === 1 && !many && g.min_select > 0;
         const full = pickedIn(g, counts) >= g.max_select;
         return (
           <Group
             key={g.id}
             id={g.id}
             legend={g.name}
+            missingId={`${uid}-m-${g.id}`}
             rule={ruleText(t, g)}
             required={g.min_select > 0}
             missing={tried && pickedIn(g, counts) < g.min_select}
@@ -138,11 +148,12 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
             {g.options.map((o) => {
               const n = counts[o.id] ?? 0;
               const price = optionPrice(o, size?.name ?? null);
+              const priceId = `${uid}-p-${o.id}`;
               if (many) {
                 return (
-                  <ChoiceRow key={o.id} soldOut={!o.in_stock} price={price}>
+                  <ChoiceRow key={o.id} soldOut={!o.in_stock} price={price} priceId={priceId}>
                     <span className="flex-1">{o.name}</span>
-                    <span role="group" aria-label={o.name} className="flex items-center gap-1" data-testid="dish-option-stepper">
+                    <span role="group" aria-label={o.name} aria-describedby={priceId} className="flex items-center gap-1" data-testid="dish-option-stepper">
                       <IconButton
                         className={`${ROUND} text-text`}
                         label={t("one_less", { name: o.name })}
@@ -166,13 +177,14 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
               }
               if (radio) {
                 return (
-                  <ChoiceRow key={o.id} soldOut={!o.in_stock} price={price}>
+                  <ChoiceRow key={o.id} soldOut={!o.in_stock} price={price} priceId={priceId}>
                     <Checkbox
                       radio
                       className="flex-1"
                       name={`${uid}-${g.id}`}
                       checked={n > 0}
                       disabled={!o.in_stock}
+                      aria-describedby={priceId}
                       onChange={() => setCounts(tapOption(g, counts, { id: o.id, step: 1 }))}
                       data-testid="dish-option"
                     >
@@ -182,11 +194,12 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
                 );
               }
               return (
-                <ChoiceRow key={o.id} soldOut={!o.in_stock} price={price}>
+                <ChoiceRow key={o.id} soldOut={!o.in_stock} price={price} priceId={priceId}>
                   <Checkbox
                     className="flex-1"
                     checked={n > 0}
-                    disabled={!o.in_stock || (n === 0 && full)}
+                    disabled={!o.in_stock || (n === 0 && full && g.max_select !== 1)}
+                    aria-describedby={priceId}
                     onChange={() => setCounts(tapOption(g, counts, { id: o.id, step: n > 0 ? -1 : 1 }))}
                     data-testid="dish-option"
                   >
@@ -223,7 +236,7 @@ export default function DishChoiceBlock({ product, orderable, picks, onChange })
         </div>
       )}
       <p role="status" className="text-sm text-text min-h-5 mt-1" data-testid="dish-added">
-        {added}
+        <span key={addedN}>{added}</span>
       </p>
       </div>
     </section>
@@ -256,14 +269,14 @@ function ruleText(t, g) {
 }
 
 /**
- * @param {{ id: string, legend: string, rule: string, required: boolean, missing: boolean, children: React.ReactNode }} props
+ * @param {{ id: string, legend: string, rule: string, required: boolean, missing: boolean, missingId: string, children: React.ReactNode }} props
  */
-function Group({ id, legend, rule, required, missing, children }) {
+function Group({ id, legend, rule, required, missing, missingId, children }) {
   const t = useTranslations("dish_choice");
   return (
     <fieldset
       data-group={id}
-      aria-invalid={missing || undefined}
+      aria-describedby={missing ? missingId : undefined}
       className={`rounded-xl p-3 -mx-3 ${missing ? "bg-error-subtle ring-1 ring-error" : ""}`}
       data-testid="dish-group"
     >
@@ -277,7 +290,7 @@ function Group({ id, legend, rule, required, missing, children }) {
         <span className="block text-xs text-fg-muted mt-0.5">{rule}</span>
       </legend>
       {missing && (
-        <p className="text-sm text-error mt-1" data-testid="dish-group-missing">
+        <p id={missingId} className="text-sm text-error mt-1" data-testid="dish-group-missing">
           {t("missing")}
         </p>
       )}
@@ -289,15 +302,15 @@ function Group({ id, legend, rule, required, missing, children }) {
 /**
  * One option: the control and its name at the start, the price (or «אזל
  * להיום») at the end.
- * @param {{ soldOut: boolean, price: number, priceIsTotal?: boolean, children: React.ReactNode }} props
+ * @param {{ soldOut: boolean, price: number, priceId: string, priceIsTotal?: boolean, children: React.ReactNode }} props
  */
-function ChoiceRow({ soldOut, price, priceIsTotal = false, children }) {
+function ChoiceRow({ soldOut, price, priceId, priceIsTotal = false, children }) {
   const tCart = useTranslations("producer.detail.order_cart");
   const priceText = priceIsTotal ? `${shekelsText(price)} ₪` : price > 0 ? `+${shekelsText(price)} ₪` : "";
   return (
     <div className={`flex items-center gap-3 min-h-touch py-1 ${soldOut ? "text-fg-muted" : "text-text"}`} data-testid="dish-choice-row">
       {children}
-      <span className={`ms-auto text-sm shrink-0 ${soldOut ? "" : "text-accent"}`} dir={soldOut ? undefined : "ltr"}>
+      <span id={priceId} className={`ms-auto text-sm shrink-0 ${soldOut ? "" : "text-accent"}`} dir={soldOut ? undefined : "ltr"}>
         {soldOut ? tCart("sold_out") : priceText}
       </span>
     </div>

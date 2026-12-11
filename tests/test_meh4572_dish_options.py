@@ -452,6 +452,21 @@ def test_the_prep_list_counts_each_add_on_over_the_lines(client, db, flag_on, se
     assert got == {("תוספות", "גבינה"): 7, ("לחם", "מלא"): 2, ("לחם", "לבן"): 3}
 
 
+def test_the_prep_list_splits_each_add_on_into_confirmed_and_waiting(client, db, flag_on, sent):
+    shop = Shop(db)
+    ids = _setup(client, shop)
+    first = _order(client, shop, sent, _line(ids, "גבינה", "מלא", qty=2))
+    assert first.status_code in (200, 201), first.text
+    db.query(ProductOrder).filter(ProductOrder.id == first.json()["id"]).update({"status": "confirmed"})
+    db.commit()
+    second = _order(client, shop, sent, _line(ids, "גבינה", "לבן", qty=3))
+    assert second.status_code in (200, 201), second.text
+    days = client.get("/producers/me/orders/prep", headers=shop.headers).json()["days"]
+    lines = [line for day in days for line in day["lines"] if line["product_id"] == str(shop.bread.id)]
+    got = {(o["group"], o["name"]): (o["confirmed"], o["waiting"]) for o in lines[0]["add_ons"]}
+    assert got == {("תוספות", "גבינה"): (2, 3), ("לחם", "מלא"): (2, 0), ("לחם", "לבן"): (0, 3)}
+
+
 def test_a_prep_line_without_add_ons_has_none(client, db, flag_on, sent):
     shop = Shop(db)
     res = send(client, shop, sent, items=[{"product_id": str(shop.bread.id), "qty": 2}])
@@ -488,3 +503,7 @@ def test_an_ai_reader_sees_the_groups_and_quotes_with_option_ids(client, db, fla
     bare = _mcp(client, "quote_order", {"slug": "bakery-options", "items": [{"product_id": str(shop.bread.id), "qty": 1}], "fulfilment": "pickup"})
     assert bare["isError"] is True
     assert any("֐" <= ch <= "׿" for ch in bare["content"][0]["text"])
+    # Input outside the schema is refused before any lookup.
+    for bad in ("not-a-list", ["not-a-uuid"], [ids["גבינה"]] * 41):
+        res = _mcp(client, "quote_order", {"slug": "bakery-options", "items": [{**line, "option_ids": bad}], "fulfilment": "pickup"})
+        assert res["isError"] is True, bad

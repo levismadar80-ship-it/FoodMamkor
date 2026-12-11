@@ -34,8 +34,8 @@ business page already shows. Card: MEH-2109.
 | `search_group_buys` | `query`, `city`, `limit` | open group buys before their deadline: title, **url**, product, unit, regular and group price, joined / needed, units left, deadline (Israel time), the business |
 | `search_rescue_bags` | `city` (the pickup town), `limit` | today's and tomorrow's bags with stock in the pilot towns: **url**, price, worth, bags left, pickup window (Israel time) and place, typical items, allergens (`null` = not declared), the business. `available: false` while the feature is off |
 | `search_recipes` | `query` (title, description, ingredients), `business` (a slug), `limit` | published, approved recipes of a live business: title, **url**, description, ingredients, times, servings, the business |
-| `get_order_menu` | `slug` | `takes_orders` (false = the business takes no orders on the site; nothing else is shown). When true: products with **id**, price in shekels (range and unit), sizes (variants, each with its id and price), stock, lead days; the next free pickup and delivery slots (≤ 40, Israel time, with the pickup point or delivery zone); pickup points; minimum order; cancel cutoff; **can_order_now** (false when no pickup or delivery time is open) and **why_not** (the reason, and what is left); **custom_request_days_ahead** (a number when the business takes personal requests on its page, MEH-4390, which need no open time; this server cannot send one yet). The same menu the order sheet on the business page reads (`services/product_order_menu_view.py`) |
-| `quote_order` | `slug`, `items[]` (`product_id`, optional `variant_id`, `qty`), `fulfilment` (`pickup` / `delivery`), `delivery_city` (required for delivery) | goods, delivery fee and total in shekels, and whether the total is an estimate (a weighed product). Refuses in Hebrew what the order route would refuse: a product gone or out of stock, below the minimum, a city outside the delivery zones (`services/product_order_quote.py`, the same function `POST /product-orders/quote` runs) |
+| `get_order_menu` | `slug` | `takes_orders` (false = the business takes no orders on the site; nothing else is shown). When true: products with **id**, price in shekels (range and unit), sizes (variants, each with its id and price), add-on groups of a dish (`option_groups`: name, how many to pick, each option with its **id**, price and price per size, MEH-4572), stock, lead days; the next free pickup and delivery slots (≤ 40, Israel time, with the pickup point or delivery zone); pickup points; minimum order; cancel cutoff; **can_order_now** (false when no pickup or delivery time is open) and **why_not** (the reason, and what is left); **custom_request_days_ahead** (a number when the business takes personal requests on its page, MEH-4390, which need no open time; this server cannot send one yet). The same menu the order sheet on the business page reads (`services/product_order_menu_view.py`) |
+| `quote_order` | `slug`, `items[]` (`product_id`, optional `variant_id`, optional `option_ids` — one id per unit, ≤ 40, MEH-4572 — `qty`), `fulfilment` (`pickup` / `delivery`), `delivery_city` (required for delivery) | goods, delivery fee and total in shekels, add-ons included, and whether the total is an estimate (a weighed product). Refuses in Hebrew what the order route would refuse: a product gone or out of stock, a dish whose add-on picks break a group's rule, below the minimum, a city outside the delivery zones (`services/product_order_quote.py`, the same function `POST /product-orders/quote` runs) |
 
 Every search answers `total`, `returned`, `results[]` and `more_results_url`
 (the site's own list page; for recipes, which have no list page, the business
@@ -341,7 +341,7 @@ asks. The public server above is untouched and stays anonymous.
 | `update_product` | `business:write` | one product's name, description, price, unit, ingredients, allergens, storage; `in_stock` only while ordering is open |
 | `create_product` | `business:write` | a new product, without a photo (added in the dashboard) |
 | `list_orders` | `business:read` | her orders, open ones by default (`status` filter, `limit` ≤ 50), soonest slot first |
-| `get_order` | `business:read` | one order: items, totals, slot, notes, proposal |
+| `get_order` | `business:read` | one order: items (with the add-ons picked on each line, MEH-4572), totals, slot, notes, proposal |
 | `confirm_order` | `business:write` | confirm, optionally with a final total |
 | `decline_order` | `business:write` | decline, with an optional note to the customer |
 | `propose_order_change` | `business:write` | propose a new slot and/or total, with a note |
@@ -434,7 +434,7 @@ connection's account; no tool takes a user, a name or a phone.
 | Tool | Scope | Does |
 |---|---|---|
 | `list_my_orders` | `orders:read` | her orders, newest first: the rows «ההזמנות שלי» lists (`listed_clause`) |
-| `get_my_order` | `orders:read` | one of them; someone else's order and no order give the same answer |
+| `get_my_order` | `orders:read` | one of them, each line with the add-ons she picked (MEH-4572); someone else's order and no order give the same answer |
 | `send_order` | `orders:write` | sends an order through `create_order`, every check the site runs; name and phone from her account |
 | `cancel_my_order` | `orders:write` | `buyer_cancel`, the site's cancel and its cutoff |
 | `accept_order_change` | `orders:write` | `buyer_accept_change`; to refuse a change she cancels |

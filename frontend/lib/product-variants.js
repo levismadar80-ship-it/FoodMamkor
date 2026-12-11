@@ -122,13 +122,6 @@ export function variantNamesLine(product) {
 }
 
 /**
- * An order line as people read it: «{product} · {variant}», or the product,
- * and the add-ons she picked after it in brackets (MEH-4572):
- * «שקשוקה · זוגית (אבוקדו ×2, בלי בצל)». Names are the copies stored with the
- * order (MEH-3617), so a later menu edit does not rewrite it.
- * @param {{ name: string, variant_name?: string | null, options?: { name: string, qty?: number }[] | null }} line
- */
-/**
  * How many units the cart holds of a product, or of one of its sizes, over
  * every line (MEH-4572: one size can sit on several lines with different
  * add-ons, and daily stock counts them together).
@@ -149,6 +142,13 @@ export function pickedOf(picks, productId, variantId, exceptKey) {
   return sum;
 }
 
+/**
+ * An order line as people read it: «{product} · {variant}», or the product,
+ * and the add-ons she picked after it in brackets (MEH-4572):
+ * «שקשוקה · זוגית (אבוקדו ×2, בלי בצל)». Names are the copies stored with the
+ * order (MEH-3617), so a later menu edit does not rewrite it.
+ * @param {{ name: string, variant_name?: string | null, options?: { name: string, qty?: number }[] | null }} line
+ */
 export function orderLineName(line) {
   const base = line.variant_name ? `${line.name} · ${line.variant_name}` : line.name;
   const picked = optionsText(line.options ?? []);

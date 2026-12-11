@@ -70,6 +70,7 @@ function keyWithOptions(line, byId) {
   /** @type {string[]} */
   const ids = [];
   for (const picked of line.options) {
+    if (!picked) return null;
     const option = groups.find((g) => g.name === picked.group)?.options.find((o) => o.name === picked.name);
     if (!option) return null;
     // The stash is read back from sessionStorage: bound the count it claims.

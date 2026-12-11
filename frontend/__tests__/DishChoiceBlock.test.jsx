@@ -115,4 +115,40 @@ describe("DishChoiceBlock", () => {
     expect(screen.queryByTestId("dish-add")).toBeNull();
     expect(screen.getByTestId("dish-sold-out")).toHaveTextContent(he.producer.detail.order_cart.sold_out);
   });
+  it("an optional one-pick group swaps and can be emptied again", () => {
+    const side = {
+      id: "g-side", name: "תוספת", min_select: 0, max_select: 1, max_per_option: 1,
+      options: [
+        { id: "o-chips", name: "צ׳יפס", price_agorot: 900, in_stock: true },
+        { id: "o-salad", name: "סלט", price_agorot: 700, in_stock: true },
+      ],
+    };
+    renderBlock({ ...dish, option_groups: [side] });
+    const chips = screen.getByLabelText("צ׳יפס");
+    expect(chips).toHaveAttribute("type", "checkbox");
+    fireEvent.click(chips);
+    fireEvent.click(screen.getByLabelText("סלט"));
+    expect(screen.getByLabelText("צ׳יפס")).not.toBeChecked();
+    expect(screen.getByTestId("dish-add")).toHaveTextContent("37 ₪");
+    // a mis-tap is undone with one more tap
+    fireEvent.click(screen.getByLabelText("סלט"));
+    expect(screen.getByLabelText("סלט")).not.toBeChecked();
+    expect(screen.getByTestId("dish-add")).toHaveTextContent("30 ₪");
+  });
+
+  it("names the option's price to a screen reader and ties the missing note to its group", () => {
+    renderBlock();
+    expect(screen.getByLabelText("מלא")).toHaveAccessibleDescription("+3 ₪");
+    fireEvent.click(screen.getByTestId("dish-add"));
+    const group = screen.getByTestId("dish-group-missing").closest("fieldset");
+    expect(group).toHaveAccessibleDescription(he.dish_choice.missing);
+    expect(document.activeElement).toBe(screen.getByLabelText("לבן"));
+  });
+
+  it("moves focus into a required stepper group that is still empty", () => {
+    const needEgg = { ...extras, min_select: 1 };
+    renderBlock({ ...dish, option_groups: [needEgg] });
+    fireEvent.click(screen.getByTestId("dish-add"));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "עוד אחד: ביצה" }));
+  });
 });
