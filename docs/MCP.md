@@ -432,6 +432,8 @@ pages, each a preview first and a confirm with the preview's token.
 | Scopes | `admin:read`, `admin:write` (an app that names no scope is offered both; a connection made with `admin:read` alone cannot write) |
 | Read tools | `list_pending_businesses`, `admin_search_businesses`, `admin_get_business`, `search_leads`, `list_audit_log`, `get_admin_stats` (`services/mcp_admin_tools.py`) |
 | Write tools | `admin_create_lead`, `admin_update_lead`, `admin_create_prefill_link`, `admin_create_draft_business`, `admin_update_draft_business` (`services/mcp_admin_writes.py`, `tests/test_admin_mcp_writes.py`) |
+| Draft-section tools | `admin_update_draft_order_settings`, `admin_add_draft_product`, `admin_add_draft_event`, `admin_create_draft_preview_link` (chunk 3b-1, `services/mcp_admin_draft_sections.py`, `tests/test_admin_mcp_draft_sections.py`) |
+| Outward checks | `admin_prepare_owner_invite`, `admin_prepare_claim_link`, `admin_prepare_publish_with_consent`, `admin_prepare_thank_suggester` (chunk 3b-2, read-only, `services/mcp_admin_outward.py`, `tests/test_admin_mcp_outward.py`) |
 
 **The writes (chunk 3a).** Each one calls the function the /admin page calls
 (`routers/admin_outreach.py`, `services/admin_producer_writes.py`), so the
@@ -462,6 +464,46 @@ same validation and duplicate checks run.
   in the save's own transaction (`admin_audit.add_in_transaction`), so the change and its
   row commit together; a preview adds none.
   One budget of 60 applied writes an hour per connection.
+- **The draft's sections (chunk 3b-1, 11/12/2026).** Same preview/confirm,
+  same "ownerless draft only", same audit row and budget, same `warning` when
+  the business already holds a link. Each calls the /admin save:
+  `admin_update_draft_order_settings` → `admin_update_producer_row` (order
+  hours per weekday, special dates, payment, delivery fee / free-delivery
+  threshold / minimum order, opening hours text, delivery cities; a list
+  replaces the list). `admin_add_draft_product` →
+  `routers/producer_claim.add_admin_product` (name, text, price only: the
+  diet, allergen, ingredient and storage marks are hers and are not
+  arguments; the product count is bound, so a product added since the
+  preview refuses the confirm). `admin_add_draft_event` →
+  `routers/events.create_event_for` (no alert on a draft; sign-up is the
+  outside link when one is given, else none; the site's own form is refused,
+  since it is hers to turn on and, when priced, a paid tool; the past-date and
+  sign-up checks run at preview too). The city list is trimmed and
+  de-duplicated before the preview, and refused on a nationwide draft or one
+  that does not deliver. Order settings, products and the preview link are
+  for a business page only, not an organizer's.
+  `admin_create_draft_preview_link` → `share_links.mint_share_code`, the same
+  14-day `/v/<code>` link as the /admin button; it returns the link and sends
+  nothing. Its confirm binds the count of live preview links, so one token
+  mints one link.
+  Not here yet: logo and gallery by URL, editing or removing a product or
+  event.
+- **The steps that reach someone (chunk 3b-2, 11/12/2026).** The owner
+  invite, the claim link, the publish with consent and the thank-you to a
+  suggester are never done from the chat: Sapir chose "tap only outward
+  actions" (a message, an invite or a live page cannot be taken back, and a
+  prompt hidden in a lead's notes must not be able to send one). Each
+  `admin_prepare_*` tool only reads, with `admin:read`: it runs the same
+  refusals as the endpoint behind the button (`_load_invitable` and the
+  photo gate and taken email for the invite, `create_claim_link`'s,
+  `_ownerless_draft` / the photo gate / `assert_slug_decided` for the
+  publish, the five of `thank_suggester`), without the row lock, and answers
+  `ready`, the `problems`, what the press does and `open_url` (the edit
+  page's `#edit-owner` section, or /admin/outreach). It writes nothing: no
+  token, link, stamp, mail or audit row. The consent tick is typed on the
+  site by her, never by a tool. `tests/test_admin_mcp_outward.py` presses
+  the real endpoint after each check, so a check and its button cannot
+  drift apart unseen.
 - Nothing here publishes, deletes, or sends an email or a message.
 
 - **Claude:** Settings → Connectors → Add custom connector →
@@ -481,6 +523,32 @@ same validation and duplicate checks run.
   allowlist with preview and confirm).
 - Tool names do not repeat the public server's (`admin_search_businesses`,
   `admin_get_business`): `OUTPUT_DOCS` is one map keyed by tool name.
+
+**Switching it on in production (chunk 4).** Sapir said yes on 11/12/2026 to
+switching it on once chunks 3b-1 and 3b-2 are in a production release. In
+order:
+
+1. The release with both chunks is live (`GET /api/health` shows its
+   `git_sha`). Each production release still needs her own yes.
+2. Railway, `believable-tenderness`, production environment, backend
+   service: set `MCP_ADMIN_ENABLED=1`, then deploy the staged change so the
+   service restarts with it. Nothing else changes.
+3. Check: `GET https://mehamakor.co.il/.well-known/oauth-protected-resource/api/mcp/admin`
+   answers 200 (404 while off).
+4. Passkeys must be on in production, or no admin can approve the
+   connection: /admin/settings shows «מפתח גישה לא זמין בסביבה הזאת» while
+   `WEBAUTHN_RP_ID` / `WEBAUTHN_ORIGIN` are unset (seen there 11/12/2026).
+   Set them on the same service (`mehamakor.co.il`,
+   `https://mehamakor.co.il`), and she adds a passkey in /admin/settings and
+   keeps its recovery codes. From then on every sign-in to that account asks
+   for the passkey.
+5. Sapir connects it in claude.ai as above, with her passkey (only she can).
+6. A thread calls `get_admin_stats` and compares one counter with /admin.
+
+To switch it off: delete the variable (or set it to anything but a true
+value). That deletes every admin grant at boot, so switching it on again
+needs a new approval with the passkey. Staging works the same way, with the
+same variable in the staging environment.
 
 ## The customer server (MEH-2109)
 

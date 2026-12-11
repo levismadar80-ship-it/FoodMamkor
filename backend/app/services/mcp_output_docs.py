@@ -1028,3 +1028,119 @@ OUTPUT_DOCS.update(
         "admin_update_draft_business": {**_ADMIN_WRITE_ENVELOPE, **_ADMIN_DRAFT_OUT},
     }
 )
+
+# Admin MCP chunk 3b-1 (11/12/2026): the draft page's sections,
+# services/mcp_admin_draft_sections.py.
+_ADMIN_ORDER_STATE: Docs = {
+    **_PAGE_STATE,
+    "opening_hours": "Opening hours text as shown on the page.",
+    "delivery_cities": "The cities it delivers to (the whole list).",
+}
+_DRAFT_PRODUCT_STATE: Docs = {
+    k: _PRODUCT_FIELDS[k]
+    for k in ("name", "description", "price_min_ils", "price_max_ils", "price_unit")
+}
+_DRAFT_EVENT_STATE: Docs = {
+    "title": "The event's title (Hebrew).",
+    "description": "What happens there (Hebrew).",
+    "event_date": "The date, YYYY-MM-DD.",
+    "event_time": "Starts, HH:MM 24h.",
+    "end_time": "Ends, HH:MM 24h.",
+    "location": "Where (place or address).",
+    "city": "City.",
+    "category": "The kind of event.",
+    "price": "Price in shekels; 0 = free.",
+    "price_on_request": "True = the price is given on request.",
+    "max_participants": "Places, when limited.",
+    "registration_url": "Outside sign-up link.",
+    "registration_method": "How people sign up: external_url, whatsapp, phone or none.",
+}
+_BUSINESS_ID: Docs = {"business_id": "The draft."}
+OUTPUT_DOCS.update(
+    {
+        "admin_update_draft_order_settings": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_admin_states(_ADMIN_ORDER_STATE, _BUSINESS_ID),
+            **_BUSINESS_ID,
+            "admin_edit_url": "Its admin edit page.",
+        },
+        "admin_add_draft_product": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_admin_states(
+                _DRAFT_PRODUCT_STATE,
+                {**_BUSINESS_ID, "products": "How many products the draft has."},
+            ),
+            "product": "The new product: its id and the values applied.",
+            **_under("product.", {"id": "Its id.", **_DRAFT_PRODUCT_STATE}),
+            "admin_edit_url": "Its admin edit page (add the photo there).",
+        },
+        "admin_add_draft_event": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_admin_states(
+                _DRAFT_EVENT_STATE,
+                {**_BUSINESS_ID, "events": "How many events the draft has."},
+            ),
+            "event": "The new event: its id and the values applied.",
+            **_under("event.", {"id": "Its id.", **_DRAFT_EVENT_STATE}),
+            "admin_edit_url": "Its admin edit page.",
+        },
+        "admin_create_draft_preview_link": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_admin_states(
+                {"preview_link": "A preview link will be made."}, _BUSINESS_ID
+            ),
+            **_BUSINESS_ID,
+            "preview_url": (
+                "The read-only link to the whole draft, for the admin to send "
+                "the business herself."
+            ),
+            "expires_at": "When the link stops working.",
+        },
+    }
+)
+
+
+# Admin MCP chunk 3b-2 (11/12/2026, refs MEH-2109): the checks before an
+# outward step (services/mcp_admin_outward.py). They change nothing.
+_ADMIN_PREPARE: Docs = {
+    "ready": (
+        "True when pressing the button on the admin site would go through now. "
+        "Nothing has been sent or published: the admin presses it herself."
+    ),
+    "problems": "What would stop the step now, one sentence each. Empty when ready.",
+    "press_on_site": "What the admin does on the site, and what pressing it does.",
+    "open_url": "The admin page where the button is.",
+}
+_PREPARE_BUSINESS: Docs = {
+    **_ADMIN_PREPARE,
+    "business_id": "The business.",
+    "name": "The business's name.",
+    "status": "Its status: draft, pending, approved, rejected or inactive (hidden).",
+    "notes": "What else the admin should know before pressing, one sentence each.",
+}
+OUTPUT_DOCS.update(
+    {
+        "admin_prepare_owner_invite": {
+            **_PREPARE_BUSINESS,
+            "email_given": "Whether an email was checked; with one, the invite is mailed.",
+        },
+        "admin_prepare_claim_link": _PREPARE_BUSINESS,
+        "admin_prepare_publish_with_consent": {
+            **_PREPARE_BUSINESS,
+            "slug": (
+                "The English web address the page would get. Null when the site "
+                "makes it at publish from the Instagram handle or the Latin name."
+            ),
+            "suggested_slug": (
+                "An address the site suggests when the one given or the page's "
+                "own is not settled; the admin confirms it or types another."
+            ),
+        },
+        "admin_prepare_thank_suggester": {
+            **_ADMIN_PREPARE,
+            "lead_id": "The lead.",
+            "name": "The suggested business's name.",
+            "status": "The lead's status; a thank-you needs 'registered'.",
+        },
+    }
+)
