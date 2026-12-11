@@ -271,6 +271,38 @@ describe("MEH-3080 — the header's search sheet", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it("a click on the dimmed backdrop closes it; a click inside does not", () => {
+    const onClose = vi.fn();
+    render(<HeaderSearchSheet open onClose={onClose} />);
+    fireEvent.click(screen.getByRole("dialog"));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("dialog").parentElement);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("locks the page scroll while open and gives it back on close", () => {
+    document.body.style.overflow = "auto";
+    const { unmount } = renderSheet();
+    expect(document.body.style.overflow).toBe("hidden");
+    unmount();
+    expect(document.body.style.overflow).toBe("auto");
+    document.body.style.overflow = "";
+  });
+
+  it("returns focus to the button that opened it", () => {
+    const opener = document.createElement("button");
+    document.body.appendChild(opener);
+    try {
+      opener.focus(); // the Header focuses its button before opening (iOS taps do not)
+      const { unmount } = render(<HeaderSearchSheet open onClose={() => {}} />);
+      expect(document.activeElement).not.toBe(opener);
+      unmount();
+      expect(document.activeElement).toBe(opener);
+    } finally {
+      opener.remove();
+    }
+  });
+
   it("renders nothing while closed", () => {
     render(<HeaderSearchSheet open={false} onClose={() => {}} />);
     expect(screen.queryByRole("dialog")).toBeNull();

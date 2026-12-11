@@ -70,7 +70,7 @@ export default function HeaderSearchSheet({ open, onClose }) {
         aria-modal="true"
         aria-label={t("home.hero.search_area_label")}
         data-testid="header-search-sheet"
-        className="h-full w-full bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] md:h-auto md:max-w-xl md:mx-auto md:mt-20 md:rounded-xl md:bg-surface md:p-4 md:shadow-xl"
+        className="h-dvh overflow-y-auto overscroll-contain w-full bg-background px-4 pt-[max(1rem,env(safe-area-inset-top))] md:h-auto md:overflow-visible md:max-w-xl md:mx-auto md:mt-20 md:rounded-xl md:bg-surface md:p-4 md:shadow-xl"
       >
         <div role="search" className="flex items-center gap-2">
           <div className="relative flex-1 min-w-0 bg-surface border border-border shadow-md rounded-full px-1.5 py-1.5">

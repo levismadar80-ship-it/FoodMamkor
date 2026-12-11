@@ -74,7 +74,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-// MEH-3080: the search sheet's own behaviour is HeaderSearchSheet.test.jsx.
+// MEH-3080: the search sheet itself is tested in HomeHeroSearchZone.test.jsx («the header's search sheet»).
 vi.mock("@/components/HeaderSearchSheet", () => ({
   default: () => <div data-testid="mock-search-sheet" />,
 }));
@@ -176,6 +176,8 @@ describe("Header", () => {
       fireEvent.click(buttons[1]);
       expect(await screen.findByTestId("mock-search-sheet")).toBeTruthy();
       expect(mockPush).not.toHaveBeenCalled();
+      // focused before opening, so the sheet hands focus back to it on close
+      expect(document.activeElement).toBe(buttons[1]);
     });
 
     it('the "/" shortcut opens the search sheet', async () => {
@@ -191,6 +193,41 @@ describe("Header", () => {
       expect(mockPush).toHaveBeenCalledTimes(2);
       for (const call of mockPush.mock.calls) expect(call[0]).toBe("/producers?focus=1");
       expect(screen.queryByTestId("mock-search-sheet")).toBeNull();
+    });
+
+    it("a navigation closes the sheet, and coming back does not reopen it", async () => {
+      pathnameRef.current = "/";
+      const { rerender } = render(<Header />);
+      fireEvent.click(screen.getAllByRole("button", { name: "חיפוש" })[1]);
+      expect(await screen.findByTestId("mock-search-sheet")).toBeTruthy();
+      pathnameRef.current = "/producers";
+      rerender(<Header />);
+      expect(screen.queryByTestId("mock-search-sheet")).toBeNull();
+      pathnameRef.current = "/"; // Back, or the logo
+      rerender(<Header />);
+      expect(screen.queryByTestId("mock-search-sheet")).toBeNull();
+    });
+
+    it('"/" with a modifier, or over another open modal, does nothing', () => {
+      render(<Header />);
+      fireEvent.keyDown(document, { key: "/", ctrlKey: true });
+      fireEvent.keyDown(document, { key: "/", metaKey: true });
+      expect(screen.queryByTestId("mock-search-sheet")).toBeNull();
+      const other = document.createElement("div");
+      other.setAttribute("aria-modal", "true");
+      document.body.appendChild(other);
+      try {
+        fireEvent.keyDown(document, { key: "/" });
+        expect(screen.queryByTestId("mock-search-sheet")).toBeNull();
+      } finally {
+        other.remove();
+      }
+    });
+
+    it("on /producers the buttons do not announce a dialog", () => {
+      pathnameRef.current = "/producers";
+      render(<Header />);
+      for (const b of screen.getAllByRole("button", { name: "חיפוש" })) expect(b.getAttribute("aria-haspopup")).toBeNull();
     });
 
     it("never pushes the retired /search route", () => {

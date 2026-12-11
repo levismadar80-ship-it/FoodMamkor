@@ -32,5 +32,24 @@ test.describe("Search", () => {
 
     // Either cards or empty state — page must render without crash
     await expect(page.locator("main, [role='main']").first()).toBeVisible();
+    // The navigation closed the sheet, and Back does not reopen it.
+    await expect(sheet).toHaveCount(0);
+    await page.goBack();
+    await expect(opener).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("header-search-sheet")).toHaveCount(0);
+  });
+
+  test("the header search opens the same sheet off the home page", async ({ page }) => {
+    await page.goto("/about");
+    const opener = page
+      .locator('[data-testid="header-search-mobile"], [data-testid="header-search"]')
+      .filter({ visible: true });
+    await expect(opener).toBeVisible({ timeout: 15_000 });
+    await hydrated(opener, "the header search control");
+    await opener.click();
+    const sheet = page.getByTestId("header-search-sheet");
+    await expect(sheet.getByTestId("hero-search")).toBeFocused({ timeout: 15_000 });
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
   });
 });

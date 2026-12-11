@@ -285,8 +285,10 @@ export function HomeHero({
             the header (HeaderSearchSheet), the site's one search. The band
             keeps the welcome and the two ways in below. */}
 
-        {/* Chips row — MEH-1070: centered at every breakpoint, superseding
-            HOME-06 alignment per Sapir 09/07. MEH-1476: surprise-me left the
+        {/* Chips row — centered on a phone (as the text); from md they line
+            up under the start-aligned heading (Sapir 11/12, MEH-3080: with the
+            pill gone, centered chips under right-aligned text read as orphans).
+            Was MEH-1070: centered at every breakpoint, under the centered pill. MEH-1476: surprise-me left the
             hero (it lives at the producers-grid end beside "load more").
             MEH-1690: it sits INSIDE the photo directly under the pill, so the
             two read as one unit; `mt-3` (was mt-5) is the tightened coupling.
@@ -299,7 +301,7 @@ export function HomeHero({
           delay={0.34}
           ease={EASE_QUART}
           data-testid="hero-chips-row"
-          className="mt-6 px-4 flex flex-wrap items-center justify-center gap-2.5"
+          className="mt-6 px-4 md:px-12 flex flex-wrap items-center justify-center md:justify-start gap-2.5"
         >
           {/* MEH-41 geolocation — behaviour unchanged, chip styling only. */}
           <Pressable

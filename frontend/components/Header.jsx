@@ -22,7 +22,7 @@ import { useIntentPrefetch } from "@/lib/use-intent-prefetch"; // MEH-3628
 // messages the page already has). Measured 10/11: +121 KB JS on /map and
 // +137 KB on /events after load, gone when only those prefetches are blocked.
 // Navigation still works; it fetches on tap. Guarded by ChromePrefetchGuard.test.js.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useTranslations, useLocale } from "next-intl";
 import LogoLockup from "@/components/brand/LogoLockup";
@@ -208,10 +208,14 @@ export default function Header() {
   // during the fade. (MEH-789 PR-B: the drawer's menuOpen reset left with it.)
   // Adjusted during render when the path changes, not in an effect
   // (react-hooks/set-state-in-effect).
+  const [searchOpen, setSearchOpen] = useState(false);
   const [menuPath, setMenuPath] = useState(pathname);
   if (menuPath !== pathname) {
     setMenuPath(pathname);
     setUserMenuOpen(false);
+    // MEH-3080: a navigation (a search, a business, Back) closes the search
+    // sheet, and coming back to the page does not reopen it.
+    setSearchOpen(false);
   }
 
   // MEH-4059 (06/12): the header has NO scroll listener and no scroll state.
@@ -232,29 +236,47 @@ export default function Header() {
   // MEH-3080 (Sapir 11/12, Airbnb): the header holds the site's one search.
   // A tap opens HeaderSearchSheet; on /producers, which has its own field, it
   // focuses that field instead. The sheet is open only on the path it was
-  // opened on, so any navigation (a search, a business) closes it with no
-  // effect to run.
-  const [searchOpenOn, setSearchOpenOn] = useState(/** @type {string | null} */ (null));
-  const searchOpen = searchOpenOn !== null && searchOpenOn === pathname;
-  const openSearch = () => {
-    if (pathname === "/producers") router.push("/producers?focus=1");
-    else setSearchOpenOn(pathname);
+  // opened on: the path reset above closes it on any navigation.
+  const onProducers = pathname === "/producers";
+  const openSearch = (/** @type {HTMLElement | null} */ opener) => {
+    if (onProducers) {
+      router.push("/producers?focus=1");
+      return;
+    }
+    // Focus the button first: the sheet returns focus to whatever held it at
+    // open, and an iOS tap does not focus a button (it would be <body>).
+    opener?.focus();
+    setSearchOpen(true);
   };
+  // Fetch the sheet's chunk once the browser is idle, so the first tap opens
+  // it in the same task and iOS raises the keyboard on the focused field
+  // (focus() outside the tap's task does not open it).
+  useEffect(() => {
+    const load = () => void import("@/components/HeaderSearchSheet");
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(load, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(load, 2000);
+    return () => window.clearTimeout(id);
+  }, []);
+  const openSearchFromKey = useEffectEvent(() => openSearch(null));
   // Press "/" outside an input to open search.
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key !== "/") return;
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      // Not over another open modal (two focus traps on one page).
+      if (document.querySelector('[aria-modal="true"]')) return;
       const tag = document.activeElement?.tagName?.toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select") return;
       const active = document.activeElement;
       if (active instanceof HTMLElement && active.isContentEditable) return;
       e.preventDefault();
-      if (pathname === "/producers") router.push("/producers?focus=1");
-      else setSearchOpenOn(pathname);
+      openSearchFromKey();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [router, pathname]);
+  }, []);
 
   // MEH-907: the add-business CTA (and its MEH-669 producer/admin role-gate)
   // was removed from the Header — see the action-cluster comment below. The
@@ -530,15 +552,13 @@ export default function Header() {
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
           <div className="flex flex-1 md:flex-none min-w-0 justify-end items-center gap-1.5 md:gap-2">
-            {/* Desktop search — MEH-789: quiet icon-only affordance (was the
-                MEH-732 filled-primary action). The hero owns the prominent
-                search field, so a filled green search here was redundant +
-                competed with the add-business CTA + lengthened the pill. Same
-                route + a11y as the mobile circle (:261). */}
+            {/* Desktop search — quiet icon-only affordance (MEH-789); since
+                MEH-3080 the site's only search entry: it opens the same
+                HeaderSearchSheet as the phone pill below. */}
             <Pressable
-              onClick={openSearch}
+              onClick={(e) => openSearch(e.currentTarget)}
               aria-label={t("nav.search_label")}
-              aria-haspopup="dialog"
+              aria-haspopup={onProducers ? undefined : "dialog"}
               className="hidden md:flex items-center justify-center w-11 h-11 rounded-full transition-colors duration-fast ease-quart focus-ring text-fg-muted hover:bg-primary/5"
               data-testid="header-search"
             >
@@ -596,9 +616,9 @@ export default function Header() {
                 phone header): a labelled pill, not a bare magnifier, opening the
                 full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
             <Pressable
-              onClick={openSearch}
+              onClick={(e) => openSearch(e.currentTarget)}
               aria-label={t("nav.search_label")}
-              aria-haspopup="dialog"
+              aria-haspopup={onProducers ? undefined : "dialog"}
               className="md:hidden flex flex-1 min-w-0 items-center gap-2 h-11 rounded-full border border-border bg-surface ps-3 pe-4 focus-ring text-fg-muted"
               data-testid="header-search-mobile"
             >
@@ -610,7 +630,9 @@ export default function Header() {
       </div>
     </header>
     {/* Rendered only once opened, so its chunk is not fetched on load. */}
-    {searchOpen && <HeaderSearchSheet open onClose={() => setSearchOpenOn(null)} />}
+    {searchOpen && (
+      <HeaderSearchSheet open onClose={() => setSearchOpen(false)} />
+    )}
     </>
   );
 }
