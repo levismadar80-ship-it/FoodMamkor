@@ -433,6 +433,7 @@ pages, each a preview first and a confirm with the preview's token.
 | Read tools | `list_pending_businesses`, `admin_search_businesses`, `admin_get_business`, `search_leads`, `list_audit_log`, `get_admin_stats` (`services/mcp_admin_tools.py`) |
 | Write tools | `admin_create_lead`, `admin_update_lead`, `admin_create_prefill_link`, `admin_create_draft_business`, `admin_update_draft_business` (`services/mcp_admin_writes.py`, `tests/test_admin_mcp_writes.py`) |
 | Draft-section tools | `admin_update_draft_order_settings`, `admin_add_draft_product`, `admin_add_draft_event`, `admin_create_draft_preview_link` (chunk 3b-1, `services/mcp_admin_draft_sections.py`, `tests/test_admin_mcp_draft_sections.py`) |
+| Outward checks | `admin_prepare_owner_invite`, `admin_prepare_claim_link`, `admin_prepare_publish_with_consent`, `admin_prepare_thank_suggester` (chunk 3b-2, read-only, `services/mcp_admin_outward.py`, `tests/test_admin_mcp_outward.py`) |
 
 **The writes (chunk 3a).** Each one calls the function the /admin page calls
 (`routers/admin_outreach.py`, `services/admin_producer_writes.py`), so the
@@ -486,8 +487,23 @@ same validation and duplicate checks run.
   nothing. Its confirm binds the count of live preview links, so one token
   mints one link.
   Not here yet: logo and gallery by URL, editing or removing a product or
-  event, and the actions that reach the business (owner invite, claim link,
-  approve with her consent), which wait for her tap (chunk 3b-2).
+  event.
+- **The steps that reach someone (chunk 3b-2, 11/12/2026).** The owner
+  invite, the claim link, the publish with consent and the thank-you to a
+  suggester are never done from the chat: Sapir chose "tap only outward
+  actions" (a message, an invite or a live page cannot be taken back, and a
+  prompt hidden in a lead's notes must not be able to send one). Each
+  `admin_prepare_*` tool only reads, with `admin:read`: it runs the same
+  refusals as the endpoint behind the button (`_load_invitable` and the
+  photo gate and taken email for the invite, `create_claim_link`'s,
+  `_ownerless_draft` / the photo gate / `assert_slug_decided` for the
+  publish, the five of `thank_suggester`), without the row lock, and answers
+  `ready`, the `problems`, what the press does and `open_url` (the edit
+  page's `#edit-owner` section, or /admin/outreach). It writes nothing: no
+  token, link, stamp, mail or audit row. The consent tick is typed on the
+  site by her, never by a tool. `tests/test_admin_mcp_outward.py` presses
+  the real endpoint after each check, so a check and its button cannot
+  drift apart unseen.
 - Nothing here publishes, deletes, or sends an email or a message.
 
 - **Claude:** Settings → Connectors → Add custom connector →

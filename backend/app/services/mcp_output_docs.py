@@ -1064,3 +1064,46 @@ OUTPUT_DOCS.update(
         },
     }
 )
+
+
+# Admin MCP chunk 3b-2 (11/12/2026, refs MEH-2109): the checks before an
+# outward step (services/mcp_admin_outward.py). They change nothing.
+_ADMIN_PREPARE: Docs = {
+    "ready": (
+        "True when pressing the button on the admin site would go through now. "
+        "Nothing has been sent or published: the admin presses it herself."
+    ),
+    "problems": "What would stop the step now, one sentence each. Empty when ready.",
+    "press_on_site": "What the admin does on the site, and what pressing it does.",
+    "open_url": "The admin page where the button is.",
+}
+_PREPARE_BUSINESS: Docs = {
+    **_ADMIN_PREPARE,
+    "business_id": "The business.",
+    "name": "The business's name.",
+    "status": "Its status: draft, pending, approved, rejected or inactive (hidden).",
+    "notes": "What else the admin should know before pressing, one sentence each.",
+}
+OUTPUT_DOCS.update(
+    {
+        "admin_prepare_owner_invite": {
+            **_PREPARE_BUSINESS,
+            "email_given": "Whether an email was checked; with one, the invite is mailed.",
+        },
+        "admin_prepare_claim_link": _PREPARE_BUSINESS,
+        "admin_prepare_publish_with_consent": {
+            **_PREPARE_BUSINESS,
+            "slug": "The English web address the page would get, when settled.",
+            "suggested_slug": (
+                "An address the site suggests when the one given or the page's "
+                "own is not settled; the admin confirms it or types another."
+            ),
+        },
+        "admin_prepare_thank_suggester": {
+            **_ADMIN_PREPARE,
+            "lead_id": "The lead.",
+            "name": "The suggested business's name.",
+            "status": "The lead's status; a thank-you needs 'registered'.",
+        },
+    }
+)
