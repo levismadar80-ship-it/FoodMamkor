@@ -2,6 +2,7 @@
 // channel as tAcc(`channel_${method}`). A method added to CONTACT_METHODS
 // without that key rendered the raw key path. Config shape: nothing renders
 // the full method list, so this reads the message files (one comment, rule MEH-3531).
+import { describe, it, expect } from "vitest";
 import he from "../messages/he.json";
 import en from "../messages/en.json";
 import constants from "../lib/server-constants.json";
