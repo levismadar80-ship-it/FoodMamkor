@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, fireEvent } from "@testing-library/react";
+import { render, screen, act, fireEvent, waitFor } from "@testing-library/react";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
 import HeaderSearchSheet from "@/components/HeaderSearchSheet";
 
@@ -274,5 +274,27 @@ describe("MEH-3080 — the header's search sheet", () => {
   it("renders nothing while closed", () => {
     render(<HeaderSearchSheet open={false} onClose={() => {}} />);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+// MEH-3080: a city or category whose name holds the match reads as one line.
+// The Row is a flex column, so a highlighted name split into three text parts
+// («בית» «לחם» «הגלילית») stacked them one per line (seen in the sheet, 11/12).
+describe("MEH-3080 — a highlighted city name stays one line", () => {
+  it("the city row holds its name in one inline element", async () => {
+    const api = (await import("@/lib/api")).default;
+    api.get.mockImplementation(() =>
+      Promise.resolve({ data: { producers: [], products: [], categories: [], cities: ["בית לחם הגלילית"] } })
+    );
+    renderSheet();
+    fireEvent.change(screen.getByTestId("hero-search"), { target: { value: "לחם" } });
+    const option = await waitFor(() => {
+      const el = document.querySelector('[data-testid="hero-search-dropdown"] [role="option"]');
+      if (!el) throw new Error("no option yet");
+      return el;
+    });
+    expect(option.textContent).toBe("בית לחם הגלילית");
+    const kids = [...option.childNodes].filter((n) => n.nodeType === 1 || n.textContent.trim());
+    expect(kids, "one child, so the flex column cannot stack the parts").toHaveLength(1);
   });
 });
