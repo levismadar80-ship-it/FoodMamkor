@@ -18,6 +18,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
 import InlineMessage from "@/components/ui/InlineMessage";
 import Input from "@/components/ui/Input";
 import PillChoice from "@/components/ui/PillChoice";
@@ -111,10 +112,10 @@ export default function OrderDestinationForm({ onAdded, onCancel }) {
       />
       <Input label={t("form.label_label")} placeholder={t("form.label_placeholder")} maxLength={60} value={label} onChange={(e) => setLabel(e.target.value)} data-testid="destinations-label" />
       {error && <InlineMessage>{error}</InlineMessage>}
-      <div className="flex flex-wrap gap-2">
+      <ActionRow>
         <Button type="submit" size="sm" loading={busy} data-testid="destinations-submit">{t("form.submit")}</Button>
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>{tOrders("staff_leave_cancel")}</Button>
-      </div>
+      </ActionRow>
     </form>
   );
 }

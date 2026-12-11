@@ -21,6 +21,7 @@ import { ArrowDown, ArrowUp, Trash } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 
 import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
 import Heading from "@/components/ui/Heading";
 import Checkbox from "@/components/ui/Checkbox";
 import Dialog from "@/components/ui/Dialog";
@@ -200,10 +201,10 @@ export default function OptionGroupEditor({ groupId, initial, products, onClose,
           confirming ? (
             <div className="space-y-2" data-testid="option-group-delete-confirm">
               <p className="text-sm text-text">{t("delete_confirm")}</p>
-              <div className="flex gap-2">
+              <ActionRow>
                 <Button type="button" variant="danger" size="sm" disabled={busy} onClick={remove} data-testid="option-group-delete-yes">{t("delete_yes")}</Button>
                 <Button type="button" variant="outlined" size="sm" onClick={() => setConfirming(false)}>{tp("delete_confirm.cancel")}</Button>
-              </div>
+              </ActionRow>
             </div>
           ) : (
             <Button type="button" variant="text" size="sm" onClick={() => setConfirming(true)} data-testid="option-group-delete">{t("delete")}</Button>

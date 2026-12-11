@@ -13,6 +13,7 @@ import { MyPilotLocationsProducersMeRescuePilotLocationsGetResponse as PilotLoca
 import { detailToMessage, errorMessage, isUnverifiedEmailError } from "@/lib/errors";
 import { bagDay, DAY_MS, israelTime, leftoverGroupUrl, RESCUE_CANCEL_CUTOFFS, RESCUE_MAX_QTY, shekels } from "@/lib/rescue";
 import Button from "@/components/ui/Button";
+import ActionRow from "@/components/ui/ActionRow";
 import RescueScheduleStrip from "@/components/dashboard/RescueScheduleStrip"; // MEH-3703
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 import { useOptionalAuth } from "@/lib/auth-context";
@@ -859,7 +860,7 @@ export default function RescueTab() {
                       ? t("cancel_offer_one")
                       : t("cancel_offer_many", { n: open })}
                 </p>
-                <div className="flex gap-2">
+                <ActionRow>
                   <Button
                     variant="danger"
                     size="sm"
@@ -878,7 +879,7 @@ export default function RescueTab() {
                   >
                     {t("cancel_offer_no")}
                   </Button>
-                </div>
+                </ActionRow>
               </div>
             ) : (
               // MEH-3823: the link stood alone under «ההזמנות של מחר» and did

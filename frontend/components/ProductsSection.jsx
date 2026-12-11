@@ -599,13 +599,12 @@ export default function ProductsSection({
             while empty — show it only once products exist (or restores after the
             first add). Empty state → the EmptyState CTA is the single button. */}
         {!adding && products?.length > 0 && (
-          <Pressable type="submit"
+          // MEH-4606: the shared outlined pill, like every other action on this tab.
+          <Button type="submit" variant="outlined" size="sm" leadingIcon={<Plus size={14} />}
             onClick={() => { setAdding(true); setError(""); setFormErrors({}); }}
-            className="inline-flex items-center gap-1.5 text-sm text-primary border border-primary/30 rounded-sm px-3 py-1.5 hover:bg-primary/5 transition"
           >
-            <Plus size={14} aria-hidden="true" />
             {t("add_cta")}
-          </Pressable>
+          </Button>
         )}
       </div>
 

@@ -14,6 +14,7 @@ vi.mock("@/lib/toast", () => ({ showToast: { success: vi.fn(), error: vi.fn() } 
 import api from "@/lib/api";
 import OptionGroupsPanel, { relinked, templateDraft } from "@/components/dashboard/options/OptionGroupsPanel";
 import ProductOptionGroupsField, { orderedIds } from "@/components/dashboard/options/ProductOptionGroupsField";
+import { MAX_GROUPS } from "@/lib/option-groups";
 
 const G1 = "0b000000-0000-4000-8000-00000000000b";
 const G2 = "0e000000-0000-4000-8000-00000000000e";
@@ -122,6 +123,55 @@ describe("OptionGroupsPanel", () => {
     expect(api.post).toHaveBeenCalledTimes(1);
     expect(api.put.mock.calls.map((c) => c[0])).toContain(`/producers/me/option-groups/${G1}`);
     expect(screen.getAllByTestId("option-group-row")).toHaveLength(1);
+  });
+});
+
+describe("OptionGroupsPanel layout (MEH-4606)", () => {
+  const three = [
+    { id: O1, name: "ביצה", price_agorot: 0, in_stock: true },
+    { id: "0d000000-0000-4000-8000-00000000000d", name: "גבינה צהובה", price_agorot: 0, in_stock: false },
+    { id: "0d000000-0000-4000-8000-0000000000aa", name: "אבוקדו", price_agorot: 0, in_stock: true },
+  ];
+
+  it("the add-ons are one even grid: every tile is a grid cell with its switch at the end", async () => {
+    api.get.mockResolvedValue({ data: [group(G1, "תוספות", { options: three })] });
+    render(<OptionGroupsPanel products={products} onProductsChange={() => {}} />);
+    fireEvent.click(screen.getByTestId("option-groups-open"));
+    const grid = await screen.findByTestId("option-stock-grid");
+    expect(grid.className.split(" ")).toEqual(expect.arrayContaining(["grid", "grid-cols-2", "sm:grid-cols-3"]));
+    const tiles = within(grid).getAllByTestId("option-stock-tile");
+    expect(tiles).toHaveLength(3);
+    for (const tile of tiles) {
+      expect(tile.className).toContain("justify-between");
+      expect(tile.lastElementChild?.getAttribute("role")).toBe("switch");
+    }
+  });
+
+  it("both actions are the shared pill in one ActionRow; the cap line stays outside it", async () => {
+    api.get.mockResolvedValue({ data: [group(G1, "רטבים")] });
+    render(<OptionGroupsPanel products={products} onProductsChange={() => {}} />);
+    fireEvent.click(screen.getByTestId("option-groups-open"));
+    const add = await screen.findByTestId("option-group-new");
+    const done = screen.getByTestId("option-groups-done");
+    expect(add.parentElement).toBe(done.parentElement);
+    expect(done.parentElement?.hasAttribute("data-action-row")).toBe(true);
+    for (const b of [add, done]) expect(b.className).toContain("rounded-full");
+    expect(add.className).toBe(done.className);
+  });
+
+  it("at the cap: no add action, the cap line outside the row, «done» alone in it", async () => {
+    const many = Array.from({ length: MAX_GROUPS }, (_, i) =>
+      group(`0b000000-0000-4000-8000-${String(i).padStart(12, "0")}`, `קבוצה ${i}`));
+    api.get.mockResolvedValue({ data: many });
+    render(<OptionGroupsPanel products={products} onProductsChange={() => {}} />);
+    fireEvent.click(screen.getByTestId("option-groups-open"));
+    const done = await screen.findByTestId("option-groups-done");
+    expect(screen.queryByTestId("option-group-new")).toBeNull();
+    const row = done.parentElement;
+    expect(row?.hasAttribute("data-action-row")).toBe(true);
+    expect(row?.children).toHaveLength(1);
+    const cap = screen.getByText((text) => text.startsWith("groups_cap"));
+    expect(row?.contains(cap)).toBe(false);
   });
 });
 

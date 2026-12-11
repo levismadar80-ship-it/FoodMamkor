@@ -12,12 +12,14 @@
  *           the dish (ProductOptionGroupsField).
  * Related:  components/ProductOrganizer.jsx (same closed-link pattern and
  *           place), components/ProductsSection.jsx (the host)
- * History:  MEH-4572 (creation)
+ * History:  MEH-4572 (creation); MEH-4606 (add-ons in an even grid, the two
+ *           actions one width through ui/ActionRow)
  */
 
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import InlineMessage from "@/components/ui/InlineMessage";
@@ -106,6 +108,8 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
     setEditing(null);
   };
 
+  const capped = Boolean(groups && groups.length >= MAX_GROUPS);
+
   return (
     <div id="option-groups-body" className="mb-4 max-w-2xl border border-border rounded-md p-4 space-y-4 bg-surface-card" data-testid="option-groups-panel">
       <section aria-labelledby="option-groups-heading" ref={focusHeading} tabIndex={-1} className="space-y-1 focus:outline-none">
@@ -126,17 +130,20 @@ export default function OptionGroupsPanel({ products, onProductsChange }) {
           ))}
         </ul>
       )}
-      <div className="flex flex-wrap items-center gap-3">
-        {groups && (groups.length < MAX_GROUPS ? (
+      {capped && <p className="text-xs text-fg-muted">{t("groups_cap", { max: MAX_GROUPS })}</p>}
+      {/* MEH-4606: the two actions are one shape and one width (full width,
+          one under the other, on a phone). */}
+      <ActionRow>
+        {groups && !capped && (
           <Button type="button" variant="outlined" size="sm" data-testid="option-group-new" onClick={() => setEditing({ id: null, draft: blankDraft() })}>
             {t("add_group")}
           </Button>
-        ) : <p className="text-xs text-fg-muted">{t("groups_cap", { max: MAX_GROUPS })}</p>)}
-        <Pressable data-testid="option-groups-done" aria-expanded="true" aria-controls="option-groups-body" onClick={() => setOpen(false)}
-          className="inline-flex items-center min-h-touch text-sm text-primary border border-primary/30 rounded-sm px-4 hover:bg-primary/5 transition">
+        )}
+        <Button type="button" variant="outlined" size="sm" data-testid="option-groups-done" aria-expanded="true" aria-controls="option-groups-body"
+          onClick={() => setOpen(false)}>
           {t("done")}
-        </Pressable>
-      </div>
+        </Button>
+      </ActionRow>
       {editing && (
         <OptionGroupEditor groupId={editing.id} initial={editing.draft} products={products} onClose={() => setEditing(null)}
           onStored={store} onSaved={keep} onDeleted={(id) => {
@@ -196,10 +203,13 @@ function GroupRow({ group, onEdit, onChange }) {
         </div>
         <Button type="button" variant="ghost" size="sm" onClick={onEdit} data-testid="option-group-edit">{t("edit_group")}</Button>
       </div>
-      <ul className="flex flex-wrap gap-2">
+      {/* MEH-4606: one grid, not a wrap of chips as wide as their names, so
+          every add-on is the same size and the switches line up in a column. */}
+      <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2" data-testid="option-stock-grid">
         {group.options.map((o) => (
-          <li key={o.id} className="flex items-center gap-2 rounded-sm border border-border-subtle ps-3 pe-1 py-1 text-sm text-text">
-            <span className={o.in_stock ? "" : "text-fg-muted line-through"}>{o.name}</span>
+          <li key={o.id} className="flex items-center justify-between gap-2 min-w-0 min-h-touch rounded-md border border-border-subtle ps-3 pe-1 py-1 text-sm text-text"
+            data-testid="option-stock-tile">
+            <span className={`min-w-0 break-words ${o.in_stock ? "" : "text-fg-muted line-through"}`}>{o.name}</span>
             <Switch checked={o.in_stock} disabled={busy === o.id} aria-label={t("stock_aria", { name: o.name })}
               onClick={() => flip(o.id, !o.in_stock)} data-testid="option-stock" />
           </li>

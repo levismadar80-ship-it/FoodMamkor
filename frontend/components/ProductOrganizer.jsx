@@ -30,6 +30,7 @@ import { showToast } from "@/lib/toast";
 import { orderProducts } from "@/lib/product-display-order";
 import { optimizeCloudinary, IMAGE_RATIOS } from "@/lib/cloudinary";
 import Input from "@/components/ui/Input";
+import ActionRow from "@/components/ui/ActionRow";
 import Button from "@/components/ui/Button";
 import InlineMessage from "@/components/ui/InlineMessage";
 import ProductGroupSuggest from "@/components/ProductGroupSuggest";
@@ -455,16 +456,21 @@ export default function ProductOrganizer({ products, onProductsChange, basePath 
         </div>
       </section>
 
-      <Pressable
-        type="button"
-        data-testid="product-organizer-done"
-        aria-expanded="true"
-        aria-controls="product-organizer-panel"
-        onClick={() => setOpen(false)}
-        className="inline-flex items-center min-h-touch text-sm text-primary border border-primary/30 rounded-sm px-4 hover:bg-primary/5 transition"
-      >
-        {t("done_cta")}
-      </Pressable>
+      {/* MEH-4606: the same action as «סגירת התוספות» in the add-ons panel,
+          in the same shape (a pill, full width on a phone). */}
+      <ActionRow>
+        <Button
+          type="button"
+          variant="outlined"
+          size="sm"
+          data-testid="product-organizer-done"
+          aria-expanded="true"
+          aria-controls="product-organizer-panel"
+          onClick={() => setOpen(false)}
+        >
+          {t("done_cta")}
+        </Button>
+      </ActionRow>
     </div>
   );
 }
@@ -725,14 +731,16 @@ function GroupsEditor({ groups, onSave, onDelete, t }) {
             className="w-full min-h-touch"
           />
         </span>
-        <Pressable
+        <Button
           type="submit"
+          variant="outlined"
+          size="sm"
           data-testid="product-group-add"
           disabled={!draft.trim()}
-          className="shrink-0 min-h-touch text-sm text-primary border border-primary/30 rounded-sm px-4 hover:bg-primary/5 transition disabled:opacity-50"
+          className="shrink-0"
         >
           {t("group_add_cta")}
-        </Pressable>
+        </Button>
       </form>
     </section>
   );
@@ -787,7 +795,7 @@ function GroupHours({ group, onSave, t }) {
             <TimeOfDaySelect optional label={t("group_hours_to")} ariaLabel={`${t("group_hours_to")} · ${group.name}`} value={end} onChange={setEnd} testId="product-group-hours-to" />
           </div>
           {bad && <InlineMessage tone="error">{t("group_hours_bad")}</InlineMessage>}
-          <div className="flex flex-wrap gap-2">
+          <ActionRow>
             <Button type="button" size="sm" disabled={!start || !end || bad} onClick={() => save({ start, end })} data-testid="product-group-hours-save">
               {t("group_hours_save")}
             </Button>
@@ -799,7 +807,7 @@ function GroupHours({ group, onSave, t }) {
             <Button type="button" size="sm" variant="ghost" onClick={close}>
               {t("group_hours_cancel")}
             </Button>
-          </div>
+          </ActionRow>
         </div>
       )}
     </div>
