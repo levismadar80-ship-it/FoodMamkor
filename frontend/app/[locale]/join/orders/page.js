@@ -62,7 +62,8 @@ const SHOTS = {
   setup_4: { src: "/join/orders/setup-4-enable.webp", width: 716, height: 110 },
   setup_5: { src: "/join/orders/setup-5-preview.webp", width: 780, height: 720 },
 };
-const FAQ = ["no_show", "cancel", "delivery", "shabbat", "friday", "receipts", "staff"];
+// MEH-4574: the objections first (WhatsApp, Wolt, effort, a missed order), then the how-to.
+const FAQ = ["whatsapp", "wolt", "hard", "missed", "no_show", "cancel", "delivery", "shabbat", "friday", "receipts", "staff"];
 const ACTIONS = ["confirm", "propose", "decline"];
 // MEH-4432: staff with an account, a copy by WhatsApp or email, a courier.
 const MORE_WAYS = ["staff", "copy", "courier"];
