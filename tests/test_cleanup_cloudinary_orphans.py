@@ -220,10 +220,8 @@ class TestSourceConstants:
             ("ProductOrder", "inspiration_image_url"),
             # MEH-3325: the photo a queued or published social post uses.
             ("SocialPost", "image_url"),
-            # MEH-3034: a photo on a customer review.
-            ("ReviewPhoto", "url"),
-            # MEH-4569: the optional photo on a business update.
-            ("ProducerPost", "image_url"),
+            ("ReviewPhoto", "url"),  # MEH-3034: a photo on a customer review
+            ("ProducerPost", "image_url"),  # MEH-4569: a business update's photo
         ]
 
     def test_array_sources_is_two_specific_columns(self):
