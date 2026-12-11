@@ -55,6 +55,7 @@ import OrderCustomersCard from "@/components/dashboard/orders/OrderCustomersCard
 import OrderMonthCard from "@/components/dashboard/orders/OrderMonthCard";  // Refs MEH-3962
 import OrderCustomerMessagesCard from "@/components/dashboard/orders/OrderCustomerMessagesCard";
 import OrderWeekShareCard from "@/components/dashboard/orders/OrderWeekShareCard";
+import WhatsAppGreetingCard from "@/components/dashboard/orders/WhatsAppGreetingCard";
 import StaffLeave from "@/components/dashboard/orders/StaffLeave";
 import { OrdersSectionTabs, SectionPanel, useOrdersSection } from "@/components/dashboard/orders/OrdersSections"; // MEH-4375
 import api from "@/lib/api";
@@ -277,6 +278,9 @@ export default function OrdersPage() {
           <SectionPanel value="messages" current={tabs.section}>
             {/* MEH-4034: «מה הלקוחות מקבלים» — closed; read on first open. */}
             <OrderCustomerMessagesCard />
+            {/* MEH-4573: the greeting to paste into WhatsApp Business, with
+                the order link; only once ordering is set up. */}
+            {setUp && <WhatsAppGreetingCard business={data.business} />}
           </SectionPanel>
           <SectionPanel value="customers" current={tabs.section}>
             {/* MEH-3561: who ordered and who came back, with a CSV download.
