@@ -202,6 +202,12 @@ above was inactive in threads until this section.
      computer»)
   3. **A self-hosted environment**, whose runner image carries the managed
      settings file. Not set up; more upkeep than the two above.
+- **Guarded steps run on Sapir's PC (Sapir 11/12, MEH-4467).** Her account is
+  personal, so option 1 is not open. Until a supported way loads the hooks in
+  cloud threads, a guarded step (defined below) runs in a thread on Sapir's
+  PC (option 2), where the hooks load. A cloud thread does all other work,
+  and hands each guarded step to a PC thread unless the probe below shows its
+  own hooks are live.
 - **Probe at the start of a thread (until 1 or 2 is in place).** Before a
   *guarded step*, a thread runs the probe once. A guarded step is any of:
   a write to a database (staging or prod), a migration, a message, email or
