@@ -276,6 +276,7 @@
       "pickup_days",
       "pickup_group_url",
       "pickup_note",
+      "place_features",
       "precision",
       "upcoming"
     ],
@@ -379,6 +380,7 @@
       "pickup_days",
       "pickup_group_url",
       "pickup_note",
+      "place_features",
       "precision",
       "upcoming"
     ],

@@ -407,6 +407,7 @@ producer_locations.order_cutoff_time	business	a business's branch or pickup poin
 producer_locations.phone	business	a business's branch or pickup point
 producer_locations.pickup_days	business	a business's branch or pickup point
 producer_locations.pickup_note	business	a business's branch or pickup point
+producer_locations.place_features	business	a business's branch or pickup point
 producer_locations.producer_id	business	a business's branch or pickup point
 producer_locations.rescue_schedule	business	a business's branch or pickup point
 producer_locations.updated_at	business	a business's branch or pickup point

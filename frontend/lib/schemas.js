@@ -210,6 +210,8 @@ export const ProducerListSchema = z.object({
     // drop a whole producer from the all-or-nothing parse.
     opening_hours: z.string().nullable().optional(),
     phone: z.string().nullable().optional(),
+    // MEH-4478: what a visitor finds at the place (closed list).
+    place_features: z.array(z.string()).nullable().optional(),
     // MEH-3512: a pickup point's days and own order cutoff. The seventh
     // instance of the strip above — caught by the QA screenshots, not by the
     // unit tests, which render PickupSchedule with unparsed objects.
@@ -815,4 +817,6 @@ export const LocationInputSchema = z.object({
   order_cutoff_time: z.string().nullable().optional(),
   // MEH-3593: the server enforces ≥ 3 letters and one line (Hebrew 422).
   pickup_note: z.string().trim().max(200).nullable().optional(),
+  // MEH-4478: the server keeps only keys of its closed list (Hebrew 422).
+  place_features: z.array(z.string()).max(8).optional(),
 });
