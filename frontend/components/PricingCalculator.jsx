@@ -29,6 +29,7 @@ import { createTranslator, useLocale } from "next-intl";
 import Heading from "@/components/ui/Heading";
 import SourceLink from "@/components/ui/SourceLink";
 import { EXEMPT_DEALER_URL } from "@/lib/outside-sources";
+import { numberFormat } from "@/lib/intl-cache";
 import Input from "@/components/ui/Input";
 import PillChoice from "@/components/ui/PillChoice";
 import PricingStep from "@/components/pricing/PricingStep";
@@ -210,7 +211,7 @@ export default function PricingCalculator({ copy }) {
                   onChange={(m) => setVat(m === "licensed")}
                   options={[{ value: "exempt", label: t("vat.exempt") }, { value: "licensed", label: t("vat.licensed", { rate: VAT_PCT }) }]}
                 />
-                <p className="mt-1 text-sm text-fg-muted">{t("vat.helper", { rate: VAT_PCT, ceiling: EXEMPT_DEALER_CEILING_ILS.toLocaleString("en-US"), ceilingYear: EXEMPT_DEALER_CEILING_YEAR })}</p>
+                <p className="mt-1 text-sm text-fg-muted">{t("vat.helper", { rate: VAT_PCT, ceiling: numberFormat("en-US").format(EXEMPT_DEALER_CEILING_ILS), ceilingYear: EXEMPT_DEALER_CEILING_YEAR })}</p>
                 <SourceLink href={EXEMPT_DEALER_URL} className="mt-1 inline-block" testId="pricing-vat-source">
                   {t("vat.source")}
                 </SourceLink>
