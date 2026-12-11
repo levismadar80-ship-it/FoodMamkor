@@ -47,6 +47,7 @@ from app.routers import (
     holiday_mode,
     marketing,
     mcp,
+    mcp_admin,
     mcp_customer,
     mcp_owner,
     newsletter_one_click,
@@ -59,10 +60,13 @@ from app.routers import (
     producer_me_locations,
     producer_me_review,
     producer_me_weekly_summary,
+    owner_email_unsubscribe,
     producer_name_check,
     producer_access_request,
     producer_identity_check,
     producer_name_requests,
+    producer_social,
+    admin_social_posts,
     producer_video,
     producer_owner_invite,
     producer_owner_invite_existing,
@@ -71,6 +75,7 @@ from app.routers import (
     public_openapi,
     billing,
     product_organize,
+    testimonials,
     producer_google_profile,
     product_describe,
     menu_import,
@@ -124,6 +129,10 @@ def _include_producer_me(app: FastAPI) -> None:
     app.include_router(review_reply_suggest.router)
     # MEH-3483: «ספרו לנו על העסק» — owner + admin draft of the page fields
     app.include_router(page_fill.router)
+    # MEH-4271: praise screenshots, owner (/producers/me/testimonials) + admin
+    # queue (/admin/testimonials); here to keep register_routers short.
+    app.include_router(testimonials.router)
+    app.include_router(testimonials.admin_router)
     # owner assistant (26/11): POST /chat/owner, the dashboard's own assistant
     app.include_router(chat_owner.router)
     # MEH-4013: POST /chat/owner/product-photo, a product photo in the assistant
@@ -150,6 +159,8 @@ def _include_owner_links(app: FastAPI) -> None:
     app.include_router(producer_owner_detach.router)  # MEH-3256 (D9)
     # MEH-3212: the List-Unsubscribe one-click target of the weekly summary.
     app.include_router(producer_me_weekly_summary.one_click_router)
+    # 10/12 notifications audit: the «להפסקת…» link of every owner email category.
+    app.include_router(owner_email_unsubscribe.router)
     # Page freshness: the «כן, הכול נכון» link in the monthly owner email.
     app.include_router(page_freshness.router)
 
@@ -167,6 +178,8 @@ def _include_search(app: FastAPI) -> None:
     app.include_router(oauth.router)
     app.include_router(mcp_owner.router)
     app.include_router(mcp_customer.router)
+    # Admin MCP (10/12/2026, refs MEH-2109): off unless MCP_ADMIN_ENABLED.
+    app.include_router(mcp_admin.router)
 
 
 def _include_admin(app: FastAPI) -> None:
@@ -295,6 +308,8 @@ def _include_moderated_owner_edits(app: FastAPI) -> None:
     # producer_me — that router's writable-field set is what MEH-1851 closed.
     app.include_router(producer_name_requests.router)
     # MEH-339: the business video (owner + admin).
+    app.include_router(producer_social.router)
+    app.include_router(admin_social_posts.router)  # MEH-3327
     app.include_router(producer_video.router)
 
 

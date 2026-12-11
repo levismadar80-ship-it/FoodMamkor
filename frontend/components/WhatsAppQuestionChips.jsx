@@ -393,7 +393,7 @@ function QuestionList({ items, t }) {
     <section
       id="section-faq"
       data-testid="question-chips"
-      className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))] md:scroll-mt-24"
+      className="mt-12 scroll-mt-[calc(var(--chrome-top,82px)_+_var(--section-nav-h,68px))]"
     >
       <SectionHeading size="content" className="mb-4">
         {t("common_questions")}

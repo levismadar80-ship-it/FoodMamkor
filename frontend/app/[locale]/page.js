@@ -26,6 +26,7 @@ import RouteMessagesProvider from "@/components/i18n/RouteMessagesProvider";
 import { routeMessages } from "@/lib/client-messages";
 import { HOME_FILTER_GATE_SCRIPT } from "@/lib/home-filter-gate-inline";
 import { getTranslations } from "next-intl/server";
+import { preloadHeroImage } from "@/lib/home-hero-image";
 import { siteTopCategoryList } from "@/lib/top-categories"; // MEH-4459
 
 // @next-codemod-ignore Cache Components adoption: this segment temporarily allows blocking.
@@ -142,6 +143,7 @@ async function fetchFirstPaint() {
 
 export default async function HomePage({ params }) {
   const { locale } = await params;
+  preloadHeroImage(locale);
   const { producers, categories, inSeason, friday, stats, chipGate, whatsOn, holidayShelf, seasonalRecipes } =
     await fetchFirstPaint();
 

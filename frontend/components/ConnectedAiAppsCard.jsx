@@ -30,6 +30,18 @@ import InlineMessage from "@/components/ui/InlineMessage";
 
 const NOT_FOUND = 404;
 
+/**
+ * The row's own scope line: an owner row names her business, an admin row says
+ * it is the admin account; a customer row has none (the card's body says it).
+ * @param {{ audience: string, business_name?: string | null }} row
+ * @param {(key: string, values?: Record<string, string>) => string} t
+ */
+function scopeLine(row, t) {
+  if (row.business_name) return t("scope_owner", { business: row.business_name });
+  if (row.audience === "admin") return t("scope_admin");
+  return null;
+}
+
 /** @typedef {{ id: string, app_name: string, audience: string, business_name?: string | null, created_at: string, last_used_at?: string | null }} Connection */
 
 /** @param {{ row: Connection, onGone: (row: Connection) => void }} props */
@@ -63,7 +75,7 @@ function ConnectionRow({ row, onGone }) {
     : t("never_used");
   // What a customer connection can do is said once, in the card's body; only an
   // owner connection, which does something else, gets a line of its own.
-  const scope = row.business_name ? t("scope_owner", { business: row.business_name }) : null;
+  const scope = scopeLine(row, t);
 
   return (
     <li className="py-4 first:pt-0 last:pb-0" data-testid="connected-app-row">

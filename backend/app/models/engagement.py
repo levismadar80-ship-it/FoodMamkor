@@ -19,6 +19,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    func,
     UniqueConstraint,
     text,
 )
@@ -472,6 +473,53 @@ class ProducerReview(Base):
 
     producer = relationship("Producer", back_populates="reviews")
     user = relationship("User")
+    # MEH-3034: up to 3 photos per review (schemas/reviews.py
+    # MAX_REVIEW_PHOTOS), in the order the author picked them.
+    photos = relationship(
+        "ReviewPhoto",
+        order_by="ReviewPhoto.position",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+
+
+class ReviewPhoto(Base):
+    """MEH-3034: one photo on a customer review.
+
+    The URL is always an upload of the review's author through
+    POST /upload/review-photo (metadata stripped, AI-checked before it is
+    stored): routers/reviews.py refuses any other URL. `is_hidden` is the
+    admin's per-photo hide; the review itself stays up. Deleted with the
+    review (FK CASCADE). Alembic revision 7b2e4c9a1d58.
+    """
+
+    __tablename__ = "review_photos"
+    __table_args__ = (
+        UniqueConstraint("review_id", "position", name="uq_review_photos_position"),
+        CheckConstraint("position >= 0", name="ck_review_photos_position"),
+    )
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    review_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("producer_reviews.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    url = Column(String(500), nullable=False)
+    position = Column(Integer, nullable=False)
+    is_hidden = Column(Boolean, nullable=False, default=False, server_default="false")
+    created_at = Column(
+        DateTime, nullable=False, default=utc_now, server_default=func.now()
+    )
+    # An admin hide/unhide and an author's re-order write the row (MEH-4460).
+    updated_at = Column(
+        DateTime,
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+        server_default=func.now(),
+    )
 
 
 class SearchQuery(Base):
