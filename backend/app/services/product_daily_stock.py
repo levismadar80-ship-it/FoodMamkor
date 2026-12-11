@@ -320,7 +320,9 @@ def prep_list(db: Session, producer_id: Any, today: date) -> list[dict[str, Any]
     )
     lines: dict[tuple[date, Any, Any, str, str | None], dict[str, int]] = {}
     # MEH-4572: per prep line, units of each add-on («מלא 3, ביצה 4»).
-    picked: dict[tuple[date, Any, Any, str, str | None], dict[tuple[str, str], dict[str, int]]] = {}
+    picked: dict[
+        tuple[date, Any, Any, str, str | None], dict[tuple[str, str], dict[str, int]]
+    ] = {}
     for start, state, pid, vid, name, vname, qty, options in rows:
         key = (israel_day(start), pid, vid, str(name), vname)
         cell = lines.setdefault(key, {"confirmed": 0, "waiting": 0})
@@ -348,7 +350,9 @@ def prep_list(db: Session, producer_id: Any, today: date) -> list[dict[str, Any]
                 # orderLineName (lib/product-variants.js); these are totals.
                 "add_ons": [
                     {"group": g, "name": n, **units}
-                    for (g, n), units in picked.get((day, pid, vid, name, vname), {}).items()
+                    for (g, n), units in picked.get(
+                        (day, pid, vid, name, vname), {}
+                    ).items()
                 ],
             }
         )
