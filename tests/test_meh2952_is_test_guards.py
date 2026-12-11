@@ -206,6 +206,12 @@ INLINE_APPROVED_CHECKS: dict[str, tuple[int, str]] = {
         1,
         "public list adds not_test_producer() (moved from routers/rescue.py, MEH-3541)",
     ),
+    "backend/app/services/social_post_queue.py": (
+        1,
+        "MEH-3327: skip_reason, whether a brand post may be queued; it also "
+        "skips a test business or one whose owner is a test account; not a "
+        "public read",
+    ),
     "backend/app/routers/admin.py": (1, "admin screens and state transitions"),
     "backend/app/services/admin_producer_reads.py": (
         1,

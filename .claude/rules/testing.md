@@ -81,116 +81,20 @@ reaches the change only through the HTTP client is not picked.
 
 ## Clock-dependent tests seed from the Israel clock (MEH-2290 · MEH-2380)
 
-The code measures days in Asia/Jerusalem (`israel_today()`,
-`business_days_waiting`, `astimezone(ISRAEL_TZ)`). A test that feeds it a
-timestamp built from the UTC clock is green at most hours and red at one.
-
-- **A datetime "N days ago" is `israel_days_ago(N)`** (`tests/conftest.py`),
-  never `datetime.now(timezone.utc) - timedelta(days=N)`: N × 24 h is N Israel
-  days only while the UTC offset is the same at both ends. The week after a
-  DST switch, 21:00–22:00 UTC, it is N ± 1.
-- **A date relative to today is `israel_today() ± timedelta(days=N)`**, never
-  `date.today()`: the runner is UTC and Israel is already tomorrow from
-  21:00/22:00 UTC. Existing `date.today()` seeds survive on margin only.
-- **A hard-coded date compared with the clock freezes the clock** —
-  `monkeypatch.setattr(<consumer module>, "israel_today", lambda: date(...))`
-  — or it expires (MEH-2290).
-- **An exact count over a window is pinned with the clock frozen at the window
-  edge** (the two `*_NOW` anchors in `tests/test_admin_queue_sla_aging.py`),
-  not only at the hour the suite happens to run.
-- Review question: what does this assertion read at 21:30 UTC on the Monday
-  after the clock change — late October, and late March?
-- **An E2E spec picks an order-sheet day by its date, never its position**
-  (`pickDay(sheet, israelDayPlus(n))`, `frontend/e2e/flows/_delivery-days-shared.ts`).
-  The day row starts with today only while today still has a time left, so
-  «the third day» moves with the hour: three staging reds on 04/12 (MEH-4186).
-  `scripts/checks/e2e-order-day-guard.sh` fails a positional pick.
-- `scripts/checks/test-clock-guard.sh` (blocking since MEH-3160; warn-only
-  before, MEH-2382) fails on any `date.today()` in `tests/`; `guard-ok:
-  <reason>` within ±1 line is the escape hatch. `israel-clock-guard.sh` does
-  the same for a private Israel formatter in `frontend/`.
+Body in [testing-specs.md](./testing-specs.md), same heading; it loads when a test, spec or check file is read or edited.
 
 ---
 
 ## `networkidle` is banned in specs (MEH-215)
 
-No **unbounded** `waitForLoadState("networkidle")` / `waitUntil: "networkidle"`
-in `e2e/flows/**` or `e2e/visual/**` (the globs `playwright.config.ts` runs).
-The only sanctioned form is a bounded, caught wait
-(`e2e/visual/parity.spec.ts`, ~5 s) — don't "fix" it. `scripts/checks/prose-rules-guard.sh` (R5)
-fails a `networkidle` in those globs with no `timeout` in its statement. The `timeout` is the
-operative half; a bare `.catch` is not enough. To prove something did **not**
-happen, await the unwanted event with a bound and require it times out. To
-wait for readiness, gate on that thing (`data-testid`, response, URL). The
-Cloudinary-401 cause is unestablished — don't state it as fact.
-Only CI-run specs matter; don't bulk-"fix" the `qa-*.mjs` probes (deleted by
-MEH-3614 — restore from git, [media-archive.md](../../docs/media-archive.md)).
+Body in [testing-specs.md](./testing-specs.md), same heading; it loads when a test, spec or check file is read or edited.
 
 ---
 
 ## E2E flake prevention — four shapes that kept staging red (MEH-2972)
 
-With ~1,550 tests, a tiny per-test flake rate makes most full runs red. Review
-every new E2E assertion for these shapes (a fifth, MEH-3449, a sixth,
-MEH-3486 · MEH-3488, and a seventh, MEH-4408, added since):
-
-**A changed spec is burned in on its PR (MEH-4371).** The `e2e-burn-in` job
-of `e2e.yml` runs every spec the PR adds or changes (at most 3) ten times (fewer for a large spec) on
-desktop and mobile, retries 0. It does not block yet; a red burn-in is a flake
-found before it lands, and the flaky rules below (MEH-4365) apply to it. To
-run it locally: `npx playwright test <spec> --project=desktop
---project=mobile --repeat-each=10 --retries=0`.
-
-- **No wall-clock budget on a CI runner.** "X within N ms" fails on a loaded
-  runner with no product change. Count frames (`requestAnimationFrame` ticks)
-  or assert ordering. `manual/join.spec.ts` swipe test is the worked case.
-- **Read a recorded-writes array only after a state that only the save can
-  produce,** or with `expect.poll`. A UI assertion that is also true BEFORE the
-  action passes instantly; an optimistic UI shows the result before the request
-  is sent. Both read the array too early (`dashboard-locations` «קבעו כראשי»,
-  `dashboard-manage-events` cancel/reactivate).
-- **A stubbed spec goes stale when the product adds a new `/api` read.** When a
-  PR adds a fetch to a page, grep the specs that stub that page and stub it too.
-- **The whole CI suite comes from one IP.** Per-IP limits (120/min on events
-  and group-buys) answer 429 to nav-gate reads; MEH-2947 is the durable fix.
-  Don't add a per-page-load read without checking its limit.
-
-- **A click into a moving element can be lost with no error (MEH-3449).**
-  Playwright checks the hit target on the first pointer event only; a layout
-  shift between mousedown and mouseup sends `click` to a common ancestor and
-  the handler never runs, while the click "succeeds". Before clicking into a
-  deep-linked or just-re-rendered card, gate on `layoutSettled`
-  (`e2e/flows/_layout-settled.ts`). The symptom is a write or request that
-  "never left the browser", first attempt only. A save click on
-  `/producer/dashboard/edit` goes through `clickSaveAfterEdit`
-  (`e2e/flows/_save-after-edit.ts`, MEH-3685): the unsaved banner mounts a
-  render after the edit and shifts every card, so `layoutSettled` alone can
-  run before it.
-
-- **Hit-test before a click into a layered screen, and prove a pick landed
-  (MEH-3486 · MEH-3488).** A click on an element under a sheet or a pill times
-  out after 20 s on the device whose geometry covers it and passes everywhere
-  else (measured 20/11: Chromium's click retry scrolled the Leaflet pane and
-  rescued it, so only WebKit went red). Use the
-  spec's helper (`tapMarker` in `manual/_map-shared.ts`, `pickCity` in
-  `flows/_pick-city.ts`); `E2EClickPreconditionGuard.test.js` holds both.
-
-- **A seeded row's id is read at run time, never copied from the CI seed
-  (MEH-4408).** CI's database is fresh, so its ids follow the seed's order;
-  staging's grew by hand and numbers the same rows differently. On 07/12
-  `?category=1&category=4` (meat and dairy in CI) went red on staging only,
-  where dairy is 2 (#5964, fixed by #5980). Take the id by slug or name from
-  the API (`resolveCategoryIds` + `catQuery` in `manual/producers.spec.ts`), or
-  from the row the test created. `scripts/checks/e2e-seeded-id-guard.sh` fails
-  a navigation or request in `frontend/e2e/` with a numeric id of a seeded
-  entity; a call that only a `page.route` stub answers takes `guard-ok:
-  <reason>`. It cannot see an id held in a constant.
-
-- **Swap stubs by adding a route, never with `page.unrouteAll()` (MEH-3880).**
-  It also removes the fixture's routes (the unstubbed-`/me` guard, the
-  email-status answer, Cloudinary); the 401 that follows ends a fake session at
-  random. The newest matching route wins, so registering the new stub is the
-  whole swap. `scripts/checks/e2e-unroute-all-guard.sh` fails a call.
+Body in [testing-specs.md](./testing-specs.md), same heading; it loads when a test, spec or check file is read or edited.
+What a session does when it sees a flake applies to every session, so it stays here:
 
 **A flaky warning on staging gets a Linear card the same day; CI opens it (MEH-4374, `scripts/ci/flaky-to-linear.mjs`, due in 14 days, or a comment on the open card; without `LINEAR_API_KEY` it only logs and the card is opened by hand).** From the
 MEH-2972 workflow change on, a test that passes only on retry no longer fails a
@@ -211,18 +115,7 @@ Atlassian's Flakinator quarantines and notifies the owning team.
 
 ## vitest: a findBy* spends its 1 s on the work, not on a wall clock (MEH-4431)
 
-- **A role query on a whole page is scoped first.** `screen.findByRole` on the
-  admin edit page (447 elements) costs ~170 ms per poll, because it computes an
-  accessible name for every element; a loaded runner fitted one or two polls
-  into the 1 s budget and went red (#6003; old test red 4/6 under CPU load,
-  scoped 0/6). Find the section by test id, then `within(section).findByRole`.
-- **A real delay inside a findBy is a wall-clock budget.** To make time pass
-  inside a request, freeze `Date` (`vi.useFakeTimers({ toFake: ["Date"] })`)
-  and move it with `vi.setSystemTime`, never `setTimeout(…, 700)`.
-- No gate can hold this without flaking itself, so the measurement is a tool:
-  `npx vitest run --config scripts/slow-finds/vitest.config.mjs` (from
-  `frontend/`) logs every wait over 400 ms. Measured 08/12 on the whole suite:
-  the two above were the only default-budget waits over 600 ms.
+Body in [testing-specs.md](./testing-specs.md), same heading; it loads when a test, spec or check file is read or edited.
 
 ---
 
@@ -315,6 +208,12 @@ refactor and passes on most bugs; Google calls it a change-detector test.
 
 ## Tests that pass for the wrong reason (MEH-3295)
 
+**A test input is never edited so the test passes (Sapir 10/12).** When a
+realistic input fails, the code is fixed. Adding a digit next to a time
+written in words («שעתיים וחצי, שעה 2.5») hid the pricing reader's bug
+from every run. A fixture that stands for what users write is copied from
+what a user wrote (workflow rule 47).
+
 A green test is evidence only if it would go red when the code broke. Four
 mechanical checks, then one rule for the threads:
 
@@ -341,9 +240,14 @@ mechanical checks, then one rule for the threads:
 
 ## Rule 5a — Adversarial review before every merge to staging
 
-Run `/adversarial-review` on all changed files; fix every REFEREE verdict before
-the PR. The independent pass is a **fresh reviewer subagent** given the diff and
-the card's acceptance_criteria; its findings are fixed or answered in the PR. Its
+**One review, once, at the end (Sapir 10/12, «לתקן מהשורש»; claude.dev
+«Unhobbling agent harnesses», 08/12/2026: an added review stage cost ~89% more
+per task with no accuracy gain).** The review is a **fresh reviewer subagent**,
+started after CI is green, given the diff, the card's acceptance_criteria and,
+as its checklist, `.claude/commands/adversarial-review.md` plus every variant
+that fits (workflow.md «PR Review Workflow»). Its findings are fixed or
+answered in the PR. There is no separate in-session `/adversarial-review` run
+before it, and a variant is a checklist for it, not another run. Its
 brief always asks one more question: which docs describe what this diff changed
 (rule 11), and were they updated in it (MEH-3192 — no guard can see this); and which sentence a business or a customer reads on the site (the FAQs, /join, emails, the chat prompt) this diff makes untrue (MEH-4459, Sapir 08/12: «איך זה לא התבסס על הקוד?»). It
 also asks whether a new component or helper in the diff already exists under
@@ -354,6 +258,23 @@ or shows a concept a second feature now shows, which the rule of two moves to
 its comment. `auth.py` / `upload.py` / permissions / `backend/app/routers/**` also get
 the built-in `/security-review`, and `auth.py` / `upload.py` / permissions a
 web-search CVE check ([security.md](./security.md)).
+
+**The cold read: Hebrew copy is read by someone who did not write it (MEH-4124, Sapir 10/12).**
+A PR that adds or changes Hebrew in `frontend/messages/he.json` gets a reader that
+did not write the copy: a fresh subagent, given only the strings of each screen the
+diff touches (every string on that screen, the old ones next to the new, never the
+code). As a business owner or a customer, it says in its own words what each string
+asks or tells. A string it explains wrongly, or one whose «ממנה» / «הזאת» / «זה»
+points at nothing on the screen, is rewritten and read again. The PR body records it:
+`Cold read: <who read, which screens, N strings, M fixed>`
+(`hebrew-copy-skills-guard.sh`, blocking from 17/12). Why a second reader: the
+author knows what she meant, so her own words always read as clear to her; the
+skills (`hebrew-content-writer`, `clarify`) let the author check herself, and on
+10/12 the pricing calculator passed both and still shipped «כמה יחידות יוצאות
+ממנה» and «לאן הולך המחיר». Industry: GOV.UK «2i», no content goes live before a
+second person who did not write it reads it; GOV.UK and 18F test words by asking a
+reader what a sentence means. The persona pass chosen on 04/12 (MEH-4320) lived
+only in project memory and never ran again; this is that pass, written down.
 
 **RED-tier PRs: the fresh reviewer runs on Fable (Sapir 15/11, MEH-3271).** For a
 RED-tier PR (auth, schema/Alembic, security, central components, prod — ADR-016)
@@ -369,13 +290,13 @@ never dropped.
 
 ## Rule 20 — Review order: CI before adversarial (mandatory)
 
-`npm run build → pytest tests/test_api.py → /adversarial-review → merge`.
-Never adversarial before CI passes.
+`npm run build → pytest tests/test_api.py → rule-5a reviewer → merge`.
+Never review before CI passes.
 
 ### Exception — central components
 
 `MapClient.jsx`, `ProducerDetail`, `main.py` (`.claude/central-components.json`):
-run adversarial even if the build fails.
+run the rule-5a reviewer even if the build fails.
 
 ---
 
@@ -383,7 +304,7 @@ run adversarial even if the build fails.
 
 - [ ] `npm run build` passes
 - [ ] `pytest tests/test_api.py` passes
-- [ ] `/adversarial-review` עבר — all REFEREE verdicts fixed
+- [ ] the rule-5a fresh reviewer ran — every finding fixed or answered
 
 ---
 
@@ -413,8 +334,9 @@ as-of claim here before acting on it.
 finished earlier `pr-checks.yml` run on the same head commit and the same base
 tip. When it has a success or failure for every heavy leg this stack enforces
 (build, pytest, ruff, mypy, vitest, knip, tsc, seed coverage, pip-audit), those
-jobs skip and `CI gate` reads them from that run. Otherwise every leg runs, as
-before. Workflow rule 46: open as a draft, then mark ready once.
+jobs skip and `CI gate` reads them from that run. A run whose own `Paths
+filter` failed is not read (MEH-4545: its skipped shards made the aggregators
+report `failure`). Otherwise every leg runs, as before. Workflow rule 46: open as a draft, then mark ready once.
 **Since MEH-4226 such an event waits for the code run instead of running beside
 it.** When a leg is missing, the reuse step waits (up to 35 minutes, `Paths
 filter` timeout 45) for the runs of the same commit that were created before
@@ -513,6 +435,27 @@ push). Staging only — the seed refuses production. Details:
 `staging.mehamakor.co.il/api/…` with the headers above.
 
 ---
+
+## A sweep of "every page" starts from the route table (design pass 3, 10/12)
+
+A design or QA pass that claims to cover the whole site takes its page list
+from the route table in `docs/FEATURES.md`, never from the menus or memory.
+The table is complete by construction (`features-route-guard.sh` fails a PR
+that adds a page without a row). Pages reached only from an email or WhatsApp
+link appear in no menu. On 10/12 a list built from the menus said «67 pages»
+and missed 37 of the 108 that were not the owner dashboard or `dev/`.
+
+- Every row gets a sample URL that was opened, or `skip <route> -- <reason>`.
+  `node scripts/qa/sweep-coverage.mjs <list>` names every route with neither
+  and exits 1. Its self-test: `node --test scripts/qa/sweep-coverage.test.mjs`.
+- A page that answered 404 or showed the not-found page was not checked. A
+  local seed without that category, diet or region does not count as the page
+  working: seed it, or say which pages were not seen. Measured 10/12:
+  `/producers/bakery` was 404 locally (the seed has no «bakery»), and pass 2
+  counted it as checked.
+- The count in the reply comes from the tool's line («routes in
+  docs/FEATURES.md: N · covered … · not covered …»), not from the list's
+  length.
 
 ## QA-artifacts screenshot size discipline (MEH-1156)
 

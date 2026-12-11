@@ -21,6 +21,7 @@ import InlineMessage from "@/components/ui/InlineMessage";
 import UnverifiedEmailNotice from "@/components/UnverifiedEmailNotice";
 // MEH-3662: one consent box on every handover page, one component for it.
 import OwnerInviteConsents from "../owner-invite/OwnerInviteConsents";
+import SocialConsentCheckbox from "@/components/SocialConsentCheckbox";
 // MEH-4370: a /v/ preview code claims only with the WhatsApp code.
 import ClaimPhoneCode, { CLAIM_PHONE_CODE_LENGTH } from "./ClaimPhoneCode";
 import PageTitle from "@/components/ui/PageTitle";
@@ -89,6 +90,9 @@ export default function ClaimClient({ tokenFromPath = null }) {
   // MEH-3662: one box carries both the terms and the declaration.
   const [consented, setConsented] = useState(false);
   const [farmerConfirmed, setFarmerConfirmed] = useState(false);
+  // MEH-3326: optional brand-post consent; unticked keeps any consent given
+  // earlier (e.g. on WhatsApp), the server never clears it on a claim.
+  const [socialConsent, setSocialConsent] = useState(false);
   const [phoneCode, setPhoneCode] = useState("");
   const [validation, setValidation] = useState(null);
   const [submitError, setSubmitError] = useState(null);
@@ -178,6 +182,7 @@ export default function ClaimClient({ tokenFromPath = null }) {
         // licensing declaration the server stamps (MEH-759 Chunk C).
         declaration_accepted: consented && (!farmerRequired || farmerConfirmed),
         terms_accepted: consented,
+        social_consent: socialConsent,
         // MEH-3137: and on its own, so the server records it apart.
         ...(farmerRequired && { farmer_declaration_accepted: farmerConfirmed }),
         ...(phoneRequired && { phone_code: phoneCode }),
@@ -366,6 +371,12 @@ export default function ClaimClient({ tokenFromPath = null }) {
             farmerRequired={farmerRequired}
             farmer={farmerConfirmed}
             onFarmer={setFarmerConfirmed}
+          />
+
+          <SocialConsentCheckbox
+            checked={socialConsent}
+            onChange={setSocialConsent}
+            testId="claim-social-consent"
           />
 
           {phoneRequired && (

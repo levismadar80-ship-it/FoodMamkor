@@ -3,7 +3,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
 import { categoryLabel } from "@/lib/category-label";
 import { Link } from "@/i18n/navigation";
@@ -21,7 +21,11 @@ import { resolveDeliveryFee } from "@/lib/delivery-fee";
 // the same status, in the same words, as the page header — a second copy here
 // would be two owners for one status, and they would drift on the first change.
 // Nothing is mutated there; this is a read-only reuse of pure helpers.
-import { orderStatusLabel, resolveHeaderStatus } from "@/app/[locale]/producer/[id]/lib/order-status";
+import { humanTime } from "@/lib/time-format";
+import { israelDayKey, israelTime, orderStatusLabel, resolveHeaderStatus } from "@/app/[locale]/producer/[id]/lib/order-status";
+// 10/12: the vacation line uses the header's return-date format (same reuse).
+import { getOpeningSoonDate, getVacationReturnDate } from "@/app/[locale]/producer/[id]/lib/producer-format"; // + MEH-4571
+import { israelToday } from "@/lib/israel-date";
 import { useUserLocation } from "@/lib/user-location";
 import { haversineKm, approxKm } from "@/lib/distance";
 import { producerPoints } from "@/lib/producer-points";
@@ -45,6 +49,7 @@ import RatingCompact from "@/components/ui/RatingCompact";
 import { hasCardRating } from "@/lib/rating-gate";
 import { producerPath } from "@/lib/producer-path";
 import useIsraelToday, { useNow } from "@/lib/use-israel-today";
+import { openExtraService } from "@/lib/extra-hours";
 import useImageLoads from "@/lib/use-image-loads";
 import { TAGLINE_MAX } from "@/lib/business-text-limits";
 import Pressable from "@/components/ui/Pressable";
@@ -242,6 +247,7 @@ function useBadgesThatFit(lineRef, earned) {
 export default function ProducerCard({ producer, active, onClick, referrer, highlightQuery = null, startCornerControl = false, imagePriority = undefined, imageDecoding = undefined }) {
   const t = useTranslations();
   const tMap = useTranslations("map.producer_card");
+  const locale = useLocale();
   // MEH-3968: a nationwide business's rows are zones on other terms; the
   // page's top line leaves them out (MEH-3511), so the card does too.
   const cardFee = resolveDeliveryFee(
@@ -380,8 +386,8 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   // never grows or shrinks (Wolt and Google Maps also keep a closed line:
   // «סגור · נפתח ב…»). No window → no line (MEH-4052).
   //
-  // Vacation wins and shows no line here: the card has its own vacation
-  // signal. `isOnVacation` is the one owner of it on this card.
+  // Vacation wins: no order line, the vacation line below instead.
+  // `isOnVacation` is the one owner of it on this card.
   // `takes_site_orders` is set per page by GET /producers with the same test
   // as the business page (product_order_menu.attach_takes_site_orders_list),
   // so a closed card of a business that takes site orders says «הזמנה מראש»,
@@ -390,6 +396,8 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
     isVacation: isOnVacation,
     orderStatus,
     takesSiteOrders: Boolean(producer.takes_site_orders),
+    // MEH-4571: «נפתח ב־…» replaces the order-hours line until the opening day.
+    openingDate: getOpeningSoonDate(producer, locale, israelToday(now)),
   });
   // `nextChange` is checked on the open branch, not assumed (MEH-1546 found
   // a null one on the closed branch rendering the epoch).
@@ -397,7 +405,43 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
   const orderLineLabel =
     orderLineStatus?.branch === "vacation" || (orderLineOpen && orderLineStatus.nextChange == null)
       ? null
-      : orderStatusLabel(orderLineStatus, t);
+      : orderStatusLabel(orderLineStatus, t, { compact: true });
+
+  // 10/12 card-states review: a business on vacation stays in the list, and
+  // until now its card said nothing about it (the order line is suppressed
+  // and the old pill left with MEH-2759). The header's words and tone:
+  // «בחופשה · חוזרים ב־{date}» or «בחופשה», gold-deep.
+  const vacationDate = orderLineStatus?.branch === "vacation" ? getVacationReturnDate(producer, locale) : null;
+  const vacationLabel =
+    orderLineStatus?.branch !== "vacation"
+      ? null
+      : vacationDate
+        ? t("producer.detail.header.status.vacation", { date: vacationDate })
+        : t("producer.detail.header.status.vacation_no_date");
+  // MEH-4563: the business is closed but a service of its «שעות נוספות» is
+  // open (a 24/7 fridge) → «המקרר פתוח עכשיו», then after a dot when ORDERS
+  // open again («ההזמנות נפתחות …»): nextChange is the order window's, so the
+  // line says orders, not «העסק». The whole closed line was three clauses,
+  // four lines at 390. A pre-order business keeps its «הזמנה מראש» line, so
+  // the card still says site orders are possible. Vacation already wins
+  // inside openExtraService. Same render moment as the order line.
+  const extraOpen = orderLineOpen ? null : openExtraService(producer, now);
+  const reopenDay =
+    extraOpen && orderLineStatus?.branch === "orders_closed" && orderLineStatus.nextChange
+      ? israelDayKey(orderLineStatus.nextChange)
+      : null;
+  const extraSecond = reopenDay
+    ? t("producer.detail.header.status.orders_closed_short", {
+        day: t(`opening_hours.weekdays.${reopenDay}`),
+        time: humanTime(israelTime(orderLineStatus.nextChange)),
+      })
+    : orderLineStatus?.branch?.startsWith("preorder")
+      ? orderLineLabel
+      : null;
+  const statusText = extraOpen
+    ? [t(`producer.extra_hours.open_now_card.${extraOpen.kind}`), extraSecond].filter(Boolean).join(" · ")
+    : orderLineLabel;
+  const statusTone = extraOpen ? "text-primary" : orderLineStatus?.tone;
 
   const handleRootClick = (e) => {
     if (e.target.closest("a, button")) return;
@@ -693,7 +737,15 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
         )}
       </div>
 
-      <div ref={cardBodyRef} className="p-4 flex flex-col gap-2" data-testid="card-body">
+      {/* 10/12 (Sapir: «כרטיס בכל המצבים... ממש מבולגן»): two groups, not
+          nine equal rows. WHO (place, name, rating, category, description)
+          sits tight at the top; HOW (fulfillment, order line, offer, saves)
+          sits tight at the bottom (mt-auto). In a grid row a sparse card next
+          to a full one used to end in 100-190px of blank white under three
+          lines (measured 390/1280); now both cards' logistics share one
+          bottom edge and the space falls between the groups. */}
+      <div ref={cardBodyRef} className="p-4 flex flex-col flex-1 gap-3" data-testid="card-body">
+        <div className="flex flex-col gap-1" data-testid="card-identity">
         {/* Eyebrow = PLACE (MEH-2440, Sapir 27/10): the city leads, in gold,
             with the distance beside it — a directory of where food comes from
             names the place first. The category moved to the line under the
@@ -732,6 +784,21 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
               className="shrink-0 justify-self-start sm:justify-self-auto"
               data-testid="card-rating"
             />
+          )}
+          {/* 11/12 (Sapir): no rating → the same row, invisible, below sm
+              only (stacked under the name there; from sm it sits beside the
+              name and takes no height). The category line then sits at one
+              height across a phone grid row, as on the map card (MEH-1243),
+              and a Google rating can fill the slot later without a shift. An empty
+              line of the rating's text size: no star, no «0.0», even hidden. */}
+          {!hasRating && (
+            <span
+              aria-hidden="true"
+              className="invisible sm:hidden text-sm"
+              data-testid="card-rating-slot"
+            >
+              {"\u00A0"}
+            </span>
           )}
         </div>
 
@@ -785,7 +852,9 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             {descriptionText}
           </p>
         )}
+        </div>
 
+        <div className="mt-auto flex flex-col gap-2" data-testid="card-logistics">
         {/* MEH-4222 (Sapir 03/12): one «איך מקבלים» line with the map
             card's facts (the fee kept on the delivery word, MEH-1678/2602/
             2744), and «הזמנה במהמקור» in green when she can order here.
@@ -798,12 +867,22 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           freeAbove={freeAbove}
         />
 
+        {vacationLabel && (
+          <p
+            className={`flex items-start gap-1 text-xs ${orderLineStatus.tone}`}
+            data-testid="card-vacation"
+          >
+            <Clock size={14} className="shrink-0 mt-[1px]" aria-hidden="true" />
+            <span className="min-w-0">{vacationLabel}</span>
+          </p>
+        )}
+
         {/* MEH-1880 + 09/12: one line whenever the business declares order
             hours, open or closed; no window, or vacation → no node. Decided
             from the render moment (useNow), so it is in the server HTML and
             never arrives after the paint. Copy and tone come from the
             business page's status mapper — zero new keys in either locale. */}
-        {orderLineLabel && (
+        {statusText && (
           // Tone from the mapper: `text-primary` open, `text-muted` closed —
           // the colours the page header uses. No new colour token.
           //
@@ -814,11 +893,11 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
           // Wrapping keeps the time.
           // MEH-3508: a fact line like delivery — 12px, 14px icon, same gap.
           <p
-            className={`flex items-start gap-1 text-xs ${orderLineStatus.tone}`}
-            data-testid={orderLineOpen ? "card-order-window" : "card-order-window-closed"}
+            className={`flex items-start gap-1 text-xs ${statusTone}`}
+            data-testid={orderLineStatus?.branch === "opening_soon" ? "card-opening-soon" : extraOpen ? "card-extra-open" : orderLineOpen ? "card-order-window" : "card-order-window-closed"}
           >
             <Clock size={14} className="shrink-0 mt-[1px]" aria-hidden="true" />
-            <span className="min-w-0">{orderLineLabel}</span>
+            <span className="min-w-0">{statusText}</span>
           </p>
         )}
 
@@ -844,6 +923,7 @@ export default function ProducerCard({ producer, active, onClick, referrer, high
             {t("producer.card.favorites_count_short", { count: localFavCount })}
           </p>
         )}
+        </div>
 
         {/* MEH-1210: price removed from discovery cards ("מגזין, לא marketplace")
             — exact prices are a marketplace signal; they stay at product level

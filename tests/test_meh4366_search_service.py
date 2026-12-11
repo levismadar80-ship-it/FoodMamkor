@@ -29,7 +29,9 @@ from app.services.search_service import (
 from conftest import make_category, make_producer
 
 # Route parameters that are plumbing, not search axes.
-_NOT_AXES = {"request", "response", "db", "current_user"}
+# `cursor` (MEH-2109) is decoded in the route into `offset` and
+# `created_before`, which ARE SearchFilters fields.
+_NOT_AXES = {"request", "response", "db", "current_user", "cursor"}
 
 
 def _world(db):

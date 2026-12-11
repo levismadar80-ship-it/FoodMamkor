@@ -53,7 +53,7 @@ export default function ConfirmClient({ token }) {
   }
   if (status === "dead") {
     return (
-      <StatusPage icon={LinkBreak} title={t("dead_title")} primary={update} testid="freshness-dead" />
+      <StatusPage icon={LinkBreak} title={t("dead_title")} body={t("dead_body")} primary={update} testid="freshness-dead" />
     );
   }
   if (status === "retry") {

@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import { clientMessagesFor } from "@/lib/client-messages";
 import api from "@/lib/api";
 import CancelRegistrationClient from "@/app/[locale]/registration/[token]/CancelRegistrationClient";
 
@@ -20,7 +21,7 @@ const INFO = { kind: "experience", item_id: "x1", title: "סדנת מחמצת", 
 
 function page() {
   return render(
-    <NextIntlClientProvider locale="he" messages={he} timeZone="Asia/Jerusalem" onError={() => {}}>
+    <NextIntlClientProvider locale="he" messages={clientMessagesFor("registration/[token]", he)} timeZone="Asia/Jerusalem" onError={() => {}}>
       <CancelRegistrationClient token="tok_abc" />
     </NextIntlClientProvider>,
   );
@@ -75,6 +76,18 @@ describe("cancel page", () => {
     api.get.mockRejectedValue({ response: { status: 404 } });
     page();
     await waitFor(() => expect(screen.getByTestId("registration-cancel-missing").textContent).toBe(X.not_found));
+    // Same frame as the other link pages: the line is the heading, with a way home.
+    expect(screen.getByRole("heading").textContent).toBe(X.not_found);
+    expect(screen.getByRole("link", { name: X.home }).getAttribute("href")).toBe("/");
+  });
+
+  it("a load that failed (not a 404) offers a retry that loads again", async () => {
+    api.get.mockRejectedValueOnce({ response: { status: 500 } }).mockResolvedValueOnce({ data: INFO });
+    page();
+    await waitFor(() => expect(screen.getByTestId("registration-cancel-missing").textContent).toBe(X.generic));
+    fireEvent.click(screen.getByTestId("registration-cancel-retry"));
+    await waitFor(() => expect(screen.getByTestId("registration-cancel-confirm")).toBeInTheDocument());
+    expect(api.get).toHaveBeenCalledTimes(2);
   });
 
   it("a failed cancel keeps the button and says so", async () => {

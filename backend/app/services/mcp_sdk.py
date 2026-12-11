@@ -41,6 +41,8 @@ from app.services import agent_usage
 from app.services.agent_usage import agent_family
 from app.services.mcp_apps import APP_MIME_TYPE, EXTENSION_ID
 from app.services.mcp_protocol import (
+    SERVER_ICONS,
+    SERVER_WEBSITE,
     INTERNAL_ERROR,
     INVALID_PARAMS,
     McpServer,
@@ -134,6 +136,9 @@ def _server_for(server: McpServer) -> Server[Any]:
         info["name"],
         version=info["version"],
         title=info.get("title"),
+        # MEH-2109: the logo, so a client shows it instead of a letter.
+        website_url=SERVER_WEBSITE,
+        icons=[types.Icon.model_validate(icon) for icon in SERVER_ICONS],
         instructions=server.instructions,
         on_list_tools=list_tools,
         on_call_tool=call,
