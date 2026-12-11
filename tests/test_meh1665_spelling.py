@@ -80,6 +80,13 @@ class TestBestSplit:
     def test_regular_last_letter_on_the_right(self):
         assert best_split("שמןזיתימ", ["שמן זיתים"]) == "שמן זיתים"
 
+    def test_prefix_letter_is_dropped(self):
+        assert best_split("בשמןזית", ["שמן זית כתית"]) == "שמן זית"
+
+    def test_a_split_as_typed_wins_over_dropping_a_letter(self):
+        # «הדבש» is a real first word here; the ה is not a prefix to drop
+        assert best_split("הדבשהזה", ["הדבש הזה", "דבש הזה"]) == "הדבש הזה"
+
     def test_a_word_that_is_not_two_words_stays(self):
         assert best_split("גבינע", ["גבינה צפתית"]) is None
 
@@ -148,6 +155,11 @@ class TestCorrectQuery:
         p = make_producer(db, name="בית הבד", city="חיפה")
         _product(db, p, "שמן זית כתית")
         assert correct_query(db, "שמןזית חיפה") == "שמן זית חיפה"
+
+    def test_prefixed_joined_word(self, db):
+        p = make_producer(db, name="בית הבד", city="חיפה")
+        _product(db, p, "שמן זית כתית מעולה")
+        assert correct_query(db, "בשמןזית") == "שמן זית"
 
     def test_missing_space_is_put_back(self, db):
         # MEH-4562: «שמןזית» on production found 4 of 9 olive-oil businesses

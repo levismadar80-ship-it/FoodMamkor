@@ -37,8 +37,9 @@ How a word is corrected
    MAX_RUN catalog words typed without the spaces («שמןזית»). It is split
    only into words that stand next to each other in one candidate name
    («שמן זית כתית»), so a real word is never cut into unrelated ones. Final
-   letters are ignored in the comparison («שמנזית» → «שמן זית»). Not done:
-   a joined word with a prefix letter («בשמןזית»).
+   letters are ignored in the comparison («שמנזית» → «שמן זית»). A joined
+   word with one מש"ה כל"ב prefix letter is split without it («בשמןזית» →
+   «שמן זית»), as the listing search reads a prefixed word.
 
 Calibration and its limits (06/12/2026, qa-artifacts/MEH-1665/calibration.md)
 -----------------------------------------------------------------------------
@@ -67,7 +68,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Category, Producer, ProducerCategory, Product
 from app.services.natural_search import parse_query
-from app.utils.hebrew_search import MAX_TOKENS, normalise
+from app.utils.hebrew_search import MAX_TOKENS, normalise, strip_hebrew_prefix
 
 MIN_LEN = 4
 LONG_LEN = 8
@@ -120,8 +121,22 @@ def best_split(token: str, names: list[str]) -> str | None:
     """`token` as two or more words that stand next to each other in one of
     `names` («שמןזית» → «שמן זית», «שמןזיתכתית» → «שמן זית כתית»), or None.
     Final letters are ignored when comparing, so a word typed with its
-    regular last letter mid-token still matches («שמנזית»). Ties go to the
-    run found in more names, then to fewer words."""
+    regular last letter mid-token still matches («שמנזית»). A token that
+    does not split as typed is tried without one prefix letter, and split
+    without it («בשמןזית» → «שמן זית»). Ties go to the run found in more
+    names, then to fewer words."""
+    found = _split_runs(token, names)
+    if not found:
+        stripped = strip_hebrew_prefix(token)
+        if stripped != token:
+            found = _split_runs(stripped, names)
+    scored = [(-count, run.count(" "), run) for run, count in found.items()]
+    return min(scored)[2] if scored else None
+
+
+def _split_runs(token: str, names: list[str]) -> Counter[str]:
+    """Each run of 2..MAX_RUN consecutive words of a name that spells
+    `token` (finals ignored), with how many names hold it."""
     key = token.translate(_UNFINAL)
     runs: Counter[str] = Counter()
     for name in names:
@@ -135,8 +150,7 @@ def best_split(token: str, names: list[str]) -> str | None:
                 ):
                     found.add(" ".join(run))
         runs.update(found)  # once per name
-    scored = [(-count, run.count(" "), run) for run, count in runs.items()]
-    return min(scored)[2] if scored else None
+    return runs
 
 
 def _candidate_names(db: Session, token: str) -> list[str]:
