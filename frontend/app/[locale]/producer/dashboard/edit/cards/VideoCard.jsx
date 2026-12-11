@@ -40,7 +40,7 @@ function VideoLine({ video, label }) {
         target="_blank"
         rel="noopener noreferrer"
         dir="ltr"
-        className="text-primary underline break-all"
+        className="text-primary underline [overflow-wrap:anywhere]"
       >
         {video.url}
       </a>
