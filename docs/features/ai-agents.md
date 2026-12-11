@@ -36,7 +36,7 @@
 * אותו cursor גם בכלי `search_businesses` של שרת ה-MCP (MEH-4548): הארגומנט `cursor` והשדה `next_cursor`, ב-`backend/app/services/mcp_paging.py`; ‏`offset` ממשיך לעבוד. גרסת השרת 1.3.0. טסט: `tests/test_meh4548_mcp_cursor.py`.
 * `backend/app/services/mcp_protocol.py` — ההגדרות של הכלים, בדיקת הקלט מול הסכמה ורישום כל קריאה.
 * `backend/app/services/mcp_sdk.py` — הקובץ היחיד שמדבר עם ה-SDK הרשמי של MCP, שעונה על הפרוטוקול עצמו.
-* `backend/app/services/mcp_apps.py` — תצוגת MCP Apps: כרטיסי בתי עסק שמוצגים בצ'אט של Claude/ChatGPT במקום JSON. טסט: `tests/test_meh2109_mcp_apps.py`.
+* `backend/app/services/mcp_apps.py` — תצוגת MCP Apps: כרטיסי בתי עסק שמוצגים בצ'אט של Claude/ChatGPT במקום JSON. טסט: `tests/test_meh2109_mcp_apps.py`. מ-11/12 (MEH-4607) כרטיס העסק מראה את התיאור הקצר (`short_description` ב-`get_business`), מחיר עם יחידה כמו באתר («229.9₪ לק״ג»), שורת תיאור מתחת לכל מוצר, «ועוד N», וכפתור לבן גם במצב כהה; ‏`price_range` שהוא מספר בלבד חוזר עם ₪ («28₪»), וריק חוזר null. טסט: `tests/test_meh4607_mcp_card.py`.
 * `backend/app/services/mcp_transport.py` — מה ששני השרתים בודקים ב-HTTP: ‏Origin, גרסת הפרוטוקול, טוקן Bearer, מפתח הגבלת קצב לחיבור. את הגוף קורא הנתיב (`request.body()`), ו-`backend/app/services/mcp_sdk.py` מעביר אותו ל-SDK, כי Sentry כבר קרא אותו לפני הנתיב (תקלה 07/12/2026).
 * `backend/app/services/mcp_directory.py` — שלושת כלי בתי העסק, מעל אותם קוראים של הקטלוג באתר.
 * `backend/app/services/mcp_orders.py` — שני כלי ההזמנה (תפריט והצעת מחיר), מעל `backend/app/services/product_order_menu_view.py` (התפריט שגיליון ההזמנה בדף העסק קורא) ו-`backend/app/services/product_order_quote.py`.

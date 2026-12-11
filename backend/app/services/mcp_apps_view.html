@@ -33,9 +33,13 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
 .biz .desc{-webkit-line-clamp:4}
 .h{margin:12px 0 4px;font-size:15px;font-weight:600}
 .products{list-style:none;margin:0;padding:0}
-.products li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
-.products .price{flex:none;color:var(--muted)}
-.btn{margin-top:12px;padding:0 12px;border-radius:10px;background:var(--green);color:#fff;text-align:center;text-decoration:none;font-size:13px;font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center}
+.products li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+.products .pinfo{display:flex;flex-direction:column;gap:1px;min-width:0}
+.products .pdesc{font-size:12px;line-height:1.35;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.products .price{flex:none;color:var(--muted);white-space:nowrap}
+/* MEH-4607: white on green whatever the host does to links in dark mode. */
+.btn,.btn:link,.btn:visited{color:#fff;-webkit-text-fill-color:#fff}
+.btn{margin-top:12px;padding:0 12px;border-radius:10px;background:var(--green);text-align:center;text-decoration:none;font-size:13px;font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:center}
 .skel .media,.skel .bar{background:var(--cream);animation:pulse 1.4s ease-in-out infinite}
 .skel .bar{height:12px;border-radius:6px;margin:4px 0}
 @keyframes pulse{50%{opacity:.55}}
@@ -85,9 +89,22 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
     return box;
   }
   function initial(b){ return String(b.name || "").trim().charAt(0); }
+  // The site's price canon (frontend/lib/utils.js): «229.9₪», «35₪–60₪».
+  function money(n){
+    var digits;
+    try { digits = n.toLocaleString("he-IL", {maximumFractionDigits:2}); }
+    catch (e) { digits = String(Math.round(n * 100) / 100); }
+    return digits + "\u20aa";
+  }
   function price(p){
     if (!p || typeof p.min !== "number") return "";
-    return p.min + (p.max > p.min ? "\u2013" + p.max : "") + " \u20aa";
+    var lo = money(p.min), hi = typeof p.max === "number" ? money(p.max) : lo;
+    return lo === hi ? lo : lo + "\u2013" + hi;
+  }
+  // «לק״ג» after the number; a price per unit says nothing, as on the site.
+  function unitWord(p){
+    var u = p && p.unit;
+    return (u && u !== "unit" && L.units && typeof L.units[u] === "string") ? L.units[u] : "";
   }
   // get_business: one business, its photo, description and products.
   function renderBusiness(b){
@@ -102,21 +119,40 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
     if (b.city) line.push(b.city);
     if (b.rating != null) line.push("\u2605 " + b.rating + " (" + (b.reviews_count || 0) + " " + L.reviews + ")");
     if (line.length) body.appendChild(el("p", "meta", line.join(" \u00b7 ")));
-    if (b.description) body.appendChild(el("p", "desc", b.description));
+    // The business's own one-liner first; the long text is cut to fit.
+    var about = b.short_description || b.description;
+    if (about) body.appendChild(el("p", "desc", about));
     body.appendChild(chipsFor(b));
-    var products = Array.isArray(b.products) ? b.products.slice(0, 3) : [];
+    var all = Array.isArray(b.products) ? b.products : [];
+    var products = all.slice(0, 3);
     if (products.length){
       body.appendChild(el("p", "h", L.products));
       var ul = el("ul", "products");
       products.forEach(function(p){
         var li = el("li");
-        li.appendChild(el("span", "", p.name || ""));
-        var pr = el("span", "price", price(p.price));
-        pr.dir = "ltr";  // keeps «18–24 ₪» in order inside RTL text
+        var info = el("span", "pinfo");
+        info.appendChild(el("span", "", p.name || ""));
+        // What the price buys («יחידה של כ-700 גרם»), as the business wrote it.
+        if (p.description) info.appendChild(el("span", "pdesc", p.description));
+        li.appendChild(info);
+        var pr = el("span", "price");
+        var amount = price(p.price);
+        if (amount){
+          var num = el("span", "", amount);
+          num.dir = "ltr";  // keeps «18₪–24₪» in order inside RTL text
+          pr.appendChild(num);
+          var unit = unitWord(p.price);
+          if (unit) pr.appendChild(document.createTextNode(" " + unit));
+        }
         li.appendChild(pr);
         ul.appendChild(li);
       });
       body.appendChild(ul);
+      var total = typeof b.products_total === "number" ? b.products_total : all.length;
+      if (total > products.length){
+        var rest = link(L.more_count.replace("{count}", total - products.length), b.url, "more");
+        if (rest.href) body.appendChild(rest);
+      }
     }
     var cta = link(L.full_page.replace("{name}", b.name || ""), b.url, "btn");
     if (cta.href) body.appendChild(cta);

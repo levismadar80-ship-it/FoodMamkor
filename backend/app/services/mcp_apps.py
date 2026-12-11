@@ -11,12 +11,15 @@ Does NOT: import the SDK (services/mcp_sdk.py serves it), add copy: every
           holds them equal).
 Related:  https://github.com/modelcontextprotocol/ext-apps (spec 2026-01-26) ·
           mcp/server/apps.py in the installed SDK (the constants below).
-History:  MEH-2109 phase 2 (07/12/2026).
+History:  MEH-2109 phase 2 (07/12/2026) · MEH-4607 prices with their unit,
+          the short description, product lines, white button text (11/12/2026).
 """
 
 import json
 from pathlib import Path
 from typing import Any
+
+from app.services.chat_business_extras import PRICE_UNIT_HE
 
 EXTENSION_ID = "io.modelcontextprotocol/ui"
 APP_MIME_TYPE = "text/html;profile=mcp-app"
@@ -31,8 +34,10 @@ LABEL_KEYS = {
     "reviews": "producer.detail.tabs.reviews_label",
     "products": "producer.detail.tabs.products",
     "full_page": "recipes.detail.producer_cta_link",
+    "units": "price_unit",  # MEH-4607: the word after a price, as on the site
+    "more_count": "admin.copy.more_screens",
 }
-LABELS = {
+LABELS: dict[str, Any] = {
     "delivery": "משלוח",
     "pickup": "איסוף עצמי",
     "verified": "מאומת",
@@ -40,6 +45,8 @@ LABELS = {
     "reviews": "ביקורות",
     "products": "מוצרים",
     "full_page": "לעמוד המלא של {name}",
+    "units": PRICE_UNIT_HE,
+    "more_count": "ועוד {count}",
 }
 
 # Images are Cloudinary URLs; the host's sandbox blocks every other origin.

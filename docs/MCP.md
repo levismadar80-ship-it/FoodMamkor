@@ -72,8 +72,12 @@ ui://mehamakor/businesses.html`. A host that supports the MCP Apps extension
 a carousel of business cards (photo, or the name's first letter; name, which
 opens the business page through `ui/open-link`; city, rating, categories, a
 two-line description, the verified / delivery / pickup chips; a link to all
-businesses), or for `get_business` one card with up to 6 products and prices
-and a button to the full page. The page takes the host's theme, design tokens
+businesses), or for `get_business` one card: the business's one-line
+`short_description` (else the long text, cut between words), three products,
+each with what it is («יחידה של כ-700 גרם») and its price in the site's canon
+with the unit («229.9₪ לק״ג», «35₪–60₪»; a price per unit says no unit),
+«ועוד N» when it has more, and a button to the full page (white text in dark
+mode too, MEH-4607). The page takes the host's theme, design tokens
 (`hostContext.styles.variables`, the spec's names) and fonts, so the cards
 match the chat; the brand green stays on the name, chips and button. A host without it shows the JSON as before. The page is one
 constant in `backend/app/services/mcp_apps.py`: no network calls of its own,

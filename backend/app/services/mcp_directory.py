@@ -59,7 +59,15 @@ def _clip(text: str | None, limit: int = TEXT_MAX_CHARS) -> str | None:
     if not text:
         return None
     text = text.strip()
-    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+    if len(text) <= limit:
+        return text
+    cut = text[: limit - 1]
+    # MEH-4607: end at the last space, never inside a word (a card showed
+    # «...במרעה פת…»). One very long word has no space to end at.
+    space = cut.rfind(" ")
+    if space > limit // 2:
+        cut = cut[:space]
+    return cut.rstrip() + "…"
 
 
 def _kashrut_answer(certified: bool, none_said: bool) -> str:
@@ -282,6 +290,9 @@ def get_business(db: Session, arguments: dict[str, Any]) -> dict[str, Any]:
     detail = detail_payload(db, producer)
     summary = _summary(detail)
     summary["description"] = _clip(detail.description)
+    # MEH-4607: the line the business wrote for its card; the chat card shows
+    # it in place of the long text.
+    summary["short_description"] = _clip(detail.short_description, 300)
     return {
         **summary,
         "opening_hours": detail.opening_hours,
