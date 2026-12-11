@@ -252,7 +252,7 @@ function renderBlock(block, i) {
  * The guide body, shared with the stories (MEH-3994): one renderer for the
  * block outline that `lib/guide-blocks.js` builds, so a story and a guide
  * render paragraphs, quotes and section breaks the same way.
- * @param {{ blocks: Array<{ type: string, text?: string, items?: string[] }> }} props
+ * @param {{ blocks: Array<{ type: string, id?: string, text?: string, items?: string[] }> }} props
  */
 export function GuideBlocks({ blocks }) {
   // Design pass 3 (10/12): a heading with an `id` opens a <section> that runs
@@ -290,6 +290,11 @@ export function GuideBlocks({ blocks }) {
   );
 }
 
+/**
+ * @param {{ title: string, subtitle?: string, readMinutes: number,
+ *   blocks: Array<{ type: string, key?: string, id?: string, text?: string, items?: string[] }>,
+ *   slug?: string, backHref?: string }} props
+ */
 export default async function GuideArticle({
   title,
   subtitle,
@@ -310,7 +315,9 @@ export default async function GuideArticle({
   // Design pass 3 (10/12): a guide with five or more numbered sections gets a
   // sticky jump row (the /join/orders pattern), and «סעיף N» in its text
   // links to section N. Only headings the page gave an `id` count.
-  const sections = shown.filter((b) => b.type === "h3" && b.id);
+  const sections = shown.flatMap((b) =>
+    "id" in b && b.type === "h3" && b.id ? [{ id: b.id, text: String(b.text ?? "") }] : [],
+  );
   const jump = sections.length >= 5 ? sections : [];
   const refs = jump.length
     ? Object.fromEntries(jump.map((b) => [String(b.text).match(/^\d+/)?.[0], b.id]).filter(([n]) => n))
