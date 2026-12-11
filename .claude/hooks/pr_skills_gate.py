@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""
+Module:   pr_skills_gate
+Purpose:  PreToolUse gate on creating or editing a pull request: every repo
+          skill named on the body's `Skills:` line must have run in THIS
+          session (recorded by agent_guardrails.py mark-skill). Blocks (exit 2)
+          a line that names a skill the session never ran.
+Why:      workflow rule 43 asks for `Skills: <names>`, and the CI guards
+          (skills-line-guard.sh, hebrew-copy-skills-guard.sh) check only that
+          the names are written. Measured 11/12/2026 on the merged PRs since
+          14/11: 95 of ~1,050 named lines say themselves that the skill was not
+          run. Sapir chose to block at PR creation (11/12, decision card).
+Touches:  reads $AGENT_GUARD_DIR/sessions/<id>.skills (agent_guardrails.py) and
+          a body file the command names. Writes nothing.
+Does NOT: check that a PR names the RIGHT skills (the CI guards do), or a PR
+          opened by hand in the browser. A name followed by «n/a», «not run»,
+          «not invoked» or «לא» is an honest no and is not checked. Fail-open
+          when the tool call carries no session id or no body it can read.
+Related:  .claude/hooks/agent_guardrails.py (session_skills, mark-skill) ·
+          .claude/settings.json PreToolUse · tests/test_pr_skills_gate.py
+History:  11/12/2026 creation (Sapir chose «לחסום ביצירת ה-PR»).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import shlex
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from agent_guardrails import session_skills
+
+REPO = HERE.parents[1]
+
+# A PR is created or edited by `gh api .../pulls` (POST) or `.../pulls/<n>`
+# (PATCH), by `gh pr create|edit`, or by a GitHub MCP tool.
+PR_CMD = re.compile(
+    r"repos/[^\s'\"]+/pulls(/\d+)?(?![/\w])|\bgh\s+pr\s+(create|edit)\b"
+)
+MCP_PR_TOOL = re.compile(r"(create|update)_pull_request$")
+SKILLS_LINE = re.compile(
+    r"^[ \t>*_-]*Skills\**\s*:\s*(.+)$", re.MULTILINE | re.IGNORECASE
+)
+HONEST_NO = re.compile(r"^\W{0,3}(n/a|not\b|none\b|לא\b)", re.IGNORECASE)
+
+
+def known_skills() -> set[str]:
+    """Repo skills and commands: the names the Skill tool can run."""
+    names = set()
+    sk = REPO / ".claude" / "skills"
+    if sk.is_dir():
+        names |= {p.name for p in sk.iterdir()}
+    cmd = REPO / ".claude" / "commands"
+    if cmd.is_dir():
+        names |= {p.stem for p in cmd.glob("*.md")} | {
+            p.name for p in cmd.iterdir() if p.is_dir()
+        }
+    return names
+
+
+def claimed(line: str, known: set[str]) -> list[str]:
+    """Known skill names on the line, minus the ones marked as not run."""
+    if re.match(r"\W*(none|n/a)\b", line, re.IGNORECASE):
+        return []  # «none fit — …»: names after it are prose, not claims
+    out = []
+    for m in re.finditer(r"[a-z0-9][a-z0-9:-]*[a-z0-9]", line):
+        name = m.group(0).split(":")[-1]
+        if name not in known or name in out:
+            continue
+        if HONEST_NO.match(line[m.end() :]):
+            continue
+        out.append(name)
+    return out
+
+
+def _body_from_bash(cmd: str) -> str:
+    """The PR body text a Bash command sends: a file it names, else itself."""
+    try:
+        words = shlex.split(cmd)
+    except ValueError:
+        words = cmd.split()
+    for i, w in enumerate(words):
+        path = None
+        if w.startswith("body=@"):
+            path = w[len("body=@") :]
+        elif w == "--body-file" and i + 1 < len(words):
+            path = words[i + 1]
+        if path:
+            try:
+                return Path(path).read_text(encoding="utf-8")
+            except OSError:
+                return ""
+        if w.startswith("body="):
+            return w[len("body=") :]
+        if w in ("--body", "-b") and i + 1 < len(words):
+            return words[i + 1]
+    return cmd
+
+
+def pr_body(payload: dict) -> str | None:
+    """The body of a PR create/edit call, or None when the call is not one."""
+    tool = payload.get("tool_name") or ""
+    ti = payload.get("tool_input") or {}
+    if tool == "Bash":
+        cmd = str(ti.get("command") or "")
+        if not PR_CMD.search(cmd):
+            return None
+        return _body_from_bash(cmd)
+    if MCP_PR_TOOL.search(tool):
+        return str(ti.get("body") or "")
+    return None
+
+
+def check(payload: dict) -> int:
+    body = pr_body(payload)
+    sid = payload.get("session_id") or ""
+    if body is None or not sid:
+        return 0
+    m = SKILLS_LINE.search(body)
+    if not m:
+        return 0  # no line: skills-line-guard.sh reds it in CI
+    names = claimed(m.group(1), known_skills())
+    ran = {s.split(":")[-1] for s in session_skills(sid)}
+    missing = [n for n in names if n not in ran]
+    if not missing:
+        return 0
+    print(
+        "Blocked by the PR skills gate (rule 43): the Skills: line names "
+        + ", ".join(missing)
+        + " but this session never ran "
+        + ("it" if len(missing) == 1 else "them")
+        + ". Run each with the Skill tool and retry, or write «<name> not run — <why>»"
+        + " on the line. Ran in this session: "
+        + (", ".join(sorted(ran)) or "none"),
+        file=sys.stderr,
+    )
+    return 2
+
+
+def main() -> int:
+    try:
+        payload = json.load(sys.stdin)
+    except ValueError:
+        return 0
+    return check(payload)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
