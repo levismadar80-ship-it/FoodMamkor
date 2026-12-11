@@ -4,6 +4,8 @@
  *           lib/copy-screens.json (scripts/build-copy-screens.mjs) and
  *           lib/generated/ (orval, from ../backend/openapi.json, MEH-4440).
  * Touches:  writes lib/copy-screens.json and lib/generated/ only.
+ *           On a local install only (no CI / VERCEL_ENV) it also runs
+ *           ../scripts/check-skill-links.mjs, which only reads and warns.
  * Does NOT: regenerate backend/openapi.json (that needs the backend venv:
  *           bash ../scripts/checks/openapi-codegen-drift-guard.sh --write).
  * Related:  orval.config.js, vercel.json installCommand and every CI install

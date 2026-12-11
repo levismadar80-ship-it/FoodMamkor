@@ -31,8 +31,10 @@ try {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
   });
-} catch {
-  console.warn("check-skill-links: not a git checkout, nothing checked");
+} catch (err) {
+  // Not a failure of the install, but never a silent pass either: git missing
+  // from PATH or «dubious ownership» on Windows lands here too.
+  console.warn(`check-skill-links: git could not list this checkout, links NOT checked (${err.message.split("\n")[0]})`);
   process.exit(0);
 }
 
