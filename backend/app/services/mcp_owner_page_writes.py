@@ -463,8 +463,6 @@ def tool_set_availability(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
         AvailabilityStateUpdate,
         {"state": state, "vacation_until": arguments.get("vacation_until")},
     )
-    if state == "on_vacation" and data.vacation_until is None:
-        raise ToolInputError("vacation_until: the date she is back is required")
     if state != "on_vacation" and data.vacation_until is not None:
         raise ToolInputError("vacation_until is only for state=on_vacation")
     args = {
@@ -477,7 +475,11 @@ def tool_set_availability(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
     producer = ctx.session.producer
     tool = "set_availability"
     action = (
-        "Pause orders and show a break until the return date"
+        (
+            "Pause orders and show a break until the return date"
+            if data.vacation_until
+            else "Pause orders and show «סגור זמנית» (temporarily closed, no return date)"
+        )
         if state == "on_vacation"
         else "Take orders again"
     )
@@ -901,7 +903,8 @@ PAGE_WRITE_TOOLS: list[dict[str, Any]] = [
         "title": "Pause orders or take orders again",
         "description": (
             "Put the page on a break (state=on_vacation with the date she is "
-            "back, shown to customers) or take orders again "
+            "back, shown to customers; with no date the page says «סגור "
+            "זמנית», temporarily closed) or take orders again "
             "(state=accepting_orders). Preview first, then confirm."
         ),
         "inputSchema": {

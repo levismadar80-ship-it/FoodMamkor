@@ -293,6 +293,10 @@ def dashboard(
             "vacation_until": producer.vacation_until.isoformat()
             if producer.vacation_until
             else None,
+            # MEH-4571: «נפתח בקרוב» date, edited in the availability card.
+            "opening_date": producer.opening_date.isoformat()
+            if producer.opening_date
+            else None,
             # MEH-2697: drives the «הזמינות עדיין נכונה?» ask on the home.
             "availability_confirmed_at": _confirmed_iso(producer),
             "status": producer.status,

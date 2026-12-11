@@ -118,6 +118,9 @@ export default function MapBottomSheet({
   // shows, so the failure and the retry live on it — not «אין בתי עסק».
   loadError = false,
   onRetry,
+  // MEH-4547: the list's sort <select>, built by MapClient for both shells.
+  // Shown at the end of the plain count row, as desktop shows it beside its count.
+  sortControl = null,
 }) {
   const t = useTranslations("map.bottom_sheet");
   const tRoot = useTranslations();
@@ -359,12 +362,15 @@ export default function MapBottomSheet({
             </Pressable>
           </div>
         ) : (
-          <p className="text-sm font-medium text-accent numeric" data-testid="sheet-count">
-            {/* MEH-2639: "באזור" is a claim about a place. Without an origin
-                or a city there is no place it refers to, and the map is
-                showing the whole country. */}
-            {hasOrigin ? t("count_area", { count }) : t("count", { count })}
-          </p>
+          <>
+            <p className="text-sm font-medium text-accent numeric" data-testid="sheet-count">
+              {/* MEH-2639: "באזור" is a claim about a place. Without an origin
+                  or a city there is no place it refers to, and the map is
+                  showing the whole country. */}
+              {hasOrigin ? t("count_area", { count }) : t("count", { count })}
+            </p>
+            {sortControl}
+          </>
         )}
       </div>
 
