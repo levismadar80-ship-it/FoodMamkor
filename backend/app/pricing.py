@@ -133,6 +133,9 @@ SWITCH_ON_BLOCKERS: Final[tuple[str, ...]] = (
 # (gov.il/he/departments/general/vat-rate-amount-new, read 21/11/2026). The
 # amount is updated every January; update the amount AND the year together.
 # The admin screen shows the year next to it, so a stale amount is visible.
+# frontend/lib/pricing-calculator.js holds the same two values for the pricing
+# calculator (MEH-3739); frontend/__tests__/PricingCeilingSync.test.js fails
+# when they differ.
 # A constant on purpose, not an env var (same reason as BILLING_PHASE).
 EXEMPT_DEALER_CEILING_AGOROT: Final = 12_283_300
 EXEMPT_DEALER_CEILING_YEAR: Final = 2026

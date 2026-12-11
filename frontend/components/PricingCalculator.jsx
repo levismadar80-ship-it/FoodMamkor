@@ -36,7 +36,15 @@ import PricingResultBar from "@/components/pricing/PricingResultBar";
 import PricingSummary from "@/components/pricing/PricingSummary";
 import PricingAiFill from "@/components/pricing/PricingAiFill";
 import { applyDraft, draftFields, fieldKey, nowFrom } from "@/lib/pricing-draft";
-import { computeUnitPrice, packSizeOf, parseCostInput, PRICING_EXAMPLE, VAT_RATE } from "@/lib/pricing-calculator";
+import {
+  computeUnitPrice,
+  EXEMPT_DEALER_CEILING_ILS,
+  EXEMPT_DEALER_CEILING_YEAR,
+  packSizeOf,
+  parseCostInput,
+  PRICING_EXAMPLE,
+  VAT_RATE,
+} from "@/lib/pricing-calculator";
 
 const VAT_PCT = Math.round(VAT_RATE * 100);
 
@@ -202,7 +210,7 @@ export default function PricingCalculator({ copy }) {
                   onChange={(m) => setVat(m === "licensed")}
                   options={[{ value: "exempt", label: t("vat.exempt") }, { value: "licensed", label: t("vat.licensed", { rate: VAT_PCT }) }]}
                 />
-                <p className="mt-1 text-sm text-fg-muted">{t("vat.helper", { rate: VAT_PCT })}</p>
+                <p className="mt-1 text-sm text-fg-muted">{t("vat.helper", { rate: VAT_PCT, ceiling: EXEMPT_DEALER_CEILING_ILS.toLocaleString("en-US"), ceilingYear: EXEMPT_DEALER_CEILING_YEAR })}</p>
                 <SourceLink href={EXEMPT_DEALER_URL} className="mt-1 inline-block" testId="pricing-vat-source">
                   {t("vat.source")}
                 </SourceLink>
