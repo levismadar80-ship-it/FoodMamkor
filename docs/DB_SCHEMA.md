@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-83 tables, 1055 columns.
+83 tables, 1057 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -62,7 +62,7 @@
 | `producer_categories` | 3 | categories, producers |
 | `producer_contact_clicks` | 6 | producers, users |
 | `producer_customer_notes` | 5 | producers |
-| `producer_locations` | 19 | producers |
+| `producer_locations` | 20 | producers |
 | `producer_name_change_requests` | 9 | producers |
 | `producer_offers` | 11 | producers |
 | `producer_order_settings` | 17 | producers |
@@ -74,7 +74,7 @@
 | `producer_reviews` | 13 | producers, users |
 | `producer_staff` | 12 | producers, users |
 | `producer_whatsapp_clicks` | 5 | producers, users |
-| `producers` | 147 | products, users |
+| `producers` | 148 | products, users |
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 14 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
@@ -1030,6 +1030,7 @@
 | `order_cutoff_time` | `VARCHAR(5)` | yes |  |  | business |
 | `phone` | `VARCHAR(20)` | yes |  |  | business |
 | `pickup_note` | `TEXT` | yes |  |  | business |
+| `place_features` | `VARCHAR(30)[]` | yes |  |  | business |
 | `rescue_schedule` | `JSONB` | yes |  |  | business |
 | `is_primary` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
 | `location_precision` | `VARCHAR(20)` | NOT NULL | server: `'exact'`<br>app: `'exact'` |  | business |
@@ -1330,6 +1331,7 @@
 | `contact_email` | `VARCHAR(200)` | yes |  |  | identity |
 | `facebook` | `VARCHAR(200)` | yes |  |  | business |
 | `external_order_form` | `VARCHAR(500)` | yes |  |  | business |
+| `reservation_url` | `VARCHAR(500)` | yes |  |  | business |
 | `status` | `VARCHAR(20)` | yes | app: `'draft'` |  | business |
 | `kind` | `VARCHAR(20)` | NOT NULL | server: `producer`<br>app: `'producer'` |  | business |
 | `is_test` | `BOOLEAN` | NOT NULL | server: `false`<br>app: `False` |  | business |
