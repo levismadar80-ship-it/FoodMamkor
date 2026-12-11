@@ -10,8 +10,8 @@
  *           (lib/hours.js resolveStoreHours), or say anything about ORDERS —
  *           the order window is ProducerCard's line (resolveHeaderStatus),
  *           a different fact: a shop can be open while orders are closed.
- * States:   no readable hours, on vacation, or not open yet (opening_date
- *           ahead) → null, and the card shows no line, rather than a guess.
+ * States:   no readable hours, no physical place, on vacation, or not open
+ *           yet (opening_date ahead) → null, and the card shows no line, rather than a guess.
  */
 import { DAY_KEYS, computeStatus, parseHours, resolveStoreHours, clockToMinutes } from "@/lib/hours";
 import { israelNowParts } from "@/lib/order-window-status";
@@ -23,7 +23,7 @@ const CLOSING_SOON_MIN = 60;
 
 /**
  * @typedef {{ kind: "open" | "closing_soon", until: string }
- *   | { kind: "closed", when: "today" | "tomorrow" | "day", dayKey?: string, time: string }} StoreOpenStatus
+ *   | { kind: "closed", when: "today" | "tomorrow" | "day" | "next_week", dayKey?: string, time: string }} StoreOpenStatus
  */
 
 /**
@@ -33,6 +33,9 @@ const CLOSING_SOON_MIN = 60;
  */
 function readableHours(producer, now) {
   if (!producer || isOnVacation(producer) || isOpeningSoon(producer, israelToday(now))) return null;
+  // «פתוח» names a place to walk into; a business with none (delivery only)
+  // gets no line, so it cannot be read as «taking orders» (cold read 11/12).
+  if (producer.has_physical_location === false) return null;
   const raw = resolveStoreHours(producer);
   const map = raw ? parseHours(raw) : null;
   return map && Object.keys(map).length > 0 ? map : null;
@@ -48,8 +51,10 @@ function closedStatus(next, now) {
   // A one-day-a-week shop, after today's closing, reopens on the same
   // weekday a week on: computeStatus reports today's key then too, so
   // «today» also needs the opening to be still ahead.
-  if (next.nextDayKey === DAY_KEYS.at(dayIndex) && clockToMinutes(next.nextTime) > minutes) {
-    return { kind: "closed", when: "today", time: next.nextTime };
+  if (next.nextDayKey === DAY_KEYS.at(dayIndex)) {
+    return clockToMinutes(next.nextTime) > minutes
+      ? { kind: "closed", when: "today", time: next.nextTime }
+      : { kind: "closed", when: "next_week", dayKey: next.nextDayKey, time: next.nextTime };
   }
   if (next.nextIsTomorrow) return { kind: "closed", when: "tomorrow", time: next.nextTime };
   return { kind: "closed", when: "day", dayKey: next.nextDayKey, time: next.nextTime };

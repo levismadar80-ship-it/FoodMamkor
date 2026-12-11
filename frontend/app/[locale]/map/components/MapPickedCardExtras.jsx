@@ -67,8 +67,9 @@ function statusLine(status, tRoot, tCard) {
   if (!status) return null;
   if (status.kind !== "closed") return tCard(status.kind === "open" ? "open_until" : "closing_soon", { time: humanTime(status.until) });
   const time = humanTime(status.time);
-  if (status.when === "day") {
-    return tCard("closed_opens_day", { day: tRoot(`opening_hours.weekdays.${status.dayKey}`), time });
+  if (status.when === "day" || status.when === "next_week") {
+    const key = status.when === "day" ? "closed_opens_day" : "closed_opens_next_week";
+    return tCard(key, { day: tRoot(`opening_hours.weekdays.${status.dayKey}`), time });
   }
   return tCard(status.when === "today" ? "closed_opens_today" : "closed_opens_tomorrow", { time });
 }
@@ -123,8 +124,8 @@ export default function MapPickedCardExtras({ producer }) {
           href={href}
           newTab={contact === "whatsapp"}
           onClick={() => trackPrimaryCtaClick(producer.id, contact)}
-          aria-label={t(`contact_cta.${contact}`)}
-          title={t(`contact_cta.${contact}`)}
+          aria-label={tc(`contact_${contact}_aria`, { name: producer.name || "" })}
+          title={tc(`contact_${contact}_aria`, { name: producer.name || "" })}
           data-testid={`map-picked-contact-${contact}`}
           className={OVERLAY_ICON_BUTTON}
         >

@@ -46,7 +46,7 @@ describe("MapPickedCardExtras", () => {
   it("the last hour: «נסגר בקרוב»", () => {
     vi.setSystemTime(at("18:30"));
     show(base);
-    expect(screen.getByTestId("map-picked-open-status").textContent).toBe("נסגר בקרוב · עד 19:00");
+    expect(screen.getByTestId("map-picked-open-status").textContent).toBe("נסגר בקרוב · ב־19:00");
   });
 
   it("closed: when it opens, with the day's name", () => {
@@ -59,6 +59,18 @@ describe("MapPickedCardExtras", () => {
     vi.setSystemTime(at("20:00"));
     show({ ...base, opening_hours: "Sun 09:00-12:00" });
     expect(screen.getByTestId("map-picked-open-status").textContent).toBe("סגור · נפתח ביום ראשון ב־9:00");
+  });
+
+  it("the same weekday a week on: «בשבוע הבא»", () => {
+    vi.setSystemTime(at("13:00"));
+    show({ ...base, opening_hours: "Thu 09:00-12:00" });
+    expect(screen.getByTestId("map-picked-open-status").textContent).toBe("סגור · נפתח ביום חמישי בשבוע הבא ב־9:00");
+  });
+
+  it("no place to walk into (delivery only): no open/closed line", () => {
+    vi.setSystemTime(at("10:00"));
+    show({ ...base, has_physical_location: false });
+    expect(screen.queryByTestId("map-picked-open-status")).toBeNull();
   });
 
   it("no hours: no status line", () => {
@@ -74,13 +86,13 @@ describe("MapPickedCardExtras", () => {
     unmount();
 
     const one = show({ ...base, has_open_group_buy: true });
-    expect(screen.getByTestId("map-picked-deal-group-buy").textContent).toBe("קבוצת רכישה פתוחה");
+    expect(screen.getByTestId("map-picked-deal-group-buy").textContent).toBe("קבוצת רכישה · אפשר להצטרף");
     expect(screen.queryByTestId("map-picked-deal-event")).toBeNull();
     one.unmount();
 
     show({ ...base, has_open_group_buy: true, has_upcoming_event: true });
     expect(screen.getByTestId("map-picked-deal-group-buy")).toBeTruthy();
-    expect(screen.getByTestId("map-picked-deal-event").textContent).toBe("אירוע קרוב");
+    expect(screen.getByTestId("map-picked-deal-event").textContent).toBe("אירוע בקרוב");
   });
 
   it("WhatsApp: one button with the greeting, and the click is counted", () => {
@@ -88,7 +100,7 @@ describe("MapPickedCardExtras", () => {
     show({ ...base, phone: "050-1234567", primary_contact_method: "whatsapp" });
     const a = screen.getByTestId("map-picked-contact-whatsapp");
     expect(a.getAttribute("href")).toMatch(/^https:\/\/wa\.me\/972501234567\?text=/);
-    expect(a.getAttribute("aria-label")).toBe("שליחת הודעה בוואטסאפ");
+    expect(a.getAttribute("aria-label")).toBe("שליחת הודעה בוואטסאפ לפרי טבע");
     fireEvent.click(a);
     expect(track).toHaveBeenCalledWith("p1", "whatsapp");
     expect(screen.queryByTestId("map-picked-contact-phone")).toBeNull();
@@ -97,7 +109,9 @@ describe("MapPickedCardExtras", () => {
   it("phone: a call button", () => {
     vi.setSystemTime(at("10:00"));
     show({ ...base, phone: "03-5551234", primary_contact_method: "phone" });
-    expect(screen.getByTestId("map-picked-contact-phone").getAttribute("href")).toBe("tel:035551234");
+    const call = screen.getByTestId("map-picked-contact-phone");
+    expect(call.getAttribute("href")).toBe("tel:035551234");
+    expect(call.getAttribute("aria-label")).toBe("חיוג לפרי טבע");
   });
 
   it("no number, or a website/instagram channel: no contact button", () => {

@@ -37,10 +37,10 @@ describe("storeOpenStatus", () => {
     });
   });
 
-  it("a one-day-a-week shop after today's closing is not «today»", () => {
+  it("a one-day-a-week shop after today's closing is not «today»: next week", () => {
     expect(storeOpenStatus(shop("Thu 09:00-12:00"), at("13:00"))).toEqual({
       kind: "closed",
-      when: "day",
+      when: "next_week",
       dayKey: "thu",
       time: "09:00",
     });
@@ -57,5 +57,6 @@ describe("storeOpenStatus", () => {
     expect(storeOpenStatus(shop(WEEK, { availability_state: "on_vacation" }), at("10:00"))).toBeNull();
     expect(storeOpenStatus(shop(WEEK, { opening_date: "2027-01-01" }), at("10:00"))).toBeNull();
     expect(storeOpenStatus(null, at("10:00"))).toBeNull();
+    expect(storeOpenStatus(shop(WEEK, { has_physical_location: false }), at("10:00"))).toBeNull();
   });
 });
