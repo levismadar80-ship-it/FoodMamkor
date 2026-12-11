@@ -551,6 +551,9 @@ export default function EventsPage({ initialTab = "events", initialRows = undefi
             <div className="max-w-5xl mx-auto px-4 pt-3">
               <ChipScrollRow
                 variant="category"
+                // MEH-4605: the row holds the date chips too (MEH-3118), so
+                // «סינון לפי קטגוריה» named only half of it.
+                ariaLabel={t("chips_aria")}
                 chips={gatedChips}
                 activeKeys={activeChipKeys}
                 onChipClick={onChipClick}
