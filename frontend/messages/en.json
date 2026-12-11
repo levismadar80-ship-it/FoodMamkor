@@ -4888,6 +4888,14 @@
     "cta_insights": "Go to Insights",
     "cta_home": "Back to home"
   },
+  "owner_email_unsubscribe": {
+    "meta_title": "Stop emails from Mehamakor",
+    "success_title": "These emails are stopped",
+    "title_tips": "Tips and reminders are stopped",
+    "title_info_reminders": "Reminders to update your details are stopped",
+    "title_customer_activity": "New review alerts are stopped",
+    "success_body": "We won't send this kind of email to this business again. Messages about orders, registrations and approvals will keep arriving as usual."
+  },
   "delivery_waitlist_host_confirm": {
     "meta_title": "Pickup point confirmation",
     "loading": "Confirming…",
@@ -7989,7 +7997,7 @@
       },
       "weekly_summary": {
         "heading": "Weekly summary by email",
-        "helper": "Every week your page had views, we'll send you a short email with the numbers.",
+        "helper": "Every week your page had views, we'll send you a short email with the numbers. When Sunday is a holiday, that week's email is skipped.",
         "label": "Get the weekly summary"
       },
       "closed_day_orders": {

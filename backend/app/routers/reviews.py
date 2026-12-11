@@ -68,6 +68,7 @@ from app.schemas.schemas import (
     ReviewReplyUpdate,
     ReviewsPage,
 )
+from app.services import owner_email_prefs
 from app.services.content_notifications import (
     notify_owner_new_review,
     notify_reviewer_reply,
@@ -875,6 +876,11 @@ def _queue_new_review_mail(  # noqa: PLR0913 — +reviewer, the MEH-2952 cause
     if not is_new:
         return
     producer = db.query(Producer).filter(Producer.id == producer_id).first()
+    # Notifications audit 10/12: the owner can stop «customer_activity».
+    if producer is None or owner_email_prefs.has_stopped(
+        producer, owner_email_prefs.CUSTOMER_ACTIVITY
+    ):
+        return
     owner = db.query(User).filter(User.producer_id == producer_id).first()
     if producer and owner and owner.email:
         background_tasks.add_task(
@@ -886,6 +892,7 @@ def _queue_new_review_mail(  # noqa: PLR0913 — +reviewer, the MEH-2952 cause
             test_cause=bool(
                 producer.is_test or (reviewer is not None and reviewer.is_test)
             ),
+            producer_id=producer.id,
         )
 
 
