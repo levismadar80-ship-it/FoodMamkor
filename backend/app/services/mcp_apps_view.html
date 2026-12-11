@@ -180,6 +180,9 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
     if (b.takes_orders) return {text:L.order, url:b.url};
     var form = b.external_order_form;
     if (!isHttps(form)) return null;
+    // A form that points back at Mehamakor is hidden, as on the page.
+    var home = hostOf(b.url), fh = hostOf(form);
+    if (home && (fh === home || fh.slice(-home.length - 1) === "." + home)) return null;
     var site = b.contact && b.contact.website;
     var own = !!hostOf(form) && hostOf(form) === hostOf(site);
     return {text: own ? L.order_site : L.order_form, url: form};
@@ -282,8 +285,11 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
       return entry(r.price_ils, r.price_on_request);
     },
     experiences: function(r, body){
-      var first = r.date || (Array.isArray(r.upcoming_dates) ? r.upcoming_dates[0] : "");
-      var when = r.by_arrangement ? L.by_arrangement : [day(first), clock(r.start_time)].filter(Boolean).join(" ");
+      // A recurring one gives its next session's date alone: that session's
+      // time is not in the answer, and start_time is the experience's own.
+      var next = Array.isArray(r.upcoming_dates) ? r.upcoming_dates[0] : "";
+      var when = r.by_arrangement ? L.by_arrangement
+        : r.date ? [day(r.date), clock(r.start_time)].filter(Boolean).join(" ") : day(next);
       line(body, "meta", [when, typeof r.duration_minutes === "number" ? fill(L.minutes, {count:r.duration_minutes}) : ""]);
       line(body, "meta", [r.city]);
       return entry(r.price_per_person_ils, r.price_on_request, L.units.person);
@@ -309,6 +315,19 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
       return worth && paid ? fill(L.worth_price, {worth:worth, price:paid}) : paid;
     }
   };
+  // An RTL line whose prices keep their order: each amount or range in an LTR span.
+  function costLine(text){
+    var c = el("p", "cost");
+    c.dir = "rtl";
+    var sign = M.symbol.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "?";
+    var amount = "[0-9][0-9.,]*" + sign;
+    String(text).split(new RegExp("(" + amount + "(?:\u2013" + amount + ")?)")).forEach(function(part, i){
+      if (!part) return;
+      if (i % 2){ var n = el("span", "", part); n.dir = "ltr"; c.appendChild(n); }
+      else c.appendChild(document.createTextNode(part));
+    });
+    return c;
+  }
   var ALL = {events:L.all_events, experiences:L.all_experiences, "group-buys":L.all_group_buys, rescue:L.all_rescue};
   function renderActivities(kind, results){
     var list = clear();
@@ -320,7 +339,7 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
       title(body, r.title || who, r.url);
       if (r.title && who) body.appendChild(el("p", "meta", fill(L.by, {name:who})));
       var cost = ACTIVITY[kind](r, body);
-      if (cost){ var c = el("p", "cost", cost); c.dir = "auto"; body.appendChild(c); }
+      if (cost) body.appendChild(costLine(cost));
       card.appendChild(body);
       list.appendChild(card);
     });
@@ -346,7 +365,8 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
         return productRow(p.name, p.in_stock === false ? L.sold_out : "", priceEl(moneyRange(p.price_ils, p.price_max_ils), p.price_unit));
       });
     }
-    var cta = link(m.takes_orders ? L.order : fill(L.full_page, {name:m.business || ""}), m.url, "btn");
+    var canOrder = m.takes_orders && m.can_order_now;
+    var cta = link(canOrder ? L.order : fill(L.full_page, {name:m.business || ""}), m.url, "btn");
     if (cta.href) body.appendChild(cta);
     card.appendChild(body);
     list.appendChild(card);
@@ -359,9 +379,11 @@ body{margin:0;padding:calc(4px + var(--safe-top,0px)) var(--safe-right,0px) calc
     return Object.prototype.hasOwnProperty.call(ACTIVITY, path) ? path : "";
   }
   function render(data){
+    // An error or an unknown answer still ends the loading cards.
+    clear();
     if (!data || typeof data !== "object") return;
     if (!Array.isArray(data.results)){
-      if (typeof data.business === "string" && "takes_orders" in data) return renderMenu(data);
+      if ("business" in data && "takes_orders" in data) return renderMenu(data);
       if (Array.isArray(data.products)) return renderBusiness(data);
       return;
     }

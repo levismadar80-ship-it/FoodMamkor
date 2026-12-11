@@ -8,6 +8,7 @@ what the view page holds.
 """
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -121,3 +122,47 @@ def test_the_card_words_are_the_sites(key, text):
     # The he.json check (test_meh2109_mcp_apps) proves each is the site's word;
     # this pins the few that decide what a reader does next.
     assert mcp_apps.LABELS[key] == text
+
+
+@pytest.mark.parametrize(
+    ("module", "fields"),
+    [
+        (
+            "mcp_activities",
+            (
+                "start_time",
+                "end_time",
+                "price_on_request",
+                "price_per_person_ils",
+                "upcoming_dates",
+                "by_arrangement",
+                "duration_minutes",
+                "participants",
+                "price_per_unit",
+                "deadline",
+                "worth",
+                "pickup",
+            ),
+        ),
+        (
+            "mcp_orders",
+            ("can_order_now", "min_order_ils", "price_max_ils", "in_stock", "slots"),
+        ),
+        ("mcp_directory", ("areas_total", "short_description", "products_total")),
+    ],
+)
+def test_every_field_the_view_reads_is_one_the_tools_return(module, fields):
+    # The view and the row builders name the same fields: a rename on one
+    # side fails here instead of leaving an empty line on the card.
+    source = (Path(mcp_apps.__file__).with_name(f"{module}.py")).read_text()
+    view = mcp_apps._HTML
+    for field in fields:
+        assert f'"{field}"' in source, (module, field)
+        assert field in view, field
+
+
+def test_an_error_still_ends_the_loading_cards():
+    # An error result has no structuredContent; the skeleton must not stay.
+    view = mcp_apps._HTML
+    start = view.index("function render(data){")
+    assert view.index("clear();", start) < view.index("return;", start)
