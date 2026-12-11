@@ -82,6 +82,10 @@ OWNER_WINS = (
     "coverage_cta_enabled",
     "weekly_summary_opt_out",
     "weekly_summary_sent_at",
+    # Notifications audit 10/12: the categories the owner stopped, and when
+    # the kashrut WhatsApp last went: hers, like the weekly-summary switch.
+    "email_opt_outs",
+    "kashrut_reminder_sent_at",
     "is_available_today",
     "availability_status",
     "availability_state",
