@@ -1027,3 +1027,20 @@ agent_usage_daily.server	not-personal	daily count of AI assistant calls, no pers
 agent_usage_daily.kind	not-personal	daily count of AI assistant calls, no person or request data
 agent_usage_daily.name	not-personal	daily count of AI assistant calls, no person or request data
 agent_usage_daily.calls	not-personal	daily count of AI assistant calls, no person or request data
+producers.social_consent_at	business	when the owner agreed to a post on Mehamakor's Instagram/Facebook (MEH-3325; written by register, claim, the dashboard switch and the admin switch, MEH-3326; cleared on owner detach)
+producers.social_consent_source	business	where that consent was given: register, claim, dashboard or WhatsApp via admin (MEH-3325, MEH-3326)
+social_posts.id	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.producer_id	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.status	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.scheduled_for	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.image_url	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.caption	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.consent_at	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.collaborator	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.published_via	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.external_post_id	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.post_url	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.published_at	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.error	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.created_at	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)
+social_posts.updated_at	business	a post on Mehamakor's own Instagram/Facebook about a business that consented (MEH-3325)

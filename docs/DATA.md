@@ -1027,6 +1027,14 @@ catalog_sync_runs      (id uuid PK, connection_id uuid FK→catalog_connections 
                         products gains connection_id FK SET NULL, external_id varchar(200), source_hash varchar(64),
                         owner_edited_fields text[], source_seen_at; UNIQUE (connection_id, external_id) WHERE both set.
                         product_variants gains external_id varchar(200); UNIQUE (product_id, external_id) WHERE set.
+social_posts           (id uuid PK, producer_id uuid FK→producers SET NULL nullable (a published post stays findable),
+                        status varchar(20) CHECK queued|published|cancelled|failed|skipped default 'queued',
+                        scheduled_for timestamptz, image_url varchar(500), caption text, consent_at timestamptz (copy of the consent), collaborator varchar(100) nullable,
+                        published_via varchar(20) CHECK metricool|meta nullable, external_post_id, post_url, published_at, error nullable,
+                        created_at, updated_at; published ⇔ published_at set ⇔ published_via set; failed ⇒ error;
+                        UNIQUE (producer_id) WHERE queued, UNIQUE (Israel date of scheduled_for) WHERE queued|published)  -- MEH-3325; written by services/social_post_queue.py and the admin outcome route (MEH-3327)
+                        producers gains social_consent_at timestamptz + social_consent_source varchar(20) (MEH-3326: written at register and claim when `social_consent` is true in the body, and by the two routes above; ProducerAdminOut carries both)
+                        CHECK register|claim|dashboard|whatsapp_admin, set and cleared together (MEH-3325)
 product_tags           (id uuid PK, product_id uuid FK→products CASCADE,
                         code text (app/diet_tags.py DIET_TAGS; no CHECK — a new tag is code, not a migration),
                         source text CHECK owner|team|suggested|unknown,
@@ -1198,6 +1206,8 @@ producer_staff (id uuid PK, producer_id FK→producers CASCADE,
 
 > **MEH-4180 stage 2b-2a (2026-12-02) — a slot and an order carry their place:** revision `5b7e9a1c3d2f` (on `2d84223616e6`; expand-only, one nullable column) adds `product_orders.place_label` (varchar(255)): the place as it read at ordering — «label, address, city» of the point (the street only for an `exact` point) or the zone's name — kept when the point is removed. `compute_slots` gives one slot per hour, kind and place (`Slot.location_id` / `zone_name`), so two points at one hour are two slots. `GET /producers/{id}/order-menu` (and the owner's preview) carries `location_id` and `zone_name` on each slot and `pickup_points: [{id, label, city, address}]` for the points those slots use. `POST /product-orders` takes optional `pickup_location_id` / `delivery_zone_name`: when sent, the slot must be offered at that place, else 409 «slot gone»; when omitted (a form from before), the slot is matched by time and kind, and the place is stored only when every slot at that time has the same one (`services/order_places.py`). The order stores the place and `place_label`; a weekly repeat copies the place and each week's order asks for it. Both order views carry `place_label`; the buyer's `pickup_address` for a confirmed pickup is the order's point (its kept text when the point is gone), the primary location only for an order without one. The per-slot cap counts per place since MEH-4196 (below).
 
+> **MEH-4186 pilot (2026-12-10):** the buyer's `pickup_address` for an order at a point is the point's full text, «label, address, city» (`order_places.point_text`, the street only for an `exact` point), not its address alone: an approximate point read «חיפה» and the buyer could not tell where to collect. The WhatsApp and email messages read the same field.
+
 > **MEH-4199 stage 3a (2026-12-03) — the business's own payment link on an unpaid order:** no schema change. `BuyerOrderOut.prepay_link` (`GET /product-orders/status` and the other buyer reads) carries the business's stored prepay link (`schemas/payment_link.prepay_link` of `payment_info`) only while the order is owed (`product_order_paid.is_owed`: taken on and not marked paid), the business's `payment_info.timing` is `advance`/`deposit`, and the total is exact (no estimate line, or `final_total_agorot` set); otherwise null; `prepay_timing` carries `advance`/`deposit` with it. Both read the business's current `payment_info`, not terms stored on the order. The order page shows it as the same «לתשלום» button as the shop page, with the pickup code. The owner's payment reminder (WhatsApp text) puts the link on its own line when the total is exact.
 
 > **MEH-4205 (2026-12-03) — the owner's view names a place only when it tells orders apart:** no schema change. `business_view` (the owner's `GET /producers/me/product-orders` and every owner action that returns an order) now returns `place_label` as null when it equals the business's only place of that kind (one `kind=pickup` point → its text; one delivery zone → its name; `order_places.only_places`, read once per list). Two or more places, or an order whose place is gone (its kept text differs from the place left), keep it. The buyer's view is unchanged. The owner's order card shows the line «נקודת איסוף / אזור משלוח: …» under the slot.
@@ -1337,6 +1347,23 @@ All endpoints served from `backend/app/main.py`. Auth via JWT in the
 via `slowapi` — see `backend/app/rate_limit.py` and
 [SECURITY.md](./SECURITY.md) §2.
 
+> **MEH-2109 — headers on every response** (`apply_rate_limit_headers` in
+> `backend/app/rate_limit.py`, called from `backend/app/middleware.py`). Every
+> response carries `API-Version: 1`. A rate-limited route also states its policy
+> (`X-RateLimit-Limit`, `RateLimit-Policy: "default";q=<n>;w=<seconds>`). Only a
+> response without a public `Cache-Control` adds the caller's own window
+> (`X-RateLimit-Remaining`, `X-RateLimit-Reset`, `RateLimit`), because an edge
+> cache would serve one caller's count to everyone after them. A 429 from the
+> limiter adds `Retry-After`; a 429 a handler raises keeps its own answer. The public OpenAPI (`/openapi.json`) documents an optional
+> `API-Version` header (only `1`) and the deprecation policy in
+> `info.x-api-lifecycle`.
+> **MEH-2109 — ETag and 304 on anonymous reads** (`backend/app/etag.py`).
+> Every `GET` answered 200 without an `Authorization` header carries a
+> weak `ETag` (hash of the uncompressed body). Send it back in
+> `If-None-Match` and an unchanged answer is `304` with no body and the same
+> `Cache-Control`. A signed-in read, an answer that sets a cookie or says
+> `no-store`/`private`, an error, an event stream and a body past 2 MB get no tag. The handler still runs: it saves bytes, not server work.
+
 > **MEH-2955 · MEH-3297 — answers any endpoint can give before the route
 > runs** (`backend/app/db_bulkhead.py`). **503** «האתר עמוס כרגע…» +
 > `Retry-After: 2` when the server is full for 10 s, or when buffered request
@@ -1345,6 +1372,17 @@ via `slowapi` — see `backend/app/rate_limit.py` and
 > before the request may run: **408** «הבקשה הגיעה לאט מדי…» after 15 s with
 > no new bytes or 300 s in total; **413** «הבקשה גדולה מדי.» above 10 MB
 > (declared or received). 408 / 413 close the connection.
+
+> **MEH-2109 — RFC 9457 problem documents, on request**
+> (`backend/app/problem_details.py`). A client that sends
+> `Accept: application/problem+json` gets every 4xx that a handler answers
+> (an `HTTPException`, a 422 validation error, a slowapi 429) as
+> `{"type":"about:blank","title","status","detail"}` with that content type.
+> An `api_error_detail` answer keeps `code` and `params` as extension members
+> and its Hebrew `message` becomes `detail`; a 422 keeps its list under
+> `errors`. Headers (`Retry-After`, rate-limit headers) are kept. Without that
+> header the answer is the usual `{"detail": ...}`, unchanged. A 500 and the
+> answers above that run before the route (503 / 408 / 413) are not converted.
 
 > **MEH-3022 — per-business caps.** Creates answer **409** with a Hebrew
 > `detail` once a business holds the maximum: products 100 (MEH-2312: drafts count), recipes 50,
@@ -1931,6 +1969,19 @@ GET    /producers                                 public — filters: lat+lng+ra
                                                number as under any other sort with the same filters (count_q untouched).
                                                sort=distance without lat or lng → 422 {code: "distance_sort_needs_location", message: "כדי למיין לפי מרחק צריך לשתף את המיקום"} (MEH-1943).
                                                With radius_km the request is geo mode and the sort axis is ignored, as before.
+                                               MEH-2109: ?cursor (opaque, ≤200 chars; wins over ?offset). A page with more rows after it
+                                               carries X-Next-Cursor and Link: <https://<site>/api/producers?…&cursor=…>; rel="next".
+                                               The cursor holds the next offset and the moment page 1 was read; every later page
+                                               leaves out businesses created after it, so a walk never repeats a row when one joins.
+                                               A broken cursor, or an offset above 100,000, → 422 Hebrew. Code: services/list_cursor.py.
+                                               Pinned is only who EXISTS (created_at, to the microsecond): a business removed or hidden
+                                               mid-walk, or a rating/distance change under those sorts, can still move a row across pages.
+                                               MEH-2109: ?updated_since=<ISO 8601, no zone = UTC> → only businesses whose row was saved at or
+                                               after it (updated_at), or never edited and created at or after it (the sitemap <lastmod> reads
+                                               the same updated_at, for edited rows only). A change saved only on a product or a branch, or a
+                                               business that left, is not seen; a save nobody sees (risk score) counts. Send updated_since
+                                               again with every cursor page: the cursor does not carry it.
+                                               Code: services/list_changes.py.
                                                MEH-1465: ?category is REPEATABLE (list[int]) — ?category=1&category=2 ORs over the
                                                ids (a producer in any selected category matches). A single ?category=5 still works
                                                (parses to [5]). Filtered via EXISTS on producer_categories (Producer.categories.any),
@@ -2075,6 +2126,11 @@ POST   /producers/me/name-change-requests        producer  — MEH-1872 file a b
                                                which change was wanted). `name` remains ABSENT from producer_me's
                                                _PRODUCER_WRITABLE_FIELDS — MEH-1851 removed it and this does not re-open it.
 GET    /producers/me/name-change-requests        producer  — own request history, newest first (60/min)
+GET    /producers/me/social-consent              producer  — MEH-3326: the owner's brand-post consent {on, source, at, queued_post} (60/min)
+PUT    /producers/me/social-consent              producer  — MEH-3326: {on}. On stamps social_consent_at + source «dashboard» (an existing consent keeps its first date and source); off clears both and cancels this business's queued social_posts row; on, for a business already approved, queues its post (MEH-3327) (10/min)
+PUT    /admin/producers/{producer_id}/social-consent admin — MEH-3326: {on}, a yes given on WhatsApp → source «whatsapp_admin»; same off rule; unknown business → 404 video_business_not_found (the shared «בית עסק לא נמצא» code) (60/min)
+GET    /admin/social-posts?view=open|done         admin     — MEH-3327: posts for Mehamakor's Instagram/Facebook. open = queued, soonest first; done = published|failed|skipped|cancelled, newest first; at most 200. Each row carries the business's current name, slug and status (null after a delete) (60/min)
+POST   /admin/social-posts/{post_id}/outcome      admin     — MEH-3327: {status: published|failed|skipped, via (metricool|meta, required for published), external_post_id, post_url (https on instagram.com / facebook.com), error (required for failed)}. Only a queued post, or a cancelled one being marked published (it went out before the cancel; a day already taken → 409 social_post_day_taken); else 409 social_post_not_queued; unknown → 404 social_post_not_found. Blank strings are stored as null. published (not a late one) mails the business owner the post link (`notify_owner_brand_post`) (60/min)
 GET    /producers/me/video                       producer  — MEH-339: the owner's video card {live, pending, pending_at, rejection_reason, status} (60/min)
 PUT    /producers/me/video                       producer  — MEH-339: {url} a YouTube / Instagram / Facebook link to ONE video (services/producer_video.py, closed host list) → waits as video_pending_*; the approved video stays public until the admin approves the new one. Unsupported link → 422 code video_link_unsupported. The live link again → clears pending (10/min)
 DELETE /producers/me/video                       producer  — MEH-339: removes the live and the pending video at once, no review (10/min)
@@ -2881,7 +2937,11 @@ after a move to `declined`/`registered` the retention job clears `suggested_by_n
 **`suggested_by_email` is admin-only** — the single reader is `OutreachLeadOut`,
 behind `require_admin`; no public endpoint returns it and it is never logged
 unmasked (`services/email.py:47` `_mask`). Retention (MEH-2638): name, email and reason are
-cleared 180 days after the lead moves to `declined` or `registered`.
+cleared 180 days after the lead moves to `declined` or `registered`; a second
+suggester's reason in `notes` («המלצה נוספת: …», folded onto one line when written)
+is cut to the bare «המלצה נוספת» line at the same time. Known gap: a reason
+saved with line breaks before 10/12/2026 keeps its 2nd+ lines, which cannot be
+told apart from the team's own lines.
 MEH-2642 data revision `e4b8d2f6a913` (no schema change) clears
 `suggested_by_email` and sets `suggester_wants_update=false` on `community`
 rows unless the address belongs to a user with a verified email AND the
@@ -3100,6 +3160,34 @@ DELETE /oauth/connections/{grant_id}         get_current_user — disconnect her
 The site serves `/.well-known/oauth-*` through rewrites in `frontend/next.config.js`.
 Details: `docs/MCP.md` «The owner server».
 
+### Admin MCP server (`app/routers/mcp_admin.py`, admin MCP 10/12/2026, refs MEH-2109)
+
+The admin connects Claude to her admin account, so threads read admin data
+without her Chrome. Same authorization server and table; the `resource`
+decides the audience (`oauth_grants.audience = 'admin'`, `producer_id` NULL).
+Off unless env `MCP_ADMIN_ENABLED` is set: while off every route below answers
+404, an admin `resource` is `invalid_target`, and every admin grant is deleted
+(at boot and on any admin request).
+
+```
+POST /mcp/admin                              bearer (admin OAuth token). No/invalid token → 401 +
+                                             WWW-Authenticate naming …/api/mcp/admin, scope
+                                             admin:read. Tools (read-only):
+                                             list_pending_businesses, admin_search_businesses,
+                                             admin_get_business, search_leads, list_audit_log,
+                                             get_admin_stats. 120/minute per connection
+GET  /mcp/admin                              405, Allow: POST
+GET  /.well-known/oauth-protected-resource/api/mcp/admin   RFC 9728 metadata
+POST /oauth/authorize/approve                admin resource: 403 oauth_not_admin unless role admin;
+                                             403 oauth_admin_needs_passkey unless a passkey is
+                                             enrolled; 403 oauth_admin_passkey_failed unless the
+                                             body's passkey {ticket, credential} is a fresh
+                                             assertion of hers for a ticket from
+                                             /oauth/authorize/passkey-options; then a mail
+POST /oauth/authorize/passkey-options        signed in → {ticket, options} (purpose oauth_admin);
+                                             same two 403s as approve. 10/minute
+```
+
 ### Customer MCP server (`app/routers/mcp_customer.py`, MEH-2109 step 2b)
 
 A customer connects Claude or ChatGPT to her own account, to order from the
@@ -3117,7 +3205,7 @@ POST /mcp/customer                           bearer (customer OAuth token) — s
                                              the public catalog tools. 120/minute per connection
 GET  /mcp/customer                           405, Allow: POST
 GET  /.well-known/oauth-protected-resource/api/mcp/customer   RFC 9728 metadata
-POST /oauth/authorize/check                  + audience ("owner" | "customer")
+POST /oauth/authorize/check                  + audience ("owner" | "customer" | "admin")
 POST /oauth/authorize/approve                owner resource → require_producer as before;
                                              customer resource → any signed-in account; one
                                              connection per (customer, app), at most 10

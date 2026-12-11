@@ -101,6 +101,9 @@ class Producer(Base):
     secondary_phone = Column(String(20), nullable=True)
     secondary_phone_label = Column(String(30), nullable=True)
     instagram = Column(String(100))
+    # MEH-3325: opt-in to a brand post (models/social_posts.py); set and cleared together.
+    social_consent_at = Column(DateTime(timezone=True), nullable=True)
+    social_consent_source = Column(String(20), nullable=True)
     website = Column(String(200))
     whatsapp_group = Column(String(300), nullable=True)  # invite link
     # MEH-17: flexible contact methods. `primary_contact_method` decides
@@ -1051,6 +1054,13 @@ class Producer(Base):
             "delivery_nationwide OR delivery_excluded_cities = '{}'::text[]",
             name="delivery_excluded_requires_nationwide",
         ),
+        # MEH-3325: consent time and source are set and cleared together.
+        CheckConstraint(
+            "(social_consent_at IS NULL) = (social_consent_source IS NULL)"
+            " AND (social_consent_source IS NULL OR social_consent_source IN"
+            " ('register', 'claim', 'dashboard', 'whatsapp_admin'))",
+            name="producers_social_consent_check",
+        ),
     )
 
 
@@ -1467,34 +1477,16 @@ from app.models.rescue import (  # noqa: E402
 # so there is no cycle either way.
 import app.models.product_orders  # noqa: E402,F401
 
-# MEH-3305: an admin's passkeys and recovery codes (own module, same reason).
-import app.models.admin_passkeys  # noqa: E402,F401
-
-# MEH-3526: staff who handle a business's orders (own module, same reason).
-import app.models.producer_staff  # noqa: E402,F401
-
-# MEH-3535: the durable email queue (own module, same reason).
-import app.models.email_outbox  # noqa: E402,F401
-
-# MEH-3839: Resend delivery events (own module, same reason).
-import app.models.email_events  # noqa: E402,F401
-
-# MEH-3896: short preview / claim links (own module, same reason).
-import app.models.share_links  # noqa: E402,F401
-
-# MEH-4422: catalog-sync connections and runs (own module, same reason).
-import app.models.catalog_sync  # noqa: E402,F401
-
-# MEH-3933: a buyer's weekly repeat of an order (own module, same reason).
-import app.models.product_order_repeats  # noqa: E402,F401
-
-# MEH-4000 follow-up: «לעדכן אותי» back-in-stock requests (own module, same reason).
-import app.models.product_restock  # noqa: E402,F401
-
-# MEH-4038: a business's private note on a customer (own module, same reason).
-import app.models.product_order_notes  # noqa: E402,F401
-
-# MEH-3962: a business's log of what a buyer paid on an order (own module).
-import app.models.product_order_payments  # noqa: E402,F401
+import app.models.admin_passkeys  # noqa: E402,F401  MEH-3305: an admin's passkeys and recovery codes
+import app.models.producer_staff  # noqa: E402,F401  MEH-3526: staff who handle a business's orders
+import app.models.email_outbox  # noqa: E402,F401  MEH-3535: the durable email queue
+import app.models.email_events  # noqa: E402,F401  MEH-3839: Resend delivery events
+import app.models.share_links  # noqa: E402,F401  MEH-3896: short preview / claim links
+import app.models.catalog_sync  # noqa: E402,F401  MEH-4422: catalog-sync connections and runs
+import app.models.product_order_repeats  # noqa: E402,F401  MEH-3933: a buyer's weekly repeat of an order
+import app.models.product_restock  # noqa: E402,F401  MEH-4000 follow-up: «לעדכן אותי» back-in-stock requests
+import app.models.product_order_notes  # noqa: E402,F401  MEH-4038: a business's private note on a customer
+import app.models.product_order_payments  # noqa: E402,F401  MEH-3962: a business's log of what a buyer paid on an order
 import app.models.oauth  # noqa: E402,F401  owner MCP (oauth_grants)
 import app.models.holiday_campaigns  # noqa: E402,F401
+import app.models.social_posts  # noqa: E402,F401  MEH-3325: the queue of brand posts about new businesses
