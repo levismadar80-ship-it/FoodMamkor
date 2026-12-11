@@ -475,11 +475,16 @@ same validation and duplicate checks run.
   arguments; the product count is bound, so a product added since the
   preview refuses the confirm). `admin_add_draft_event` →
   `routers/events.create_event_for` (no alert on a draft; sign-up is the
-  outside link when one is given, else none, never the site's form by
-  default, which is hers and, when priced, a paid tool).
+  outside link when one is given, else none; the site's own form is refused,
+  since it is hers to turn on and, when priced, a paid tool; the past-date and
+  sign-up checks run at preview too). The city list is trimmed and
+  de-duplicated before the preview, and refused on a nationwide draft or one
+  that does not deliver. Order settings, products and the preview link are
+  for a business page only, not an organizer's.
   `admin_create_draft_preview_link` → `share_links.mint_share_code`, the same
   14-day `/v/<code>` link as the /admin button; it returns the link and sends
-  nothing.
+  nothing. Its confirm binds the count of live preview links, so one token
+  mints one link.
   Not here yet: logo and gallery by URL, editing or removing a product or
   event, and the actions that reach the business (owner invite, claim link,
   approve with her consent), which wait for her tap (chunk 3b-2).
