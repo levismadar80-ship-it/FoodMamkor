@@ -229,6 +229,16 @@ export function HomeProducersGrid({
   // the count assertion in HomePromotedFilters.test.jsx is what would catch it.
   // The sheet gets the gated list plus its group metadata (MEH-1862's seam).
   const sheetChips = useMemo(() => withChipGroups(gatedChips), [gatedChips]);
+  // Sapir 11/12 (MEH-3080): with a delivery city set every result already
+  // delivers there, so the promoted «משלוח» steps out of the row until the
+  // city is cleared; a lit one stays so it can be turned off.
+  const rowChips = useMemo(
+    () =>
+      cityActive && !chips.has_delivery
+        ? gatedChips.filter((c) => c.key !== "has_delivery")
+        : gatedChips,
+    [cityActive, chips.has_delivery, gatedChips],
+  );
 
   // MEH-3080 (Sapir 07/12, «כמו בדף כל בתי העסק»): the category row of
   // /producers, from the same builder. A category is offered when the
@@ -484,7 +494,7 @@ export function HomeProducersGrid({
             would be a second control for the same thing. It steps out until
             the city is cleared; a lit one stays so it can be turned off. */}
         <PromotedServiceChips
-          chips={cityActive && !chips.has_delivery ? gatedChips.filter((c) => c.key !== "has_delivery") : gatedChips}
+          chips={rowChips}
           chipState={chips}
           onToggle={(key) => onToggleChip(key, "row")}
           testIdPrefix="home-promoted-chip"
