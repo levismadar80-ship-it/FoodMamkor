@@ -171,7 +171,9 @@ def match_inbound(db: Session, from_phone: str, body: str) -> bool:
         for dest in waiting
         if any(
             one_time_secret.code_matches(
-                cast("str | None", dest.verify_hash), _code_subject(dest, from_phone), code
+                cast("str | None", dest.verify_hash),
+                _code_subject(dest, from_phone),
+                code,
             )
             for code in codes
         )

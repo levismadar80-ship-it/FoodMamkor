@@ -408,6 +408,8 @@ EXEMPT_TABLES = {
     "product_order_events": "MEH-3218 on-site ordering — status log of an order, runtime only",
     "product_order_phone_codes": "MEH-3263 on-site ordering — one-time phone codes, ten minutes each, runtime only",
     "product_tags": "MEH-4237 who set each diet tag — written by the owner's product save and the migration backfill; nothing reads it yet (part A)",
+    "product_option_groups": "MEH-4572 add-on and removal groups — a business's own list, set by an owner at runtime in the order settings; a demo dish with none orders as before",
+    "product_option_links": "MEH-4572 which dish shows which add-on group — child rows of product_option_groups, set by an owner at runtime",
     "product_variants": "MEH-3617 sizes or flavours — optional per product, set by an owner at runtime; a demo product with none reads as before",
     "product_order_notifications": "MEH-3296 on-site ordering — messages an order owes, written at runtime only",
     "producer_order_destinations": "MEH-4424 extra order destinations — added by an admin at a business's written request; a seeded row would be a real phone or inbox that receives demo orders",

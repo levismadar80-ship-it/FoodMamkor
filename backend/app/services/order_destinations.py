@@ -45,7 +45,9 @@ OWNER_ROUTE_DETAIL = api_error_detail(
     "order_destination_owner_route",
     "ההזמנות כבר מגיעות לכתובת הזאת, אין צורך להוסיף אותה",
 )
-DUPLICATE_DETAIL = api_error_detail("order_destination_duplicate", "הכתובת הזאת כבר נוספה")
+DUPLICATE_DETAIL = api_error_detail(
+    "order_destination_duplicate", "הכתובת הזאת כבר נוספה"
+)
 # REUSES: the one «בית העסק לא נמצא» key in he.json (messages-hygiene).
 BUSINESS_NOT_FOUND_DETAIL = api_error_detail("merge_page_not_found", "בית העסק לא נמצא")
 POINT_NOT_FOUND_DETAIL = api_error_detail(
@@ -186,7 +188,9 @@ def create(
     return dest
 
 
-def remove_destination(db: Session, dest: ProducerOrderDestination, now: datetime) -> bool:
+def remove_destination(
+    db: Session, dest: ProducerOrderDestination, now: datetime
+) -> bool:
     """Remove; commits. Soft (True) when it already heard of an order, so the
     record of who heard survives (ADR-045 §2); the partial unique index frees
     the address for a re-add either way."""
