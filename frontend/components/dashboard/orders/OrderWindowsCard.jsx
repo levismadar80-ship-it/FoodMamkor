@@ -10,7 +10,7 @@
  * Does NOT: edit producers.order_window (when the business ANSWERS orders,
  *           a different fact, edit/OrderWindowEditor.jsx). It only reads it
  *           once, to prefill an empty week (approved stage-4 design).
- * Related:  lib/order-window-editor.js (daysFromOrderWindow), lib/hours.js (DAY_KEYS)
+ * Related:  lib/order-window-editor.js (daysFromOrderWindow) · WindowDays.jsx · WindowRow.jsx
  * History:  MEH-3316 (creation; stage 4 of MEH-3216) · MEH-3752 (the lead
  *           carries a «?»; an order-setup draft replaces the rows, saved
  *           with the usual button) · MEH-3970 (a delivery row with no
@@ -19,26 +19,27 @@
  *           week covers every pickup point; with 2+ points, a point can
  *           get its own hours; rows at a point that is gone are dropped) ·
  *           MEH-4233 (a delivery zone can get its own hours, the same way;
- *           her answer to the style question leaves a mixed week alone)
+ *           her answer to the style question leaves a mixed week alone) ·
+ *           MEH-4467 (the shared week as day rows, WindowDays; «הוספת שעות»
+ *           per day)
  */
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { CaretDown, Plus, X } from "@phosphor-icons/react";
+import { CaretDown, Plus } from "@phosphor-icons/react";
 
 import FieldHelpLabel from "@/components/FieldHelpLabel";
 import Button from "@/components/ui/Button";
 import Heading from "@/components/ui/Heading";
 import Checkbox from "@/components/ui/Checkbox";
 import InlineMessage from "@/components/ui/InlineMessage";
-import Select from "@/components/ui/Select";
-import TimeOfDaySelect from "@/components/ui/TimeOfDaySelect";
 import { detailToMessage } from "@/lib/errors";
-import { DAY_KEYS } from "@/lib/hours";
 import { daysFromOrderWindow } from "@/lib/order-window-editor";
 import { saveWindows } from "@/lib/product-orders";
 import { draftWindows } from "@/lib/order-setup-draft";
 import { Link } from "@/i18n/navigation";
+import WindowDays from "./WindowDays";
+import WindowRow from "./WindowRow";
 
 const HHMM_LENGTH = 5;
 const MAX_WINDOWS = 28;
@@ -86,34 +87,26 @@ export function styleKindFor(rows, fulfilment) {
   return kinds.size > 1 ? null : fulfilment;
 }
 
-/** @param {{ row: any, onChange: (row: any) => void, onRemove: () => void, fixedKind?: boolean }} props
- *  fixedKind: a row at a pickup point (pickup only) or of a delivery zone
- *  (delivery only), so no kind select. */
-function WindowRow({ row, onChange, onRemove, fixedKind = false }) {
-  const t = useTranslations("dashboard.producer.orders.windows");
-  const tHours = useTranslations("dashboard.producer.order_window");
-  const tDays = useTranslations("opening_hours.weekdays");
-  const set = (/** @type {string} */ key, /** @type {any} */ value) => onChange({ ...row, [key]: value });
+/**
+ * The pickup-point or zone list under its heading and lead, folded (MEH-4467:
+ * nine points were a phone screen of checkboxes). `startOpen` once, when the
+ * card mounts: a place that already has hours of its own is never hidden.
+ * @param {{ testId: string, title: string, lead: string, startOpen: boolean, children: import("react").ReactNode }} props
+ */
+function PlacesFold({ testId, title, lead, startOpen, children }) {
   return (
-    <li className="flex flex-wrap items-end gap-2" data-testid="order-window-row">
-      <Select size="sm" label={t("day")} value={row.weekday} onChange={(e) => set("weekday", Number(e.target.value))}>
-        {DAY_KEYS.map((key, index) => (
-          <option key={key} value={index}>{tDays(key)}</option>
-        ))}
-      </Select>
-      {!fixedKind && (
-        <Select size="sm" label={t("kind")} value={row.fulfilment} onChange={(e) => set("fulfilment", e.target.value)}>
-          <option value="pickup">{t("pickup")}</option>
-          <option value="delivery">{t("delivery")}</option>
-        </Select>
-      )}
-      {/* MEH-3955: 24-hour selects, not <input type="time"> (AM/PM on an English phone). */}
-      <TimeOfDaySelect label={tHours("from_label")} ariaLabel={tHours("from_label")} value={row.start_time} onChange={(v) => set("start_time", v)} testId="order-window-from" />
-      <TimeOfDaySelect label={tHours("to_label")} ariaLabel={tHours("to_label")} value={row.end_time} onChange={(v) => set("end_time", v)} testId="order-window-to" />
-      <Button variant="ghost" size="sm" onClick={onRemove} aria-label={tHours("remove_range")}>
-        <X size={18} aria-hidden="true" />
-      </Button>
-    </li>
+    <section className="border-t border-border pt-3" data-testid={testId}>
+      <details open={startOpen} className="group/places space-y-3">
+        <summary className="flex items-start justify-between gap-3 cursor-pointer list-none min-h-touch focus-ring rounded-sm [&::-webkit-details-marker]:hidden">
+          <span className="space-y-1">
+            <Heading level={3} variant="sans" className="font-semibold text-base text-text">{title}</Heading>
+            <span className="block text-sm text-fg-muted">{lead}</span>
+          </span>
+          <CaretDown size={16} aria-hidden="true" className="mt-1 shrink-0 text-fg-muted transition-transform group-open/places:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        {children}
+      </details>
+    </section>
   );
 }
 
@@ -173,6 +166,8 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
   const pointIds = pickupPoints ? new Set(pickupPoints.map((p) => String(p.id))) : null;
   const zoneSet = deliveryZones ? new Set(deliveryZones) : null;
   const [rows, setRows] = useState(() => (prefilled.length ? prefilled : rowsFrom(windows, pointIds, zoneSet)));
+  // MEH-4467: the point and zone lists start open only when one has its own hours.
+  const [ownAtStart] = useState(() => ({ points: rows.some((row) => row.location_id), zones: rows.some((row) => row.zone_name) }));
   const [state, setState] = useState(/** @type {{ busy?: boolean, error?: string|null, saved?: boolean }} */ ({}));
   // A new draft with windows replaces the rows while rendering, once per draft.
   const [applied, setApplied] = useState(/** @type {any} */ (null));
@@ -240,11 +235,8 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
     }
   };
 
-  const addShared = rows.length < MAX_WINDOWS && (
-    <Button variant="outlined" size="sm" leadingIcon={<Plus size={16} aria-hidden="true" />} onClick={() => setRows((old) => [...old, { ...NEW_ROW, fulfilment }])}>
-      {t("add")}
-    </Button>
-  );
+  // MEH-4467: a new shared row is added on the day she opened, as the kind of her answer.
+  const addOn = (/** @type {number} */ weekday) => setRows((old) => [...old, { ...NEW_ROW, fulfilment, weekday }]);
 
   return (
     <details
@@ -260,20 +252,10 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
       <FieldHelpLabel label={t("lead")} help={tHelp("windows")} testId="order-help-windows" />
       {prefilled.length > 0 && <InlineMessage tone="info">{t("prefilled")}</InlineMessage>}
       {rows.length === 0 && <p className="text-sm text-fg-muted">{t("empty")}</p>}
-      <ul className="space-y-3">
-        {rows.map((row, index) =>
-          !isShared(row) ? null : (
-            <WindowRow key={`${index}-${row.weekday}`} row={row} onChange={(next) => update(index, next)} onRemove={() => remove(index)} />
-          ),
-        )}
-      </ul>
-      {/* MEH-4187: with points listed, the week's own «הוספת שעות» sits under the
-          week, so it does not read as adding hours to the last point. */}
-      {(showPoints || showZones) && <div>{addShared}</div>}
+      {/* MEH-4467: the shared week as seven day rows; each opens to its windows. */}
+      <WindowDays rows={rows} isShared={isShared} update={update} remove={remove} onAdd={addOn} canAdd={rows.length < MAX_WINDOWS} />
       {showPoints && (
-        <section className="space-y-3 border-t border-border pt-3" data-testid="order-windows-points">
-          <Heading level={3} variant="sans" className="font-semibold text-base text-text">{t("points_title")}</Heading>
-          <p className="text-sm text-fg-muted">{t("points_lead")}</p>
+        <PlacesFold testId="order-windows-points" title={t("points_title")} lead={t("points_lead")} startOpen={ownAtStart.points}>
           {(pickupPoints ?? []).map((point) => {
             const id = String(point.id);
             return (
@@ -293,12 +275,10 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
               />
             );
           })}
-        </section>
+        </PlacesFold>
       )}
       {showZones && (
-        <section className="space-y-3 border-t border-border pt-3" data-testid="order-windows-zones">
-          <Heading level={3} variant="sans" className="font-semibold text-base text-text">{t("zones_title")}</Heading>
-          <p className="text-sm text-fg-muted">{t("zones_lead")}</p>
+        <PlacesFold testId="order-windows-zones" title={t("zones_title")} lead={t("zones_lead")} startOpen={ownAtStart.zones}>
           {zoneNames.map((name) => (
             <PlaceHours
               key={name}
@@ -315,7 +295,7 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
               remove={remove}
             />
           ))}
-        </section>
+        </PlacesFold>
       )}
       {!deliveryPriced && rows.some((row) => row.fulfilment === "delivery") && (
         <InlineMessage tone="info">
@@ -324,7 +304,6 @@ export default function OrderWindowsCard({ windows, orderWindow, collapsed = fal
         </InlineMessage>
       )}
       <div className="flex flex-wrap gap-2">
-        {!showPoints && !showZones && addShared}
         <Button size="sm" onClick={save} loading={state.busy} data-testid="order-windows-save">{tHours("save_cta")}</Button>
       </div>
       {state.error && <InlineMessage tone="error">{state.error}</InlineMessage>}
