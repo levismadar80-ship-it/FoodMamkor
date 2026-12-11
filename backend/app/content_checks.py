@@ -185,7 +185,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         ),
         d(
             "not_content",
-            "city order_cutoff_day order_cutoff_time pickup_days",
+            "city order_cutoff_day order_cutoff_time pickup_days place_features",
             CITY_ETC,
         ),
     ),
@@ -198,7 +198,7 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
         ),
         d(
             "not_content",
-            "city order_cutoff_day order_cutoff_time pickup_days",
+            "city order_cutoff_day order_cutoff_time pickup_days place_features",
             CITY_ETC,
         ),
     ),
