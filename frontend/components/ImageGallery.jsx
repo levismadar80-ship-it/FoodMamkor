@@ -20,6 +20,7 @@ import { getVerifiedPopoverBody } from "./BadgeRow";
 import { optimizeCloudinary } from "@/lib/cloudinary";
 import PageTitle from "@/components/ui/PageTitle";
 import Pressable from "@/components/ui/Pressable";
+import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
 
 /**
  * The phone carousel's mounted slides: the current one FIRST (so the first
@@ -121,10 +122,12 @@ export default function ImageGallery({ images = [], producerId = null, producerN
   // grid cells open at their own index; the mobile carousel opens at `current`.
   const openLightbox = useCallback((index, trigger) => {
     setCurrent(index);
+    // MEH-4623: the owner's «מה מעניין אצלכם» counts which photo was opened.
+    trackItemClick(producerId, { kind: "photo", item: images[index] });
     // MEH-1247: remember the invoker so focus returns to it on close.
     if (trigger) triggerRef.current = trigger;
     setLightboxOpen(true);
-  }, []);
+  }, [producerId, images]);
 
   // MEH-2833: the supergraphic bloom on the imageless masthead — 280px from md;
   // 200px on a phone (CSS below), where board 1's bloom is about half the card.

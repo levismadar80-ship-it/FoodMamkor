@@ -44,6 +44,7 @@ import SuggestionsCard from "@/components/producer/SuggestionsCard";
 import AiGapsCard from "@/components/producer/AiGapsCard";
 import PagePayoffsCard from "@/components/producer/PagePayoffsCard";
 import BusyTimesCard from "@/components/producer/BusyTimesCard";
+import ItemInterestCard from "@/components/producer/ItemInterestCard";
 import GroupBuyJoinsLine from "@/components/producer/GroupBuyJoinsLine";
 import WeeklySummaryToggle from "@/components/producer/WeeklySummaryToggle";
 import PeriodChange from "@/components/producer/PeriodChange";
@@ -217,6 +218,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
     agent_gaps,
     page_payoffs,
     busy_times,
+    item_interest,
     // Absent on an older payload → the line stays hidden.
     group_buy_joins_30d,
     // MEH-4036: absent on a pre-MEH-4036 payload → no comparison line.
@@ -302,6 +304,7 @@ function DeepAnalyticsSection({ analytics, profile }) {
       <PagePayoffsCard payoffs={page_payoffs} />
       <SearchTermsCard terms={search_terms} />
       <BusyTimesCard busy={busy_times} />
+      <ItemInterestCard interest={item_interest} />
 
       {/* Row 2: static cards (followers, reviews) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -560,6 +560,16 @@ class SearchImpressionsIn(BaseModel):
     producer_ids: list[UUID] = Field(default_factory=list, max_length=60)
 
 
+class ItemClickIn(BaseModel):
+    """MEH-4623: body of POST /producers/{id}/item-click — a visitor opened a
+    product's sheet or a gallery photo on the business page. `item` is the
+    product id or the photo URL; services/item_interest checks it belongs to
+    the business (or counts nothing)."""
+
+    kind: Literal["product", "photo"]
+    item: str = Field(..., min_length=1, max_length=1000)
+
+
 class ProducerViewIn(BaseModel):
     """MEH-2159: body of POST /producers/{id}/view.
 

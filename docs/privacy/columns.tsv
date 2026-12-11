@@ -1075,3 +1075,8 @@ producer_search_terms_monthly.term	cookies	a search typed on the site, counted p
 producer_search_terms_monthly.shown	cookies	a search typed on the site, counted per business and month
 producer_search_terms_monthly.clicked	cookies	a search typed on the site, counted per business and month
 producer_search_terms_monthly.contacted	cookies	a search typed on the site, counted per business and month
+producer_item_clicks_daily.producer_id	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.day	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.kind	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.item	cookies	a product or photo opened on a business page, counted per business and day
+producer_item_clicks_daily.clicks	cookies	a product or photo opened on a business page, counted per business and day

@@ -69,6 +69,7 @@ import { allergensDeclared } from "@/lib/allergens"; // MEH-3585
 // flows/68-minimap-reserves-its-box holds it.
 import MiniMap from "@/components/MiniMapLazy";
 import Pressable from "@/components/ui/Pressable";
+import { trackItemClick } from "@/lib/item-clicks"; // MEH-4623
 
 // MEH-1334 chunk 3: single owner of "does this producer have a mappable
 // location" — gates both the merged location section and the MiniMap mount.
@@ -302,6 +303,8 @@ export default function ProducerSections({
     // list). If it ever happens the list moved under an open sheet, and closing
     // beats silently showing whatever now sits at position 0.
     setOpenIndex(i >= 0 ? i : null);
+    // MEH-4623: the owner's «מה מעניין אצלכם» counts this open.
+    if (i >= 0) trackItemClick(producer?.id, { kind: "product", item: product.id });
   };
   // Stable identities on purpose: ProductSheet's modal effect depends on
   // `onClose`, and that effect moves focus and re-captures the
