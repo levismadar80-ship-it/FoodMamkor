@@ -104,8 +104,8 @@ LEAD_WRITE_FIELDS = (
 # name: status, consent and publish (hers), kosher / kashrut_dairy and the
 # licence fields (the kashrut and verified marks are hers), is_recommended /
 # recommended_note / in_season_until (editorial judgement), images, logo and
-# owner photo (chunk 3b, by URL through the upload checks), categories and
-# delivery rows (chunk 3b).
+# owner photo (chunk 3b, by URL through the upload checks), categories,
+# opening hours and delivery rows (chunk 3b, with their own shapes).
 DRAFT_FIELDS = (
     "name",
     "contact_name",
@@ -125,7 +125,6 @@ DRAFT_FIELDS = (
     "whatsapp_group",
     "external_order_form",
     "slug",
-    "opening_hours",
     "price_range",
     "has_delivery",
     "offers_delivery",
@@ -681,10 +680,6 @@ def _draft_props() -> dict[str, Any]:
         "delivery_nationwide",
     ):
         props[key] = {"type": "boolean"}
-    props["opening_hours"] = {
-        "type": "object",
-        "description": "Same shape as on the admin edit page.",
-    }
     return props
 
 

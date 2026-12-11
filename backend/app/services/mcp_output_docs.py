@@ -902,7 +902,6 @@ _ADMIN_DRAFT_FIELDS: Docs = {
     "whatsapp_group": "WhatsApp group link.",
     "external_order_form": "Outside order form link.",
     "slug": "The page address (Latin).",
-    "opening_hours": "Opening hours, as on the admin edit page.",
     "price_range": "Price range.",
     "has_delivery": "Delivers.",
     "offers_delivery": "Offers delivery.",
