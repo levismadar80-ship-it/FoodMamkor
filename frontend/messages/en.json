@@ -6103,8 +6103,8 @@
         "s5": "Your business page shows only the town. Don't want a pin at the exact spot on the map? Under «Precision» choose «Approximate». Customers see the full address only after you confirm their order.",
         "s6": "2. Days and hours for each point",
         "s7": {
-          "i0": "In the «Orders» tab, on the «When you hand over orders» card, add a row for each day: «Pickup» or «Delivery», and from what time to what time.",
-          "i1": "A point open on other days or hours, like a stall open only on Tuesdays? Under «Hours per pickup point», tick «Different hours for this point» next to it and give it its own hours."
+          "i0": "In the «Orders» tab, on the «When you hand over orders» card, there is a row for each day. Tap a day and «Add hours», choose «Pickup» or «Delivery», and set from what time to what time.",
+          "i1": "A point open on other days or hours, like a stall open only on Tuesdays? Open «Hours per pickup point», tick «Different hours for this point» next to it and give it its own hours."
         },
         "s8": "Pickup hours apply to every point",
         "s9": "«Pickup» hours apply to every pickup point, except a point you gave its own hours. The «Hours per pickup point» part shows only when you have two pickup places or more, points or stalls.",
@@ -6114,10 +6114,10 @@
           "i0": "In the «Edit» tab, on the «Delivery & pickup» card, scroll to «Delivery zones».",
           "i1": "Name the zone (for example «North») and pick its towns.",
           "i2": "Set the zone's delivery days, minimum order in shekels and delivery fee.",
-          "i3": "In «When you hand over orders», add a «Delivery» row for every day you deliver to any zone."
+          "i3": "In «When you hand over orders», open every day you deliver to one of your zones, tap «Add hours» and choose «Delivery»."
         },
         "s13": "How zones and delivery days work together",
-        "s14": "Towns that belong to no zone keep the settings you gave each of them. A zone's days show on your business page. In the order form, customers see only the delivery times that reach their town: the «Delivery» rows of «When orders are handed over», on the days you set for the town or the zone. A zone that gets deliveries at other hours? Below the rows, under «Hours by delivery zone», tick «Other hours for this zone» and give it its own hours. Customers in that zone will see only those hours.",
+        "s14": "Towns that belong to no zone keep the settings you gave each of them. A zone's days show on your business page. In the order form, customers see only the delivery times that reach their town: the «Delivery» hours of «When orders are handed over», on the days you set for the town or the zone. A zone that gets deliveries at other hours? Below the days, open «Hours by delivery zone», tick «Other hours for this zone» and give it its own hours. Customers in that zone will see only those hours.",
         "s15": "4. What customers see",
         "s16": "Tap «What customers see» in the «Orders» tab to see the order form the way customers see it. You can't send an order from there.",
         "s17": "What customers see, step by step",
