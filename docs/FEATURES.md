@@ -77,6 +77,7 @@ left in v1" vs "what's planned for v2".
 | `/newsletter/unsubscribe` | Newsletter unsubscribe |
 | `/delivery-waitlist/unsubscribe` | Leave a delivery-area waitlist |
 | `/unsubscribe/weekly` | Stop the weekly owner summary email (MEH-3079) |
+| `/unsubscribe/owner` | Stop one category of owner emails (tips, info reminders, review alerts, weekly summary) — notifications audit 10/12 |
 | `/freshness/confirm` | «כן, הכול נכון» landing from the monthly owner freshness email (MEH-3393) |
 | `/draft-preview/[token]` | Token link: an owner previews her draft business page and consents to publish (MEH-3377) |
 | `/v/[token]` | Short token link (`mehamakor.co.il/v/<12 characters>`) to the same draft preview; the new form of `/draft-preview/[token]` (MEH-3896) |
@@ -174,6 +175,7 @@ left in v1" vs "what's planned for v2".
 | `/admin/producers/new` | Add a business by hand |
 | `/admin/producers/[id]/edit` | Edit a business |
 | `/admin/name-change-requests` | Business name change requests |
+| `/admin/testimonials` | Customer-praise screenshots waiting for approval (MEH-4271) |
 | `/admin/videos` | Business video review queue (MEH-339) |
 | `/admin/category-requests` | New category requests |
 | `/admin/kashrut` | Kashrut certificate review |

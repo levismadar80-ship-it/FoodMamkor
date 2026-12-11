@@ -43,6 +43,7 @@ from app.services.product_order_slots import (
     compute_slots,
     horizon_days,
 )
+from app.services.availability_validation import opening_soon  # MEH-4571
 
 
 def windows(db: Session, producer_id: Any) -> list[Any]:
@@ -103,10 +104,12 @@ def takes_orders(producer: Producer | None, row: ProducerOrderSettings | None) -
     """One answer for every "no": unknown business, not shown on the site, a
     seeded test row, ordering never switched on, or switched off — or no
     business number to show on the order form (MEH-3216; the settings route
-    refuses that, this covers a row written any other way)."""
+    refuses that, this covers a row written any other way) — or not open yet
+    (MEH-4571, «נפתח בקרוב»)."""
     return bool(
         producer is not None
         and not producer.is_test
+        and not opening_soon(producer)
         and indexnow.is_public_business(producer)
         and row is not None
         and row.enabled
