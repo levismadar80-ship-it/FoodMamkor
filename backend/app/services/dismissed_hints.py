@@ -40,6 +40,7 @@ def is_allowed_hint(key: str) -> bool:
     """A key from the closed list, or the allergens row with its count."""
     return key in ALLOWED_HINTS or bool(_ALLERGENS_RE.match(key))
 
+
 # Held by the DB CHECK producers_dismissed_hints_cap (same number).
 MAX_DISMISSED = 40
 
