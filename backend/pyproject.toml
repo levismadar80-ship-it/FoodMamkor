@@ -595,6 +595,7 @@ files = [
     "app/routers/product_options.py",
     "app/schemas/product_options.py",
     "app/services/product_options.py",
+    "app/services/popular_products.py",
     "app/services/review_invite.py",
     "app/services/review_ordered_here.py",
     "app/services/review_photos.py",

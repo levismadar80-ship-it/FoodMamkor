@@ -559,6 +559,9 @@ export const ProducerDetailSchema = ProducerListSchema.extend({
   // none. Declared because z.object strips undeclared keys: without it the
   // «לבקשת הזמנה אישית» row never shows.
   custom_request_lead_days: z.number().int().nullable().optional(),
+  // MEH-4572: «הכי מוזמנים» — product ids, most ordered first (business page
+  // route only). Declared because z.object strips.
+  popular_product_ids: z.array(z.string()).optional(),
   // MEH-3055: the owner's product groups, in her order — the public page turns
   // them into filter chips. Declared because z.object strips undeclared keys:
   // without it, any strict parse of this payload drops every chip.

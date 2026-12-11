@@ -191,6 +191,7 @@
     "phone_verified",
     "pickup_points",
     "plan",
+    "popular_product_ids",
     "price_range",
     "primary_contact_method",
     "product_groups",
