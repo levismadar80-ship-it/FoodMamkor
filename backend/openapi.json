@@ -1639,6 +1639,14 @@
             "title": "Is Hidden",
             "type": "boolean"
           },
+          "photos": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AdminReviewPhotoOut"
+            },
+            "title": "Photos",
+            "type": "array"
+          },
           "producer_id": {
             "format": "uuid",
             "title": "Producer Id",
@@ -1743,6 +1751,31 @@
           "created_at"
         ],
         "title": "AdminReviewOut",
+        "type": "object"
+      },
+      "AdminReviewPhotoOut": {
+        "description": "MEH-3034: one photo of a review, as the admin sees it.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_hidden": {
+            "title": "Is Hidden",
+            "type": "boolean"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "is_hidden"
+        ],
+        "title": "AdminReviewPhotoOut",
         "type": "object"
       },
       "AdminVideoRow": {
@@ -1972,6 +2005,119 @@
         "title": "AppleAuthResponse",
         "type": "object"
       },
+      "AuthorizeApproveIn": {
+        "description": "The approve body: the authorize request, plus the passkey proof that an\nadmin connection needs (ignored for owner and customer connections).",
+        "properties": {
+          "client_id": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "code_challenge": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Challenge"
+          },
+          "code_challenge_method": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Challenge Method"
+          },
+          "passkey": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PasskeyProof"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "redirect_uri": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redirect Uri"
+          },
+          "resource": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource"
+          },
+          "response_type": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Response Type"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          }
+        },
+        "title": "AuthorizeApproveIn",
+        "type": "object"
+      },
       "AuthorizeCheckOut": {
         "description": "ok → show the consent; otherwise either redirect_to (back to the app\nwith an error) or neither (show our own error).",
         "properties": {
@@ -2164,7 +2310,7 @@
                 "type": "null"
               }
             ],
-            "description": "Required when state='on_vacation'",
+            "description": "Return date when state='on_vacation'; none = «סגור זמנית» (MEH-4571)",
             "title": "Vacation Until"
           }
         },
@@ -2718,6 +2864,20 @@
         "title": "Body_upload_kashrut_cert_upload_kashrut_cert_post",
         "type": "object"
       },
+      "Body_upload_my_testimonial_producers_me_testimonials_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_my_testimonial_producers_me_testimonials_post",
+        "type": "object"
+      },
       "Body_upload_owner_photo_upload_owner_photo_post": {
         "properties": {
           "file": {
@@ -2730,6 +2890,20 @@
           "file"
         ],
         "title": "Body_upload_owner_photo_upload_owner_photo_post",
+        "type": "object"
+      },
+      "Body_upload_review_photo_upload_review_photo_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_review_photo_upload_review_photo_post",
         "type": "object"
       },
       "BusinessCustomerOut": {
@@ -11046,6 +11220,14 @@
               }
             ],
             "title": "Storage Info"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/MenuSize-Input"
+            },
+            "maxItems": 10,
+            "title": "Variants",
+            "type": "array"
           }
         },
         "required": [
@@ -11192,12 +11374,78 @@
             },
             "title": "Uncertain",
             "type": "array"
+          },
+          "variants": {
+            "items": {
+              "$ref": "#/components/schemas/MenuSize-Output"
+            },
+            "title": "Variants",
+            "type": "array"
           }
         },
         "required": [
           "name"
         ],
         "title": "MenuRow",
+        "type": "object"
+      },
+      "MenuSize-Input": {
+        "description": "MEH-4554: one size or pack of a product, with its own price when the\nmenu gives one (None = the product's price). Becomes a ProductVariant.",
+        "properties": {
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 1.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "MenuSize",
+        "type": "object"
+      },
+      "MenuSize-Output": {
+        "description": "MEH-4554: one size or pack of a product, with its own price when the\nmenu gives one (None = the product's price). Becomes a ProductVariant.",
+        "properties": {
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "MenuSize",
         "type": "object"
       },
       "MonthPaymentOut": {
@@ -15612,6 +15860,27 @@
         "title": "PasskeyOut",
         "type": "object"
       },
+      "PasskeyProof": {
+        "description": "A fresh passkey assertion (ticket + credential from\n/oauth/authorize/passkey-options), asked when an admin approves a\nconnection: the session alone or a password never connects one (admin\nMCP, Fable reviews 10/12).",
+        "properties": {
+          "credential": {
+            "additionalProperties": true,
+            "title": "Credential",
+            "type": "object"
+          },
+          "ticket": {
+            "maxLength": 2048,
+            "title": "Ticket",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "credential"
+        ],
+        "title": "PasskeyProof",
+        "type": "object"
+      },
       "PasskeyRequired": {
         "description": "Returned by /auth/login, /auth/google and /auth/apple instead of a\ntoken when the account is an admin with a passkey: the sign-in finishes at\n/auth/passkey/login/verify (or /login/recovery) with this ticket.",
         "properties": {
@@ -16037,6 +16306,17 @@
             ],
             "title": "Overhead Pct"
           },
+          "pack_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack Size"
+          },
           "packaging": {
             "anyOf": [
               {
@@ -16073,7 +16353,7 @@
           "units": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "number"
               },
               {
                 "type": "null"
@@ -16229,6 +16509,19 @@
               }
             ],
             "title": "Overhead Pct"
+          },
+          "pack_size": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pack Size"
           },
           "packaging": {
             "anyOf": [
@@ -16526,6 +16819,18 @@
             "default": false,
             "title": "Offers Delivery",
             "type": "boolean"
+          },
+          "opening_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Date"
           },
           "organic_certified": {
             "default": false,
@@ -17088,6 +17393,21 @@
             ],
             "title": "External Order Form"
           },
+          "extra_hours": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Hours"
+          },
           "facebook": {
             "anyOf": [
               {
@@ -17429,6 +17749,18 @@
             "default": false,
             "title": "Open Saturday",
             "type": "boolean"
+          },
+          "opening_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Date"
           },
           "opening_hours": {
             "anyOf": [
@@ -17847,6 +18179,29 @@
             ],
             "title": "Slug"
           },
+          "social_consent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Social Consent At"
+          },
+          "social_consent_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Social Consent Source"
+          },
           "special_hours": {
             "anyOf": [
               {
@@ -17891,6 +18246,14 @@
             "default": false,
             "title": "Takes Site Orders",
             "type": "boolean"
+          },
+          "testimonial_images": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Testimonial Images",
+            "type": "array"
           },
           "top_product_id": {
             "anyOf": [
@@ -18359,6 +18722,22 @@
             ],
             "title": "External Order Form"
           },
+          "extra_hours": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "maxItems": 9,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Hours"
+          },
           "facebook": {
             "anyOf": [
               {
@@ -18595,6 +18974,18 @@
               }
             ],
             "title": "Offers Delivery"
+          },
+          "opening_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Date"
           },
           "opening_hours": {
             "anyOf": [
@@ -19075,6 +19466,11 @@
             ],
             "title": "Phone Code"
           },
+          "social_consent": {
+            "default": false,
+            "title": "Social Consent",
+            "type": "boolean"
+          },
           "terms_accepted": {
             "default": false,
             "title": "Terms Accepted",
@@ -19374,6 +19770,21 @@
             ],
             "title": "External Order Form"
           },
+          "extra_hours": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Hours"
+          },
           "facebook": {
             "anyOf": [
               {
@@ -19653,6 +20064,18 @@
             "title": "Open Saturday",
             "type": "boolean"
           },
+          "opening_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Date"
+          },
           "opening_hours": {
             "anyOf": [
               {
@@ -19905,6 +20328,14 @@
             "default": false,
             "title": "Takes Site Orders",
             "type": "boolean"
+          },
+          "testimonial_images": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Testimonial Images",
+            "type": "array"
           },
           "top_product_id": {
             "anyOf": [
@@ -20353,6 +20784,21 @@
             ],
             "title": "Distance Km"
           },
+          "extra_hours": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Hours"
+          },
           "favorites_count": {
             "default": 0,
             "title": "Favorites Count",
@@ -20593,6 +21039,18 @@
             "default": false,
             "title": "Open Saturday",
             "type": "boolean"
+          },
+          "opening_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Date"
           },
           "opening_hours": {
             "anyOf": [
@@ -22418,6 +22876,21 @@
             ],
             "title": "External Order Form"
           },
+          "extra_hours": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Hours"
+          },
           "facebook": {
             "anyOf": [
               {
@@ -22719,6 +23192,18 @@
             "default": false,
             "title": "Open Saturday",
             "type": "boolean"
+          },
+          "opening_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Date"
           },
           "opening_hours": {
             "anyOf": [
@@ -23032,6 +23517,14 @@
             "default": false,
             "title": "Takes Site Orders",
             "type": "boolean"
+          },
+          "testimonial_images": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Testimonial Images",
+            "type": "array"
           },
           "top_product_id": {
             "anyOf": [
@@ -23884,6 +24377,11 @@
             ],
             "title": "Short Description"
           },
+          "social_consent": {
+            "default": false,
+            "title": "Social Consent",
+            "type": "boolean"
+          },
           "terms_accepted": {
             "title": "Terms Accepted",
             "type": "boolean"
@@ -24334,6 +24832,22 @@
             ],
             "title": "External Order Form"
           },
+          "extra_hours": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "maxItems": 9,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extra Hours"
+          },
           "facebook": {
             "anyOf": [
               {
@@ -24558,6 +25072,18 @@
               }
             ],
             "title": "Offers Delivery"
+          },
+          "opening_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Date"
           },
           "opening_hours": {
             "anyOf": [
@@ -29879,6 +30405,22 @@
             "title": "Body",
             "type": "string"
           },
+          "photo_urls": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                "maxItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Urls"
+          },
           "review_token": {
             "anyOf": [
               {
@@ -29950,6 +30492,14 @@
             "default": false,
             "title": "Ordered Here",
             "type": "boolean"
+          },
+          "photos": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Photos",
+            "type": "array"
           },
           "producer_id": {
             "format": "uuid",
@@ -30873,6 +31423,280 @@
         "title": "SheetConnectionCreate",
         "type": "object"
       },
+      "SocialConsentIn": {
+        "properties": {
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "title": "SocialConsentIn",
+        "type": "object"
+      },
+      "SocialConsentOut": {
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          },
+          "queued_post": {
+            "default": false,
+            "title": "Queued Post",
+            "type": "boolean"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "title": "SocialConsentOut",
+        "type": "object"
+      },
+      "SocialPostOut": {
+        "properties": {
+          "caption": {
+            "title": "Caption",
+            "type": "string"
+          },
+          "collaborator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collaborator"
+          },
+          "consent_at": {
+            "format": "date-time",
+            "title": "Consent At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "external_post_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Post Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "post_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Url"
+          },
+          "producer_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Id"
+          },
+          "producer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Name"
+          },
+          "producer_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Slug"
+          },
+          "producer_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producer Status"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "published_via": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published Via"
+          },
+          "scheduled_for": {
+            "format": "date-time",
+            "title": "Scheduled For",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "scheduled_for",
+          "image_url",
+          "caption",
+          "consent_at"
+        ],
+        "title": "SocialPostOut",
+        "type": "object"
+      },
+      "SocialPostOutcomeIn": {
+        "description": "published: how it went out (via) and, when known, its id and link.\nfailed: what went wrong. skipped: no fields (Sapir said no).",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "external_post_id": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Post Id"
+          },
+          "post_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Url"
+          },
+          "status": {
+            "enum": [
+              "published",
+              "failed",
+              "skipped"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "via": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "SocialPostOutcomeIn",
+        "type": "object"
+      },
       "StaffAcceptIn": {
         "properties": {
           "token": {
@@ -31201,6 +32025,83 @@
           "producer_ids"
         ],
         "title": "TestBusinessIdsOut",
+        "type": "object"
+      },
+      "TestimonialOut": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "status",
+          "created_at"
+        ],
+        "title": "TestimonialOut",
+        "type": "object"
+      },
+      "TestimonialQueueRow": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TestimonialOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "producer_id": {
+            "format": "uuid",
+            "title": "Producer Id",
+            "type": "string"
+          },
+          "producer_name": {
+            "title": "Producer Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "producer_id",
+          "producer_name",
+          "items"
+        ],
+        "title": "TestimonialQueueRow",
+        "type": "object"
+      },
+      "TestimonialStatusIn": {
+        "properties": {
+          "status": {
+            "enum": [
+              "approved",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "TestimonialStatusIn",
         "type": "object"
       },
       "Token": {
@@ -31975,6 +32876,26 @@
         ]
       }
     },
+    "/.well-known/oauth-protected-resource/api/mcp/admin": {
+      "get": {
+        "description": "Admin MCP (10/12/2026): the admin server's metadata; 404 while it is off.",
+        "operationId": "protected_resource_admin__well_known_oauth_protected_resource_api_mcp_admin_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Protected Resource Admin",
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
     "/.well-known/oauth-protected-resource/api/mcp/customer": {
       "get": {
         "description": "MEH-2109 step 2b: the customer server's metadata; 404 while it is off.",
@@ -32034,6 +32955,31 @@
           }
         ],
         "summary": "Get Analytics",
+        "tags": [
+          "admin-extra"
+        ]
+      }
+    },
+    "/admin/analytics/liquidity": {
+      "get": {
+        "description": "MEH-4553: views and contacts per live business, this week vs last.",
+        "operationId": "get_liquidity_admin_analytics_liquidity_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get Liquidity",
         "tags": [
           "admin-extra"
         ]
@@ -37657,6 +38603,65 @@
         ]
       }
     },
+    "/admin/producers/{producer_id}/social-consent": {
+      "put": {
+        "description": "The admin records the owner's «כן» (or «לא») from WhatsApp.",
+        "operationId": "admin_set_social_consent_admin_producers__producer_id__social_consent_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SocialConsentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialConsentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Set Social Consent",
+        "tags": [
+          "producer-social"
+        ]
+      }
+    },
     "/admin/producers/{producer_id}/story-card": {
       "post": {
         "description": "Accept base64 JPEG canvas export, upload to Cloudinary, persist URL.",
@@ -37709,6 +38714,74 @@
           }
         ],
         "summary": "Upload Story Card",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/producers/{producer_id}/testimonials/{testimonial_id}": {
+      "put": {
+        "operationId": "admin_set_testimonial_status_admin_producers__producer_id__testimonials__testimonial_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "producer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Producer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "testimonial_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Testimonial Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestimonialStatusIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestimonialOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Set Testimonial Status",
         "tags": [
           "admin"
         ]
@@ -38601,6 +39674,100 @@
         ]
       }
     },
+    "/admin/review-photos/{photo_id}/hide": {
+      "put": {
+        "description": "MEH-3034: hide one photo of a review; the review stays up. The author\ncannot bring it back by editing (review_photos.check_photos).",
+        "operationId": "hide_review_photo_admin_review_photos__photo_id__hide_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Photo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Hide Review Photo",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/admin/review-photos/{photo_id}/unhide": {
+      "put": {
+        "description": "MEH-3034: show a photo the admin hid again.",
+        "operationId": "unhide_review_photo_admin_review_photos__photo_id__unhide_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "photo_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Photo Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Unhide Review Photo",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
     "/admin/reviews": {
       "get": {
         "description": "All reviews (including hidden) for moderation.",
@@ -38999,6 +40166,121 @@
         ]
       }
     },
+    "/admin/social-posts": {
+      "get": {
+        "description": "open: queued, soonest first. done: the rest, newest first.",
+        "operationId": "list_social_posts_admin_social_posts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "default": "open",
+              "enum": [
+                "open",
+                "done"
+              ],
+              "title": "View",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SocialPostOut"
+                  },
+                  "title": "Response List Social Posts Admin Social Posts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List Social Posts",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/social-posts/{post_id}/outcome": {
+      "post": {
+        "operationId": "record_social_post_outcome_admin_social_posts__post_id__outcome_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SocialPostOutcomeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialPostOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Record Social Post Outcome",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/admin/stats": {
       "get": {
         "operationId": "get_stats_admin_stats_get",
@@ -39105,6 +40387,62 @@
         "summary": "Set Test Business",
         "tags": [
           "admin-test-business"
+        ]
+      }
+    },
+    "/admin/testimonials": {
+      "get": {
+        "operationId": "admin_testimonial_queue_admin_testimonials_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "pending",
+              "enum": [
+                "pending",
+                "approved"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TestimonialQueueRow"
+                  },
+                  "title": "Response Admin Testimonial Queue Admin Testimonials Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Admin Testimonial Queue",
+        "tags": [
+          "admin"
         ]
       }
     },
@@ -43155,6 +44493,43 @@
         ]
       }
     },
+    "/mcp/admin": {
+      "get": {
+        "description": "No server-sent stream; the spec's answer for that is 405.",
+        "operationId": "mcp_admin_get_mcp_admin_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mcp Admin Get",
+        "tags": [
+          "mcp"
+        ]
+      },
+      "post": {
+        "operationId": "mcp_admin_post_mcp_admin_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mcp Admin Post",
+        "tags": [
+          "mcp"
+        ]
+      }
+    },
     "/mcp/customer": {
       "get": {
         "description": "No server-sent stream; the spec's answer for that is 405.",
@@ -43445,7 +44820,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AuthorizeParams"
+                "$ref": "#/components/schemas/AuthorizeApproveIn"
               }
             }
           },
@@ -43562,6 +44937,33 @@
           }
         },
         "summary": "Authorize Deny",
+        "tags": [
+          "oauth"
+        ]
+      }
+    },
+    "/oauth/authorize/passkey-options": {
+      "post": {
+        "description": "The passkey ceremony the consent page runs before an admin approval.",
+        "operationId": "authorize_passkey_options_oauth_authorize_passkey_options_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CeremonyOptions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Authorize Passkey Options",
         "tags": [
           "oauth"
         ]
@@ -43761,6 +45163,141 @@
         "summary": "Get Organizer",
         "tags": [
           "organizers"
+        ]
+      }
+    },
+    "/owner-emails/unsubscribe": {
+      "post": {
+        "description": "The link in the email body (the landing page POSTs on load).",
+        "operationId": "unsubscribe_owner_email_owner_emails_unsubscribe_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeeklySummaryUnsubscribeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Unsubscribe Owner Email Owner Emails Unsubscribe Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unsubscribe Owner Email",
+        "tags": [
+          "marketing"
+        ]
+      }
+    },
+    "/owner-emails/unsubscribe/one-click": {
+      "get": {
+        "description": "A client that opens the header's URL lands on the page the body link\nopens. Changes nothing; the target is always our own page.",
+        "operationId": "one_click_owner_email_landing_owner_emails_unsubscribe_one_click_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One Click Owner Email Landing",
+        "tags": [
+          "marketing"
+        ]
+      },
+      "post": {
+        "description": "RFC 8058: only a POST changes anything; a prefetching scanner's GET\nlands on the redirect below.",
+        "operationId": "one_click_owner_email_owner_emails_unsubscribe_one_click_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 2048,
+              "minLength": 1,
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response One Click Owner Email Owner Emails Unsubscribe One Click Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "One Click Owner Email",
+        "tags": [
+          "marketing"
         ]
       }
     },
@@ -45057,6 +46594,40 @@
               "minimum": 0,
               "title": "Offset",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "updated_since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Updated Since"
             }
           },
           {
@@ -49429,6 +51000,76 @@
         ]
       }
     },
+    "/producers/me/social-consent": {
+      "get": {
+        "operationId": "get_my_social_consent_producers_me_social_consent_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialConsentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Get My Social Consent",
+        "tags": [
+          "producer-social"
+        ]
+      },
+      "put": {
+        "operationId": "set_my_social_consent_producers_me_social_consent_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SocialConsentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocialConsentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Set My Social Consent",
+        "tags": [
+          "producer-social"
+        ]
+      }
+    },
     "/producers/me/staff": {
       "get": {
         "operationId": "list_staff_producers_me_staff_get",
@@ -49562,6 +51203,121 @@
           }
         ],
         "summary": "Submit For Review",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/testimonials": {
+      "get": {
+        "operationId": "list_my_testimonials_producers_me_testimonials_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TestimonialOut"
+                  },
+                  "title": "Response List My Testimonials Producers Me Testimonials Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "List My Testimonials",
+        "tags": [
+          "producer-management"
+        ]
+      },
+      "post": {
+        "operationId": "upload_my_testimonial_producers_me_testimonials_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_my_testimonial_producers_me_testimonials_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestimonialOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Upload My Testimonial",
+        "tags": [
+          "producer-management"
+        ]
+      }
+    },
+    "/producers/me/testimonials/{testimonial_id}": {
+      "delete": {
+        "operationId": "delete_my_testimonial_producers_me_testimonials__testimonial_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "testimonial_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Testimonial Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Delete My Testimonial",
         "tags": [
           "producer-management"
         ]
@@ -52715,6 +54471,51 @@
           }
         ],
         "summary": "Admin Upload Product Image",
+        "tags": [
+          "upload"
+        ]
+      }
+    },
+    "/upload/review-photo": {
+      "post": {
+        "description": "MEH-3034: one photo for the author's review, before the review is sent.\n\n1. The shared size cap and magic-byte sniff (read_validated_image).\n2. Metadata out: re-encoded as a JPEG with no EXIF / GPS\n   (review_photos.strip_metadata). A HEIC, which Pillow cannot read, is\n   transcoded to JPEG by Cloudinary instead (format=\"jpg\"), and Cloudinary\n   strips metadata on any transformation.\n3. The AI check, before the photo is kept: REJECTED is a 422 and nothing\n   is stored (a HEIC, checked by its URL, is destroyed). No verdict\n   (no key, an outage) lets it through, like the review text.\n4. Stored in the author's reviews sub-folder; a review accepts only URLs\n   from there (review_photos.sync_photos), so this route is the only door.",
+        "operationId": "upload_review_photo_upload_review_photo_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_review_photo_upload_review_photo_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "summary": "Upload Review Photo",
         "tags": [
           "upload"
         ]
