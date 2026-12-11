@@ -19,8 +19,8 @@
 
 import { z } from "zod";
 import { useLocale, useTranslations } from "next-intl";
-import { Compass } from "@phosphor-icons/react";
-import InfoTooltip from "@/components/InfoTooltip";
+import { Compass, Info } from "@phosphor-icons/react";
+import Tooltip from "@/components/ui/Tooltip";
 import Heading from "@/components/ui/Heading";
 import { numberFormat } from "@/lib/intl-cache";
 
@@ -42,6 +42,7 @@ const Payload = z
  */
 export default function TrafficSourcesCard({ sources, period }) {
   const t = useTranslations("dashboard.producer.analytics.traffic_sources");
+  const tInfo = useTranslations("common.info_tooltip");
   const tk = useTranslations("dashboard.producer.analytics.kpi");
   const locale = useLocale();
   const parsed = Payload.safeParse(sources);
@@ -63,7 +64,12 @@ export default function TrafficSourcesCard({ sources, period }) {
       <Heading level={2} size={3} className="flex items-center gap-1.5 font-bold mb-1">
         <Compass size={18} aria-hidden="true" className="text-primary shrink-0" />
         {t("title")}
-        <InfoTooltip content={t("tooltip")} />
+        <Tooltip content={t("tooltip")}>
+          <span className="inline-flex text-fg-muted">
+            <Info size={16} aria-hidden="true" />
+            <span className="sr-only">{tInfo("trigger_aria")}</span>
+          </span>
+        </Tooltip>
       </Heading>
       <p className="text-xs text-fg-muted mb-4" data-testid="insights-traffic-sources-window">
         {window === "last_7d" ? tk("window_7d") : t("window_30d")}
