@@ -432,6 +432,7 @@ pages, each a preview first and a confirm with the preview's token.
 | Scopes | `admin:read`, `admin:write` (an app that names no scope is offered both; a connection made with `admin:read` alone cannot write) |
 | Read tools | `list_pending_businesses`, `admin_search_businesses`, `admin_get_business`, `search_leads`, `list_audit_log`, `get_admin_stats` (`services/mcp_admin_tools.py`) |
 | Write tools | `admin_create_lead`, `admin_update_lead`, `admin_create_prefill_link`, `admin_create_draft_business`, `admin_update_draft_business` (`services/mcp_admin_writes.py`, `tests/test_admin_mcp_writes.py`) |
+| Draft-section tools | `admin_update_draft_order_settings`, `admin_add_draft_product`, `admin_add_draft_event`, `admin_create_draft_preview_link` (chunk 3b-1, `services/mcp_admin_draft_sections.py`, `tests/test_admin_mcp_draft_sections.py`) |
 
 **The writes (chunk 3a).** Each one calls the function the /admin page calls
 (`routers/admin_outreach.py`, `services/admin_producer_writes.py`), so the
@@ -462,6 +463,26 @@ same validation and duplicate checks run.
   in the save's own transaction (`admin_audit.add_in_transaction`), so the change and its
   row commit together; a preview adds none.
   One budget of 60 applied writes an hour per connection.
+- **The draft's sections (chunk 3b-1, 11/12/2026).** Same preview/confirm,
+  same "ownerless draft only", same audit row and budget, same `warning` when
+  the business already holds a link. Each calls the /admin save:
+  `admin_update_draft_order_settings` → `admin_update_producer_row` (order
+  hours per weekday, special dates, payment, delivery fee / free-delivery
+  threshold / minimum order, opening hours text, delivery cities; a list
+  replaces the list). `admin_add_draft_product` →
+  `routers/producer_claim.add_admin_product` (name, text, price only: the
+  diet, allergen, ingredient and storage marks are hers and are not
+  arguments; the product count is bound, so a product added since the
+  preview refuses the confirm). `admin_add_draft_event` →
+  `routers/events.create_event_for` (no alert on a draft; sign-up is the
+  outside link when one is given, else none, never the site's form by
+  default, which is hers and, when priced, a paid tool).
+  `admin_create_draft_preview_link` → `share_links.mint_share_code`, the same
+  14-day `/v/<code>` link as the /admin button; it returns the link and sends
+  nothing.
+  Not here yet: logo and gallery by URL, editing or removing a product or
+  event, and the actions that reach the business (owner invite, claim link,
+  approve with her consent), which wait for her tap (chunk 3b-2).
 - Nothing here publishes, deletes, or sends an email or a message.
 
 - **Claude:** Settings → Connectors → Add custom connector →

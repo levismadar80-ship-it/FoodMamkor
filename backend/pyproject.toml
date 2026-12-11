@@ -259,6 +259,7 @@ files = [
     "app/routers/mcp_admin.py",  # MEH-2109 admin MCP
     "app/services/mcp_admin_tools.py",  # MEH-2109 admin MCP
     "app/services/mcp_admin_writes.py",  # MEH-2109 admin MCP
+    "app/services/mcp_admin_draft_sections.py",  # MEH-2109 admin MCP
     "app/services/mcp_activities.py",  # MEH-2109
     "app/services/mcp_orders.py",  # MEH-2109
     "app/services/product_order_menu_view.py",  # MEH-2109

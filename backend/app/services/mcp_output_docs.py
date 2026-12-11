@@ -994,3 +994,73 @@ OUTPUT_DOCS.update(
         "admin_update_draft_business": {**_ADMIN_WRITE_ENVELOPE, **_ADMIN_DRAFT_OUT},
     }
 )
+
+# Admin MCP chunk 3b-1 (11/12/2026): the draft page's sections,
+# services/mcp_admin_draft_sections.py.
+_ADMIN_ORDER_STATE: Docs = {
+    **_PAGE_STATE,
+    "opening_hours": "Opening hours text as shown on the page.",
+    "delivery_cities": "The cities it delivers to (the whole list).",
+}
+_DRAFT_PRODUCT_STATE: Docs = {
+    k: _PRODUCT_FIELDS[k]
+    for k in ("name", "description", "price_min_ils", "price_max_ils", "price_unit")
+}
+_DRAFT_EVENT_STATE: Docs = {
+    "title": "The event's title (Hebrew).",
+    "description": "What happens there (Hebrew).",
+    "event_date": "The date, YYYY-MM-DD.",
+    "event_time": "Starts, HH:MM 24h.",
+    "end_time": "Ends, HH:MM 24h.",
+    "location": "Where (place or address).",
+    "city": "City.",
+    "category": "The kind of event.",
+    "price": "Price in shekels; 0 = free.",
+    "price_on_request": "True = the price is given on request.",
+    "max_participants": "Places, when limited.",
+    "registration_url": "Outside sign-up link.",
+    "registration_method": "How people sign up (external_url, none, ...).",
+}
+_BUSINESS_ID: Docs = {"business_id": "The draft."}
+OUTPUT_DOCS.update(
+    {
+        "admin_update_draft_order_settings": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_admin_states(_ADMIN_ORDER_STATE, _BUSINESS_ID),
+            **_BUSINESS_ID,
+            "admin_edit_url": "Its admin edit page.",
+        },
+        "admin_add_draft_product": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_admin_states(
+                _DRAFT_PRODUCT_STATE,
+                {**_BUSINESS_ID, "products": "How many products the draft has."},
+            ),
+            "product": "The new product as saved.",
+            **_under("product.", {"id": "Its id.", **_DRAFT_PRODUCT_STATE}),
+            "admin_edit_url": "Its admin edit page (add the photo there).",
+        },
+        "admin_add_draft_event": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_admin_states(
+                _DRAFT_EVENT_STATE,
+                {**_BUSINESS_ID, "events": "How many events the draft has."},
+            ),
+            "event": "The new event as saved.",
+            **_under("event.", {"id": "Its id.", **_DRAFT_EVENT_STATE}),
+            "admin_edit_url": "Its admin edit page.",
+        },
+        "admin_create_draft_preview_link": {
+            **_ADMIN_WRITE_ENVELOPE,
+            **_admin_states(
+                {"preview_link": "A preview link will be made."}, _BUSINESS_ID
+            ),
+            **_BUSINESS_ID,
+            "preview_url": (
+                "The read-only link to the whole draft, for the admin to send "
+                "the business herself."
+            ),
+            "expires_at": "When the link stops working.",
+        },
+    }
+)

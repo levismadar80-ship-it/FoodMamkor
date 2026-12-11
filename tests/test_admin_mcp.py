@@ -46,6 +46,11 @@ ADMIN_TOOLS = {
     "admin_create_prefill_link",
     "admin_create_draft_business",
     "admin_update_draft_business",
+    # chunk 3b-1 (tests/test_admin_mcp_draft_sections.py)
+    "admin_update_draft_order_settings",
+    "admin_add_draft_product",
+    "admin_add_draft_event",
+    "admin_create_draft_preview_link",
 }
 
 

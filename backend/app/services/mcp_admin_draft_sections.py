@@ -43,6 +43,7 @@ from app.services.mcp_admin_writes import (
     _draft_links,
     _require_write_scope,
     _row_uuid,
+    _shared_with_business,
     _stale_preview,
     _WRITE,
     _CONFIRM_PROPS,
@@ -93,11 +94,24 @@ EVENT_ARGS = (
     "price_on_request",
     "max_participants",
     "registration_url",
+    "registration_method",
 )
+_METHODS = ("site_form", "whatsapp", "phone", "external_url", "none")
 
 
 def _business_id(arguments: dict[str, Any]) -> uuid.UUID:
     return _row_uuid(arguments.get("business_id"), "business_id")
+
+
+def _seen_warning(db: Session, producer: Any) -> str | None:
+    """The same warning as admin_update_draft_business: a business that
+    already has a link to the draft sees the change at once."""
+    if not _shared_with_business(db, producer):
+        return None
+    return (
+        "The business already has a link to this draft (a preview or a claim "
+        "link): it will see this change. Tell the admin before applying it."
+    )
 
 
 def _order_view(db: Session, producer: Any, args: dict[str, Any]) -> dict[str, Any]:
@@ -161,6 +175,7 @@ def admin_update_draft_order_settings(
             before,
             args,
             bound=state,
+            warning=_seen_warning(db, producer),
         )
     token = arguments.get("confirm_token")
     if not _write_token_ok(ctx, tool, bound, state, token):
@@ -211,6 +226,7 @@ def admin_add_draft_product(ctx: Any, arguments: dict[str, Any]) -> dict[str, An
             bound,
             state,
             {**args, "products": count + 1},
+            warning=_seen_warning(db, producer),
         )
     token = arguments.get("confirm_token")
     if not _write_token_ok(ctx, tool, bound, state, token):
@@ -240,6 +256,13 @@ def _event_data(arguments: dict[str, Any]) -> dict[str, Any]:
         raise ToolInputError(
             "category must be one of: " + ", ".join(sorted(VALID_CATEGORIES))
         )
+    # The schema's default is the site's own sign-up form, which the owner
+    # chooses for herself once the page is hers (and a priced one is a paid
+    # tool). A draft gets the outside link when one was given, else none.
+    data.setdefault(
+        "registration_method",
+        "external_url" if data.get("registration_url") else "none",
+    )
     return data
 
 
@@ -248,11 +271,12 @@ def admin_add_draft_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
     _known_page_args(arguments, {"business_id", *EVENT_ARGS})
     confirm = _confirm_flag(arguments)
     producer_id = _business_id(arguments)
-    validated: EventCreate = _page_validated(EventCreate, _event_data(arguments))
+    data = _event_data(arguments)
+    validated: EventCreate = _page_validated(EventCreate, data)
     args = {
         k: (v.isoformat() if hasattr(v, "isoformat") else v)
         for k, v in validated.model_dump(include=set(EVENT_ARGS)).items()
-        if k in arguments
+        if k in data
     }
     tool = "admin_add_draft_event"
     db: Session = ctx.db
@@ -269,6 +293,7 @@ def admin_add_draft_event(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]
             bound,
             state,
             {**args, "events": count + 1},
+            warning=_seen_warning(db, producer),
         )
     token = arguments.get("confirm_token")
     if not _write_token_ok(ctx, tool, bound, state, token):
@@ -307,6 +332,11 @@ def admin_create_draft_preview_link(
     tool = "admin_create_draft_preview_link"
     db: Session = ctx.db
     producer = _draft_for_update(db, producer_id, lock=confirm)
+    if producer.kind != "producer":
+        # The preview read (routers/producer_draft_preview) shows a business
+        # page only: a link to anything else would open nothing.
+        db.rollback()
+        raise ToolInputError("A preview link is only for a business page")
     bound = {"business_id": str(producer_id)}
     state = {"updated_at": _version(producer)}
     if not confirm:
@@ -391,6 +421,14 @@ _EVENT_PROPS: dict[str, Any] = {
     "price_on_request": {"type": "boolean"},
     "max_participants": {"type": "integer", "minimum": 1, "maximum": 10000},
     "registration_url": {"type": "string", "maxLength": 500},
+    "registration_method": {
+        "type": "string",
+        "enum": list(_METHODS),
+        "description": (
+            "How people sign up. Default: external_url when registration_url "
+            "is given, else none (the owner turns on the site's form herself)."
+        ),
+    },
 }
 _PREVIEW_NOTE = (
     " Only a draft page with no owner. Without confirm it only returns a "
