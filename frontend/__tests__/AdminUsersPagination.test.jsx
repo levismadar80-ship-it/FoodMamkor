@@ -224,3 +224,30 @@ describe("AdminUsersPage — client-side pagination (MEH-1046)", () => {
     expect(rowCount()).toBe(25);
   });
 });
+
+// Compact phone rows (09/12 design pass): a cell with nothing to say is
+// marked `data-empty`, which `.table-stack` hides below md; the name cell is
+// the row's primary line.
+describe("AdminUsersPage — compact phone rows", () => {
+  it("marks no-city and zero-favorites cells empty, and keeps filled ones", async () => {
+    apiMock.get.mockImplementation(() =>
+      Promise.resolve({
+        data: [
+          { ...USERS[0], city: null, favorites_count: 0 },
+          { ...USERS[1], city: "חיפה", favorites_count: 3 },
+        ],
+      }),
+    );
+    render(<AdminUsersPage />);
+    const emptyRow = (await screen.findByText("user1@example.com")).closest("tr");
+    const fullRow = screen.getByText("user2@example.com").closest("tr");
+    const cell = (row, label) => row.querySelector(`td[data-label="${label}"]`);
+
+    expect(cell(emptyRow, "עיר")).toHaveAttribute("data-empty");
+    expect(cell(emptyRow, "מועדפים")).toHaveAttribute("data-empty");
+    expect(cell(fullRow, "עיר")).not.toHaveAttribute("data-empty");
+    expect(cell(fullRow, "מועדפים")).not.toHaveAttribute("data-empty");
+    expect(fullRow.querySelector('td[data-cell="primary"]')).toHaveTextContent("משתמש 2");
+    expect(fullRow.closest("table")).toHaveClass("table-stack", "table-stack--compact");
+  });
+});
