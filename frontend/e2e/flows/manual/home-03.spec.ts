@@ -24,7 +24,6 @@ import {
   HOME_CHIPS,
   PROMOTED,
   I18N_KEY_PATH,
-  CARDS,
   CAT_A,
   CATEGORIES,
   CITY,
@@ -585,27 +584,28 @@ test.describe("manual › static home blocks (overnight design batch)", () => {
     await expect(scope(page).locator("table"), "the full comparison table moved to /about (MEH-841)").toHaveCount(0);
   });
 
-  // MT:CCI adjacent — the live category grid, asserted so that section's seven
-  //   STALE rows leave a live successor rather than a hole: TEN cards, each
-  //   named by lib/home-categories.js, and NO tint layer over any photo (the
-  //   65% green scrim MEH-1183 forbade).
-  test("the category grid renders the ten declared cards with no tint over the photos", async ({ page }) => {
+  // MT:CCI adjacent — the live category tiles (Sapir 11/12: one row, the chip
+  //   row's department groups, filtering in place), and NO tint layer over any
+  //   photo (the 65% green scrim MEH-1183 forbade). The old «גלו לפי קטגוריה»
+  //   heading is gone with its section.
+  test("the category tiles carry no tint over the photos, and the old categories section is gone", async ({ page }) => {
     await consent(page);
     await stubTiles(page);
     await mockApi(page);
     await gotoHome(page);
     const grid = scope(page).getByTestId("home-category-grid");
     await expect(grid).toHaveCount(1, FIRST_PAINT);
-    const names = await grid.getByTestId("home-category-card").getByRole("heading", { level: 3 }).allTextContents();
-    expect(names, "one card per declaration in lib/home-categories.js").toEqual(CARDS.map((c) => c.name));
-    await expect(grid.getByRole("heading", { level: 2, name: CATS_COPY.heading })).toBeVisible();
+    await expect(grid.getByTestId("home-category-card").first()).toBeVisible();
+    await expect(scope(page).getByRole("heading", { level: 2, name: CATS_COPY.heading })).toHaveCount(0);
     // The forbidden scrim would be an absolutely-positioned sibling INSIDE the
     // image frame; there is exactly one child (the <img>) per frame.
     const overlays = await grid
       .getByTestId("home-category-image-frame")
       .evaluateAll((els) => els.map((el) => el.childElementCount));
+    expect(overlays.length).toBeGreaterThan(0);
     for (const n of overlays) expect(n, "no scrim/tint layer inside an image frame").toBe(1);
   });
+
 });
 
 // ════════════════════════════════════════════════════════════════════════════

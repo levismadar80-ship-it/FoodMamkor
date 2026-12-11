@@ -222,7 +222,9 @@ export const HERO = he.home.hero;
 export const SEARCH_PH = he.home.search.placeholders;
 export const HERO_SEARCH = he.search.hero;
 export const PROD = he.home.producers;
-export const CATS_COPY = he.home.categories;
+// The old photo section's heading (MEH-3080 removed it and its keys); kept as a
+// literal so a spec can assert it never comes back.
+export const CATS_COPY = { heading: "גלו לפי קטגוריה" };
 export const CTA = he.home.cta;
 export const RECENT = he.home.recent;
 export const TRUST = he.home.trust;
@@ -267,8 +269,8 @@ export const I18N_KEY_PATH = /group_buys\.friday_delivery/;
 // have a category to select. Slugs come from CATEGORY_CARDS, not from literals;
 // a card's shown name is he.json category_names.<slug> (MEH-4467: the cards
 // carry no Hebrew name of their own).
-export type CategoryCard = { key: string; slug: string; name: string; image?: string };
-export const CARDS: CategoryCard[] = (CATEGORY_CARDS as Omit<CategoryCard, "name">[]).map((c) => ({
+type CategoryCard = { key: string; slug: string; name: string; image?: string };
+const CARDS: CategoryCard[] = (CATEGORY_CARDS as Omit<CategoryCard, "name">[]).map((c) => ({
   ...c,
   name: (he.category_names as Record<string, string>)[c.slug],
 }));
@@ -629,13 +631,17 @@ export async function gotoWithFeed(
 export const cards = (page: Page) => scope(page).getByTestId("producer-card");
 
 /**
- * MEH-3080: the sticky category row (the /producers row). Its lit chip is the
- * mark of an active category, and «כל הקטגוריות» clears it — the applied-filters
- * row carries no category tag any more.
+ * MEH-3080: the sticky category chips (the /producers row). On home they show
+ * only once the photo tiles have scrolled away, below lg (Sapir 11/12).
  */
 export const categoryRow = (page: Page) => scope(page).getByTestId("home-category-row");
-export const categoryAllChip = (page: Page) =>
-  categoryRow(page).getByRole("button", { name: he.producers.filters.category_all, exact: true });
+/**
+ * Sapir 11/12: the photo tiles at the top of the businesses section are the
+ * home category filter (the chips above appear only once they scroll away).
+ * A lit tile is aria-pressed; a second tap clears it.
+ */
+const categoryTiles = (page: Page) => scope(page).getByTestId("home-category-card");
+export const litTiles = (page: Page) => categoryTiles(page).and(page.locator('[aria-pressed="true"]'));
 
 // ── the SSR first paint, and how these rows get out from under it ───────────
 // Read the ⚠️ block in the file header first; this is the machinery it names.

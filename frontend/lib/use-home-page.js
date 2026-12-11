@@ -36,7 +36,6 @@ const HOME_CHIP_KEYS = CHIPS_CONFIG.map((c) => c.key);
 import { useRouter as useLocaleRouter } from "@/i18n/navigation";
 import { trackEvent } from "@/lib/analytics";
 import { isFridayMode } from "@/lib/friday-mode";
-import { CATEGORY_CARDS, matchCategoryId } from "@/lib/home-categories";
 import { selectFeaturedProducer } from "@/lib/featured-producer";
 import { consumeHistoryReturn } from "@/lib/route-memory";
 import { findRegionForCity } from "@/data/regions";
@@ -178,7 +177,7 @@ export function homeUrlIsDefaultFeed() {
  *     to /producers. handleCategoryCardClick was removed in
  *     MEH-1080 — category cards are real links to /producers?category=
  *     now; the ?category= deep-link path below stays for old shared URLs.
- *   - 6 derived values (visibleProducers, hasMore, categoryCards,
+ *   - 5 derived values (visibleProducers, hasMore,
  *     statsProducersCount, statsCategoriesCount, statsLoaded)
  *     — was 7; MEH-1688 dropped newestProducers with the section it fed.
  *   - 2 thin adapter callbacks (handleClearCategory, handleLoadMore)
@@ -588,9 +587,8 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     };
   }, [producers, producersLoading, filters.delivery_city]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // MEH-1080: handleCategoryCardClick removed — homepage category cards are
-  // real <Link>s to /producers?category=<id> (HomeCategoryGrid.jsx); no
-  // in-place category filtering is triggered from the cards anymore. The
+  // Sapir 11/12: the home category tiles filter in place again, through
+  // handleCategorySelect (HomeCategoryGrid.jsx, inside HomeProducersGrid). The
   // ?category= deep-link support (initFilters + updateURL + the grid's
   // active pill/clear) is kept for backward compat with old shared URLs.
 
@@ -1077,7 +1075,6 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
   // Derived values
   const visibleProducers = producers.slice(0, visibleCount);
   const hasMore = visibleCount < producers.length;
-  const categoryCards = matchCategoryId(CATEGORY_CARDS, categories);
   // MEH-607: statsLoaded gates the F10 skeleton in page.js. Null-safe
   // accessors handle the `stats === null` initial state without crashing
   // (optional chaining + `|| fallback`).
@@ -1143,7 +1140,6 @@ export function useHomePage({ initialProducers = null, initialCategories = null,
     // derived
     visibleProducers,
     hasMore,
-    categoryCards,
     statsProducersCount,
     statsCategoriesCount,
     statsLoaded,

@@ -16,7 +16,6 @@ import {
 } from "@/app/[locale]/home/HomeStaticBlocks";
 import HomeReviewNudge from "@/app/[locale]/home/HomeReviewNudge";
 import { HomeHero } from "@/app/[locale]/home/HomeHero";
-import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
 import { HomeProducersGrid } from "@/app/[locale]/home/HomeProducersGrid";
 import HomeSeasonalNow from "@/app/[locale]/home/HomeSeasonalNow";
 import HomeSeasonalRecipes from "@/app/[locale]/home/HomeSeasonalRecipes";
@@ -77,7 +76,7 @@ export default function HomeClient({
     visibleCount, producersLoading, geoLoading,
     recentlyViewed, locationModalOpen, setLocationModalOpen,
     fridayMode, userCity,
-    visibleProducers, hasMore, categoryCards,
+    visibleProducers, hasMore,
     statsProducersCount, statsLoaded, showTrustCount,
     featuredProducer, geoActive, cityActive, daysActive, geoEmptyNotice,
     handleNearMe, handleSurprise, handleDeliveryCta, handleDaySelected, handleClearDays, handleCitySelected, handleClearLocation,
@@ -253,10 +252,8 @@ export default function HomeClient({
         onSelectCity={handleCitySelected}
       />
 
-      {/* MEH-1080: cards are real links to /producers?category=<id> —
-          no click handler, no selection state on the homepage anymore. */}
-      <HomeCategoryGrid categoryCards={categoryCards} />
-
+      {/* Sapir 11/12: the category row lives at the top of the businesses
+          section now (HomeProducersGrid → HomeCategoryGrid), and filters it. */}
       <HomeProducersGrid
         producers={producers}
         producersLoading={producersLoading}

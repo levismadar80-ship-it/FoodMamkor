@@ -7,12 +7,14 @@ import { useRevealSkip } from "@/lib/route-memory";
 import { ArrowLeft, Faders, Info, Leaf, MapPin } from "@phosphor-icons/react";
 import { useTranslations } from "next-intl";
 // MEH-3076: the category name follows the locale (category_names.<slug>).
-import { categoryLabel } from "@/lib/category-label";
 import ProducerCard from "@/components/ProducerCard";
 import ChipScrollRow from "@/components/ChipScrollRow";
 import { useCategoryChips } from "@/lib/use-category-chips"; // MEH-3080
 import { SkeletonProducerGrid } from "@/components/Skeleton";
 import { useMemo, useState } from "react";
+import { HomeCategoryGrid } from "@/app/[locale]/home/HomeCategoryGrid";
+import { categoryTiles } from "@/lib/home-categories";
+import { useScrolledPast } from "@/lib/use-scrolled-past";
 import { ActiveFilterChip } from "@/app/[locale]/home/ActiveFilterChip";
 // MEH-2173: the same grouped sheet /map and /producers mount. Its chip SET is
 // a prop (MEH-1862), so no widening was needed for a third surface.
@@ -253,6 +255,13 @@ export function HomeProducersGrid({
   }, [catalogSnapshot, categories, filters.category]);
   const categoryRow = useCategoryChips({ categories, visibleCategories, selected: filters.category });
   const categoryChips = categoryRow.chips;
+  // Sapir 11/12 («כמו wolt»): ONE category row. The photo tiles at the top of
+  // this section are the category filter; the same groups show as chips in
+  // the sticky bar only once the tiles have scrolled away (below lg; lg+ has
+  // no sticky bar, so only the tiles). Until then a chip would repeat a tile.
+  const tiles = categoryTiles(categoryRow.row, categoryChips);
+  const [tilesRef, tilesPassed] = useScrolledPast();
+  const showCategoryChips = categories.length > 0 && (tiles.length === 0 || tilesPassed);
   // MEH-3080: a tap on the STUCK bar, deep in the grid, would leave the reader
   // below a list that just got shorter (measured at 390: the map and the stories
   // under the grid filled the screen). Bring the section's top back under the
@@ -269,17 +278,6 @@ export function HomeProducersGrid({
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (top < 0) window.scrollTo({ top: window.scrollY + top, behavior: reduce ? "auto" : "smooth" });
   };
-  // MEH-1174: the heading names the category. One category id (an old
-  // ?category= link) → its own name, as before; one lit chip of several ids →
-  // the chip's name; two lit chips → the default, since naming one of them
-  // would be a half truth.
-  const singleCategory =
-    filters.category.length === 1 ? categories.find((c) => String(c.id) === filters.category[0]) : null;
-  const headingCategory = singleCategory
-    ? categoryLabel(t, singleCategory)
-    : categoryRow.activeKeys.size === 1
-      ? categoryRow.activeLabel
-      : null;
   // MEH-2173: the applied-filter strip carries the NON-promoted active axes
   // only. A promoted axis shows its active state on its own chip, which is
   // still on screen — tagging it too would print the same filter twice in
@@ -329,12 +327,14 @@ export function HomeProducersGrid({
           cookie banner and the city banner, and it explained what the cards
           and chips already show. Google / Yelp / Airbnb run no coach-mark tour
           on a listing page. */}
-      <div className="flex items-center justify-between mb-8">
-        <SectionHeading>
-          {/* MEH-1174: default vs "בתי עסק · {name}" when a category is active. */}
-          {headingCategory
-            ? t("home.producers.heading_category", { name: headingCategory })
-            : t("home.producers.heading")}
+      <div className="flex items-center justify-between gap-3 mb-8">
+        {/* Sapir 11/12: the heading no longer renames itself per category
+            (MEH-1174's «בתי עסק · {name}»): on a 390 phone it broke onto two
+            lines and pushed «הצגה במפה» onto two more. The lit tile right
+            below is the mark of the category, as on Wolt and Airbnb, whose
+            list headings stay put while a category chip is selected. */}
+        <SectionHeading className="min-w-0">
+          {t("home.producers.heading")}
         </SectionHeading>
         {/* MEH-2598: the active chips ride along (lib/filter-url), so the map
             opens on the same search the grid is showing.
@@ -342,11 +342,18 @@ export function HomeProducersGrid({
             chrome (MEH-2850). /map is static, so a viewport prefetch fetched
             its whole RSC payload (~76 KB) on every home load — the largest
             single item over the Lighthouse byte budget. */}
-        <Link prefetch={false} {...intent(`/map${chipsToQuery(chips)}`)} href={`/map${chipsToQuery(chips)}`} data-testid="home-map-link" className="tap-area text-primary hover:underline flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <Link prefetch={false} {...intent(`/map${chipsToQuery(chips)}`)} href={`/map${chipsToQuery(chips)}`} data-testid="home-map-link" className="tap-area shrink-0 whitespace-nowrap text-primary hover:underline flex items-center gap-1 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           <MapPin size={14} className="text-current" />
           {t("home.producers.map_link")}
         </Link>
       </div>
+
+      <HomeCategoryGrid
+        ref={tilesRef}
+        tiles={tiles}
+        activeKeys={categoryRow.activeKeys}
+        onSelect={(key) => onCategorySelect(categoryRow.nextSelection(key))}
+      />
 
       {/* MEH-2173 — "promoted + all": the flat 8-chip scroll row is replaced by
           TWO promoted chips plus one "סינון" button opening the grouped
@@ -463,8 +470,8 @@ export function HomeProducersGrid({
         {/* MEH-3080: the categories ride the same rail, after «סינון» and
             before a hairline and the service chips — /producers' order
             (MEH-3075), held in the DOM at every width (VisualOrderGuard). */}
-        {categories.length > 0 && (
-          <div className="relative shrink-0 lg:shrink lg:flex-1 lg:min-w-0" data-testid="home-category-row">
+        {showCategoryChips && (
+          <div className="relative shrink-0 lg:hidden" data-testid="home-category-row">
             <p className="sr-only">{t("producers.filters.category_label")}</p>
             <ChipScrollRow
               variant="category"
@@ -478,11 +485,8 @@ export function HomeProducersGrid({
             />
           </div>
         )}
-        {categories.length > 0 && (
+        {showCategoryChips && (
           <span aria-hidden="true" className="shrink-0 self-stretch my-1.5 w-px bg-border lg:hidden" />
-        )}
-        {categories.length > 0 && (
-          <span aria-hidden="true" className="hidden lg:block lg:basis-full lg:h-0" />
         )}
         {/* MEH-2598: the shared promoted trio. `gatedChips`, not CHIPS_CONFIG:
             on_site is data-gated (a new axis), and a promoted chip that
