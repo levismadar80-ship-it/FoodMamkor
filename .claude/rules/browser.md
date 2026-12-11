@@ -37,14 +37,31 @@ rule (one sender at a time) still applies on top of this one.
 Pick the first that can do the job:
 
 1. API or connector (GitHub, Linear, Drive, Vercel, Railway, Graph API, prod
-   `GET /api/*`).
+   `GET /api/*`). For prod `/admin` work this includes the admin connector
+   (`https://mehamakor.co.il/api/mcp/admin`, docs/MCP.md «The admin server»):
+   the review queue, any business, leads, the audit log and the counters;
+   adding and updating leads, prefill links, and draft pages with no owner
+   (details, order settings, products, events, a preview link); and the
+   `admin_prepare_*` checks before an owner invite, a claim link, a publish
+   with consent or a thank-you. Look in your tool list for its tools first.
+   While they are missing (the switch is off, or Sapir's weekly passkey
+   approval lapsed), say so in the report; don't fall back to Chrome for
+   something the connector would do once it is back, unless the task can't
+   wait.
 2. Cloud Playwright in the sandbox: staging with the bypass and the demo
    accounts (testing.md «Driving Playwright against staging»), prod public
    pages.
 3. The built-in Claude Browser on her PC (`mcp__remote-devices__Claude_Browser__*`)
    for public sites and research.
 4. Her Chrome, only for what is signed in there and nowhere else: WhatsApp
-   Web, Facebook / Instagram, prod `/admin`, Meta / Google consoles.
+   Web, Facebook / Instagram, Meta / Google consoles, and the prod `/admin`
+   steps the admin connector doesn't cover (uploading a logo or gallery
+   photos, editing or removing a product or event, anything on a page
+   that already has an owner). The presses that reach a person or go live
+   (owner invite, claim link, publish with consent, thanking a suggester)
+   are not in the connector, by Sapir's choice (11/12: "tap only outward
+   actions"): a thread checks one with its `admin_prepare_*` tool and gives
+   her the `open_url` to press.
 
 ## 2. Only the keeper thread touches Chrome (Sapir 04/12)
 
