@@ -122,4 +122,23 @@ describe("Footer link groups collapse on mobile (MEH-2397)", () => {
       ["/about", "/about/badges", "/about/for-businesses", "/about/for-businesses/guides", "/about/why-local", "/about/process", "/join", "/join/orders", "/join/pricing", "/developers", "/map", "/mcp#business", "/mcp#customers", "/producers", "/recommend", "/recommend#share"].sort(),
     );
   });
+
+  // MEH-3080: the brand column speaks to buyers (brand_line); the owner
+  // tagline sits in «לבתי עסק» and folds with that group on a phone.
+  it("brand column carries the buyer line; the owner tagline folds with «לבתי עסק»", () => {
+    render(<Footer />);
+    expect(screen.getByTestId("footer-brand-line")).toHaveTextContent("nav.footer.brand_line");
+    expect(screen.queryByText("nav.footer.brand_tagline", { selector: "[data-testid='footer-brand-line']" })).toBeNull();
+    const tagline = screen.getByTestId("footer-business-tagline");
+    expect(tagline).toHaveTextContent("nav.footer.brand_tagline");
+    expect(tagline.classList.contains("hidden")).toBe(true);
+    expect(tagline.classList.contains("md:block")).toBe(true);
+    const business = groupButton("nav.footer.group_business_heading");
+    // same group container as the «לבתי עסק» heading
+    expect(tagline.parentElement).toBe(business.closest("h3").parentElement);
+    fireEvent.click(business);
+    expect(screen.getByTestId("footer-business-tagline").classList.contains("hidden")).toBe(false);
+    // only the business group has an intro line
+    expect(screen.getAllByTestId("footer-business-tagline")).toHaveLength(1);
+  });
 });

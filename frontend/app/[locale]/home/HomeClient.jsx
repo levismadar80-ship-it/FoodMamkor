@@ -157,7 +157,9 @@ export default function HomeClient({
             the badge (ADR-022), not on a blanket band. The lead is now a
             structural fact below TRUST_COUNT_THRESHOLD (25) and a count at
             or above it. home.hero.subtitle was UNCHANGED (nav.trust_strip removed in MEH-4321)
-            — the duplication is closed from this side only.
+            — the duplication is closed from this side only. MEH-3080 (11/12)
+            then dropped «בדקנו» from the subtitle too: it now says a person
+            approved every business («אושר אישית»).
           - The /stats COUNT line is DEMOTED to a quiet secondary line, shown
             only at >= 5 (showStatsCounter). The MEH-521 "מתחילות עכשיו" <5
             fallback no longer LEADS (low counts = negative social proof).

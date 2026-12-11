@@ -33,6 +33,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import he from "../messages/he.json";
+import en from "../messages/en.json";
 
 // ---- child components: mocked to null so the band is what is under test ----
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
@@ -342,8 +343,13 @@ describe("MEH-1692 — positive guards (surfaces that must NOT change)", () => {
     unmount();
   });
 
-  it("the hero subtitle value itself is untouched in he.json", () => {
-    expect(he.home.hero.subtitle).toBe("ישר מהמקור אליכם. בתי עסק שכבר בדקנו בשבילכם.");
+  // MEH-3080 (11/12): the hero subtitle's own «בתי עסק שכבר בדקנו בשבילכם»
+  // was the overclaim this band dropped in MEH-1692; it now says what is
+  // true — a person approved every business before it went up.
+  it("the hero subtitle says what is true, with no «בדקנו» claim", () => {
+    expect(he.home.hero.subtitle).toBe("ישר מהמקור אליכם. כל בית עסק כאן אושר אישית לפני שעלה.");
+    expect(he.home.hero.subtitle).not.toMatch(/בדקנו/);
+    expect(en.home.hero.subtitle).not.toMatch(/vetted|checked/i);
   });
 
   it("nav.trust_strip is gone from he.json (MEH-4321: the claim is no longer true)", () => {

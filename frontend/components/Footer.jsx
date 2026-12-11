@@ -75,6 +75,9 @@ const SOCIAL_ICONS = { instagram: InstagramLogo, facebook: FacebookLogo, tiktok:
  *   - MEH-3847: «גלו» holds the height of all seven links on desktop from the
  *     first paint (DISCOVER_RESERVE), so the gated links no longer push the
  *     footer down when they arrive.
+ *   - MEH-3080: the brand column says the consumer brand sentence
+ *     (nav.footer.brand_line); the ADR-011 tagline, a promise to business
+ *     owners, opens the «לבתי עסק» group (nav.footer.brand_tagline).
  */
 // MEH-3847: «גלו» gets up to four links (events, experiences, group buys,
 // rescue bags) only once their checks answer, after the first paint. On
@@ -250,8 +253,13 @@ export default function Footer({ year }) {
               </span>
             </Link>
             {seedRain.rain}
-            <p className="text-sm leading-relaxed max-w-xs mb-4 text-green-50">
-              {t("nav.footer.brand_tagline")}
+            {/* MEH-3080 (home research 11/12): the brand column is read by
+                someone looking for food, so it carries the consumer brand
+                sentence (BRAND.md §1b: a consumer → CANONICAL_SENTENCE). The
+                ADR-011 tagline speaks to business owners and moved to the
+                «לבתי עסק» group below, its own audience. */}
+            <p className="text-sm leading-relaxed max-w-xs mb-4 text-green-50" data-testid="footer-brand-line">
+              {t("nav.footer.brand_line")}
             </p>
             {/* MEH-2417: the four icon profiles as ONE row of equal icon links, in
                 FOOTER_PROFILES order (lib/brand-profiles, MEH-2109). Instagram used to sit alone above as icon +
@@ -296,7 +304,8 @@ export default function Footer({ year }) {
             {[
               { id: "footer-group-discover", heading: t("nav.footer.group_discover_heading"), links: discoverLinks },
               { id: "footer-group-about", heading: t("nav.footer.group_about_heading"), links: aboutLinks },
-              { id: "footer-group-business", heading: t("nav.footer.group_business_heading"), links: businessLinks },
+              // MEH-3080: the ADR-011 tagline opens the group it speaks to.
+              { id: "footer-group-business", heading: t("nav.footer.group_business_heading"), links: businessLinks, intro: t("nav.footer.brand_tagline") },
             ].map((group) => {
               const open = openGroup === group.id;
               return (
@@ -329,6 +338,16 @@ export default function Footer({ year }) {
                       </Pressable>
                     )}
                   </h3>
+                  {/* MEH-3080: folds with its list on a phone (same open
+                      state), always shown from md. */}
+                  {group.intro && (
+                    <p
+                      className={`${open ? "block" : "hidden"} md:block text-sm leading-relaxed max-w-xs text-green-50 pb-3 md:pb-0 md:mb-3`}
+                      data-testid="footer-business-tagline"
+                    >
+                      {group.intro}
+                    </p>
+                  )}
                   <ul
                     id={group.id}
                     className={`${open ? "flex" : "hidden"} md:flex flex-col gap-3 pb-4 md:gap-2 md:pb-0 ${group.id === "footer-group-discover" ? DISCOVER_RESERVE : ""}`}

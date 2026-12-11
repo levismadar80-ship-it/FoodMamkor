@@ -29,6 +29,15 @@ describe("ADR-011 tagline", () => {
     expect(he.nav.footer.brand_tagline).toBe(locked);
   });
 
+  // MEH-3080 (ADR-043 amendment 11/12): the footer's brand column is read by
+  // someone looking for food, so it carries the brand sentence; the tagline
+  // moved to the «לבתי עסק» group of the same footer (Footer.jsx).
+  it("the footer brand line is the brand sentence, not the tagline (he + en)", () => {
+    expect(he.nav.footer.brand_line).toBe(CANONICAL_SENTENCE);
+    expect(he.nav.footer.brand_line).not.toBe(locked);
+    expect(en.nav.footer.brand_line).toBe(en.seo.site.og_description);
+  });
+
   // MEH-3424 / ADR-043: each sentence has one job. The meta description (read
   // by search engines and AI) carries SITE_DESCRIPTION, the descriptor Sapir
   // approved word for word on 18/11/2026. A shared link (og/twitter) is read
