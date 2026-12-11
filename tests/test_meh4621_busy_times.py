@@ -2,7 +2,7 @@
 Module:   test_meh4621_busy_times
 Purpose:  «מתי מחפשים אתכם»: GET /producers/me/analytics returns `busy_times`,
           views and contacts per day of the week and the busiest 3-hour
-          stretch in Israel time over the last 30 days; null under 20 views.
+          stretch in Israel time over the last 28 days; null under 20 views.
 Related:  backend/app/services/busy_times.py.
 History:  MEH-4621 (creation).
 """
@@ -63,7 +63,7 @@ def test_days_hours_and_contacts_in_israel_time(db):
         _view(db, producer, _last(2, 20), 100 + i)
     # The same visitor twice on the same day counts once.
     _view(db, producer, _last(2, 21), 100)
-    # Older than 30 days: left out.
+    # Older than 28 days: left out.
     _view(db, producer, _utc_naive(datetime.now(ISRAEL_TZ).replace(tzinfo=None) - timedelta(days=40)), 999)
     db.add(ProducerWhatsAppClick(producer_id=producer.id, clicked_at=_last(5, 9)))
     db.add(ContactClick(producer_id=producer.id, method="phone", clicked_at=_last(5, 9)))

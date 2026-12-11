@@ -7028,7 +7028,7 @@
         },
         "busy_times": {
           "title": "When people look for you",
-          "intro": "The last 30 days, Israel time.",
+          "intro": "The last 4 weeks, Israel time.",
           "top": "Most visits to your page came on {day}, between {from} and {to}. A good time to answer fast and to post.",
           "chart_label": "Page visits by day of the week",
           "contacts_short": "{count, plural, =0 {–} one {1 contact} other {# contacts}}",

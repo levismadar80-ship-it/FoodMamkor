@@ -1,7 +1,7 @@
 """
 Module:   busy_times (service)
-Purpose:  MEH-4621 — «מתי מחפשים אתכם» on the insights page: over the last 30
-          Israel days, page views and contacts for one business by day of the
+Purpose:  MEH-4621 — «מתי מחפשים אתכם» on the insights page: over the last 4
+          full weeks (28 Israel days), page views and contacts for one business by day of the
           week, and the 3-hour stretch of the day with the most views, all in
           Israel time. So the owner knows when to answer fast and when to post.
 Does NOT: store anything (reads the raw rows already kept 90 days), count a
@@ -30,7 +30,9 @@ from app.models import ContactClick, ProducerPageView, ProducerWhatsAppClick
 from app.services.analytics import israel_day_of, unique_views_count
 from app.utils.clock import ISRAEL_TZ, israel_today
 
-WINDOW_DAYS = 30
+# Four whole weeks, so every weekday is counted the same number of times
+# (30 days would count two weekdays five times and lean the bars toward them).
+WINDOW_DAYS = 28
 MIN_VIEWS = 20  # under this the card is hidden: too few to read a pattern
 SPAN_HOURS = 3  # the busiest stretch the line names
 
@@ -90,6 +92,9 @@ def busy_times(db: Session, producer_id: UUID) -> BusyTimes | None:
         }
         if sum(views_by_dow.values()) < MIN_VIEWS:
             return None
+        # Unique per visitor and day WITHIN each hour, then summed over a span:
+        # a visitor seen at 9:00 and 10:00 counts in both hours. Accepted: it
+        # only decides which stretch is named, never a number shown.
         views_by_hour = {
             int(h): int(n)
             for h, n in db.query(hour, unique_views_count(day)).filter(*in_window).group_by(hour).all()
@@ -120,6 +125,9 @@ def busy_times(db: Session, producer_id: UUID) -> BusyTimes | None:
             "top_to_hour": start + SPAN_HOURS,
         }
     except Exception:  # noqa: BLE001 — an insights extra never breaks the page
+        # A failed statement aborts the Postgres transaction; roll back so the
+        # rest of the analytics payload can still be read.
+        db.rollback()
         return None
 
 
