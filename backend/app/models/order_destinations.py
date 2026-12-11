@@ -134,6 +134,14 @@ class ProducerOrderDestination(Base):
     pause_reason = Column(String(20), nullable=True)
     removed_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utc_now, nullable=False)
+    # MEH-4460 base rule (train 10).
+    updated_at = Column(
+        DateTime,
+        default=utc_now,
+        onupdate=utc_now,
+        nullable=False,
+        server_default=text("now()"),
+    )
 
 
 class ProductOrderDestinationDelivery(OutboxRowColumns, Base):
@@ -178,3 +186,11 @@ class ProductOrderDestinationDelivery(OutboxRowColumns, Base):
         nullable=False,
     )
     kind = Column(String(20), nullable=False)
+    # MEH-4460 base rule (train 10); created_at comes from OutboxRowColumns.
+    updated_at = Column(
+        DateTime,
+        default=utc_now,
+        onupdate=utc_now,
+        nullable=False,
+        server_default=text("now()"),
+    )

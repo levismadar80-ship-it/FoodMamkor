@@ -321,6 +321,8 @@ BUSINESS_FIELDS_NOT_SHOWN: dict[str, str] = {
     "by_arrangement": "A card label; order_hours and get_order_menu say when it takes orders.",
     # MEH-4271: screenshots the business chose; the site does not verify them.
     "testimonial_images": "Unverified praise screenshots, not reviews; rating answers quality.",
+    # MEH-4572: the «הכי מוזמנים» row, shown only while it takes site orders.
+    "popular_product_ids": "A «most ordered» row on the page; products lists every dish.",
 }
 
 PRODUCT_FIELDS_SHOWN: frozenset[str] = frozenset(
@@ -357,6 +359,8 @@ PRODUCT_FIELDS_NOT_SHOWN: dict[str, str] = {
     "price_range": "price min/max carry it.",
     "image_url": "A picture; the agent sends the user to the page.",
     "is_low_carb": "Withdrawn as a claim (MEH-2047).",
+    # MEH-4572: add-on and removal groups belong to ordering.
+    "option_groups": "Add-on groups; get_order_menu lists them with the ids an order needs.",
 }
 
 AREA_FIELDS_SHOWN: frozenset[str] = frozenset(

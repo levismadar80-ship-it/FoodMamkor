@@ -469,6 +469,20 @@ class ProductOptionLink(Base):
         primary_key=True,
     )
     position = Column(Integer, nullable=False, default=0, server_default=text("0"))
+    # MEH-4460 base rule (train 10).
+    created_at = Column(
+        DateTime(timezone=True),
+        default=utc_now,
+        nullable=False,
+        server_default=text("now()"),
+    )
+    updated_at = Column(
+        DateTime(timezone=True),
+        default=utc_now,
+        onupdate=utc_now,
+        nullable=False,
+        server_default=text("now()"),
+    )
 
     group = relationship("ProductOptionGroup", back_populates="links", lazy="selectin")
 

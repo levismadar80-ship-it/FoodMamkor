@@ -284,6 +284,7 @@
       "upcoming"
     ],
     "ProducerDetailOut.product_groups": [
+      "hours",
       "id",
       "name"
     ],

@@ -238,6 +238,9 @@ APPEND_TABLES = frozenset(
         "producer_name_change_requests",
         "category_requests",
         "billable_events",
+        # MEH-4572: her add-on groups follow her dishes, which move to the
+        # draft linked to them; the draft's own groups stay with its dishes.
+        "product_option_groups",
     }
 )
 # Hers replace the draft's when she has any (one per business, or keyed by the
@@ -248,6 +251,10 @@ REPLACE_TABLES = frozenset(
         "rescue_typical_items",
         "holiday_hours_reminders",  # MEH-4568: her season claim and off switch
         "producer_staff",
+        # MEH-4424: where her orders also go (a number or address the person
+        # on it confirmed for her business), like producer_staff; one live row
+        # per address in a unique index, so hers replace the draft's.
+        "producer_order_destinations",
         "producer_order_settings",
         "producer_order_windows",
         "business_billing",

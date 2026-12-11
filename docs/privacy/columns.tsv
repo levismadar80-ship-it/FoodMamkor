@@ -747,9 +747,11 @@ product_option_groups.options	business	an add-on group a business offers on its 
 product_option_groups.position	business	an add-on group a business offers on its dishes (MEH-4572)
 product_option_groups.producer_id	business	an add-on group a business offers on its dishes (MEH-4572)
 product_option_groups.updated_at	business	an add-on group a business offers on its dishes (MEH-4572)
+product_option_links.created_at	business	which of a business's dishes use an add-on group (MEH-4572)
 product_option_links.group_id	business	which of a business's dishes use an add-on group (MEH-4572)
 product_option_links.position	business	which of a business's dishes use an add-on group (MEH-4572)
 product_option_links.product_id	business	which of a business's dishes use an add-on group (MEH-4572)
+product_option_links.updated_at	business	which of a business's dishes use an add-on group (MEH-4572)
 product_variants.daily_limit	business	a product a business lists
 product_variants.id	business	a product a business lists
 product_variants.in_stock	business	a product a business lists
@@ -1070,6 +1072,7 @@ producer_order_destinations.failures	orders	where else a business's new orders g
 producer_order_destinations.paused_at	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
 producer_order_destinations.removed_at	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
 producer_order_destinations.created_at	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
+producer_order_destinations.updated_at	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
 product_order_destination_deliveries.id	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
 product_order_destination_deliveries.order_id	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
 product_order_destination_deliveries.destination_id	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
@@ -1080,6 +1083,7 @@ product_order_destination_deliveries.attempts	orders	a message about an order ow
 product_order_destination_deliveries.last_error	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
 product_order_destination_deliveries.sent_at	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
 product_order_destination_deliveries.created_at	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
+product_order_destination_deliveries.updated_at	orders	a message about an order owed to one of the business's extra destinations (MEH-4424)
 producer_order_destinations.verify_hash	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
 producer_order_destinations.verify_expires_at	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)
 producer_order_destinations.pause_reason	orders	where else a business's new orders go (a staff phone or email it adds, its label, routing, verification and failure state); receives the same order details as the owner's own route (MEH-4424)

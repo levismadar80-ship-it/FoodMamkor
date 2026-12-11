@@ -302,6 +302,12 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "PUT /producers/me/product-groups": (
         d("ai_text", "groups.name", "a public chip on the business page", LIST_CHECK),
         d("not_content", "groups.id", "the id of an existing group"),
+        # MEH-4572 chunk D: serving hours, HH:MM or a 422 (GroupHoursIn).
+        d(
+            "not_content",
+            "groups.hours.start groups.hours.end",
+            "HH:MM times, anything else is a 422",
+        ),
     ),
     "PUT /producers/me/rescue/typical-items": (
         d("ai_text", "items", "«בדרך כלל: …» on the public bag page", LIST_CHECK),
@@ -312,6 +318,20 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "not_content",
             "key",
             "one key from a closed list (ALLOWED_HINTS), anything else is a 422; never shown",
+        ),
+    ),
+    # MEH-4424: one more place her orders go. Seen only by the business, the
+    # person on it (who confirms it first) and the admin.
+    "POST /producers/me/order-destinations": (
+        d(
+            "not_content",
+            "address",
+            "a phone number or an email address, normalized or refused (canonical_address)",
+        ),
+        d(
+            "private",
+            "label",
+            "the business's own name for a destination, never public",
         ),
     ),
     "PUT /producers/me/order-windows": (
@@ -546,6 +566,9 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "items.note note",
             ORDER_NOTE,
         ),
+        # MEH-4575: where the buyer came from; a value outside
+        # PRODUCT_ORDER_CHANNELS is dropped to None, never stored.
+        d("not_content", "channel", "one of a fixed set of values, else dropped"),
     ),
     # MEH-4390: a custom request. The text is seen only by the buyer and the
     # business, like an order note; the photo is her own upload (is_own_upload).
@@ -570,6 +593,13 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
             "customer_name delivery_address delivery_city delivery_zone_name "
             "free_items.name items.note note",
             ORDER_NOTE,
+        ),
+        # MEH-4575: inherited from the buyer's body; an owner-added order
+        # stores no channel (product_order_create passes None).
+        d(
+            "not_content",
+            "channel",
+            "ignored on an owner-added order; a fixed set of values",
         ),
     ),
     "POST /producers/me/product-orders/manual/quote": (

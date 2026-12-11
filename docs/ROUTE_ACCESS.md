@@ -24,7 +24,7 @@
 
 <!-- BEGIN GENERATED: tests/test_meh4454_route_access_map.py -->
 
-489 routes. admin: 163 · verified business owner: 7 · business owner: 92 · signed in: 95 · anyone (sign-in optional): 20 · anyone: 112
+509 routes. admin: 167 · verified business owner: 10 · business owner: 100 · signed in: 96 · anyone (sign-in optional): 20 · anyone: 116
 
 | method | path | who may call | rate limit |
 |---|---|---|---|
@@ -108,6 +108,10 @@
 | POST | `/admin/producers/{producer_id}/locations` | admin | 120 per 1 hour |
 | DELETE | `/admin/producers/{producer_id}/locations/{location_id}` | admin | 120 per 1 hour |
 | PUT | `/admin/producers/{producer_id}/locations/{location_id}` | admin | 120 per 1 hour |
+| GET | `/admin/producers/{producer_id}/order-destinations` | admin | — |
+| POST | `/admin/producers/{producer_id}/order-destinations` | admin | 120 per 1 hour |
+| DELETE | `/admin/producers/{producer_id}/order-destinations/{destination_id}` | admin | 120 per 1 hour |
+| POST | `/admin/producers/{producer_id}/order-destinations/{destination_id}/resume` | admin | 120 per 1 hour |
 | GET | `/admin/producers/{producer_id}/order-settings` | admin | 60 per 1 minute |
 | PUT | `/admin/producers/{producer_id}/order-settings/alcohol` | admin | 60 per 1 minute |
 | GET | `/admin/producers/{producer_id}/orders-on-behalf` | admin | 60 per 1 minute |
@@ -295,6 +299,10 @@
 | POST | `/oauth/revoke` | anyone | 30 per 1 minute |
 | POST | `/oauth/token` | anyone | 600 per 1 minute |
 | GET | `/openapi-public.json` | anyone | 60 per 1 minute |
+| POST | `/order-destinations/unsubscribe` | anyone | 20 per 1 hour |
+| GET | `/order-destinations/unsubscribe/one-click` | anyone | 60 per 1 hour |
+| POST | `/order-destinations/unsubscribe/one-click` | anyone | 300 per 1 hour |
+| POST | `/order-destinations/verify` | anyone | 20 per 1 hour |
 | GET | `/organizers` | anyone | 120 per 1 minute |
 | GET | `/organizers/{slug}` | anyone | 120 per 1 minute |
 | POST | `/owner-emails/unsubscribe` | anyone | 20 per 1 hour |
@@ -352,6 +360,17 @@
 | POST | `/producers/me/menu-import/read` | business owner | 10 per 1 hour; 30 per 1 day |
 | GET | `/producers/me/name-change-requests` | signed in | 60 per 1 minute |
 | POST | `/producers/me/name-change-requests` | signed in | 5 per 1 hour |
+| GET | `/producers/me/option-groups` | business owner | — |
+| POST | `/producers/me/option-groups` | business owner | 60 per 1 hour |
+| DELETE | `/producers/me/option-groups/{group_id}` | business owner | 60 per 1 hour |
+| PUT | `/producers/me/option-groups/{group_id}` | business owner | 120 per 1 hour |
+| PUT | `/producers/me/option-groups/{group_id}/options/{option_id}/stock` | business owner | 300 per 1 hour |
+| PUT | `/producers/me/option-groups/{group_id}/products` | business owner | 120 per 1 hour |
+| GET | `/producers/me/order-destinations` | business owner | 120 per 1 minute |
+| POST | `/producers/me/order-destinations` | verified business owner | 10 per 1 day; 20 per 1 day |
+| DELETE | `/producers/me/order-destinations/{destination_id}` | business owner | 60 per 1 hour |
+| POST | `/producers/me/order-destinations/{destination_id}/sample` | verified business owner | 10 per 1 day; 1 per 10 minute |
+| POST | `/producers/me/order-destinations/{destination_id}/send-code` | verified business owner | 10 per 1 day; 10 per 1 hour |
 | GET | `/producers/me/order-menu/preview` | business owner | 60 per 1 minute |
 | GET | `/producers/me/order-settings` | business owner | 120 per 1 minute |
 | PUT | `/producers/me/order-settings` | business owner | 30 per 1 hour |
@@ -453,6 +472,7 @@
 | POST | `/product-orders/status/accept-change` | anyone (sign-in optional) | 30 per 1 hour |
 | POST | `/product-orders/status/cancel` | anyone (sign-in optional) | 30 per 1 hour |
 | POST | `/product-orders/status/repeat/stop` | anyone (sign-in optional) | 30 per 1 hour |
+| PUT | `/products/{product_id}/option-groups` | signed in | 120 per 1 hour |
 | DELETE | `/products/{product_id}/restock-request` | signed in | 30 per 1 hour |
 | PUT | `/products/{product_id}/restock-request` | signed in | 30 per 1 hour |
 | PUT | `/products/{product_id}/variants` | signed in | 60 per 1 hour |

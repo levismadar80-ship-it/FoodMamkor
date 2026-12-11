@@ -15,7 +15,7 @@
 
 <!-- BEGIN GENERATED: tests/test_db_schema_doc.py -->
 
-87 tables, 1099 columns.
+87 tables, 1103 columns.
 
 | table | columns | FKs out |
 |---|---|---|
@@ -65,7 +65,7 @@
 | `producer_locations` | 20 | producers |
 | `producer_name_change_requests` | 9 | producers |
 | `producer_offers` | 11 | producers |
-| `producer_order_destinations` | 16 | producer_locations, producer_staff, producers |
+| `producer_order_destinations` | 17 | producer_locations, producer_staff, producers |
 | `producer_order_settings` | 17 | producers |
 | `producer_order_windows` | 9 | producer_locations, producers |
 | `producer_page_views` | 6 | producers |
@@ -77,8 +77,8 @@
 | `producer_whatsapp_clicks` | 5 | producers, users |
 | `producers` | 149 | products, users |
 | `product_option_groups` | 10 | producers |
-| `product_option_links` | 3 | product_option_groups, products |
-| `product_order_destination_deliveries` | 10 | producer_order_destinations, product_orders |
+| `product_option_links` | 5 | product_option_groups, products |
+| `product_order_destination_deliveries` | 11 | producer_order_destinations, product_orders |
 | `product_order_events` | 8 | product_orders, users |
 | `product_order_items` | 15 | product_orders, product_variants, products |
 | `product_order_notifications` | 10 | product_orders |
@@ -1119,6 +1119,7 @@
 | `pause_reason` | `VARCHAR(20)` | yes |  |  | orders |
 | `removed_at` | `TIMESTAMP WITHOUT TIME ZONE` | yes |  |  | orders |
 | `created_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | app: `utc_now()` |  | orders |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 
 **CHECK**
 
@@ -1554,6 +1555,8 @@
 | `product_id` | `UUID` | NOT NULL |  | PK<br>FK → `products.id` ON DELETE CASCADE | business |
 | `group_id` | `UUID` | NOT NULL |  | PK<br>FK → `product_option_groups.id` ON DELETE CASCADE | business |
 | `position` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | business |
+| `created_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()` |  | business |
+| `updated_at` | `TIMESTAMP WITH TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | business |
 
 **Indexes**
 
@@ -1567,6 +1570,7 @@
 | `destination_id` | `UUID` | NOT NULL |  | FK → `producer_order_destinations.id` ON DELETE CASCADE | orders |
 | `order_id` | `UUID` | NOT NULL |  | FK → `product_orders.id` ON DELETE CASCADE | orders |
 | `kind` | `VARCHAR(20)` | NOT NULL |  |  | orders |
+| `updated_at` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL | server: `now()`<br>app: `utc_now()`<br>on update: `utc_now()` |  | orders |
 | `outcome` | `VARCHAR(10)` | NOT NULL | server: `'pending'`<br>app: `'pending'` |  | orders |
 | `send_after` | `TIMESTAMP WITHOUT TIME ZONE` | NOT NULL |  |  | orders |
 | `attempts` | `INTEGER` | NOT NULL | server: `0`<br>app: `0` |  | orders |
