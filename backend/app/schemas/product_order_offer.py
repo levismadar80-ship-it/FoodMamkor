@@ -278,6 +278,9 @@ class OrderMenuProductOut(BaseModel):
     # MEH-3932: the pickup day is at least today + lead_days (Israel clock);
     # NULL = no product rule. The sheet offers only such slots.
     lead_days: int | None = None
+    # MEH-4572 chunk D: {"start", "end"} HH:MM on the Israel clock, from the
+    # dish's group; a slot must start inside them. NULL = any hour.
+    serve_hours: dict[str, str] | None = None
     # MEH-3617: empty = no choice. One = applied without a choice. Many = the
     # buyer must pick one; `in_stock` above is false when all are out.
     variants: list[OrderMenuVariantOut] = []

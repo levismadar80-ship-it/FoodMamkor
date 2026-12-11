@@ -8222,6 +8222,16 @@
         "group_add_cta": "הוספה",
         "group_rename_aria": "שם הקבוצה {name}",
         "group_delete_aria": "מחיקת הקבוצה {name}",
+        "group_hours_none": "שעות הגשה: כל היום",
+        "group_hours_set": "שעות הגשה: {start}–{end}",
+        "group_hours_aria": "שעות ההגשה של {name}",
+        "group_hours_help": "בהזמנה דרך האתר, המנות בקבוצה הזאת יוצעו רק למועד שמתחיל בשעות האלה. למשל: ארוחת בוקר עד 12:00.",
+        "group_hours_from": "משעה",
+        "group_hours_to": "עד שעה",
+        "group_hours_bad": "שעת הסיום צריכה להיות אחרי שעת ההתחלה",
+        "group_hours_save": "שמירת השעות",
+        "group_hours_clear": "כל היום",
+        "group_hours_cancel": "ביטול",
         "group_deleted": "הקבוצה נמחקה. המוצרים שבה נשארו בדף.",
         "order_heading": "סדר המוצרים",
         "order_where": "גוררים את הידית או משתמשים בחיצים. הסדר נשמר מיד, וכך המוצרים יופיעו בדף.",
@@ -10366,7 +10376,8 @@
     "none_picked": "צריך לבחור לפחות יום אחד, או «כל הימים»",
     "line_one": "זמין בימי {day}",
     "line_many": "זמין בימים {days}",
-    "lead_line": "צריך להזמין לפחות {n, plural, one {יום אחד} two {יומיים} other {# ימים}} מראש"
+    "lead_line": "צריך להזמין לפחות {n, plural, one {יום אחד} two {יומיים} other {# ימים}} מראש",
+    "hours_line": "מוגש בין {start} ל-{end}"
   },
   "price_unit": {
     "unit": "ליחידה",

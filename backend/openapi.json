@@ -9690,6 +9690,26 @@
         "title": "GroupBuyWaitlistRequest",
         "type": "object"
       },
+      "GroupHoursIn": {
+        "additionalProperties": false,
+        "description": "MEH-4572 chunk D: the hours a group's dishes are served («ארוחת בוקר»\n07:00–12:00), on the Israel clock, within one day.",
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "GroupHoursIn",
+        "type": "object"
+      },
       "GroupMoveIn": {
         "description": "MEH-3477: these products go into `group_id` (None = out of any group).",
         "properties": {
@@ -12667,6 +12687,20 @@
             ],
             "title": "Price Unit",
             "type": "string"
+          },
+          "serve_hours": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serve Hours"
           },
           "variants": {
             "default": [],
@@ -25592,6 +25626,16 @@
       },
       "ProductGroupIn": {
         "properties": {
+          "hours": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GroupHoursIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "anyOf": [
               {
@@ -25619,6 +25663,20 @@
       "ProductGroupOut": {
         "description": "MEH-3055: one owner-defined product group (producers.product_groups).",
         "properties": {
+          "hours": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours"
+          },
           "id": {
             "title": "Id",
             "type": "string"

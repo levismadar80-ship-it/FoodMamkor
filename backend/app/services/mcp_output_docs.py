@@ -384,6 +384,10 @@ OUTPUT_DOCS: dict[str, Docs] = {
         "products[].price_is_estimate": "True when the final price depends on weight.",
         "products[].in_stock": "False: cannot be ordered now.",
         "products[].lead_days": "Days of notice it needs; null for none.",
+        "products[].serve_hours": (
+            "Served only between these hours ({start, end}, HH:MM Israel time): "
+            "pick a slot that starts inside them; null: any hour."
+        ),
         "products[].variants": "Sizes or flavours; pass the chosen id as variant_id.",
         "products[].variants[].id": "Pass as variant_id.",
         "products[].variants[].name": "The size or flavour.",

@@ -1212,6 +1212,9 @@ class ProductGroupOut(BaseModel):
 
     id: str
     name: str
+    # MEH-4572 chunk D: {"start": "07:00", "end": "12:00"} on the Israel
+    # clock; None = served whenever the business takes orders.
+    hours: dict[str, str] | None = None
 
 
 # ---------------------------------------------------------------------------

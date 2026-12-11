@@ -66,6 +66,7 @@ from app.services import product_variants  # MEH-3617
 from app.services import user_phone_verify
 from app.services import product_weekdays  # MEH-3618
 from app.services import product_lead_days  # MEH-3932
+from app.services import product_group_hours  # MEH-4572 chunk D
 from app.services import product_daily_stock  # daily stock (27/11)
 from app.services.product_order_actions import assign_pickup_code
 from app.services.product_order_free_lines import free_lines  # MEH-4518
@@ -627,6 +628,14 @@ def create_order(  # noqa: PLR0913 — who writes it decides which checks run
     # MEH-3932: a product that must be ordered some days ahead.
     product_lead_days.refuse_too_soon(
         db, [ln.product_id for ln in lines], slot.start, now
+    )
+    # MEH-4572 chunk D: a dish of a group served only at some hours.
+    product_group_hours.refuse_outside_hours(
+        db,
+        producer,
+        [ln.product_id for ln in lines],
+        slot.start,
+        day_mode=bool(row.time_mode == "day"),
     )
     # Daily stock: not past a product's or variant's limit for the slot's day.
     # Counted under the business row lock taken above.

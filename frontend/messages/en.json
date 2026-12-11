@@ -8229,6 +8229,16 @@
         "group_add_cta": "Add",
         "group_rename_aria": "Name of group {name}",
         "group_delete_aria": "Delete group {name}",
+        "group_hours_none": "Served: all day",
+        "group_hours_set": "Served: {start}–{end}",
+        "group_hours_aria": "Serving hours of {name}",
+        "group_hours_help": "In a site order, dishes in this group are offered only for a time that starts within these hours. For example: breakfast until 12:00.",
+        "group_hours_from": "From",
+        "group_hours_to": "Until",
+        "group_hours_bad": "The end has to be after the start",
+        "group_hours_save": "Save hours",
+        "group_hours_clear": "All day",
+        "group_hours_cancel": "Cancel",
         "group_deleted": "Group deleted. Its products stay on your page.",
         "order_heading": "Product order",
         "order_where": "Drag the handle or use the arrows. The order saves right away and is how products appear on your page.",
@@ -10377,7 +10387,8 @@
     "none_picked": "Pick at least one day, or «Every day»",
     "line_one": "Available on {day}s",
     "line_many": "Available on {days}",
-    "lead_line": "Order at least {n, plural, one {# day} other {# days}} ahead"
+    "lead_line": "Order at least {n, plural, one {# day} other {# days}} ahead",
+    "hours_line": "Served {start}–{end}"
   },
   "price_unit": {
     "unit": "per unit",
