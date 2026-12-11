@@ -161,17 +161,13 @@ export default function DraftProductsPanel({ producerId, initialProducts = [], l
                 productId={p.id}
                 name={p.name}
                 imageUrl={p.image_url ?? null}
-                onUploaded={(url) =>
-                  setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, image_url: url } : x)))
-                }
+                onUploaded={(url) => patchRow(p.id, { image_url: url })}
               />
               <AdminProductRenameButton
                 producerId={producerId}
                 productId={p.id}
                 name={p.name}
-                onRenamed={(name) =>
-                  setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, name } : x)))
-                }
+                onRenamed={(name) => patchRow(p.id, { name })}
               />
               <AdminProductSourcePicker
                 producerId={producerId}

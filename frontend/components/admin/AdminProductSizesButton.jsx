@@ -37,6 +37,11 @@ export default function AdminProductSizesButton({ product, onSaved }) {
   const [open, setOpen] = useState(false);
   const label = t("list_title");
   const count = variants.length;
+  const text = count > 0 ? `${label} (${count})` : label;
+  const editorId = `admin-product-sizes-${productId}`;
+  // The editor stays mounted while closed (`hidden`), so sizes typed and not
+  // yet saved survive closing and reopening the row. `order-last` keeps it
+  // under the row's buttons (delete included) at every width.
   return (
     <>
       <Button
@@ -45,16 +50,15 @@ export default function AdminProductSizesButton({ product, onSaved }) {
         size="sm"
         data-testid="admin-product-sizes"
         aria-expanded={open}
-        aria-label={`${label}: ${name}`}
+        aria-controls={editorId}
+        aria-label={`${text}: ${name}`}
         onClick={() => setOpen((o) => !o)}
       >
-        {count > 0 ? `${label} (${count})` : label}
+        {text}
       </Button>
-      {open && (
-        <div className="basis-full" data-testid="admin-product-sizes-editor">
-          <ProductVariantsField productId={productId} variants={variants} onSaved={onSaved} />
-        </div>
-      )}
+      <div id={editorId} className="basis-full order-last" hidden={!open} data-testid="admin-product-sizes-editor">
+        <ProductVariantsField productId={productId} variants={variants} onSaved={onSaved} />
+      </div>
     </>
   );
 }
