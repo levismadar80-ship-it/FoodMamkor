@@ -17006,6 +17006,18 @@
             ],
             "title": "Producer License Number"
           },
+          "reservation_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reservation Url"
+          },
           "secondary_phone": {
             "anyOf": [
               {
@@ -18179,6 +18191,17 @@
             "title": "Rescued Recently",
             "type": "boolean"
           },
+          "reservation_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reservation Url"
+          },
           "reservist_owned": {
             "default": false,
             "title": "Reservist Owned",
@@ -19236,6 +19259,18 @@
               }
             ],
             "title": "Recommended Note"
+          },
+          "reservation_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reservation Url"
           },
           "reservist_owned": {
             "anyOf": [
@@ -20326,6 +20361,17 @@
             "default": false,
             "title": "Rescued Recently",
             "type": "boolean"
+          },
+          "reservation_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reservation Url"
           },
           "reservist_owned": {
             "default": false,
@@ -21577,6 +21623,21 @@
               }
             ],
             "title": "Pickup Note"
+          },
+          "place_features": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Features"
           }
         },
         "required": [
@@ -21720,6 +21781,20 @@
               }
             ],
             "title": "Pickup Note"
+          },
+          "place_features": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Features"
           },
           "precision": {
             "default": "exact",
@@ -21892,6 +21967,20 @@
               }
             ],
             "title": "Pickup Note"
+          },
+          "place_features": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Features"
           }
         },
         "required": [
@@ -22085,6 +22174,21 @@
               }
             ],
             "title": "Pickup Note"
+          },
+          "place_features": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place Features"
           }
         },
         "title": "ProducerLocationUpdate",
@@ -23490,6 +23594,17 @@
             "default": false,
             "title": "Rescued Recently",
             "type": "boolean"
+          },
+          "reservation_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reservation Url"
           },
           "reservist_owned": {
             "default": false,
@@ -25318,6 +25433,18 @@
               }
             ],
             "title": "Recommended Note"
+          },
+          "reservation_url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reservation Url"
           },
           "reservist_owned": {
             "anyOf": [
