@@ -48,20 +48,26 @@ describe("ProducerPosts (MEH-4569)", () => {
     expect(section.textContent).toContain(T.heading);
     expect(screen.getByTestId("producer-post-latest").textContent).toContain("עדכון 1");
     expect(screen.queryByTestId("producer-posts-more")).toBeNull();
+    // The API's naive UTC becomes a real instant on the <time> element.
+    expect(section.querySelector("time").getAttribute("datetime")).toBe("2026-12-11T10:00:00.000Z");
   });
 
   it("three updates: the newest shows, two fold under «עוד», which opens and closes", () => {
     renderPosts([post(1), post(2), post(3)]);
     expect(screen.getByTestId("producer-post-latest").textContent).toContain("עדכון 1");
-    expect(screen.queryAllByTestId("producer-post-older")).toHaveLength(0);
     const more = screen.getByTestId("producer-posts-more");
+    // aria-controls names an element that is always there, hidden while folded.
+    const older = document.getElementById(more.getAttribute("aria-controls"));
+    expect(older).not.toBeNull();
+    expect(older.hidden).toBe(true);
     expect(more.textContent).toContain("עוד 2 עדכונים");
     expect(more.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(more);
+    expect(older.hidden).toBe(false);
     expect(screen.getAllByTestId("producer-post-older")).toHaveLength(2);
     expect(more.textContent).toContain(T.less);
     fireEvent.click(more);
-    expect(screen.queryAllByTestId("producer-post-older")).toHaveLength(0);
+    expect(older.hidden).toBe(true);
   });
 
   it("two updates: the fold says one more", () => {

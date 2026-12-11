@@ -31,6 +31,7 @@ import { parseNaiveUtc } from "@/lib/dates";
 
 /** @param {{ post: Post, locale: string, testId: string }} props */
 function PostItem({ post, locale, testId }) {
+  const created = parseNaiveUtc(post.created_at);
   return (
     <article className="flex gap-3" data-testid={testId}>
       {post.image_url && (
@@ -41,7 +42,8 @@ function PostItem({ post, locale, testId }) {
       <div className="min-w-0 flex-1">
         <p className="text-text/85 leading-relaxed whitespace-pre-line break-words">{post.body}</p>
         <p className="text-xs text-fg-muted mt-1">
-          <time dateTime={post.created_at}>{formatDate(parseNaiveUtc(post.created_at), locale, "dayMonth")}</time>
+          {/* The API sends naive UTC; dateTime gets the real instant (with Z). */}
+          <time dateTime={created?.toISOString()}>{formatDate(created, locale, "dayMonth")}</time>
         </p>
       </div>
     </article>
@@ -68,13 +70,16 @@ export default function ProducerPosts({ posts }) {
         <PostItem post={latest} locale={locale} testId="producer-post-latest" />
         {older.length > 0 && (
           <>
-            {open && (
-              <div id="producer-posts-older" className="mt-4 pt-4 border-t border-border space-y-4">
-                {older.map((p) => (
-                  <PostItem key={p.id} post={p} locale={locale} testId="producer-post-older" />
-                ))}
-              </div>
-            )}
+            {/* Always in the page, so aria-controls points at a real element. */}
+            <div
+              id="producer-posts-older"
+              hidden={!open}
+              className="mt-4 pt-4 border-t border-border space-y-4"
+            >
+              {older.map((p) => (
+                <PostItem key={p.id} post={p} locale={locale} testId="producer-post-older" />
+              ))}
+            </div>
             <div className="mt-3">
               <ShowMore
                 size="inline"

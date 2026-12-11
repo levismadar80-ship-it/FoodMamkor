@@ -2786,13 +2786,14 @@ POST   /admin/recipes/{id}/reject           admin     — feedback optional → 
 
 ### Producer posts — «עדכונים מבית העסק» (`app/routers/producer_posts.py` — MEH-4569)
 
-Table `producer_posts` (`app/models/producer_posts.py`): `id`, `producer_id` → producers (CASCADE), `body` (1–300 chars, CHECK), `image_url`, `expires_at` (naive UTC; created_at + 7, 30 or 90 days), `created_at`, `updated_at`. Live = `expires_at > now`; at most `MAX_LIVE_POSTS` (10) live per business. Purged 90 days after `expires_at` (`services/retention_purge.py`). A new post on an approved business fires the follower alert type `new_post` (`favorite_alerts.notify_new_post`, on for new rows, off where no row; the MEH-1338 24-hour cap applies). The public page reads them as `posts` on `GET /producers/{id}` (live only, newest first).
+Table `producer_posts` (`app/models/producer_posts.py`): `id`, `producer_id` → producers (CASCADE), `body` (1–300 chars, CHECK), `image_url`, `expires_at` (naive UTC; created_at + 7, 30 or 90 days), `created_at`, `updated_at`. Live = `expires_at > now`; at most `MAX_LIVE_POSTS` (10) live per business. Purged 90 days after `expires_at` (`services/retention_purge.py`). A new post on an approved business fires the follower alert type `new_post` (`favorite_alerts.notify_new_post`, NOT NULL default true: on for a new follower and for existing ones, except a row that had every other type off, which the migration set to false; no row = no alert; the MEH-1338 24-hour cap applies). `image_url` is in `services/image_refs.py` `SCALAR_URL_SOURCES`. The public page reads them as `posts` on `GET /producers/{id}` (live only, newest first).
 
 ```
 GET    /producers/me/posts                       producer  — 120/min — the business's live posts, newest first
 POST   /producers/me/posts                       producer  — require_verified_producer — 20/hr — body {body (1–300), image_url?, days (7|30|90)};
-                                                             cap first (11th live → 409), own new image only, AI check kind "post"
-                                                             (REJECTED → 422, FLAGGED → saved + admin digest line); alert only when approved
+                                                             cap first (11th live → 409), image must be her own upload to our cloud (assert_own_upload, else 403),
+                                                             AI check kind "post" (REJECTED → 422, FLAGGED → saved + admin digest line);
+                                                             a business not approved yet skips the AI check and the alert (the admin sees its posts when approving)
 DELETE /producers/me/posts/{post_id}             producer  — own post only, else 404
 GET    /admin/producers/{producer_id}/posts      admin     — the business's live posts (admin edit page)
 DELETE /admin/producers/{producer_id}/posts/{post_id}  admin  — a post of another business under the path → 404

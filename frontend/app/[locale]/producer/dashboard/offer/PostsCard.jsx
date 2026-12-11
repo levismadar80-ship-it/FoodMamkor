@@ -231,20 +231,24 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
             testId="posts-days"
           />
 
-          <p className="text-xs text-fg-muted" data-testid="posts-closed-hint">
-            {t.rich("closed_hint", {
-              hours: (chunks) => (
-                <Link href="/producer/dashboard/edit#special-hours" className="text-primary underline">
-                  {chunks}
-                </Link>
-              ),
-              vacation: (chunks) => (
-                <Link href="/producer/dashboard#availability" className="text-primary underline">
-                  {chunks}
-                </Link>
-              ),
-            })}
-          </p>
+          {/* The vacation switch shows on the dashboard only once the business is
+              approved, so the hint waits for approval too. */}
+          {approved && (
+            <p className="text-xs text-fg-muted" data-testid="posts-closed-hint">
+              {t.rich("closed_hint", {
+                hours: (chunks) => (
+                  <Link href="/producer/dashboard/edit#special-hours" className="text-primary underline">
+                    {chunks}
+                  </Link>
+                ),
+                vacation: (chunks) => (
+                  <Link href="/producer/dashboard#availability" className="text-primary underline">
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
+          )}
 
           <div className="flex items-center gap-3">
             <Button
@@ -256,13 +260,16 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
             >
               {t("publish_cta")}
             </Button>
-            {published && (
-              <InlineMessage tone="success" size="xs" data-testid="posts-published">
-                {t("published")}
-              </InlineMessage>
-            )}
           </div>
         </div>
+      )}
+
+      {/* Outside the full/not-full branch: the post that fills the list still
+          gets its confirmation. */}
+      {published && (
+        <InlineMessage tone="success" size="xs" data-testid="posts-published">
+          {t("published")}
+        </InlineMessage>
       )}
 
       {error && (

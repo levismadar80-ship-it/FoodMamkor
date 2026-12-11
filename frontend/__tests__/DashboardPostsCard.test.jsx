@@ -107,6 +107,8 @@ describe("PostsCard (MEH-4569)", () => {
     api.get.mockResolvedValue({ data: [] });
     renderCard({ approved: false });
     expect((await screen.findByTestId("posts-not-approved")).textContent).toBe(T.not_approved_note);
+    // The vacation switch is not on the dashboard yet, so no hint links to it.
+    expect(screen.queryByTestId("posts-closed-hint")).toBeNull();
   });
 
   it("a failed load offers a retry that loads the list", async () => {

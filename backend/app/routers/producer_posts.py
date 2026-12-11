@@ -31,7 +31,7 @@ from app.models.producer_posts import ProducerPost
 from app.rate_limit import limiter
 from app.schemas.producer_posts import ProducerPostCreate, ProducerPostOut
 from app.services.approved_edit_moderation import check_item
-from app.services.image_ownership import assert_own_new_images
+from app.services.image_ownership import assert_own_upload
 from app.services.producer_posts import (
     fire_new_post_alert,
     live_post_count,
@@ -79,10 +79,14 @@ def create_my_post(
     producer = _posting_producer(db, user)
     # MEH-3022: the cap before the AI call, so a full business spends nothing.
     enforce_cap(live_post_count(db, producer.id), "posts")
-    assert_own_new_images(user, data.image_url)  # MEH-3247
+    # MEH-3247, strict (MEH-4254): the photo is exactly her own upload to our
+    # cloud. A link to another host could change after it is shown.
+    assert_own_upload(user, data.image_url)
     # MEH-4184 contract, before anything is written: REJECTED → 422,
     # FLAGGED → saved and one line in the admin digest, fail-open → saved.
-    # A business that is not approved yet is skipped (its page is not public).
+    # A business that is not approved yet is skipped, like every item under
+    # this contract: its page is not public, and the admin who approves the
+    # business sees its live updates on the edit page and can delete them.
     check_item(
         background_tasks,
         producer,
@@ -129,7 +133,9 @@ def delete_my_post(
 # ---------- Admin: take an update down on any business ----------
 
 
-@router.get("/admin/producers/{producer_id}/posts", response_model=list[ProducerPostOut])
+@router.get(
+    "/admin/producers/{producer_id}/posts", response_model=list[ProducerPostOut]
+)
 def admin_list_posts(
     producer_id: UUID,
     _admin: User = Depends(require_admin),

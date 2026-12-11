@@ -43,7 +43,9 @@ def live_post_count(db: Session, producer_id: Any) -> int:
 def public_posts(db: Session, producer_id: Any) -> list[ProducerPostOut]:
     """The live posts the business page shows. Bounded by MAX_LIVE_POSTS,
     which the create route enforces on the same set."""
-    return [ProducerPostOut.model_validate(p) for p in live_posts_query(db, producer_id)]
+    return [
+        ProducerPostOut.model_validate(p) for p in live_posts_query(db, producer_id)
+    ]
 
 
 def fire_new_post_alert(
