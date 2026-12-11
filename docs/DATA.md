@@ -30,7 +30,7 @@
 | 6 | `delivery_areas` | Cities a producer delivers to | `DeliveryArea` |
 | 7 | `favorites` | User bookmarks on a producer | `Favorite` |
 | 8 | ~~`producer_followers`~~ | Dropped in MEH-2392 (migration `e5b2d8f4a913`); interest is a favorite | — |
-| 9 | `producer_reviews` | Public star+text reviews (one per user per producer) | `ProducerReview` |
+| 9 | `producer_reviews` | Public star+text reviews (one per user per producer); up to 3 photos each in `review_photos` (MEH-3034) | `ProducerReview` · `ReviewPhoto` |
 | 10 | `home_products` | "מהמטבח של השכן" — community food listings | `HomeProduct` |
 | 11 | `home_product_whatsapp_clicks` | Track when a buyer taps WhatsApp (for 24h rating prompt) | `HomeProductWhatsAppClick` |
 | 12 | `home_product_ratings` | 1-5 star rating per click | `HomeProductRating` |
@@ -490,6 +490,16 @@ producer_reviews (
   reply_ai_moderation_status varchar(16) NULL CHECK (reply_ai_moderation_status IN ('APPROVED','FLAGGED')),  -- MEH-3259: AI verdict on the owner `reply` at its last write; same NULL rules as ai_moderation_status (no reply, fail-open, or predates the column). REJECTED is a 422 and never stored. An unchanged reply keeps its verdict. Revision f2c7a9d4b1e6
   edited_after_hidden_at timestamp NULL,  -- MEH-2381: the author's last change to body or stars while is_hidden. NULL = not edited since the admin last hid/unhid it; PUT /hide (also on an already-hidden row) and /unhide clear it. Admin-only (AdminReviewOut). Revision d7a3f5c1e2b8
   UNIQUE(producer_id, user_id)   -- one review per user per producer
+)
+
+review_photos (                 -- MEH-3034, revision 7b2e4c9a1d58
+  id uuid PK,
+  review_id uuid FK → producer_reviews.id ON DELETE CASCADE (indexed),
+  url varchar(500) NOT NULL,    -- the author's upload in mehamakor/u/<owner_key>/reviews/ (POST /upload/review-photo: no EXIF/GPS, AI-checked)
+  position int NOT NULL CHECK (position >= 0),  -- order on the review; a hidden photo keeps its row and does not count toward the 3 visible (max_length on photo_urls)
+  is_hidden boolean NOT NULL DEFAULT false,  -- the admin's per-photo hide (PUT /admin/review-photos/{id}/hide|unhide); the review stays up
+  created_at timestamp NOT NULL,
+  UNIQUE(review_id, position)
 )
 ```
 
@@ -2765,8 +2775,10 @@ POST   /admin/recipes/{id}/reject           admin     — feedback optional → 
 
 ```
 GET    /producers/{id}/reviews   public (optional auth) — MEH-3221: items carry NO `user_id`; `user_name` is already shortened by the server («שם פרטי + אות», `reviews.public_reviewer_name`); `is_mine` = the caller wrote it (False anonymous). MEH-4127: `ordered_here` = the author has a `handed` product order or (MEH-4242) a handed rescue bag from this business (read-time, `services/review_ordered_here.py`, two queries per page; shown as «הזמנה דרך מהמקור»; also on POST/PUT review responses). Items do NOT carry `source` (admin-only on GET /admin/reviews via AdminReviewOut; dropped from the public payload on #3368 review — whether a reviewer was invited is moderation signal, not consumer data). MEH-1337: the page also carries `rating_counts` {"1".."5": int}, visible reviews per star over EVERY page (same visibility filter as `total`; always all five keys) — the business page draws its distribution bars from it at ≥5 reviews
-POST   /producers/{id}/reviews   auth  — upsert (1 per user per producer), 20/day. Body {stars, body, review_token?}. First review needs proof of contact: a WA/contact click row from the last 90 days (older WhatsApp rows are purged and older contact rows lose `user_id`, MEH-3244) OR (MEH-1428) a valid `review_token` for THIS producer (the `rt` of GET /producers/me/review-link) OR (MEH-4242) a handed order from THIS producer (product order or rescue bag, `services/review_ordered_here.py` `received_an_order`, source="order") — any bad/other-producer token → the same 403 «יש ליצור קשר עם בית העסק לפני כתיבת ביקורת». Response is the public ReviewOut — no `source` field (admin-only)
+POST   /producers/{id}/reviews   auth  — upsert (1 per user per producer), 20/day. Body {stars, body, review_token?, photo_urls?}. MEH-3034: `photo_urls` (≤3, each ≤500) = the review's visible photos in order; omitted = unchanged, [] = none. A new URL must be the author's own upload in her `reviews` sub-folder (POST /upload/review-photo), else 403 before the text is written; a photo the admin hid stays hidden and is never re-added by an edit. ReviewOut and AdminReviewOut carry `photos` (public: visible URLs only; admin: {id,url,is_hidden} for all). First review needs proof of contact: a WA/contact click row from the last 90 days (older WhatsApp rows are purged and older contact rows lose `user_id`, MEH-3244) OR (MEH-1428) a valid `review_token` for THIS producer (the `rt` of GET /producers/me/review-link) OR (MEH-4242) a handed order from THIS producer (product order or rescue bag, `services/review_ordered_here.py` `received_an_order`, source="order") — any bad/other-producer token → the same 403 «יש ליצור קשר עם בית העסק לפני כתיבת ביקורת». Response is the public ReviewOut — no `source` field (admin-only)
 DELETE /reviews/{id}             auth  — owner or admin (stranger → 404; owner of an admin-hidden review → 404, MEH-2348)
+PUT    /admin/review-photos/{photo_id}/hide    admin — MEH-3034: hide one photo (and the same asset on her other reviews); the review stays up. 404 «התמונה לא נמצאה»
+PUT    /admin/review-photos/{photo_id}/unhide  admin — MEH-3034: show a hidden photo again; 409 review_photo_unhide_full when the review already shows 3
 GET    /admin/reviews            admin — all reviews incl. hidden (AdminReviewOut; carries `source`, MEH-2349 `ai_moderation_status`, MEH-2381 `edited_after_hidden_at` ISO | null, MEH-3259 `reply` / `reply_at` / `reply_ai_moderation_status`, MEH-3258 `conflict` "owner" | "competitor" | null)
                                  MEH-3258: a review whose author NOW owns the business, or owns one sharing a category (the MEH-2076 intersection), is left out of both public GETs, `total`, `rating_counts` and the stored avg_rating/reviews_count. Computed per read (services/review_conflicts.py), never stored; is_hidden untouched. Rating recomputed on claim, registration upgrade, owner/admin category save, approval, and admin delete of the author's business (each fail-open, logged). Applies to any linked account, admin included, and to a business in any status (draft counts: the conflict is the ownership, not the listing). The owner's unreplied-reviews badge (services/owner_attention.py) uses the same filter
 PUT    /admin/reviews/{id}/hide  admin — is_hidden=true, edited_after_hidden_at=NULL, recompute aggregates (on a hidden row = "keep hidden", MEH-2381; optional ?seen=<the ISO value the page showed> → 409 {code: "review_changed"} when a newer edit landed)
@@ -3370,6 +3382,7 @@ fails if phone, email, contact name, address or WhatsApp group reach the prompt.
 ### Upload (`app/routers/upload.py`)
 
 ```
+POST /upload/review-photo        auth — MEH-3034, 15/hour per IP: same size cap + magic bytes as /upload/image; re-encoded to JPEG with no EXIF/GPS (Pillow; HEIC → Cloudinary format=jpg); AI check before storing (REJECTED → 422 «אי אפשר לפרסם את התמונה הזו. אפשר לבחור תמונה אחרת.», nothing kept; no verdict → stored); folder mehamakor/u/<owner_key>/reviews → {url}
 POST /upload/image               auth — Cloudinary direct upload with magic-byte validation
                                  (no gallery cap here: the gallery cap is MAX_GALLERY_IMAGES = 20 on
                                  PUT /producers/me `images`, the same for owner and admin — MEH-4229)

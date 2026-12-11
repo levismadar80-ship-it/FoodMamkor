@@ -219,6 +219,8 @@ class TestSourceConstants:
             ("ProductOrder", "inspiration_image_url"),
             # MEH-3325: the photo a queued or published social post uses.
             ("SocialPost", "image_url"),
+            # MEH-3034: a photo on a customer review.
+            ("ReviewPhoto", "url"),
         ]
 
     def test_array_sources_is_two_specific_columns(self):
@@ -233,7 +235,8 @@ class TestSourceConstants:
         # MEH-3611: +1 scalar (the business logo). MEH-4254: +1 (stamp photo).
         # MEH-4390: +1 (a custom request's photo). MEH-4421: +1 (an item's photo).
         # MEH-3325: +1 (a social post's photo).
-        assert len(SCALAR_URL_SOURCES) + len(ARRAY_URL_SOURCES) == 18
+        # MEH-3034: +1 (a review photo).
+        assert len(SCALAR_URL_SOURCES) + len(ARRAY_URL_SOURCES) == 19
 
 
 class TestAddScalarUrls:

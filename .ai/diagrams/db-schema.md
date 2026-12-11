@@ -630,6 +630,8 @@ erDiagram
         text moderation_suggestion
         boolean is_active
         boolean is_hidden
+        timestamp created_at
+        timestamp updated_at
         date available_until
         timestamp created_at
     }
@@ -747,6 +749,7 @@ erDiagram
     users ||--o{ producer_reviews : "writes"
     producers ||--o{ reports : "reported"
     producers ||--o{ producer_reviews : "reviewed_by"
+    producer_reviews ||--o{ review_photos : "has (MEH-3034, max 3)"
 
     reports {
         uuid id PK
@@ -773,6 +776,15 @@ erDiagram
         string ai_moderation_status "MEH-2349: APPROVED | FLAGGED | NULL (no verdict: predates column or fail-open, MEH-2390) — AI verdict on the body at the last write; CHECK ck_producer_reviews_ai_moderation_status (rev c4e81a2f9b6d)"
         string reply_ai_moderation_status "MEH-3259: APPROVED | FLAGGED | NULL — AI verdict on the owner reply; CHECK ck_producer_reviews_reply_ai_moderation_status (rev f2c7a9d4b1e6)"
         timestamp edited_after_hidden_at "MEH-2381: author changed body/stars while hidden; NULL after hide/unhide (rev d7a3f5c1e2b8)"
+    }
+    review_photos {
+        uuid id PK
+        uuid review_id FK
+        string url
+        int position
+        boolean is_hidden
+        timestamp created_at
+        timestamp updated_at
     }
 ```
 

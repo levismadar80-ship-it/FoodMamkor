@@ -63,6 +63,7 @@ def build() -> dict[str, object]:
         product_order_custom,
         product_order_outbox,
         product_order_paid,
+        review_photos,
         share_links,
         submission_gate,
     )
@@ -93,6 +94,8 @@ def build() -> dict[str, object]:
         # «סגנון מטבח»: the closed list and the per-business cap (MEH-4368).
         "cuisine_styles": list(cuisine_styles.CUISINE_STYLES),
         "max_cuisine_styles": cuisine_styles.MAX_CUISINE_STYLES,
+        # Photos on one customer review (MEH-3034).
+        "max_review_photos": review_photos.MAX_REVIEW_PHOTOS,
         # Why a rescue item is up for grabs, form order (MEH-4421).
         "rescue_reasons": list(rescue.RESCUE_REASONS),
         # How a business takes payment (producers.payment_info).

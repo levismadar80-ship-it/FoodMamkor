@@ -15,7 +15,7 @@ whether a confirmation email is sent. This function commits.
 
 from uuid import UUID
 from fastapi import BackgroundTasks
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models import Producer, Product, User
@@ -34,6 +34,7 @@ from app.models.models import (
     Report,
     RescueOffer,
     RescueOrder,
+    ReviewPhoto,
 )
 from app.utils.clock import utc_now
 from app.utils.phone import canonical_il_msisdn
@@ -234,6 +235,19 @@ def _capture_image_urls(
             captured_urls += [u for u in (p.image_url, p.packaging_stamp_url) if u]  # type: ignore[misc]
     for hp in db.query(HomeProduct).filter(HomeProduct.user_id == user.id).all():
         captured_urls += [url for url in [hp.photo, *(hp.images or [])] if url]
+    # MEH-3034: the photos on her reviews, and the customers' photos on
+    # reviews of her own business (both cascade with their reviews; a
+    # customer's photo is personal data, not the business's content).
+    mine = ProducerReview.user_id == user.id
+    on_her_business = (
+        ProducerReview.producer_id == producer_id if producer_id is not None else None
+    )
+    photos = (
+        db.query(ReviewPhoto.url)
+        .join(ProducerReview, ReviewPhoto.review_id == ProducerReview.id)
+        .filter(or_(mine, on_her_business) if on_her_business is not None else mine)
+    )
+    captured_urls += [str(url) for (url,) in photos.all()]
     return captured_urls, old_story_card_url
 
 

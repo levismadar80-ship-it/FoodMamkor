@@ -29,6 +29,7 @@ from app.models.models import (
     Product,
     RescueOffer,
     RescueReview,
+    ReviewPhoto,
     User,
 )
 from app.models.product_orders import ProductOrder
@@ -62,6 +63,8 @@ SCALAR_URL_SOURCES: tuple[Any, ...] = (
     # MEH-3325: the photo a queued brand post will publish. Registered so a
     # gallery cleanup does not destroy it between the queue and the publish.
     SocialPost.image_url,
+    # MEH-3034: a customer's photo on a business review.
+    ReviewPhoto.url,
 )
 ARRAY_URL_SOURCES: tuple[Any, ...] = (
     Producer.images,

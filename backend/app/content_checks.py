@@ -433,6 +433,12 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     # ── reviews and reports ──────────────────────────────────────────────
     "POST /producers/{producer_id}/reviews": (
         d("ai_text", "body", "a review, public", REVIEW_CHECK),
+        d(
+            "not_content",
+            "photo_urls",
+            "URLs of the author's own uploads, each AI-checked by "
+            "POST /upload/review-photo (MEH-3034)",
+        ),
     ),
     "PUT /reviews/{review_id}/reply": (
         d("ai_text", "reply", "the business's public reply", REPLY_CHECK),
@@ -588,6 +594,15 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /upload/image": (d("gap", "<file>", IMAGES_GAP),),
     "POST /upload/avatar": (d("gap", "<file>", IMAGES_GAP),),
     "POST /upload/owner-photo": (d("gap", "<file>", IMAGES_GAP),),
+    "POST /upload/review-photo": (
+        d(
+            "ai_text",
+            "<file>",
+            "a review photo, public: the AI image check runs before it is kept "
+            "(MEH-3034)",
+            "app.services.review_photos.moderate_photo",
+        ),
+    ),
     "POST /upload/kashrut-cert": (
         d(
             "admin_review",

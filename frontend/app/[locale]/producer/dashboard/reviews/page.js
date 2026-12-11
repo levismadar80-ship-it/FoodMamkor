@@ -37,6 +37,7 @@ import {
 } from "@/components/ReviewsSection";
 import { avatarInitial } from "@/components/ui/Avatar";
 import ReviewReportMenu from "@/components/ReviewReportMenu";
+import ReviewPhotoRow from "@/components/ReviewPhotoRow";
 import RequestReviewCard from "@/components/producer/RequestReviewCard";
 import PageHeader from "@/components/ui/PageHeader";
 import Pressable from "@/components/ui/Pressable";
@@ -88,6 +89,8 @@ function OwnerReviewRow({ review, onSaved }) {
         </div>
       </div>
       {review.body && <p className="text-base text-text/85 leading-relaxed whitespace-pre-line">{review.body}</p>}
+      {/* MEH-3034: the photos the customer added, as on the business page. */}
+      <ReviewPhotoRow photos={review.photos} authorName={name} />
       <ReviewReply review={review} isOwner onSaved={onSaved} />
     </li>
   );
