@@ -45,6 +45,8 @@ import { agorotToShekels } from "./money";
 import { MARKET, MARKET_TIME_ZONE } from "@/lib/site-region";  // MEH-4444
 import { dateTimeFormat } from "@/lib/intl-cache";
 import { categoryHref } from "./region-pages"; // MEH-4605
+import { formatDate } from "./format-date"; // MEH-4605
+import { formatTimeRange } from "./time-range"; // MEH-4605
 export { SITE_URL };
 
 // HOT-006 (MEH-778): JSON-LD must declare the page's actual locale instead of
@@ -944,6 +946,31 @@ export function israelOffset(date, time = "12:00") {
   } catch {
     return "";
   }
+}
+
+/**
+ * MEH-4605: an event page's <title> part and meta description, both carrying
+ * the event's own date. «האירוע חוזר כל שבוע» (MEH-4082) saves a separate
+ * event per week with the same title and text, so without the date every
+ * week's page had the same title and description in search results. Each
+ * week stays its own page (its own date, places and sign-ups; the past ones
+ * end), so the date tells them apart rather than a canonical to one of them.
+ * The date reads as the event row does (format-date «long»: יום שישי, 18
+ * בדצמבר); the description adds the time, for two events on one day.
+ * @param {{ title?: string, event_date?: string, event_time?: string|null, end_time?: string|null, description?: string|null }} event
+ * @param {string} locale
+ * @param {string} fallbackDescription used when the event has no text of its own
+ * @returns {{ title: string, description: string }}
+ */
+export function buildEventMetaText(event, locale, fallbackDescription) {
+  const { title = "", event_date, event_time, end_time, description } = event ?? {};
+  const date = formatDate(event_date, locale, "long");
+  if (!date) return { title, description: clampDescription(description) || fallbackDescription };
+  const time = formatTimeRange(event_time, end_time);
+  const when = time ? `${date}, ${time}` : date;
+  const sep = " · ";
+  const text = clampDescription(description, DESCRIPTION_MAX - when.length - sep.length) || fallbackDescription;
+  return { title: `${title}${sep}${date}`, description: `${when}${sep}${text}` };
 }
 
 export function buildEventJsonLd(event, locale = "he") {
