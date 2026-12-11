@@ -222,7 +222,9 @@ export const HERO = he.home.hero;
 export const SEARCH_PH = he.home.search.placeholders;
 export const HERO_SEARCH = he.search.hero;
 export const PROD = he.home.producers;
-export const CATS_COPY = he.home.categories;
+// The old photo section's heading (MEH-3080 removed it and its keys); kept as a
+// literal so a spec can assert it never comes back.
+export const CATS_COPY = { heading: "גלו לפי קטגוריה" };
 export const CTA = he.home.cta;
 export const RECENT = he.home.recent;
 export const TRUST = he.home.trust;

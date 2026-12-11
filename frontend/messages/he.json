@@ -673,12 +673,6 @@
       "cta_meet": "להכיר את {name}",
       "cta_write": "לכתוב ל{name}"
     },
-    "categories": {
-      "eyebrow": "קטגוריות",
-      "heading": "גלו לפי קטגוריה",
-      "subheading": "כל קטגוריה — בית עסק אחר, סיפור אחר.",
-      "aria": "הצג קטגוריה: {name}"
-    },
     "producers": {
       "heading": "בתי עסק מקומיים",
       "map_link": "הצגה במפה",
