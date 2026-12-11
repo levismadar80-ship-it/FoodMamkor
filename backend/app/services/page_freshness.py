@@ -399,7 +399,10 @@ def send_freshness_emails(db: Session, now: datetime | None = None) -> dict[str,
             # Stopped «info_reminders», or another reminder went out today
             # (a later run this week still sends it).
             row = db.get(Producer, pid)
-            if row is not None and prefs.send_block_reason(row, prefs.INFO, now) is not None:
+            if (
+                row is not None
+                and prefs.send_block_reason(row, prefs.INFO, now) is not None
+            ):
                 counters["waiting"] += 1
                 continue
             if not _claim(db, pid, now):

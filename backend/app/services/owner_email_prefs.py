@@ -172,7 +172,9 @@ def mailed_recently(producer: Any, now: datetime | None = None) -> bool:
     return False
 
 
-def send_block_reason(producer: Any, kind: str, now: datetime | None = None) -> str | None:
+def send_block_reason(
+    producer: Any, kind: str, now: datetime | None = None
+) -> str | None:
     """Why a scheduled, non-transactional email to this business waits, or
     None when it may go out now. The daily jobs call this per business, after
     checking rest_day_today() once per run; an event email (a new review)
