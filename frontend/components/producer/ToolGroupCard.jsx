@@ -39,7 +39,7 @@ const ROW = `flex items-center gap-3 px-4 py-3 min-h-touch w-full text-start hov
 function Text({ Icon, title, sub, pill, footer }) {
   return (
     <>
-      <Icon size={22} data-tool-icon="" className="text-primary shrink-0" aria-hidden="true" />
+      <Icon size={20} data-tool-icon="" className="text-primary shrink-0" aria-hidden="true" />
       <span className="block flex-1 min-w-0">
         <span className="block font-semibold text-text">{title}<NewToolPill href={pill} /></span>
         <span className="block text-sm text-fg-muted">{sub}</span>
