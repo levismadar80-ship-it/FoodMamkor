@@ -58,6 +58,7 @@ EXEMPT: dict[str, str] = {
     "producers.rejection_reason_code": "admin enum, no personal data",
     "product_tags.code": "diet tag id on a product, no personal data (MEH-4237)",
     "producers.video_rejection_reason": "admin text about a video link (MEH-339)",
+    "producers.email_opt_outs": "category keys the owner stopped (tips, reminders), no address (notifications audit 10/12)",
     "producers.primary_contact_method": "enum (whatsapp/phone/…), no value",
     "producers.recommended_note": "editorial note, public",
     "holiday_campaigns.body": "MEH-4210 campaign copy an admin wrote for every subscriber, no personal data",

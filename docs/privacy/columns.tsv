@@ -860,6 +860,7 @@ review_photos.is_hidden	ugc	a customer's photo on a review of a business (re-enc
 review_photos.position	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
 review_photos.review_id	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
 review_photos.url	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
+review_photos.updated_at	ugc	a customer's photo on a review of a business (re-encoded without metadata; a HEIC by the Cloudinary transcode)
 saved_items.created_at	cookies	an item a user saved
 saved_items.id	cookies	an item a user saved
 saved_items.item_id	cookies	an item a user saved
