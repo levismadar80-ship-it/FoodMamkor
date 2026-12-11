@@ -61,6 +61,8 @@ def _business(  # noqa: PLR0913 — one knob per shape
                 alcohol_licensed=alcohol_licensed,
             )
         )
+        if "delivery" in windows:
+            _priced_delivery(producer)
         for fulfilment in windows:
             db.add(
                 ProducerOrderWindow(
@@ -75,6 +77,14 @@ def _business(  # noqa: PLR0913 — one knob per shape
         fields = {"price_min": 20, **overrides}
         db.add(Product(producer_id=producer.id, name=f"לחם {i}", **fields))
     db.commit()
+    return producer
+
+
+def _priced_delivery(producer, fee=20):
+    """MEH-3970/MEH-4561: delivery counts only when a fee can be quoted."""
+    producer.offers_delivery = True
+    producer.delivery_fee = fee
+    producer.delivery_nationwide = True
     return producer
 
 
@@ -296,6 +306,12 @@ def _settings(db, producer, **fields):
     return producer
 
 
+def _no_fee(db, producer):
+    producer.delivery_fee = None
+    db.commit()
+    return producer
+
+
 def _handover_shapes(db):
     """Ordering on, a business number, a product on the menu for every row;
     only the way to hand an order over differs."""
@@ -304,10 +320,12 @@ def _handover_shapes(db):
         return _business(db, enabled=True, windows=windows)
 
     return {
-        # Out: nothing set, or pickup with nowhere to pick up from.
+        # Out: nothing set, pickup with nowhere to pick up from, or delivery
+        # hours with no fee to charge (the menu offers no delivery slot).
         "no_windows": business(),
         "pickup_with_no_place": business(("pickup",)),
         "day_mode_with_no_place": _settings(db, business(), time_mode="day"),
+        "delivery_with_no_fee": _no_fee(db, business(("delivery",))),
         # In: each way to hand over on its own.
         "delivery_window": business(("delivery",)),
         "pickup_at_the_main_address": _with_main_address(db, business(("pickup",))),

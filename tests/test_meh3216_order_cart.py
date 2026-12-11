@@ -46,7 +46,10 @@ def _business(
                 business_id_number=business_id_number,
             )
         )
-        # MEH-4561: a way to hand the order over.
+        # MEH-4561: a way to hand the order over (a priced delivery).
+        producer.offers_delivery = True
+        producer.delivery_fee = 20
+        producer.delivery_nationwide = True
         db.add(
             ProducerOrderWindow(
                 producer_id=producer.id,

@@ -232,8 +232,8 @@ def handover_clause() -> ColumnElement[bool]:
     """MEH-4561 / MEH-4261: the business has a way to hand an order over.
 
     Correlated on ProducerOrderSettings. True for a personal request
-    («בקשה להזמנה אישית», which needs no open time), a delivery window, or a
-    pickup window (or day mode, which picks up on any day) with a place to
+    («בקשה להזמנה אישית», which needs no open time), a delivery window with
+    a fee to charge (can_price_some_city, MEH-3970), or a pickup window (or day mode, which picks up on any day) with a place to
     pick up from: a pickup point, or the main address (home_place_clause).
     The same rules offered_slots cuts slots by, read as "is anything set at
     all". A business whose slots are all taken still passes: full is a
@@ -263,7 +263,7 @@ def handover_clause() -> ColumnElement[bool]:
     )
     return or_(
         ProducerOrderSettings.custom_requests.is_(True),
-        window("delivery"),
+        and_(window("delivery"), delivery.can_price_some_city_clause(owner)),
         and_(
             or_(window("pickup"), ProducerOrderSettings.time_mode == TIME_MODE_DAY),
             or_(pickup_point, home_place_clause(owner)),
