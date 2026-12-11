@@ -865,6 +865,10 @@ _ADMIN_WRITE_ENVELOPE: Docs = {
     "will_apply": "Exactly what confirm=true will save.",
     "before": "These values now (null when the row is new).",
     "after": "These values once saved.",
+    "warning": (
+        "Only when the business already has a link to this draft: it will "
+        "see the change. Tell the admin before applying it."
+    ),
 }
 _ADMIN_LEAD_FIELDS: Docs = {
     "id": "Its id, for admin_update_lead.",

@@ -8,8 +8,10 @@ Touches:  outreach_leads, producers (status 'draft' only), through the same
           functions the /admin pages call (routers/admin_outreach.py,
           services/admin_producer_writes.py), so the same validation and
           duplicate checks run · admin_audit_log (one row per applied write,
-          services/admin_audit.write) · the rate-limit store (a write budget
-          per connection, spent tokens).
+          in the save's own transaction, services/admin_audit.add) · reads
+          users (a draft with an owner is refused) and share_links (the
+          preview warns when the business holds a link) · the rate-limit
+          store (a write budget per connection, spent tokens).
 Does NOT: check the token, the role or the passkey (oauth_server, before any
           tool), publish or approve a business, touch a business that is not
           a draft, delete anything, send any email or message, or set the
@@ -23,23 +25,28 @@ History:  admin MCP chunk 3a (11/12/2026, refs MEH-2109).
 
 The token binds the connection, the tool, the exact arguments and the row as
 it stood at the preview. A confirm runs only if nothing changed in between
-(read under a row lock), so an app cannot apply what was not previewed, and a
-token is spent once used.
+(read under a row lock), so an app cannot apply what was not previewed. The
+token is claimed before the save (one atomic hit), so it applies once even
+when two confirms arrive together.
 """
 
 from __future__ import annotations
 
 import logging
 import uuid
-from typing import Any, Callable
+from contextlib import contextmanager
+from typing import Any, Callable, Iterator
 
 from fastapi import BackgroundTasks, HTTPException
 from limits import parse as parse_limit
+from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from app.models import Producer
 from app.models.admin_ops import OutreachLead
+from app.models.share_links import ShareLink
 from app.rate_limit import limiter
+from app.routers.producer_draft_preview import _has_owner
 from app.routers.admin_outreach import (
     PREFILL_TTL_DAYS,
     VALID_STATUSES,
@@ -55,6 +62,7 @@ from app.services.admin_producer_writes import (
     admin_create_producer_row,
     admin_update_producer_row,
 )
+from app.services.leads_sync import _iso
 from app.services.mcp_directory import ToolInputError, site_url
 from app.services.mcp_owner_page_writes import (
     _confirm_flag,
@@ -62,9 +70,9 @@ from app.services.mcp_owner_page_writes import (
     _known_page_args,
     _page_validated,
     _run_after_commit,
-    _spend_token,
-    _token_unspent,
+    _version,
 )
+from app.utils.clock import utc_now
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +81,14 @@ _PURPOSE = b"mcp-admin-write-confirm:"
 # One budget for every applied write of one admin connection.
 WRITE_BUDGET = "60/hour"
 _BUDGET_NAMESPACE = "mcp-admin-write"
+# A confirm token is claimed (one hit) BEFORE the save, so two confirms sent
+# together cannot both apply. Longer than the token's 15 minutes.
+_SPENT = "1/30minutes"
+_SPENT_NAMESPACE = "mcp-admin-spent"
+# Lead statuses an app may not set: 'registered' is set by the sign-up of the
+# business itself, and a lead that said no is not reopened from a chat.
+_LEAD_STATUS_REFUSED_TO = frozenset({"registered"})
+_LEAD_STATUS_REFUSED_FROM = frozenset({"declined"})
 
 LEAD_WRITE_FIELDS = (
     "name",
@@ -139,26 +155,28 @@ def _row_uuid(value: Any, name: str) -> uuid.UUID:
         raise ToolInputError(f"{name} must be a UUID") from None
 
 
-def _fields(arguments: dict[str, Any], allowed: tuple[str, ...]) -> dict[str, Any]:
+def _picked(arguments: dict[str, Any], allowed: tuple[str, ...]) -> dict[str, Any]:
     return {k: arguments[k] for k in allowed if k in arguments}
 
 
-def _budget_ok(grant_id: Any) -> bool:
+def _hit(limit: str, namespace: str, key: str, what: str) -> bool:
+    """One atomic hit: False when the limit is already reached. The store is
+    the app's rate-limit store (in memory, so it is reset by a deploy); when
+    it fails the write goes on and the failure is logged."""
+    try:
+        return bool(limiter._limiter.hit(parse_limit(limit), namespace, key))
+    except Exception as e:  # noqa: BLE001 — best-effort, logged
+        logger.warning("admin MCP %s store unavailable: %s", what, e)
+        return True
+
+
+def _admin_budget_left(grant_id: Any) -> bool:
     try:
         item = parse_limit(WRITE_BUDGET)
         return bool(limiter._limiter.test(item, _BUDGET_NAMESPACE, str(grant_id)))
     except Exception as e:  # noqa: BLE001 — best-effort ceiling, logged
         logger.warning("admin MCP write budget unavailable: %s", e)
         return True
-
-
-def _spend_budget(grant_id: Any) -> None:
-    try:
-        limiter._limiter.hit(
-            parse_limit(WRITE_BUDGET), _BUDGET_NAMESPACE, str(grant_id)
-        )
-    except Exception as e:  # noqa: BLE001 — best-effort ceiling, logged
-        logger.warning("admin MCP write budget unavailable: %s", e)
 
 
 def _write_token(ctx: Any, tool: str, args: dict[str, Any], before: Any) -> str:
@@ -170,7 +188,7 @@ def _write_token_ok(
 ) -> bool:
     return confirm_token.valid(
         _PURPOSE, ctx.session.grant.id, [tool, args, before], token
-    ) and _token_unspent(str(token))
+    )
 
 
 def _admin_preview(  # noqa: PLR0913 — a preview's whole shape
@@ -180,21 +198,31 @@ def _admin_preview(  # noqa: PLR0913 — a preview's whole shape
     args: dict[str, Any],
     before: Any,
     after: Any,
+    *,
+    bound: Any = None,
+    warning: str | None = None,
 ) -> dict[str, Any]:
-    return {
+    """`bound` is the row state the token is tied to (defaults to `before`);
+    it may hold more than is shown, e.g. the row's last-change time."""
+    out: dict[str, Any] = {
         "preview": True,
         "applied": False,
         "action": action,
         "will_apply": args,
         "before": before,
         "after": after,
-        "confirm_token": _write_token(ctx, tool, args, before),
+        "confirm_token": _write_token(
+            ctx, tool, args, before if bound is None else bound
+        ),
         "next_step": (
             "Nothing was saved. Check that this is what the admin asked for. "
             "To apply it, call this tool again with the same arguments, "
             "confirm=true and this confirm_token (good for 15 minutes, once)."
         ),
     }
+    if warning:
+        out["warning"] = warning
+    return out
 
 
 def _stale_preview() -> ToolInputError:
@@ -205,9 +233,23 @@ def _stale_preview() -> ToolInputError:
     )
 
 
-def _audit(ctx: Any, tool: str, target_type: str, target_id: Any) -> None:
-    """One admin_audit_log row per applied write, like a write on /admin."""
-    admin_audit.write(
+@contextmanager
+def _audited(
+    ctx: Any,
+    tool: str,
+    target_type: str,
+    target_id: Any,
+    created: type | None,
+) -> Iterator[None]:
+    """One admin_audit_log row per applied write, in the save's own session,
+    so it commits with the change or not at all (services/admin_audit.add).
+
+    A write that creates a row (`created` is its model) does not know the id
+    before the save: the audit row joins the first flush that holds the new
+    row, with its id."""
+    db: Session = ctx.db
+    entry = admin_audit.add(
+        db,
         {
             "actor_id": ctx.session.user.id,
             "action": f"MCP {tool}"[:160],
@@ -217,27 +259,63 @@ def _audit(ctx: Any, tool: str, target_type: str, target_id: Any) -> None:
         },
         {"via": "mcp-admin"},
     )
+    if created is None:
+        yield
+        return
+    db.expunge(entry)
+
+    def _join_flush(session: Session, _flush_ctx: Any, _instances: Any) -> None:
+        if entry in session:
+            return
+        for obj in list(session.new):
+            if isinstance(obj, created):
+                row: Any = obj
+                if row.id is None:
+                    row.id = uuid.uuid4()
+                entry.target_id = str(row.id)
+                session.add(entry)
+                return
+
+    event.listen(db, "before_flush", _join_flush)
+    try:
+        yield
+    finally:
+        event.remove(db, "before_flush", _join_flush)
 
 
-def _apply_write(
+def _apply_write(  # noqa: PLR0913 — one save's whole context
     ctx: Any,
     token: Any,
     tool: str,
-    target_type: str,
+    target: tuple[str, Any],
     save: Callable[[BackgroundTasks], Any],
+    *,
+    created: type | None = None,
 ) -> Any:
-    """Run one /admin save, its errors as tool errors, then its tasks, the
-    audit row and the budget."""
+    """Claim the token and the budget, run one /admin save with its audit row
+    in the same transaction, its errors as tool errors, then its tasks.
+
+    The token is claimed before the save, so it is spent even when the save
+    is refused: a refused confirm needs a new preview."""
     db: Session = ctx.db
-    grant_id = ctx.session.grant.id
-    if not _budget_ok(grant_id):
+    grant_id = str(ctx.session.grant.id)
+    if not _admin_budget_left(grant_id):
+        db.rollback()
+        raise ToolInputError(
+            "Too many changes from this connection in the last hour. Try again later."
+        )
+    if not _hit(_SPENT, _SPENT_NAMESPACE, str(token), "spent-token"):
+        db.rollback()
+        raise _stale_preview()
+    if not _hit(WRITE_BUDGET, _BUDGET_NAMESPACE, grant_id, "write budget"):
         db.rollback()
         raise ToolInputError(
             "Too many changes from this connection in the last hour. Try again later."
         )
     tasks = BackgroundTasks()
     try:
-        result = save(tasks)
+        with _audited(ctx, tool, target[0], target[1], created):
+            result = save(tasks)
     except HTTPException as exc:
         db.rollback()
         raise ToolInputError(_http_message(exc)) from None
@@ -248,9 +326,6 @@ def _apply_write(
             "The change may not have been saved. Read the row again before "
             "trying again."
         ) from None
-    _spend_budget(grant_id)
-    _spend_token(str(token))
-    _audit(ctx, tool, target_type, getattr(result, "id", None))
     _run_after_commit(tasks)
     return result
 
@@ -266,6 +341,17 @@ def _lead_view(lead: OutreachLead) -> dict[str, Any]:
         "instagram": lead.instagram,
         "website": lead.website,
         "notes": lead.notes,
+    }
+
+
+def _lead_state(lead: OutreachLead) -> dict[str, Any]:
+    """The whole lead as the token binds it: a change to any field between
+    the preview and the confirm refuses the confirm (the table has no
+    last-change column, so every field is the version)."""
+    expires: Any = lead.prefill_token_expires_at
+    return {
+        **_lead_view(lead),
+        "prefill_expires_at": _iso(expires),
     }
 
 
@@ -297,13 +383,37 @@ def _draft_for_update(db: Session, producer_id: uuid.UUID, *, lock: bool) -> Pro
         query = query.with_for_update()
     producer = query.first()
     if producer is None:
+        db.rollback()
         raise ToolInputError("No business with this id")
     if producer.status != "draft":
+        db.rollback()
         raise ToolInputError(
             "Only a draft page can be changed from here. This business is "
             f"'{producer.status}': the admin edits it on /admin."
         )
+    if _has_owner(db, producer.id):  # type: ignore[arg-type]
+        # A draft with an owner is hers: she is writing it and submits it
+        # herself (routers/producer_draft_preview._ownerless_draft).
+        db.rollback()
+        raise ToolInputError(
+            "This draft belongs to a business owner who is still writing it. "
+            "Only a draft the admin built, with no owner yet, can be changed "
+            "from here."
+        )
     return producer
+
+
+def _shared_with_business(db: Session, p: Producer) -> bool:
+    """True when the business already has a link to this draft (a preview or
+    a claim link still open, or a claim link was sent)."""
+    if p.claim_link_sent_at is not None:
+        return True
+    live = (
+        db.query(ShareLink.id)
+        .filter(ShareLink.producer_id == p.id, ShareLink.expires_at > utc_now())
+        .first()
+    )
+    return live is not None
 
 
 def _draft_links(p: Producer) -> dict[str, Any]:
@@ -317,7 +427,7 @@ def admin_create_lead(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _require_write_scope(ctx)
     _known_page_args(arguments, set(LEAD_WRITE_FIELDS))
     confirm = _confirm_flag(arguments)
-    args = _fields(arguments, LEAD_WRITE_FIELDS)
+    args = _picked(arguments, LEAD_WRITE_FIELDS)
     data = _page_validated(OutreachLeadCreate, args)
     tool = "admin_create_lead"
     if not confirm:
@@ -329,8 +439,9 @@ def admin_create_lead(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
         ctx,
         token,
         tool,
-        "lead",
+        ("lead", None),
         lambda _tasks: create_lead(data=data, _=ctx.session.user, db=ctx.db),
+        created=OutreachLead,
     )
     return {"applied": True, "lead": _lead_view(lead)}
 
@@ -341,31 +452,47 @@ def admin_update_lead(ctx: Any, arguments: dict[str, Any]) -> dict[str, Any]:
     _known_page_args(arguments, {"lead_id", *allowed})
     confirm = _confirm_flag(arguments)
     lead_id = _row_uuid(arguments.get("lead_id"), "lead_id")
-    args = _fields(arguments, allowed)
+    args = _picked(arguments, allowed)
     if not args:
         raise ToolInputError("Nothing to change: give at least one field")
     if "status" in args and args["status"] not in VALID_STATUSES:
         raise ToolInputError(
             f"status must be one of: {', '.join(sorted(VALID_STATUSES))}"
         )
+    if args.get("status") in _LEAD_STATUS_REFUSED_TO:
+        raise ToolInputError(
+            "A lead becomes 'registered' when the business signs up itself. "
+            "It is not set from here."
+        )
     data = _page_validated(OutreachLeadUpdate, args)
     tool = "admin_update_lead"
     lead = _lead_for_update(ctx.db, lead_id, lock=confirm)
+    if (
+        "status" in args
+        and lead.status in _LEAD_STATUS_REFUSED_FROM
+        and args["status"] != lead.status
+    ):
+        ctx.db.rollback()
+        raise ToolInputError(
+            "This business said no. Its lead is not reopened from here; the "
+            "admin does it on /admin if the business asks."
+        )
     before = {k: getattr(lead, k) for k in args}
+    state = _lead_state(lead)
     bound = {"lead_id": str(lead_id), **args}
     if not confirm:
         return _admin_preview(
-            ctx, tool, f"Update lead «{lead.name}»", bound, before, args
+            ctx, tool, f"Update lead «{lead.name}»", bound, before, args, bound=state
         )
     token = arguments.get("confirm_token")
-    if not _write_token_ok(ctx, tool, bound, before, token):
+    if not _write_token_ok(ctx, tool, bound, state, token):
         ctx.db.rollback()
         raise _stale_preview()
     saved = _apply_write(
         ctx,
         token,
         tool,
-        "lead",
+        ("lead", lead_id),
         lambda _tasks: update_lead(
             lead_id=lead_id, data=data, _=ctx.session.user, db=ctx.db
         ),
@@ -382,6 +509,7 @@ def admin_create_prefill_link(ctx: Any, arguments: dict[str, Any]) -> dict[str, 
     tool = "admin_create_prefill_link"
     lead = _lead_for_update(ctx.db, lead_id, lock=confirm)
     before = {"has_prefill_link": bool(lead.prefill_token)}
+    state = _lead_state(lead)
     bound = {"lead_id": str(lead_id)}
     if not confirm:
         return _admin_preview(
@@ -392,16 +520,17 @@ def admin_create_prefill_link(ctx: Any, arguments: dict[str, Any]) -> dict[str, 
             bound,
             before,
             {"has_prefill_link": True},
+            bound=state,
         )
     token = arguments.get("confirm_token")
-    if not _write_token_ok(ctx, tool, bound, before, token):
+    if not _write_token_ok(ctx, tool, bound, state, token):
         ctx.db.rollback()
         raise _stale_preview()
     saved = _apply_write(
         ctx,
         token,
         tool,
-        "lead",
+        ("lead", lead_id),
         lambda _tasks: mint_prefill_token(
             lead_id=lead_id, _=ctx.session.user, db=ctx.db
         ),
@@ -423,7 +552,7 @@ def admin_create_draft_business(ctx: Any, arguments: dict[str, Any]) -> dict[str
     _require_write_scope(ctx)
     _known_page_args(arguments, set(DRAFT_CREATE_FIELDS))
     confirm = _confirm_flag(arguments)
-    args = _fields(arguments, DRAFT_CREATE_FIELDS)
+    args = _picked(arguments, DRAFT_CREATE_FIELDS)
     if not args.get("name"):
         raise ToolInputError("name is required")
     data = _page_validated(ProducerAdminCreate, {**args, "as_draft": True})
@@ -439,11 +568,10 @@ def admin_create_draft_business(ctx: Any, arguments: dict[str, Any]) -> dict[str
         ctx,
         token,
         tool,
-        "producer",
+        ("producer", None),
         lambda tasks: admin_create_producer_row(ctx.db, data, tasks),
+        created=Producer,
     )
-    if producer.status != "draft":  # as_draft is forced above; never publish from here
-        logger.error("admin MCP created a non-draft producer %s", producer.id)
     return {
         "applied": True,
         "business": _draft_view(producer, ("name", "city", "slug")),
@@ -456,7 +584,7 @@ def admin_update_draft_business(ctx: Any, arguments: dict[str, Any]) -> dict[str
     _known_page_args(arguments, {"business_id", *DRAFT_FIELDS})
     confirm = _confirm_flag(arguments)
     producer_id = _row_uuid(arguments.get("business_id"), "business_id")
-    args = _fields(arguments, DRAFT_FIELDS)
+    args = _picked(arguments, DRAFT_FIELDS)
     if not args:
         raise ToolInputError("Nothing to change: give at least one field")
     data = _page_validated(ProducerAdminUpdate, args)
@@ -464,20 +592,37 @@ def admin_update_draft_business(ctx: Any, arguments: dict[str, Any]) -> dict[str
     producer = _draft_for_update(ctx.db, producer_id, lock=confirm)
     keys = tuple(args)
     before = _draft_view(producer, keys)
+    # The row's last-change time joins the bound state: an edit to any other
+    # field between the preview and the confirm refuses the confirm.
+    state = {**before, "updated_at": _version(producer)}
     bound = {"business_id": str(producer_id), **args}
     if not confirm:
+        warning = (
+            "The business already has a link to this draft (a preview or a "
+            "claim link): it will see this change. Tell the admin before "
+            "applying it."
+            if _shared_with_business(ctx.db, producer)
+            else None
+        )
         return _admin_preview(
-            ctx, tool, f"Edit the draft «{producer.name}»", bound, before, args
+            ctx,
+            tool,
+            f"Edit the draft «{producer.name}»",
+            bound,
+            before,
+            args,
+            bound=state,
+            warning=warning,
         )
     token = arguments.get("confirm_token")
-    if not _write_token_ok(ctx, tool, bound, before, token):
+    if not _write_token_ok(ctx, tool, bound, state, token):
         ctx.db.rollback()
         raise _stale_preview()
     saved = _apply_write(
         ctx,
         token,
         tool,
-        "producer",
+        ("producer", producer_id),
         lambda tasks: admin_update_producer_row(ctx.db, producer_id, data, tasks),
     )
     return {
@@ -594,7 +739,8 @@ WRITE_TOOLS: list[dict[str, Any]] = [
             "required": ["lead_id"],
             "additionalProperties": False,
         },
-        "annotations": _WRITE,
+        # A new link ends the one the business may already hold.
+        "annotations": {**_WRITE, "destructiveHint": True},
     },
     {
         "name": "admin_create_draft_business",

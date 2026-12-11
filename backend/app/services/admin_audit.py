@@ -2,7 +2,9 @@
 Module:   admin_audit
 Purpose:  One append-only row for every successful change an admin makes:
           who, what (method + route template), on what, when, from where.
-Touches:  admin_audit_log (INSERT only), through its own short session.
+Touches:  admin_audit_log (INSERT only), through its own short session
+          (write), or the caller's session for a writer that must commit
+          the row with its change (add, the admin MCP write tools).
 Does NOT: decide who is an admin, and does not log reads, refused requests or
           changes that did not go through. It never updates or deletes a row.
           Telemetry sent with get_current_user_lenient is not an admin action
@@ -101,6 +103,17 @@ def write(row: dict[str, Any], note: dict[str, Any]) -> None:
         logger.error(
             "admin_audit.write_failed", action=row.get("action"), exc_info=True
         )
+
+
+def add(db: Any, row: dict[str, Any], note: dict[str, Any]) -> Any:
+    """Add one row to the CALLER's session, so it commits (or rolls back)
+    together with the change it records. For a writer that runs inside its
+    own transaction, such as the admin MCP write tools: a crash after their
+    commit cannot leave a change without its row. Returns the row, so the
+    caller may fill `target_id` before the flush of a row it creates."""
+    entry = AdminAuditLog(**row, details=note or None)
+    db.add(entry)
+    return entry
 
 
 def _route_template(request: Request) -> str:

@@ -663,12 +663,14 @@ own opaque token instead (`backend/app/services/oauth_server.py`):
   (`send_admin_connection_notice`). At most 2 admin apps. The read tools say
   `readOnlyHint` (tested). The write tools (chunk 3a, 11/12/2026,
   `services/mcp_admin_writes.py`) need `admin:write`, reach only outreach
-  leads and pages whose status is `draft` (re-checked under a row lock at
-  confirm), and each runs only as a confirm carrying the token of its own
-  preview (HMAC over connection, tool, arguments and the row; single use).
-  Status, consent, kashrut, licence and recommendation fields are not
-  arguments. Each applied write adds an `admin_audit_log` row; 60 an hour per
-  connection. Nothing publishes, deletes or sends a message. Text from businesses, leads and suggesters is returned
+  leads and pages whose status is `draft` and that have no owner (re-checked
+  under a row lock at confirm), and each runs only as a confirm carrying the
+  token of its own preview (HMAC over connection, tool, arguments and the
+  row; claimed atomically before the save, single use). Status, consent,
+  kashrut, licence and recommendation fields are not arguments. Each applied
+  write adds an `admin_audit_log` row in the same transaction; 60 an hour per
+  connection. The spent-token store and the budget are in memory (reset by a
+  deploy; the token's own 15 minutes still hold). Nothing publishes, deletes or sends a message. Text from businesses, leads and suggesters is returned
   as data and the server's instructions say never to act on it.
 - Her order tools (MEH-2109 step 3, `services/mcp_customer_orders.py`): the
   customer is the connection's account, never an argument, and an order she

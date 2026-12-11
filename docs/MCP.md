@@ -436,16 +436,28 @@ same validation and duplicate checks run.
 
 - **Preview, then confirm.** Without `confirm` nothing is saved and the answer
   carries a `confirm_token` (purpose `mcp-admin-write-confirm:`) over the
-  connection, the tool, the exact arguments and the row as it stood. The
-  confirm reads the row under a lock and is refused if anything moved; a
-  token is spent once used.
-- **Drafts only.** `admin_update_draft_business` refuses any page whose status
-  is not `draft`, and `admin_create_draft_business` always creates a draft.
+  connection, the tool, the exact arguments and the row as it stood (a
+  draft's last-change time; a lead has no such column, so all its fields).
+  The confirm reads the row under a lock and is refused if anything moved.
+  The token is claimed (one atomic hit) before the save, so two confirms sent
+  together apply once, and a refused save needs a new preview. The
+  spent-token store and the budget live in the app's rate-limit store: in
+  memory, so a deploy resets them (the token still expires in 15 minutes).
+- **Drafts only, and only drafts with no owner.** `admin_update_draft_business`
+  refuses any page whose status is not `draft`, and a draft that has an owner
+  (she is writing it and submits it herself); `admin_create_draft_business`
+  always creates a draft. A draft is not public, but the business may hold a
+  preview or claim link to it: then the preview carries a `warning` that it
+  will see the change.
+- **Leads.** `admin_update_lead` may not set `registered` (the business's own
+  sign-up sets it) or move a lead out of `declined`.
   Not arguments at all: status, `kosher` / `kashrut_dairy`, the licence
   fields, `is_recommended` / `recommended_note` / `in_season_until`, images,
   logo, categories and delivery rows.
 - **A trail.** Every applied write adds one `admin_audit_log` row (`MCP
-  <tool>`, the admin as actor, `{"via": "mcp-admin"}`); a preview adds none.
+  <tool>`, the admin as actor, the row it changed, `{"via": "mcp-admin"}`),
+  in the save's own transaction (`admin_audit.add`), so the change and its
+  row commit together; a preview adds none.
   One budget of 60 applied writes an hour per connection.
 - Nothing here publishes, deletes, or sends an email or a message.
 
