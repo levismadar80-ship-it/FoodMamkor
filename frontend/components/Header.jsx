@@ -552,17 +552,20 @@ export default function Header() {
           {/* ACTION CLUSTER — end of the row (visual left in RTL). Below md it
               takes the rest of the row, for the search pill (MEH-3080). */}
           <div className="flex flex-1 md:flex-none min-w-0 justify-end items-center gap-1.5 md:gap-2">
-            {/* Desktop search — quiet icon-only affordance (MEH-789); since
-                MEH-3080 the site's only search entry: it opens the same
-                HeaderSearchSheet as the phone pill below. */}
+            {/* Desktop search (MEH-3080, Sapir 11/12: «לא מבינים שהחיפוש הוא
+                משהו ממש חשוב»): the site's only search entry, so it reads as a
+                field, not a quiet icon — the same pill as the phone, with the
+                brand's filled magnifier (Airbnb's header search). It opens the
+                same HeaderSearchSheet. At md, where the nav is tight, the pill
+                keeps only its green circle. */}
             <Pressable
               onClick={(e) => openSearch(e.currentTarget)}
-              aria-label={t("nav.search_label")}
+              aria-label={t("home.search.sr_label")}
               aria-haspopup={onProducers ? undefined : "dialog"}
-              className="hidden md:flex items-center justify-center w-11 h-11 rounded-full transition-colors duration-fast ease-quart focus-ring text-fg-muted hover:bg-primary/5"
+              className={`hidden md:flex ${SEARCH_PILL_CLASS} lg:w-64`}
               data-testid="header-search"
             >
-              <MagnifyingGlass size={24} weight="regular" aria-hidden="true" />
+              <SearchPillContent label={t("home.search.sr_label")} labelClassName="hidden lg:block" />
             </Pressable>
             {/* MEH-4315 (Sapir 04/12): the desktop language switch moved from
                 this pill into the account menu (its own row, as on the phone
@@ -617,13 +620,12 @@ export default function Header() {
                 full-screen search sheet. Nav lives in BottomNav (MEH-789 PR-A). */}
             <Pressable
               onClick={(e) => openSearch(e.currentTarget)}
-              aria-label={t("nav.search_label")}
+              aria-label={t("home.search.sr_label")}
               aria-haspopup={onProducers ? undefined : "dialog"}
-              className="md:hidden flex flex-1 min-w-0 items-center gap-2 h-11 rounded-full border border-border bg-surface ps-3 pe-4 focus-ring text-fg-muted"
+              className={`md:hidden flex flex-1 ${SEARCH_PILL_CLASS}`}
               data-testid="header-search-mobile"
             >
-              <MagnifyingGlass size={20} weight="regular" aria-hidden="true" className="shrink-0" />
-              <span className="truncate text-sm">{t("nav.search_label")}</span>
+              <SearchPillContent label={t("nav.search_label")} />
             </Pressable>
           </div>
         </nav>
@@ -1019,5 +1021,27 @@ function UserMenu({ user, logout, open, setOpen, menuRef }) {
         </div>
       )}
     </div>
+  );
+}
+
+// MEH-3080: the header's search entry looks like a field (Airbnb's header
+// pill): a bordered pill holding the brand's filled magnifier and the words
+// «חיפוש בתי עסק וערים». aria-label repeats it, for md where only the circle shows.
+const SEARCH_PILL_CLASS =
+  "min-w-0 items-center gap-2 h-11 rounded-full border border-border bg-surface shadow-sm " +
+  "ps-1.5 pe-4 md:pe-1.5 lg:pe-4 focus-ring text-fg hover:border-primary/40 transition-colors duration-fast ease-quart";
+
+/** @param {{ label: string, labelClassName?: string }} props */
+function SearchPillContent({ label, labelClassName = "" }) {
+  return (
+    <>
+      <span
+        className="shrink-0 flex items-center justify-center w-8 h-8 rounded-full bg-action-primary text-white"
+        aria-hidden="true"
+      >
+        <MagnifyingGlass size={18} weight="bold" />
+      </span>
+      <span className={`truncate text-base font-semibold ${labelClassName}`}>{label}</span>
+    </>
   );
 }

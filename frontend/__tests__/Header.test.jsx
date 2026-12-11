@@ -37,6 +37,7 @@ vi.mock("next-intl", () => {
     "nav.register": "הרשמה",
     "nav.main_label": "ניווט ראשי",
     "nav.search_label": "חיפוש",
+    "home.search.sr_label": "חיפוש בתי עסק וערים",
     // MEH-3412: he.json:nav.footer.brand_aria — the header logo link's name.
     "nav.footer.brand_aria": "מהמקור — דף הבית",
     // he.json:25 — the aria-label LanguageToggle renders at locale "he".
@@ -170,7 +171,7 @@ describe("Header", () => {
     it("off /producers, desktop and mobile search open the search sheet", async () => {
       pathnameRef.current = "/about";
       render(<Header />);
-      const buttons = screen.getAllByRole("button", { name: "חיפוש" });
+      const buttons = screen.getAllByRole("button", { name: "חיפוש בתי עסק וערים" });
       expect(buttons).toHaveLength(2);
       for (const b of buttons) expect(b.getAttribute("aria-haspopup")).toBe("dialog");
       fireEvent.click(buttons[1]);
@@ -189,7 +190,7 @@ describe("Header", () => {
     it("on /producers, search focuses the page's own field (/producers?focus=1)", () => {
       pathnameRef.current = "/producers";
       render(<Header />);
-      for (const b of screen.getAllByRole("button", { name: "חיפוש" })) fireEvent.click(b);
+      for (const b of screen.getAllByRole("button", { name: "חיפוש בתי עסק וערים" })) fireEvent.click(b);
       expect(mockPush).toHaveBeenCalledTimes(2);
       for (const call of mockPush.mock.calls) expect(call[0]).toBe("/producers?focus=1");
       expect(screen.queryByTestId("mock-search-sheet")).toBeNull();
@@ -198,7 +199,7 @@ describe("Header", () => {
     it("a navigation closes the sheet, and coming back does not reopen it", async () => {
       pathnameRef.current = "/";
       const { rerender } = render(<Header />);
-      fireEvent.click(screen.getAllByRole("button", { name: "חיפוש" })[1]);
+      fireEvent.click(screen.getAllByRole("button", { name: "חיפוש בתי עסק וערים" })[1]);
       expect(await screen.findByTestId("mock-search-sheet")).toBeTruthy();
       pathnameRef.current = "/producers";
       rerender(<Header />);
@@ -227,13 +228,13 @@ describe("Header", () => {
     it("on /producers the buttons do not announce a dialog", () => {
       pathnameRef.current = "/producers";
       render(<Header />);
-      for (const b of screen.getAllByRole("button", { name: "חיפוש" })) expect(b.getAttribute("aria-haspopup")).toBeNull();
+      for (const b of screen.getAllByRole("button", { name: "חיפוש בתי עסק וערים" })) expect(b.getAttribute("aria-haspopup")).toBeNull();
     });
 
     it("never pushes the retired /search route", () => {
       pathnameRef.current = "/producers";
       render(<Header />);
-      for (const b of screen.getAllByRole("button", { name: "חיפוש" })) fireEvent.click(b);
+      for (const b of screen.getAllByRole("button", { name: "חיפוש בתי עסק וערים" })) fireEvent.click(b);
       fireEvent.keyDown(document, { key: "/" });
       expect(mockPush.mock.calls.flat().some((h) => String(h).startsWith("/search"))).toBe(false);
     });

@@ -89,7 +89,7 @@ export const HERO_END_ID = "home-hero-end";
 // heading read as orphans. They are now the band's two ways in: equal halves
 // of one row, 48px tall, the same width as each other (critique + arrange).
 const CHIP_CLASS =
-  "flex min-w-0 items-center justify-center gap-2 h-12 px-3 rounded-xl bg-surface text-primary " +
+  "flex min-w-0 items-center justify-center gap-2 h-12 px-3 rounded-lg bg-surface text-primary " +
   "hover:bg-green-50 transition-colors duration-base ease-quart " +
   "font-semibold text-base disabled:opacity-50 focus-ring shadow-lg";
 
