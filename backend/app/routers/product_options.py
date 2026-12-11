@@ -47,7 +47,6 @@ from app.services import approved_edit_moderation, product_options
 router = APIRouter(tags=["product-options"])
 
 
-
 def _owner_business(user: User, db: Session) -> Producer:
     producer = db.get(Producer, user.producer_id) if user.producer_id else None
     if producer is None:

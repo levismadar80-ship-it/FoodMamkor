@@ -275,12 +275,20 @@ ROUTES: dict[str, tuple[Declared, ...]] = {
     "POST /producers/me/option-groups": (  # MEH-4572
         d("ai_text", "name", "an add-on group name, public", LIST_CHECK),
         d("ai_text", "options.name", "an add-on or removal name, public", LIST_CHECK),
-        d("not_content", "options.size_prices", "prices keyed by the dish's own size names"),
+        d(
+            "not_content",
+            "options.size_prices",
+            "prices keyed by the dish's own size names",
+        ),
     ),
     "PUT /producers/me/option-groups/{group_id}": (  # MEH-4572
         d("ai_text", "name", "an add-on group name, public", LIST_CHECK),
         d("ai_text", "options.name", "an add-on or removal name, public", LIST_CHECK),
-        d("not_content", "options.size_prices", "prices keyed by the dish's own size names"),
+        d(
+            "not_content",
+            "options.size_prices",
+            "prices keyed by the dish's own size names",
+        ),
     ),
     "PUT /producers/me/product-groups": (
         d("ai_text", "groups.name", "a public chip on the business page", LIST_CHECK),
