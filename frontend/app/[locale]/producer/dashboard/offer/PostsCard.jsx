@@ -131,6 +131,7 @@ export function PostsCard({ approved, reportDirty = () => {} }) {
 
   const remove = async (/** @type {string} */ id) => {
     setError("");
+    setPublished(false);
     setDeletingId(id);
     try {
       await api.delete(`/producers/me/posts/${id}`);
