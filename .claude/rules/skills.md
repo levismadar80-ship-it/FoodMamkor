@@ -44,6 +44,13 @@ it on each local npm install / dev / build, and
 `scripts/checks/skill-links-guard.sh` proves it goes red on a
 `core.symlinks=false` clone. CI cannot see the failure itself (Linux).
 
+**The four `mehamakor-*` skills also live in Sapir's claude.ai account (11/12/2026).**
+A cloud session loads both copies, and on 11/12 they differed in real rules
+(each had changes the other lacked). The repo copy is the source: change it
+here first, then propose the same text to the account copy.
+`bash scripts/check-account-skill-drift.sh` (cloud sessions only) names any
+shared skill whose two copies differ.
+
 | Path | Role | Git mode | Count |
 |---|---|---|---|
 | `.agents/skills/<name>/SKILL.md` | Canonical content (source of truth) | `100644` (real file) | **85** |
