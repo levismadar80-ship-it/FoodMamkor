@@ -45,3 +45,16 @@ if (!existsSync(spec)) {
 } else {
   run([orval, "--config", "orval.config.js"]);
 }
+
+// 11/12/2026: on a Windows PC without Developer Mode, git writes every symlink
+// as a text file, and local Claude Code silently loads none of the project
+// skills. Warn here, since npm install / dev / build is what runs on that PC.
+// Never fails the install. CI and Vercel are Linux, where links always work.
+const linkCheck = join(root, "../scripts/check-skill-links.mjs");
+if (!strict && existsSync(linkCheck)) {
+  try {
+    run([linkCheck, join(root, "..")]);
+  } catch {
+    /* the checker already printed the fix */
+  }
+}
